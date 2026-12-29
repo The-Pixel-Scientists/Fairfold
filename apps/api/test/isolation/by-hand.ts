@@ -313,6 +313,13 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'PUT /console/gift-aid-declarations/:declarationId': body({ postcode: 'SW1A 1AA' }),
   'PUT /console/fundraising-settings': () => ({ body: shippedFundraisingSettings }),
   'POST /console/fund-periods': period,
+  'GET /console/funds/:fundId/statement': () => ({
+    query: { from: '2026-05-01', to: '2026-05-31' },
+  }),
+  // A share of what is held has no set sum.
+  'POST /console/fund-charge-rules': body({ amountMinor: null }),
+  // The last day of the charge's first month.
+  'POST /console/funds/:fundId/charges/:fundChargeId/end': body({ endsOn: '2026-04-30' }),
   'PUT /console/fund-periods/:periodId': period,
   'POST /console/volunteering/shifts': shift,
   'PUT /console/volunteering/shifts/:shiftId': shift,

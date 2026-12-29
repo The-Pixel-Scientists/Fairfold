@@ -625,6 +625,7 @@ describe('the module compositions', () => {
       'finance',
       'engage',
       'connect',
+      'funds',
       'volunteers',
       'field',
       'passport',

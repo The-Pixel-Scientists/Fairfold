@@ -8,23 +8,31 @@
 import { currencyOf, type Currency } from '@pixel-scientists/domain/platform';
 
 import {
+  chargeIn,
+  entryMovement,
   figuresOf,
   fundFlows,
   inPeriod,
+  latestViews,
   leftOf,
+  movementsOf,
   receivedIn,
   stateOf,
   useWarnings,
   type AccountsFigure,
   type CurrencyFigures,
   type Dates,
+  type DonorAnswer,
+  type EntryKind,
   type Figures,
   type FundFlow,
   type FundRow,
   type FundSettings,
   type FundUse,
+  type Held,
   type Income,
   type Left,
+  type Movement,
   type Period,
   type Share,
   type Use,
@@ -34,11 +42,13 @@ import {
 import {
   daysBetween,
   fundsDb,
+  iso,
   isoOrNull,
   type FundsDependencies,
   type SourceIncome,
   type SourceUse,
   type Tx,
+  type UseSource,
 } from './context.ts';
 import { readPeriods } from './periods.ts';
 import { readSettings, typeOf } from './settings.ts';
@@ -53,7 +63,55 @@ export interface FundRecord {
   readonly programmeIds: readonly string[];
   readonly spendFrom: string | null;
   readonly spendBy: string | null;
+  readonly keepsCapital: boolean;
+  readonly giftsToCapital: boolean;
+  readonly askDonor: boolean;
+  readonly donorId: string | null;
   readonly closedAt: Date | null;
+}
+
+/** A row of funds.entry that has not been taken out. */
+export interface EntryRecord {
+  readonly id: string;
+  readonly fundId: string;
+  readonly kind: EntryKind;
+  readonly on: string;
+  readonly amountMinor: number;
+  readonly onCapital: boolean;
+  readonly note: string;
+  readonly toFundId: string | null;
+  /** The charge it was taken for, and the days it covers. Null for any other entry. */
+  readonly due: {
+    readonly fundChargeId: string;
+    readonly from: string;
+    readonly to: string;
+    readonly baseMinor: number | null;
+    readonly workedMinor: number;
+  } | null;
+  readonly createdAt: Date;
+  readonly createdBy: string;
+}
+
+/** A figure from the accounts, with what the entries it did not have yet do to its fund. */
+export interface FigureRecord extends AccountsFigure {
+  readonly id: string;
+  readonly fundId: string;
+  readonly leftOut: readonly Movement[];
+  readonly leftOutIds: ReadonlySet<string>;
+  readonly createdAt: Date;
+}
+
+/** What a donor said about one award, but for one taken out. */
+export interface ViewRecord {
+  readonly id: string;
+  readonly fundId: string;
+  readonly donorId: string;
+  readonly source: string;
+  readonly answer: DonorAnswer;
+  readonly on: string;
+  readonly note: string;
+  readonly addedAt: string;
+  readonly addedBy: string;
 }
 
 /** A row of funds.allocation: one fund's part of an award or a payment. */
@@ -90,9 +148,17 @@ export interface Book {
   readonly incomeOf: (fundId: string) => readonly Income[];
   /** What came in that belongs to no fund, or is in a currency its fund does not have. Fees too. */
   readonly stray: readonly SourceIncome[];
-  /** The latest figure the accounts gave for a fund. */
-  readonly figureOf: (fundId: string) => AccountsFigure | null;
+  /** The figures the accounts gave for a fund, latest day first. */
+  readonly figuresOf: (fundId: string) => readonly FigureRecord[];
+  /** What was recorded on a fund, and the charges on other funds paid to it. */
+  readonly entriesOf: (fundId: string) => readonly EntryRecord[];
+  /** What the donor a fund has now said about a use, where anything is recorded. */
+  readonly answerOf: (fundId: string, use: Pick<SourceUse, 'source' | 'id'>) => DonorAnswer | null;
 }
+
+/** An award or project, as a key. */
+export const sourceKey = ({ module, kind }: Pick<UseSource, 'module' | 'kind'>, id: string) =>
+  `${module} ${kind} ${id}`;
 
 export async function readFundRecords(tx: Tx): Promise<ReadonlyMap<string, FundRecord>> {
   const db = fundsDb(tx);
@@ -107,6 +173,10 @@ export async function readFundRecords(tx: Tx): Promise<ReadonlyMap<string, FundR
       'uses',
       eb.cast<string | null>('spend_from', 'text').as('spend_from'),
       eb.cast<string | null>('spend_by', 'text').as('spend_by'),
+      'keeps_capital',
+      'gifts_to_capital',
+      'ask_donor',
+      'donor_party_id',
       'closed_at',
     ])
     .orderBy((eb) => eb.fn('lower', ['name']))
@@ -129,6 +199,10 @@ export async function readFundRecords(tx: Tx): Promise<ReadonlyMap<string, FundR
         programmeIds: (programmes.get(row.id) ?? []).map((entry) => entry.programme_id),
         spendFrom: row.spend_from,
         spendBy: row.spend_by,
+        keepsCapital: row.keeps_capital,
+        giftsToCapital: row.gifts_to_capital,
+        askDonor: row.ask_donor,
+        donorId: row.donor_party_id,
         closedAt: row.closed_at,
       },
     ]),
@@ -202,9 +276,120 @@ export function funded(use: SourceUse, allocations: readonly Allocation[]): Fund
   return { use, shares, own, flows: fundFlows(use, shares, own) };
 }
 
-/** The figures copied from the accounts, latest day first, but for those taken out. */
-export async function readFigures(tx: Tx, fundId?: string) {
+const minorOrNull = (value: string | null) => (value === null ? null : Number(value));
+
+/** What was recorded on every fund, latest day first, but for what was taken out. */
+export async function readEntries(tx: Tx): Promise<EntryRecord[]> {
   const rows = await fundsDb(tx)
+    .selectFrom('funds.entry')
+    .select((eb) => [
+      'id',
+      'fund_id',
+      'kind',
+      eb.cast<string>('moved_on', 'text').as('moved_on'),
+      'amount_minor',
+      'on_capital',
+      'note',
+      'to_fund_id',
+      'fund_charge_id',
+      eb.cast<string | null>('covers_from', 'text').as('covers_from'),
+      eb.cast<string | null>('covers_to', 'text').as('covers_to'),
+      'base_minor',
+      'worked_minor',
+      'created_at',
+      'created_by',
+    ])
+    .where('removed_at', 'is', null)
+    .orderBy('funds.entry.moved_on', 'desc')
+    .orderBy('created_at', 'desc')
+    .orderBy('id')
+    .execute();
+  return rows.map((row) => ({
+    id: row.id,
+    fundId: row.fund_id,
+    kind: row.kind as EntryKind,
+    on: row.moved_on,
+    amountMinor: Number(row.amount_minor),
+    onCapital: row.on_capital,
+    note: row.note,
+    toFundId: row.to_fund_id,
+    due:
+      row.fund_charge_id === null
+        ? null
+        : {
+            fundChargeId: row.fund_charge_id,
+            from: row.covers_from ?? '',
+            to: row.covers_to ?? '',
+            baseMinor: minorOrNull(row.base_minor),
+            workedMinor: Number(row.worked_minor),
+          },
+    createdAt: row.created_at,
+    createdBy: row.created_by,
+  }));
+}
+
+/** What an entry does to one of the two funds it can move. */
+export const movedIn = (fundId: string, entry: EntryRecord): Movement =>
+  entry.fundId === fundId ? entryMovement(entry) : chargeIn(entry);
+
+/** What donors said, but for what was taken out. */
+export async function readViews(tx: Tx, only?: { source: UseSource; id: string }) {
+  let query = fundsDb(tx)
+    .selectFrom('funds.donor_view')
+    .select((eb) => [
+      'id',
+      'fund_id',
+      'donor_party_id',
+      'source_module',
+      'source_kind',
+      'source_id',
+      'answer',
+      eb.cast<string>('given_on', 'text').as('given_on'),
+      'note',
+      'created_at',
+      'created_by',
+    ])
+    .where('removed_at', 'is', null);
+  if (only !== undefined) {
+    query = query
+      .where('source_module', '=', only.source.module)
+      .where('source_kind', '=', only.source.kind)
+      .where('source_id', '=', only.id);
+  }
+  const rows = await query
+    .orderBy('funds.donor_view.given_on', 'desc')
+    .orderBy('created_at', 'desc')
+    .orderBy('id')
+    .execute();
+  return rows.map((row): ViewRecord => ({
+    id: row.id,
+    fundId: row.fund_id,
+    donorId: row.donor_party_id,
+    source: sourceKey({ module: row.source_module, kind: row.source_kind }, row.source_id),
+    answer: row.answer as DonorAnswer,
+    on: row.given_on,
+    note: row.note,
+    addedAt: iso(row.created_at),
+    addedBy: row.created_by,
+  }));
+}
+
+/** The views that stand, by fund: only those of the donor each fund has now. */
+export const standingViews = (
+  views: readonly ViewRecord[],
+  funds: ReadonlyMap<string, Pick<FundRecord, 'donorId'>>,
+): ReadonlyMap<string, ViewRecord> =>
+  latestViews(views.filter(({ fundId, donorId }) => funds.get(fundId)?.donorId === donorId));
+
+/** The figures copied from the accounts, latest day first, but for those taken out. */
+async function readFigures(tx: Tx, entries: readonly EntryRecord[]): Promise<FigureRecord[]> {
+  const db = fundsDb(tx);
+  const known = new Map(entries.map((entry) => [entry.id, entry]));
+  const leftOut = Map.groupBy(
+    await db.selectFrom('funds.figure_left_out').select(['figure_id', 'entry_id']).execute(),
+    (row) => row.figure_id,
+  );
+  const rows = await db
     .selectFrom('funds.accounts_figure')
     .select((eb) => [
       'id',
@@ -213,18 +398,30 @@ export async function readFigures(tx: Tx, fundId?: string) {
       'amount_minor',
       'overdrawn',
       'promised_minor',
+      'capital_minor',
+      'created_at',
     ])
     .where('removed_at', 'is', null)
-    .$if(fundId !== undefined, (query) => query.where('fund_id', '=', fundId ?? ''))
     .orderBy('as_at', 'desc')
     .execute();
-  return rows.map((row) => ({
-    id: row.id,
-    fundId: row.fund_id,
-    asAt: row.as_at,
-    amountMinor: row.overdrawn ? -Number(row.amount_minor) : Number(row.amount_minor),
-    promisedMinor: Number(row.promised_minor),
-  }));
+  return rows.map((row) => {
+    // One that has been taken out since was never in the fund, so it is not missing either.
+    const missing = (leftOut.get(row.id) ?? []).flatMap(({ entry_id }) => {
+      const entry = known.get(entry_id);
+      return entry === undefined ? [] : [entry];
+    });
+    return {
+      id: row.id,
+      fundId: row.fund_id,
+      asAt: row.as_at,
+      amountMinor: row.overdrawn ? -Number(row.amount_minor) : Number(row.amount_minor),
+      promisedMinor: Number(row.promised_minor),
+      capitalMinor: minorOrNull(row.capital_minor),
+      leftOut: missing.map((entry) => movedIn(row.fund_id, entry)),
+      leftOutIds: new Set(missing.map(({ id }) => id)),
+      createdAt: row.created_at,
+    };
+  });
 }
 
 /**
@@ -260,7 +457,14 @@ export async function readBook(deps: FundsDependencies, tx: Tx): Promise<Book> {
   const allocations = Map.groupBy(await readAllocations(tx, funds), (entry) => entry.sourceId);
   const budgets = await readBudgets(tx);
   const income = placedIncome(await deps.income(tx), funds, settings.incomeFundId);
-  const figures = Map.groupBy(await readFigures(tx), (figure) => figure.fundId);
+  const entries = await readEntries(tx);
+  const figures = Map.groupBy(await readFigures(tx, entries), (figure) => figure.fundId);
+  const answers = new Map(
+    [...Map.groupBy(await readViews(tx), ({ source }) => source)].map(([source, views]) => [
+      source,
+      standingViews(views, funds),
+    ]),
+  );
   const uses = (await deps.uses(tx)).map((use) =>
     funded(
       use,
@@ -281,7 +485,11 @@ export async function readBook(deps: FundsDependencies, tx: Tx): Promise<Book> {
     budgetOf: (fundId, periodId) => budgets.get(cell(fundId, periodId)),
     incomeOf: (fundId) => income.of.get(fundId) ?? [],
     stray: income.stray,
-    figureOf: (fundId) => figures.get(fundId)?.[0] ?? null,
+    figuresOf: (fundId) => figures.get(fundId) ?? [],
+    entriesOf: (fundId) =>
+      entries.filter((entry) => entry.fundId === fundId || entry.toFundId === fundId),
+    answerOf: (fundId, use) =>
+      answers.get(sourceKey(use.source, use.id))?.get(fundId)?.answer ?? null,
   };
 }
 
@@ -314,12 +522,27 @@ const undated = (book: Book, fundId: string): number =>
     .filter((flow) => flow.on === null)
     .reduce((total, flow) => total + flow.amountMinor, 0);
 
+/** What a member recorded on a fund, and how it treats its capital. */
+export const heldIn = (book: Book, fundId: string): Held => {
+  const fund = book.funds.get(fundId);
+  return {
+    keepsCapital: fund?.keepsCapital ?? false,
+    giftsToCapital: fund?.giftsToCapital ?? false,
+    moved: book.entriesOf(fundId).map((entry) => movedIn(fundId, entry)),
+  };
+};
+
+/** Everything that has moved a fund. */
+export const movedAll = (book: Book, fundId: string): Movement[] =>
+  movementsOf(book.flowsOf(fundId), book.incomeOf(fundId), heldIn(book, fundId));
+
 /** What is left in a fund, were `flows` what draws on it. */
 export const fundLeft = (
   book: Book,
   fundId: string,
   flows: readonly FundFlow[] = book.flowsOf(fundId),
-): Left | null => leftOf(book.figureOf(fundId), flows, book.incomeOf(fundId));
+): Left | null =>
+  leftOf(book.figuresOf(fundId)[0] ?? null, flows, book.incomeOf(fundId), heldIn(book, fundId));
 
 /** A fund with its figures over `within`, or over its whole life. */
 export function toFundRow(

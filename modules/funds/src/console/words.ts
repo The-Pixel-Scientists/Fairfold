@@ -11,7 +11,10 @@ import {
 } from '@pixel-scientists/domain/platform';
 import type { MeterTone, TagTone } from '@pixel-scientists/ui';
 
+import { entryKindLabels, rateWords } from '../contracts/index.ts';
 import type {
+  ChargeRule,
+  EntryRow,
   Figures,
   FundUse,
   MoveStatus,
@@ -119,3 +122,78 @@ export function usedPercent({ budgetMinor, spentMinor, promisedMinor }: Figures)
   if (budgetMinor === null || budgetMinor === 0) return null;
   return Math.round(((spentMinor + promisedMinor) / budgetMinor) * 100);
 }
+
+const measureWords = {
+  start: 'what is in the fund just before the first day',
+  end: 'what is in the fund at the end of the last day',
+  average: 'what is in the fund, halfway between just before the first day and the end of the last',
+} as const satisfies Record<NonNullable<ChargeRule['measured']>, string>;
+
+const everyWords = {
+  month: 'every month',
+  quarter: 'every three months',
+  half_year: 'every six months',
+  year: 'every year',
+} as const satisfies Record<ChargeRule['every'], string>;
+
+/** How a charge is worked out: "1.5% a year of what is in the fund at the end of the last day, every three months, paid to General fund". */
+export function ruleWords(
+  rule: Pick<
+    ChargeRule,
+    | 'basis'
+    | 'rate'
+    | 'amountMinor'
+    | 'currency'
+    | 'measured'
+    | 'countsGiftAid'
+    | 'every'
+    | 'fromCapital'
+    | 'toFund'
+  >,
+): string {
+  const rate = rateWords(rule.rate ?? 0);
+  const set = money(rule.amountMinor ?? 0, rule.currency);
+  const every = everyWords[rule.every];
+  const worked = {
+    held: `${rate} a year of ${measureWords[rule.measured ?? 'end']}, ${every}`,
+    gifts: `${rate} of the gifts that come in${rule.countsGiftAid ? ', with their Gift Aid' : ''}, ${every}`,
+    // A set sum is for the year, however many parts it is taken in.
+    set: rule.every === 'year' ? `${set} once a year` : `${set} a year, in parts ${every}`,
+  }[rule.basis];
+  return [
+    worked,
+    ...(rule.fromCapital ? ['taken from the capital in a fund that keeps some'] : []),
+    ...(rule.toFund === null ? [] : [`paid to ${rule.toFund.name}`]),
+  ].join(', ');
+}
+
+/** "1 July 2026 to 30 September 2026". */
+export const daysWords = (days: { readonly from: string; readonly to: string }): string =>
+  `${formatDate(days.from)} to ${formatDate(days.to)}`;
+
+export const entryLabel = (kind: EntryRow['kind']): string =>
+  kind === 'charge_in' ? 'Charge paid in from another fund' : entryKindLabels[kind];
+
+/** An entry's sum, and which way it went: "£1,200 in". A move of capital goes neither way. */
+export function entrySum(
+  { kind, amountMinor }: Pick<EntryRow, 'kind' | 'amountMinor'>,
+  currency: string,
+): string {
+  const sum = money(amountMinor, currency);
+  if (kind === 'release' || kind === 'keep') return sum;
+  return `${sum} ${kind === 'charge' || kind === 'loss' ? 'out' : 'in'}`;
+}
+
+/** The part of the fund an entry changed. */
+export function entryPart({ kind, onCapital }: Pick<EntryRow, 'kind' | 'onCapital'>): string {
+  if (kind === 'release') return 'From capital, to spend';
+  if (kind === 'keep') return 'Into capital';
+  return onCapital ? 'Capital' : 'To spend';
+}
+
+/** An entry in one line, to choose it or name it by: "Charge, £426.38 out on 5 July 2026". */
+export const entryWords = (
+  entry: Pick<EntryRow, 'kind' | 'amountMinor' | 'on' | 'charge'>,
+  currency: string,
+): string =>
+  `${entry.charge?.name ?? entryLabel(entry.kind)}, ${entrySum(entry, currency)} on ${formatDate(entry.on)}`;

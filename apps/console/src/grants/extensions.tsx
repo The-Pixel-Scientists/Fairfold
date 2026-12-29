@@ -8,7 +8,7 @@ import { ApplicationFundingPanel } from '@pixel-scientists/atlas/console';
 import { EmailsPanel } from '@pixel-scientists/crm/console';
 import { GrantSupportPanel } from '@pixel-scientists/dca/console';
 import { GrantOwedPanel } from '@pixel-scientists/finance/console';
-import { AwardFundsPanel } from '@pixel-scientists/funds/console';
+import { AwardFundsPanel, DonorViewPanel } from '@pixel-scientists/funds/console';
 import {
   GrantExtensions,
   ReportIndicators,
@@ -81,6 +81,10 @@ export const submissionExtensions: readonly SubmissionExtension[] = [
   {
     key: 'passport',
     Panels: onlyWhen('passport', 'passport.received.read', ApplicationProfiles),
+  },
+  {
+    key: 'donors',
+    Panels: onlyWhen<SubmissionPartProps>('funds', 'funds.records.read', DonorViewPanel),
   },
 ];
 

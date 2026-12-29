@@ -63,7 +63,8 @@ yourself, that is whoever looks after your server.
 17. [Fellowships](fellowships.md): awards to people for a set time, with
     hosts, supervisors, reviews, pauses and a stipend.
 18. [Funds and budgets](funds.md): what each fund has to spend, and which
-    funds each award draws on.
+    funds each award draws on, and [funds held for donors](donor-funds.md): charges,
+    capital, and a statement for the donor.
 19. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
 20. [Field App](field-app.md): visits on a phone with no signal, what a phone
     may hold, and a lost phone.

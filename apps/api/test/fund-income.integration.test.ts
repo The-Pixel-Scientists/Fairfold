@@ -31,6 +31,7 @@ import {
   type FundsOverview,
   type FundUseList,
   type Period,
+  type Statement,
 } from '@pixel-scientists/funds/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -127,6 +128,9 @@ const fundBody = (name: string, typeKey: string): FundInput => ({
   programmeIds: [],
   spendFrom: null,
   spendBy: null,
+  keepsCapital: false,
+  giftsToCapital: false,
+  askDonor: false,
 });
 
 const giftBody = (change: Partial<GiftInput> = {}): GiftInput => ({
@@ -292,6 +296,8 @@ describe('what is left in a fund', () => {
     amountMinor: 90_000,
     overdrawn: false,
     promisedMinor: 0,
+    capitalMinor: null,
+    leftOut: [],
     note: '',
     ...change,
   });
@@ -573,6 +579,8 @@ describe('what the bank had by the day of a balance', () => {
         amountMinor,
         overdrawn: false,
         promisedMinor: 0,
+        capitalMinor: null,
+        leftOut: [],
         note: '',
       }),
     );
@@ -1109,6 +1117,27 @@ describe('what the bank had by the day of a balance', () => {
       expect(figures[0]?.expectedMinor).toBe(1_000_000 - 1_365 - 100 + 155);
       const next = await balance(reef, '2026-04-30');
       expect(next.figures[0]?.expectedMinor).toBe(1_000_000 + 76_000 + 6_500 - 9_000);
+    });
+
+    it("are on a donor's statement, with each gift on the day it reached the bank", async () => {
+      const statement = (of: Fund, from: string, to: string) =>
+        answer<Statement>(call(funds, 'GET', `/funds/${of.id}/statement?from=${from}&to=${to}`));
+      // Received in March and at the bank on 2 April: £510.00 and £250.00. Cash of £65.00 came later.
+      const april = await statement(reef, '2026-04-01', '2026-04-29');
+      expect([april.opening.totalMinor, april.closing.totalMinor]).toEqual([1_000_000, 1_073_500]);
+      expect(april.lines).toEqual([
+        { kind: 'gift', totalMinor: 82_500, capitalMinor: null },
+        { kind: 'gift_back', totalMinor: -9_000, capitalMinor: null },
+      ]);
+      // £7.70, £3.95, £2.00 and £1.00 kept, and £1.55 given back.
+      const kept = await statement(general, '2026-04-01', '2026-04-29');
+      expect(kept.closing.totalMinor).toBe(1_000_000 - 1_465 + 155);
+      expect(kept.lines).toEqual([
+        { kind: 'fee', totalMinor: -1_465, capitalMinor: null },
+        { kind: 'fee_back', totalMinor: 155, capitalMinor: null },
+      ]);
+      const first = await statement(reef, '2026-04-01', '2026-04-01');
+      expect([first.lines, first.closing.totalMinor]).toEqual([[], 1_000_000]);
     });
   });
 });

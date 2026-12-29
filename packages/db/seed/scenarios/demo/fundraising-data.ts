@@ -301,6 +301,7 @@ export const fundDonors = {
   shipwrights: 'Fellgate Young People’s Fund',
   tideline: 'Tideline Digital Skills Fund',
   wind: 'Clean Coast Fund',
+  tolsgarth: 'Tolsgarth Family Fund',
 } as const;
 
 export type Donor = Giver | keyof typeof fundDonors;
@@ -549,6 +550,18 @@ export const demoAsks: readonly DemoAsk[] = [
     likelihood: 100,
     campaign: 'boathouse',
     paid: [[-61, 15_000, 'For the floor and the harbour-side windows.']],
+  },
+  {
+    from: 'tolsgarth',
+    name: 'Tolsgarth Family Fund, added to',
+    kind: 'named_fund',
+    stage: 'won',
+    since: -196,
+    opened: -260,
+    pounds: 25_000,
+    likelihood: 100,
+    fund: 'Tolsgarth Family Fund',
+    paid: [[-190, 25_000, 'To add to the capital of the family’s fund.']],
   },
   {
     from: 'shipwrights',

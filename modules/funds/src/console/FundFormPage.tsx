@@ -2,6 +2,7 @@
 
 import {
   Button,
+  Checkbox,
   CheckboxGroup,
   DateInput,
   ErrorSummary,
@@ -23,6 +24,7 @@ import type { FoundParty } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
 import { currencyName } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { fundUseLabels, fundUses, isBound, treatmentHints } from '../contracts/index.ts';
 import type { FundInput, FundUse } from '../contracts/index.ts';
@@ -40,9 +42,49 @@ const FIELDS = [
   'donorId',
   'uses',
   'programmeIds',
+  'askDonor',
   'spendFrom',
   'spendBy',
+  'keepsCapital',
+  'giftsToCapital',
 ];
+
+/** A choice of its own to tick, with what it does under it. */
+function Tick({
+  id,
+  label,
+  hint,
+  checked,
+  onChange,
+  error,
+}: {
+  id: string;
+  label: string;
+  hint: ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  error: string | undefined;
+}) {
+  return (
+    <div className={error === undefined ? undefined : 'border-l-4 border-danger pl-3'}>
+      <Checkbox
+        id={id}
+        label={label}
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-describedby={error === undefined ? `${id}-hint` : `${id}-hint ${id}-error`}
+      />
+      <p id={`${id}-hint`} className="ps-7 text-body text-muted">
+        {hint}
+      </p>
+      {error !== undefined && (
+        <p id={`${id}-error`} className="ps-7 text-body font-medium text-danger">
+          <span className="sr-only">Error:</span> {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>> }) {
   const { choices, fund } = loaded;
@@ -60,6 +102,10 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
   );
   const [spendFrom, setSpendFrom] = useState(fund?.spendFrom ?? null);
   const [spendBy, setSpendBy] = useState(fund?.spendBy ?? null);
+  /** Null until the person chooses, so that a new fund goes by its type. */
+  const [capitalChosen, setCapitalChosen] = useState(fund?.keepsCapital ?? null);
+  const [gifts, setGifts] = useState(fund?.giftsToCapital ?? false);
+  const [askDonor, setAskDonor] = useState(fund?.askDonor ?? false);
 
   // An archived type stays on the fund that has it, and is offered to no other.
   const types =
@@ -68,6 +114,8 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
       : [...choices.types, { ...fund.type, description: '', archived: true }];
   const type = types.find((each) => each.key === typeKey);
   const bound = type !== undefined && isBound(type.treatment);
+  const keepsCapital = capitalChosen ?? type?.treatment === 'endowment';
+  const giftsToCapital = keepsCapital && gifts;
 
   const opened = useOpened(fund);
   const form = useSubmit(FIELDS, async () => {
@@ -83,6 +131,9 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
       programmeIds,
       spendFrom,
       spendBy,
+      keepsCapital,
+      giftsToCapital,
+      askDonor,
     };
     const saved = await opened((options) => saveFund(fund?.id ?? null, body, options));
     navigate(fundPath(saved.id));
@@ -199,6 +250,14 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
             onChange={setDonor}
             error={form.errorFor('donorId')}
           />
+          <Tick
+            id="askDonor"
+            label="Ask the donor about each award"
+            hint="Whoever chooses this fund for a grant is warned if nothing is recorded from the donor. You record what they say: they do not sign in."
+            checked={askDonor}
+            onChange={setAskDonor}
+            error={form.errorFor('askDonor')}
+          />
           <CheckboxGroup
             id="uses"
             name="uses"
@@ -243,6 +302,32 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
             its funds sees what is wrong and has to say why they are going ahead, and both stay on
             the record.
           </p>
+        </div>
+      </Panel>
+      <Panel title="Capital">
+        <div className="flex flex-col gap-5">
+          <Tick
+            id="keepsCapital"
+            label="Part of this fund is capital"
+            hint="It is kept or invested, and not spent. Fairfold shows it apart from what may be spent."
+            checked={keepsCapital}
+            onChange={setCapitalChosen}
+            error={form.errorFor('keepsCapital')}
+          />
+          {keepsCapital && (
+            <Tick
+              id="giftsToCapital"
+              label="Gifts and Gift Aid add to the capital"
+              hint={
+                fund !== null && giftsToCapital !== fund.giftsToCapital
+                  ? `Leave it without a tick if they may be spent. This moves every gift the fund has had ${giftsToCapital ? 'into' : 'out of'} the capital, so statements for past days change too.`
+                  : 'Leave it without a tick if they may be spent.'
+              }
+              checked={giftsToCapital}
+              onChange={setGifts}
+              error={form.errorFor('giftsToCapital')}
+            />
+          )}
         </div>
       </Panel>
       <div className="flex flex-wrap items-center gap-4">

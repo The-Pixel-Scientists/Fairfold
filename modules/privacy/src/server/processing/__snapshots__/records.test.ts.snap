@@ -400,7 +400,12 @@ funds.accounts_figure | funds | fund_accounting | legal_obligation | internal | 
 funds.allocation | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.budget | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.budget_move | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.charge_rule | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.donor_view | funds | fund_accounting | legal_obligation | personal | tenant_lifetime - | financial,other | funds.donor_view.donor_party_id
+funds.entry | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.figure_left_out | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.fund | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | financial | funds.fund.donor_party_id
+funds.fund_charge | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.fund_programme | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.fund_task | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.period | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -

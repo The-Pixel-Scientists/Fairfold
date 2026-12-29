@@ -33,6 +33,12 @@ import {
   questionRow as bidQuestionRow,
   reportRow as bidReportRow,
 } from '../../../../packages/db/test/finder/fixtures.ts';
+import {
+  donorViewRow,
+  entryRow,
+  fundChargeRow,
+  ruleRow,
+} from '../../../../packages/db/test/funds/fixtures.ts';
 import { runRow } from '../../../../packages/db/test/insight/fixtures.ts';
 import { requestRow } from '../../../../packages/db/test/job-request/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
@@ -1052,6 +1058,24 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     last_on: '2026-05-01',
     ...by,
   });
+  // Fund Accounting. The demo charges no fund, and records nothing a donor said.
+  const { fund = '', donor = '' } = await one(
+    `SELECT id AS fund, donor_party_id AS donor FROM funds.fund
+      WHERE donor_party_id IS NOT NULL AND closed_at IS NULL AND currency = 'GBP'`,
+    'funds.fund',
+  );
+  const rule = await insertRow(
+    client,
+    'funds.charge_rule',
+    ruleRow(tenant, member, { name: 'Administration' }),
+  );
+  await insertRow(client, 'funds.fund_charge', fundChargeRow(tenant, member, { fund, rule }));
+  await insertRow(client, 'funds.entry', entryRow(tenant, member, fund));
+  await insertRow(
+    client,
+    'funds.donor_view',
+    donorViewRow(tenant, member, { fund, donor }, { source_id: application.id }),
+  );
   // Governance. The demo's policies are all words on the page.
   const policy = await insertRow(
     client,

@@ -11,6 +11,7 @@
 
 import { splitMinor } from '@pixel-scientists/domain/platform';
 
+import type { DonorAnswer } from './donor-views.ts';
 import type { Figures, FundUse } from './funds.ts';
 import { receivedIn, type Income } from './left.ts';
 import type { UseState, UseWarning } from './uses.ts';
@@ -178,6 +179,8 @@ export interface FundLimits {
   readonly programmeIds: readonly string[];
   readonly spendFrom: string | null;
   readonly spendBy: string | null;
+  /** The donor is asked about each award. */
+  readonly askDonor: boolean;
 }
 
 /** A period the use has money in, with the fund's figures there once the use is counted. */
@@ -190,7 +193,7 @@ export interface PeriodAfter {
  * What a person should know before a fund pays for this. `on` is every day
  * the fund's part is paid or due, `periods` each period those days fall in,
  * and `afterMinor` what would be left in the fund once everything is paid,
- * where that is known. Money already paid is checked too: a fund given to an award late can
+ * where that is known. `answer` is what the donor said, where anything is recorded. Money already paid is checked too: a fund given to an award late can
  * still be the wrong one.
  */
 export function useProblems(
@@ -199,6 +202,7 @@ export function useProblems(
   on: readonly string[],
   periods: readonly PeriodAfter[],
   afterMinor: number | null,
+  answer: DonorAnswer | null = null,
 ): UseWarning[] {
   const found: UseWarning[] = [];
   const { spendFrom, spendBy } = fund;
@@ -216,6 +220,8 @@ export function useProblems(
   }
   if (periods.some((period) => period.budgetMinor === null)) found.push('no_budget');
   if (afterMinor !== null && afterMinor < 0) found.push('over_left');
+  if (answer === 'declined') found.push('donor_declined');
+  if (fund.askDonor && answer === null && use.use === 'grants') found.push('donor_not_asked');
   return found;
 }
 

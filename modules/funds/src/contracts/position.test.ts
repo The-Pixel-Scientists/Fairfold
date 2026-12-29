@@ -148,6 +148,7 @@ describe('the checks on a fund', () => {
     programmeIds: ['p1'],
     spendFrom: '2027-04-01',
     spendBy: '2028-03-31',
+    askDonor: false,
   };
   const use = { use: 'grants', programmeId: 'p1' } as const;
 

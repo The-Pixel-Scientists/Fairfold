@@ -500,7 +500,21 @@ export const places: Readonly<Record<string, Place>> = {
     fundId: 'fund_id',
     periodId: 'period_id',
   }),
+  '/console/funds/:fundId/entries/:entryId': of('funds.entry', {
+    fundId: 'fund_id',
+    entryId: 'id',
+  }),
+  '/console/funds/:fundId/charges/:fundChargeId': of('funds.fund_charge', {
+    fundId: 'fund_id',
+    fundChargeId: 'id',
+  }),
+  '/console/fund-charge-rules/:ruleId': of('funds.charge_rule', { ruleId: 'id' }),
   // An award's own id is its submission's.
+  '/console/award-funds/:awardId/donor-views': of('funds.donor_view', { awardId: 'source_id' }),
+  '/console/award-funds/:awardId/donor-views/:viewId': of('funds.donor_view', {
+    awardId: 'source_id',
+    viewId: 'id',
+  }),
   '/console/award-funds/:awardId': of('grants.payment', { awardId: 'application_id' }),
   '/console/award-funds/:awardId/payments/:paymentId': of('grants.payment', {
     awardId: 'application_id',
@@ -1312,6 +1326,9 @@ export const named: Readonly<Record<string, Place>> = {
   survivorId: { from: 'party.organisation', ids: { survivorId: 'id' }, last: true },
   otherPartyId: { from: 'party.organisation', ids: { otherPartyId: 'id' }, last: true },
   toFundId: { from: 'funds.fund', ids: { toFundId: 'id' }, last: true },
+  // A body names a charge's rule. Only a path names a rule for delegating.
+  ruleId: of('funds.charge_rule', { ruleId: 'id' }),
+  leftOut: of('funds.entry', { leftOut: 'id' }),
   itemId: of('assure.checklist_response_file', { itemId: 'item_id' }),
   requirementId: of('volunteers.requirement', { requirementId: 'id' }),
   reasonId: of('volunteers.list_item', { reasonId: 'id' }, "list = 'leaving_reason'"),

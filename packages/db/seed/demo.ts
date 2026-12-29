@@ -52,6 +52,7 @@ import { writeAccountsLink } from './scenarios/demo/accounts.ts';
 import { writeActivities } from './scenarios/demo/activities.ts';
 import { writeFundraising } from './scenarios/demo/fundraising.ts';
 import { writeFundBalances } from './scenarios/demo/fund-balances.ts';
+import { writeHeldFunds } from './scenarios/demo/held-funds.ts';
 import { writeFunds } from './scenarios/demo/funds.ts';
 import { writeMoneyOwed } from './scenarios/demo/owed.ts';
 import { writeFiledEmails } from './scenarios/demo/emails.ts';
@@ -179,6 +180,8 @@ export async function writeDemo(
     await writeMembership(writer);
     await writeCases(writer);
     await writeProposals(writer);
+    // Its charges go by what was paid out of a fund, so every payment is settled before it.
+    await writeHeldFunds(writer);
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {

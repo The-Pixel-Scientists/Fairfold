@@ -4,8 +4,8 @@
 and promised from it, and what is left. It works the figures out from the
 gifts, awards, projects and payments in Fairfold.
 
-It is not your accounts. It does not know about salaries, investments or
-anything else you pay or receive outside Fairfold. What is left in a fund starts
+It is not your accounts. It does not know about salaries or anything else you pay
+or receive outside Fairfold, unless you record it. What is left in a fund starts
 from a balance you copy from your accounts, and your accounts stay the official
 record.
 
@@ -130,6 +130,10 @@ a gift nobody recorded.
 
 If you copied a balance wrongly, choose **Take out** and add it again.
 
+If you keep capital in a fund, charge for looking after it, or hold it for a donor,
+see [Funds held for donors](donor-funds.md). What is left to spend then leaves the
+capital out.
+
 Funds that have promised more than is left are under **What needs doing**.
 Whoever chooses such a fund for an award is warned, and says why if they go
 ahead.
@@ -162,5 +166,5 @@ Every change is in the [audit log](audit-log.md) and in the history on the
 fund's page. The [warehouse snapshot](exports.md) has funds, periods,
 budgets, what draws on each fund, the moves and the balances you copied from
 your accounts, without the donor or what they asked for. What is left is not in
-it, because it is worked out when someone looks. A donor who is a person gets the funds recorded as theirs in
-a [subject access export](retention-and-subject-access.md).
+it, because it is worked out when someone looks. A donor who is a person gets the funds recorded as theirs,
+and what they said about awards, in a [subject access export](retention-and-subject-access.md).

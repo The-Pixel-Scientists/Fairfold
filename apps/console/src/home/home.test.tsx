@@ -348,6 +348,7 @@ describe('the console home', () => {
           fundsEnding: 1,
           fundsUnbudgeted: 0,
           movesWaiting: 0,
+          chargesDue: 2,
         },
         strayIncome: [],
         warnDays: 90,
@@ -360,9 +361,13 @@ describe('the console home', () => {
     expect(titles[0]).toContain('1 fund is over its budget');
     expect(titles[1]).toContain('2 funds have promised more than is left in them');
     expect(titles[2]).toContain('4 awards or projects need their funds put right');
-    expect(titles).toHaveLength(3);
+    expect(titles[3]).toContain('2 charges on funds are due');
+    expect(titles).toHaveLength(4);
     expect(waiting.getByRole('link', { name: 'Choose funds' }).getAttribute('href')).toBe(
       '/northfield/funds/awards',
+    );
+    expect(waiting.getByRole('link', { name: 'Check them' }).getAttribute('href')).toBe(
+      '/northfield/funds/charges',
     );
   });
 

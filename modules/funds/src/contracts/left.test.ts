@@ -26,6 +26,8 @@ const figure = (asAt: string, amountMinor: number, promisedMinor = 0) => ({
   asAt,
   amountMinor,
   promisedMinor,
+  capitalMinor: null,
+  leftOut: [],
 });
 
 describe('what is left in a fund', () => {
@@ -46,8 +48,13 @@ describe('what is left in a fund', () => {
       asAt: '2027-03-31',
       startMinor: 1000,
       receivedMinor: 300,
+      investedMinor: 0,
+      chargedMinor: 0,
+      chargesInMinor: 0,
       spentMinor: 150,
       leftMinor: 1150,
+      keepsCapital: false,
+      capitalMinor: null,
       promisedMinor: 400,
       afterMinor: 750,
     });
@@ -126,14 +133,17 @@ describe('comparing the accounts with what Fairfold worked out', () => {
   it('counts from the day after one balance to the day of the next', () => {
     const flows = [flow('2027-04-30', 200, 'spent'), flow('2027-05-01', 999, 'spent')];
     const incomes = [income('2027-03-31', 999), income('2027-04-30', 50)];
-    expect(expectedOn('2027-04-30', figure('2027-03-31', 900, 100), flows, incomes)).toBe(850);
+    expect(expectedOn('2027-04-30', figure('2027-03-31', 900, 100), flows, incomes)).toEqual({
+      totalMinor: 850,
+      capitalMinor: null,
+    });
   });
 });
 
 describe('comparing by the day the money reached the bank', () => {
   const before = figure('2027-03-31', 1000);
   const expected = (bankedOn: string | null, state: Income['state'] = 'received') =>
-    expectedOn('2027-04-30', before, [], [income('2027-04-10', 300, state, bankedOn)]);
+    expectedOn('2027-04-30', before, [], [income('2027-04-10', 300, state, bankedOn)]).totalMinor;
 
   it('leaves out what the earlier balance had, on its day or before', () => {
     expect(expected('2027-03-30')).toBe(1000);
@@ -160,16 +170,16 @@ describe('comparing by the day the money reached the bank', () => {
       fee('2027-04-15', 5, 'given_back'),
       fee('2027-05-01', 700),
     ];
-    expect(expectedOn('2027-04-30', before, [], fees)).toBe(1000 - 20 - 30 + 5);
+    expect(expectedOn('2027-04-30', before, [], fees).totalMinor).toBe(1000 - 20 - 30 + 5);
   });
 
   it('goes by the bank day at both ends, whenever the gift was received', () => {
     // Received in March and paid out in April: the March balance did not have it, the April one does.
     const paidOutLater = income('2027-03-30', 500, 'received', '2027-04-02');
-    expect(expectedOn('2027-04-30', before, [], [paidOutLater])).toBe(1500);
+    expect(expectedOn('2027-04-30', before, [], [paidOutLater]).totalMinor).toBe(1500);
     // Received in April and paid out in May: the April balance does not have it yet.
     const stillToCome = income('2027-04-29', 500, 'received', '2027-05-03');
-    expect(expectedOn('2027-04-30', before, [], [stillToCome])).toBe(1000);
+    expect(expectedOn('2027-04-30', before, [], [stillToCome]).totalMinor).toBe(1000);
   });
 });
 
@@ -179,6 +189,8 @@ describe('a balance someone copies', () => {
     amountMinor: 0,
     overdrawn: false,
     promisedMinor: 0,
+    capitalMinor: null,
+    leftOut: [],
     note: '',
   };
 
