@@ -134,7 +134,8 @@ export async function writeCoSigned(writer: PartWriter): Promise<void> {
         await client.query(
           `UPDATE grants.agreement
               SET signatures_needed = 2, offer = 1, state = $2, accepted_at = $3, updated_at = $4,
-                  offered_at = $5
+                  offered_at = $5,
+                  agreed = CASE WHEN $2 = 'accepted' THEN grants.agreement_says(id) END
             WHERE id = $1`,
           [
             found.agreement,
@@ -150,8 +151,11 @@ export async function writeCoSigned(writer: PartWriter): Promise<void> {
         ] as const) {
           await client.query(
             `INSERT INTO grants.agreement_signature
-               (tenant_id, id, agreement_id, offer, person_id, role, agreed_sha256, signed_at)
-             VALUES ($1, $2, $3, 1, $4, $5, grants.agreement_digest($3), $6)`,
+               (tenant_id, id, agreement_id, offer, person_id, signer_name, role, agreed_sha256,
+                signed_at)
+             SELECT $1, $2, $3, 1, p.id, concat_ws(' ', p.given_name, p.family_name), $5,
+                    grants.agreement_digest($3), $6
+               FROM party.person p WHERE p.tenant_id = $1 AND p.id = $4`,
             [tenantId, randomUUID(), found.agreement, signer, as, at],
           );
         }
