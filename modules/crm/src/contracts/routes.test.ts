@@ -150,7 +150,7 @@ describe('crm routes', () => {
 
   it('carry no search term or party in a path or query: a query holds a cursor, a row status, or record ids', () => {
     for (const route of routes) {
-      if (route === contracts.fileDroppedEmail) {
+      if (route === contracts.fileDroppedEmail && route.query instanceof z.ZodType) {
         // The body is the email's file, so the records to file it on go in the query, by id alone.
         expect(requestKeys(route.query)).toEqual(['partyIds', 'applicationIds']);
       } else if (route.query instanceof z.ZodType) {

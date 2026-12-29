@@ -186,6 +186,13 @@ export const loggedEmailColumns: readonly (readonly [string, Sensitivity])[] = [
   ),
 ];
 
+/** What came attached to them: each file's name can say as much as the email does. */
+export const loggedEmailFileColumns: readonly (readonly [string, Sensitivity])[] = [
+  ...internal('tenant_id', 'id', 'email_id', 'position'),
+  ...personal('name'),
+  ...internal('file_id', 'refusal'),
+];
+
 type Tables = Record<string, Record<string, unknown>>;
 
 /** The cell for a stored value; a timestamp is its ISO text. */
@@ -220,27 +227,29 @@ export const crmSubjectData: SubjectDataContribution<'crm', Tx> = {
       .select('email_id')
       .where('party_id', '=', subjectPartyId)
       .execute();
-    const emails =
-      links.length === 0
-        ? []
-        : await db
-            .selectFrom('crm.logged_email')
-            .select(loggedEmailColumns.map(([column]) => column))
-            .where(
-              'id',
-              'in',
-              links.map((link) => String(link['email_id'])),
-            )
-            .orderBy('id')
-            .execute();
-    data['crm.logged_email'] = emails.map((row) =>
-      Object.fromEntries(
-        loggedEmailColumns.map(([column, sensitivity]) => [
-          `crm.logged_email.${column}`,
-          { value: cellValue(row[column]), sensitivity },
-        ]),
-      ),
-    );
+    const emailIds = links.map((link) => String(link['email_id']));
+    for (const [table, key, columns] of [
+      ['crm.logged_email', 'id', loggedEmailColumns],
+      ['crm.logged_email_file', 'email_id', loggedEmailFileColumns],
+    ] as const) {
+      const rows =
+        emailIds.length === 0
+          ? []
+          : await db
+              .selectFrom(table)
+              .select(columns.map(([column]) => column))
+              .where(key, 'in', emailIds)
+              .orderBy('id')
+              .execute();
+      data[table] = rows.map((row) =>
+        Object.fromEntries(
+          columns.map(([column, sensitivity]) => [
+            `${table}.${column}`,
+            { value: cellValue(row[column]), sensitivity },
+          ]),
+        ),
+      );
+    }
     return data;
   },
 };

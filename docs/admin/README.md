@@ -102,6 +102,8 @@ looks after your servers.
     agreed now and what happened, and how to change a date.
 38. [Conversations and changes to a grant](conversations.md): write to
     grantees, and turn what they ask for into changes to the grant.
+39. [Keep an email on a record](keep-an-email.md): drag one from your mail
+    program onto a person, an organisation, a grant or an application.
 
 17. [Bringing data in](bringing-data-in.md): records from the system you use
     today, and later files that update them.

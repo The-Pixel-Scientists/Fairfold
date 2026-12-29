@@ -5,20 +5,24 @@
 // them is not. A message carries its words alone: the side and author come
 // from the session.
 
-import { apiBasePath, call } from '@pixel-scientists/domain/api';
+import { apiBasePath, call, upload } from '@pixel-scientists/domain/api';
 
 import {
+  addConversationEmail,
   decideHeldEmail,
   downloadStaffConversationFile,
   getStaffConversation,
   listStaffConversations,
   listWaitingConversations,
   markStaffConversationRead,
+  readConversationEmail,
   sendStaffMessage,
+  startConversationFromEmail,
   startStaffConversation,
 } from '../../../contracts/index.ts';
 import type {
   SendStaffMessageInput,
+  StartFromEmailQuery,
   StartStaffConversationInput,
   WaitingConversationQuery,
 } from '../../../contracts/index.ts';
@@ -54,6 +58,20 @@ export const postMessage = (params: Place, body: SendStaffMessageInput, again: A
 
 export const decideHeld = (params: Place, emailId: string, decision: 'add' | 'discard') =>
   call(decideHeldEmail, { params: { ...params, emailId }, body: { decision } });
+
+/** Reads an email from a file. The server keeps none of it. */
+export const readEmail = (submissionId: string, file: File) =>
+  upload(readConversationEmail, { params: { submissionId } }, file);
+
+export const addEmail = (params: Place, file: File, personId: string, again: Again) =>
+  upload(addConversationEmail, { params, query: { personId } }, file, again);
+
+export const startFromEmail = (
+  submissionId: string,
+  file: File,
+  query: StartFromEmailQuery,
+  again: Again,
+) => upload(startConversationFromEmail, { params: { submissionId }, query }, file, again);
 
 /** Where a file somebody emailed downloads from. Made from ids: its name never goes in an address. */
 export const fileHref = ({ submissionId, conversationId }: Place, fileId: string): string =>

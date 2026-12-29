@@ -117,6 +117,11 @@ same route, relay and settings. A reply address has a token of 32 characters.
 Unlike a logged email, a reply nobody vouches for is held for staff, not
 dropped.
 
+### Emails a member adds
+
+[ADR 0110](0110-emails-dropped-on-a-record.md) lets a member drop an email on a
+record. It is kept in the same tables and says that nobody vouched for it.
+
 ## Consequences
 
 - Works with any mail provider: the funder needs an MX record for the

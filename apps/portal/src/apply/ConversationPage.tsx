@@ -127,7 +127,9 @@ function Message({
         <h3 className="text-body font-semibold text-ink">{senderOf(message)}</h3>
         <span className="text-sm text-muted">
           {message.automatic && 'sent automatically, '}
-          {message.byEmail && 'by email, '}
+          {message.addedByFunder === null
+            ? message.byEmail && 'by email, '
+            : `from an email sent ${ukTimeOf(message.addedByFunder, timeZone)}, added here by the funder `}
           <time dateTime={message.sentAt}>{ukTimeOf(message.sentAt, timeZone)}</time>
         </span>
         {message.unread && <Tag tone="info">New</Tag>}
