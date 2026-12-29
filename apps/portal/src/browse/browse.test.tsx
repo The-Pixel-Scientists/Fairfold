@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { FUNDER, funderReply, problem, signedOut, stubApi } from '../testing/api.ts';
 import { ok, signedIn } from '../testing/party.ts';
-import { openPortal, setUpPortalTests } from '../testing/render.tsx';
+import { expectTitle, openPortal, setUpPortalTests } from '../testing/render.tsx';
 
 setUpPortalTests();
 
@@ -171,11 +171,39 @@ describe('one open grant', () => {
     expect(screen.queryByRole('link', { name: 'Sign in to apply' })).toBeNull();
   });
 
-  it('shows the not found page for a 404, without echoing the round', async () => {
+  it('names the fund in the title of the browser tab', async () => {
+    stubApi({ 'GET /auth/session': signedOut, [ONE]: ok(round) });
+    openPortal(`/northfield/open-grants/${ROUND_ID}`);
+
+    expect(await heading('Programme A')).toBeTruthy();
+    await expectTitle('Programme A – Open grant – Fairfold');
+  });
+
+  it('says a fund that is not there may have closed, and leads to the open ones, without echoing the round', async () => {
     stubApi({ 'GET /auth/session': signedOut, [ONE]: problem(404, 'Not found.') });
     openPortal(`/northfield/open-grants/${ROUND_ID}`);
 
-    expect(await heading('Page not found')).toBeTruthy();
+    expect(await heading('Open grant')).toBeTruthy();
+    expect(
+      screen.getByText('This grant is not taking applications. It may have closed.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See the grants that are open' })).toHaveProperty(
+      'pathname',
+      '/northfield/open-grants',
+    );
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull();
     expect(document.body.textContent).not.toContain(ROUND_ID);
+  });
+
+  it('shows the not found page when the funder is not known either', async () => {
+    stubApi({
+      'GET /auth/session': signedOut,
+      [FUNDER]: problem(404, 'Not found.'),
+      [ONE]: problem(404, 'Not found.'),
+    });
+    openPortal(`/northfield/open-grants/${ROUND_ID}`);
+
+    expect(await heading(/not found|cannot find/i)).toBeTruthy();
+    expect(screen.queryByText(/It may have closed/)).toBeNull();
   });
 });
