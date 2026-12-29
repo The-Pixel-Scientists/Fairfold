@@ -12,10 +12,14 @@ const SEARCH = 'input[type="search"]:not([disabled])';
 const FILTER =
   'select:not([disabled]), input:not([type="hidden"]):not([type="submit"]):not([disabled])';
 
-/** The list's search box, or its first filter where it has no search, looking outwards from `from`. */
-function fieldNear(from: HTMLElement): HTMLElement | null {
+/**
+ * The list's search box, or its first filter where it has no search, looking
+ * outwards from `from`. A list with no search is never sent to another
+ * list's search box on the same page.
+ */
+function fieldNear(from: HTMLElement, search: boolean): HTMLElement | null {
   const page = from.closest<HTMLElement>('main') ?? document.body;
-  for (const selector of [SEARCH, FILTER]) {
+  for (const selector of search ? [SEARCH, FILTER] : [FILTER]) {
     let at: HTMLElement | null = from;
     while (at !== null) {
       const found = at.querySelector<HTMLElement>(selector);
@@ -56,7 +60,7 @@ export function ClearList({ search = false, filters = true, onClear }: ClearList
         // Before the router's focus keeper steps in for a control that has gone.
         setTimeout(() => {
           const still = around.find((element) => element.isConnected);
-          if (still !== undefined) fieldNear(still)?.focus();
+          if (still !== undefined) fieldNear(still, search)?.focus();
         }, 0);
       }}
     >

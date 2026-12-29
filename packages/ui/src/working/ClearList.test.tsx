@@ -64,4 +64,20 @@ describe('ClearList', () => {
       expect(document.activeElement).toBe(screen.getByLabelText('Status'));
     });
   });
+
+  it("does not send a list with no search to another list's search box", async () => {
+    render(
+      <main>
+        <input type="search" aria-label="Another list" />
+        <List search={false} />
+      </main>,
+    );
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Clear the filters' })[1] as HTMLElement,
+    );
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByLabelText('Status'));
+    });
+  });
 });
