@@ -828,6 +828,8 @@ describe('QuickBooks Online', () => {
     const done = await finish(manager, state);
     expect(done.statusCode, done.body).toBe(200);
     expect(done.json()).toMatchObject({ link: { signedIn: true, status: 'new' } });
+    // The page opened again, from history or by a reload.
+    await refused(finish(manager, state), financeRefusals.accountsSignInOld);
   });
 
   it('swaps the code for tokens before anything else, seals them, and reads the accounts', async () => {

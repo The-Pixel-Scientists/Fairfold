@@ -17,6 +17,7 @@ import {
   workOnLink,
   type AccountsParts,
   type AccountsPlace,
+  type AccountsSignInBy,
 } from '@pixel-scientists/finance/server';
 import { projectUses } from '@pixel-scientists/dca/server';
 import { fundParts } from '@pixel-scientists/funds/server';
@@ -80,22 +81,31 @@ const keysFor = (
 /** How long a member has to sign in to the package and come back. */
 const NOTE_MINUTES = 15;
 
-const noteSchema = z.strictObject({ member: idSchema, until: z.number() });
+const noteSchema = z.strictObject({
+  member: idSchema,
+  after: z.number().nullable(),
+  until: z.number(),
+});
 
 /**
  * What a member's browser takes to the package and brings back (ADR 0120):
- * who began, and until when, sealed for their link. Only a note made for
- * this member and this link opens, so an answer that someone else began,
- * or was sent, is not taken.
+ * who began, after which sign-in, and until when, sealed for their link.
+ * Only a note made for this member and this link opens, so an answer that
+ * someone else began, or was sent, is not taken. Finishing one spends every
+ * note made before it.
  */
 export function signInNotes(keys: CredentialKeys, now: () => number) {
   return {
-    note(place: AccountsPlace, memberId: string): string {
-      const words = JSON.stringify({ member: memberId, until: now() + NOTE_MINUTES * 60_000 });
+    note(place: AccountsPlace, { memberId, lastAt }: AccountsSignInBy): string {
+      const words = JSON.stringify({
+        member: memberId,
+        after: lastAt?.getTime() ?? null,
+        until: now() + NOTE_MINUTES * 60_000,
+      });
       const { sealed, keyVersion } = sealCredential(keys, placeOf(place), words);
       return `${String(keyVersion)}.${sealed.toString('base64url')}`;
     },
-    isNote(place: AccountsPlace, memberId: string, note: string): boolean {
+    isNote(place: AccountsPlace, { memberId, lastAt }: AccountsSignInBy, note: string): boolean {
       const [, version, sealed] = /^([0-9]{1,7})\.([A-Za-z0-9_-]+)$/.exec(note) ?? [];
       if (version === undefined || sealed === undefined) return false;
       try {
@@ -105,8 +115,8 @@ export function signInNotes(keys: CredentialKeys, now: () => number) {
           Buffer.from(sealed, 'base64url'),
           Number(version),
         );
-        const { member, until } = noteSchema.parse(JSON.parse(words));
-        return member === memberId && until >= now();
+        const { member, after, until } = noteSchema.parse(JSON.parse(words));
+        return member === memberId && after === (lastAt?.getTime() ?? null) && until >= now();
       } catch {
         return false;
       }

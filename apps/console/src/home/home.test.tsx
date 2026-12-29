@@ -319,10 +319,12 @@ describe('the console home', () => {
           awardsUnfunded: 3,
           awardsUneven: 1,
           fundsOver: 1,
+          fundsShort: 2,
           fundsEnding: 1,
           fundsUnbudgeted: 0,
           movesWaiting: 0,
         },
+        strayIncome: [],
         warnDays: 90,
       }),
     });
@@ -331,11 +333,92 @@ describe('the console home', () => {
     const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
     const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
     expect(titles[0]).toContain('1 fund is over its budget');
-    expect(titles[1]).toContain('4 awards or projects need their funds put right');
-    expect(titles).toHaveLength(2);
+    expect(titles[1]).toContain('2 funds have promised more than is left in them');
+    expect(titles[2]).toContain('4 awards or projects need their funds put right');
+    expect(titles).toHaveLength(3);
     expect(waiting.getByRole('link', { name: 'Choose funds' }).getAttribute('href')).toBe(
       '/northfield/funds/awards',
     );
+  });
+
+  it('says of the payments waiting what Payments says: whose bank details are missing, and which came back', async () => {
+    const waiting = (n: number, overrides: Record<string, unknown> = {}) => ({
+      id: `8a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
+      payeePartyId: ids.programme,
+      payeeName: 'Riverside Trust',
+      amountMinor: 250_000,
+      currency: 'GBP',
+      base: { amountMinor: 250_000, currency: 'GBP', rate: null },
+      dueOn: '2027-02-26',
+      source: { module: 'grants', kind: 'award_payment', id: ids.round },
+      status: 'waiting',
+      runId: null,
+      paidOn: null,
+      payable: true,
+      requestedAt: '2026-12-01T10:00:00.000Z',
+      ...overrides,
+    });
+    const cameBack = {
+      requestId: ids.review,
+      cameBackOn: '2026-12-15',
+      reason: 'account_closed',
+      sameDetails: true,
+    };
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession({ roles: ['payments_releaser'], modules: ['finance'] })),
+      'GET /console/payments/requests?status=waiting': ok({
+        currency: 'GBP',
+        requests: [
+          waiting(1),
+          waiting(2, { paysAgain: cameBack }),
+          // Two payments to one payee wait for the same bank details.
+          waiting(3, { payeePartyId: ids.intake, payable: false }),
+          waiting(4, { payeePartyId: ids.intake, payable: false }),
+        ],
+      }),
+    });
+    openConsole('/northfield/');
+
+    const region = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const [line] = region.getAllByRole('listitem').map((item) => item.textContent);
+    expect(line).toContain('4 payments waiting to be paid');
+    expect(line).toContain('1 payee has no bank details in use yet.');
+    expect(line).toContain('1 would go to the same bank details it came back from.');
+  });
+
+  it('says every payee has bank details in use only when a run could take every payment', async () => {
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession({ roles: ['payments_releaser'], modules: ['finance'] })),
+      'GET /console/payments/requests?status=waiting': ok({
+        currency: 'GBP',
+        requests: [
+          {
+            id: '8a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c81',
+            payeePartyId: ids.programme,
+            payeeName: 'Riverside Trust',
+            amountMinor: 250_000,
+            currency: 'GBP',
+            base: { amountMinor: 250_000, currency: 'GBP', rate: null },
+            dueOn: '2027-02-26',
+            source: { module: 'grants', kind: 'award_payment', id: ids.round },
+            status: 'waiting',
+            runId: null,
+            paidOn: null,
+            payable: true,
+            requestedAt: '2026-12-01T10:00:00.000Z',
+          },
+        ],
+      }),
+    });
+    openConsole('/northfield/');
+
+    const region = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    const [line] = region.getAllByRole('listitem').map((item) => item.textContent);
+    expect(line).toContain('1 payment waiting to be paid');
+    expect(line).toContain('Every payee has bank details in use.');
+    expect(line).not.toContain('came back');
   });
 
   it('tells whoever runs projects what is over budget, late or waiting for a contract', async () => {

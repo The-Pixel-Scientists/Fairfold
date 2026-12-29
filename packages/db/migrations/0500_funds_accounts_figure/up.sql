@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0500, up: what the accounts say is in a fund (ADR 0100). A
+-- Migration 0500, up: what the accounts say is in a fund (ADR 0102). A
 -- member copies the figure from the accounts package, with its day, and
 -- Fund Accounting works out what is left from there: what came in less what
 -- was paid since. The accounts stay the book of record, and what is left is

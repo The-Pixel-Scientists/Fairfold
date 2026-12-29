@@ -63,7 +63,7 @@ export const shippedExpenseClaimWorkflow = workflowDefinitionSchema.parse(
   }),
 );
 
-const STAGES = [
+export const STAGES = [
   ['applied', 'Applied', 'applying', 'none', 'We have your application and will be in touch.'],
   [
     'chat',
@@ -85,9 +85,9 @@ const STAGES = [
   ['declined', 'Not taken on', 'ended', 'none', 'We have not taken this further.'],
 ] as const;
 
-type StageKey = (typeof STAGES)[number][0];
+export type StageKey = (typeof STAGES)[number][0];
 
-const REQUIREMENTS = [
+export const REQUIREMENTS = [
   {
     key: 'reference',
     name: 'Reference',
@@ -127,9 +127,9 @@ const REQUIREMENTS = [
   },
 ] as const;
 
-type RequirementKey = (typeof REQUIREMENTS)[number]['key'];
+export type RequirementKey = (typeof REQUIREMENTS)[number]['key'];
 
-const LISTS = [
+export const LISTS = [
   ['expense_kind', 'Mileage', 'mile', 45],
   ['expense_kind', 'Public transport', '', null],
   ['expense_kind', 'Parking', '', null],
@@ -601,19 +601,19 @@ const PAID = Array.from({ length: 16 }, (_, index): ClaimRow => ({
       : [['Mileage', 'A month of sessions', 46 + ((index * 17) % 60)]],
 }));
 
-const at = (day: string, time: string): Date => {
+export const at = (day: string, time: string): Date => {
   const instant = instantAt(ZONE, `${day}T${time}`);
   if (instant === null) throw new Error(`${day} ${time} is not a time in ${ZONE}.`);
   return instant;
 };
 
-const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
+export const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 
 /** Midday on a day, for a row someone made that day, and never later than now. */
-const noon = (day: string) => new Date(Math.min(at(day, '12:00').getTime(), Date.now()));
+export const noon = (day: string) => new Date(Math.min(at(day, '12:00').getTime(), Date.now()));
 
 /** The day something seen on `day` for `months` is good until. */
-function until(day: string, months: number): string {
+export function until(day: string, months: number): string {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCMonth(date.getUTCMonth() + months);
   return date.toISOString().slice(0, 10);

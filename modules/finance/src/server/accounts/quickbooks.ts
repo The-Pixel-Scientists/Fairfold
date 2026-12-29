@@ -109,7 +109,7 @@ const ownId = (externalId: string): string => externalId.slice(externalId.indexO
 const quoted = (value: string) => `'${value.replaceAll('\\', '').replaceAll("'", "\\'")}'`;
 const named = (value: string) => ({ value });
 
-/** Money that is gone from a record is how QuickBooks shows it was voided. A journal says so by its lines alone. */
+/** Money that is gone from a record is how QuickBooks shows it was voided. The total of a journal is always 0, so its lines say. */
 function standingOf(type: Transaction, item: QuickbooksItem): Standing {
   const lines = item.Line ?? [];
   const voided =
@@ -355,7 +355,7 @@ export function quickbooksClient(options: QuickbooksOptions): AccountsClient {
       case 'JournalEntry':
         return {
           DocNumber: number,
-          ...(await noTax()),
+          // It refuses a journal that says anything about tax for the whole.
           Line: record.lines.map((line) => ({
             Amount: Math.abs(amount(line.amountMinor)),
             Description: line.about === '' ? number : line.about,

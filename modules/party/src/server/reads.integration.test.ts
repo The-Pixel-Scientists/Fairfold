@@ -20,7 +20,12 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
-import { consoleOrganisation } from './organisations.ts';
+import {
+  applicantsMatching,
+  consoleOrganisation,
+  listOrganisations,
+  peopleMatching,
+} from './organisations.ts';
 import { partyConsentHistory, partyNames, type ReadContext } from './reads.ts';
 import type { Tx } from './tables.ts';
 
@@ -242,5 +247,49 @@ describe('partyNames', { timeout: 30_000 }, () => {
     expect(await names(a, organisation)).toBeNull();
     expect(await names(a, personB)).toBeNull();
     expect(await names(b, organisation)).toHaveLength(1);
+  });
+});
+
+describe('names searched for from a list', { timeout: 30_000 }, () => {
+  let shed: string;
+  let centre: string;
+  let fellow: string;
+
+  beforeAll(async () => {
+    const mark = randomUUID().slice(0, 8);
+    [shed, centre, fellow] = await asMigratorIn(a.id, async (client) => [
+      // As a phone or a word processor writes it, and as a keyboard does.
+      await addOrganisation(client, a, { name: `Marrow ${mark} Men\u2019s Shed` }),
+      await addOrganisation(client, a, { name: `Marrow ${mark} Women's Centre` }),
+      await addPerson(client, a, {
+        given_name: 'Niamh',
+        family_name: `O\u2019Marrow\u2013${mark}`,
+      }),
+    ]);
+    names = { shed: `marrow ${mark} men's shed`, centre: `Marrow ${mark} Women\u2019s`, mark };
+  }, 60_000);
+  let names: { shed: string; centre: string; mark: string };
+
+  it('finds an organisation whichever apostrophe its name or the search was typed with', async () => {
+    expect(await asApi(a, (tx) => applicantsMatching(tx, names.shed))).toEqual([shed]);
+    expect(await asApi(a, (tx) => applicantsMatching(tx, names.centre))).toEqual([centre]);
+    const page = await asApi(a, (tx) => listOrganisations(tx, { search: names.shed }));
+    expect(page?.organisations.map(({ id }) => id)).toEqual([shed]);
+  });
+
+  it('finds a person whichever apostrophe or dash their name or the search was typed with', async () => {
+    expect(await asApi(a, (tx) => peopleMatching(tx, `o'marrow-${names.mark}`))).toEqual([fellow]);
+    expect(
+      await asApi(a, (tx) => applicantsMatching(tx, `O\u2018Marrow\u2014${names.mark}`)),
+    ).toEqual([fellow]);
+  });
+
+  it('still takes a percent sign or an underscore in a search as that character', async () => {
+    expect(await asApi(a, (tx) => applicantsMatching(tx, `Marrow ${names.mark} %`))).toEqual([]);
+    expect(await asApi(a, (tx) => applicantsMatching(tx, `Marrow_${names.mark}`))).toEqual([]);
+  });
+
+  it("finds nothing of another tenant's", async () => {
+    expect(await asApi(b, (tx) => applicantsMatching(tx, names.shed))).toEqual([]);
   });
 });

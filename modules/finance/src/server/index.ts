@@ -33,6 +33,7 @@ export type {
   AccountsFunds,
   AccountsParts,
   AccountsPlace,
+  AccountsSignInBy,
   AccountsWork,
   BankDetailsVault,
   FinanceContext,

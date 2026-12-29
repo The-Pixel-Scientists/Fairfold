@@ -348,6 +348,47 @@ describe('what a message asks to change', () => {
   });
 });
 
+describe('an ask answered from the grant', () => {
+  const ask = (id: string, reportId: string) =>
+    answer<VariationRequestList>(
+      t.send(t.ann, 'POST', `/portal/applications/${id}/variation-requests`, {
+        kind: 'report',
+        details: 'Synthetic: our coordinator left.',
+        reportId,
+        proposedDueOn: '2027-02-28',
+      }),
+    );
+  const open = async (id: string, conversationId: string) => {
+    const read = await t.send(t.managerA, 'POST', t.staffPath(id, `/${conversationId}/read`));
+    expect(read.statusCode).toBe(204);
+  };
+  const CHANGE = /^Change to the grant: /;
+
+  it('stops waiting for somebody to open it, as its answer shows it was read', async () => {
+    const { id, reportId, conversationId } = await granted();
+    // The grantee's first message is opened, so only the ask waits.
+    await open(id, conversationId);
+    const request = of(await ask(id, reportId), 'report');
+    expect(await t.unopened(id)).toEqual([expect.stringMatching(CHANGE)]);
+
+    await answer(decide(id, request, { outcome: 'declined', reply: 'Synthetic no.' }));
+    expect(await t.unopened(id)).toEqual([]);
+  });
+
+  it('keeps waiting when the grantee wrote more in the conversation that nobody has opened', async () => {
+    const { id, reportId, conversationId } = await granted();
+    await open(id, conversationId);
+    const request = of(await ask(id, reportId), 'report');
+    const theirs = (await t.applicantList(id)).conversations.find(({ subject }) =>
+      CHANGE.test(subject),
+    );
+    await answer(t.sendApplicant(id, theirs?.id ?? ''), 201);
+
+    await answer(decide(id, request, { outcome: 'accepted', make: true, reply: 'Synthetic yes.' }));
+    expect(await t.unopened(id)).toEqual([expect.stringMatching(CHANGE)]);
+  });
+});
+
 describe('the kinds of change', () => {
   const save = (kinds: unknown, openedAt?: string) =>
     t.send(

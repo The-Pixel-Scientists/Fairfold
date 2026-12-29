@@ -668,15 +668,14 @@ const byFund = (
 };
 
 /** Whether what was sent for some income is no longer what it comes to, in all or for a fund. */
-function incomeChanged(record: KeptRecord, sum: AccountsIncome): boolean {
+function incomeChanged(record: KeptRecord, sum: AccountsIncome, journals: boolean): boolean {
   const here = sum.lines.map(({ fundId, amountMinor, out }) => ({
     fundId,
     amountMinor: out ? -amountMinor : amountMinor,
   }));
   const parts = record.lines.filter((line) => !line.bank);
   // Money in is above nothing where a package's bank entry had it so, and a credit in a journal.
-  const credit =
-    isJournalKind(record.kind) || record.fileId !== null || record.kind === 'income_back';
+  const credit = journals || isJournalKind(record.kind) || record.kind === 'income_back';
   const sent = parts.map(({ fundId, amountMinor }) => ({
     fundId,
     amountMinor: credit ? -amountMinor : amountMinor,
@@ -688,6 +687,8 @@ function incomeChanged(record: KeptRecord, sum: AccountsIncome): boolean {
 function differencesIn(
   facts: Facts,
   records: readonly KeptRecord[],
+  /** Whether the package takes journals alone. */
+  journals: boolean,
 ): AccountsState['differenceOf'] {
   const payments = new Map(facts.payments.map((payment) => [payment.id, payment]));
   const owed = new Map(facts.owed.map((one) => [one.id, one.status]));
@@ -731,7 +732,7 @@ function differencesIn(
     if (!stands(record)) return gone ? null : 'gone_here';
     if (gone) return 'voided_there';
     const sum = income.get(`${record.kind} ${record.sourceId}`);
-    if (sum !== undefined && incomeChanged(record, sum)) return 'changed_here';
+    if (sum !== undefined && incomeChanged(record, sum, journals)) return 'changed_here';
     if (record.kind === 'owed' && owed.get(record.sourceId) === 'written_off' && there !== 'paid') {
       return 'written_off_here';
     }
@@ -824,7 +825,7 @@ export async function readState(
     ready: entries.map((entry) => ({ entry, coded: codeEntry(entry, setup) })),
     funds: facts.funds.funds,
     files: new Map(files.map(({ id, number }) => [id, number])),
-    differenceOf: differencesIn(facts, records),
+    differenceOf: differencesIn(facts, records, journals),
   };
 }
 

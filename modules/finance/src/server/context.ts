@@ -257,7 +257,7 @@ export interface AccountsProject {
 
 /**
  * A sum that reached the bank for gifts or Gift Aid, as the accounts package
- * is told of it (ADR 0100). Its lines in, less its lines out, are
+ * is told of it (ADR 0102). Its lines in, less its lines out, are
  * `netMinor`, which is below zero where money left the bank.
  */
 export interface AccountsIncome {
@@ -343,9 +343,15 @@ export interface AccountsSignInParts {
     words: string,
   ) => { readonly sealed: Buffer; readonly keyVersion: number };
   /** What a member's browser takes to the package and brings back, so no one else's answer is taken. */
-  readonly note: (place: AccountsPlace, memberId: string) => string;
-  /** Whether a note was made for this member and this link, a few minutes ago at most. */
-  readonly isNote: (place: AccountsPlace, memberId: string, note: string) => boolean;
+  readonly note: (place: AccountsPlace, by: AccountsSignInBy) => string;
+  /** Whether a note was made for this member and this link, a few minutes ago at most, and no one has signed in since. */
+  readonly isNote: (place: AccountsPlace, by: AccountsSignInBy, note: string) => boolean;
+}
+
+/** Who begins or finishes a sign-in, and when anyone last finished one, so that each works once. */
+export interface AccountsSignInBy {
+  readonly memberId: string;
+  readonly lastAt: Date | null;
 }
 
 /** What the platform passes in. */

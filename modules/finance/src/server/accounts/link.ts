@@ -314,13 +314,18 @@ export function linkHandlers(deps: FinanceDependencies) {
     const { signIn } = accounts;
     if (signIn === undefined) throw refuse('accountsNotSetUp');
     const place = { tenantId: await tenantOf(tx), linkId: link.id };
-    return { link, clientId: link.accountName, signIn, place };
+    const { company_id: companyId, signed_in_at: lastAt } = await financeDb(tx)
+      .selectFrom(LINK)
+      .select(['company_id', 'signed_in_at'])
+      .where('id', '=', link.id)
+      .executeTakeFirstOrThrow();
+    return { link, clientId: link.accountName, signIn, place, companyId, lastAt };
   }
 
   /** Where to send this member to sign in, with a note only they can come back with. */
   async function startAccountsSignIn({ tx, context }: Args<unknown>): Promise<AccountsSignIn> {
-    const { clientId, signIn, place } = await signsInTo(tx);
-    const state = signIn.note(place, context.membership.id);
+    const { clientId, signIn, place, lastAt } = await signsInTo(tx);
+    const state = signIn.note(place, { memberId: context.membership.id, lastAt });
     return { address: quickbooksAddress(clientId, await accounts.returnTo(tx), state) };
   }
 
@@ -330,15 +335,11 @@ export function linkHandlers(deps: FinanceDependencies) {
     context,
     input: { body },
   }: Args<{ body: AccountsSignInAnswer }>): Promise<AccountsOverview> {
-    const { link, signIn, place } = await signsInTo(tx);
-    if (!signIn.isNote(place, context.membership.id, body.state)) {
+    const { link, signIn, place, companyId: before, lastAt } = await signsInTo(tx);
+    // A page opened again brings back a code that is spent, which must not replace a sign-in that works.
+    if (!signIn.isNote(place, { memberId: context.membership.id, lastAt }, body.state)) {
       throw refuse('accountsSignInOld');
     }
-    const { company_id: before } = await financeDb(tx)
-      .selectFrom(LINK)
-      .select('company_id')
-      .where('id', '=', link.id)
-      .executeTakeFirstOrThrow();
     // Its accounts and what was sent are one company's. Another needs a link of its own.
     if (link.refreshedAt !== null && before !== null && before !== body.companyId) {
       throw refuse('accountsOtherCompany');

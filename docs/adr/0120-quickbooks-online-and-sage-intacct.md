@@ -93,8 +93,10 @@ Option 2 in each.
 - The start and the finish each need the permission to set up the link and a
   recent sign-in to Fairfold.
 - The `state` that goes to Intuit is sealed with the tenant, the link, the
-  member and a limit of 15 minutes. An answer that another member began, or that
-  someone was sent in a link, does not open.
+  member, the last sign-in before it and a limit of 15 minutes. An answer that
+  another member began, or that someone was sent in a link, does not open. Nor
+  does one that was used, so a page opened twice cannot replace good tokens with
+  a spent code.
 - The browser comes back to a page in the console, which does nothing until the
   member chooses **Finish linking**. The code is then sealed and kept, and the
   worker swaps it for tokens, so the web server never holds a token and calls

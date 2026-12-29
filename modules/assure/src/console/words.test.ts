@@ -7,6 +7,7 @@ import {
   age,
   formatDay,
   isStale,
+  officersGone,
   money,
   outcomeWords,
   percent,
@@ -43,6 +44,8 @@ describe('words', () => {
     const now = Date.parse('2026-12-31T12:00:00Z');
     expect(isStale('2026-12-01T12:00:00Z', now)).toBe(false);
     expect(isStale('2026-11-30T11:00:00Z', now)).toBe(true);
+    expect(officersGone('2026-01-01T12:00:00Z', now)).toBe(false);
+    expect(officersGone('2025-12-31T12:00:00Z', now)).toBe(true);
     expect(age('2026-12-31T08:00:00Z', now)).toBe('Today');
     expect(age('2026-12-29T08:00:00Z', now)).toBe('2 days');
   });

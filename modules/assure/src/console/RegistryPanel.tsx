@@ -28,6 +28,7 @@ import {
   formatDay,
   formatMoment,
   isStale,
+  officersGone,
   officerRoleWords,
   registryWords,
   statusWords,
@@ -306,6 +307,15 @@ function Source({
       {snapshot.details !== null && snapshot.details.officerCount > 0 && (
         <Officers snapshot={snapshot} />
       )}
+      {snapshot.details?.officerCount === 0 &&
+        snapshot.downloadedOn === null &&
+        officersGone(snapshot.fetchedAt) && (
+          <p className="text-muted">
+            Officers’ and trustees’ names are deleted 12 months after a lookup, so this copy has
+            none and sanctions screening cannot check them. Refreshing the registry details brings
+            them back.
+          </p>
+        )}
       {canRefresh && (
         <div>
           <Button

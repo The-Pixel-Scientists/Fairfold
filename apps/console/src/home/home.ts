@@ -593,7 +593,7 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
     });
   }
   if (funds !== null) {
-    const { fundsOver, awardsUnfunded, awardsUneven } = funds.todo;
+    const { fundsOver, fundsShort, awardsUnfunded, awardsUneven } = funds.todo;
     add({
       key: 'funds_over',
       tone: 'danger',
@@ -602,6 +602,16 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
       other: 'funds are over their budgets',
       detail: 'More is spent and promised than the budget for this period.',
       to: '/funds?show=over',
+      action: 'See which',
+    });
+    add({
+      key: 'funds_short',
+      tone: 'danger',
+      count: fundsShort,
+      one: 'fund has promised more than is left in it',
+      other: 'funds have promised more than is left in them',
+      detail: 'The awards and projects agreed come to more than the money in the fund.',
+      to: '/funds?show=short',
       action: 'See which',
     });
     if (can('funds.uses.manage')) {
@@ -1118,7 +1128,20 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
     }
   }
   if (payments !== null) {
-    const unready = payments.requests.filter((request) => !request.payable).length;
+    // Payees, not payments: two payments to one payee wait for the same bank details.
+    const unready = new Set(
+      payments.requests
+        .filter((request) => !request.payable)
+        .map((request) => request.payeePartyId),
+    ).size;
+    // Payments counts one that would go back to the details it came back from as not ready (#285).
+    const again = payments.requests.filter(
+      (request) => request.payable && request.paysAgain?.sameDetails === true,
+    ).length;
+    const details =
+      unready === 0
+        ? 'Every payee has bank details in use.'
+        : `${String(unready)} ${unready === 1 ? 'payee has' : 'payees have'} no bank details in use yet.`;
     add({
       key: 'payments',
       tone: 'info',
@@ -1126,9 +1149,9 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
       one: 'payment waiting to be paid',
       other: 'payments waiting to be paid',
       detail:
-        unready === 0
-          ? 'Every payee has bank details ready.'
-          : `${String(unready)} ${unready === 1 ? 'payee has' : 'payees have'} no bank details in use yet.`,
+        again === 0
+          ? details
+          : `${details} ${String(again)} would go to the same bank details ${again === 1 ? 'it' : 'they'} came back from.`,
       to: '/payments',
       action: 'Make a payment run',
     });

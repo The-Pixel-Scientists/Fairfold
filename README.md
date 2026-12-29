@@ -1,7 +1,9 @@
 # Fairfold
 
-The source code for **Fairfold**, an open source suite of tools for funders,
-foundations and charities, made by The Pixel Scientists.
+**Fairfold** is grant management software that is free and open source. It runs
+a whole funding round, from the first application to the final report, and it
+is one suite of twenty-two tools for funders, foundations and charities. The
+Pixel Scientists make it, and this is its source code.
 
 Each Fairfold tool stands on its own. An organisation can use just one, such
 as CRM or Volunteers, or switch on several. Every tool runs
@@ -16,7 +18,7 @@ finish: setting up a programme, an applicant portal, eligibility checks,
 assessment, private decisions, releasing outcomes, and exporting data,
 including to the 360Giving Data Standard. A complete round on synthetic data
 has run since the end of October 2026
-([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v0.1.0)),
+([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/tree/v0.1.0)),
 and the [demo guide](docs/demo/mvp1-demo.md) walks through it.
 
 **Try it:** [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) is a live
@@ -25,10 +27,12 @@ one click as one of twelve people: two applicants (one funded, one turned
 down), a grant manager, an assessor, a funder administrator, a due
 diligence officer, an analyst, a trustee, the manager of a charity it funds, or
 three people who run its casework.
-Everything in it is made up, and it is wiped every night.
+Everything in it is made up, and it is wiped every night. If you run a charity
+that applies for grants, choose Priya, who runs one: she has Volunteers,
+Membership, CRM, Bid Manager, Organisation Profile and Funding Map.
 
 The latest release is
-[v1.1.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.0),
+[v1.1.2](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.2),
 and it is what the demo runs. [What is new in it](docs/ROADMAP.md#new-in-v11)
 is in the roadmap. The releases from v0.4.0 to v0.12.3 added
 depth to the first eleven tools: dashboards and history over time for
@@ -44,10 +48,34 @@ Recruitment, Case Management, Field App, Organisation Profile, Funding Map,
 Bid Manager, Activities, Fundraising and Membership. It is a signed release
 that an organisation can
 [install on its own server and domain](docs/self-hosting/README.md), and every
-tool is switched on in the demo. Every gap we know about is listed in
+tool is switched on in the demo. The gaps we know about are listed in
 [what v1.1 leaves out](docs/demo/mvp1-known-gaps.md).
 
 The [roadmap](docs/ROADMAP.md) says what comes next.
+
+## Run it yourself, or have us host it
+
+The free version is the whole thing: every tool and every feature, for as many
+people as you like, with no licence fee and no charge per seat.
+
+- **On your own server, for nothing.** The
+  [install guide](docs/self-hosting/install.md) takes about an hour.
+- **On your own server, set up by us.** £1,500 once. Support after that is
+  optional, at £1,200 a year.
+- **On our server.** Shared hosting is from £600 a year, and a hosted server
+  that only you use is from £3,000 a year.
+
+[What it costs](https://fairfold.org.uk/#cost) has the detail, or email
+[info@fairfold.org.uk](mailto:info@fairfold.org.uk).
+
+## No AI built in. Bring your own agent, or don't
+
+There is no AI model inside Fairfold, so no AI reads your applications unless
+you connect one yourself. If you already use an agent, connect it through MCP
+and choose which tools it can use. It never sees more than the person it works
+for. It can draft, or suggest a change to a record, and a person decides. No
+agent can score, award, reject or pay. The
+[AI agents guide](docs/admin/ai-agents.md) says how to switch it on.
 
 ## A first look
 
@@ -67,14 +95,13 @@ synthetic data, and the pictures follow your GitHub theme.
   <img src="docs/images/portal-light.webp" alt="The applicant portal on three phones: the start page, creating an account, and an application form part-way through, for a lunch club in a village hall.">
 </picture>
 
-Every screen of a funding round, built and still in design, is in the
-[product book](https://fairfold.org.uk/book/).
+The rest of the screens are in the [demo](https://demo.fairfold.org.uk/).
 
 ## The Fairfold suite
 
 | Tool                                     | What it does                                                                                    | Status                                          |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Grants                                   | Grant-making from programme set-up to releasing decisions and exporting data                    | In v1.0                        |
+| [Grants](modules/grants)                 | Grant-making from programme set-up to releasing decisions and exporting data                    | In v1.0                        |
 | [CRM](modules/crm)                       | Relationships, interactions and consent, built on the shared record of organisations and people | In v1.0                        |
 | [Due Diligence](modules/assure)          | Checks on applicants and grantees, from registry lookups to monitoring visits                   | In v1.0                        |
 | [Forms](modules/forms)                   | Forms and surveys                                                                               | In v1.0                        |
@@ -97,8 +124,9 @@ Every screen of a funding round, built and still in design, is in the
 | [Funding Map](modules/atlas)             | Who funds what, and where, from the grants funders publish                                      | First version, new in v1.0 |
 | [Organisation Profile](modules/passport) | An organisation's details, given once and reused with every funder                              | First version, new in v1.0 |
 
-All of them are on the demo. A first version covers the everyday work and has
-had less testing than the rest.
+All of them are on the demo. A first version covers the everyday work.
+In an install of your own, a tool is off until an administrator switches it
+on.
 
 ## Repository layout
 

@@ -187,7 +187,7 @@ export const financeRefusals = {
   accountsNoSignIn: 'This accounts package needs no sign-in of its own.',
   accountsNotSignedIn: 'Sign in to your accounts package first.',
   accountsSignInOld:
-    'That sign-in took too long, or someone else began it. Start it again from the settings.',
+    'That sign-in was used already, took too long, or was begun by someone else. If your accounts page asks you to sign in, start it again there.',
   accountsOtherCompany:
     'That is a different company from the one this link is for. Sign in again and choose the same one, or end this link and set up another.',
   accountsNotFailed: 'Only a record that was refused can be tried again. Reload to see it.',

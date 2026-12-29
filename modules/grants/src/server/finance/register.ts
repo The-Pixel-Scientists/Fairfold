@@ -15,6 +15,7 @@ import {
   shownCustomValues,
   type CustomField,
   type CustomValue,
+  searchKey,
 } from '@pixel-scientists/domain/platform';
 
 import { applicantNames } from '../applicants.ts';
@@ -497,13 +498,11 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       ...new Map(grants.map(({ row }) => [row.programme.id, row.programme])).values(),
     ].sort((a, b) => a.title.localeCompare(b.title, LANGUAGE));
     const officer = query.officer === 'me' ? context.membership.id : query.officer;
-    const words = query.q?.toLocaleLowerCase(LANGUAGE);
+    const words = searchKey(query.q ?? '');
     const shown = grants
       .filter(
         (grant) =>
-          (words === undefined ||
-            words === '' ||
-            grant.row.organisation.name.toLocaleLowerCase(LANGUAGE).includes(words)) &&
+          (words === '' || searchKey(grant.row.organisation.name).includes(words)) &&
           (query.organisation === undefined || grant.row.organisation.id === query.organisation) &&
           (query.programme === undefined || grant.programmeId === query.programme) &&
           (query.status === undefined || grant.row.status === query.status) &&

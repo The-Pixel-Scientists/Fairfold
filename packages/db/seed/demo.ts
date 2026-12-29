@@ -48,6 +48,7 @@ import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeAccountsLink } from './scenarios/demo/accounts.ts';
 import { writeActivities } from './scenarios/demo/activities.ts';
 import { writeFundraising } from './scenarios/demo/fundraising.ts';
+import { writeFundBalances } from './scenarios/demo/fund-balances.ts';
 import { writeFunds } from './scenarios/demo/funds.ts';
 import { writeMoneyOwed } from './scenarios/demo/owed.ts';
 import { writeDuplicateFlags, writeHistory } from './scenarios/demo/history.ts';
@@ -58,6 +59,7 @@ import { writeMonitoring } from './scenarios/demo/monitoring.ts';
 import { writePrivacy } from './scenarios/demo/privacy.ts';
 import { writeRegisters } from './scenarios/demo/registers.ts';
 import { writeReports } from './scenarios/demo/reports.ts';
+import { writeScreening } from './scenarios/demo/screening.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
@@ -138,10 +140,14 @@ export async function writeDemo(
     await writeField(writer);
     await writeFunds(writer, await writeActivities(writer));
     await writeFundraising(writer);
+    // After writeFundraising(), whose gifts are part of what is left.
+    await writeFundBalances(writer);
     await writeMoneyOwed(writer);
     await writeAccountsLink(writer);
     // After writeAccountsLink(), which reads each award as it was first made.
     await writeTerms(writer);
+    // After every application is in, because each one is screened as it arrives.
+    await writeScreening(writer);
     await writeFundingMap(writer);
     const den = await writeTenant(client, charity, password);
     await writeProfiles(writer, partWriter(client, charity, den, {}));

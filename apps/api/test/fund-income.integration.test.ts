@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Income from the gift to the accounts (ADR 0100), through the whole API and
+// Income from the gift to the accounts (ADR 0102), through the whole API and
 // the worker's job against the test database: what comes in for each fund,
 // what is left in it from the balance the accounts gave, and each sum sent
 // to practice accounts with no donor named. Another organisation sees none
@@ -31,10 +31,15 @@ import {
 } from '@pixel-scientists/funds/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import {
+  intacctApp,
+  IntacctStandIn,
+} from '../../../modules/finance/src/server/accounts/intacct-stand-in.ts';
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../packages/db/test/connect.ts';
 import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
+import { Secret, type ModuleSettings } from '../src/config.ts';
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
@@ -49,7 +54,17 @@ const mail: Parameters<typeof workerModuleJobs>[0] = {
   portalOrigin: 'http://portal.localhost',
   sender: { send: () => Promise.resolve({ sent: true }) },
 };
-const accountsJob = workerModuleJobs(mail).find(
+// Sage Intacct's credentials are sealed under this.
+const moduleSettings = {
+  connect: {
+    secret: {
+      current: 1,
+      versions: new Map([[1, new Secret('synthetic-connect-secret-0123456789')]]),
+    },
+  },
+  assure: { registryKeys: {}, sanctionsListUrl: undefined },
+} as unknown as ModuleSettings;
+const accountsJob = workerModuleJobs(mail, { settings: moduleSettings }).find(
   ({ queue }) => queue.name === 'finance.accounts_work',
 );
 const settings = databaseSettings('app_worker', 1);
@@ -162,7 +177,7 @@ async function sendAll() {
 }
 
 beforeAll(async () => {
-  t = await startProgrammeApi('41561', mail);
+  t = await startProgrammeApi('41561', mail, undefined, () => ({ settings: moduleSettings }));
   [funds, fundraiser, claimer, manager, clerk, fundsB, clerkB] = await Promise.all([
     staff(t.tenantA, ['funds_manager']),
     staff(t.tenantA, ['fundraiser']),
@@ -445,5 +460,41 @@ describe('income in the accounts', () => {
       financeRefusals.accountsNotDifferent,
     );
     expect(await ready()).toEqual([]);
+  });
+});
+
+/** A package that takes journals alone, with no file, has money in as a credit. */
+describe('income in Sage Intacct', () => {
+  const intacct = new IntacctStandIn();
+
+  beforeAll(() => {
+    vi.stubGlobal('fetch', intacct.fetch);
+  });
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('goes as entries that balance, and differs only once something changes here', async () => {
+    await answer(call(manager, 'POST', `${LINK}/end`, undefined, true));
+    const input = { package: 'intacct', ...intacctApp, currency: 'GBP', startOn: inDays(-30) };
+    await answer(call(manager, 'POST', LINK, input, true), 201);
+    await work('refresh');
+    const { link } = await answer<AccountsOverview>(call(manager, 'GET', LINK));
+    const accounts = { ...link?.settings.accounts, donations: '4300', bank: '1000' };
+    const settings = { ...link?.settings, sends: ['income'], accounts, journalId: 'GJ' };
+    await answer(call(manager, 'PUT', `${LINK}/settings`, settings, true));
+    const gift = await aGift({ fundId: hall.id, amountMinor: 3_300 });
+    const { queued, skipped } = await sendAll();
+    expect(skipped).toBe(0);
+    expect(intacct.entries).toHaveLength(queued);
+    const records = await sent();
+    expect(new Set(records.map(({ kind }) => kind))).toEqual(new Set(['income', 'income_back']));
+    expect(records.filter(({ difference }) => difference !== null)).toEqual([]);
+
+    const body = giftBody({ fundId: general.id, amountMinor: 3_300 });
+    await answer(call(fundraiser, 'PUT', `/gifts/${gift.id}`, body));
+    expect(await sent('?show=differs')).toMatchObject([
+      { sourceId: gift.id, difference: 'changed_here' },
+    ]);
   });
 });

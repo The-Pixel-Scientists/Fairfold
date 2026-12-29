@@ -1469,7 +1469,7 @@ const additions: Record<string, Record<number, string[]>> = {
   dca: { 1: ['dca_contract.purchase_id', 'dca_purchase', 'dca_quote'] },
   // Answers to questions classified public or internal, one row each.
   forms: { 1: ['forms_answer'] },
-  // What the accounts said was in each fund (ADR 0100).
+  // What the accounts said was in each fund (ADR 0102).
   funds: { 1: ['funds_accounts_figure'] },
   // Verified identifiers as columns, and every identifier as a bridge (#214).
   party: {

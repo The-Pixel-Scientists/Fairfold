@@ -10,13 +10,15 @@
 // entry is public. Nothing is special category: no PEP, adverse-media or
 // criminal record data is held.
 //
-// Retention, until S11-102's retention functions take tenant policies for
-// assure (ADR 0031's assure.lookup and assure.screening, 6 years by
-// default): snapshots, runs, matches and decisions are kept a fixed 6
-// years; officer rows 12 months from the lookup, ADR 0027's limit for names
-// of people the tenant may not hold as parties; list entries 90 days after
+// Retention: snapshots, runs, matches, decisions, incomes and ratings are
+// kept a fixed 6 years; officer rows 12 months from the lookup, ADR 0027's
+// limit for names of people the tenant may not hold as parties. The nightly
+// sweep deletes both under due_diligence_records (migration 0495), which
+// leaves a match for its last decision, a run for its matches, a snapshot
+// for its officers, and anyone on a legal hold. List entries go 90 days after
 // their list version is replaced, and a charity register's rows as soon as the
-// next download replaces them, since a lookup copies what it needs. Checklists are tenant configuration.
+// next download replaces them, since a lookup copies what it needs: the list
+// loader deletes both. Checklists are tenant configuration.
 // Answers and visits stay with the application or organisation they belong
 // to, as those do. Duplicate flags (migration 0110) hold party ids and
 // codes only, and stay as long as the parties. Erasure anonymises in place
@@ -33,6 +35,7 @@ import type {
 } from '../classification.ts';
 
 const SIX_YEARS = 2190;
+const policy = 'due_diligence_records';
 
 const kept = (
   sensitivity: FieldClassification['sensitivity'],
@@ -52,11 +55,11 @@ const listed = asPersonal(entry);
 /** A charity register's row goes when the next download replaces it (migration 0418). */
 const charity = kept('public', { kind: 'tenant_lifetime' });
 
-const looked = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'fetched_at' });
-const officer = kept('internal', { kind: 'fixed', days: 365, from: 'created_at' });
-const screened = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'created_at' });
-const decided = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'decided_at' });
-const rated = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'created_at' });
+const looked = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'fetched_at', policy });
+const officer = kept('internal', { kind: 'fixed', days: 365, from: 'created_at', policy });
+const screened = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'created_at', policy });
+const decided = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'decided_at', policy });
+const rated = kept('internal', { kind: 'fixed', days: SIX_YEARS, from: 'created_at', policy });
 
 export const assure = {
   'assure.reference_list': {

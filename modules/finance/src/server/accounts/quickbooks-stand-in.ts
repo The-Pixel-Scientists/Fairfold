@@ -225,7 +225,7 @@ export class QuickbooksStandIn {
       ...sent,
       Id: String(100 + this.#made),
       SyncToken: '0',
-      ...(named || kind === 'JournalEntry' ? {} : { TotalAmt: sent['TotalAmt'] ?? total }),
+      ...(named ? {} : { TotalAmt: kind === 'JournalEntry' ? 0 : (sent['TotalAmt'] ?? total) }),
       ...(kind === 'Bill' || kind === 'Invoice' ? { Balance: total } : {}),
     };
     this.kept[kind].push(item);
@@ -272,7 +272,14 @@ export class QuickbooksStandIn {
     if (typeof sent['DocNumber'] === 'string' && sent['DocNumber'].length > 21) {
       return fault('2050', 'String length is either shorter or longer than supported');
     }
-    if (kind !== 'BillPayment' && kind !== 'Payment') {
+    if (kind === 'JournalEntry' && sent['GlobalTaxCalculation'] !== undefined) {
+      return fault(
+        '5030',
+        'Feature Not Supported Error',
+        'Feature Not Supported Error : NOT_APPLICABLE',
+      );
+    }
+    if (kind !== 'BillPayment' && kind !== 'Payment' && kind !== 'JournalEntry') {
       const british = this.company['Country'] !== 'US';
       if (british !== (sent['GlobalTaxCalculation'] === 'NotApplicable')) {
         return fault(
