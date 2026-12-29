@@ -145,6 +145,7 @@ export const financeRefusals = {
   nothingToPay:
     'No waiting payment can be paid yet. Each payee needs approved bank details that are past their waiting period.',
   runNotDraft: 'This payment run has already been sent for approval.',
+  runLastPayment: 'This is the only payment in the run. Cancel the run instead.',
   runNotYours: 'Only the person who made this payment run can send it for approval.',
   runWaitingNotYours:
     'Only the person who made this payment run can cancel it while it waits for approval. An approver can reject it instead.',

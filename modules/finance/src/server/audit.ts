@@ -108,6 +108,7 @@ export const financeSubjectRules: Readonly<Record<FinanceAuditAction, SubjectRul
   'finance.payment_run.released': run,
   'finance.payment_run.paid': run,
   'finance.payment_run.cancelled': run,
+  'finance.payment_run.payment_left_out': run,
   'finance.bank_line.matched': bankLine,
   'finance.bank_line.unmatched': bankLine,
   'finance.reference.changed': referencePayee,

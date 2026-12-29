@@ -127,6 +127,7 @@ export const financeComposition: ModuleFactory = (deps) => {
       route(financeRoutes.releasePaymentRun, handlers.releasePaymentRun),
       route(financeRoutes.markPaymentRunPaid, handlers.markPaymentRunPaid),
       route(financeRoutes.cancelPaymentRun, handlers.cancelPaymentRun),
+      route(financeRoutes.leaveOutOfPaymentRun, handlers.leaveOutOfPaymentRun),
       route(financeRoutes.getBank, handlers.getBank),
       // Matched once: asked again, it answers with what the first ask matched.
       route(financeRoutes.matchBankLines, handlers.matchBankLines, {

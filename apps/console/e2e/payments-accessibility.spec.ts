@@ -145,6 +145,64 @@ const states = [
     },
   },
   {
+    name: 'a run about to be made, with a payment ticked to leave out',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        'GET /console/payments/runs': {
+          status: 200,
+          body: { runs: [], totals: { runs: 0, amounts: [] }, nextCursor: null },
+        },
+        'GET /console/payments/requests': {
+          status: 200,
+          body: {
+            currency: 'GBP',
+            requests: [
+              request(10, 'Larkspur Community Hall', true),
+              request(12, 'Quarry Road Youth Club', true),
+            ],
+          },
+        },
+      });
+      await page.goto('/northfield/payments');
+      await page.getByText('Leave payments out of this run').click();
+      await page.getByRole('checkbox', { name: /Quarry Road Youth Club/ }).check();
+      await expect(page.getByRole('group', { name: /Payments to leave out/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'a draft payment run, with payments that can be left out',
+    open: async (page: Page) => {
+      await stubSignedIn(page, everything, {
+        [`GET /console/payments/runs/${RUN}`]: {
+          status: 200,
+          body: {
+            ...run,
+            status: 'draft',
+            itemCount: 2,
+            totalMinor: 850_000,
+            items: [
+              ...run.items,
+              {
+                ...run.items[0],
+                requestId: uuid(12),
+                payeeName: 'Quarry Road Youth Club',
+                newAccount: false,
+              },
+            ],
+            approval: null,
+            releaseProblem: null,
+          },
+        },
+      });
+      await page.goto(`/northfield/payments/runs/${RUN}`);
+      await expect(
+        page.getByRole('button', {
+          name: 'Leave out the payment of £4,250 to Quarry Road Youth Club',
+        }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: 'a payment run waiting for approval',
     open: async (page: Page) => {
       await stubSignedIn(page, everything, {

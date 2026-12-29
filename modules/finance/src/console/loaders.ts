@@ -111,6 +111,8 @@ export const releaseRun = (runId: string) => call(routes.releasePaymentRun, { pa
 export const markRunPaid = (runId: string, paidOn: string) =>
   call(routes.markPaymentRunPaid, { params: { runId }, body: { paidOn } });
 export const cancelRun = (runId: string) => call(routes.cancelPaymentRun, { params: { runId } });
+export const leaveOutOfRun = (runId: string, requestId: string) =>
+  call(routes.leaveOutOfPaymentRun, { params: { runId, requestId } });
 export const cancelRequest = (requestId: string) =>
   call(routes.cancelPaymentRequest, { params: { requestId } });
 export const returnRequest = (requestId: string, body: ReturnInput) =>

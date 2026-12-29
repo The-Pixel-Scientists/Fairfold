@@ -18,7 +18,9 @@ a ledger, card details or anyone's money
   and reads back when it was paid.
 - Payment runs: one person makes a run, others approve it, and only then can
   its payment file be released for the bank. The file is made at each
-  download and kept nowhere; its SHA-256 stays on the run.
+  download and kept nowhere; its SHA-256 stays on the run. Whoever makes a run
+  can leave payments out of it, and can take one out of a draft until it is
+  sent for approval; a payment left out waits for another run.
 - How many approvers each step needs, set by the organisation under Settings,
   Approvals. Each ships at two and may go down to one, where the person who
   asked still cannot approve.

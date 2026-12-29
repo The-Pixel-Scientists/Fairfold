@@ -768,6 +768,49 @@ describe('payment runs', () => {
     ).toBe(400);
   });
 
+  it('let one payment be left out of a draft, to wait for another run (#731)', async () => {
+    const member = { id: clerk.id, token: clerk.token };
+    const queried = await addRequest(tenantA, trust, member, { amount_minor: 2_200 });
+    const sound = await addRequest(tenantA, trust, member, { amount_minor: 5_000 });
+    const draft = await ok<Run>(
+      call(clerk, 'POST', '/runs', { requestIds: [queried, sound] }),
+      201,
+    );
+    expect(draft).toMatchObject({ status: 'draft', itemCount: 2, totalMinor: 7_200 });
+    const leaveOut = <T = Record<string, unknown>>(as: Actor, runId: string, requestId: string) =>
+      call<T>(as, 'POST', `/runs/${runId}/payments/${requestId}/leave-out`);
+
+    // For whoever prepares runs, in their own organisation, and for a payment that is in the run.
+    expect((await leaveOut(releaser, draft.id, queried)).status).toBe(403);
+    expect((await leaveOut(clerkB, draft.id, queried)).status).toBe(404);
+    expect((await leaveOut(clerk, draft.id, asked)).status).toBe(404);
+
+    const left = await ok<Run>(leaveOut<Run>(clerk, draft.id, queried));
+    expect(left).toMatchObject({ status: 'draft', itemCount: 1, totalMinor: 5_000 });
+    expect(left.items.map(({ requestId }) => requestId)).toEqual([sound]);
+    // It waits again, in no run, and the run's record says which payment left.
+    const { requests } = await ok<{ requests: { id: string; status: string }[] }>(
+      call(releaser, 'GET', '/requests?status=waiting'),
+    );
+    expect(requests.find(({ id }) => id === queried)).toMatchObject({ status: 'waiting' });
+    const logged = await events(tenantA, 'finance.payment_run.payment_left_out');
+    expect(logged.filter((event) => event.entity_id === draft.id)).toHaveLength(1);
+
+    // The last payment stays, and nothing leaves a run once it is sent for approval.
+    await refused(leaveOut(clerk, draft.id, sound), 'runLastPayment');
+    expect((await leaveOut(clerk, draft.id, queried)).status).toBe(404);
+    const second = await ok<Run>(call(clerk, 'POST', '/runs', { requestIds: [queried] }), 201);
+    await ok(call(clerk, 'POST', `/runs/${second.id}/submit`));
+    await refused(leaveOut(clerk, second.id, queried), 'runNotDraft');
+
+    // Put away, so the tests that follow find nothing of this one waiting.
+    await ok(call(clerk, 'POST', `/runs/${second.id}/cancel`));
+    await ok(call(clerk, 'POST', `/runs/${draft.id}/cancel`));
+    await refused(leaveOut(clerk, draft.id, sound), 'runClosed');
+    await ok(call(clerk, 'POST', `/requests/${queried}/cancel`));
+    await ok(call(clerk, 'POST', `/requests/${sound}/cancel`));
+  });
+
   it("are never another organisation's to read", async () => {
     expect((await call(clerkB, 'GET', `/runs/${run.id}`)).status).toBe(404);
     expect((await ok<{ runs: unknown[] }>(call(clerkB, 'GET', '/runs'))).runs).toEqual([]);
