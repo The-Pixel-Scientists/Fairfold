@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { asProblem } from '../auth/problems.ts';
 import { Notice } from '../layout/Notice.tsx';
 import { SaidNotice } from './SaidNotice.tsx';
+import { useBroughtIntoView } from './useBroughtIntoView.ts';
 import type { StepUp } from './useStepUp.tsx';
 
 export interface Action {
@@ -40,6 +41,7 @@ export function useAction(stepUp?: Pick<StepUp, 'run'>): Action {
       setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
     }
   }
+  const problemBox = useBroughtIntoView<HTMLDivElement>(problem);
   return {
     run,
     say(words) {
@@ -50,7 +52,7 @@ export function useAction(stepUp?: Pick<StepUp, 'run'>): Action {
       <>
         <SaidNotice>{notice}</SaidNotice>
         {problem !== '' && (
-          <div role="alert">
+          <div ref={problemBox} role="alert" className="scroll-my-4">
             <Notice tone="danger" title={problem} />
           </div>
         )}

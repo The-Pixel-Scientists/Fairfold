@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -112,6 +112,33 @@ describe('SaidNotice', () => {
     expect(region?.querySelector('[data-part="notice"]')?.getAttribute('data-tone')).toBe(
       'success',
     );
+  });
+
+  it('brings words that arrive off screen into view, without taking focus, and leaves the page alone when they can be seen', async () => {
+    const scroll = vi.fn();
+    const before = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Element.prototype.scrollIntoView = scroll;
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    try {
+      // The button was far down a long list: the notice is above what the window shows.
+      rect.mockReturnValue({ top: -500, bottom: -450, height: 50 } as DOMRect);
+      const { rerender } = render(<SaidNotice>{''}</SaidNotice>);
+      rerender(<SaidNotice>Payment cancelled.</SaidNotice>);
+      await waitFor(() => {
+        expect(scroll).toHaveBeenCalledTimes(1);
+      });
+      expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'nearest' }));
+      expect(document.activeElement).toBe(document.body);
+
+      rect.mockReturnValue({ top: 20, bottom: 70, height: 50 } as DOMRect);
+      rerender(<SaidNotice>Another payment cancelled.</SaidNotice>);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(scroll).toHaveBeenCalledTimes(1);
+    } finally {
+      rect.mockRestore();
+      if (before === undefined) Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+      else Object.defineProperty(Element.prototype, 'scrollIntoView', before);
+    }
   });
 });
 
