@@ -21,6 +21,7 @@ import { FormNotFound, LoadFailed } from './LoadFailed.tsx';
 import { failureOf, retryKeyOf } from './problems.ts';
 import { clearProgress, keepKnown, loadProgress, saveProgress } from './progress.ts';
 import type { Restored } from './progress.ts';
+import { TabTitle } from './TabTitle.tsx';
 import { usePublicProof } from './usePublicProof.ts';
 import { useLoad } from './useLoad.ts';
 
@@ -265,44 +266,50 @@ export default function PublicFormPage() {
   const { state, formVersionId, definition } = form;
   if (state !== 'open' || formVersionId === null || definition === null) {
     return (
-      <FormOver
-        title={form.title}
-        state={state === 'open' ? 'closed' : state}
-        message={form.closedMessage}
-        late={late}
-      />
+      <>
+        <TabTitle title={form.title} />
+        <FormOver
+          title={form.title}
+          state={state === 'open' ? 'closed' : state}
+          message={form.closedMessage}
+          late={late}
+        />
+      </>
     );
   }
 
   return (
-    <PublicForm
-      key={`${formVersionId}:${String(reads)}:${String(resets)}`}
-      formId={formId}
-      form={form}
-      formVersionId={formVersionId}
-      definition={definition}
-      override={override}
-      onFormChanged={(answers, available) => {
-        clearProgress(formId);
-        setOverride({
-          answers,
-          restored: true,
-          changed: true,
-          dropped: 0,
-          available,
-          reviewNote: CHANGED,
-        });
-        setReads((count) => count + 1);
-      }}
-      onFormOver={() => {
-        setLate(true);
-        setReads((count) => count + 1);
-      }}
-      onClear={() => {
-        clearProgress(formId);
-        setOverride(null);
-        setResets((count) => count + 1);
-      }}
-    />
+    <>
+      <TabTitle title={form.title} />
+      <PublicForm
+        key={`${formVersionId}:${String(reads)}:${String(resets)}`}
+        formId={formId}
+        form={form}
+        formVersionId={formVersionId}
+        definition={definition}
+        override={override}
+        onFormChanged={(answers, available) => {
+          clearProgress(formId);
+          setOverride({
+            answers,
+            restored: true,
+            changed: true,
+            dropped: 0,
+            available,
+            reviewNote: CHANGED,
+          });
+          setReads((count) => count + 1);
+        }}
+        onFormOver={() => {
+          setLate(true);
+          setReads((count) => count + 1);
+        }}
+        onClear={() => {
+          clearProgress(formId);
+          setOverride(null);
+          setResets((count) => count + 1);
+        }}
+      />
+    </>
   );
 }

@@ -93,6 +93,15 @@ describe('the public form page', () => {
     expect(sent.every(({ options }) => options?.anonymous === true)).toBe(true);
   });
 
+  it('names the form in the title of the browser tab', async () => {
+    setUp();
+
+    await screen.findByRole('heading', { level: 1, name: 'Funder A feedback' });
+    await waitFor(() => {
+      expect(document.title).toMatch(/^Funder A feedback – Answer a form/);
+    });
+  });
+
   it('keeps answers on this device only, and restores them with the notice', async () => {
     const user = userEvent.setup();
     const sent = setUp();
