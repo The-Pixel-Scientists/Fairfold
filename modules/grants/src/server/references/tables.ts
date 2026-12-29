@@ -6,6 +6,8 @@
 
 import type { DB } from '@pixel-scientists/db/generated/grants';
 
+import { contactDetails, partiesGone } from '@pixel-scientists/party/server';
+
 import type { Tx } from '../programme/tables.ts';
 
 type ReferenceTables = Pick<
@@ -18,6 +20,7 @@ type ReferenceTables = Pick<
   | 'grants.round'
   | 'grants.programme'
   | 'grants.application'
+  | 'grants.application_colleague'
   | 'grants.decision'
 > &
   Record<'app.tenant', { status: string; name: string; timezone: string }>;
@@ -34,6 +37,8 @@ export interface About {
   readonly wanted: number;
   /** Whether it was turned down, and the applicant has been told. */
   readonly over: boolean;
+  /** Whether the person who applied has been erased, after which nothing more is written about them. */
+  readonly erased: boolean;
 }
 
 /** One application, with what its round asks for. */
@@ -62,15 +67,17 @@ export async function aboutOf(tx: Tx, applicationId: string): Promise<About | un
     .executeTakeFirst();
   if (row === undefined) return undefined;
   const { referees_wanted: wanted, declined, ...about } = row;
-  return { ...about, wanted: wanted ?? 0, over: declined !== null };
+  const gone = await partiesGone(tx, [about.applicant_person_id]);
+  return { ...about, wanted: wanted ?? 0, over: declined !== null, erased: gone.size > 0 };
 }
 
 /** Whether a referee can still be asked about it, or answer: it was sent, and it is not over. */
-export const canBeAsked = (about: About): boolean => about.status === 'submitted' && !about.over;
+export const canBeAsked = (about: About): boolean =>
+  about.status === 'submitted' && !about.over && !about.erased;
 
 /** Whether its applicant can still change who they name. */
 export const canName = (about: About): boolean =>
-  (about.status === 'draft' || about.status === 'submitted') && !about.over;
+  (about.status === 'draft' || about.status === 'submitted') && !about.over && !about.erased;
 
 /** How many people the round asks an applicant to name, and how many this one has. */
 export async function refereesOf(
@@ -135,4 +142,24 @@ export async function namedOn(tx: Tx, applicationId: string): Promise<Named[]> {
     askFirst,
     asked: asked === true,
   }));
+}
+
+/** The addresses, in small letters, of everyone who works on it: none of them can speak for it. */
+export async function addressesOn(tx: Tx, about: About): Promise<ReadonlySet<string>> {
+  const applicant = await contactDetails(tx, about.applicant_person_id);
+  const colleagues = await referenceDb(tx)
+    .selectFrom('grants.application_colleague')
+    .select(['email', 'person_id'])
+    .where('application_id', '=', about.id)
+    .where('ending', 'is', null)
+    .execute();
+  // Someone who has accepted may use another address by now.
+  const now = await Promise.all(
+    colleagues.flatMap(({ person_id: id }) => (id === null ? [] : [contactDetails(tx, id)])),
+  );
+  return new Set(
+    [applicant?.email, ...colleagues.map(({ email }) => email), ...now.map((one) => one?.email)]
+      .filter((email) => typeof email === 'string')
+      .map((email) => email.toLowerCase()),
+  );
 }

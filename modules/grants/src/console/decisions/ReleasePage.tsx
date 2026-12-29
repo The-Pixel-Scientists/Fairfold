@@ -92,10 +92,7 @@ function Review({
     setPending(true);
     setFailure([]);
     try {
-      const result = await releaseChecked(
-        roundId,
-        waiting.map((row) => row.submissionId),
-      );
+      const result = await releaseChecked(roundId, waiting);
       onReleased(
         {
           title: 'Decisions released',

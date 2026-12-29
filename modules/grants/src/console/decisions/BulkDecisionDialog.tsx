@@ -5,7 +5,12 @@ import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
 import { MAX_DECISIONS } from '../../contracts/index.ts';
-import type { DecisionInput, DecisionReason, DecisionRow, Outcome } from '../../contracts/index.ts';
+import type {
+  BulkDecisionInput,
+  DecisionReason,
+  DecisionRow,
+  Outcome,
+} from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
 import { checkDraft, draftOf, rangeHint, reasonsOffered } from './draft.ts';
 import type { AwardRange, Problems } from './draft.ts';
@@ -69,7 +74,7 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
       ]);
       return;
     }
-    const decisions: { submissionId: string; decision: DecisionInput }[] = [];
+    const decisions: BulkDecisionInput['decisions'] = [];
     const wrong: Record<string, string> = {};
     let shared: Problems = {};
     for (const { submissionId, decision } of rows) {
@@ -88,7 +93,9 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
         decision,
       );
       if ('input' in checked) {
-        decisions.push({ submissionId, decision: checked.input });
+        // One a colleague has changed since this page was read is refused, by name.
+        const readAt = decision === null ? null : decision.updatedAt;
+        decisions.push({ submissionId, decision: checked.input, readAt });
         continue;
       }
       const { amount, ...rest } = checked.problems;
@@ -108,11 +115,15 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
       onRecorded((await recordMany(roundId, decisions)).recorded);
     } catch (error) {
       const named: Record<string, string> = {};
-      for (const { field, message } of asProblem(error)?.errors ?? []) {
+      const others: string[] = [];
+      const problem = asProblem(error);
+      for (const { field, message } of problem?.errors ?? []) {
         const row = rows[Number(ROW.exec(field)?.[1])];
         if (row && field.endsWith('.amount')) named[row.submissionId] = message;
+        else if (row) others.push(`${row.organisation.name}: ${message}`);
       }
-      refuse({}, named, Object.keys(named).length > 0 ? [] : problemLines(error));
+      const lines = others.length > 0 ? [problem?.detail ?? '', ...others] : problemLines(error);
+      refuse({}, named, Object.keys(named).length > 0 ? [] : lines);
     } finally {
       setPending(false);
     }
@@ -190,7 +201,7 @@ function BulkForm({ roundId, rows, range, reasons, onClose, onRecorded }: FormPr
           value={feedback}
           error={problems.feedback}
           onChange={setFeedback}
-          more="It replaces any already written. Leave it blank to change nothing."
+          more="It replaces any already written. Leave it blank to keep what is there, unless the outcome changes."
         />
       )}
       {left > 0 && (

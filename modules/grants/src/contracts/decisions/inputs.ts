@@ -31,10 +31,17 @@ export const decisionInputSchema = z.discriminatedUnion('outcome', [
 
 export type DecisionInput = z.infer<typeof decisionInputSchema>;
 
+/**
+ * When the decision was last changed as the person read it, which is its
+ * `updatedAt`, or null where there was none. One changed since is refused.
+ * Left out, nothing is compared.
+ */
+const readAt = z.iso.datetime().nullable().optional();
+
 /** Decisions for up to 200 of a round's submissions, each once, all or none. */
 export const bulkDecisionInputSchema = z.strictObject({
   decisions: z
-    .array(z.strictObject({ submissionId: idSchema, decision: decisionInputSchema }))
+    .array(z.strictObject({ submissionId: idSchema, decision: decisionInputSchema, readAt }))
     .min(1)
     .max(MAX_DECISIONS)
     .refine(
@@ -48,11 +55,17 @@ export type BulkDecisionInput = z.infer<typeof bulkDecisionInputSchema>;
 /**
  * Which of a round's recorded, unreleased decisions to release: every one,
  * or those of the submissions listed, all or none. Saying `all` is
- * required, so a missing list never releases everything.
+ * required, so a missing list never releases everything. `readAt` is when the
+ * newest of them was last changed as the person read them: a release is final,
+ * so one changed since is refused.
  */
 export const releaseInputSchema = z.discriminatedUnion('release', [
-  z.strictObject({ release: z.literal('all') }),
-  z.strictObject({ release: z.literal('chosen'), submissionIds: idList(MAX_DECISIONS) }),
+  z.strictObject({ release: z.literal('all'), readAt }),
+  z.strictObject({
+    release: z.literal('chosen'),
+    submissionIds: idList(MAX_DECISIONS),
+    readAt,
+  }),
 ]);
 
 export type ReleaseInput = z.infer<typeof releaseInputSchema>;
