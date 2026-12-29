@@ -108,7 +108,10 @@ function stepsFor({ todo, warnDays, period, strayIncome }: FundsOverview): TodoI
     steps.push({
       tone: 'info',
       title: `${signedMoney(amountMinor, currency)} came in with no fund`,
-      detail: `${count(gifts, 'gift')}. Choose a fund on each gift in Fundraising, or one fund for all of them here.`,
+      detail:
+        gifts === 0
+          ? 'None of it is a gift, so it is Gift Aid. Choose a fund for it here.'
+          : `${count(gifts, 'gift')}. Choose a fund on each gift in Fundraising, or one fund for all of them here.`,
       to: SETTINGS_PATH,
     });
   }
