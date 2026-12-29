@@ -10,6 +10,7 @@ import {
   PageHeader,
   PageHeading,
   Panel,
+  SaidNotice,
   SummaryList,
   Tag,
   useCan,
@@ -65,9 +66,7 @@ function Loaded({ personId }: { personId: string }) {
   useRecordTitle(found === null ? null : personName(found.person));
   return (
     <>
-      <p role="status" className="text-body font-medium text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <WhenLoaded state={state} label="Loading the person" retry={retry}>
         {(record) => {
           if (record.state === 'not_found') return <NotFoundPage />;

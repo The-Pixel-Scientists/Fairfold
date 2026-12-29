@@ -11,6 +11,7 @@ import {
   PageHeader,
   Panel,
   RecordTasksPanel,
+  SaidNotice,
   SummaryList,
   Tag,
   useCan,
@@ -169,9 +170,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
   };
   return (
     <>
-      <p role="status" className="text-body font-medium text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <WhenLoaded state={state} label="Loading the organisation" retry={retry}>
         {(record) => {
           if (record.state === 'not_found') return <NotFoundPage />;

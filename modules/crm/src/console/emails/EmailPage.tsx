@@ -6,17 +6,18 @@
 // take a grant off it.
 
 import {
+  asProblem,
   Button,
   DataTable,
   Link,
   PageHeader,
   Panel,
+  SaidNotice,
   Stats,
   Tag,
-  WhenLoaded,
-  asProblem,
   useCan,
   useLoad,
+  WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -185,9 +186,7 @@ function Email({ email: first }: { email: LoggedEmail }) {
         title={title}
         eyebrow={email.erased ? <Tag tone="neutral">Erased</Tag> : undefined}
       />
-      <p role="status" className="text-body font-medium text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <Stats
         label="About this email"
         items={[

@@ -18,6 +18,7 @@ import {
   LongText,
   Panel,
   RadioGroup,
+  SaidNotice,
   Textarea,
   useCan,
   useLoad,
@@ -316,9 +317,7 @@ export function Timeline({ partyId, active }: { partyId: string; active: boolean
         ) : undefined
       }
     >
-      <p role="status" className="text-body font-medium empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said ?? ''}</SaidNotice>
       {recording && (
         <RecordForm
           partyId={partyId}

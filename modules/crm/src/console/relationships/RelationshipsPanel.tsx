@@ -9,6 +9,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  asProblem,
   Button,
   DataTable,
   Dialog,
@@ -17,9 +18,9 @@ import {
   Link,
   LoadingState,
   Panel,
+  SaidNotice,
   Select,
   Tag,
-  asProblem,
   useCan,
   useLoad,
   useTenantDay,
@@ -626,9 +627,7 @@ function Body({
 
   return (
     <>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {problem !== null && (
         <p role="alert" className="font-medium text-danger">
           {problem}

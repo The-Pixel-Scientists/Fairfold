@@ -5,6 +5,7 @@
 // reasons only: an email itself is read from the record it was logged on.
 
 import {
+  asProblem,
   Button,
   DataTable,
   EmptyState,
@@ -12,11 +13,11 @@ import {
   Notice,
   PageHeader,
   Panel,
+  SaidNotice,
   Stats,
   Tag,
-  WhenLoaded,
-  asProblem,
   useLoad,
+  WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -220,9 +221,7 @@ function Settings() {
       >
         <SectionNav />
       </PageHeader>
-      <p role="status" className="text-body font-medium text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <WhenLoaded state={state} label="Loading email logging" retry={retry}>
         {(loaded) => {
           const settings = changed ?? loaded;
