@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Six-month reports from the Neighbourhood Fund's live grants, on the same
+// Six-month reports from the live grants of the Neighbourhood Fund and the
+// Harbour Community Pot, on the same
 // form as the foundation's other reports, so that "How grants are doing" has
 // answers to compare: most on track, some running late and a few that would
 // like to talk. A grant with something wrong (standing.ts) says so here too.
@@ -75,6 +76,7 @@ export async function writeInterimReports(writer: PartWriter): Promise<void> {
     released: string;
     due: string;
     trouble: boolean;
+    pot: boolean;
   }>(
     `SELECT a.id, a.applicant_person_id AS applicant, a.round_id AS round,
             d.released_at::date::text AS released,
@@ -86,14 +88,16 @@ export async function writeInterimReports(writer: PartWriter): Promise<void> {
                              JOIN grants.budget_line b ON b.application_id = s.application_id
                               AND make_date(b.year, b.quarter * 3, 1) <= s.period_end
                             WHERE s.application_id = a.id
-                            GROUP BY s.id ORDER BY s.period_end DESC LIMIT 1), false) AS trouble
+                            GROUP BY s.id ORDER BY s.period_end DESC LIMIT 1), false) AS trouble,
+            p.title = 'Harbour Community Pot' AS pot
        FROM grants.application a
        JOIN grants.decision d ON d.tenant_id = a.tenant_id AND d.application_id = a.id
        JOIN grants.round r ON r.tenant_id = a.tenant_id AND r.id = a.round_id
        JOIN grants.programme p ON p.tenant_id = r.tenant_id AND p.id = r.programme_id
        JOIN party.organisation o ON o.tenant_id = a.tenant_id AND o.id = a.organisation_id
-      WHERE a.tenant_id = $1 AND p.title = 'Neighbourhood Fund'
-        AND d.outcome = 'accepted' AND d.released_at > now() - interval '340 days'
+      WHERE a.tenant_id = $1 AND p.title IN ('Neighbourhood Fund', 'Harbour Community Pot')
+        AND EXISTS (SELECT 1 FROM grants.payment y WHERE y.application_id = a.id)
+        AND d.outcome = 'accepted' AND d.released_at > now() - interval '350 days'
         AND NOT EXISTS (SELECT 1 FROM grants.closeout c WHERE c.application_id = a.id)
       ORDER BY d.released_at, o.name, a.submitted_at`,
     [tenantId, DUE],
@@ -131,12 +135,12 @@ export async function writeInterimReports(writer: PartWriter): Promise<void> {
       continue;
     }
     // About one in five came in after the day it was due.
-    const days = random() < 0.2 ? whole(1, 11) : -whole(0, 9);
+    const days = grant.pot ? -3 : random() < 0.2 ? whole(1, 34) : -whole(0, 9);
     const due = Date.parse(`${grant.due}T00:00:00Z`);
     const sentAt = new Date(
       Math.min(due + days * DAY + whole(8 * 60, 21 * 60) * 60_000, now - DAY),
     );
-    const roll = random();
+    const roll = grant.pot ? 0 : random();
     const track = grant.trouble || roll > 0.97 ? 'no' : roll > 0.68 ? 'mostly' : 'yes';
     const agree =
       track === 'no'

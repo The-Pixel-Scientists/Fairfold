@@ -696,8 +696,8 @@ export async function writeArchive(writer: PartWriter): Promise<void> {
           : new Date(
               Math.min(
                 reportDue.getTime() +
-                  // About one in five came in after the day, by up to three weeks.
-                  (timeRandom() < 0.2 ? between(timeRandom, 2, 21) : 0) * DAY -
+                  // About one in five came in after the day, by up to seven weeks.
+                  (timeRandom() < 0.2 ? between(timeRandom, 2, 48) : 0) * DAY -
                   between(random, 0, 10) * DAY,
                 now - DAY,
               ),

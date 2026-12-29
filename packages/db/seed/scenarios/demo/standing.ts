@@ -106,7 +106,7 @@ const RISKS: readonly Risk[] = [
     category: 'safeguarding',
     title: 'Sessions running without a trained lead',
     description: 'The safeguarding lead left in October and nobody has been trained since.',
-    mitigation: 'Sessions with under-18s are paused until the new lead’s course on 20 January.',
+    mitigation: 'Sessions with under-18s are paused until the new lead has done her course.',
     scores: [[4, 5]],
   },
   {
@@ -429,7 +429,7 @@ export async function writeStanding(writer: PartWriter): Promise<void> {
   const raise = (application: string, risk: Risk, index: number) => {
     const id = randomUUID();
     const owner = owners[index % owners.length] ?? manager;
-    const raised = new Date(Date.now() - (70 + ((index * 13) % 60)) * DAY);
+    const raised = new Date(Date.now() - (48 + ((index * 37) % 150)) * DAY);
     risks.push({
       id,
       tenant_id: tenantId,
@@ -470,9 +470,46 @@ export async function writeStanding(writer: PartWriter): Promise<void> {
   );
   if (fellow !== undefined) raise(fellow.id, FELLOW_RISK, RISKS.length);
 
+  // Two ratings the team set itself: one better than worked out, and one worse.
+  const safeguarding = risks.find(({ category }) => category === 'safeguarding');
+  const fellowship = live.find(
+    ({ programme, round, organisation }) =>
+      programme === 'Coast Fellowships' &&
+      round === '2026' &&
+      organisation === 'Coldwell Marine Station',
+  );
+  const byHand = [
+    {
+      application: safeguarding?.['application_id'],
+      rating: 'amber',
+      reason:
+        'Sessions with under-18s are paused and the new lead starts her course on Monday. We ring them every Friday until she has finished it.',
+      set: -6,
+      until: 36,
+    },
+    {
+      application: fellowship?.id,
+      rating: 'amber',
+      reason:
+        'The fellow’s mentor has left the station. Nothing is late, and we want to see a new mentor in place before we call this green.',
+      set: -13,
+      until: 42,
+    },
+  ].map(({ application, rating, reason, set, until }) => ({
+    id: randomUUID(),
+    tenant_id: tenantId,
+    application_id: application,
+    rating,
+    reason,
+    until_on: addDays(today, until),
+    created_at: new Date(Date.now() + set * DAY),
+    created_by: manager,
+  }));
+
   await backdated(
     client,
     [
+      ['grants.rating_by_hand', 'set_created_at'],
       ['grants.spend_report', 'set_created_at'],
       ['grants.spend_report', 'set_updated_at'],
       ['grants.risk', 'set_created_at'],
@@ -483,6 +520,7 @@ export async function writeStanding(writer: PartWriter): Promise<void> {
       await bulk('grants.spend_report', reports);
       await bulk('grants.risk', risks);
       await bulk('grants.risk_review', reviews);
+      await bulk('grants.rating_by_hand', byHand);
     },
   );
 }

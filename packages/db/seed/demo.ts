@@ -37,7 +37,7 @@ import { writeDemoFlow } from './scenarios/demo/flow.ts';
 import { writeDepth } from './scenarios/demo/depth.ts';
 import { writeAwards } from './scenarios/demo/awards.ts';
 import { writeFellowships } from './scenarios/demo/fellowships.ts';
-import { writeVotes } from './scenarios/demo/votes.ts';
+import { writePotPayments, writeVotes } from './scenarios/demo/votes.ts';
 import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
 import { writeApprovals } from './scenarios/demo/approvals.ts';
 import { writeCases } from './scenarios/demo/cases.ts';
@@ -136,6 +136,7 @@ export async function writeDemo(
     await writeAudits(writer);
     await writeFellowships(writer);
     await writeVotes(writer);
+    await writePotPayments(writer);
     await writeRegisters(writer);
     await writeLifecycle(writer);
     await writeApprovals(writer);
