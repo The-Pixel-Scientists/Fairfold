@@ -24,6 +24,8 @@ describe('DateInput', () => {
     expect([input.type, input.id, input.value]).toEqual(['date', 'paidOn', '2027-03-31']);
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(screen.queryByText(/For example/)).toBeNull();
+    // An input is as wide as its field unless told a limit: a width class loses to its own.
+    expect(input.className).toContain('max-w-44');
 
     fireEvent.change(input, { target: { value: '2027-04-01' } });
     expect(onChange).toHaveBeenLastCalledWith('2027-04-01');

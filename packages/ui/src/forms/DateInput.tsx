@@ -56,7 +56,7 @@ function DatePicker({ legend, id, hint, error, value, onChange }: DateInputProps
     <FormField id={id} label={legend} hint={hint} error={error}>
       <Input
         type="date"
-        className="w-44"
+        className="max-w-44"
         value={typeof value === 'string' && isIsoDate(value) ? value : ''}
         onChange={(event) => {
           const picked = event.currentTarget.value;
