@@ -82,7 +82,7 @@ spec covers the same cases in Chromium, Firefox and WebKit.
 | A11Y-026 | Platform | Key journeys                                         | Any                      | A and AA | Narrator                                                                                   | audit              | Not yet checked                                                                   | To be scheduled | 27 October 2026 |
 | A11Y-027 | Platform | Key journeys                                         | Any                      | A and AA | TalkBack                                                                                   | audit              | Not yet checked                                                                   | To be scheduled | 27 October 2026 |
 | A11Y-028 | Platform | Key journeys                                         | Any                      | A and AA | Dragon                                                                                     | audit              | Not yet checked                                                                   | To be scheduled | 27 October 2026 |
-| A11Y-029 | Platform | Dialogs and notices                                  | 1.4.11 Non-text contrast | AA       | Windows forced colours mode                                                                | review of the code | Not yet checked: the code styles forced colours only for the colour scheme switch | To be scheduled | 27 October 2026 |
+| A11Y-029 | Platform | Dialogs and notices                                  | 1.4.11 Non-text contrast | AA       | Windows forced colours mode                                                                | review of the code | Checked in part: see the pass of 29 December 2026 below; not yet on Windows       | To be scheduled | 27 October 2026 |
 
 ### Known patterns
 
@@ -110,6 +110,22 @@ What was tested, and how, is in the
 | A11Y-041 | Platform | Contact lists, possible duplicates, choices of a field            | 2.4.6 Headings and labels    | AA    | Orca with Chromium on Linux       | manual check | Fixed: buttons such as "Rename list" had the same name in every row             | #464 | 24 December 2026 |
 | A11Y-042 | Platform | Some tables in the console                                        | 1.3.1 Info and relationships | A     | Orca with Chromium on Linux       | manual check | Fixed: a table answer had no row header                                             | #464 | 24 December 2026 |
 | A11Y-043 | Platform | Portal: Your applications                                         | 2.4.6 Headings and labels    | AA    | Orca with Chromium on Linux       | manual check | Fixed: the heading of each application gave only the name of its round          | #464 | 24 December 2026 |
+
+### Found in the pass on display settings of 29 December 2026
+
+The busiest pages for each kind of user were opened in Chromium in the dark
+scheme, with forced colours emulated (Windows High Contrast), with the text
+spacing of WCAG 1.4.12, at 200% and 400% zoom, with the browser's own text
+size doubled, and with reduced motion. Forced colours were emulated by the
+browser, not checked on Windows itself.
+
+| Id       | Area     | Journey or screen                                       | WCAG 2.2 criterion       | Level | Browsers and assistive technology     | Found by     | Status                                                    | Task | Date             |
+| -------- | -------- | ------------------------------------------------------- | ------------------------ | ----- | ------------------------------------- | ------------ | --------------------------------------------------------- | ---- | ---------------- |
+| A11Y-044 | Platform | Progress bars and small bar charts                      | 1.4.11 Non-text contrast | AA    | Chromium with forced colours emulated | manual check | Fixed: the bar and its track were not drawn               | #909 | 29 December 2026 |
+| A11Y-045 | Platform | Status tags, the open tab, the current page in the menu | 1.4.11 Non-text contrast | AA    | Chromium with forced colours emulated | manual check | Fixed: the outline, underline and side bar were not drawn | #911 | 29 December 2026 |
+| A11Y-046 | Grants   | Score an application                                    | 1.4.1 Use of colour      | A     | Chromium with forced colours emulated | manual check | Fixed: the chosen score looked like the others            | #921 | 29 December 2026 |
+| A11Y-047 | Platform | Search and other pickers with suggestions               | 2.4.7 Focus visible      | AA    | Chromium with forced colours emulated | manual check | Fixed: the highlighted suggestion looked like the others  | #923 | 29 December 2026 |
+| A11Y-048 | Insight  | Charts in a report and on a dashboard                   | 1.4.11 Non-text contrast | AA    | Chromium with forced colours emulated | manual check | Open: the bars are not drawn; the numbers beside them are | #910 | 29 December 2026 |
 
 ## Grants <a id="grants"></a>
 
