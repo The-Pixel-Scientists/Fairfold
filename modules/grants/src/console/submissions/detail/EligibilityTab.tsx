@@ -6,7 +6,7 @@ import type { Column } from '@pixel-scientists/ui';
 
 import type { EligibilityCheck, Submission } from '../../../contracts/index.ts';
 import { formatMoment } from '../../programme/format.ts';
-import { EligibilityTag } from '../words.tsx';
+import { asksEligibility, EligibilityTag, NO_ELIGIBILITY_QUESTIONS } from '../words.tsx';
 
 /** The question a check stopped at, as the pinned form words it, and what the form tells the applicant. */
 function questionOf(submission: Submission, fieldId: string | null) {
@@ -46,6 +46,16 @@ export function EligibilityTab({ submission }: { submission: Submission }) {
     },
   ];
 
+  if (latest === undefined && !asksEligibility(submission.form.definition)) {
+    return (
+      <EmptyState title={NO_ELIGIBILITY_QUESTIONS}>
+        <p>
+          The form this applicant filled in asks no eligibility questions, so there is nothing to
+          check.
+        </p>
+      </EmptyState>
+    );
+  }
   if (latest === undefined) {
     return (
       <EmptyState title="No eligibility check yet">

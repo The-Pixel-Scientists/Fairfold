@@ -1,9 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { parseDefinition } from '@pixel-scientists/domain/forms';
 import { describe, expect, it } from 'vitest';
 
 import { eventText } from './detail/HistoryTab.tsx';
-import { countOf, formatDay, nextStep } from './words.tsx';
+import { asksEligibility, countOf, formatDay, nextStep } from './words.tsx';
+
+/** A form of one section, as the engine stores it. */
+function form(fields: readonly object[]) {
+  const parsed = parseDefinition({ sections: [{ id: 's_one', title: 'About you', fields }] });
+  if (!parsed.success) throw new Error('The test definition is not valid.');
+  return parsed.data;
+}
+
+const name = { id: 'f_name', type: 'short_text', label: 'Your name', required: true };
+const charity = {
+  id: 'f_charity',
+  type: 'yes_no',
+  label: 'Is your organisation a registered charity?',
+  required: true,
+};
 
 describe('nextStep', () => {
   it('says what a person has to do, from what staff can see', () => {
@@ -45,6 +61,45 @@ describe('nextStep', () => {
     expect(nextStep({ status: 'withdrawn', eligibility: 'stopped' })).toBe(
       'Nothing: the applicant withdrew it',
     );
+  });
+
+  it('goes straight to the step after eligibility where the form asks no eligibility question', () => {
+    const unasked = { status: 'submitted', eligibility: null, eligibilityAsked: false } as const;
+    expect(nextStep(unasked)).toBe('Ready to move on');
+    expect(nextStep({ ...unasked, reviewersWanted: true })).toBe('Assign reviewers');
+    // Everything that outranks eligibility still does.
+    expect(nextStep({ ...unasked, withApplicant: true })).toBe(
+      'Wait for the applicant to send their changes',
+    );
+    expect(nextStep({ ...unasked, decision: { outcome: 'accepted', released: false } })).toBe(
+      'Send the decision (Accepted) to the applicant',
+    );
+    expect(nextStep({ ...unasked, status: 'withdrawn' })).toBe(
+      'Nothing: the applicant withdrew it',
+    );
+  });
+
+  it('still says to check eligibility where the form asks, or the page cannot tell', () => {
+    const unchecked = { status: 'submitted', eligibility: null } as const;
+    expect(nextStep({ ...unchecked, eligibilityAsked: true })).toBe('Check eligibility');
+    expect(nextStep({ ...unchecked, reviewersWanted: true })).toBe('Check eligibility');
+  });
+});
+
+describe('asksEligibility', () => {
+  it('is true only for a form with a question that can stop an applicant', () => {
+    expect(asksEligibility(form([name, charity]))).toBe(false);
+    expect(
+      asksEligibility(
+        form([
+          name,
+          {
+            ...charity,
+            eligibility: { stopWhen: false, explanation: 'We only fund registered charities.' },
+          },
+        ]),
+      ),
+    ).toBe(true);
   });
 });
 

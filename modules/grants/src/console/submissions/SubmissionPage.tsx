@@ -46,7 +46,7 @@ import { searchOf } from './query.ts';
 import { ReadPage } from './ReadPage.tsx';
 import { RevisionsPanel } from './revisions/RevisionsPanel.tsx';
 import { ColleaguesPanel } from '../colleagues/ColleaguesPanel.tsx';
-import { EligibilityTag, StatusTag } from './words.tsx';
+import { asksEligibility, EligibilityTag, StatusTag } from './words.tsx';
 
 const NO_QUERY: SubmissionQuery = {};
 
@@ -78,7 +78,10 @@ function About({ submission }: { submission: Submission }) {
           Submitted by staff{submission.submittedBy?.name ? `: ${submission.submittedBy.name}` : ''}
         </Tag>
       )}
-      <EligibilityTag outcome={submission.eligibility} />
+      <EligibilityTag
+        outcome={submission.eligibility}
+        asked={asksEligibility(submission.form.definition)}
+      />
       <span>
         {submission.programme.title}, {submission.round.title}
       </span>
