@@ -838,6 +838,7 @@ describe('the module compositions', () => {
       'people',
       'membership',
       'cases',
+      'atlas',
       'finder',
       'dca',
       'fundraising',

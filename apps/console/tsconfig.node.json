@@ -13,6 +13,7 @@
   "include": [
     "e2e",
     "src/assessment/patternsFixture.ts",
+    "src/atlas/funding-fixtures.ts",
     "src/finder/fixtures.ts",
     "*.ts",
     "package.json"

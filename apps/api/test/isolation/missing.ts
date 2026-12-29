@@ -79,6 +79,9 @@ export const STORED = Buffer.from(
 /** The files the walk reads as well as sends, by storage key. */
 export const kept = new Map<string, Buffer<ArrayBuffer>>();
 
+/** A grant in the open grants data to an organisation, which only the loader's roles can read here. */
+export const openGrant = { id: '' };
+
 /**
  * Lets a portal account into its funder's trustees' pages, with a seat on a
  * group of its own. Without one, those pages refuse the account before they
@@ -116,6 +119,12 @@ export const nameOpenFunder = (tenant: TestTenant): Promise<unknown> =>
     const { rows } = await client.query<{ id: string }>(
       'SELECT id FROM atlas.open_funder ORDER BY name LIMIT 1',
     );
+    await client.query('SET LOCAL ROLE owner_atlas_finish_open_load');
+    const { rows: grants } = await client.query<{ id: string }>(
+      `SELECT g.id FROM atlas.open_grant g JOIN atlas.source s ON s.current_load_id = g.load_id
+        WHERE g.counted AND g.recipient_name IS NOT NULL ORDER BY g.grant_ref LIMIT 1`,
+    );
+    openGrant.id = grants[0]?.id ?? '';
     await client.query('RESET ROLE');
     await client.query(
       `INSERT INTO atlas.setting (tenant_id, own_funder_id, created_by, updated_by)
@@ -1065,6 +1074,14 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     draft_id: randomUUID(),
     drafted_at: '2030-01-01T09:00:00Z',
     drafted_by: member,
+  });
+  await make('atlas.recipient_match', {
+    organisation_id: organisation,
+    recipient_ref: 'made-up-1',
+    recipient_name: 'Synthetic community trust',
+    same: true,
+    ...by,
+    updated_by: member,
   });
   const provider = await make('auth.sso_provider', {
     kind: 'saml',

@@ -153,6 +153,7 @@ atlas.gap_stage | atlas | programme_administration | legitimate_interests | inte
 atlas.open_funder | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -
 atlas.open_grant | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -
 atlas.place_choice | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+atlas.recipient_match | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 atlas.saved_view | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 atlas.setting | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 atlas.source | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -

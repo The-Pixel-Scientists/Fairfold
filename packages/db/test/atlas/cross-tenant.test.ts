@@ -19,7 +19,16 @@ import {
   type Row,
   type TestTenant,
 } from '../tenants.ts';
-import { addGapParts, choiceRow, gapRow, stageRow, themeRow, type GapParts } from './fixtures.ts';
+import { addOrganisation } from '../party/fixtures.ts';
+import {
+  addGapParts,
+  choiceRow,
+  gapRow,
+  matchRow,
+  stageRow,
+  themeRow,
+  type GapParts,
+} from './fixtures.ts';
 
 const settingRow = (tenant: TestTenant, member: string): Row => ({
   tenant_id: tenant.id,
@@ -41,6 +50,8 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     const { member, gap } = await addGapParts(client, tenant);
     return { tenant_id: tenant.id, gap_id: gap, body: 'Synthetic note', created_by: member };
   },
+  'atlas.recipient_match': async (client, tenant) =>
+    matchRow(tenant, await addMember(client, tenant), await addOrganisation(client, tenant)),
   'atlas.saved_view': async (client, tenant) => ({
     tenant_id: tenant.id,
     name: 'Synthetic view',
@@ -69,13 +80,16 @@ describe('atlas foreign keys across tenants', { timeout: 60_000 }, () => {
   let a: TestTenant;
   let own: GapParts;
   let theirs: GapParts;
+  let theirOrganisation: string;
 
   beforeAll(async () => {
     const add = (tenant: TestTenant) =>
       asMigratorIn(tenant.id, (client) => addGapParts(client, tenant));
     a = await createTestTenant();
     own = await add(a);
-    theirs = await add(await createTestTenant());
+    const b = await createTestTenant();
+    theirs = await add(b);
+    theirOrganisation = await asMigratorIn(b.id, (client) => addOrganisation(client, b));
   });
 
   it('refuse each reference to another tenant', async () => {
@@ -83,6 +97,7 @@ describe('atlas foreign keys across tenants', { timeout: 60_000 }, () => {
       ['membership', 'atlas.theme', themeRow(a, theirs.member)],
       ['membership', 'atlas.gap', gapRow(a, own.member, own.stage, { owner_id: theirs.member })],
       ['theme', 'atlas.gap', gapRow(a, own.member, own.stage, { theme_id: theirs.theme })],
+      ['organisation', 'atlas.recipient_match', matchRow(a, own.member, theirOrganisation)],
       ['stage', 'atlas.gap', gapRow(a, own.member, theirs.stage)],
       [
         'gap',

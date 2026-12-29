@@ -19,6 +19,7 @@ import {
 import { suggestedSettings as suggestedRecruitment } from '@pixel-scientists/people/contracts';
 import { suggestedSettings } from '@pixel-scientists/volunteers/contracts';
 
+import { openGrant } from './missing.ts';
 import type { ByHand } from './requests.ts';
 
 const ONE = '0190f0a0-0000-7000-8000-0000000000f1';
@@ -112,6 +113,10 @@ const service = body({ opensTo: 'everyone' });
 
 export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/crm/email-files': (idFor) => ({ query: { partyIds: idFor('personId') } }),
+  // Open grants data is the same for every funder, and is not read as a funder's own.
+  'PUT /console/funding-map/organisations/:organisationId/matches': () => ({
+    body: { grantId: openGrant.id },
+  }),
   'GET /console/partnerships': oneOf('query', 'person'),
   'GET /console/documents': oneOf('query', 'programme', 'organisation'),
   'GET /console/exports/360giving': oneOf('query', 'programmeId'),
