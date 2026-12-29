@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { csvCell, csvDay, csvText } from './lists.ts';
+import { csvCell, csvDay, csvMoment, csvText } from './lists.ts';
 
 describe('csvCell', () => {
   it.each([
@@ -70,5 +70,24 @@ describe('csvDay', () => {
   it('takes a date as well as text, and gives nothing for a moment it cannot read', () => {
     expect(csvDay(new Date('2026-06-01T23:30:00Z'), 'Europe/London')).toBe('2026-06-02');
     expect(csvDay('soon', 'Europe/London')).toBe('');
+  });
+});
+
+describe('csvMoment', () => {
+  it.each([
+    ['a British summer', '2026-06-01T23:30:00.000Z', 'Europe/London', '2026-06-02 00:30'],
+    ['a British winter', '2026-12-01T23:30:45.000Z', 'Europe/London', '2026-12-01 23:30'],
+    ['the hour the clocks go forward', '2026-03-29T01:15:00Z', 'Europe/London', '2026-03-29 02:15'],
+    ['midnight', '2026-12-01T00:00:00Z', 'Europe/London', '2026-12-01 00:00'],
+    ['Auckland', '2026-06-01T21:05:00Z', 'Pacific/Auckland', '2026-06-02 09:05'],
+  ])('gives the date and time where the organisation is: %s', (_name, moment, zone, expected) => {
+    expect(csvMoment(moment, zone)).toBe(expected);
+  });
+
+  it('still gives a date and time for a zone it does not know, and nothing for a moment it cannot read', () => {
+    expect(csvMoment('2026-06-01T23:30:00Z', 'Mars/Olympus')).toMatch(
+      /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/,
+    );
+    expect(csvMoment('', 'Europe/London')).toBe('');
   });
 });

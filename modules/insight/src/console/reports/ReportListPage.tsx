@@ -7,10 +7,12 @@ import {
   Tag,
   useCan,
   useListView,
+  useTenantTimeZone,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { csvDay } from '@pixel-scientists/domain/platform';
 import type { ReactNode } from 'react';
 
 import type { ReportDefinitionList } from '../../contracts/index.ts';
@@ -51,6 +53,7 @@ const columns: readonly Column<Row>[] = [
 
 function ReportTable({ reports, empty }: { reports: readonly Row[]; empty: ReactNode }) {
   const kinds = [...new Set(reports.map((row) => row.kind))];
+  const timeZone = useTenantTimeZone();
   const view = useListView({
     list: 'insight_reports',
     noun: { one: 'report', other: 'reports' },
@@ -81,7 +84,7 @@ function ReportTable({ reports, empty }: { reports: readonly Row[]; empty: React
       { header: 'Name', value: (row) => row.name },
       { header: 'Kind', value: (row) => reportKindLabels[row.kind] },
       { header: 'Version', value: (row) => row.version },
-      { header: 'Last changed', value: (row) => row.updatedAt },
+      { header: 'Last changed', value: (row) => csvDay(row.updatedAt, timeZone) },
       { header: 'Status', value: (row) => (row.archivedAt === null ? 'In use' : 'Archived') },
     ],
   });

@@ -15,6 +15,7 @@ import { z } from 'zod';
 
 import { defineRoute } from '../api/route.ts';
 import { idSchema } from '../id.ts';
+import { wallClock } from './formats.ts';
 import { todayIn } from './today.ts';
 
 /** Names a register, such as `payees` or `progress_reports`. */
@@ -83,6 +84,18 @@ export function csvCell(cell: CsvCell): string {
 export function csvDay(moment: string | Date, timeZone: string): string {
   const at = new Date(moment);
   return Number.isNaN(at.getTime()) ? '' : todayIn(timeZone, at);
+}
+
+/**
+ * A moment where the organisation is, as `YYYY-MM-DD HH:MM`, which a
+ * spreadsheet reads as a date and time and sorts. A moment in UTC with its
+ * `T` and `Z` stays text there, and is an hour behind the screen all summer.
+ * Nothing for a moment that cannot be read.
+ */
+export function csvMoment(moment: string | Date, timeZone: string): string {
+  const at = new Date(moment);
+  if (Number.isNaN(at.getTime())) return '';
+  return wallClock(at, timeZone).slice(0, 16).replace('T', ' ');
 }
 
 /** A byte order mark first so Excel reads UTF-8, then CRLF lines. */
