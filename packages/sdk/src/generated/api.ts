@@ -656,6 +656,7 @@ export interface Routes {
         readonly submittedAt: string;
         readonly late: boolean;
         readonly eligibility: ('eligible' | 'stopped') | null;
+        readonly eligibilityAsked?: boolean;
         readonly submissionRoute?: 'portal' | 'assisted' | 'imported';
         readonly decision?: {
           readonly outcome: 'accepted' | 'waitlisted' | 'declined';
@@ -692,6 +693,7 @@ export interface Routes {
       readonly submittedAt: string;
       readonly late: boolean;
       readonly eligibility: ('eligible' | 'stopped') | null;
+      readonly eligibilityAsked?: boolean;
       readonly submissionRoute?: 'portal' | 'assisted' | 'imported';
       readonly decision?: {
         readonly outcome: 'accepted' | 'waitlisted' | 'declined';

@@ -4,6 +4,15 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.1
+
+### Fixed
+
+- Lists of submissions no longer say **Check eligibility** where the form asks no
+  eligibility question.
+- The portal asks a grantee for each condition that holds back a payment, and says
+  which payment and how much.
+
 ## v1.2.0
 
 ### Added
