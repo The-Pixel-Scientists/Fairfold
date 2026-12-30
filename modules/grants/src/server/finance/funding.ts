@@ -7,12 +7,15 @@
 // (architecture rule 8). Paid follows the payment schedule's own rule: an
 // instalment sent to Payments is paid once Payments says so.
 
+import { todayIn } from '@pixel-scientists/domain/platform';
+
 import type { PaymentBasis } from '../../contracts/index.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { applicantNames } from '../applicants.ts';
 
 type FundingTables = {
+  'app.tenant': { id: string; timezone: string };
   'grants.decision': {
     application_id: string;
     outcome: string;
@@ -130,6 +133,10 @@ export async function awardFunding(
   const awards = await query.orderBy('d.released_at').orderBy('a.id').execute();
   if (awards.length === 0) return [];
   const ids = awards.map((row) => row.id);
+  // The day an award was made is the organisation's own day, not the day in UTC.
+  const zone =
+    (await db.selectFrom('app.tenant').select('timezone').executeTakeFirst())?.timezone ??
+    'Europe/London';
 
   const variations = await db
     .selectFrom('grants.variation')
@@ -232,7 +239,7 @@ export async function awardFunding(
       name: names.get(award.payee_id) ?? '',
       payeeId: award.payee_id,
       individual: award.organisation_id === null,
-      awardedOn: award.released_at?.toISOString().slice(0, 10) ?? '',
+      awardedOn: award.released_at === null ? '' : todayIn(zone, award.released_at),
       programme: { id: award.programme_id, title: award.programme_title },
       currency,
       amountMinor: isClosed ? sum(paid) : awardMinor,

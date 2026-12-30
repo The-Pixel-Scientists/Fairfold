@@ -118,10 +118,13 @@ export function names(text: string, payee: string): boolean {
 }
 
 /**
- * The payments a line names. Where it holds the whole of a payee's name, that
- * rules out one that only starts the same. More than one payee is nobody's.
+ * The payments whose payee a line names most fully. The whole of a name rules
+ * out one that only starts the same.
  */
-function namedOn(text: string, payments: readonly BankPayment[]): BankPayment[] {
+function fullest<Payment extends Pick<BankPayment, 'payeeName'>>(
+  text: string,
+  payments: readonly Payment[],
+): Payment[] {
   const line = wordsIn(text).join('');
   const lengths = new Map(
     payments
@@ -134,7 +137,12 @@ function namedOn(text: string, payments: readonly BankPayment[]): BankPayment[] 
       }),
   );
   const most = Math.max(0, ...lengths.values());
-  const best = [...lengths].filter(([, length]) => length === most).map(([payment]) => payment);
+  return [...lengths].filter(([, length]) => length === most).map(([payment]) => payment);
+}
+
+/** The payments a line names. More than one payee is nobody's. */
+function namedOn(text: string, payments: readonly BankPayment[]): BankPayment[] {
+  const best = fullest(text, payments);
   return new Set(best.map(({ payeePartyId }) => payeePartyId)).size > 1 ? [] : best;
 }
 
@@ -163,6 +171,9 @@ export function findPayments(
   const free = (payment: BankPayment) =>
     payment.paidOn !== null && payment.lineId === null && !claimed.has(payment.requestId);
   const waiting = (payment: BankPayment) => payment.paidOn === null;
+  /** Whether a line names this payee, and no other payee of ours more fully. */
+  const mayBeFor = (line: ReadLine, payment: Pick<BankPayment, 'payeeName'>) =>
+    fullest(line.all, [...payments, payment]).includes(payment);
   const claim = (line: ReadLine, by: FoundBy, of: readonly BankPayment[]) => {
     for (const { requestId } of of) claimed.set(requestId, line);
     found.set(line, { kind: 'found', by, payments: of });
@@ -204,7 +215,7 @@ export function findPayments(
   for (const kept of bank.lines) {
     if (used.has(kept.id)) continue;
     const theirs = open().find(
-      (line) => sameAs(line, kept) && kept.payments.some((of) => names(line.all, of.payeeName)),
+      (line) => sameAs(line, kept) && kept.payments.some((of) => mayBeFor(line, of)),
     );
     if (theirs === undefined) continue;
     used.add(kept.id);
@@ -244,7 +255,7 @@ export function findPayments(
         pairs.map(({ payment }) => payment),
       ),
     );
-    return pairs.filter(({ payment }) => theirs.has(payment));
+    return pairs.filter(({ payment }) => theirs.has(payment) && mayBeFor(line, payment));
   });
   const alike = Map.groupBy(
     byLine,
@@ -290,19 +301,18 @@ export function findPayments(
 
   // 5. For what is left, whatever says the money has gone twice or too soon.
   for (const line of open()) {
-    const twice = payments.find(
-      (payment) =>
-        payment.paidOn !== null &&
-        !free(payment) &&
-        payment.amountMinor === line.amountMinor &&
-        daysApart(line.leftOn, payment.paidOn) <= NEAR_DAYS &&
-        names(line.all, payment.payeeName),
-    );
+    const paid = (payment: BankPayment) =>
+      payment.paidOn !== null &&
+      payment.amountMinor === line.amountMinor &&
+      daysApart(line.leftOn, payment.paidOn) <= NEAR_DAYS &&
+      mayBeFor(line, payment);
+    // Not twice where the line may as well be a payment that has no line yet.
+    const twice = payments.some((payment) => free(payment) && paid(payment))
+      ? undefined
+      : payments.find((payment) => !free(payment) && paid(payment));
     const early = payments.find(
       (payment) =>
-        waiting(payment) &&
-        payment.amountMinor === line.amountMinor &&
-        names(line.all, payment.payeeName),
+        waiting(payment) && payment.amountMinor === line.amountMinor && mayBeFor(line, payment),
     );
     const run = runs.find((of) => of.every(waiting) && totalOf(of) === line.amountMinor);
     if (early !== undefined) found.set(line, { kind: 'released', payments: [early] });

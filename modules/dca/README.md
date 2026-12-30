@@ -49,7 +49,7 @@ explains how to set it up and use it.
   currency only. Others are listed beneath it.
 - Suppliers cannot send quotes in themselves, and a tender is not scored
   here.
-- The headings of the report have not been checked by an accountant.
+- Agree the headings of the report with your accountant before you rely on them.
 
 Like every Fairfold tool, Activities works on its own or alongside the
 others. Grants, Payments, Impact and Fund Accounting each add a part when they

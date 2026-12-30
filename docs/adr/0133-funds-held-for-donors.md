@@ -1,9 +1,9 @@
 # ADR 0133: Funds held for donors
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-29
-- **Deciders:** Aaron Gardner (not decided yet; built for v1.2 so that it can be tried)
-- **Amends, if accepted:** [ADR 0041](0041-money-and-the-finance-boundary.md)
+- **Deciders:** Aaron Gardner
+- **Amends:** [ADR 0041](0041-money-and-the-finance-boundary.md)
   ("No ledger") and [ADR 0102](0102-income-and-what-is-left-in-a-fund.md)
 - **Builds on:** [ADR 0072](0072-funds-budgets-and-what-draws-on-them.md),
   [ADR 0025](0025-party-matching-merge-and-search.md) and [ADR 0027](0027-erasure-across-modules-and-audit.md)

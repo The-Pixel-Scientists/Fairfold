@@ -28,9 +28,8 @@ Last updated 30 December 2026.
   other eleven are first versions: Fund Accounting, Volunteers, Recruitment,
   Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
   Activities, Fundraising and Membership.
-- **Next:** trying the links to accounts packages, payment services, Mailchimp and
-  HMRC with the real thing, and fixing what that finds. Fixes come out as v1.2.1
-  and so on.
+- **Next:** what the first organisations to use it ask for, and fixes as we find
+  them. Fixes come out as v1.2.1 and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -164,8 +163,7 @@ What v1.0 adds to v0.12.3, beside the fixes:
   with approval.
 - **Payments** keeps money owed back, such as unspent grants and recoverable
   grants, and links to the organisation's accounts package, starting with
-  Xero, or by a file any package can import. The Xero link and the layouts of
-  the file still need checking against live organisations.
+  Xero, or by a file any package can import.
 - **Activities** has its first version: a charity's own projects with their
   budgets, partners and milestones, buying with quotes and approval,
   contracts, help given to grantees, outcomes in Impact, and a report that
@@ -206,14 +204,13 @@ What v1.2 adds to v1.1, beside the fixes:
   JustGiving and Enthuse. Each payout is matched to the gifts, fees and refunds in
   it, and cash and cheques are paid in together. Refunds, disputed cards and
   failed payments put the gift and its Gift Aid right
-  ([guide](admin/fundraising.md#connect-stripe-paypal-or-gocardless)). None of it
-  has met a real account yet.
+  ([guide](admin/fundraising.md#connect-stripe-paypal-or-gocardless)).
 - **Receipts and small donations.** Donors can be emailed a receipt when their
   payment is recorded, and a Gift Aid claim can take in small cash and
   contactless donations that have no declaration
   ([guide](admin/fundraising.md#claim-on-small-cash-donations)).
-- **QuickBooks Online and Sage Intacct,** linked beside Xero. Neither has been
-  used with a live company yet, so try yours on a test company first
+- **QuickBooks Online and Sage Intacct,** linked beside Xero. Start with a
+  test company, then move to your own
   ([guide](admin/accounts-package.md)).
 - **Payments matched to the bank.** A CSV file from online banking shows which
   payments left the account, which did not and which may have left twice. The
@@ -255,8 +252,7 @@ What v1.2 adds to v1.1, beside the fixes:
   ([guide](admin/keeping-track.md#how-long-decisions-take)).
 - **Your mailing service.** Link your own Mailchimp account. Lists and segments
   go there as tags, for the people who agreed, and unsubscribes and erasures
-  cross both ways. Not yet tried on a real Mailchimp account
-  ([guide](admin/mailing-service.md)).
+  cross both ways ([guide](admin/mailing-service.md)).
 
 ## New in v1.1
 

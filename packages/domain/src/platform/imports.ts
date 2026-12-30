@@ -88,6 +88,15 @@ export function readNumber(cell: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/**
+ * "25.000": twenty-five thousand where a comma is the decimal mark and a full
+ * stop sets off thousands, as in a file with semicolons between its columns.
+ * No file writes pounds and pence to three places, so for a currency with
+ * fewer the amount could be either and is refused, not read as twenty-five.
+ */
+export const groupedByFullStop = (amount: string, minorDigits: number): boolean =>
+  minorDigits < 3 && /^[1-9]\d{0,2}(\.\d{3})+$/.test(amount);
+
 /** The currencies each sign can stand for, the likeliest first. */
 const SIGNS: Readonly<Record<string, readonly Currency[]>> = {
   '£': ['GBP', 'EGP'],
@@ -134,6 +143,7 @@ function minorOf(cell: string, currency: Currency): number | null {
   if (!PLAIN_NUMBER.test(text)) return null;
   const [whole = '0', fraction = ''] = text.replaceAll(',', '').split('.');
   const digits = minorDigitsOf(currency);
+  if (groupedByFullStop(text, digits)) return null;
   if (fraction.length > digits && /[1-9]/.test(fraction.slice(digits))) return null;
   const minor = Number(whole + fraction.slice(0, digits).padEnd(digits, '0'));
   return Number.isSafeInteger(minor) ? minor : null;
@@ -142,7 +152,8 @@ function minorOf(cell: string, currency: Currency): number | null {
 /**
  * The amount a cell holds in `currency`'s minor units, or null: "£25,000",
  * "25000.50", and "EUR 1,200" where the currency is EUR. "1 200,00" is refused
- * (a comma is a thousands separator only). Never negative or zero.
+ * (a comma is a thousands separator only), and so is "25.000", which another
+ * country reads as twenty-five thousand. Never negative or zero.
  */
 export function readAmount(cell: string, currency: Currency): number | null {
   const minor = minorOf(cell, currency);

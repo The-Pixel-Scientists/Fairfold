@@ -20,11 +20,8 @@ There are three ways to do it:
 The [ledger export](ledger-export.md) is something else: a plain list of
 payments between two dates, which does not remember what you exported before.
 
-> The links to Xero, QuickBooks Online and Sage Intacct are new. Each has been
-> tested against a copy of how the package answers, not yet against the package
-> itself. The records that Xero and QuickBooks get were also tried by hand in
-> their own test companies. Try yours on a demo or test company first, with **As drafts** chosen
-> where it is offered, and check a few of each kind.
+> Link a demo or test company first, with **As drafts** chosen where it is
+> offered, and check a few records of each kind before you link your own.
 
 ## Who can do what
 

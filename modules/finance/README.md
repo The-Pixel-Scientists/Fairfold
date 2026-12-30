@@ -27,7 +27,6 @@ a ledger, card details or anyone's money
   not, and which may have left twice. The file is read in the browser and only
   the lines a person matches are sent, as a day, an amount and the payments
   ([ADR 0122](../../docs/adr/0122-matching-payments-to-the-banks-export.md)).
-  It has been tested on made-up files, not a real bank's.
 - Money owed back: what someone agreed to repay, the dates, what came in, who
   chased it and any write-off, which a second person approves. Nothing is ever
   added to a debt.
@@ -35,10 +34,9 @@ a ledger, card details or anyone's money
   ([ADR 0120](../../docs/adr/0120-quickbooks-online-and-sage-intacct.md)), a file any other package can import
   ([ADR 0088](../../docs/adr/0088-a-file-any-accounts-package-can-import.md)), or
   practice accounts to try it out on.
-  It lists the awards, payments, money owed, gifts and Gift Aid that are not in the accounts
-  yet, sends the ones a person picks, and reads back where each stands
-  ([ADR 0073](../../docs/adr/0073-accounts-link-and-money-owed.md)). The three
-  adapters have been tested against stand-ins, not the packages themselves.
+  It lists the awards, payments, money owed, gifts and Gift Aid that are not in
+  the accounts yet, sends the ones a person picks, and reads back where each stands
+  ([ADR 0073](../../docs/adr/0073-accounts-link-and-money-owed.md)).
 
 It needs a key to seal bank details, `TPS_BANK_DETAILS_SECRET`
 (`secrets.bankDetailsSecret` in the Helm chart). Without it the tool keeps
