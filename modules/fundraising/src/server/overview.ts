@@ -24,6 +24,7 @@ import {
   type Args,
   type FundraisingDependencies,
 } from './context.ts';
+import { raisedByDay } from './income.ts';
 import { readLegacies, toCome } from './legacies.ts';
 import { countToThank, notSent } from './letters.ts';
 import { isLive, readPromises, yearly } from './promises.ts';
@@ -43,24 +44,24 @@ export function overviewHandlers(deps: FundraisingDependencies) {
     const before = yearsBefore(year);
     const soon = daysAfter(today, settings.warnDays);
 
-    const received = await db
+    const raised = await raisedByDay(tx, base);
+    const total = (rows: typeof raised) =>
+      rows.reduce((sum, { amountMinor }) => sum + amountMinor, 0);
+    const inMonth = (month: string) => total(raised.filter(({ day }) => day.startsWith(month)));
+    // The gifts of this year that still stand, for how many there are and how they were paid.
+    const thisYear = await db
       .selectFrom('fundraising.gift')
       .select((eb) => [
-        eb.cast<string>('received_on', 'text').as('day'),
         'method_key',
         eb.fn.sum<string>('amount_minor').as('amount'),
         eb.fn.countAll<string>().as('gifts'),
       ])
       .where('status', '=', 'recorded')
       .where('currency', '=', base)
-      .where('received_on', '>=', before.startsOn)
+      .where('received_on', '>=', year.startsOn)
       .where('received_on', '<=', year.endsOn)
-      .groupBy(['received_on', 'method_key'])
+      .groupBy('method_key')
       .execute();
-    const total = (rows: typeof received) =>
-      rows.reduce((sum, { amount }) => sum + Number(amount), 0);
-    const inMonth = (month: string) => total(received.filter(({ day }) => day.startsWith(month)));
-    const thisYear = received.filter(({ day }) => day >= year.startsOn);
     const methods = new Map<string, { amountMinor: number; gifts: number }>();
     for (const { method_key: key, amount, gifts } of thisYear) {
       const had = methods.get(key) ?? { amountMinor: 0, gifts: 0 };
@@ -161,9 +162,9 @@ export function overviewHandlers(deps: FundraisingDependencies) {
       currency: base,
       today,
       year,
-      raisedMinor: total(thisYear),
+      raisedMinor: total(raised.filter(({ day }) => day >= year.startsOn && day <= year.endsOn)),
       lastYearToDateMinor: total(
-        received.filter(({ day }) => day < year.startsOn && day <= monthsAfter(today, -12)),
+        raised.filter(({ day }) => day >= before.startsOn && day <= monthsAfter(today, -12)),
       ),
       gifts: thisYear.reduce((sum, { gifts }) => sum + Number(gifts), 0),
       donors: giving.filter(({ thisYearMinor }) => thisYearMinor > 0).length,

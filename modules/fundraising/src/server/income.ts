@@ -626,6 +626,40 @@ function addedUp(rows: readonly FundIncome[]): FundIncome[] {
   return [...sums.values()];
 }
 
+/**
+ * What gifts in one currency came to by day: each gift whole on the day it
+ * came in, and what was given back, below zero, on the day it went back. So a
+ * gift given back in a later year stays in the year it came in, as it does in
+ * Fund Accounting (#969).
+ */
+export async function raisedByDay(
+  tx: Tx,
+  currency: string,
+): Promise<{ readonly day: string; readonly amountMinor: number }[]> {
+  const zone = await zoneOf(tx);
+  const standing = await fundraisingDb(tx)
+    .selectFrom('fundraising.gift')
+    .select((eb) => [
+      eb.cast<string>('received_on', 'text').as('day'),
+      eb.fn.sum<string>('amount_minor').as('amount'),
+    ])
+    .where('replaces_id', 'is', null)
+    .where('status', '=', 'recorded')
+    .where('currency', '=', currency)
+    .groupBy('received_on')
+    .execute();
+  const moved = lessMistaken(await readMoved(tx, zone), await readNoGift(tx)).filter(
+    (gift) => gift.currency === currency,
+  );
+  return [
+    ...standing.map(({ day, amount }) => ({ day, amountMinor: Number(amount) })),
+    ...moved
+      .filter((gift) => gift.replacesId === null)
+      .map((gift) => ({ day: gift.receivedOn, amountMinor: gift.amountMinor })),
+    ...wentBack(moved).map(({ on, amountMinor }) => ({ day: on, amountMinor: -amountMinor })),
+  ];
+}
+
 /** What came in for each fund and what went back, day by day, and the fees that came off it. */
 export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
   const zone = await zoneOf(tx);
