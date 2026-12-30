@@ -510,7 +510,14 @@ function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) 
             value: String(totals.grants),
             detail: `${String(totals.live)} live`,
           },
-          { label: 'Awarded', value: pounds(totals.awardedMinor, register.currency) },
+          {
+            label: 'Awarded',
+            value: pounds(totals.awardedMinor, register.currency),
+            detail:
+              totals.unreleasedMinor === 0
+                ? undefined
+                : `Including ${pounds(totals.unreleasedMinor, register.currency)} not yet released`,
+          },
           {
             label: 'Paid',
             value: pounds(totals.paidMinor, register.currency),

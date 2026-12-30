@@ -127,7 +127,14 @@ function Grants({ home }: { home: Home }) {
             value: formatNumber(totals.live),
             detail: `${formatNumber(totals.grants)} awarded in all`,
           },
-          { label: 'Awarded', value: pounds(totals.awardedMinor, home.currency) },
+          {
+            label: 'Awarded',
+            value: pounds(totals.awardedMinor, home.currency),
+            detail:
+              totals.unreleasedMinor === 0
+                ? undefined
+                : `Including ${pounds(totals.unreleasedMinor, home.currency)} not yet released`,
+          },
           {
             label: 'Paid',
             value: pounds(totals.paidMinor, home.currency),

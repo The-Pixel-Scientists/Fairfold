@@ -109,6 +109,8 @@ describe('the console home', () => {
 
     const figures = screen.getByRole('group', { name: 'Grants at a glance' });
     expect(figures.textContent).toContain('Live grants78 awarded in all');
+    // Nothing waits to be released, so nothing is said about it (#955).
+    expect(figures.textContent).not.toContain('not yet released');
     expect(figures.textContent).toContain('Paid£29,25045% of the total awarded');
     expect(screen.getByRole('link', { name: '3 live grants' }).getAttribute('href')).toBe(
       '/northfield/grants?officer=me&status=live',
@@ -171,6 +173,7 @@ describe('the console home', () => {
     const totals = {
       ...overview().totals,
       awardedMinor: 476_680_050,
+      unreleasedMinor: 1_200_000,
       paidMinor: 456_345_000,
       remainingMinor: 20_335_050,
       dueSoonMinor: 700_050,
@@ -185,7 +188,7 @@ describe('the console home', () => {
     openConsole('/northfield/');
 
     const figures = await screen.findByRole('group', { name: 'Grants at a glance' });
-    expect(figures.textContent).toContain('Awarded£4,766,800.50');
+    expect(figures.textContent).toContain('Awarded£4,766,800.50Including £12,000 not yet released');
     expect(figures.textContent).toContain('Paid£4,563,450');
     expect(figures.textContent).toContain('£203,350.50');
     expect(figures.textContent).toContain('£7,000.50 due in the next 90 days');

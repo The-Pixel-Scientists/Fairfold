@@ -154844,6 +154844,12 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "unreleasedMinor": {
+                          "default": 0,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "paidMinor": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -154869,6 +154875,7 @@
                         "grants",
                         "live",
                         "awardedMinor",
+                        "unreleasedMinor",
                         "paidMinor",
                         "remainingMinor",
                         "dueSoonMinor",
@@ -156409,6 +156416,12 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "unreleasedMinor": {
+                          "default": 0,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "paidMinor": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -156434,6 +156447,7 @@
                         "grants",
                         "live",
                         "awardedMinor",
+                        "unreleasedMinor",
                         "paidMinor",
                         "remainingMinor",
                         "dueSoonMinor",

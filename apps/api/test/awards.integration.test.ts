@@ -601,7 +601,13 @@ describe('an award after it is made', () => {
 
   it("sums up the funder's grants for Home in one read (#294)", async () => {
     await awarded();
-    type Totals = { grants: number; live: number; awardedMinor: number; paidMinor: number };
+    type Totals = {
+      grants: number;
+      live: number;
+      awardedMinor: number;
+      unreleasedMinor: number;
+      paidMinor: number;
+    };
     const overview = await answer<{
       totals: Totals;
       unreleased: number;
@@ -625,6 +631,10 @@ describe('an award after it is made', () => {
     expect(overview.totals).toEqual(all.totals);
     expect(overview.unreleased).toBe(unsent.totals.grants);
     expect(overview.unreleased).toBeGreaterThanOrEqual(1);
+    // How much of what was awarded is not yet released (#955).
+    expect(overview.totals.unreleasedMinor).toBe(unsent.totals.awardedMinor);
+    expect(overview.totals.unreleasedMinor).toBeGreaterThan(0);
+    expect(mine.totals.unreleasedMinor).toBe(0);
     expect(overview.mine).toEqual({ live: mine.totals.grants, late: late.totals.grants });
     expect(overview.years).toEqual(years.years);
     // Another funder sees only its own.
