@@ -97,7 +97,12 @@ export interface Held extends CapitalRules {
   readonly moved: readonly Movement[];
 }
 
-export const nothingHeld: Held = { keepsCapital: false, giftsToCapital: false, moved: [] };
+export const nothingHeld: Held = {
+  keepsCapital: false,
+  giftsToCapital: false,
+  giftsToCapitalChangedOn: [],
+  moved: [],
+};
 
 /** Everything that has moved a fund. */
 export const movementsOf = (

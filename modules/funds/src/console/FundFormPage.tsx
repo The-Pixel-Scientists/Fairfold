@@ -12,6 +12,8 @@ import {
   PageHeader,
   Panel,
   PartyField,
+  RadioGroup,
+  refuse,
   Select,
   Textarea,
   useCan,
@@ -26,7 +28,13 @@ import { currencyName } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { fundUseLabels, fundUses, isBound, treatmentHints } from '../contracts/index.ts';
+import {
+  fundsMessages,
+  fundUseLabels,
+  fundUses,
+  isBound,
+  treatmentHints,
+} from '../contracts/index.ts';
 import type { FundInput, FundUse } from '../contracts/index.ts';
 import { loadFundForm, saveFund } from './loaders.ts';
 import { FundsScreen, useParam } from './parts.tsx';
@@ -47,6 +55,7 @@ const FIELDS = [
   'spendBy',
   'keepsCapital',
   'giftsToCapital',
+  'giftsToCapitalFrom',
 ];
 
 /** A choice of its own to tick, with what it does under it. */
@@ -105,6 +114,9 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
   /** Null until the person chooses, so that a new fund goes by its type. */
   const [capitalChosen, setCapitalChosen] = useState(fund?.keepsCapital ?? null);
   const [gifts, setGifts] = useState(fund?.giftsToCapital ?? false);
+  /** The gifts a change to it covers: those from a day, or every one the fund has had. */
+  const [giftsCovered, setGiftsCovered] = useState('from');
+  const [giftsFrom, setGiftsFrom] = useState<string | null>(null);
   const [askDonor, setAskDonor] = useState(fund?.askDonor ?? false);
 
   // An archived type stays on the fund that has it, and is offered to no other.
@@ -116,9 +128,14 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
   const bound = type !== undefined && isBound(type.treatment);
   const keepsCapital = capitalChosen ?? type?.treatment === 'endowment';
   const giftsToCapital = keepsCapital && gifts;
+  // A fund that has kept no capital until now has given nobody a figure for it to change.
+  const giftsChange =
+    fund !== null && fund.keepsCapital && keepsCapital && giftsToCapital !== fund.giftsToCapital;
 
   const opened = useOpened(fund);
   const form = useSubmit(FIELDS, async () => {
+    const fromDay = giftsChange && giftsCovered === 'from';
+    if (fromDay && giftsFrom === null) refuse('giftsToCapitalFrom', fundsMessages.giftsFrom);
     const body: FundInput = {
       name,
       code: code.trim() === '' ? null : code,
@@ -133,6 +150,7 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
       spendBy,
       keepsCapital,
       giftsToCapital,
+      giftsToCapitalFrom: fromDay ? giftsFrom : null,
       askDonor,
     };
     const saved = await opened((options) => saveFund(fund?.id ?? null, body, options));
@@ -318,14 +336,40 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
             <Tick
               id="giftsToCapital"
               label="Gifts and Gift Aid add to the capital"
-              hint={
-                fund !== null && giftsToCapital !== fund.giftsToCapital
-                  ? `Leave it without a tick if they may be spent. This moves every gift the fund has had ${giftsToCapital ? 'into' : 'out of'} the capital, so statements for past days change too.`
-                  : 'Leave it without a tick if they may be spent.'
-              }
+              hint="Leave it without a tick if they may be spent."
               checked={giftsToCapital}
               onChange={setGifts}
               error={form.errorFor('giftsToCapital')}
+            />
+          )}
+          {giftsChange && (
+            <RadioGroup
+              id="giftsCovered"
+              name="giftsCovered"
+              legend="Which gifts does this change cover?"
+              value={giftsCovered}
+              onValueChange={setGiftsCovered}
+              options={[
+                {
+                  value: 'from',
+                  label: 'Those that reach the bank from a day you choose',
+                  hint: 'Earlier gifts, and statements for the days before it, stay as they are.',
+                },
+                {
+                  value: 'every',
+                  label: 'Every gift the fund has had',
+                  hint: `They all move ${giftsToCapital ? 'into' : 'out of'} the capital, and statements for past days change too.`,
+                },
+              ]}
+            />
+          )}
+          {giftsChange && giftsCovered === 'from' && (
+            <DateInput
+              id="giftsToCapitalFrom"
+              legend="First day the change covers"
+              value={giftsFrom ?? ''}
+              onChange={setGiftsFrom}
+              error={form.errorFor('giftsToCapitalFrom')}
             />
           )}
         </div>

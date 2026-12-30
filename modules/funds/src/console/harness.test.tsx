@@ -241,6 +241,7 @@ export const fund = (overrides: Partial<Fund> = {}): Fund => ({
   spendFrom: null,
   keepsCapital: false,
   giftsToCapital: false,
+  giftsToCapitalChangedOn: [],
   askDonor: false,
   createdAt: '2026-04-01T09:00:00.000Z',
   updatedAt: '2026-04-01T09:00:00.000Z',
@@ -322,8 +323,8 @@ export const rule = (overrides: Partial<typeof baseRule> = {}): typeof baseRule 
 export const chargeRules = (overrides: Partial<ChargeRuleList> = {}): ChargeRuleList => ({
   rules: [{ ...rule(), funds: 1 }],
   funds: [
-    { id: COAST, name: 'Coast fund', currency: 'GBP' },
-    { id: GENERAL, name: 'General fund', currency: 'GBP' },
+    { id: COAST, name: 'Coast fund', currency: 'GBP', latestFigure: '2026-03-31' },
+    { id: GENERAL, name: 'General fund', currency: 'GBP', latestFigure: '2026-10-31' },
   ],
   currencies: ['GBP'],
   ...overrides,
@@ -359,6 +360,7 @@ export const dueCharge = (overrides: Partial<DueCharge> = {}): DueCharge => ({
   workedMinor: 39_740,
   givenBack: null,
   latestFigure: '2026-03-31',
+  latestFigurePaidTo: null,
   ...overrides,
 });
 

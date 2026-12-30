@@ -93,6 +93,7 @@ const fundBody = (change: Partial<FundInput> = {}): FundInput => ({
   spendBy: null,
   keepsCapital: false,
   giftsToCapital: false,
+  giftsToCapitalFrom: null,
   askDonor: false,
   ...change,
 });
@@ -641,6 +642,37 @@ describe('capital', () => {
       capitalMinor: pounds(1000),
       afterMinor: 0,
     });
+  });
+
+  it('takes gifts from the day that is chosen, and leaves statements for the days before', async () => {
+    const body = fundBody({ keepsCapital: true });
+    const fund = await post<Fund>('/funds', body, 201);
+    await answer(figure(fund, '2026-03-31', 1000, { capitalMinor: pounds(500) }));
+    const given = (on: string, amount: number) =>
+      answer(call(fundraiser, 'POST', '/gifts', giftBody(fund, on, amount)), 201);
+    await given('2026-05-10', 300);
+    await given('2026-07-10', 100);
+    const change = (next: Partial<FundInput>) =>
+      answer<Fund>(call(manager, 'PUT', `/funds/${fund.id}`, { ...body, ...next }));
+    const capitalOn = async (to: string) =>
+      (await answer<Statement>(statement(fund, '2026-04-01', to))).closing.capitalMinor;
+    const both = async () => [await capitalOn('2026-05-31'), await capitalOn('2026-07-31')];
+    expect(await both()).toEqual([pounds(500), pounds(500)]);
+
+    const from = await change({ giftsToCapital: true, giftsToCapitalFrom: '2026-07-01' });
+    expect(from.giftsToCapitalChangedOn).toEqual(['2026-07-01']);
+    expect(await both()).toEqual([pounds(500), pounds(600)]);
+    // Saving something else leaves the day alone.
+    const renamed = { ...body, description: 'Synthetic words.' };
+    const saved = await answer<Fund>(
+      call(manager, 'PUT', `/funds/${fund.id}`, { ...renamed, giftsToCapital: true }),
+    );
+    expect(saved.giftsToCapitalChangedOn).toEqual(['2026-07-01']);
+
+    await change({ giftsToCapital: false, giftsToCapitalFrom: null });
+    const every = await change({ giftsToCapital: true, giftsToCapitalFrom: null });
+    expect(every.giftsToCapitalChangedOn).toEqual([]);
+    expect(await both()).toEqual([pounds(800), pounds(900)]);
   });
 
   it('is refused in a fund that keeps none', async () => {

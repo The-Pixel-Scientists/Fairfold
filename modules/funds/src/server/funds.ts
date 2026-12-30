@@ -13,6 +13,7 @@ import {
   fundsMessages,
   fundsRefusals,
   FUNDS_PAGE_SIZE,
+  giftsChangedFrom,
   type Fund,
   type FundChoices,
   type FundInput,
@@ -75,6 +76,30 @@ const written = (body: FundInput) => ({
   ask_donor: body.askDonor,
 });
 
+/**
+ * The days the answer on gifts changed, after this change. A fund that keeps
+ * no capital has none, and one whose answer is the same keeps those it had.
+ */
+function changedOn(
+  before: { readonly gifts_to_capital: boolean; readonly gifts_to_capital_changed_on: string[] },
+  next: {
+    readonly keepsCapital: boolean;
+    readonly giftsToCapital: boolean;
+    readonly from: string | null;
+  },
+): string[] {
+  if (!next.keepsCapital) return [];
+  if (next.giftsToCapital === before.gifts_to_capital) return before.gifts_to_capital_changed_on;
+  return giftsChangedFrom(
+    {
+      giftsToCapital: before.gifts_to_capital,
+      giftsToCapitalChangedOn: before.gifts_to_capital_changed_on,
+    },
+    next.giftsToCapital,
+    next.from,
+  );
+}
+
 /** In words or about a person, so an audit event names the field and never its value. */
 const UNKEPT = ['description', 'restriction', 'donor_party_id'];
 
@@ -134,6 +159,7 @@ export function fundHandlers(deps: FundsDependencies) {
       spendFrom: fund.spendFrom,
       keepsCapital: fund.keepsCapital,
       giftsToCapital: fund.giftsToCapital,
+      giftsToCapitalChangedOn: [...fund.giftsToCapitalChangedOn],
       askDonor: fund.askDonor,
       createdAt: iso(row.created_at),
       updatedAt: iso(row.updated_at),
@@ -264,6 +290,9 @@ export function fundHandlers(deps: FundsDependencies) {
         eb.cast<string | null>('spend_by', 'text').as('spend_by'),
         'keeps_capital',
         'gifts_to_capital',
+        eb
+          .fn<string[]>('to_json', ['gifts_to_capital_changed_on'])
+          .as('gifts_to_capital_changed_on'),
         'ask_donor',
         'closed_at',
       ])
@@ -276,7 +305,15 @@ export function fundHandlers(deps: FundsDependencies) {
     if (input.body.giftsToCapital && (await readSettings(tx)).incomeFundId === fundId) {
       throw deps.refuse(409, fundsRefusals.incomeCapital);
     }
-    const values = written(input.body);
+    const { keepsCapital, giftsToCapital, giftsToCapitalFrom } = input.body;
+    const values = {
+      ...written(input.body),
+      gifts_to_capital_changed_on: changedOn(before, {
+        keepsCapital,
+        giftsToCapital,
+        from: giftsToCapitalFrom,
+      }),
+    };
     const changes = changesBetween('funds.fund', before, values, UNKEPT);
     const programmes = await db
       .selectFrom('funds.fund_programme')

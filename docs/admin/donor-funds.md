@@ -18,11 +18,11 @@ Nothing on this page is sent to your accounts package.
 
 ## Who can do what
 
-| Task                                                                | Permission                                        | Roles that have it                                                                                     |
-| ------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| See charges, entries and what donors said, and open a statement     | View funds, budgets and what each award draws on  | Administrator, Programme manager, Analyst, Look after funds and budgets, Approve moves between budgets |
-| Record what a donor said                                            | Choose which funds an award or a payment draws on | Administrator, Programme manager, Look after funds and budgets                                         |
-| Add charges, take them, record entries and set how a fund is kept   | Set up funds, their types, periods and budgets    | Administrator, Look after funds and budgets                                                            |
+| Task                                                              | Permission                                        | Roles that have it                                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| See charges, entries and what donors said, and open a statement   | View funds, budgets and what each award draws on  | Administrator, Programme manager, Analyst, Look after funds and budgets, Approve moves between budgets |
+| Record what a donor said                                          | Choose which funds an award or a payment draws on | Administrator, Programme manager, Look after funds and budgets                                         |
+| Add charges, take them, record entries and set how a fund is kept | Set up funds, their types, periods and budgets    | Administrator, Look after funds and budgets                                                            |
 
 ## Set up the fund
 
@@ -38,8 +38,14 @@ Nothing on this page is sent to your accounts package.
    in it. If the fund keeps capital, enter how much of the balance is capital. If
    you leave that empty, Fairfold says it is not known.
 
-The tick for gifts covers every gift the fund has had. If you change it later,
-statements for past days change too, so save the PDF of each one you send.
+If you change the tick for gifts later, Fairfold asks which gifts the change covers.
+Choose a first day, and earlier gifts stay as they are, and so do statements for the
+days before it. If the tick was wrong from the start, choose every gift the fund has
+had. Statements for past days change then, so save the PDF of each one you send.
+
+A gift given back comes off the capital, or off what may be spent, by the tick on the
+day it left your bank. If that has changed since the gift came in, record an entry to
+move the sum.
 
 Gifts with no fund of their own cannot go to a fund's capital. Choose another fund
 for them under **Types and periods** first.
@@ -48,14 +54,14 @@ for them under **Types and periods** first.
 
 On the fund's page, under **Charges and investments**, choose **Record an entry**:
 
-| Entry                         | What it does                                                    |
-| ----------------------------- | --------------------------------------------------------------- |
-| Investment income             | Adds money, usually to what may be spent                        |
-| Investments gained value      | Adds money, usually to the capital                              |
-| Investments lost value        | Takes money off, usually from the capital                       |
-| Capital released to spend     | Moves money from the capital to what may be spent               |
-| Added to capital              | Moves money from what may be spent to the capital               |
-| Charge                        | Takes money off, for a charge you worked out yourself           |
+| Entry                     | What it does                                          |
+| ------------------------- | ----------------------------------------------------- |
+| Investment income         | Adds money, usually to what may be spent              |
+| Investments gained value  | Adds money, usually to the capital                    |
+| Investments lost value    | Takes money off, usually from the capital             |
+| Capital released to spend | Moves money from the capital to what may be spent     |
+| Added to capital          | Moves money from what may be spent to the capital     |
+| Charge                    | Takes money off, for a charge you worked out yourself |
 
 You cannot release more capital than the fund had on that day, or add more to the
 capital than there was to spend.
@@ -165,18 +171,18 @@ save the PDF you sent.
 A fund keeps capital, its gifts go to the capital, and it is charged 1.5% a year of
 what is in it, every three months.
 
-| Day          | What happened                                 |       In or out |      In the fund |  Of it, capital |
-| ------------ | --------------------------------------------- | --------------: | ---------------: | --------------: |
-| 31 March     | Balance copied from the accounts              |                 |      £100,000.00 |      £90,000.00 |
-| 10 April     | A gift                                        |     +£10,000.00 |      £110,000.00 |     £100,000.00 |
-| 20 May       | Gift Aid on it                                |      +£2,500.00 |      £112,500.00 |     £102,500.00 |
-| 30 June      | Investment income                             |      +£1,200.00 |      £113,700.00 |     £102,500.00 |
-| 5 July       | Charge for April to June                      |        -£426.38 |      £113,273.62 |     £102,500.00 |
-| 15 July      | First payment of a grant of £6,000            |      -£4,000.00 |      £109,273.62 |     £102,500.00 |
-| 30 September | Investments lost value                        |      -£3,300.00 |      £105,973.62 |      £99,200.00 |
-| 1 October    | Capital released to spend                     | £4,000.00 moved |      £105,973.62 |      £95,200.00 |
-| 5 October    | Charge for July to September                  |        -£397.40 |      £105,576.22 |      £95,200.00 |
-| 1 November   | Paid back by the grantee                      |        +£150.00 |      £105,726.22 |      £95,200.00 |
+| Day          | What happened                      |       In or out | In the fund | Of it, capital |
+| ------------ | ---------------------------------- | --------------: | ----------: | -------------: |
+| 31 March     | Balance copied from the accounts   |                 | £100,000.00 |     £90,000.00 |
+| 10 April     | A gift                             |     +£10,000.00 | £110,000.00 |    £100,000.00 |
+| 20 May       | Gift Aid on it                     |      +£2,500.00 | £112,500.00 |    £102,500.00 |
+| 30 June      | Investment income                  |      +£1,200.00 | £113,700.00 |    £102,500.00 |
+| 5 July       | Charge for April to June           |        -£426.38 | £113,273.62 |    £102,500.00 |
+| 15 July      | First payment of a grant of £6,000 |      -£4,000.00 | £109,273.62 |    £102,500.00 |
+| 30 September | Investments lost value             |      -£3,300.00 | £105,973.62 |     £99,200.00 |
+| 1 October    | Capital released to spend          | £4,000.00 moved | £105,973.62 |     £95,200.00 |
+| 5 October    | Charge for July to September       |        -£397.40 | £105,576.22 |     £95,200.00 |
+| 1 November   | Paid back by the grantee           |        +£150.00 | £105,726.22 |     £95,200.00 |
 
 - The first charge is 1.5% of £113,700.00, which is £1,705.50 for a year. A quarter
   of that is £426.375, charged as £426.38.

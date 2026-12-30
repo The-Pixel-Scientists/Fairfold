@@ -8,7 +8,7 @@
 // of record (ADR 0102).
 
 import { idSchema } from '@pixel-scientists/domain';
-import { currencySchema } from '@pixel-scientists/domain/platform';
+import { addDays, currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { fundsMessages, says } from './messages.ts';
@@ -41,8 +41,34 @@ export interface Entry {
 /** How a fund treats its capital. */
 export interface CapitalRules {
   readonly keepsCapital: boolean;
-  /** Gifts and Gift Aid add to the capital. */
+  /** Gifts and Gift Aid add to the capital, since the last day that changed. */
   readonly giftsToCapital: boolean;
+  /** The days it changed, the earliest first: each is the first day of the opposite answer. */
+  readonly giftsToCapitalChangedOn: readonly string[];
+}
+
+/** Whether gifts that reached the bank on a day add to the capital. */
+export const giftsToCapitalOn = (
+  { giftsToCapital, giftsToCapitalChangedOn }: Omit<CapitalRules, 'keepsCapital'>,
+  day: string,
+): boolean =>
+  giftsToCapitalChangedOn.filter((changed) => changed > day).length % 2 === 0
+    ? giftsToCapital
+    : !giftsToCapital;
+
+/**
+ * The days the answer changed, once it is `next` from the day `from`. Gifts
+ * before that day keep the answer they had, and any change after it is
+ * replaced. With no day, `next` covers every gift the fund has had.
+ */
+export function giftsChangedFrom(
+  now: Omit<CapitalRules, 'keepsCapital'>,
+  next: boolean,
+  from: string | null,
+): string[] {
+  if (from === null) return [];
+  const earlier = now.giftsToCapitalChangedOn.filter((changed) => changed < from);
+  return giftsToCapitalOn(now, addDays(from, -1)) === next ? earlier : [...earlier, from];
 }
 
 export const movementKinds = [
@@ -113,16 +139,17 @@ export function incomeMovement(
     readonly amountMinor: number;
     readonly state: 'received' | 'given_back';
   },
-  { keepsCapital, giftsToCapital }: CapitalRules,
+  rules: CapitalRules,
 ): Movement {
   const back = income.state === 'given_back';
   const isFee = income.kind === 'fee';
   const totalMinor = back === isFee ? income.amountMinor : -income.amountMinor;
+  const on = income.bankedOn ?? NOT_YET;
   return {
     kind: back ? `${income.kind}_back` : income.kind,
-    on: income.bankedOn ?? NOT_YET,
+    on,
     totalMinor,
-    capitalMinor: !isFee && keepsCapital && giftsToCapital ? totalMinor : 0,
+    capitalMinor: !isFee && rules.keepsCapital && giftsToCapitalOn(rules, on) ? totalMinor : 0,
   };
 }
 

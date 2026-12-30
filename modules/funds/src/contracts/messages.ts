@@ -47,6 +47,7 @@ export const fundsMessages = {
   entryDay: 'Enter a day that is not in the future.',
   capital: 'This fund keeps no capital. Change the fund first if it should.',
   giftsToCapital: 'Gifts can go to the capital only in a fund that keeps some.',
+  giftsFrom: 'Enter the first day the change covers, or choose every gift the fund has had.',
   chargeName: 'Enter a name for the charge, such as Administration.',
   chargeBasis: 'Choose what the charge is worked out from.',
   chargeRate: 'Enter a share from 0.01% to 100%, with up to two decimal places.',

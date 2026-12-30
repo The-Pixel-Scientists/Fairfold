@@ -4,6 +4,19 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.1
+
+### Changed
+
+- Whether gifts add to a fund's capital can change from a day, so statements for
+  the days before it stay as they were.
+- Recording an entry, or taking a charge, says when a newer balance will be taken
+  to have it already, for the fund it is paid to as well.
+
+### Fixed
+
+- What is due is worked out faster for a charge with a long backlog.
+
 ## v1.2.0
 
 ### Added

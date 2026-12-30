@@ -18,6 +18,7 @@ import { fundsMessages, says } from './messages.ts';
 import { periodSchema } from './periods.ts';
 import {
   dateSchema,
+  dayInRange,
   line,
   pageSchema,
   paragraphs,
@@ -74,6 +75,13 @@ export const fundInputSchema = z
     keepsCapital: z.boolean(),
     /** Gifts and Gift Aid add to the capital. */
     giftsToCapital: z.boolean(),
+    /**
+     * The first day a change to that covers. Gifts that reached the bank before
+     * it stay as they were. Null covers every gift the fund has had, which
+     * changes the statements for past days. Nothing happens to it where
+     * `giftsToCapital` has not changed.
+     */
+    giftsToCapitalFrom: dayInRange.nullable().default(null),
     /** The donor is asked about each award. */
     askDonor: z.boolean(),
   })
@@ -196,6 +204,8 @@ export const fundSchema = fundRowSchema.extend({
   spendFrom: dateSchema.nullable(),
   keepsCapital: z.boolean(),
   giftsToCapital: z.boolean(),
+  /** The days that changed, the earliest first: each is the first day of the opposite answer. */
+  giftsToCapitalChangedOn: z.array(dateSchema),
   askDonor: z.boolean(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,

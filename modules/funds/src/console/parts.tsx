@@ -6,6 +6,7 @@ import {
   EmptyState,
   Link,
   Meter,
+  Notice,
   PageHeading,
   SectionTabs,
   Stats,
@@ -20,11 +21,20 @@ import {
   AWARDS_PATH,
   BUDGETS_PATH,
   CHARGES_PATH,
+  fundPath,
   FUNDS_PATH,
   MOVES_PATH,
   SETTINGS_PATH,
 } from './paths.ts';
-import { count, freeWords, money, signedMoney, usedPercent, usedTone } from './words.ts';
+import {
+  count,
+  formatDate,
+  freeWords,
+  money,
+  signedMoney,
+  usedPercent,
+  usedTone,
+} from './words.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
@@ -210,5 +220,54 @@ export function FigureStats({
             ]),
       ]}
     />
+  );
+}
+
+/** A fund that something recorded now would move, with the day of its latest balance. */
+export interface MovedFund {
+  readonly id: string;
+  readonly name: string;
+  readonly latestFigure: string | null;
+}
+
+/** What is dated in a balance's own days is taken to be in it already, so the page says which. */
+export function InBalance({
+  what,
+  funds,
+  on,
+}: {
+  what: 'charges' | 'entry';
+  funds: readonly MovedFund[];
+  on: string;
+}) {
+  const covered = new Map(
+    funds
+      .filter(({ latestFigure }) => latestFigure !== null && on <= latestFigure)
+      .map((fund) => [fund.id, fund]),
+  );
+  if (covered.size === 0) return null;
+  const one = what === 'entry';
+  return (
+    <Notice
+      tone="warning"
+      title={`A newer balance will be taken to have ${one ? 'this entry' : 'these charges'} in it`}
+    >
+      <p>
+        These funds have a balance from your accounts for the day you chose or later. That balance
+        is taken to have the {one ? 'entry' : 'charge'} in it already, so what is left will not
+        change. If your accounts did not have it yet, take the balance out on the fund&apos;s page
+        after this. Then add it again and tick the {one ? 'entry' : 'charge'} as one it does not
+        have.
+      </p>
+      <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
+        {[...covered.values()].map(({ id, name, latestFigure }) => (
+          <li key={id}>
+            {/* A link would leave the entry's form, and what was typed in it. */}
+            {one ? name : <Link to={fundPath(id)}>{name}</Link>}
+            {latestFigure !== null && `, balance for ${formatDate(latestFigure)}`}
+          </li>
+        ))}
+      </ul>
+    </Notice>
   );
 }

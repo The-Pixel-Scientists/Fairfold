@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The down scripts of migrations 0409, 0500 and 0563 refuse, changing nothing,
+// The down scripts of migrations 0409, 0500, 0563 and 0591 refuse, changing nothing,
 // while a funds table holds what they would lose, even a row that row-level
 // security hides from migrator. Each runs in a transaction that is always
 // rolled back.
@@ -131,6 +131,30 @@ describe('migration 0563 down', { timeout: 60_000 }, () => {
       await expect(client.query(down)).rejects.toThrow(
         'Migration 0563 cannot be rolled back while funds holds charges, entries, capital or what donors said',
       );
+    });
+  });
+});
+
+describe('migration 0591 down', { timeout: 60_000 }, () => {
+  it('refuses while a fund has a day its gifts began to add to the capital', async () => {
+    const down = await readFile(
+      join(MIGRATIONS_FOLDER, '0591_funds_gifts_to_capital_from', 'down.sql'),
+      'utf8',
+    );
+    const [tenant, other] = [await createTestTenant(), await createTestTenant()];
+    await asRoleIn('migrator', tenant.id, async (client) => {
+      const member = await addMember(client, tenant, ['programme_manager']);
+      await insertRow(
+        client,
+        'funds.fund',
+        fundRow(tenant, member, {
+          keeps_capital: true,
+          gifts_to_capital: true,
+          gifts_to_capital_changed_on: ['2026-06-01'],
+        }),
+      );
+      await setTestTenant(client, other.id);
+      await expect(client.query(down)).rejects.toThrow('Migration 0591 cannot be rolled back');
     });
   });
 });

@@ -42,6 +42,7 @@ export const subjectTables = {
     'closed_at',
     'keeps_capital',
     'gifts_to_capital',
+    'gifts_to_capital_changed_on',
     'ask_donor',
     'created_at',
     'created_by',

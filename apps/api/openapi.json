@@ -578891,6 +578891,17 @@
                   },
                   "keepsCapital": { "type": "boolean" },
                   "giftsToCapital": { "type": "boolean" },
+                  "giftsToCapitalFrom": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
                   "askDonor": { "type": "boolean" }
                 },
                 "required": [
@@ -579229,6 +579240,14 @@
                     },
                     "keepsCapital": { "type": "boolean" },
                     "giftsToCapital": { "type": "boolean" },
+                    "giftsToCapitalChangedOn": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
                     "askDonor": { "type": "boolean" },
                     "createdAt": {
                       "type": "string",
@@ -579262,6 +579281,7 @@
                     "spendFrom",
                     "keepsCapital",
                     "giftsToCapital",
+                    "giftsToCapitalChangedOn",
                     "askDonor",
                     "createdAt",
                     "updatedAt"
@@ -580144,6 +580164,14 @@
                     },
                     "keepsCapital": { "type": "boolean" },
                     "giftsToCapital": { "type": "boolean" },
+                    "giftsToCapitalChangedOn": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
                     "askDonor": { "type": "boolean" },
                     "createdAt": {
                       "type": "string",
@@ -580177,6 +580205,7 @@
                     "spendFrom",
                     "keepsCapital",
                     "giftsToCapital",
+                    "giftsToCapitalChangedOn",
                     "askDonor",
                     "createdAt",
                     "updatedAt"
@@ -580502,6 +580531,17 @@
                   },
                   "keepsCapital": { "type": "boolean" },
                   "giftsToCapital": { "type": "boolean" },
+                  "giftsToCapitalFrom": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      { "type": "null" }
+                    ]
+                  },
                   "askDonor": { "type": "boolean" }
                 },
                 "required": [
@@ -580851,6 +580891,14 @@
                     },
                     "keepsCapital": { "type": "boolean" },
                     "giftsToCapital": { "type": "boolean" },
+                    "giftsToCapitalChangedOn": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
                     "askDonor": { "type": "boolean" },
                     "createdAt": {
                       "type": "string",
@@ -580884,6 +580932,7 @@
                     "spendFrom",
                     "keepsCapital",
                     "giftsToCapital",
+                    "giftsToCapitalChangedOn",
                     "askDonor",
                     "createdAt",
                     "updatedAt"
@@ -581455,6 +581504,14 @@
                     },
                     "keepsCapital": { "type": "boolean" },
                     "giftsToCapital": { "type": "boolean" },
+                    "giftsToCapitalChangedOn": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
                     "askDonor": { "type": "boolean" },
                     "createdAt": {
                       "type": "string",
@@ -581488,6 +581545,7 @@
                     "spendFrom",
                     "keepsCapital",
                     "giftsToCapital",
+                    "giftsToCapitalChangedOn",
                     "askDonor",
                     "createdAt",
                     "updatedAt"
@@ -582011,6 +582069,14 @@
                     },
                     "keepsCapital": { "type": "boolean" },
                     "giftsToCapital": { "type": "boolean" },
+                    "giftsToCapitalChangedOn": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
                     "askDonor": { "type": "boolean" },
                     "createdAt": {
                       "type": "string",
@@ -582044,6 +582110,7 @@
                     "spendFrom",
                     "keepsCapital",
                     "giftsToCapital",
+                    "giftsToCapitalChangedOn",
                     "askDonor",
                     "createdAt",
                     "updatedAt"
@@ -588886,9 +588953,19 @@
                               "COP",
                               "PEN"
                             ]
+                          },
+                          "latestFigure": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
-                        "required": ["id", "name", "currency"],
+                        "required": ["id", "name", "currency", "latestFigure"],
                         "additionalProperties": false
                       }
                     },
@@ -589492,9 +589569,19 @@
                               "COP",
                               "PEN"
                             ]
+                          },
+                          "latestFigure": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
-                        "required": ["id", "name", "currency"],
+                        "required": ["id", "name", "currency", "latestFigure"],
                         "additionalProperties": false
                       }
                     },
@@ -590020,9 +590107,19 @@
                               "COP",
                               "PEN"
                             ]
+                          },
+                          "latestFigure": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
-                        "required": ["id", "name", "currency"],
+                        "required": ["id", "name", "currency", "latestFigure"],
                         "additionalProperties": false
                       }
                     },
@@ -590602,6 +590699,16 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "latestFigurePaidTo": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -590614,7 +590721,8 @@
                           "baseMinor",
                           "workedMinor",
                           "givenBack",
-                          "latestFigure"
+                          "latestFigure",
+                          "latestFigurePaidTo"
                         ],
                         "additionalProperties": false
                       }
@@ -591162,6 +591270,16 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "latestFigurePaidTo": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
@@ -591174,7 +591292,8 @@
                           "baseMinor",
                           "workedMinor",
                           "givenBack",
-                          "latestFigure"
+                          "latestFigure",
+                          "latestFigurePaidTo"
                         ],
                         "additionalProperties": false
                       }
