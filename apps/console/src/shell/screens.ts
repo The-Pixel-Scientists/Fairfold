@@ -33,6 +33,7 @@ export const screens: Partial<Record<SwitchableModuleId, ScreenOf>> = {
     dashboard: { title: 'Dashboard', named: true },
     'dashboard-new': { title: 'Create dashboard' },
     'dashboard-edit': { title: 'Change dashboard' },
+    'ready-made': { title: 'Ready-made dashboard', named: true },
     publication: { title: 'Publication runs' },
     'publication-new': { title: 'Prepare a run' },
     'publication-run': { title: 'Publication run', named: true },

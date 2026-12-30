@@ -41535,6 +41535,39 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "personal",
       },
       {
+        "column": "project",
+        "perField": false,
+        "retention": {
+          "defaultDays": 365,
+          "kind": "tenant_policy",
+          "minimumDays": 90,
+          "policy": "grant_references",
+        },
+        "sensitivity": "personal",
+      },
+      {
+        "column": "reminded_at",
+        "perField": false,
+        "retention": {
+          "defaultDays": 365,
+          "kind": "tenant_policy",
+          "minimumDays": 90,
+          "policy": "grant_references",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "reminder_failed",
+        "perField": false,
+        "retention": {
+          "defaultDays": 365,
+          "kind": "tenant_policy",
+          "minimumDays": 90,
+          "policy": "grant_references",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "status",
         "perField": false,
         "retention": {
