@@ -278,7 +278,7 @@ describe('a gift taken out by hand', () => {
 
   it('went back today where nobody says, and a mistake never went back', async () => {
     const refund = await give({ methodKey: 'transfer' });
-    const mistake = await give({ methodKey: 'transfer' });
+    const mistake = await give({ methodKey: 'transfer', another: true });
     expect(await answer<Gift>(takeOut(refund.id, { reason: 'refunded' }))).toMatchObject({
       givenBackOn: on(0),
     });

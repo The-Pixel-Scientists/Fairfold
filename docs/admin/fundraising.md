@@ -62,8 +62,9 @@ nobody you can name.
 
 If a gift like it is recorded already, Fairfold asks before it saves another. That
 is one of the same amount on the same day, with the same donor or the same
-reference. If yours really is another one, tick **This is another gift, so record it
-as well** and save it again.
+reference. Where neither gift has a donor or a reference, as with loose cash, it is
+one given the same way, for the same campaign and fund. If yours really is another
+one, tick **This is another gift, so record it as well** and save it again.
 
 A gift recorded by mistake, paid back or bounced is **taken out**, never
 deleted. It stays in the list, marked, and counts for nothing. Unless it was a
