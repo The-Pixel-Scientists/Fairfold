@@ -8,6 +8,14 @@ release brought is on the
 
 ### Added
 
+- What each reviewer wrote, and what the budget comes to, beside a decision as it
+  is recorded.
+- Feedback that can be corrected after a decision is out, with what it said before
+  kept (migration 0587).
+- References asked for all at once, one reminder a week before a link stops, and a
+  period after which references are deleted (migrations 0588 and 0589).
+- How grants are doing and the Scorecard, for somebody who cannot open an
+  application (migration 0585).
 - An agreement shows the time of each signature, a fingerprint of what was signed,
   signatures that a change ended, who can still sign, and any other organisation a
   signer applies for.

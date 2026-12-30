@@ -69,13 +69,13 @@ else but SSH. Port 80 only redirects to HTTPS and answers Let's Encrypt.
 
 Pick the release you are installing from the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases),
-such as `v1.2.0`, and fetch the kit at that tag.
+such as `v1.2.1`, and fetch the kit at that tag.
 
 Bash, on the server:
 
 ```bash
 sudo mkdir -p /opt/fairfold && sudo chown "$USER": /opt/fairfold
-git clone --depth 1 --branch v1.2.0 https://github.com/The-Pixel-Scientists/Fairfold.git /opt/fairfold/release
+git clone --depth 1 --branch v1.2.1 https://github.com/The-Pixel-Scientists/Fairfold.git /opt/fairfold/release
 cd /opt/fairfold/release/infra/compose/selfhost
 ./fairfold install
 ```
@@ -136,7 +136,7 @@ authority, set `TPS_EXTRA_CA_FILE` to that authority's certificate.
 Bash, on the server:
 
 ```bash
-./fairfold pull --version v1.2.0
+./fairfold pull --version v1.2.1
 ```
 
 For each of the five images (api, console, portal, backup and edge) this

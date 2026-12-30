@@ -4,7 +4,7 @@ This page says what accessibility checking the software has had. It does not
 claim that the software meets the Web Content Accessibility Guidelines (WCAG)
 2.2 at level AA.
 
-Last checked against the code: 30 December 2026, at v1.2.0.
+Last checked against the code: 30 December 2026, at v1.2.1.
 
 ## What the automated checks cover
 
