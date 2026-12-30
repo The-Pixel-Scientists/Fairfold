@@ -144,7 +144,16 @@ export const chargeColumns = (withMember: boolean): readonly Column<ChargeSummar
     rowHeader: true,
     cell: (row) => (
       <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
-        <Link to={chargePath(row.id)}>{chargeWords(row)}</Link>
+        <Link to={chargePath(row.id)}>
+          {chargeWords(row)}
+          {/* Members share a kind of charge, so the link says whose this one is. */}
+          {withMember && (
+            <>
+              {' '}
+              <span className="sr-only">for {nameOf(row.member.party)}</span>
+            </>
+          )}
+        </Link>
         <span className="block text-sm text-muted">{chargeKindWords[row.kind]}</span>
       </span>
     ),

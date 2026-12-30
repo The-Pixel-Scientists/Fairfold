@@ -518,6 +518,14 @@ describe('money', () => {
     });
   });
 
+  it('names the member in each link to what they were asked for', async () => {
+    stub();
+    openConsole('/northfield/membership/money');
+    const table = await screen.findByRole('table');
+    const links = within(table).getAllByRole('link', { name: / for \S/ });
+    expect(links.length).toBe(within(table).getAllByRole('row').length - 1);
+  });
+
   const pay = `POST ${BASE}/charges/${CHARGE}/payments`;
 
   it('calls a charge by its kind once its words were erased with the member', async () => {
