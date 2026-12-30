@@ -80,7 +80,13 @@ export function interviewHandlers(deps: PeopleDependencies) {
             ]),
           )
         : query.where('t.vacancy_id', '=', vacancyId);
-    const slots = await query.orderBy('t.starts_at').orderBy('t.id').limit(MAX_LIST).execute();
+    // One more than the list holds of each, to tell whether it is cut short.
+    const everySlot = await query
+      .orderBy('t.starts_at')
+      .orderBy('t.id')
+      .limit(MAX_LIST + 1)
+      .execute();
+    const slots = everySlot.slice(0, MAX_LIST);
     let waitingQuery = db
       .selectFrom('people.candidate as c')
       .innerJoin('people.stage as s', 's.id', 'c.stage_id')
@@ -99,11 +105,12 @@ export function interviewHandlers(deps: PeopleDependencies) {
         ),
       );
     if (vacancyId !== undefined) waitingQuery = waitingQuery.where('c.vacancy_id', '=', vacancyId);
-    const waiting = await waitingQuery
+    const everyWaiting = await waitingQuery
       .orderBy('c.applied_at')
       .orderBy('c.id')
-      .limit(MAX_LIST)
+      .limit(MAX_LIST + 1)
       .execute();
+    const waiting = everyWaiting.slice(0, MAX_LIST);
     // Someone who went back to shortlisting keeps the record of an interview, but not their name on it.
     const blind = await blindTo(tx, context);
     const met = new Set(waiting.map((row) => row.id));
@@ -158,6 +165,9 @@ export function interviewHandlers(deps: PeopleDependencies) {
         name: named(row.person_id),
         stageId: row.stage_id,
       })),
+      ...(everySlot.length > slots.length || everyWaiting.length > waiting.length
+        ? { truncated: true }
+        : {}),
     };
   }
 

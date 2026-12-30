@@ -8,11 +8,13 @@ import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   askAwardApproval,
+  correctFeedback,
   getDecisionReasons,
   getReasonFigures,
   linkAwardBoardDecision,
   listAwardBoardDecisions,
   listDecisions,
+  listFeedbackCorrections,
   MAX_DECISIONS,
   previewDecisionEmail,
   recordDecision,
@@ -26,6 +28,7 @@ import type {
   OneDecisionInput,
   DecisionReasonsInput,
   DecisionRow,
+  FeedbackCorrectionInput,
 } from '../../contracts/index.ts';
 import { loadRoundNames } from '../assessment/loaders.ts';
 
@@ -41,6 +44,14 @@ export type DecisionPage = Awaited<ReturnType<typeof loadDecisionPage>>;
 
 export const record = (submissionId: string, body: OneDecisionInput, options: OpenedAt) =>
   call(recordDecision, { params: { submissionId }, body }, options);
+
+/** Changes the feedback on a released decision, saying why. */
+export const correct = (submissionId: string, body: FeedbackCorrectionInput, options: OpenedAt) =>
+  call(correctFeedback, { params: { submissionId }, body }, options);
+
+/** What the feedback said before each change since the release, newest first. */
+export const loadCorrections = async (submissionId: string) =>
+  (await call(listFeedbackCorrections, { params: { submissionId } })).corrections;
 
 export const recordMany = (roundId: string, decisions: BulkDecisionInput['decisions']) =>
   call(recordDecisions, { params: { roundId }, body: { decisions } });
@@ -86,6 +97,6 @@ export const loadReasons = () => call(getDecisionReasons, {});
 export const saveReasons = (body: DecisionReasonsInput, options: { readonly openedAt?: string }) =>
   call(setDecisionReasons, { body }, options);
 
-/** What the reasons add up to: in every round, or in one programme where its id is given. */
-export const loadReasonFigures = (programmeId: string) =>
-  call(getReasonFigures, { query: programmeId === '' ? {} : { programmeId } });
+/** What the reasons add up to: in every round, or in the programme or round whose id is given. */
+export const loadReasonFigures = (search: string) =>
+  call(getReasonFigures, { query: Object.fromEntries(new URLSearchParams(search)) });

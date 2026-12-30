@@ -100,7 +100,13 @@ async function openGrant(browser: Page) {
   await stubApi(browser, {
     [`${GRANT}/page`]: {
       status: 200,
-      body: { ...shared, applicant: candidate, programme: job, named: true },
+      body: {
+        ...shared,
+        applicant: candidate,
+        programme: job,
+        named: true,
+        project: 'A weekly lunch club in the village hall.',
+      },
     },
     [`${GRANT}/answers`]: { status: 200, body: { given: true } },
   });

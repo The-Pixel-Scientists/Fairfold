@@ -15,7 +15,7 @@ import {
   programmes,
   summary,
 } from '../submissions/fixtures.ts';
-import { problem, stubApi } from '../testing/api.ts';
+import { northfield, problem, stubApi } from '../testing/api.ts';
 import { joined } from '../testing/names.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { api, assignment, ids, manager, ok, people } from './fixtures.ts';
@@ -221,6 +221,23 @@ describe("a submission's reviewers", () => {
     expect(sent.filter(({ key }) => key === api.assign()).at(-1)?.body).toMatchObject({
       interestsConfirmed: true,
     });
+  });
+
+  it('says who can remove the reader once somebody else has reviewed it (#968)', async () => {
+    const me = { membershipId: northfield.id, name: 'Ada Marsh' };
+    stubApi(
+      detailReads([
+        assignment(1, { reviewer: me }),
+        assignment(2, { reviewer: people.tom, status: 'submitted', scored: true }),
+      ]),
+    );
+    openConsole(DETAIL);
+
+    const panel = await screen.findByRole('region', { name: 'Reviewers' });
+    expect(
+      await within(panel).findByText(/A colleague who assigns reviewers can remove you/),
+    ).toBeTruthy();
+    expect(within(panel).queryByRole('button', { name: /^Remove/ })).toBeNull();
   });
 
   it('removes an assignment that has not been scored, after asking', async () => {

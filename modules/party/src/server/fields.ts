@@ -8,6 +8,7 @@
 // empty; a change keeps every value it does not name, so a field taken away
 // and put back finds its values again.
 
+import { figureGroups } from '@pixel-scientists/db';
 import {
   currencyOf,
   customValueProblem,
@@ -91,6 +92,8 @@ export async function partyFields(
     fields: fieldsFor(all, record),
     values: shownCustomValues(all, record, row.custom),
     currency: await baseCurrency(tx),
+    // Figures from the funder's warehouse are never about a person (ADR 0130).
+    figures: record === 'organisation' ? await figureGroups(tx, 'organisation', id) : [],
     stored: row.custom,
   };
 }

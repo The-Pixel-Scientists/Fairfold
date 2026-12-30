@@ -367,6 +367,12 @@ export function InterviewTimes({
   return (
     <div className="flex flex-col gap-4">
       <SaidNotice>{said}</SaidNotice>
+      {list.truncated === true && (
+        <Notice tone="warning" title="This list is cut short">
+          There are more interview times, or more candidates with no time yet, than this page lists.
+          Open one vacancy to see its own.
+        </Notice>
+      )}
       {list.waiting.length > 0 && (
         <Notice
           tone="warning"

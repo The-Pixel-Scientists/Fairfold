@@ -49,6 +49,27 @@ describe('open roles', () => {
     );
   });
 
+  it('finds a role whichever apostrophe or accent its words were written with (#725)', async () => {
+    const user = userEvent.setup();
+    const listed = answers['GET /public/tenants/northfield/volunteering'];
+    const [first] = listed.roles;
+    if (first === undefined) throw new Error('The fixture has no roles.');
+    const roles = Array.from({ length: 9 }, (_, n) => ({
+      ...first,
+      id: uuid(200 + n),
+      title: n === 0 ? 'Women’s café helper' : `Helper ${String(n)}`,
+    }));
+    stub({
+      'GET /auth/session': signedOut,
+      'GET /public/tenants/northfield/volunteering': ok({ ...listed, roles }),
+    });
+    openPortal('/northfield/volunteer');
+
+    await user.type(await screen.findByRole('searchbox', { name: /Find a role/ }), "women's cafe");
+    expect(await screen.findByText('1 of 9 roles')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Women’s café helper/ })).toBeTruthy();
+  });
+
   it('says so when nothing is open, and not that the page is missing', async () => {
     stub({
       'GET /auth/session': signedOut,

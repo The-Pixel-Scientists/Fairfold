@@ -128,12 +128,6 @@ export const ledgerTones = {
   missing: 'warning',
 } as const satisfies Record<LedgerStatus, TagTone>;
 
-/** Today on the browser's calendar, `2027-02-26`. */
-export function today(now = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 /** "1 payment", "3 payments". */
 export const paymentsCount = (count: number): string =>
   `${String(count)} ${count === 1 ? 'payment' : 'payments'}`;

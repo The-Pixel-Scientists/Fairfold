@@ -16,7 +16,15 @@ const income = (
   amountMinor: number,
   state: Income['state'] = 'received',
   bankedOn: string | null = on,
-): Income => ({ kind: 'gift', on, bankedOn, amountMinor, state, count: 1 });
+): Income => ({
+  kind: 'gift',
+  on,
+  bankedOn,
+  giftBankedOn: bankedOn,
+  amountMinor,
+  state,
+  count: 1,
+});
 /** A fee that left the bank on `on`, or came back to it where it was returned. */
 const fee = (on: string, amountMinor: number, state: Income['state'] = 'received'): Income => ({
   ...income(on, amountMinor, state),

@@ -208,7 +208,7 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
   const summary =
     ordered.length <= pageSize
       ? narrowed
-        ? `${count(ordered.length, noun)} of ${formatNumber(rows.length)} match`
+        ? `${formatNumber(ordered.length)} of ${count(rows.length, noun)} ${ordered.length === 1 || rows.length === 1 ? 'matches' : 'match'}`
         : count(ordered.length, noun)
       : `${formatNumber(from)} to ${formatNumber(to)} of ${count(ordered.length, noun)}${narrowed ? ' that match' : ''}`;
 

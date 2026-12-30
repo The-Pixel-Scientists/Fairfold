@@ -145,7 +145,9 @@ export function stepsFor(
       steps.push({
         tone: 'danger',
         title: `“${report.title}” is ${days(late)} late`,
-        detail: `It was due on ${formatDate(report.dueOn)}. ${
+        detail: `${
+          report.state === 'returned' ? 'You sent it back, and it has not come in again. ' : ''
+        }It was due on ${formatDate(report.dueOn)}. ${
           report.reminders === 0
             ? 'No reminder has been sent.'
             : `${String(report.reminders)} reminder${report.reminders === 1 ? '' : 's'} sent.`

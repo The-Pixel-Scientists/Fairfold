@@ -13,6 +13,7 @@ import { Link, buttonLook, cx, useParams } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import { APPLICATIONS_PATH, PROGRAMMES_PATH, WHICH_GRANT_PATH } from '../paths.ts';
+import { ukTimeOf } from './format.ts';
 import { GrantLink } from './grantLink.tsx';
 import { MessagesLink } from './messagesLink.tsx';
 import { ApplyPage, ApplyScreen, Block, Steps } from './parts.tsx';
@@ -55,12 +56,24 @@ function ResultPanel({
 
 /** What the funder wrote for the applicant, where it wrote anything. */
 function Feedback({ application }: { application: Application }) {
-  const feedback = application.outcome?.feedback;
-  return feedback ? (
+  const { feedback, feedbackChangedAt } = application.outcome ?? {};
+  if (!feedback && feedbackChangedAt === undefined) return null;
+  const when =
+    feedbackChangedAt === undefined ? '' : ukTimeOf(feedbackChangedAt, application.round.timeZone);
+  return (
     <Block title="Feedback on your application">
-      <p className={cx('max-w-prose text-body whitespace-pre-line text-ink', wrap)}>{feedback}</p>
+      {feedback && (
+        <p className={cx('max-w-prose text-body whitespace-pre-line text-ink', wrap)}>{feedback}</p>
+      )}
+      {when !== '' && (
+        <p className="max-w-prose text-body text-muted">
+          {feedback
+            ? `We last changed this feedback on ${when}.`
+            : `We took back our feedback on ${when}.`}
+        </p>
+      )}
     </Block>
-  ) : null;
+  );
 }
 
 function Choices({ items }: { items: readonly string[] }) {

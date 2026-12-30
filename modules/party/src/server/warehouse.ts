@@ -8,6 +8,7 @@
 // has no name or contact detail here, and the platform's classification
 // filter drops any column whose source is not public or internal.
 
+import { figuresOn } from '@pixel-scientists/db';
 import { currencyOf, readCustomFields } from '@pixel-scientists/domain/platform';
 import {
   identifierColumnSchemes,
@@ -21,7 +22,7 @@ import type { Tx } from './tables.ts';
 
 /** The columns the warehouse reads (migration 0005). */
 type WarehouseSources = {
-  'party.party': { id: string; status: string };
+  'party.party': { id: string; kind: string; status: string };
   'party.organisation': {
     id: string;
     name: string;
@@ -44,6 +45,23 @@ type WarehouseSources = {
 /** Earlier in the list is preferred, as org-id.guide's scheme order in the contracts. */
 const schemeRank = (scheme: string): number =>
   identifierSchemeIds.findIndex((candidate) => candidate === scheme);
+
+/** The organisations among `ids` a figure can be about: any but one erased, or merged into another. */
+export async function organisationsForFigures(
+  tx: Tx,
+  ids: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await tx
+    .$extendTables<WarehouseSources>()
+    .selectFrom('party.party')
+    .select('id')
+    .where('kind', '=', 'organisation')
+    .where('status', 'in', ['active', 'archived'])
+    .where('id', 'in', ids)
+    .execute();
+  return new Set(rows.map(({ id }) => id));
+}
 
 export const partyWarehouse: WarehouseContribution<'party', Tx> = {
   module: 'party',
@@ -113,7 +131,11 @@ export const partyWarehouse: WarehouseContribution<'party', Tx> = {
         verified_at: row.verified_at?.toISOString() ?? null,
       }));
     },
-    /** The funder's own fields on each organisation, of every type but those marked personal (#180). */
+    /**
+     * The funder's own fields on each organisation, of every type but those
+     * marked personal (#180), then the figures its own warehouse sent back
+     * (ADR 0130), so a report can count by either.
+     */
     async organisation_field(tx) {
       const db = tx.$extendTables<WarehouseSources>();
       const tenant = await db
@@ -122,7 +144,8 @@ export const partyWarehouse: WarehouseContribution<'party', Tx> = {
         .executeTakeFirst();
       const fields = warehouseOwnFields(readCustomFields(tenant?.custom_fields), 'organisation');
       const currency = currencyOf(tenant?.base_currency ?? 'GBP');
-      if (fields.length === 0) return [];
+      const figures = await figuresOn(tx, 'organisation');
+      if (fields.length === 0 && figures.values.size === 0) return [];
       const organisations = await db
         .selectFrom('party.organisation')
         .select(['id', 'custom'])
@@ -130,7 +153,10 @@ export const partyWarehouse: WarehouseContribution<'party', Tx> = {
         .orderBy('id')
         .execute();
       return organisations.flatMap(({ id, custom }) =>
-        ownFieldRows(id, fields, custom, currency).map((row) => ({ ...row, organisation_id: id })),
+        [
+          ...ownFieldRows(id, fields, custom, currency),
+          ...ownFieldRows(id, figures.fields, figures.values.get(id) ?? {}, currency),
+        ].map((row) => ({ ...row, organisation_id: id })),
       );
     },
     async person(tx) {

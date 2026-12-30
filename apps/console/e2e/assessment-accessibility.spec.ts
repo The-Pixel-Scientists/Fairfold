@@ -9,7 +9,7 @@ import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 import type { StagePatterns } from '@pixel-scientists/grants/contracts';
 import type { Page } from '@playwright/test';
 
-import { keptBack, stagePatterns, tooFew } from '../src/assessment/patternsFixture.ts';
+import { keptBack, onLittle, stagePatterns, tooFew } from '../src/assessment/patternsFixture.ts';
 import { stubAssessment, ids } from './assessment-api.ts';
 import type { AssessmentOptions, AssessmentStub } from './assessment-api.ts';
 import {
@@ -339,7 +339,17 @@ const states: State[] = [
       await page.goto(PATTERNS);
       await expect(criterionMap(page)).toBeVisible();
       await page.getByText('How the adjustment is worked out').click();
-      await expect(page.getByText(/^It cannot tell who is right/)).toBeVisible();
+      await expect(page.getByText(/^For statisticians/)).toBeVisible();
+    },
+  },
+  {
+    name: 'the score patterns with a review still to come, and a reviewer who marks everything the same',
+    options: withPatterns(onLittle(review)),
+    open: async (page) => {
+      await page.goto(PATTERNS);
+      await expect(page.getByText('Not yet').first()).toBeVisible();
+      await expect(page.getByText('From one review').first()).toBeVisible();
+      await expect(page.getByText(/^Gave every application the same total/)).toBeVisible();
     },
   },
   {
@@ -519,6 +529,15 @@ const states: State[] = [
       await page.goto('/northfield/reviews');
       await reviewRows(page).nth(1).getByRole('rowheader').getByRole('link').click();
       await expect(page.getByRole('radio', { name: /Clear local evidence$/ })).toBeChecked();
+    },
+  },
+  {
+    name: 'the scoring workspace where a criterion changed after it was scored',
+    options: { as: 'reviewer', reworded: true },
+    open: async (page) => {
+      await page.goto('/northfield/reviews');
+      await reviewRows(page).nth(1).getByRole('rowheader').getByRole('link').click();
+      await expect(page.getByText('Changed since you scored it')).toBeVisible();
     },
   },
   {

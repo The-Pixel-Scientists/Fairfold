@@ -71,6 +71,7 @@ import {
 import {
   daysLeftWords,
   formatDate,
+  giftsWords,
   money,
   monthName,
   monthTick,
@@ -485,7 +486,7 @@ function Details({ fund }: { fund: Fund }) {
             term: 'Capital',
             value: !fund.keepsCapital
               ? 'None is kept apart'
-              : `Kept apart from what may be spent. Gifts and Gift Aid ${fund.giftsToCapital ? 'add to it' : 'may be spent'}`,
+              : `Kept apart from what may be spent. ${giftsWords(fund)}`,
           },
           {
             term: "Donor's say",

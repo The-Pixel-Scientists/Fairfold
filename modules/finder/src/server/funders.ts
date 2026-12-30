@@ -271,7 +271,7 @@ export function funderHandlers(deps: FinderDependencies) {
         null,
       );
       if (search !== undefined && search !== '') {
-        matching = matching.where('r.name', 'ilike', containing(search));
+        matching = matching.where('r.name', '~*', containing(search));
       }
       const { total } = await matching
         .clearSelect()

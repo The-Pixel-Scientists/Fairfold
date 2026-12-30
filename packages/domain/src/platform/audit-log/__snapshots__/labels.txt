@@ -40,6 +40,11 @@ platform.warehouse_feed.created: Warehouse feed created
 platform.warehouse_feed.changed: Warehouse feed changed
 platform.warehouse_feed.archived: Warehouse feed archived
 platform.warehouse_feed.run_requested: Warehouse feed run requested
+platform.warehouse_source.created: Warehouse source created
+platform.warehouse_source.changed: Warehouse source changed
+platform.warehouse_source.archived: Warehouse source archived
+platform.warehouse_source.read_requested: Warehouse source read requested
+platform.warehouse_source.figures_changed: Warehouse source figures changed
 platform.warehouse_personal_data.turned_on: Warehouse personal data turned on
 platform.warehouse_personal_data.turned_off: Warehouse personal data turned off
 platform.list.downloaded: List downloaded

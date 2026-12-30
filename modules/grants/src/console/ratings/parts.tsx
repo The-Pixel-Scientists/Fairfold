@@ -26,23 +26,34 @@ import { pounds } from '../finance/drafts.ts';
 import { grantPath } from '../finance/paths.ts';
 import { useCaseOfficerWord } from '../wording.ts';
 import { loadReddest } from './loaders.ts';
-import { grantsBehind } from './paths.ts';
+import { grantsBehind, useGrantsBehind } from './paths.ts';
 import { RatingMark, ratingName, RatingTag } from './RatingTag.tsx';
 import { liveIn, monthsTakeaway, shownRatings, sinceLastMonth } from './words.ts';
 
 /** A count that opens the grants it counts; nought opens nothing. */
-export function CountLink({ count, to, what }: { count: number; to: string; what: string }) {
+export function CountLink({
+  count,
+  to,
+  what,
+}: {
+  count: number;
+  /** Null where this person may not open them. */
+  to: string | null;
+  what: string;
+}) {
   if (count === 0) return <>0</>;
-  return (
-    <Link to={to}>
+  const said = (
+    <>
       {formatNumber(count)} <span className="sr-only">{what}</span>
-    </Link>
+    </>
   );
+  return to === null ? said : <Link to={to}>{said}</Link>;
 }
 
 /** How many live grants there are, and how many have each rating, beside the end of last month. */
 export function Headline({ scorecard }: { scorecard: Scorecard }) {
   const { all: row, months, currency, missingRates } = scorecard;
+  const behind = useGrantsBehind();
   const rated = shownRatings.filter((rating) => rating !== 'none' || row.counts.none > 0);
   return (
     <>
@@ -61,7 +72,7 @@ export function Headline({ scorecard }: { scorecard: Scorecard }) {
             value: (
               <CountLink
                 count={row.live}
-                to={grantsBehind({ status: 'live' }, row.id)}
+                to={behind({ status: 'live' }, row.id)}
                 what="live grants"
               />
             ),
@@ -74,7 +85,7 @@ export function Headline({ scorecard }: { scorecard: Scorecard }) {
                 <RatingMark rating={rating} />
                 <CountLink
                   count={row.counts[rating]}
-                  to={grantsBehind({ status: 'live', rating }, row.id)}
+                  to={behind({ status: 'live', rating }, row.id)}
                   what={rating === 'none' ? 'grants not rated' : `grants rated ${rating}`}
                 />
               </span>

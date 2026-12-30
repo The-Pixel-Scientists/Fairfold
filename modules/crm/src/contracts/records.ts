@@ -63,6 +63,20 @@ export const sourceReferenceSchema = z.strictObject({
 
 export type SourceReference = z.infer<typeof sourceReferenceSchema>;
 
+/**
+ * What an item another tool added is about, read from that tool when the
+ * timeline is read and never kept here: the application, what it was to (its
+ * programme and round) and, for a decision, the outcome as the key of the
+ * organisation's own word for it.
+ */
+export const interactionAboutSchema = z.strictObject({
+  applicationId: idSchema,
+  title: z.string(),
+  outcome: z.string().nullable(),
+});
+
+export type InteractionAbout = z.infer<typeof interactionAboutSchema>;
+
 export const interactionSchema = z.strictObject({
   id: idSchema,
   kind: z.enum(interactionKinds),
@@ -77,6 +91,8 @@ export const interactionSchema = z.strictObject({
   recordedBy: idSchema.nullable(),
   /** The logged email this item is, for an email copied to the logging address (ADR 0062). */
   loggedEmailId: idSchema.nullable(),
+  /** Null for one staff recorded, and where the member may not read that tool's records. */
+  about: interactionAboutSchema.nullable(),
 });
 
 export type Interaction = z.infer<typeof interactionSchema>;

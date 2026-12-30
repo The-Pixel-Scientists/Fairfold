@@ -27,6 +27,7 @@ party.profile.manage (portal; own_person, own_organisation)
 grants.programmes.manage (console; tenant)
 grants.applications.apply (portal; own_application, open_round)
 grants.applications.read (console; tenant, an API client may hold it)
+grants.progress.read (console; tenant)
 grants.applications.triage (console; tenant)
 grants.reviews.assign (console; tenant)
 grants.reviews.score (console; assigned_review)
@@ -302,6 +303,7 @@ programme_manager (console, "Programme manager"):
   party.records.read
   grants.programmes.manage
   grants.applications.read
+  grants.progress.read
   grants.applications.triage
   grants.applications.export
   grants.reviews.assign
@@ -425,6 +427,7 @@ analyst (console, "Analyst"):
   platform.search.use
   platform.tasks.use
   platform.lists.download
+  grants.progress.read
   insight.reports.read
   insight.reports.manage
   insight.publications.manage

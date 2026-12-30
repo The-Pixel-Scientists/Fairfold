@@ -16,6 +16,7 @@ import {
   Textarea,
   useLoad,
   useSubmit,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -34,7 +35,7 @@ import {
   sendReminder,
 } from './loaders.ts';
 import { minorOf, refuse } from './owed-parts.tsx';
-import { count, pounds, today } from './words.ts';
+import { count, pounds } from './words.ts';
 
 export interface OwedDialogProps {
   owed: OwedDetail;
@@ -43,8 +44,9 @@ export interface OwedDialogProps {
 }
 
 export function ReceiptDialog({ owed, onClose, onSaved }: OwedDialogProps) {
+  const today = useTenantToday();
   const [amount, setAmount] = useState<unknown>(null);
-  const [receivedOn, setReceivedOn] = useState<string | null>(today());
+  const [receivedOn, setReceivedOn] = useState<string | null>(today);
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const form = useSubmit(['amountMinor', 'receivedOn', 'reference', 'note'], async () => {
@@ -233,8 +235,9 @@ type NotedWay = Exclude<ChaseWay, 'email'>;
 const notedWays: readonly NotedWay[] = ['call', 'letter', 'meeting', 'other'];
 
 export function ChaseNoteDialog({ owed, onClose, onSaved }: OwedDialogProps) {
+  const today = useTenantToday();
   const [way, setWay] = useState<NotedWay>('call');
-  const [chasedOn, setChasedOn] = useState<string | null>(today());
+  const [chasedOn, setChasedOn] = useState<string | null>(today);
   const [note, setNote] = useState('');
   const form = useSubmit(['way', 'chasedOn', 'note'], async () => {
     onSaved(await noteChase(owed.id, { way, chasedOn: chasedOn ?? '', note }), 'Noted.');

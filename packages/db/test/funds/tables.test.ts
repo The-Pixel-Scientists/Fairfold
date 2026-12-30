@@ -266,7 +266,14 @@ describe('what a fund keeps as capital', { timeout: 60_000 }, () => {
         'ok',
       );
       expect(await set('keeps_capital = false')).toBe('23514 fund_gifts_to_capital');
+      const changedOn = (days: string) => set(`gifts_to_capital_changed_on = '${days}'`);
+      expect(await changedOn('{2026-06-01}')).toBe('ok');
+      expect(await changedOn('{2026-06-01,NULL}')).toBe('23514 fund_gifts_changed_days');
+      expect(await set('keeps_capital = false, gifts_to_capital = false')).toBe(
+        '23514 fund_gifts_changed_capital',
+      );
       expect(await set('closed_at = now()')).toBe('ok');
+      expect(await changedOn('{}')).toBe('23514 fund_closed');
       expect(await set('keeps_capital = false, gifts_to_capital = false')).toBe(
         '23514 fund_closed',
       );

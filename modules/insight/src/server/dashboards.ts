@@ -9,14 +9,20 @@
 // dashboard opens. Audit events name the dashboard and the fields changed.
 
 import {
+  chartsFor,
   insightRefusals,
   type Dashboard,
   type DashboardChart,
   type DashboardList,
   type DashboardSharing,
   type DashboardTeams,
+  type Target,
 } from '../contracts/index.ts';
 import { insightDb, iso, type Args, type InsightDependencies, type Tx } from './context.ts';
+import { inputOf, readDefinitionRow } from './definitions.ts';
+
+/** The most dashboards one list holds, by name. */
+const MAX_LISTED_DASHBOARDS = 500;
 
 type TeamTables = {
   'app.team': { id: string; name: string; archived_at: Date | null };
@@ -30,7 +36,11 @@ export interface DashboardBody {
   readonly description: string | null;
   readonly sharedWith: DashboardSharing;
   readonly teamId: string | null;
-  readonly tiles: readonly { readonly reportId: string; readonly chart: DashboardChart }[];
+  readonly tiles: readonly {
+    readonly reportId: string;
+    readonly chart: DashboardChart;
+    readonly target: Target | null;
+  }[];
 }
 
 /** An empty description is none. */
@@ -106,6 +116,13 @@ const summaryOf = (row: Row, membershipId: string) => ({
   updatedAt: iso(row.updated_at),
 });
 
+/** What a member chose for a tile, in one order, to tell whether a save changed it. */
+const partsOf = ({ reportId, chart, target }: DashboardBody['tiles'][number]) => [
+  reportId,
+  chart,
+  target === null ? null : [target.value, target.better, target.within],
+];
+
 export function dashboardHandlers(deps: InsightDependencies) {
   async function read(tx: Tx, dashboardId: string, membershipId: string): Promise<Dashboard> {
     const row = await visible(tx, membershipId).where('d.id', '=', dashboardId).executeTakeFirst();
@@ -113,7 +130,15 @@ export function dashboardHandlers(deps: InsightDependencies) {
     const tiles = await db(tx)
       .selectFrom('insight.dashboard_tile as tile')
       .innerJoin('insight.report_definition as r', 'r.id', 'tile.report_id')
-      .select(['tile.report_id', 'tile.chart', 'r.name', 'r.archived_at'])
+      .select([
+        'tile.report_id',
+        'tile.chart',
+        'tile.target_value',
+        'tile.target_better',
+        'tile.target_within',
+        'r.name',
+        'r.archived_at',
+      ])
       .where('tile.dashboard_id', '=', dashboardId)
       .orderBy('tile.position')
       .execute();
@@ -123,26 +148,50 @@ export function dashboardHandlers(deps: InsightDependencies) {
         reportId: tile.report_id,
         reportName: tile.name,
         chart: tile.chart as DashboardChart,
+        target:
+          tile.target_value === null || tile.target_within === null
+            ? null
+            : {
+                value: Number(tile.target_value),
+                better: tile.target_better as Target['better'],
+                within: tile.target_within,
+              },
         archived: tile.archived_at !== null,
       })),
     };
   }
 
-  /** Refuses a team the member is not in, or a tile that is not a warehouse report in use. */
-  async function check(tx: Tx, body: DashboardBody, membershipId: string): Promise<void> {
+  /** Refuses a team the member is not in, and a tile whose report is not in use or cannot be drawn as asked. */
+  async function check(
+    tx: Tx,
+    body: DashboardBody,
+    membershipId: string,
+    before: readonly { readonly reportId: string; readonly chart: string }[] = [],
+  ): Promise<void> {
     if (body.teamId !== null && !(await teamsOf(tx, membershipId)).has(body.teamId)) {
       throw deps.refuse(400, insightRefusals.notYourTeam);
     }
     const ids = [...new Set(body.tiles.map(({ reportId }) => reportId))];
     if (ids.length === 0) return;
-    const usable = await db(tx)
-      .selectFrom('insight.report_definition')
-      .select('id')
-      .where('id', 'in', ids)
-      .where('kind', '=', 'warehouse')
-      .where('archived_at', 'is', null)
-      .execute();
-    if (usable.length !== ids.length) throw deps.refuse(400, insightRefusals.tileReport);
+    const charts = new Map<string, readonly DashboardChart[]>();
+    for (const id of ids) {
+      const report = await readDefinitionRow(tx, id);
+      if (report?.kind !== 'warehouse' || report.archived_at !== null) {
+        throw deps.refuse(400, insightRefusals.tileReport);
+      }
+      charts.set(id, chartsFor(inputOf(report)));
+    }
+    // A tile already on the page keeps its chart after its report's groups changed: the page
+    // shows a table instead. Only what the member chooses now is checked.
+    const chosen = (tile: { reportId: string; chart: string }) => `${tile.reportId} ${tile.chart}`;
+    const kept = new Set(before.map(chosen));
+    if (
+      body.tiles.some(
+        (tile) => !kept.has(chosen(tile)) && !charts.get(tile.reportId)?.includes(tile.chart),
+      )
+    ) {
+      throw deps.refuse(400, insightRefusals.tileChart);
+    }
   }
 
   async function writeTiles(
@@ -163,6 +212,9 @@ export function dashboardHandlers(deps: InsightDependencies) {
           dashboard_id: dashboardId,
           report_id: tile.reportId,
           chart: tile.chart,
+          target_value: tile.target?.value ?? null,
+          target_better: tile.target?.better ?? null,
+          target_within: tile.target?.within ?? null,
           position,
         })),
       )
@@ -182,7 +234,13 @@ export function dashboardHandlers(deps: InsightDependencies) {
 
   async function listDashboards({ tx, context }: Args<unknown>): Promise<DashboardList> {
     const me = context.membership.id;
-    const rows = await visible(tx, me).orderBy('d.name').orderBy('d.id').limit(500).execute();
+    // One more than the list holds, to tell whether it is cut short.
+    const found = await visible(tx, me)
+      .orderBy('d.name')
+      .orderBy('d.id')
+      .limit(MAX_LISTED_DASHBOARDS + 1)
+      .execute();
+    const rows = found.slice(0, MAX_LISTED_DASHBOARDS);
     const counts = new Map<string, number>();
     if (rows.length > 0) {
       const tiles = await db(tx)
@@ -199,6 +257,7 @@ export function dashboardHandlers(deps: InsightDependencies) {
     }
     return {
       dashboards: rows.map((row) => ({ ...summaryOf(row, me), tiles: counts.get(row.id) ?? 0 })),
+      ...(found.length > rows.length ? { truncated: true } : {}),
     };
   }
 
@@ -241,8 +300,8 @@ export function dashboardHandlers(deps: InsightDependencies) {
     const { dashboardId } = input.params;
     const body = tidy(input.body);
     const before = await own(tx, dashboardId, me);
-    await check(tx, body, me);
     const was = await read(tx, dashboardId, me);
+    await check(tx, body, me, was.tiles);
     const changed = [
       before.name === body.name ? [] : ['name'],
       before.description === body.description ? [] : ['description'],
@@ -251,8 +310,7 @@ export function dashboardHandlers(deps: InsightDependencies) {
         : ['shared_with', 'team_id'],
     ].flat();
     const tilesChanged =
-      JSON.stringify(was.tiles.map(({ reportId, chart }) => ({ reportId, chart }))) !==
-      JSON.stringify(body.tiles.map(({ reportId, chart }) => ({ reportId, chart })));
+      JSON.stringify(was.tiles.map(partsOf)) !== JSON.stringify(body.tiles.map(partsOf));
     if (changed.length === 0 && !tilesChanged) return was;
     await db(tx)
       .updateTable('insight.dashboard')

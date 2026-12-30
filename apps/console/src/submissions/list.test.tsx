@@ -71,6 +71,15 @@ describe('the submissions list', () => {
     await expectTitle('Submissions – Fairfold console');
   });
 
+  it('asks for no eligibility check where the form has no such question (#970)', async () => {
+    stubApi(listReads([{ ...summary(1), eligibility: null, eligibilityAsked: false }]));
+    openConsole(PATH);
+    await heading('Submissions');
+    expect(await screen.findByText('Ready to move on')).toBeTruthy();
+    expect(screen.queryByText('Not checked')).toBeNull();
+    expect(screen.queryByText('Check eligibility')).toBeNull();
+  });
+
   it('is in the navigation for someone who can read submissions', async () => {
     stubApi(listReads([summary(1)]));
     openConsole(PATH);

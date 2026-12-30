@@ -30,10 +30,18 @@ import {
   type FundChargeInput,
   type FundCharges,
   type Measured,
+  type Movement,
   type Stretch,
   type TakeCharges,
 } from '../contracts/index.ts';
-import { movedAll, readBook, readFundRecords, type Book, type FundRecord } from './book.ts';
+import {
+  movedAll,
+  readBook,
+  readFundRecords,
+  readLatestFigures,
+  type Book,
+  type FundRecord,
+} from './book.ts';
 import {
   changesBetween,
   constraintOf,
@@ -150,10 +158,15 @@ const takenOf = (book: Book, { id, fundId }: FundChargeRecord): ReadonlyMap<stri
   );
 
 /** What was in the fund at each end of a stretch, and what gifts came in during it. */
-function measure(book: Book, { fundId, rule }: FundChargeRecord, { from, to }: Stretch): Measured {
+function measure(
+  book: Book,
+  /** Everything that moved the fund, worked out once for all its stretches. */
+  moved: readonly Movement[],
+  { fundId, rule }: FundChargeRecord,
+  { from, to }: Stretch,
+): Measured {
   const keepsCapital = book.funds.get(fundId)?.keepsCapital ?? false;
   const figures = book.figuresOf(fundId);
-  const moved = movedAll(book, fundId);
   // Charges taken on the last day do not lower what that day's charge is worked out on, even once
   // a balance for that day has them in it.
   const isCharge = (movement: { readonly kind: string; readonly on: string }) =>
@@ -204,15 +217,19 @@ function measure(book: Book, { fundId, rule }: FundChargeRecord, { from, to }: S
 /** Every charge that is due on an open fund and not taken, by fund, the oldest first. */
 export async function readDue(tx: Tx, book: Book, onlyFund?: string): Promise<DueCharge[]> {
   const charges = Map.groupBy(await readFundCharges(tx, book.funds), ({ fundId }) => fundId);
+  const latestOf = (fundId: string) => book.figuresOf(fundId)[0]?.asAt ?? null;
   return [...book.funds.values()].flatMap((fund) => {
     if (fund.closedAt !== null || (onlyFund !== undefined && fund.id !== onlyFund)) return [];
-    return (charges.get(fund.id) ?? [])
+    const charged = charges.get(fund.id) ?? [];
+    if (charged.length === 0) return [];
+    const moved = movedAll(book, fund.id);
+    return charged
       .flatMap((charge) => {
         const taken = takenOf(book, charge);
         return stretchesOver(termOf(charge), book.today)
           .filter(({ from }) => !taken.has(from))
           .map((stretch): DueCharge => {
-            const measured = measure(book, charge, stretch);
+            const measured = measure(book, moved, charge, stretch);
             const worked = workedCharge(charge.rule, stretch, measured);
             return {
               fundChargeId: charge.id,
@@ -224,7 +241,9 @@ export async function readDue(tx: Tx, book: Book, onlyFund?: string): Promise<Du
               baseMinor: worked?.baseMinor ?? null,
               workedMinor: worked?.amountMinor ?? null,
               givenBack: chargeGivenBack(charge.rule, measured),
-              latestFigure: book.figuresOf(fund.id)[0]?.asAt ?? null,
+              latestFigure: latestOf(fund.id),
+              latestFigurePaidTo:
+                charge.rule.toFund === null ? null : latestOf(charge.rule.toFund.id),
             };
           });
       })
@@ -284,6 +303,7 @@ export function chargeHandlers(deps: FundsDependencies) {
       ({ fundId, endsOn }) =>
         funds.get(fundId)?.closedAt === null && (endsOn === null || endsOn >= today),
     );
+    const latest = await readLatestFigures(tx);
     const tenant = await fundsDb(tx)
       .selectFrom('app.tenant')
       .select(['base_currency', 'award_currencies'])
@@ -297,7 +317,12 @@ export function chargeHandlers(deps: FundsDependencies) {
       })),
       funds: [...funds.values()]
         .filter(({ closedAt }) => closedAt === null)
-        .map(({ id, name, currency }) => ({ id, name, currency })),
+        .map(({ id, name, currency }) => ({
+          id,
+          name,
+          currency,
+          latestFigure: latest.get(id) ?? null,
+        })),
       currencies: [...new Set([tenant.base_currency, ...tenant.award_currencies])].map(currencyOf),
     };
   }

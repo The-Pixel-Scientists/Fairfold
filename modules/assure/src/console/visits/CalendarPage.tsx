@@ -155,8 +155,12 @@ function Month({
 }
 
 function Calendar() {
-  const now = new Date();
-  const [shown, setShown] = useState({ year: now.getUTCFullYear(), month: now.getUTCMonth() });
+  // The month it is where the organisation is: in UTC a new month starts an hour late all summer.
+  const tenantDay = useTenantDay();
+  const [shown, setShown] = useState(() => {
+    const [year = 0, month = 1] = tenantDay(new Date()).split('-').map(Number);
+    return { year, month: month - 1 };
+  });
   const key = `${String(shown.year)}-${two(shown.month + 1)}`;
   const { state, retry } = useLoad(monthVisits, key);
   const move = (by: number) => {

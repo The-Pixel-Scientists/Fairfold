@@ -2,12 +2,11 @@
 //
 // Companies House (ADR 0031): the Public Data API, a company's profile and
 // its officers, with the key as the HTTP Basic user name and no password.
-// The paths, authentication and field names are what ADR 0031 records from
-// general knowledge (GK), which is not yet confirmed against the service or a
-// live key, and neither are its rate limit or whether one deployment key may
-// serve many funders. Give this adapter no key until the ADR is amended with
-// those facts; a change then belongs in this file alone. Only current
-// officers are kept, by name and role.
+// The paths, authentication, field names and rate limit are the ones in
+// Companies House's published reference (read 30 December 2026). Not yet seen
+// from a live answer, nor is it settled whether one deployment key may serve
+// many funders. A change to any of those belongs in this file alone. Only
+// current officers are kept, by name and role.
 
 import type {
   LookupFailure,
@@ -30,8 +29,14 @@ export interface CurrentOfficer {
   readonly role: Role;
 }
 
+// Those with a word of their own here. The rest (administration, receivership,
+// a voluntary arrangement, insolvency proceedings, converted or closed) are
+// "other", which the screens ask a person to look up.
 const statuses: Readonly<Record<string, RegistryResult['status']>> = {
   active: 'active',
+  open: 'active',
+  registered: 'registered',
+  removed: 'removed',
   dissolved: 'dissolved',
   liquidation: 'in_liquidation',
 };
@@ -77,12 +82,21 @@ export function normaliseCompany(
       profile['registered_office_address'] === undefined
         ? {}
         : raw(profile['registered_office_address']);
-    const line1 = text(office, 'address_line_1', 200) ?? text(office, 'premises', 200);
+    // The property's name or number comes on its own: "Unit 4" and "2 Mill Road".
+    const premises = text(office, 'premises', 200);
+    const street = text(office, 'address_line_1', 200);
+    const line1 =
+      premises === null || street?.toLowerCase().startsWith(premises.toLowerCase()) === true
+        ? street
+        : street === null
+          ? premises
+          : `${premises}${/^\d+[a-z]?$/i.test(premises) ? ' ' : ', '}${street}`.slice(0, 200);
     const town = text(office, 'locality', 100);
     const postcode = text(office, 'postal_code', 16);
     const accounts = profile['accounts'] === undefined ? {} : raw(profile['accounts']);
     const last = accounts['last_accounts'] === undefined ? {} : raw(accounts['last_accounts']);
-    const periodEnd = day(last, 'made_up_to');
+    // `made_up_to` is the older name, which Companies House is taking away.
+    const periodEnd = day(last, 'period_end_on') ?? day(last, 'made_up_to');
     return finish(
       {
         registry: 'companies_house',

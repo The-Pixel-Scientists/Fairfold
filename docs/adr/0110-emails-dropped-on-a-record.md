@@ -82,6 +82,27 @@ Nobody chooses whether a person in the email is linked to it. An erasure or a
 subject access export finds an email by those links, so one left out would be
 missed.
 
+The team is never matched, and that includes people who have left it. Old emails
+are often filed after a colleague has gone, and their work address would
+otherwise link each one to them as if they were a contact. Somebody who has left
+and is now a contact for an organisation, has applied, or works on somebody's
+application, is matched as anybody else is. The mail log ([ADR 0062](0062-logged-email.md)) and replies to a
+conversation follow the same rule.
+
+Two people can be missed by links made when an email is kept, and both are
+found another way (migration 0586):
+
+- **Somebody added to the records afterwards.** An export and an erasure also
+  look for emails from, to or copied to the person's address. Neither does so
+  for the address of anybody who works for the funder or used to. A colleague is
+  in most of what the funder sends, and erasing them would clear those emails
+  from every grantee's record.
+- **Somebody in an email filed as another person's message.** A conversation
+  keeps the sender's address and the words. Anybody in the records whose address
+  is in what it keeps is linked to the email. Somebody copied in is not, since
+  nothing kept says so. Erasing a person who is linked clears the message, the
+  sender and the attachments, as it does for an email on a record.
+
 ### How much of it goes in a conversation
 
 An email often carries earlier ones under it, which may hold what the people in
@@ -107,16 +128,20 @@ it was waiting already.
   came from another address, the portal shows that address with the message.
 - A change made from the message gives as its reason an email of that date,
   which a member added. It does not say the grantee sent a message that day.
+  Where the email gives no date, or one still to come, the reason says so and
+  gives the day it was added.
 
 ### One copy
 
 An email is known by its Message-ID. Filing one that CRM holds already adds the
 records it is not yet on. Adding one to a conversation that has it is refused,
-and so is starting a second conversation from it.
+and so is starting a second conversation from it. An email that was pasted in has
+no Message-ID, so one without is known by who sent it, when, and what it says.
 
 The mail relay's copy is kept as well, whichever comes first (migration 0522).
 A file can carry any Message-ID, so one filed by hand must not stop the email
-the relay checked from being kept.
+the relay checked from being kept. Migration 0586 does the same in a
+conversation, where both are then shown.
 
 ### Reading the file
 
@@ -132,7 +157,10 @@ the relay checked from being kept.
 - A picture shown among the words that is 20 KB or smaller, such as a
   signature's logo, is not an attachment. Whom an email was blind-copied to is
   left out.
-- An email can be up to 10 MB with its attachments.
+- An email can be up to 10 MB with its attachments. Two attachments in a `.msg`
+  file can name the same bytes, so no more is kept than the size of the file.
+- Reading an email first and then keeping it sends the file twice. It counts
+  once towards the files a member may upload in an hour.
 
 ### Kept, given and erased
 
@@ -156,4 +184,4 @@ the relay checked from being kept.
 - What each mail program hands over is theirs to change. Choosing the file
   works whatever they do.
 - Rolling back migration 0520 is refused while any email was added this way, and
-  0522 while one is kept both ways.
+  0522 or 0586 while one is kept both ways.

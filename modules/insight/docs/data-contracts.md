@@ -65,7 +65,7 @@ identifier. All of these columns are internal.
 | Table                    | One row for                                                                  | Columns                                                                                                                                                          |
 | ------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `programme`              | Every programme, whatever its status                                         | `id`, `source_module`, `title`, `summary`, `status`, `created_at`                                                                                                |
-| `commitment`             | Every released award                                                         | `id`, `source_module`, `programme_id`, `organisation_id`, `amount_minor`, `currency`, `committed_on`                                                             |
+| `commitment`             | Every released award                                                         | `id`, `source_module`, `programme_id`, `organisation_id`, `amount_minor`, `current_amount_minor`, `currency`, `committed_on`                                     |
 | `grants_round`           | Every round                                                                  | `id`, `programme_id`, `title`, `opens_at`, `closes_at`, `budget_minor`, `award_min_minor`, `award_max_minor`, `currency`, `created_at`                           |
 | `grants_application`     | Every submitted or withdrawn application, without its answers                | `id`, `round_id`, `organisation_id`, `applicant_person_id`, `status`, `submitted_at`, `submitted_late`, `withdrawn_at`, `outcome`, `commitment_id`, `created_at` |
 | `grants_score`           | Each criterion's score in a submitted review, without the reviewer's comment | `id`, `application_id`, `round_id`, `stage_id`, `assignment_id`, `criterion_id`, `criterion`, `weight`, `score`, `submitted_at`                                  |
@@ -85,6 +85,14 @@ What the less obvious columns mean:
   later.
 - `committed_on` is the day the award was released, in your funder's time
   zone.
+- `amount_minor` on `commitment` is the award as it was released, and
+  `current_amount_minor` is the award as it stands after any approved change
+  to it, which is the figure Home and the grants register show for each
+  grant; `grants_variation` holds each change. A total of it can still differ
+  from "Awarded" on Home in two ways: Home also counts an award that is
+  recorded but not yet released, which has no `commitment` row until it is,
+  and Home adds awards in other currencies at your rates, where this column
+  stays in each award's own currency.
 - `organisation_id` on `commitment` is empty where the award is to a person,
   such as a fellowship, since version 2. Joining on it alone leaves those
   awards out.

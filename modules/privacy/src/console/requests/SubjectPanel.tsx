@@ -80,6 +80,11 @@ function ExportStatus({ requestId }: { requestId: string }) {
             other file holds every id and code as well. Only you can download them, until{' '}
             {formatMoment(job.expiresAt, zone)}.
           </p>
+          <p>
+            Neither file holds references given about the person, reviewers&apos; scores and
+            comments, staff notes on an application or anything in Case Management. Look at those as
+            well, and add what the person should have.
+          </p>
         </Notice>
       );
     case 'failed':

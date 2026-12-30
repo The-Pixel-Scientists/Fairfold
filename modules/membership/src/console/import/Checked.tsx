@@ -159,7 +159,7 @@ export function Checked({
   );
 
   const columns: readonly Column<Row>[] = [
-    { key: 'line', header: 'Line', rowHeader: true, cell: (row) => String(row.line) },
+    { key: 'line', header: 'Row', rowHeader: true, cell: (row) => String(row.line) },
     {
       key: 'who',
       header: 'In the file',
@@ -199,7 +199,7 @@ export function Checked({
         ) : (
           <span className="block min-w-56">
             <Select
-              aria-label={`Line ${String(row.line)}, add as`}
+              aria-label={`Row ${String(row.line)}, add as`}
               value={choiceOf(row)}
               onChange={(event) => {
                 const choice = event.currentTarget.value as Choice;
@@ -283,7 +283,7 @@ export function Checked({
             .join(' ')}
         </Notice>
       </div>
-      <UnreadRows rows={file.unread} byHand="add them by hand" />
+      <UnreadRows rows={file.unread} byHand="add them by hand" called="Row" />
       <div id="rows" tabIndex={-1}>
         <Panel title="Check each row">
           <div className="flex flex-wrap items-end gap-3">

@@ -5,7 +5,6 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { formatNumber, LANGUAGE } from '@pixel-scientists/domain/platform';
-import type { TagTone } from '@pixel-scientists/ui';
 
 import { getGrantProgress, grantCheckKeys } from '../../contracts/index.ts';
 import type {
@@ -25,16 +24,6 @@ export const loadProgress = async (question: string) => ({
   question,
   progress: await call(getGrantProgress, { query: question === '' ? {} : { question } }),
 });
-
-/** Late and high-risk things are red; what staff should look into is amber. The page's key says so. */
-export const checkTones: Record<GrantCheck, TagTone> = {
-  reports_late: 'danger',
-  payments_late: 'danger',
-  conditions_late: 'warning',
-  risks_high: 'danger',
-  past_end: 'warning',
-  reports_to_read: 'warning',
-};
 
 const some = (count: number, one: string, other: string) =>
   count === 1 ? one : `${formatNumber(count)} ${other}`;

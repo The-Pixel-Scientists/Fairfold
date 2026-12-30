@@ -44,6 +44,7 @@ async function addFixture(): Promise<Fixture> {
       const fund = await addFund(client, tenant, member, {
         donor_party_id: donor,
         keeps_capital: true,
+        gifts_to_capital_changed_on: ['2026-06-01', '2026-09-01'],
         spend_by: '2030-03-31',
       });
       const passedOn = await addFund(client, tenant, member, { donor_party_id: next });
@@ -97,6 +98,7 @@ describe('fundsSubjectData', { timeout: 60_000 }, () => {
     expect(funds?.[0]).toMatchObject({
       'funds.fund.id': internal(a.fund),
       'funds.fund.keeps_capital': internal(true),
+      'funds.fund.gifts_to_capital_changed_on': internal('2026-06-01, 2026-09-01'),
       'funds.fund.spend_by': internal('2030-03-31'),
     });
     expect(views?.[0]).toMatchObject({

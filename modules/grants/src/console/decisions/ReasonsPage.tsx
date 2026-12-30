@@ -7,23 +7,21 @@
 import {
   Button,
   Checkbox,
-  DataTable,
-  EmptyState,
   ErrorSummary,
   FormField,
   Input,
   PageHeader,
   Panel,
   Select,
-  Stats,
   useAnnounce,
   useCan,
   useLeaveGuard,
   useLoad,
+  useNavigate,
+  useSearch,
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import type { Column } from '@pixel-scientists/ui';
 import {
   Entry,
   moved,
@@ -35,18 +33,23 @@ import {
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
-import { decisionReasonsInputSchema, MAX_REASONS_LISTED } from '../../contracts/index.ts';
-import type { ReasonFigures, SavedDecisionReasons } from '../../contracts/index.ts';
+import {
+  decisionReasonsInputSchema,
+  MAX_REASONS_LISTED,
+  reasonFiguresQuerySchema,
+} from '../../contracts/index.ts';
+import type { SavedDecisionReasons } from '../../contracts/index.ts';
 import { loadProgrammes } from '../programme/loaders.ts';
 import { ManagePage } from '../programme/Page.tsx';
 import { PROGRAMMES_PATH } from '../programme/paths.ts';
 import { refuseUnless } from '../programme/problems.ts';
 import { loadReasonFigures, loadReasons, saveReasons } from './loaders.ts';
+import { DECISION_REASONS_PATH } from './paths.ts';
+import { ReasonTotals } from './ReasonTotals.tsx';
 
 const TITLE = 'Reasons for decisions';
 
 type Listed = SavedDecisionReasons['reasons'][number];
-type Counted = ReasonFigures['reasons'][number];
 
 const BOXES = ['label', 'about'] as const;
 
@@ -76,68 +79,71 @@ const summaryOf = ({ about, used, given }: Listed): string =>
     ...(given === 0 ? [] : [`Given ${given === 1 ? 'once' : `${String(given)} times`}.`]),
   ].join(' ') || 'No explanation';
 
-const columns: readonly Column<Counted>[] = [
-  {
-    key: 'label',
-    header: 'Reason',
-    rowHeader: true,
-    cell: ({ label }) => <span className="block min-w-48 whitespace-normal">{label}</span>,
-  },
-  { key: 'declined', header: 'Declined', align: 'end', cell: ({ declined }) => declined },
-  { key: 'waitlisted', header: 'Waitlisted', align: 'end', cell: ({ waitlisted }) => waitlisted },
-];
-
 function Figures() {
-  const [programmeId, setProgrammeId] = useState('');
+  const search = useSearch(reasonFiguresQuerySchema);
+  const query = search.success ? search.data : {};
+  const navigate = useNavigate();
+  const show = (next: string) => {
+    navigate(`${DECISION_REASONS_PATH}${next}`, { replace: true });
+  };
   const programmes = useLoad(loadProgrammes);
-  const { state, retry } = useLoad(loadReasonFigures, programmeId);
   const listed = programmes.state.status === 'ready' ? programmes.state.value.programmes : [];
+  const ofRound = listed.find(({ rounds }) => rounds.some(({ id }) => id === query.roundId));
+  const programme =
+    ofRound ??
+    listed.find(({ id }) => id === query.programmeId) ??
+    (listed.length === 1 ? listed[0] : undefined);
+  const rounds = programme?.rounds ?? [];
+  const { state, retry } = useLoad(
+    loadReasonFigures,
+    query.roundId !== undefined
+      ? `roundId=${query.roundId}`
+      : query.programmeId !== undefined
+        ? `programmeId=${query.programmeId}`
+        : '',
+  );
   return (
     <Panel title="How often each is given">
-      {listed.length > 1 && (
-        <FormField label="Programme" className="max-w-sm">
-          <Select
-            value={programmeId}
-            onChange={(event) => {
-              setProgrammeId(event.currentTarget.value);
-            }}
-          >
-            <option value="">Every programme</option>
-            {listed.map(({ id, title }) => (
-              <option key={id} value={id}>
-                {title}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-      )}
+      <div className="flex flex-wrap gap-4">
+        {listed.length > 1 && (
+          <FormField label="Programme" className="w-full max-w-sm">
+            <Select
+              value={programme?.id ?? ''}
+              onChange={(event) => {
+                const { value } = event.currentTarget;
+                show(value === '' ? '' : `?programmeId=${value}`);
+              }}
+            >
+              <option value="">Every programme</option>
+              {listed.map(({ id, title }) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        )}
+        {rounds.length > 0 && (
+          <FormField label="Round" className="w-full max-w-sm">
+            <Select
+              value={query.roundId ?? ''}
+              onChange={(event) => {
+                const { value } = event.currentTarget;
+                show(value === '' ? `?programmeId=${programme?.id ?? ''}` : `?roundId=${value}`);
+              }}
+            >
+              <option value="">Every round</option>
+              {rounds.map(({ id, title }) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        )}
+      </div>
       <WhenLoaded state={state} label="Loading the figures" retry={retry}>
-        {({ decided, withoutReason, withFeedback, reasons }) =>
-          decided === 0 ? (
-            <EmptyState title="Nothing to count yet">
-              <p>Figures appear once somebody records an application as declined or waitlisted.</p>
-            </EmptyState>
-          ) : (
-            <>
-              <Stats
-                label="Decisions with no award"
-                items={[
-                  { label: 'Declined or waitlisted', value: decided },
-                  { label: 'With no reason', value: withoutReason },
-                  { label: 'With feedback', value: withFeedback },
-                ]}
-              />
-              {reasons.length > 0 && (
-                <DataTable
-                  caption="A decision can give several reasons"
-                  columns={columns}
-                  rows={reasons}
-                  rowKey={({ key }) => key}
-                />
-              )}
-            </>
-          )
-        }
+        {(figures) => <ReasonTotals figures={figures} />}
       </WhenLoaded>
     </Panel>
   );

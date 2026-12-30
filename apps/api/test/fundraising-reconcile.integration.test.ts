@@ -32,6 +32,7 @@ import {
   type PaymentSource,
 } from '@pixel-scientists/fundraising/contracts';
 import { fundIncome, moneyIn } from '@pixel-scientists/fundraising/server';
+import { incomeMovement } from '@pixel-scientists/funds/contracts';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
@@ -1346,5 +1347,93 @@ describe('GoCardless refunds', () => {
     await read();
     const found = (await payments()).filter((row) => row.reference === 'RF3');
     expect(found.filter(({ status }) => status === 'waiting')).toEqual([]);
+  });
+});
+
+describe('a fund whose gifts add to its capital from a day (#993)', () => {
+  /** The gifts and the Gift Aid in a fund, each as a total and how much of it is capital. */
+  const splitOf = async (fundId: string, giftsToCapital: boolean, changedOn: string) => {
+    const rules = { keepsCapital: true, giftsToCapital, giftsToCapitalChangedOn: [changedOn] };
+    const rows = (await asWorker((trx) => fundIncome(trx))).filter((row) => row.fundId === fundId);
+    const of = (kind: string) => {
+      const some = rows.filter((row) => row.kind === kind).map((row) => incomeMovement(row, rules));
+      return {
+        all: total(some.map(({ totalMinor }) => totalMinor)),
+        capital: total(some.map(({ capitalMinor }) => capitalMinor)),
+      };
+    };
+    return { gifts: of('gift'), aid: of('gift_aid') };
+  };
+
+  it('keeps the Gift Aid a giving site paid, and what was kept of a gift, with that gift', async () => {
+    const fund = await aFund();
+    await take('justgiving', [
+      JG_PAYMENTS,
+      `ZF1,${uk(100)},50.00,48.50,48.50,1.50,Visa,,,,ZGP8,${uk(98)}`,
+    ]);
+    await take('justgiving', [JG_AID, `ZF1,${uk(100)},50.00,ZGP8,12.50,0.63,11.87,ZGA5,${uk(96)}`]);
+    await record('ZF1', fund);
+    // The gift reached the bank the day before the change, and its Gift Aid the day after.
+    expect(await splitOf(fund, true, on(97))).toEqual({
+      gifts: { all: 5000, capital: 0 },
+      aid: { all: 1250, capital: 0 },
+    });
+    await take('justgiving', [
+      JG_PAYMENTS,
+      `ZF1,${uk(100)},-20.00,-19.40,-19.40,-0.60,Visa,,,,ZGP9,${uk(95)}`,
+      `ZF2,${uk(97)},40.00,38.80,38.80,1.20,Visa,,,,ZGP9,${uk(95)}`,
+    ]);
+    await take('justgiving', [
+      JG_AID,
+      `ZF1,${uk(100)},-20.00,ZGP8,-5.00,-0.25,-4.75,ZGA6,${uk(94)}`,
+      `ZF2,${uk(97)},40.00,ZGP9,10.00,0.50,9.50,ZGA6,${uk(94)}`,
+    ]);
+    await giveBack('ZF1');
+    await record('ZF2', fund);
+    // £30.00 of the first is kept, with £7.50. The second is £40.00, with £10.00.
+    expect(await splitOf(fund, true, on(97))).toEqual({
+      gifts: { all: 7000, capital: 4000 },
+      aid: { all: 1750, capital: 1000 },
+    });
+    expect(await splitOf(fund, false, on(97))).toEqual({
+      gifts: { all: 7000, capital: 3000 },
+      aid: { all: 1750, capital: 750 },
+    });
+  });
+
+  it('shares a claim between gifts from both sides of the day, and takes tax back the same way', async () => {
+    const donor = await aDonor();
+    const fund = await aFund();
+    const head =
+      'Donation Ref,Donation Date,Transaction Type,Donation Amount,Net Donation Amount Paid,Donation Payment Reference,Donation Payment Reference Date';
+    const row = (ref: string, day: number, type: string, sum: string, payout: string) =>
+      `${ref},${uk(day + 1)},${type},${sum},${sum},${payout},${uk(day)}`;
+    const file = (...rows: string[]) => take('justgiving', [head, ...rows], false);
+    await file(
+      row('ZA1', 28, 'Donation', '100.01', 'ZC1'),
+      row('ZA2', 28, 'Donation', '60.03', 'ZC1'),
+    );
+    await file(row('ZA3', 22, 'Donation', '45.55', 'ZC2'));
+    for (const name of ['ZA1', 'ZA2', 'ZA3']) await record(name, fund, donor);
+    await claimAll();
+    const claimed = await splitOf(fund, true, on(25));
+    expect(claimed.gifts).toEqual({ all: 20_559, capital: 4555 });
+    // A quarter of £45.55 is £11.3875. A penny can go either way, and no total changes.
+    expect(Math.abs(claimed.aid.capital - 1139)).toBeLessThanOrEqual(1);
+    await file(
+      row('ZA1', 17, 'Refund', '-100.01', 'ZC3'),
+      row('ZA2', 17, 'Refund', '-20.01', 'ZC3'),
+      row('ZA3', 17, 'Refund', '-5.55', 'ZC3'),
+      row('ZA4', 17, 'Donation', '400.00', 'ZC3'),
+    );
+    for (const name of ['ZA1', 'ZA2', 'ZA3']) await giveBack(name);
+    await record('ZA4', fund, donor);
+    await claimAll();
+    // Kept: £40.02 from before the day, and £40.00 and £400.00 from after it.
+    const kept = await splitOf(fund, true, on(25));
+    expect(kept.gifts).toEqual({ all: 48_002, capital: 44_000 });
+    expect(Math.abs(kept.aid.capital - 11_000)).toBeLessThanOrEqual(3);
+    const money = await both(fund);
+    expect(money.fund).toEqual(money.accounts);
   });
 });

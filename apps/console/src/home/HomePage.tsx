@@ -15,6 +15,7 @@ import {
   useSession,
   useWording,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 
@@ -202,7 +203,14 @@ function Grants({ home }: { home: Home }) {
             value: formatNumber(totals.live),
             detail: `${formatNumber(totals.grants)} awarded in all`,
           },
-          { label: 'Awarded', value: pounds(totals.awardedMinor, home.currency) },
+          {
+            label: 'Awarded',
+            value: pounds(totals.awardedMinor, home.currency),
+            detail:
+              totals.unreleasedMinor === 0
+                ? undefined
+                : `Including ${pounds(totals.unreleasedMinor, home.currency)} not yet released`,
+          },
           {
             label: 'Paid',
             value: pounds(totals.paidMinor, home.currency),
@@ -353,25 +361,30 @@ function Dashboards({ home }: { home: Home }) {
 
 /**
  * What the member may do, as one string, so the home is read again only when
- * that changes: their permissions, the tools switched on, then the word for the regulator.
+ * that changes: their permissions, the tools switched on, the organisation's day, then the word
+ * for the regulator.
  */
-const accessKey = (session: SessionData, regulator: string) =>
-  `${session.permissions.join(',')}|${(session as NavigationSession).modules?.join(',') ?? '-'}|${regulator}`;
+const accessKey = (session: SessionData, today: string, regulator: string) =>
+  `${session.permissions.join(',')}|${(session as NavigationSession).modules?.join(',') ?? '-'}|${today}|${regulator}`;
 
 /** Reads the home for the access a key names. Defined once, so a render never reads it again. */
 function loadFor(key: string) {
-  const [permissions = '', modules = '-', ...regulator] = key.split('|');
+  const [permissions = '', modules = '-', today = '', ...regulator] = key.split('|');
   const held = new Set(permissions.split(','));
   const on = modules === '-' ? undefined : modules.split(',');
   return loadHome({
     can: (permission) => held.has(permission),
     on: (module: SwitchableModuleId) => moduleOn(module, on?.includes(module)),
     regulator: regulator.join('|'),
+    today,
   });
 }
 
 function HomeFor({ session }: { session: SessionData }) {
-  const { state, retry } = useLoad(loadFor, accessKey(session, useWording()('regulator.short')));
+  const { state, retry } = useLoad(
+    loadFor,
+    accessKey(session, useTenantToday(), useWording()('regulator.short')),
+  );
   const funder = session.activeMembership?.tenant.name ?? 'your organisation';
   // Only a member who may read applications sees how the grants stand.
   const grants = session.permissions.includes('grants.applications.read');

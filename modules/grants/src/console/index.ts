@@ -436,13 +436,13 @@ export const grantsNavigation = [
     page: 'grant_progress',
     to: GRANT_PROGRESS_PATH,
     label: 'How grants are doing',
-    permission: 'grants.applications.read',
+    permission: 'grants.progress.read',
   },
   {
     page: 'scorecard',
     to: SCORECARD_PATH,
     label: 'Scorecard',
-    permission: 'grants.applications.read',
+    permission: 'grants.progress.read',
   },
   {
     page: 'fellowships',

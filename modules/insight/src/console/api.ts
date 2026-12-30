@@ -5,10 +5,13 @@
 // actor: the server takes them from the session.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { ModuleId } from '@pixel-scientists/domain/platform';
+import type { WarehouseTableName } from '@pixel-scientists/domain/warehouse';
 import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   archiveReportDefinition,
+  copyReadyMadeDashboard,
   createDashboard,
   createReportDefinition,
   downloadMonitoringReport,
@@ -17,13 +20,16 @@ import {
   getDisclosureRule,
   getPublicationRun,
   getReportDefinition,
+  listColumnValues,
   listDashboards,
   listDashboardTeams,
   listDataContracts,
   listMonitoringRounds,
   listPublicationRuns,
+  listReadyMadeDashboards,
   listReportDefinitions,
   markPublicationRunSubmitted,
+  openReadyMadeDashboard,
   preparePublicationRun,
   removeDashboard,
   removeReportSchedule,
@@ -84,3 +90,15 @@ export const setReportSchedule = (reportId: string, body: ReportScheduleInput) =
   call(saveReportSchedule, { params: { reportId }, body });
 export const stopReportSchedule = (reportId: string) =>
   call(removeReportSchedule, { params: { reportId } });
+
+export const loadReadyMadeList = () => call(listReadyMadeDashboards, {});
+export const loadReadyMade = (tool: ModuleId) => call(openReadyMadeDashboard, { body: { tool } });
+export const copyReadyMade = (tool: ModuleId, options: { readonly idempotencyKey: string }) =>
+  call(copyReadyMadeDashboard, { body: { tool } }, options);
+export const loadColumnValues = ({
+  source,
+  column,
+}: {
+  source: WarehouseTableName;
+  column: string;
+}) => call(listColumnValues, { query: { source, column } });

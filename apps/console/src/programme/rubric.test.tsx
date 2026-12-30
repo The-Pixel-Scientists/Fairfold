@@ -403,6 +403,23 @@ describe('the rubric of a stage', () => {
     expect(criteria[1]).not.toHaveProperty('scoreWords');
   });
 
+  it('says how long a description is once it nears the most a box takes', async () => {
+    const user = userEvent.setup();
+    await open(ids.review, withStage(described));
+    await screen.findByDisplayValue('Need');
+    expect(screen.getAllByText(/Up to 300 characters each/).length).toBeGreaterThan(0);
+
+    const [box] = screen.getAllByRole<HTMLTextAreaElement>('textbox', {
+      name: /^1, the lowest.*for Need$/,
+    });
+    await user.clear(box as HTMLElement);
+    await user.click(box as HTMLElement);
+    await user.paste('a'.repeat(250));
+    expect(screen.getByText('250 of 300 characters')).toBeTruthy();
+    await user.paste('a'.repeat(100));
+    expect(screen.getByText('300 characters, the most this takes')).toBeTruthy();
+  });
+
   it('fixes the scoring once a review has a score saved, and leaves the wording open', async () => {
     await open(ids.review, withStage({ ...described, scoredReviews: 3 }));
     await screen.findByDisplayValue('Need');
@@ -420,6 +437,31 @@ describe('the rubric of a stage', () => {
     // The descriptions are there to read, and there is no box to change them in.
     expect(screen.getByText('A little')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: /^\d.*for Need$/ })).toBeNull();
+  });
+
+  it('asks before new wording goes under scores already given (#965)', async () => {
+    const user = userEvent.setup();
+    const stage = { ...described, scoredReviews: 3 };
+    const sent = await open(ids.review, { ...withStage(stage), [api.setRubric]: ok(stage) });
+    const box = nth(await screen.findAllByDisplayValue<HTMLInputElement>('Need'), 0);
+    await user.clear(box);
+    await user.type(box, 'Risk');
+    const saves = () => sent.filter(({ key }) => key === api.setRubric).length;
+    const save = () => user.click(screen.getByRole('button', { name: 'Save rubric' }));
+
+    await save();
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Does each score already given still fit?',
+    });
+    expect(within(dialog).getByText('“Need” becomes “Risk”')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+    expect(saves()).toBe(0);
+    expect(box.value).toBe('Risk');
+
+    await save();
+    await user.click(await screen.findByRole('button', { name: 'Save the new wording' }));
+    expect(await screen.findByText('Rubric saved.')).toBeTruthy();
+    expect(saves()).toBe(1);
   });
 
   it("starts from another stage's rubric, as new criteria that are not saved until asked", async () => {
@@ -444,6 +486,7 @@ describe('the rubric of a stage', () => {
       (await within(dialog).findAllByRole('option')).map((option) => option.textContent),
     ).toEqual(['Spring 2026, Panel (3 criteria)']);
     expect(within(dialog).getByText(/^The latest 1 are listed\./)).toBeTruthy();
+    expect(dialog.textContent).toContain('Panel in Spring 2026, Community Spaces Fund');
     await user.click(within(dialog).getByRole('button', { name: 'Use this rubric' }));
 
     expect(screen.getByText('3 criteria copied from Panel. They are not saved yet.')).toBeTruthy();

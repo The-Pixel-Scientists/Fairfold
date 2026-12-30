@@ -310,6 +310,36 @@ describe('organisation', () => {
         summary: null,
         recordedBy: null,
         loggedEmailId: null,
+        about: null,
+      },
+    ],
+    nextCursor: null,
+  };
+  /** What the API adds for a member who may read applications. */
+  const told = {
+    interactions: [
+      {
+        ...timeline.interactions[0],
+        about: {
+          applicationId: id(11),
+          title: 'Community Spaces Fund, Autumn 2026',
+          outcome: null,
+        },
+      },
+      {
+        id: id(14),
+        kind: 'decision_released',
+        occurredAt: '2026-12-01T10:00:00.000Z',
+        module: 'grants',
+        source: { module: 'grants', entityType: 'grants.decision', entityId: id(15) },
+        summary: null,
+        recordedBy: null,
+        loggedEmailId: null,
+        about: {
+          applicationId: id(11),
+          title: 'Community Spaces Fund, Autumn 2026',
+          outcome: 'accepted',
+        },
       },
     ],
     nextCursor: null,
@@ -488,20 +518,31 @@ describe('organisation', () => {
     expect(screen.getByText('Founding member of')).toBeTruthy();
   });
 
-  it('links a timeline item to the application for a member who may open it', async () => {
+  it('says what an application and a decision were about, and links both to the application (#732)', async () => {
     stubFetch({
       [`GET /console/crm/organisations/${id(1)}`]: { status: 200, body: record },
-      [`GET /console/crm/parties/${id(1)}/timeline`]: { status: 200, body: timeline },
+      [`GET /console/crm/parties/${id(1)}/timeline`]: { status: 200, body: told },
     });
     open(
       `/crm/organisations/${id(1)}`,
       session({
         permissions: ['crm.records.read', 'grants.applications.read'],
         modules: ['crm', 'grants'],
+        wording: [{ key: 'outcome.accepted', text: 'Funded' }],
       }),
     );
-    const link = await screen.findByRole('link', { name: 'Open the application' });
-    expect(link.getAttribute('href')).toBe(`/submissions/${id(11)}`);
+    const links = await screen.findAllByRole('link', { name: 'Open the application' });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      `/submissions/${id(11)}`,
+      `/submissions/${id(11)}`,
+    ]);
+    const decision = screen.getByRole('row', { name: /Decision released/ });
+    expect(within(decision).getByText('Community Spaces Fund, Autumn 2026')).toBeTruthy();
+    // The outcome is in the organisation's own word for it.
+    expect(within(decision).getByText('Outcome: Funded')).toBeTruthy();
+    const application = screen.getByRole('row', { name: /Application submitted/ });
+    expect(within(application).getByText('Community Spaces Fund, Autumn 2026')).toBeTruthy();
+    expect(within(application).queryByText(/Outcome/)).toBeNull();
   });
 
   it('records a call on the timeline for a member who may change records', async () => {
@@ -517,6 +558,7 @@ describe('organisation', () => {
           source: null,
           recordedBy: id(13),
           loggedEmailId: null,
+          about: null,
         },
       }),
     });

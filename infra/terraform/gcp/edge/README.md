@@ -7,7 +7,7 @@ onto Google Cloud. Nothing else in the cell takes traffic from the internet.
 | What             | Rule                                                                                                           |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
 | Hosts            | The console and portal hosts only. Any other host gets 404 from the load balancer and reaches no backend       |
-| Routes           | Under each host, `/api/` goes to the API and the rest to that host's web app. Nothing routes to Cloud Storage  |
+| Routes           | Under each host, `/api/` and the three `/.well-known/<document>/api/mcp/` addresses an agent asks first go to the API, and the rest to that host's web app. Nothing routes to Cloud Storage |
 | Forwarding       | Each host drops `Forwarded` and `X-Real-IP` and replaces `X-Forwarded-Host` with the host it matched           |
 | TLS              | A Google-managed certificate for both hosts, TLS 1.2 or later; port 80 only redirects to HTTPS                 |
 | Response headers | `Strict-Transport-Security: max-age=63072000; includeSubDomains`, and nothing else added                       |

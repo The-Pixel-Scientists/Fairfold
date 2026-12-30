@@ -16,6 +16,7 @@ import {
   useSubmit,
   WhenLoaded,
   SaidNotice,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
@@ -67,6 +68,7 @@ function BudgetEditor({
   budget: Budget;
   onDone: (saved: Budget | null) => void;
 }) {
+  const today = useTenantToday();
   const [drafts, setDrafts] = useState(() => lineDraftsOf(budget.lines, budget.currency));
   const nextKey = useRef(0);
   const form = useSubmit(
@@ -91,7 +93,7 @@ function BudgetEditor({
       {
         key: `new-${String(nextKey.current)}`,
         category: '',
-        year: last?.year ?? String(new Date().getFullYear()),
+        year: last?.year ?? today.slice(0, 4),
         quarter: last?.quarter ?? '',
         plannedMinor: null,
         contractedMinor: null,

@@ -33,7 +33,7 @@ import {
 } from '@pixel-scientists/domain/forms';
 import {
   LANGUAGE,
-  likeContaining,
+  searchPattern,
   moneySchema,
   plainMoney,
   wallClock,
@@ -182,7 +182,7 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
         ...(applicants.length > 0
           ? [eb(eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id'), 'in', applicants)]
           : []),
-        eb('a.external_reference', 'ilike', likeContaining(words)),
+        eb('a.external_reference', '~*', searchPattern(words)),
         ...(UUID.test(words) ? [eb('a.id', '=', words.toLowerCase())] : []),
       ]),
     );

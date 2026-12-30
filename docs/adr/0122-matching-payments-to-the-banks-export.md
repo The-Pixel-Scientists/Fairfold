@@ -50,6 +50,9 @@ one:
 - the payee's name and the amount, within 10 days. Where the line could name two
   payees, it is left for a person.
 - the total of a whole run, where the bank takes a run as one sum
+- the payee's name and an amount within a tenth, or 50.00 where that is more, as
+  a bank's charge leaves it, or the right amount up to 60 days away. The page names
+  the payment and does not choose it.
 - the amount alone, where only one payment and one line have it. Grants are often
   round amounts, so the page names the payment and does not choose it.
 
@@ -61,8 +64,9 @@ the account's is left out, with the reason.
 
 It also shows what does not fit: a payment that looks as if it left twice, a
 line for a run nobody has recorded as paid, an amount or a day that differs, and
-the payments the file does not show. An amount that differs is matched only once
-somebody ticks that they have looked, and the server checks the sum again.
+the payments the file does not show. An amount that differs, or a day more than ten
+from the payment's, is matched only once somebody ticks that they have looked,
+and the server checks both again.
 
 **A match changes nothing else.** It moves no money, and does not alter a
 payment, a run, the date recorded as paid or a fund. It is a note of what the
@@ -89,10 +93,11 @@ nobody is asked to sign in again.
   the payments it could not find before anything is matched.
 - A line has no identity of its own, since nothing of its wording is kept. Two
   people working on the same file at once can match two payments of one amount to
-  the same line. The list of matches shows both.
+  the same line. The list of matches shows both, and the next time the file is
+  chosen the page lists the match that has no line left.
 - A year's file at most is read at a time, and 200 lines are matched at a time.
 - Banks lay their exports out differently, and some change them. The page
   guesses the columns and the member checks. An indicator column that holds
   only "DR" or "CR" beside an unsigned amount is not read yet.
 - The files it was tested on are made up, laid out the way we understand the
-  large UK banks lay theirs out. No real bank's file has been tried.
+  large UK banks lay theirs out.

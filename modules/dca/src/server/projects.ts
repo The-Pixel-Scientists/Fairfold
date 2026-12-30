@@ -4,7 +4,7 @@
 // contract, the session, the permission and that Activities is on. Every
 // change answers with the whole project, so a page shows what it now is.
 
-import { currencyOf, likeContaining } from '@pixel-scientists/domain/platform';
+import { currencyOf, searchPattern } from '@pixel-scientists/domain/platform';
 
 import {
   byCategory,
@@ -853,9 +853,9 @@ export function projectHandlers(deps: DcaDependencies) {
     let query = db.selectFrom('dca.cost').where('project_id', '=', projectId);
     if (category !== '') query = query.where('category_key', '=', category);
     if (q !== '') {
-      const words = likeContaining(q);
+      const words = searchPattern(q);
       query = query.where((eb) =>
-        eb.or([eb('description', 'ilike', words), eb('reference', 'ilike', words)]),
+        eb.or([eb('description', '~*', words), eb('reference', '~*', words)]),
       );
     }
     const { count } = await query

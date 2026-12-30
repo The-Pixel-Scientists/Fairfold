@@ -8,7 +8,7 @@
 // this file. The filters name fields of the application and its round, and
 // never an answer.
 
-import { likeContaining } from '@pixel-scientists/domain/platform';
+import { searchPattern } from '@pixel-scientists/domain/platform';
 import type { ExpressionBuilder } from '@pixel-scientists/db';
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import type { PersonName } from '@pixel-scientists/party/contracts';
@@ -30,6 +30,7 @@ import {
   individualAsApplicant,
 } from '../applicants.ts';
 import {
+  asksEligibility,
   submissionStatuses,
   type ApplicationStatus,
   type Outcome,
@@ -136,7 +137,7 @@ function matching(tx: Tx, filters: Filters) {
               ),
             ]
           : []),
-        eb('a.external_reference', 'ilike', likeContaining(named.words)),
+        eb('a.external_reference', '~*', searchPattern(named.words)),
         ...(UUID.test(named.words) ? [eb('a.id', '=', named.words.toLowerCase())] : []),
       ]),
     );
@@ -183,6 +184,7 @@ const summaryColumns = [
   'p.title as programme_title',
   's.id as stage_id',
   's.name as stage_name',
+  'a.form_version_id',
 ] as const;
 
 interface SummaryRow {
@@ -199,6 +201,7 @@ interface SummaryRow {
   readonly programme_title: string;
   readonly stage_id: string;
   readonly stage_name: string;
+  readonly form_version_id: string;
   readonly eligibility: SubmissionSummary['eligibility'];
   readonly decision_outcome: Outcome | null;
   readonly decision_released_at: Date | null;
@@ -219,9 +222,26 @@ async function withApplicant(tx: Tx, ids: readonly string[]): Promise<ReadonlySe
   return new Set(rows.map((row) => row.application_id));
 }
 
+/** The form versions among `ids` that ask an eligibility question. */
+async function askingEligibility(tx: Tx, ids: readonly string[]): Promise<ReadonlySet<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await submissionsDb(tx)
+    .selectFrom('grants.form_version')
+    .select(['id', 'definition'])
+    .where('id', 'in', [...new Set(ids)])
+    .execute();
+  return new Set(
+    rows.flatMap((row) => {
+      const definition = definitionOf(row.definition);
+      return definition !== null && asksEligibility(definition) ? [row.id] : [];
+    }),
+  );
+}
+
 function toSummary(
   row: SummaryRow,
   organisationName: string,
+  eligibilityAsked: boolean,
   open: ReadonlySet<string> = new Set(),
 ): SubmissionSummary {
   return {
@@ -236,6 +256,7 @@ function toSummary(
     submittedAt: row.submitted_at.toISOString(),
     late: row.submitted_late,
     eligibility: row.eligibility,
+    eligibilityAsked,
     submissionRoute: row.submission_route,
     decision:
       row.decision_outcome === null
@@ -338,8 +359,14 @@ export async function readSubmissions(
     tx,
     page.map((row) => row.id),
   );
+  const asking = await askingEligibility(
+    tx,
+    page.map((row) => row.form_version_id),
+  );
   return {
-    submissions: page.map((row) => toSummary(row, names.get(applicantParty(row)) ?? '', open)),
+    submissions: page.map((row) =>
+      toSummary(row, names.get(applicantParty(row)) ?? '', asking.has(row.form_version_id), open),
+    ),
     total: Number(total),
     nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last.id) : null,
   };
@@ -498,7 +525,12 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
   ];
 
   return {
-    ...toSummary(row, organisation.name, await withApplicant(tx, [row.id])),
+    ...toSummary(
+      row,
+      organisation.name,
+      asksEligibility(definition),
+      await withApplicant(tx, [row.id]),
+    ),
     form: { id: row.form_id, version: row.form_version, definition },
     answers: projectedAnswers(definition, await answersWithFiles(tx, id, row.answers), 'staff'),
     organisation,

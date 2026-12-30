@@ -4,9 +4,10 @@ import { fieldsOf } from '@pixel-scientists/domain/forms';
 import { DataTable, EmptyState, Panel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
+import { asksEligibility } from '../../../contracts/index.ts';
 import type { EligibilityCheck, Submission } from '../../../contracts/index.ts';
 import { formatMoment } from '../../programme/format.ts';
-import { asksEligibility, EligibilityTag, NO_ELIGIBILITY_QUESTIONS } from '../words.tsx';
+import { EligibilityTag, NO_ELIGIBILITY_QUESTIONS } from '../words.tsx';
 
 /** The question a check stopped at, as the pinned form words it, and what the form tells the applicant. */
 function questionOf(submission: Submission, fieldId: string | null) {

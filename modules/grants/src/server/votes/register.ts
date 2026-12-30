@@ -4,7 +4,7 @@
 // closes it says who voted, as a public election's marked register does,
 // and never for what.
 
-import { likeContaining } from '@pixel-scientists/domain/platform';
+import { searchPattern } from '@pixel-scientists/domain/platform';
 import { VOTER_PAGE_SIZE } from '../../contracts/index.ts';
 import type { Voter, VoterList, VoterQuery } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -109,13 +109,9 @@ export async function listRegister(
   }
   const words = query.q ?? '';
   if (words !== '') {
-    const like = likeContaining(words);
+    const like = searchPattern(words);
     voters = voters.where((eb) =>
-      eb.or([
-        eb('v.email', 'ilike', like),
-        eb('v.name', 'ilike', like),
-        eb('v.batch', 'ilike', like),
-      ]),
+      eb.or([eb('v.email', '~*', like), eb('v.name', '~*', like), eb('v.batch', '~*', like)]),
     );
   }
   const [{ matching }, batches] = await Promise.all([

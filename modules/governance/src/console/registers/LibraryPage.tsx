@@ -13,6 +13,7 @@ import {
   Tag,
   useLoad,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
@@ -25,6 +26,12 @@ import { formatDay } from '../words.ts';
 import { plural } from './parts.tsx';
 
 export const loadLibrary = () => call(getPolicyLibrary, {});
+
+/** The day a policy was read, where the organisation is. */
+function ReadOn({ at }: { at: string }) {
+  const tenantDay = useTenantDay();
+  return <>{formatDay(tenantDay(at))}</>;
+}
 
 const columns: readonly Column<LibraryPolicy>[] = [
   {
@@ -47,7 +54,9 @@ const columns: readonly Column<LibraryPolicy>[] = [
     header: 'You',
     cell: (row) =>
       row.readAt !== null ? (
-        <Tag tone="success">Read {formatDay(row.readAt)}</Tag>
+        <Tag tone="success">
+          Read <ReadOn at={row.readAt} />
+        </Tag>
       ) : row.asked ? (
         <Tag tone="warning">To read</Tag>
       ) : (

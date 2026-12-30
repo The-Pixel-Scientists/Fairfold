@@ -85,6 +85,8 @@ const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 const MIDNIGHT = 'T00:00:00.000Z';
 /** A code from a fixed list, such as `in_writing`. */
 const CODE = /^[a-z]+(?:_[a-z0-9]+)*$/;
+/** The end of a name that holds an amount in pence, such as `amountMinor`. */
+const MINOR = /(?:_m|M)inor$/;
 /** The most columns that still read well side by side on a page. */
 const WIDEST = 7;
 /** Longer text than this needs a line of its own, and not a narrow column. */
@@ -172,9 +174,19 @@ export function readableBlocks(
     }
     return Object.entries(value as Record<string, unknown>)
       .flatMap(([key, held]) => {
-        const text = stored(held, key);
+        // Inside a stored list an amount is in pence under its own name, and a year is a number.
+        const pence = typeof held === 'number' && MINOR.test(key);
+        const text = pence
+          ? formatNumber(
+              majorUnits({ amountMinor: held, currency: 'GBP' }),
+              { minimumFractionDigits: 2 },
+              formats,
+            )
+          : typeof held === 'number' && key === 'year'
+            ? String(held)
+            : stored(held, key);
         if (text === '') return [];
-        return [UUID.test(key) ? text : `${sentence(key)}: ${text}`];
+        return [UUID.test(key) ? text : `${sentence(key.replace(MINOR, ''))}: ${text}`];
       })
       .join('\n');
   };
@@ -316,7 +328,11 @@ export function readableBlocks(
         text:
           file.auditEvents.length === 0
             ? 'We hold no history of changes that names you.'
-            : `We also keep a history of when these records were made and changed, with ${formatNumber(file.auditEvents.length, {}, formats)} entries that name you. It holds codes and dates and none of what the records say. Ask us if you would like a copy.`,
+            : `We also keep a history of when these records were made and changed, with ${
+                file.auditEvents.length === 1
+                  ? '1 entry that names you'
+                  : `${formatNumber(file.auditEvents.length, {}, formats)} entries that name you`
+              }. It holds codes and dates and none of what the records say. Ask us if you would like a copy.`,
       },
     ],
   };

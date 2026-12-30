@@ -2,8 +2,8 @@
 //
 // The grants register as a CSV file: every grant the filters match, one row
 // each, amounts in the grant's own currency (#144), dates as ISO days where the funder is, and the funder's own fields
-// (issue 180) last, in its order, each value in words. An own field that
-// holds money is an amount like the others, with its currency in its heading,
+// (issue 180) last, in its order, each value in words, then any figures from
+// its warehouse (ADR 0130). One of either that holds money is an amount like the others, with its currency in its heading,
 // so a spreadsheet adds it up.
 
 import {
@@ -23,8 +23,9 @@ const inMajor = (minor: number, currency: Currency) => {
   return (minor / 10 ** digits).toFixed(digits);
 };
 
-/** The register as CSV: every grant the filters match, with the funder's own fields last. */
+/** The register as CSV: every grant the filters match, with the funder's own fields and warehouse figures last. */
 export function registerCsv(register: GrantRegister, timeZone: string): string {
+  const fields = [...register.fields, ...register.figures];
   const headings = [
     'Grant id',
     'Organisation',
@@ -44,10 +45,11 @@ export function registerCsv(register: GrantRegister, timeZone: string): string {
     'Next report due',
     'Reports late',
     'Rating',
+    'Rating set by hand',
     'Reasons for the rating',
     'Grant officer',
     'Decided on',
-    ...register.fields.map((field) =>
+    ...fields.map((field) =>
       field.type === 'money' ? `${field.label} (${register.currency})` : field.label,
     ),
   ];
@@ -72,10 +74,12 @@ export function registerCsv(register: GrantRegister, timeZone: string): string {
       row.nextReport?.dueOn ?? '',
       row.reportsLate,
       row.rating?.rating ? ratingWords[row.rating.rating].name : '',
+      // The screen says "set by hand" beside such a rating; its reason is then staff's own words.
+      row.rating?.byHand === true ? 'Yes' : '',
       (row.rating?.reasons ?? []).join('; '),
       row.officer?.name ?? '',
       csvDay(row.decidedAt, timeZone),
-      ...register.fields.map((field) => {
+      ...fields.map((field) => {
         const value = row.custom[field.key];
         return field.type === 'money' && typeof value === 'number'
           ? inMajor(value, register.currency)

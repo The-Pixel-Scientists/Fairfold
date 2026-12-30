@@ -60,9 +60,8 @@ import {
   variationInputSchema,
 } from '../../contracts/index.ts';
 import { refuseFuturePaid, refuseStrayDays } from '../finance/handlers.ts';
+import type { MailSender } from '../decisions/context.ts';
 import type { MessageDependencies } from '../messages/context.ts';
-import { conversationAbout } from '../messages/conversations.ts';
-import { sendMessage } from '../messages/send.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs, NoteContext } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -77,13 +76,16 @@ import {
   agreementReads,
   awardConditions,
   conditionsSigned,
+  earlierSignatures,
   isIndividual,
   isNamed,
   readSigningSetting,
   shownSignatures,
   signaturesOf,
+  signersFor,
   whoMaySign,
 } from './signatures.ts';
+import { tellingSigners, tellWhoOffered, writeAboutAgreement } from './signers.ts';
 import { awardDb, currentAward, isClosed, type StoredPayment } from './tables.ts';
 import { funderToday } from '@pixel-scientists/db';
 
@@ -141,6 +143,9 @@ export interface ScheduleFunctions {
   ): Promise<PaymentSchedule>;
 }
 
+/** The most items one list in an audit entry holds. */
+const AUDIT_LIST = 20;
+
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
 /** The schedule as a variation compares it: no ids, no paid dates, no sending. */
@@ -158,6 +163,7 @@ export function awardHandlers(
   deps: Pick<MessageDependencies, 'notFound' | 'refuse' | 'notes' | 'queueNotification'> &
     Pick<GrantsDependencies, 'tasks' | 'payments'> & {
       readonly schedule: ScheduleFunctions;
+      readonly sender: MailSender;
     },
 ) {
   const { askForNewDates } = dateChanges(deps);
@@ -406,6 +412,8 @@ export function awardHandlers(
       blockers.push('variation_waiting');
     }
     const alone = await isIndividual(tx, applicationId);
+    const signatures = agreement === undefined ? [] : await signaturesOf(tx, agreement);
+    const signers = await signersFor(tx, applicationId, signatures);
     return {
       currency: await applicationCurrency(tx, applicationId),
       awardMinor: award.awardMinor,
@@ -430,13 +438,16 @@ export function awardHandlers(
               offeredAt: agreement.offered_at?.toISOString() ?? null,
               acceptedAt: agreement.accepted_at?.toISOString() ?? null,
               signaturesNeeded: agreement.signatures_needed,
-              signatures: shownSignatures(await signaturesOf(tx, agreement)),
+              signatures: shownSignatures(signatures),
+              earlier: await earlierSignatures(tx, agreement.id, signatures),
               conditionsSigned: conditionsSigned(agreement.agreed, conditions),
+              conditionsKept: agreement.state !== 'accepted' || agreement.agreed !== null,
             },
       signing: {
-        maySign: (await whoMaySign(tx, applicationId)).size,
+        maySign: signers.who.length,
         usual: alone ? 1 : (await readSigningSetting(tx)).signaturesNeeded,
         alone,
+        ...signers,
       },
       conditions: conditions.map((row) => ({
         id: row.id,
@@ -565,20 +576,15 @@ export function awardHandlers(
       .where('id', '=', existing.id)
       .execute();
     // The grantee hears of it as they hear of any funder message: by email and in the portal.
-    const conversationId = await conversationAbout(tx, deps.notes, application.id, {
-      about: 'agreement',
-      subject: 'Your grant agreement',
-    });
-    await sendMessage(tx, deps, context, {
-      applicationId: application.id,
-      conversationId,
-      side: 'staff',
-      body:
-        existing.signatures_needed === 1
-          ? 'Your grant agreement is ready. Read it, and accept it, from Grant agreement on your application in the portal. We pay nothing until it is accepted.'
-          : `Your grant agreement is ready, and ${String(existing.signatures_needed)} people at your organisation need to sign it. Each of you reads it and signs it from Grant agreement on your application in the portal, signed in as yourself. The applicant can invite colleagues to the application there, and let them submit, so that they can sign. We pay nothing until everybody has signed.`,
-      authorId: context.membership.id,
-    });
+    await writeAboutAgreement(
+      tx,
+      deps,
+      context,
+      application.id,
+      existing.signatures_needed === 1
+        ? 'Your grant agreement is ready. Read it, and accept it, from Grant agreement on your application in the portal. We pay nothing until it is accepted.'
+        : `Your grant agreement is ready, and ${String(existing.signatures_needed)} people at your organisation need to sign it. Each of you reads it and signs it from Grant agreement on your application in the portal, signed in as yourself. The applicant can invite colleagues to the application there, and let them submit, so that they can sign. We pay nothing until everybody has signed.`,
+    );
     await context.audit.record({
       action: 'grants.application.agreement_offered',
       entityId: application.id,
@@ -617,11 +623,7 @@ export function awardHandlers(
     const { application } = await openAward(tx, input.params.submissionId);
     const { conditions } = conditionsInputSchema.parse(input.body);
     const db = awardDb(tx);
-    const before = await db
-      .selectFrom('grants.award_condition')
-      .select(['id'])
-      .where('application_id', '=', application.id)
-      .execute();
+    const before = await awardConditions(tx, application.id);
     const current = new Set(before.map((row) => row.id));
     const payments = new Set(
       (
@@ -655,11 +657,88 @@ export function awardHandlers(
       }
       kept.add(condition.id);
     }
-    const removed = [...current].filter((id) => !kept.has(id));
+    await tellingSigners(tx, deps, context, application.id, () =>
+      writeConditions(tx, context, application.id, before, conditions),
+    );
+    const after = await awardConditions(tx, application.id);
+    await recordConditions(context, application.id, before, after);
+    const agreement = await agreementRow(tx, application.id);
+    const differ =
+      conditionsSigned(
+        {
+          conditions: before,
+          held: before.map((row) => ({
+            title: row.title,
+            paymentId: row.payment_id,
+            reportId: row.report_id,
+          })),
+        },
+        after,
+      ) !== null;
+    if (agreement?.state === 'accepted' && differ) {
+      await writeAboutAgreement(
+        tx,
+        deps,
+        context,
+        application.id,
+        'We have changed the conditions of your grant since you accepted the agreement. Read them as they are now, beside the ones you agreed to, from Grant agreement on your application in the portal. If you did not expect this, reply to this message.',
+      );
+    }
+    return view(tx, context, application.id);
+  }
+
+  /**
+   * Records what the conditions said before a change and say after it, each
+   * with its payment and report. A list in the audit log holds twenty, so a
+   * longer one takes another entry.
+   */
+  async function recordConditions(
+    context: AwardContext,
+    applicationId: string,
+    before: Awaited<ReturnType<typeof awardConditions>>,
+    after: Awaited<ReturnType<typeof awardConditions>>,
+  ): Promise<void> {
+    const longest = Math.max(before.length, after.length);
+    for (let from = 0; from === 0 || from < longest; from += AUDIT_LIST) {
+      const was = before.slice(from, from + AUDIT_LIST);
+      const is = after.slice(from, from + AUDIT_LIST);
+      await context.audit.record({
+        action: 'grants.application.conditions_changed',
+        entityId: applicationId,
+        changes: {
+          'grants.award_condition.id': { before: before.length, after: after.length },
+          'grants.award_condition.title': {
+            before: was.map(({ title }) => title),
+            after: is.map(({ title }) => title),
+          },
+          'grants.award_condition.payment_id': {
+            before: was.map((row) => row.payment_id),
+            after: is.map((row) => row.payment_id),
+          },
+          'grants.award_condition.report_id': {
+            before: was.map((row) => row.report_id),
+            after: is.map((row) => row.report_id),
+          },
+        },
+      });
+    }
+  }
+
+  /** Replaces an award's conditions, already checked, keeping what was decided on each one kept. */
+  async function writeConditions(
+    tx: Tx,
+    context: AwardContext,
+    applicationId: string,
+    before: readonly { readonly id: string }[],
+    conditions: ReturnType<typeof conditionsInputSchema.parse>['conditions'],
+  ): Promise<void> {
+    const db = awardDb(tx);
+    const kept = new Set(conditions.flatMap(({ id }) => id ?? []));
+    const removed = before.map(({ id }) => id).filter((id) => !kept.has(id));
     if (removed.length > 0) {
       await db
         .deleteFrom('grants.award_condition')
-        .where('application_id', '=', application.id)
+        .where('application_id', '=', applicationId)
         .where('id', 'in', removed)
         .execute();
     }
@@ -669,7 +748,7 @@ export function awardHandlers(
           .insertInto('grants.award_condition')
           .values((eb) => ({
             tenant_id: eb.fn<string>('app.current_tenant_id', []),
-            application_id: application.id,
+            application_id: applicationId,
             title: condition.title,
             payment_id: condition.paymentId,
             report_id: condition.reportId,
@@ -690,12 +769,6 @@ export function awardHandlers(
           .execute();
       }
     }
-    await context.audit.record({
-      action: 'grants.application.conditions_changed',
-      entityId: application.id,
-      changes: { 'grants.award_condition.id': { before: before.length, after: conditions.length } },
-    });
-    return view(tx, context, application.id);
   }
 
   async function conditionOf(tx: Tx, applicationId: string, conditionId: string) {
@@ -966,7 +1039,9 @@ export function awardHandlers(
     const row = await waitingVariation(tx, application.id, input.params.variationId);
     const decided = await context.workflow.decide(row.approval_request_id, { outcome: 'approve' });
     if (decided.status === 'approved') {
-      await apply(tx, context, application.id, row, award.awardMinor);
+      await tellingSigners(tx, deps, context, application.id, () =>
+        apply(tx, context, application.id, row, award.awardMinor),
+      );
     }
     return view(tx, context, application.id);
   }
@@ -1043,7 +1118,9 @@ export function awardHandlers(
     if (approval?.status !== 'approved') {
       throw deps.refuse(409, awardMessages.variationNotApproved);
     }
-    await apply(tx, context, application.id, row, award.awardMinor);
+    await tellingSigners(tx, deps, context, application.id, () =>
+      apply(tx, context, application.id, row, award.awardMinor),
+    );
     return view(tx, context, application.id);
   }
 
@@ -1289,14 +1366,17 @@ export function awardHandlers(
               acceptedAt: agreement.accepted_at?.toISOString() ?? null,
               signaturesNeeded: agreement.signatures_needed,
               signatures: shownSignatures(signatures),
+              earlier: await earlierSignatures(tx, agreement.id, signatures),
               conditionsSigned: conditionsSigned(agreement.agreed, conditions),
+              conditionsKept: agreement.state !== 'accepted' || agreement.agreed !== null,
             },
       you: {
-        maySign: signers.has(personId),
+        maySign: signers.all.has(personId),
         signed: signatures.some((one) => one.personId === personId && one.counts),
         named: await isNamed(tx, personId),
+        applicant: signers.applicant === personId,
       },
-      maySign: signers.size,
+      maySign: signers.all.size,
       reads: agreement?.state === 'offered' ? agreement.reads.toString('hex') : null,
       conditions: conditions.map((row) => ({
         id: row.id,
@@ -1501,6 +1581,7 @@ export function awardHandlers(
       changes: { 'grants.agreement.state': { before: 'offered', after: 'accepted' } },
     });
     await makeTemplateTasks(tx, deps.tasks, context.audit, 'agreement_accepted', [application.id]);
+    await tellWhoOffered(tx, deps.sender, application.id, context.requestId);
     return applicantView(tx, application.id, personId, awardMinor);
   }
 

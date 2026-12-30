@@ -50,6 +50,8 @@ export const agreementSignatureSchema = z.object({
   signedAt: z.iso.datetime(),
   /** Whether it still counts: false once what they signed has changed since. */
   counts: z.boolean(),
+  /** The SHA-256 of what they signed, in hex. */
+  fingerprint: z.string().default(''),
 });
 
 export type AgreementSignature = z.infer<typeof agreementSignatureSchema>;
@@ -81,11 +83,15 @@ export const signingShape = {
   signaturesNeeded: z.int().default(1),
   /** Who has signed the offer that stands, the first first. */
   signatures: z.array(agreementSignatureSchema).default([]),
+  /** Signatures that were ended by a change, or by taking back the offer, the first first. */
+  earlier: z.array(agreementSignatureSchema).default([]),
   /**
    * The conditions it was accepted with, where the award has others now, or one
    * that holds back another payment or is met another way; null where it does not.
    */
   conditionsSigned: z.array(signedConditionSchema).nullable().default(null),
+  /** Whether what was signed was kept: false for one accepted before Fairfold did. */
+  conditionsKept: z.boolean().default(true),
 };
 
 /** How many more people must sign before the agreement is accepted. */

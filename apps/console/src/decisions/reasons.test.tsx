@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { stubApi } from '../testing/api.ts';
 import { joined } from '../testing/names.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
-import { api, heading, manager, ok } from './fixtures.ts';
+import { api, heading, ids, manager, ok, programme, round } from './fixtures.ts';
 
 setUpConsoleTests();
 
@@ -50,6 +50,28 @@ describe('reasons for decisions', () => {
     expect(screen.getByRole('region', { name: 'How often each is given' }).textContent).toContain(
       'With no reason1',
     );
+  });
+
+  it('counts one round, chosen here or by the address it was opened at', async () => {
+    const user = userEvent.setup();
+    const query = (search: string) => `${api.figures}${search}`;
+    const sent = stubApi({
+      ...reads,
+      [api.programmes]: ok({ programmes: [{ ...programme, rounds: [round] }] }),
+      [query(`?roundId=${ids.round}`)]: ok(figures),
+      [query(`?programmeId=${ids.programme}`)]: ok(figures),
+    });
+    openConsole(`${PATH}?roundId=${ids.round}`);
+    const picker = await screen.findByLabelText<HTMLSelectElement>('Round');
+    expect(picker.selectedOptions[0]?.textContent).toBe('Autumn 2026');
+    // The only programme needs no picker of its own.
+    expect(screen.queryByLabelText('Programme')).toBeNull();
+    await user.selectOptions(picker, 'Every round');
+    await waitFor(() => {
+      expect(screen.getByLabelText<HTMLSelectElement>('Round').value).toBe('');
+    });
+    const asked = sent.filter(({ key }) => key.startsWith(api.figures)).map(({ key }) => key);
+    expect(asked).toEqual([query(`?roundId=${ids.round}`), query(`?programmeId=${ids.programme}`)]);
   });
 
   it('adds one, renames one, and offers no way to take out one that is given', async () => {

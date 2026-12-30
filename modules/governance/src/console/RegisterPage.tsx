@@ -16,6 +16,7 @@ import {
   useListView,
   useLoad,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
@@ -136,8 +137,8 @@ function Register({ register }: { register: DecisionRegister }) {
       { header: 'Votes', value: votesText },
     ],
   });
-  const year = new Date().getFullYear();
-  const thisYear = decisions.filter((entry) => entry.decidedOn.startsWith(String(year))).length;
+  const year = useTenantToday().slice(0, 4);
+  const thisYear = decisions.filter((entry) => entry.decidedOn.startsWith(year)).length;
   const groups = new Set(decisions.map((entry) => entry.boardId)).size;
 
   return (
@@ -146,7 +147,7 @@ function Register({ register }: { register: DecisionRegister }) {
         label="Decisions on record"
         items={[
           { label: 'Decisions', value: String(decisions.length) },
-          { label: `Made in ${String(year)}`, value: String(thisYear) },
+          { label: `Made in ${year}`, value: String(thisYear) },
           { label: 'Groups that decided', value: String(groups) },
         ]}
       />

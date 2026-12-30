@@ -26,6 +26,7 @@ import {
   historyMappingSchema,
   historyMessages,
   MAX_ANSWER_CHARACTERS,
+  MAX_LISTED_HISTORY_IMPORTS,
   readAmount,
   readDate,
   REFERENCE,
@@ -183,7 +184,8 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       .orderBy('i.created_at', 'desc')
       .orderBy('i.id');
     if (ids !== undefined) query = query.where('i.id', 'in', ids);
-    const imports = await query.limit(500).execute();
+    // One more than a list holds, so the list can tell that it is cut short.
+    const imports = await query.limit(MAX_LISTED_HISTORY_IMPORTS + 1).execute();
     if (imports.length === 0) return [];
     const counts = await db(tx)
       .selectFrom('grants.history_row')
@@ -280,7 +282,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
   }
 
   async function listHistoryImports({ tx }: Args<unknown>) {
-    const [imports, programmes, rounds] = await Promise.all([
+    const [found, programmes, rounds] = await Promise.all([
       summaries(tx),
       db(tx).selectFrom('grants.programme').select(['id', 'title']).orderBy('title').execute(),
       db(tx)
@@ -290,8 +292,10 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
         .orderBy('title')
         .execute(),
     ]);
+    const imports = found.slice(0, MAX_LISTED_HISTORY_IMPORTS);
     return {
       imports,
+      ...(found.length > imports.length ? { truncated: true } : {}),
       programmes: programmes.map((programme) => ({
         id: programme.id,
         title: programme.title,
@@ -950,11 +954,20 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       found.mapping.kind === 'applications'
         ? await checkApplications(tx, found.id, found.programme_id ?? '', found.mapping, page)
         : await checkPayments(tx, found.id, found.mapping, page);
-    return { found, checked };
+    return { found, checked, lines: new Map(page.map((row) => [row.row, row.line])) };
   }
 
-  /** Keeps each row's check, leaving a loaded row as it is. */
-  async function keepChecks(tx: Tx, importId: string, checked: readonly Checked[]) {
+  /**
+   * Keeps each row's check, leaving a loaded row as it is. `lines` holds the
+   * row of the spreadsheet each is on, where the browser said: a row sent
+   * without one keeps the line it had.
+   */
+  async function keepChecks(
+    tx: Tx,
+    importId: string,
+    checked: readonly Checked[],
+    lines: ReadonlyMap<number, number | null>,
+  ) {
     // A page whose every row is loaded already has nothing to keep.
     if (checked.length === 0) return;
     await db(tx)
@@ -964,6 +977,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           import_id: importId,
           row_number: item.row,
+          line_number: lines.get(item.row) ?? null,
           reference: item.reference,
           state: item.problems.length > 0 ? 'problem' : item.known ? 'known' : 'ready',
           problems: JSON.stringify(item.problems),
@@ -974,6 +988,10 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
         conflict
           .columns(['tenant_id', 'import_id', 'row_number'])
           .doUpdateSet((eb) => ({
+            line_number: eb.fn.coalesce(
+              eb.ref('excluded.line_number'),
+              eb.ref('grants.history_row.line_number'),
+            ),
             reference: eb.ref('excluded.reference'),
             state: eb.ref('excluded.state'),
             problems: eb.ref('excluded.problems'),
@@ -1015,6 +1033,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       )
       .select([
         'h.row_number',
+        'h.line_number',
         'h.reference',
         'h.state',
         'h.problems',
@@ -1040,6 +1059,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     tx: Tx,
     found: readonly {
       row_number: number;
+      line_number: number | null;
       reference: string | null;
       state: string;
       problems: unknown;
@@ -1056,6 +1076,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       const party = row.organisation_id ?? row.applicant_person_id;
       return {
         row: row.row_number,
+        line: row.line_number,
         reference: row.reference,
         state: row.state as HistoryRowState,
         problems: row.problems as HistoryProblem[],
@@ -1072,7 +1093,11 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     context,
     input,
   }: Args<{ params: { importId: string }; body: HistoryPage }>): Promise<HistoryPageResult> {
-    const { found, checked } = await checkPage(tx, input.params.importId, rowsOfPage(input.body));
+    const { found, checked, lines } = await checkPage(
+      tx,
+      input.params.importId,
+      rowsOfPage(input.body),
+    );
     const loaded = await loadedRows(
       tx,
       found.id,
@@ -1082,6 +1107,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       tx,
       found.id,
       checked.filter((item) => !loaded.has(item.row)),
+      lines,
     );
     const numbers = checked.map((item) => item.row);
     await context.audit.record({
@@ -1259,14 +1285,18 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     context,
     input,
   }: Args<{ params: { importId: string }; body: HistoryPage }>): Promise<HistoryPageResult> {
-    const { found, checked } = await checkPage(tx, input.params.importId, rowsOfPage(input.body));
+    const { found, checked, lines } = await checkPage(
+      tx,
+      input.params.importId,
+      rowsOfPage(input.body),
+    );
     const already = await loadedRows(
       tx,
       found.id,
       checked.map((item) => item.row),
     );
     const fresh = checked.filter((item) => !already.has(item.row));
-    await keepChecks(tx, found.id, fresh);
+    await keepChecks(tx, found.id, fresh, lines);
     const headings = found.mapping.kind === 'applications' ? found.mapping.columns.answers : [];
     const made = new Map<string, string>();
     let count = 0;

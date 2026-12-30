@@ -152,7 +152,15 @@ export const sharedTables = {
       programme_id: column('uuid', 'grants.round.programme_id'),
       // Null where the award is to a person, as a fellowship is.
       organisation_id: nullable('uuid', 'grants.application.organisation_id'),
+      // The award as it was released.
       amount_minor: column('bigint', 'grants.decision.amount_minor'),
+      // The award as it stands: after the last variation applied to it, or as released (#737).
+      // Empty only in a version of the row kept before this column was.
+      current_amount_minor: nullable(
+        'bigint',
+        'grants.decision.amount_minor',
+        'grants.variation.award_after_minor',
+      ),
       currency: column('text', 'grants.decision.currency'),
       // The day it was released, in the tenant's time zone.
       committed_on: column('date', ...commitmentDay),

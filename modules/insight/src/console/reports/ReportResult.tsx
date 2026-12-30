@@ -6,11 +6,16 @@ import {
   isCurrency,
   minorDigitsOf,
 } from '@pixel-scientists/domain/platform';
-import { DataTable } from '@pixel-scientists/ui';
+import { cx, DataTable } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
-import { groupOf } from '../../contracts/index.ts';
-import type { ReportDefinition, ReportResult, TimeBucket } from '../../contracts/index.ts';
+import { groupOf, periodIsOver } from '../../contracts/index.ts';
+import type {
+  ReportDefinition,
+  ReportDefinitionInput,
+  ReportFigures,
+  TimeBucket,
+} from '../../contracts/index.ts';
 import {
   groupWords,
   isMinorUnits,
@@ -18,9 +23,13 @@ import {
   plainName,
   periodShort,
   periodWords,
+  tableWords,
 } from '../format.ts';
 
-type Cell = ReportResult['rows'][number][number];
+/** A report to draw: a saved one, or one a ready-made dashboard holds. */
+export type Drawn = ReportDefinition | ReportDefinitionInput;
+
+export type Cell = ReportFigures['rows'][number][number];
 interface Line {
   cells: readonly Cell[];
   index: number;
@@ -31,31 +40,30 @@ const show = (value: Cell): string =>
 
 /** A stored choice such as `charitable_incorporated_organisation`, in words; anything else as it is. */
 const STORED_CHOICE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
+/** A stored kind that names its tool first, such as `assure.visit`. */
+const STORED_KIND = /^[a-z]+\.[a-z]+(?:_[a-z]+)*$/;
 
 /**
  * A group's value: a stored choice in words, so a chart and table read as
  * plain English, and a row with no value in that column as "Not set", such
  * as an application with no decision yet.
  */
-const showGroup = (value: Cell): string =>
-  value === null
-    ? 'Not set'
-    : typeof value === 'boolean'
-      ? value
-        ? 'Yes'
-        : 'No'
-      : typeof value === 'string' && STORED_CHOICE.test(value)
-        ? plainName(value)
-        : show(value);
+export function showGroup(value: Cell): string {
+  if (value === null) return 'Not set';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value !== 'string') return show(value);
+  if (STORED_CHOICE.test(value)) return plainName(value);
+  return STORED_KIND.test(value) ? tableWords(value.replace('.', '_')) : value;
+}
 
 /**
  * A group's value as a person reads it: a period of time in words, a
  * programme, round or organisation by the name the result gives it, and
  * anything else as showGroup has it.
  */
-function groupCell(
-  report: ReportDefinition,
-  result: ReportResult,
+export function groupCell(
+  report: Drawn,
+  result: ReportFigures,
   itemId: string,
   value: Cell,
 ): string {
@@ -71,7 +79,7 @@ function groupCell(
  * or its only group besides a currency that every row shares: money paid by
  * quarter, in pounds, is still one figure over time.
  */
-export function timeBucketOf(report: ReportDefinition, result: ReportResult): TimeBucket | null {
+export function timeBucketOf(report: Drawn, result: ReportFigures): TimeBucket | null {
   const groups: Record<string, string> = report.groupBy;
   const grouped = result.columns.flatMap(({ role, itemId }, index) =>
     role === 'group' ? [{ index, group: groups[itemId] ?? '' }] : [],
@@ -90,11 +98,11 @@ export function timeBucketOf(report: ReportDefinition, result: ReportResult): Ti
 }
 
 /** How many minor units make one of a currency: 100, or 1 for yen. 100 where the rows name none. */
-const scaleOf = (currency: Cell | undefined): number =>
+export const scaleOf = (currency: Cell | undefined): number =>
   typeof currency === 'string' && isCurrency(currency) ? 10 ** minorDigitsOf(currency) : 100;
 
 /** A measure's value: money kept in minor units shown in major units, with pence. */
-const showMeasure = (value: Cell, measure: string, currency?: Cell): string =>
+export const showMeasure = (value: Cell, measure: string, currency?: Cell): string =>
   typeof value === 'number' && isMinorUnits(measure)
     ? typeof currency === 'string' && isCurrency(currency) && Number.isInteger(value)
       ? formatMoney({ amountMinor: value, currency })
@@ -117,6 +125,8 @@ export interface Bar {
   text?: string;
   /** A period of time's short name, for under a column of a chart over time. */
   short?: string;
+  /** The period is not over, so its figure may still grow. */
+  soFar?: true;
 }
 
 /** A bar's figure in words: money in its currency, anything else as a number. */
@@ -127,7 +137,7 @@ const barText = ({ text, value }: Bar): string => text ?? formatNumber(value);
  * report has one, since a report that counts awards and adds up their amount
  * is about the money; otherwise the first measure.
  */
-export function chartMeasureAt(report: ReportDefinition, result: ReportResult): number {
+export function chartMeasureAt(report: Drawn, result: ReportFigures): number {
   const measures: Record<string, string> = report.kind === 'warehouse' ? report.measures : {};
   const money = result.columns.findIndex(
     ({ role, itemId }) => role === 'measure' && isMinorUnits(measures[itemId] ?? 'count'),
@@ -136,7 +146,7 @@ export function chartMeasureAt(report: ReportDefinition, result: ReportResult): 
 }
 
 /** Where a result is grouped by currency, the column that holds it. */
-const currencyColumn = (report: ReportDefinition, result: ReportResult): number => {
+export const currencyColumn = (report: Drawn, result: ReportFigures): number => {
   const groups: Record<string, string> = report.groupBy;
   return result.columns.findIndex(
     ({ itemId, role }) => role === 'group' && groups[itemId] === 'currency',
@@ -148,7 +158,7 @@ const currencyColumn = (report: ReportDefinition, result: ReportResult): number 
  * not name it on every bar ("Neighbourhood Fund, GBP"), since the figures
  * say it (#287).
  */
-export function sharedCurrencyAt(report: ReportDefinition, result: ReportResult): number {
+export function sharedCurrencyAt(report: Drawn, result: ReportFigures): number {
   const at = currencyColumn(report, result);
   if (at < 0 || result.rows.length === 0) return -1;
   return new Set(result.rows.map((cells) => cells[at])).size === 1 ? at : -1;
@@ -157,10 +167,13 @@ export function sharedCurrencyAt(report: ReportDefinition, result: ReportResult)
 /**
  * The charted measure by the groups: one bar per row whose measure is a
  * number, labelled by its group values. A currency every row shares is left
- * out of the labels, and money reads in its currency. Null when the result
- * has no group or no measure, so there is nothing to compare.
+ * out of the labels, and money reads in its currency. Bars come largest
+ * first, so the chart reads as an order; periods of time and numbers such as
+ * a score keep their own. Null when the result has no group or no measure, so
+ * there is nothing to compare. `month` is the month now, as `YYYY-MM`, for a
+ * chart that marks a period which is not over.
  */
-export function barsOf(report: ReportDefinition, result: ReportResult): Bar[] | null {
+export function barsOf(report: Drawn, result: ReportFigures, month?: string): Bar[] | null {
   const groupAt = result.columns.flatMap(({ role }, index) => (role === 'group' ? [index] : []));
   const measureAt = chartMeasureAt(report, result);
   if (groupAt.length === 0 || measureAt < 0 || report.kind !== 'warehouse') return null;
@@ -174,12 +187,36 @@ export function barsOf(report: ReportDefinition, result: ReportResult): Bar[] | 
   const currencyAt = currencyColumn(report, result);
   const shared = sharedCurrencyAt(report, result);
   const labelled = groupAt.filter((index) => index !== shared);
-  return result.rows.flatMap((cells) => {
+  const ordered = groupAt.some(
+    (index) =>
+      groupOf(groups[result.columns[index]?.itemId ?? ''] ?? '').bucket !== null ||
+      result.rows.some((cells) => typeof cells[index] === 'number'),
+  );
+  // Amounts in two currencies cannot be put in one order, so each keeps its own.
+  const currencies = [...new Set(result.rows.map((cells) => cells[currencyAt] ?? null))];
+  const currencyOf = (cells: readonly Cell[]) => currencies.indexOf(cells[currencyAt] ?? null);
+  const amount = (cells: readonly Cell[]) => Number(cells[measureAt] ?? 0);
+  const rows = ordered
+    ? result.rows
+    : result.rows.toSorted((a, b) => currencyOf(a) - currencyOf(b) || amount(b) - amount(a));
+  return rows.flatMap((cells) => {
     const value = cells[measureAt];
-    if (typeof value !== 'number') return [];
     const first = cells[timeAt ?? groupAt[0] ?? 0];
     const currency = currencyAt === -1 ? undefined : cells[currencyAt];
     const money = isMinorUnits(measure);
+    if (typeof value !== 'number') {
+      // A month with no figure keeps its place, or the months either side would look like neighbours.
+      return bucket !== null && typeof first === 'string'
+        ? [
+            {
+              label: periodWords(first, bucket),
+              value: 0,
+              text: 'No figure',
+              short: periodShort(first, bucket),
+            },
+          ]
+        : [];
+    }
     return [
       {
         label: (labelled.length === 0 ? groupAt : labelled)
@@ -193,6 +230,12 @@ export function barsOf(report: ReportDefinition, result: ReportResult): Bar[] | 
           : {}),
         ...(bucket !== null && typeof first === 'string'
           ? { short: periodShort(first, bucket) }
+          : {}),
+        ...(bucket !== null &&
+        month !== undefined &&
+        typeof first === 'string' &&
+        !periodIsOver(first, bucket, month)
+          ? { soFar: true as const }
           : {}),
       },
     ];
@@ -220,7 +263,7 @@ export function Columns({ label, bars }: { label: string; bars: readonly Bar[] }
       </p>
       <ol aria-label={label} className="flex h-40 items-end gap-px border-b border-edge">
         {shown.map((bar, index) => {
-          const words = `${bar.label}: ${barText(bar)}`;
+          const words = `${bar.label}: ${barText(bar)}${bar.soFar === true ? ' so far' : ''}`;
           return (
             <li
               key={index}
@@ -230,7 +273,10 @@ export function Columns({ label, bars }: { label: string; bars: readonly Bar[] }
               <span className="sr-only">{words}</span>
               <span
                 aria-hidden="true"
-                className="w-full rounded-t-sm bg-accent"
+                className={cx(
+                  'w-full rounded-t-sm',
+                  bar.soFar === true ? 'border border-b-0 border-accent bg-accent/30' : 'bg-accent',
+                )}
                 style={{
                   height: `${String(Math.max(bar.value === 0 ? 0 : 1, (Math.abs(bar.value) / most) * 100))}%`,
                 }}
@@ -242,7 +288,9 @@ export function Columns({ label, bars }: { label: string; bars: readonly Bar[] }
       {first !== undefined && last !== undefined && (
         <p aria-hidden="true" className="flex justify-between gap-4 text-sm text-muted">
           <span>{first.short ?? first.label}</span>
-          {shown.length > 1 && <span>{last.short ?? last.label}</span>}
+          {shown.length > 1 && (
+            <span>{`${last.short ?? last.label}${last.soFar === true ? ' so far' : ''}`}</span>
+          )}
         </p>
       )}
       {bars.length > MAX_COLUMNS && (
@@ -289,7 +337,7 @@ export function Bars({ label, bars }: { label: string; bars: readonly Bar[] }) {
       </ul>
       {bars.length > MAX_BARS && (
         <p className="text-sm text-muted">
-          {`The chart shows the first ${String(MAX_BARS)} groups. The table has them all.`}
+          {`The chart shows ${String(MAX_BARS)} of ${formatNumber(bars.length)} groups. The table has them all.`}
         </p>
       )}
     </div>
@@ -302,8 +350,8 @@ export function Chart({
   result,
   bars,
 }: {
-  report: ReportDefinition;
-  result: ReportResult;
+  report: Drawn;
+  result: ReportFigures;
   bars: readonly Bar[];
 }) {
   const measure = measureLabel(report, result);
@@ -315,14 +363,14 @@ export function Chart({
 }
 
 /** What a measure column is called, for a chart's label. */
-export function measureLabel(report: ReportDefinition, result: ReportResult): string {
+export function measureLabel(report: Drawn, result: ReportFigures): string {
   const measures: Record<string, string> = report.kind === 'warehouse' ? report.measures : {};
   const measureId = result.columns[chartMeasureAt(report, result)]?.itemId ?? '';
   return measureName(measures[measureId] ?? 'count');
 }
 
 /** Says that the figures do not count every score, when they do not. */
-export function LeftOut({ result }: { result: ReportResult }) {
+export function LeftOut({ result }: { result: Pick<ReportFigures, 'leftOut'> }) {
   if (result.leftOut !== true) return null;
   return (
     <p className="text-body text-muted">
@@ -338,12 +386,15 @@ export function WarehouseResult({
   result,
   chart = true,
   captionHidden = false,
+  month,
 }: {
-  report: ReportDefinition;
-  result: ReportResult;
+  report: Drawn;
+  result: ReportFigures;
   chart?: boolean;
   /** For a place whose heading already names the report, such as a dashboard tile. */
   captionHidden?: boolean;
+  /** The month now, for a chart that marks a period which is not over. */
+  month?: string;
 }) {
   const groups: Record<string, string> = report.groupBy;
   const measures: Record<string, string> = report.kind === 'warehouse' ? report.measures : {};
@@ -369,7 +420,7 @@ export function WarehouseResult({
             currencyAt === -1 ? undefined : line.cells[currencyAt],
           ),
   }));
-  const bars = chart ? barsOf(report, result) : null;
+  const bars = chart ? barsOf(report, result, month) : null;
   return (
     <div className="flex flex-col gap-4">
       {bars !== null && bars.length > 1 && <Chart report={report} result={result} bars={bars} />}

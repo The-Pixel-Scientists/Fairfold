@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # One address, HTTPS on 443 and a redirect on 80. The URL map answers the
-# console and portal hosts only: under each, /api/ goes to the API and the
-# rest to that host's web app. Any other host gets 404 and reaches no
-# backend, and nothing routes to Cloud Storage (ADR 0030).
+# console and portal hosts only: under each, /api/ goes to the API, with the
+# addresses where an agent looks for a funder's sign-in, and the rest to that
+# host's web app. Any other host gets 404 and reaches no backend, and nothing
+# routes to Cloud Storage (ADR 0030).
 
 locals {
   workloads = toset(["api", "console", "portal"])
@@ -120,8 +121,15 @@ resource "google_compute_url_map" "https" {
         }
       }
 
+      # The API turns a sign-in document's address into its own path
+      # (apps/api/src/discovery-path.ts), so nothing is rewritten here.
       path_rule {
-        paths   = ["/api/*"]
+        paths = [
+          "/api/*",
+          "/.well-known/oauth-authorization-server/api/mcp/*",
+          "/.well-known/oauth-protected-resource/api/mcp/*",
+          "/.well-known/openid-configuration/api/mcp/*",
+        ]
         service = google_compute_backend_service.workload["api"].id
       }
     }

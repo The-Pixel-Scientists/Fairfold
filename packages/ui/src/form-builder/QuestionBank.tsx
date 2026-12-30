@@ -8,6 +8,7 @@
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
 import type { Question } from '@pixel-scientists/domain/forms';
+import { holdsWords } from '@pixel-scientists/domain/platform';
 import {
   listBankQuestions,
   saveBankQuestion,
@@ -157,13 +158,9 @@ export function AddFromBank({
       ].sort(),
     [bank],
   );
-  const words = search.trim().toLowerCase();
   const shown = (bank ?? []).filter(
     (item) =>
-      (topic === '' || item.topic === topic) &&
-      (words === '' ||
-        item.question.label.toLowerCase().includes(words) ||
-        (item.topic ?? '').toLowerCase().includes(words)),
+      (topic === '' || item.topic === topic) && holdsWords(search, item.question.label, item.topic),
   );
 
   return (

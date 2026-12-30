@@ -195,11 +195,11 @@ describe('bringing in the people who volunteer already', () => {
         { name: 'Lee Park', email: 'lee@example.org' },
       ],
     });
-    expect(screen.getByText(/^Line 6: “01\/02\/20” is not a day we can read/)).toBeTruthy();
+    expect(screen.getByText(/^Row 6: “01\/02\/20” is not a day we can read/)).toBeTruthy();
     expect(screen.getByText('In this role already')).toBeTruthy();
     expect(screen.getByText(/stage “Active”.*1 person will be added to CRM/)).toBeTruthy();
 
-    await user.selectOptions(screen.getByLabelText('Line 5, add as'), 'Leave this row out');
+    await user.selectOptions(screen.getByLabelText('Row 5, add as'), 'Leave this row out');
     await user.click(screen.getByRole('button', { name: 'Add 2 volunteers' }));
     expect(await screen.findByText('2 volunteers added from volunteers.csv')).toBeTruthy();
     const noor = { firstName: 'Noor', lastName: 'Haddad', email: 'noor@example.org' };

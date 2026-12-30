@@ -370,7 +370,7 @@ describe('the overdue ladder', () => {
     expect(rows()).toEqual([
       'Larkspur Community HallYear 2 report31 January 2028To reviewSentNoneReview Year 2 report from Larkspur Community Hall',
     ]);
-    expect(screen.getByText('1 report of 2 match')).toBeTruthy();
+    expect(screen.getByText('1 of 2 reports matches')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /^By month due/ }));
     const months = screen.getByRole('list', { name: 'Reports due by month' });

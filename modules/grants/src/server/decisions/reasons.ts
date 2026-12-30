@@ -96,6 +96,8 @@ export interface Said {
   readonly feedback: string;
   /** When it was last changed, once anything has been said. */
   readonly changedAt?: Date;
+  /** When the feedback last changed since the release, if it has. */
+  readonly correctedAt?: Date | undefined;
 }
 
 export const nothingSaid: Said = { reasons: [], feedback: '' };
@@ -107,14 +109,29 @@ export async function saidOf(
 ): Promise<ReadonlyMap<string, Said>> {
   if (decisionIds.length === 0) return new Map();
   const rows = await decisionsDb(tx)
-    .selectFrom('grants.decision_feedback')
-    .select(['decision_id', 'reasons', 'feedback', 'updated_at'])
-    .where('decision_id', 'in', decisionIds)
+    .selectFrom('grants.decision_feedback as f')
+    .select((eb) => [
+      'f.decision_id',
+      'f.reasons',
+      'f.feedback',
+      'f.updated_at',
+      eb
+        .selectFrom('grants.feedback_correction as c')
+        .select(({ fn }) => fn.max('c.corrected_at').as('at'))
+        .whereRef('c.decision_id', '=', 'f.decision_id')
+        .as('corrected_at'),
+    ])
+    .where('f.decision_id', 'in', decisionIds)
     .execute();
   return new Map(
-    rows.map(({ decision_id: id, reasons, feedback, updated_at: changedAt }) => [
-      id,
-      { reasons, feedback, changedAt },
+    rows.map((row) => [
+      row.decision_id,
+      {
+        reasons: row.reasons,
+        feedback: row.feedback,
+        changedAt: row.updated_at,
+        correctedAt: row.corrected_at ?? undefined,
+      },
     ]),
   );
 }

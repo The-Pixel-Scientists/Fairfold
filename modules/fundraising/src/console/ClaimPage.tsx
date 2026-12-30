@@ -35,6 +35,7 @@ import {
   useStepUp,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, StepUp } from '@pixel-scientists/ui';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
@@ -67,7 +68,7 @@ import {
   SMALL_DONATIONS_PATH,
   supporterPath,
 } from './paths.ts';
-import { claimTones, count, formatDate, money, taxYearName, today } from './words.ts';
+import { claimTones, count, formatDate, money, taxYearName } from './words.ts';
 
 const HMRC_SCHEDULE =
   'https://www.gov.uk/guidance/schedule-spreadsheet-to-claim-back-tax-on-gift-aid-donations';
@@ -82,7 +83,8 @@ interface DialogProps {
 }
 
 function SentDialog({ claim, step, onClose, onDone }: DialogProps) {
-  const [sentOn, setSentOn] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [sentOn, setSentOn] = useState<string | null>(today);
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const form = useSubmit(['sentOn', 'hmrcReference', 'note'], async () => {
@@ -125,7 +127,8 @@ function SentDialog({ claim, step, onClose, onDone }: DialogProps) {
 }
 
 function SettledDialog({ claim, step, onClose, onDone }: DialogProps) {
-  const [settledOn, setSettledOn] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [settledOn, setSettledOn] = useState<string | null>(today);
   const [received, setReceived] = useState<unknown>(amountOf(claim.taxMinor, GIFT_AID_CURRENCY));
   const [note, setNote] = useState(claim.note);
   const form = useSubmit(['settledOn', 'receivedMinor', 'note'], async () => {
@@ -292,7 +295,7 @@ function Download({ claim, step }: { claim: Claim; step: StepUp }) {
             void action.run(
               () => loadSchedule(claim.id, layout),
               (schedule) => {
-                const files = scheduleFiles(schedule);
+                const files = scheduleFiles(schedule, layout);
                 const [only] = files;
                 if (files.length === 1 && only !== undefined) {
                   save(only);

@@ -4,6 +4,7 @@
 // (ADR 0117): who has been asked, what came back, and asking someone else.
 // The tool says who may read it and where its questions are set.
 
+import { ProblemError } from '@pixel-scientists/domain/api';
 import { momentWords } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
 
@@ -22,7 +23,7 @@ import {
 import { useRequestKey } from './again.ts';
 import { TextField } from './fields.tsx';
 import { ConfirmDialog, FormDialog } from './Page.tsx';
-import { naming, topField } from './problems.ts';
+import { naming, refuseFields, topField } from './problems.ts';
 
 /** Someone the applicant named, whom nobody has asked yet. */
 export interface NamedReferee {
@@ -44,6 +45,12 @@ export interface ListedReference {
   readonly askedBy: string | null;
   /** Whoever asked said that they had told who it is about. */
   readonly applicantTold?: boolean | undefined;
+  /** What they are told of what it is for, where the tool says anything. */
+  readonly project?: string | undefined;
+  /** When they were reminded of the link that is out. */
+  readonly remindedAt?: string | null | undefined;
+  /** Whether that reminder was turned away, so they never had it. */
+  readonly reminderFailed?: boolean | undefined;
   /** How many links they have been sent. */
   readonly asks: number;
   readonly linkEndsAt: string | null;
@@ -57,7 +64,13 @@ export interface ReferencesShown {
   readonly questions: readonly string[];
 }
 
-type AskInput = { name: string; email: string; capacity: string; applicantTold?: true };
+type AskInput = {
+  name: string;
+  email: string;
+  capacity: string;
+  project?: string;
+  applicantTold?: true;
+};
 
 export interface ReferencesProps<L extends ReferencesShown> {
   /** What the tool calls whoever it is about. */
@@ -74,6 +87,10 @@ export interface ReferencesProps<L extends ReferencesShown> {
   wanted?: string;
   /** Whoever asks says they have told them, for someone they did not name or asked to hear about. */
   mustTell?: boolean;
+  /** Whoever asks can say what the project is, and the page the link opens shows it. */
+  tellsProject?: boolean;
+  /** How many days before their link stops someone is reminded, where the tool reminds them. */
+  remindsDays?: number;
   limits: { readonly references: number; readonly asks: number; readonly days: number };
   /** Where the questions are set, or null for someone who cannot change them. */
   settings: { readonly to: string; readonly label: string } | null;
@@ -100,6 +117,149 @@ const capital = (word: string) => `${word.slice(0, 1).toUpperCase()}${word.slice
 
 const dayOf = (instant: string, timeZone: string) => momentWords(new Date(instant), timeZone).day;
 
+const PROJECT_HINT =
+  'Such as a weekly lunch club in the village hall. They read it on the page the link opens, and it is not in the email.';
+
+/** What whoever asks wrote about it the last time, for the next person to read the same. */
+const lastProject = (references: readonly ListedReference[]) =>
+  references.findLast(({ project = '' }) => project !== '')?.project ?? '';
+
+const reminds = (days: number | undefined) =>
+  days === undefined
+    ? ''
+    : ` If they have not answered ${String(days)} days before it stops, we remind them once.`;
+
+function ToBeAsked({ questions }: { questions: readonly string[] }) {
+  return (
+    <div className="flex flex-col gap-2 text-body text-ink">
+      <p>They are asked:</p>
+      <ul className="list-disc ps-5">
+        {questions.map((question) => (
+          <li key={question}>{question}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Two names or more as a sentence has them. */
+const together = (names: readonly string[]) =>
+  names.length < 2
+    ? names.join('')
+    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''}`;
+
+/** Everyone they named, one after another, so someone who could not be asked stops nobody before them. */
+function AskAllDialog<L extends ReferencesShown>({
+  who,
+  days,
+  remindsDays,
+  ask,
+  questions,
+  named,
+  first,
+  mustTell = false,
+  tellsProject = false,
+  onAsked,
+  onDone,
+  onClose,
+}: Pick<ReferencesProps<L>, 'who' | 'ask' | 'mustTell' | 'tellsProject' | 'remindsDays'> & {
+  days: number;
+  questions: readonly string[];
+  /** Those still to ask, fewer each time one is asked. */
+  named: readonly NamedReferee[];
+  /** What was said of the project before. */
+  first: string;
+  onAsked: (list: L) => void;
+  onDone: (names: readonly string[]) => void;
+  onClose: () => void;
+}) {
+  const [project, setProject] = useState(first);
+  const [told, setTold] = useState(false);
+  const [asked, setAsked] = useState<readonly string[]>([]);
+  const wary = mustTell ? named.filter(({ askFirst }) => askFirst) : [];
+  const requestKey = useRequestKey();
+  const form = useSubmit(['project', 'applicantTold'], async () => {
+    if (wary.length > 0 && !told) {
+      refuseFields([
+        {
+          field: 'applicantTold',
+          message: `Tell the ${who} that you are asking them, then tick the box to say so.`,
+        },
+      ]);
+    }
+    const done = [...asked];
+    for (const referee of named) {
+      const { name, email, capacity } = referee;
+      const body = {
+        name,
+        email,
+        capacity,
+        ...(tellsProject ? { project } : {}),
+        ...(wary.includes(referee) ? { applicantTold: true as const } : {}),
+      };
+      try {
+        onAsked(await ask(body, requestKey(body), referee));
+      } catch (error) {
+        if (!(error instanceof ProblemError)) throw error;
+        const about = error.errors.find(({ field }) => topField(field) === 'project');
+        if (about !== undefined) refuseFields([{ field: 'project', message: about.message }]);
+        const why = error.errors[0]?.message ?? error.detail;
+        throw new ProblemError(
+          error.status,
+          `${done.length === 0 ? '' : `We have asked ${together(done)}. `}We could not ask ${name}. ${why}`,
+        );
+      }
+      done.push(name);
+      setAsked([...done]);
+    }
+    onDone(done);
+  });
+  return (
+    <FormDialog
+      title="Ask everyone they named"
+      description={`We email each of them their own link, which works for ${String(days)} days.${reminds(remindsDays)} The email does not say who it is about, and the page it opens does.`}
+      submit="Send the emails"
+      form={form}
+      onClose={onClose}
+    >
+      <div className="flex flex-col gap-2 text-body text-ink">
+        <p>We email:</p>
+        <ul className="list-disc ps-5 [overflow-wrap:anywhere]">
+          {named.map(({ id, name, email }) => (
+            <li key={id}>
+              {name}, {email}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {tellsProject && (
+        <TextField
+          form={form}
+          id="project"
+          label="What the project is (optional)"
+          hint={PROJECT_HINT}
+          value={project}
+          onChange={setProject}
+        />
+      )}
+      {wary.length > 0 && (
+        <CheckboxGroup
+          id="applicantTold"
+          name="applicantTold"
+          legend={`The ${who} asked to know before you contact ${together(wary.map(({ name }) => name))}`}
+          values={told ? ['told'] : []}
+          onValuesChange={(values) => {
+            setTold(values.includes('told'));
+          }}
+          error={form.errorFor('applicantTold')}
+          options={[{ value: 'told', label: `I have told the ${who} that we are asking them` }]}
+        />
+      )}
+      <ToBeAsked questions={questions} />
+    </FormDialog>
+  );
+}
+
 function AskDialog<L extends ReferencesShown>({
   who,
   example,
@@ -107,11 +267,19 @@ function AskDialog<L extends ReferencesShown>({
   ask,
   questions,
   named,
+  first,
   mustTell = false,
+  tellsProject = false,
+  remindsDays,
   onSaved,
   onClose,
-}: Pick<ReferencesProps<L>, 'who' | 'example' | 'ask' | 'mustTell'> & {
+}: Pick<
+  ReferencesProps<L>,
+  'who' | 'example' | 'ask' | 'mustTell' | 'tellsProject' | 'remindsDays'
+> & {
   days: number;
+  /** What was said of the project before. */
+  first: string;
   questions: readonly string[];
   /** Who they named, where that is who is being asked. */
   named: NamedReferee | null;
@@ -121,21 +289,28 @@ function AskDialog<L extends ReferencesShown>({
   const [name, setName] = useState(named?.name ?? '');
   const [email, setEmail] = useState(named?.email ?? '');
   const [capacity, setCapacity] = useState(named?.capacity ?? '');
+  const [project, setProject] = useState(first);
   const [told, setTold] = useState(false);
   const moved = named !== null && email.trim().toLowerCase() !== named.email.toLowerCase();
   const asksTold = mustTell && (named === null || named.askFirst || moved);
   const requestKey = useRequestKey();
   const form = useSubmit(
-    ['name', 'email', 'capacity', 'applicantTold'],
+    ['name', 'email', 'capacity', 'project', 'applicantTold'],
     naming(topField, async () => {
-      const body = { name, email, capacity, ...(told ? { applicantTold: true as const } : {}) };
+      const body = {
+        name,
+        email,
+        capacity,
+        ...(tellsProject ? { project } : {}),
+        ...(told ? { applicantTold: true as const } : {}),
+      };
       onSaved(await ask(body, requestKey(body), named));
     }),
   );
   return (
     <FormDialog
       title="Ask for a reference"
-      description={`We email them a link that works for ${String(days)} days. They need no account. The email does not say who it is about, and the page it opens does. ${mustTell ? `Tell the ${who} before you ask anyone they did not name.` : `Ask only someone the ${who} has named, once the ${who} knows you are about to.`}`}
+      description={`We email them a link that works for ${String(days)} days.${reminds(remindsDays)} They need no account. The email does not say who it is about, and the page it opens does. ${mustTell ? `Tell the ${who} before you ask anyone they did not name.` : `Ask only someone the ${who} has named, once the ${who} knows you are about to.`}`}
       submit="Send the email"
       form={form}
       onClose={onClose}
@@ -163,6 +338,16 @@ function AskDialog<L extends ReferencesShown>({
         value={capacity}
         onChange={setCapacity}
       />
+      {tellsProject && (
+        <TextField
+          form={form}
+          id="project"
+          label="What the project is (optional)"
+          hint={PROJECT_HINT}
+          value={project}
+          onChange={setProject}
+        />
+      )}
       {asksTold && (
         <CheckboxGroup
           id="applicantTold"
@@ -182,14 +367,7 @@ function AskDialog<L extends ReferencesShown>({
           options={[{ value: 'told', label: `I have told the ${who} that we are asking them` }]}
         />
       )}
-      <div className="flex flex-col gap-2 text-body text-ink">
-        <p>They are asked:</p>
-        <ul className="list-disc ps-5">
-          {questions.map((question) => (
-            <li key={question}>{question}</li>
-          ))}
-        </ul>
-      </div>
+      <ToBeAsked questions={questions} />
     </FormDialog>
   );
 }
@@ -246,6 +424,25 @@ function ReferenceView({
             term: 'Asked',
             value: `${dayOf(reference.askedAt, timeZone)} by ${reference.askedBy ?? 'someone no longer here'}${waiting && !over ? `, link ${String(reference.asks)} of ${String(mostAsks)}` : ''}`,
           },
+          ...(reference.project === undefined || reference.project === ''
+            ? []
+            : [
+                {
+                  term: 'What they read about the project',
+                  value: <span className="[overflow-wrap:anywhere]">{reference.project}</span>,
+                },
+              ]),
+          ...(reference.remindedAt === undefined || reference.remindedAt === null
+            ? []
+            : [
+                {
+                  term: 'Reminded',
+                  value:
+                    reference.reminderFailed === true
+                      ? `Our reminder on ${dayOf(reference.remindedAt, timeZone)} could not be delivered. Check the address with the ${who}.`
+                      : dayOf(reference.remindedAt, timeZone),
+                },
+              ]),
           ...(reference.applicantTold === true
             ? [
                 {
@@ -296,6 +493,7 @@ function ReferenceView({
 
 type Asking =
   | { kind: 'ask'; named: NamedReferee | null }
+  | { kind: 'askAll' }
   | { kind: 'takeOut'; named: NamedReferee }
   | { kind: 'again' | 'remove'; reference: ListedReference };
 
@@ -309,6 +507,8 @@ export function References<L extends ReferencesShown>({
   over = false,
   wanted,
   mustTell = false,
+  tellsProject = false,
+  remindsDays,
   limits,
   settings,
   ask,
@@ -330,11 +530,23 @@ export function References<L extends ReferencesShown>({
   };
   const { references, named, questions } = list;
   const noQuestions = questions.length === 0;
+  const can = mayAsk && !noQuestions && references.length < limits.references;
+  const canAll = can && named.length > 1 && references.length + named.length <= limits.references;
+  const dialog = {
+    who,
+    days: limits.days,
+    ask,
+    questions,
+    first: lastProject(references),
+    mustTell,
+    tellsProject,
+    ...(remindsDays === undefined ? {} : { remindsDays }),
+  };
   return (
     <Panel
       title="References"
       actions={
-        mayAsk && !noQuestions && references.length < limits.references ? (
+        can ? (
           <Button
             onClick={() => {
               setAsking({ kind: 'ask', named: null });
@@ -363,7 +575,18 @@ export function References<L extends ReferencesShown>({
         )}
         {named.length > 0 && (
           <div className="flex flex-col gap-3">
-            <h3 className="text-body font-semibold text-ink">Named by the {who}</h3>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-body font-semibold text-ink">Named by the {who}</h3>
+              {canAll && (
+                <Button
+                  onClick={() => {
+                    setAsking({ kind: 'askAll' });
+                  }}
+                >
+                  Ask everyone they named
+                </Button>
+              )}
+            </div>
             <ul className="flex flex-col divide-y divide-divider border-y border-divider">
               {named.map((referee) => (
                 <li
@@ -379,7 +602,7 @@ export function References<L extends ReferencesShown>({
                     )}
                   </div>
                   <div className="flex flex-wrap gap-3">
-                    {mayAsk && !noQuestions && references.length < limits.references && (
+                    {can && (
                       <Button
                         onClick={() => {
                           setAsking({ kind: 'ask', named: referee });
@@ -426,14 +649,22 @@ export function References<L extends ReferencesShown>({
       </div>
       {asking?.kind === 'ask' && (
         <AskDialog
-          who={who}
+          {...dialog}
           example={example}
-          days={limits.days}
-          ask={ask}
-          questions={questions}
           named={asking.named}
-          mustTell={mustTell}
           onSaved={saved('We have emailed them a link.')}
+          onClose={close}
+        />
+      )}
+      {asking?.kind === 'askAll' && (
+        <AskAllDialog
+          {...dialog}
+          named={named}
+          onAsked={setList}
+          onDone={(names) => {
+            setSaid(`We have emailed ${together(names)} a link each.`);
+            setAsking(null);
+          }}
           onClose={close}
         />
       )}

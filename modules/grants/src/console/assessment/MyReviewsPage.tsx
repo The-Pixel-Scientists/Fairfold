@@ -14,6 +14,7 @@ import {
   useLocation,
   useNavigate,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, ShortcutGroup } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -73,6 +74,10 @@ function StageAndKind({
   );
 }
 
+function OverdueTag({ review }: { review: ReviewSummary }) {
+  return isOverdue(review, useTenantToday()) ? <Tag tone="danger">Overdue</Tag> : null;
+}
+
 const columns: readonly Column<ReviewSummary>[] = [
   {
     key: 'application',
@@ -114,7 +119,7 @@ const columns: readonly Column<ReviewSummary>[] = [
       ) : (
         <span className="flex flex-col items-start gap-1">
           {formatDate(review.stage.reviewsDueOn)}
-          {isOverdue(review) && <Tag tone="danger">Overdue</Tag>}
+          <OverdueTag review={review} />
         </span>
       ),
   },

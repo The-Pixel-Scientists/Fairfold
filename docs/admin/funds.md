@@ -112,7 +112,9 @@ The page then shows:
   A gift has come in since if it reached your bank after the day of the balance,
   whenever it was given. That is the day of the payout or the paying-in it was
   in. A gift that is in neither counts on the day it was received, and one that
-  a payment service has yet to pay out counts as come in since. Money that went
+  a payment service has yet to pay out counts as come in since. Once you
+  disconnect the service nothing reads its payouts, so what it had yet to pay out
+  counts from the day the service took it. Money that went
   back is taken off on the day it left your bank. A fee that a payment service
   or your bank kept comes off what is left on the day the payout it was in
   reached your bank, and one that was returned is added back. Fees come off the

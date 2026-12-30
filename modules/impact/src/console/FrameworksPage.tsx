@@ -11,6 +11,7 @@ import {
   useTenantTimeZone,
   useLoad,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { csvDay } from '@pixel-scientists/domain/platform';
@@ -25,6 +26,12 @@ import { ReportedSection } from './ReportedSection.tsx';
 import { formatDay } from './words.ts';
 
 type Row = FrameworkList['frameworks'][number];
+
+/** The day a framework last changed, where the organisation is. */
+function ChangedOn({ at }: { at: string }) {
+  const tenantDay = useTenantDay();
+  return <>{formatDay(tenantDay(at))}</>;
+}
 
 const columns: readonly Column<Row>[] = [
   {
@@ -53,7 +60,7 @@ const columns: readonly Column<Row>[] = [
     key: 'updated',
     header: 'Last changed',
     sortable: true,
-    cell: (row) => formatDay(row.updatedAt),
+    cell: (row) => <ChangedOn at={row.updatedAt} />,
   },
 ];
 

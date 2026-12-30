@@ -2,6 +2,7 @@
 
 import { MAX_MENTIONS } from '@pixel-scientists/domain/notes';
 import type { MemberName } from '@pixel-scientists/domain/notes';
+import { holdsWords } from '@pixel-scientists/domain/platform';
 import { Button, Combobox } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
@@ -33,12 +34,9 @@ export function MentionsPicker({
   const [status, setStatus] = useState('');
   const full = chosen.length >= MAX_MENTIONS;
   const picked = new Set(chosen.map((member) => member.membershipId));
-  const needle = query.trim().toLowerCase();
+  // A colleague is found as every search box finds a name (#725): O'Brien finds O’Brien.
   const options = members
-    .filter(
-      (member) =>
-        !picked.has(member.membershipId) && nameOf(member.name).toLowerCase().includes(needle),
-    )
+    .filter((member) => !picked.has(member.membershipId) && holdsWords(query, nameOf(member.name)))
     .map((member) => ({ id: member.membershipId, label: nameOf(member.name) }));
 
   const remove = (at: number) => {

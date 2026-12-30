@@ -113,6 +113,7 @@ describe('a referee for a grant', () => {
     applicant: 'Eastmere Community Garden',
     programme: 'Community Grants',
     named: true,
+    project: 'A weekly lunch club.',
     linkEndsAt: '2027-01-12T10:00:00.000Z',
     timeZone: 'Europe/London',
     questions: ['How do you know them?'],
@@ -129,6 +130,7 @@ describe('a referee for a grant', () => {
     expect(window.location.hash).toBe('');
     expect(screen.getByText(/that may include what you write/)).toBeTruthy();
     expect(screen.getByText(/Community Grants\. They gave your name/)).toBeTruthy();
+    expect(screen.getByText(/says this about the project: A weekly lunch club\./)).toBeTruthy();
     expect(screen.getByText(/can see whether you have answered or said no/)).toBeTruthy();
 
     await user.type(screen.getByLabelText('How do you know them?'), 'We ran a project together.');
@@ -143,10 +145,11 @@ describe('a referee for a grant', () => {
   });
 
   it('never says the applicant gave a name they did not give', async () => {
-    stubApi({ [`${ROUTES}/page`]: ok({ ...asked, named: false }) });
+    stubApi({ [`${ROUTES}/page`]: ok({ ...asked, named: false, project: '' }) });
     openPortal('/northfield/applicant-reference#token=fcg_a-made-up-key');
     await heading('Give a reference for Eastmere Community Garden');
     expect(screen.getByText(/Northfield Foundation would like to ask you about them/)).toBeTruthy();
+    expect(screen.queryByText(/about the project/)).toBeNull();
     expect(screen.queryByText(/gave your name|can see whether you have answered/)).toBeNull();
   });
 

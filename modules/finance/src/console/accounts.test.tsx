@@ -4,6 +4,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { bankReferenceOf } from '../contracts/index.ts';
 import { id, open, session, stubFetch } from './harness.test.tsx';
 import * as leave from './leave.ts';
 
@@ -261,6 +262,10 @@ describe('the accounts package', () => {
     open('/payments/accounts', manager);
     expect(await screen.findByText('Some of this is in your accounts already')).toBeTruthy();
     expect(screen.getByText(/380 records went to accounts you linked before/)).toBeTruthy();
+    // A later start drops what the earlier link had not sent, and the page says so.
+    expect(
+      screen.getByText(/leaves out anything dated up to it that had not been sent/),
+    ).toBeTruthy();
     const start = screen.getByRole('group', { name: 'Start from' });
     expect(within(start).getByLabelText<HTMLInputElement>('Day').value).toBe('1');
     expect(within(start).getByLabelText<HTMLInputElement>('Month').value).toBe('12');
@@ -298,6 +303,8 @@ describe('the accounts package', () => {
     });
     open(`/payments/accounts/records/${RECORD}`, sender);
     expect(await screen.findByText('It said: Account 840 is archived.')).toBeTruthy();
+    // The reference the bank shows, so its line on a statement finds this record (#961).
+    expect(screen.getByText(bankReferenceOf(id(412)))).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/On its way again/)).toBeTruthy();
     expect(sent.some(({ key }) => key === `POST /accounts-link/records/${RECORD}/retry`)).toBe(

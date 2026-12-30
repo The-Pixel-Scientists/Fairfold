@@ -172,3 +172,34 @@ describe('organisation change requests', () => {
     expect(theirs.requests.map((each) => each.id)).not.toContain(requestId);
   });
 });
+
+describe('more organisation changes than a list holds', () => {
+  it('answers the newest 500 decided changes and says the list is cut short', async () => {
+    const organisation = await applied();
+    const status = await answer<Status>(
+      t.send(t.ann, 'POST', ask(organisation), details('Asked once more')),
+    );
+    // 500 older asks of the same organisation, all withdrawn, beside the one waiting.
+    await t.rows(
+      `INSERT INTO party.organisation_change_request
+         (tenant_id, organisation_id, proposed, changed_fields, state, requested_by,
+          decided_at, created_at)
+       SELECT r.tenant_id, r.organisation_id, r.proposed, r.changed_fields, 'withdrawn',
+              r.requested_by, now(), r.created_at - n * interval '1 minute'
+         FROM party.organisation_change_request r, generate_series(1, 501) AS n
+        WHERE r.id = $1`,
+      [status.latest?.id ?? ''],
+    );
+    const path = `${staff}?organisation=${organisation}`;
+    const decided = await answer<{ requests: { id: string }[]; truncated?: boolean }>(
+      t.send(t.managerA, 'GET', `${path}&state=decided`),
+    );
+    expect(decided.requests).toHaveLength(500);
+    expect(decided.truncated).toBe(true);
+    const waiting = await answer<{ requests: { id: string }[]; truncated?: boolean }>(
+      t.send(t.managerA, 'GET', `${path}&state=pending`),
+    );
+    expect(waiting.requests.map((each) => each.id)).toEqual([status.latest?.id]);
+    expect(waiting.truncated).toBeUndefined();
+  });
+});

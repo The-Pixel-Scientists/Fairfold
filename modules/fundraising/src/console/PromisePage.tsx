@@ -24,6 +24,7 @@ import {
   useRecordTitle,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import { useCallback, useState } from 'react';
@@ -63,7 +64,6 @@ import {
   personName,
   promiseTones,
   supporterWords,
-  today,
 } from './words.ts';
 
 function StopDialog({
@@ -75,7 +75,8 @@ function StopDialog({
   onClose: () => void;
   onDone: (promise: PromiseRecord) => void;
 }) {
-  const [stoppedOn, setStoppedOn] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [stoppedOn, setStoppedOn] = useState<string | null>(today);
   const [reason, setReason] = useState('');
   const form = useSubmit(['stoppedOn', 'reason'], async () => {
     onDone(await stopPromise(promise.id, { stoppedOn: stoppedOn ?? '', reason }));

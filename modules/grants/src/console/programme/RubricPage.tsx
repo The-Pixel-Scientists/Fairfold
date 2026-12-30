@@ -36,6 +36,7 @@ import {
 } from '../../contracts/index.ts';
 import type { Stage, UsedRubric } from '../../contracts/index.ts';
 import { useReviewKindLabel } from '../wording.ts';
+import { ConfirmDialog } from '../forms/ConfirmDialog.tsx';
 import { CopyRubricDialog } from './CopyRubricDialog.tsx';
 import { FormFooter } from './FormFooter.tsx';
 import { loadRound } from './loaders.ts';
@@ -58,6 +59,7 @@ import {
   questionCopiesOf,
   questionItemsOf,
   REVIEW_BOXES,
+  rewordedIn,
   rubricBody,
 } from './rubricDraft.ts';
 import { ScoreWords } from './ScoreWords.tsx';
@@ -147,6 +149,12 @@ function RubricEditor({
       setDone(true);
     }),
   );
+
+  // Once there are scores, new words go under them as they stand (#965), so it is asked first.
+  const reworded = locked ? rewordedIn(saved, items) : [];
+  const [asking, setAsking] = useState(false);
+  const page = useRef<HTMLFormElement>(null);
+  const agreed = useRef(false);
 
   const total = items.reduce((sum, { weight }) => sum + numberOf(weight), 0);
   const nameOf = (item: Item, index: number) =>
@@ -292,7 +300,20 @@ function RubricEditor({
   ];
 
   return (
-    <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
+    <form
+      ref={page}
+      noValidate
+      onSubmit={(event) => {
+        if (reworded.length > 0 && !agreed.current) {
+          event.preventDefault();
+          setAsking(true);
+          return;
+        }
+        agreed.current = false;
+        form.onSubmit(event);
+      }}
+      className="flex flex-col gap-stack"
+    >
       <ErrorSummary key={form.attempt} errors={form.errors} />
       <Panel title="Kind of review">
         <p className="-mt-2 text-sm text-muted">
@@ -394,8 +415,9 @@ function RubricEditor({
         >
           The criteria, their weights, their scales and what each score means stay as they are, so
           that no score already given changes. That includes scores in a review still under way. You
-          can still correct a criterion&apos;s name or guidance, and the order. To score on
-          something different, add another stage to the round.
+          can still correct a criterion&apos;s name or guidance, and the order. Keep its meaning:
+          the scores already given stay under the new words. To score on something different, add
+          another stage to the round.
         </Notice>
       )}
       {items.length > 0 && (
@@ -744,6 +766,39 @@ function RubricEditor({
         back="Back to round"
         backTo={roundPath(roundId)}
         saved={done && 'Rubric saved.'}
+      />
+      <ConfirmDialog
+        open={asking}
+        title="Does each score already given still fit?"
+        description={
+          <>
+            <p>
+              Scores stay as they were given, and will show under the new wording. Use this to
+              correct the words, not to ask for something different.
+            </p>
+            <ul className="mt-3 flex list-disc flex-col gap-1 pl-5">
+              {reworded.map(({ key, was, now }) => (
+                <li key={key}>
+                  {was === now ? `The guidance for “${now}”` : `“${was}” becomes “${now}”`}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3">
+              Reviewers who have not submitted are told what changed. Reviews already submitted
+              cannot be changed.
+            </p>
+          </>
+        }
+        confirm="Save the new wording"
+        cancel="Keep editing"
+        onConfirm={() => {
+          setAsking(false);
+          agreed.current = true;
+          page.current?.requestSubmit();
+        }}
+        onClose={() => {
+          setAsking(false);
+        }}
       />
       <CopyRubricDialog
         open={copying}

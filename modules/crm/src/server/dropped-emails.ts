@@ -8,7 +8,8 @@
 // its applicant. Everybody in the records whom it names is linked to it, so
 // erasure and subject access reach them, and only the records it was filed on
 // and whoever it is with have it on their timeline. The same email dropped
-// again, by its Message-ID, gains the records it lacks and is not kept twice.
+// again, by its Message-ID or, where it has none, by its sender, date and
+// words, gains the records it lacks and is not kept twice.
 
 import {
   splitIds,
@@ -117,13 +118,25 @@ export function droppedEmailHandlers<Context extends CrmContext>(
 
   const emails = (tx: Tx) => crmDb(tx).$extendTables<Tables>();
 
-  /** The same email, by its Message-ID, where it is filed already. */
-  async function filed(tx: Tx, email: ReadEmail): Promise<string | null> {
-    if (email.columns.message_id === null) return null;
+  /**
+   * The same email, where it is filed already: by its Message-ID or, for one with none, as an email
+   * pasted in has, by who sent it, when, and what it says.
+   */
+  async function filed(tx: Tx, { columns, dated }: ReadEmail): Promise<string | null> {
     const row = await emails(tx)
       .selectFrom('crm.logged_email')
       .select('id')
-      .where('message_id', '=', email.columns.message_id)
+      .where((eb) =>
+        columns.message_id === null
+          ? eb.and([
+              eb('message_id', 'is', null),
+              eb('from_address', '=', columns.from_address),
+              eb('subject', '=', columns.subject),
+              eb('body', '=', columns.body),
+              ...(dated ? [eb('sent_at', '=', columns.sent_at)] : []),
+            ])
+          : eb('message_id', '=', columns.message_id),
+      )
       // The relay's copy, where there are both: somebody vouched for that one.
       .orderBy('source')
       .limit(1)
@@ -223,20 +236,16 @@ export function droppedEmailHandlers<Context extends CrmContext>(
     const tenant = context.session.tenant;
     const member = context.membership.id;
     // Two people may drop the same email at once: the second waits, then finds the first's.
-    if (email.columns.message_id !== null) {
-      await tx
-        .selectNoFrom((eb) =>
-          eb
-            .fn('pg_advisory_xact_lock', [
-              eb.fn('hashtextextended', [
-                eb.val(`crm.logged_email:${tenant}:${email.columns.message_id ?? ''}`),
-                eb.val(0),
-              ]),
-            ])
-            .as('locked'),
-        )
-        .execute();
-    }
+    const same = email.columns.message_id ?? email.columns.from_address;
+    await tx
+      .selectNoFrom((eb) =>
+        eb
+          .fn('pg_advisory_xact_lock', [
+            eb.fn('hashtextextended', [eb.val(`crm.logged_email:${tenant}:${same}`), eb.val(0)]),
+          ])
+          .as('locked'),
+      )
+      .execute();
     const before = await filed(tx, email);
     const emailId = before ?? (await add());
 

@@ -29,6 +29,7 @@ import {
   WhenLoaded,
   useTenantDay,
   SaidNotice,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -48,7 +49,7 @@ import type {
   FellowshipReview,
   FellowshipView,
 } from '../../contracts/index.ts';
-import { formatDate, nameOf, today as todayOnCalendar } from '../assessment/words.ts';
+import { formatDate, nameOf } from '../assessment/words.ts';
 import { pounds } from '../finance/drafts.ts';
 import { grantPath } from '../finance/paths.ts';
 import { useParam } from '../programme/Page.tsx';
@@ -589,7 +590,7 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
   const [said, setSaid] = useState('');
   const [saves, setSaves] = useState(0);
   const status = useRef<HTMLElement>(null);
-  const today = todayOnCalendar();
+  const today = useTenantToday();
   // The form and the button that saved it are gone, so the keyboard goes to
   // the line that says what happened.
   useEffect(() => {

@@ -119,6 +119,7 @@ const reportList = {
         kind: 'monitoring',
         name: 'Disability monitoring',
         description: null,
+        charts: [],
         version: 2,
         archivedAt: null,
         updatedAt: now,
@@ -224,14 +225,14 @@ afterEach(() => {
 describe('insight reports', () => {
   it('lists reports, with "Create report" only for a member who sets them up', async () => {
     stubApi({ 'GET /api/console/reports': reportList });
-    openInsight('', allPermissions);
+    openInsight('?view=reports', allPermissions);
     expect(await screen.findByRole('link', { name: 'Disability monitoring' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Create report' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Reports' })).toBeTruthy();
 
     cleanup();
     stubApi({ 'GET /api/console/reports': reportList });
-    openInsight('', ['insight.reports.read']);
+    openInsight('?view=reports', ['insight.reports.read']);
     expect(await screen.findByRole('link', { name: 'Disability monitoring' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Create report' })).toBeNull();
   });
@@ -623,9 +624,21 @@ describe('insight dashboards', () => {
     mine: true,
     updatedAt: now,
     tiles: [
-      { reportId: REPORT, reportName: 'Awards by programme', chart: 'bar', archived: false },
-      { reportId: OTHER, reportName: 'Applications by programme', chart: 'table', archived: false },
-      { reportId: OLD, reportName: 'Last year', chart: 'bar', archived: true },
+      {
+        reportId: REPORT,
+        reportName: 'Awards by programme',
+        chart: 'bar',
+        target: null,
+        archived: false,
+      },
+      {
+        reportId: OTHER,
+        reportName: 'Applications by programme',
+        chart: 'table',
+        target: null,
+        archived: false,
+      },
+      { reportId: OLD, reportName: 'Last year', chart: 'bar', target: null, archived: true },
     ],
   };
 
@@ -682,7 +695,14 @@ describe('insight dashboards', () => {
         body: {
           reports: [
             ...reportList.body.reports,
-            { ...warehouseDefinition(OTHER, 'Applications by programme') },
+            {
+              ...warehouseDefinition(OTHER, 'Applications by programme'),
+              charts: ['bar', 'table'],
+            },
+            {
+              ...warehouseDefinition(OLD, 'Applications waiting'),
+              charts: ['figure', 'table'],
+            },
           ],
         },
       },
@@ -705,6 +725,21 @@ describe('insight dashboards', () => {
       screen.getByRole('combobox', { name: 'Show Applications by programme as' }),
       'table',
     );
+    // A report with no groups cannot be a chart, so it goes on as a headline figure, with a target.
+    await user.selectOptions(add, OLD);
+    await user.click(screen.getByRole('button', { name: 'Add report' }));
+    const shownAs = screen.getByRole('combobox', { name: 'Show Applications waiting as' });
+    expect(
+      within(shownAs)
+        .getAllByRole('option')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Headline figure', 'Table']);
+    await user.click(screen.getByRole('button', { name: 'Set a target: Applications waiting' }));
+    await user.selectOptions(screen.getByLabelText('The figure should'), 'lower');
+    await user.type(screen.getByLabelText('Target'), '1,200');
+    const within5 = screen.getByLabelText('Close to it, within (%)');
+    await user.clear(within5);
+    await user.type(within5, '5');
     await user.click(screen.getByLabelText('Everyone who reads reports'));
     await user.click(screen.getByRole('button', { name: 'Create dashboard' }));
 
@@ -716,11 +751,236 @@ describe('insight dashboards', () => {
       description: null,
       sharedWith: 'everyone',
       teamId: null,
-      tiles: [{ reportId: OTHER, chart: 'table' }],
+      tiles: [
+        { reportId: OTHER, chart: 'table', target: null },
+        { reportId: OLD, chart: 'figure', target: { value: 1200, better: 'lower', within: 5 } },
+      ],
     });
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Board pack figures' }),
     ).toBeTruthy();
+  });
+});
+
+describe('ready-made dashboards', () => {
+  const COPY = '66666666-6666-4666-8666-666666666666';
+  const item = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const list = {
+    status: 200,
+    body: { dashboards: [{ tool: 'grants', description: 'What has come in.', tiles: 2 }] },
+  };
+  const opened = {
+    status: 200,
+    body: {
+      tool: 'grants',
+      description: 'What has come in.',
+      tiles: [
+        {
+          chart: 'figure',
+          report: {
+            kind: 'warehouse',
+            name: 'Waiting for a decision',
+            description: 'Sent in and not decided.',
+            source: 'grants_application',
+            measures: { [item(1)]: 'count' },
+            groupBy: {},
+            filters: {},
+          },
+          figures: {
+            columns: [{ itemId: item(1), role: 'measure' }],
+            rows: [[51]],
+            truncated: false,
+            names: {},
+          },
+        },
+        {
+          chart: 'bar',
+          report: {
+            kind: 'warehouse',
+            name: 'Paid each month',
+            description: null,
+            source: 'grants_payment',
+            measures: { [item(1)]: 'count' },
+            groupBy: { [item(2)]: 'basis' },
+            filters: {},
+          },
+          figures: null,
+        },
+      ],
+    },
+  };
+
+  it('are listed with a member’s own, and are where Reporting opens when nothing is shared', async () => {
+    stubApi({
+      'GET /api/console/dashboards': { status: 200, body: { dashboards: [] } },
+      'GET /api/console/ready-made-dashboards': list,
+    });
+    openInsight('');
+    const link = await screen.findByRole('link', { name: 'Grants' });
+    expect(link.getAttribute('href')).toBe('/insight?view=ready-made&module=grants');
+    expect(screen.getByText(/You have no dashboards of your own yet/)).toBeTruthy();
+  });
+
+  it('show their figures, say when some cannot be read, and are copied once for a double click', async () => {
+    const sent = stubApi({
+      'POST /api/console/ready-made-runs': opened,
+      'POST /api/console/ready-made-copies': {
+        status: 201,
+        body: {
+          id: COPY,
+          name: 'Grants',
+          description: null,
+          sharedWith: 'owner',
+          teamId: null,
+          teamName: null,
+          mine: true,
+          updatedAt: now,
+          tiles: [],
+        },
+      },
+      [`GET /api/console/dashboards/${COPY}`]: problem(404, 'Not found'),
+    });
+    openInsight('?view=ready-made&module=grants');
+    expect(await screen.findByText('51')).toBeTruthy();
+    expect(screen.getByText('These figures are not available here')).toBeTruthy();
+    expect(sent[0]?.body).toEqual({ tool: 'grants' });
+    fireEvent.click(screen.getByRole('button', { name: 'Make your own copy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Making your copy' }));
+    await waitFor(() => {
+      expect(window.location.search).toBe(`?view=dashboard&id=${COPY}`);
+    });
+    expect(sent.filter(({ key }) => key.includes('copies'))).toHaveLength(1);
+  });
+
+  it('offer no copy to a member who does not set up reports', async () => {
+    stubApi({ 'POST /api/console/ready-made-runs': opened });
+    openInsight('?view=ready-made&module=grants', ['insight.reports.read']);
+    expect(await screen.findByText('51')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Make your own copy' })).toBeNull();
+  });
+});
+
+describe('filtering a report', () => {
+  const filterId = '00000000-0000-4000-8000-000000000009';
+  const report = {
+    id: REPORT,
+    kind: 'warehouse',
+    name: 'Payments past their date',
+    description: null,
+    source: 'grants_payment',
+    measures: { '00000000-0000-4000-8000-000000000001': 'count' },
+    groupBy: {},
+    filters: { [filterId]: { field: 'due_on', operator: 'lt', value: 'day:today' } },
+    version: 1,
+    archivedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  it('keeps the filters it has, adds one of each kind and sends money in pence', async () => {
+    const sent = stubApi({
+      [`GET /api/console/reports/${REPORT}`]: { status: 200, body: report },
+      [`PUT /api/console/reports/${REPORT}`]: { status: 200, body: report },
+      'GET /api/console/report-values?source=grants_payment&column=currency': {
+        status: 200,
+        body: { values: [{ value: 'GBP', label: null }], more: false },
+      },
+    });
+    openInsight(`?view=report-edit&id=${REPORT}`);
+    const user = userEvent.setup();
+    const filters = within(await screen.findByRole('list', { name: 'Filters' }));
+    const last = () => within(filters.getAllByRole('listitem').at(-1) ?? document.body);
+    const first = last();
+    expect(first.getByLabelText<HTMLSelectElement>('Column').value).toBe('due_on');
+    expect(first.getByLabelText<HTMLSelectElement>('Test').value).toBe('lt');
+    expect(first.getByLabelText<HTMLSelectElement>('When').value).toBe('day:today');
+
+    await user.click(screen.getByRole('button', { name: 'Add a filter' }));
+    await user.selectOptions(last().getByLabelText('Column'), 'amount_minor');
+    // Not filled in yet, so nothing is sent.
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(
+      (await screen.findAllByText('Filter 2, amount: enter a number.')).length,
+    ).toBeGreaterThan(0);
+    expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(false);
+    await user.type(last().getByLabelText(/^Amount/), '1,250.50');
+
+    await user.click(screen.getByRole('button', { name: 'Add a filter' }));
+    await user.selectOptions(last().getByLabelText('Column'), 'currency');
+    await user.selectOptions(await last().findByLabelText('What'), 'GBP');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => {
+      expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(true);
+    });
+    const body = sent.find(({ key }) => key.startsWith('PUT'))?.body as { filters: object };
+    expect(Object.keys(body.filters)).toContain(filterId);
+    expect(Object.values(body.filters)).toEqual([
+      { field: 'due_on', operator: 'lt', value: 'day:today' },
+      { field: 'amount_minor', operator: 'gte', value: 125_050 },
+      { field: 'currency', operator: 'eq', value: 'GBP' },
+    ]);
+  });
+
+  it('groups by up to three columns, a date by its period, and drops one set to nothing', async () => {
+    const groupId = '00000000-0000-4000-8000-000000000008';
+    const grouped = { ...report, groupBy: { [groupId]: 'month.due_on' } };
+    const sent = stubApi({
+      [`GET /api/console/reports/${REPORT}`]: { status: 200, body: grouped },
+      [`PUT /api/console/reports/${REPORT}`]: { status: 200, body: grouped },
+    });
+    openInsight(`?view=report-edit&id=${REPORT}`);
+    const user = userEvent.setup();
+    const groups = within(await screen.findByRole('group', { name: 'Group by' }));
+    const menu = (label: string) => groups.getByLabelText<HTMLSelectElement>(label);
+    const offered = (label: string) => [...menu(label).options].map(({ value }) => value);
+    expect(menu('First by').value).toBe('due_on');
+    expect(menu('Due on, by').value).toBe('month');
+    // Ids that name nothing, amounts and a column already chosen are not offered.
+    expect(offered('Then by')).toContain('currency');
+    for (const column of ['id', 'application_id', 'amount_minor', 'position', 'due_on'])
+      expect(offered('Then by')).not.toContain(column);
+
+    await user.selectOptions(menu('Due on, by'), 'financial_year');
+    await user.selectOptions(menu('Then by'), 'currency');
+    await user.selectOptions(menu('And then by'), 'basis');
+    // Taking one out moves the next up into its place.
+    await user.selectOptions(menu('Then by'), 'Nothing');
+    expect(menu('Then by').value).toBe('basis');
+    expect(menu('And then by').value).toBe('');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => {
+      expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(true);
+    });
+    const body = sent.find(({ key }) => key.startsWith('PUT'))?.body as { groupBy: object };
+    expect(Object.values(body.groupBy)).toEqual(['financial_year.due_on', 'basis']);
+  });
+
+  it('still offers a column that only an older report uses', async () => {
+    stubApi({
+      [`GET /api/console/reports/${REPORT}`]: {
+        status: 200,
+        body: {
+          ...report,
+          measures: { [filterId]: 'sum.position' },
+          groupBy: { [filterId]: 'application_id' },
+        },
+      },
+    });
+    openInsight(`?view=report-edit&id=${REPORT}`);
+    expect((await screen.findByLabelText<HTMLSelectElement>('First by')).value).toBe(
+      'application_id',
+    );
+    expect(screen.getByLabelText<HTMLInputElement>('Sum of position').checked).toBe(true);
+  });
+
+  it('says on the report which rows it counts', async () => {
+    stubApi({
+      [`GET /api/console/reports/${REPORT}`]: { status: 200, body: report },
+      [`POST /api/console/reports/${REPORT}/runs`]: problem(409, 'Off'),
+      [`GET /api/console/reports/${REPORT}/schedule`]: problem(409, 'Off'),
+    });
+    openInsight(`?view=report&id=${REPORT}`);
+    expect(await screen.findByText('Due on is before today')).toBeTruthy();
   });
 });
 

@@ -193,7 +193,7 @@ what they still owe. She also approves and releases payments.
 
 - One person makes a payment run, someone else approves it, and only then can
   the payment file be released for the bank.
-- **Payments ledger**, **Export for your ledger** gives the finance system its file, in the layout
+- **Payments**, **Ledger export** gives the finance system its file, in the layout
   it imports.
 - **Match to your bank** takes the bank's own CSV export, read in your browser,
   and shows which payments left the account, which did not, and which may have
@@ -237,6 +237,12 @@ when there are any.
   first. After them comes the record generated from how every field is
   classified, folded by tool: open one to see its tables, or download the
   whole register as a CSV file.
+
+- **Data**, under **Figures from your warehouse**, has two sources: a risk
+  model about organisations and a forecast about grants. **Read history** shows
+  a night when the table was empty, and that the figures stayed as they were.
+  Both are paused, as the demo has no warehouse behind it. To see where the
+  figures go, sign in as **Callum**, open **Grants** and choose "Risk band: High".
 
 ![The audit log](walkthrough/maeve-audit-log.webp)
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { todayIn } from '@pixel-scientists/domain/platform';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -112,6 +113,8 @@ describe('the console home', () => {
 
     const figures = screen.getByRole('group', { name: 'Grants at a glance' });
     expect(figures.textContent).toContain('Live grants78 awarded in all');
+    // Nothing waits to be released, so nothing is said about it (#955).
+    expect(figures.textContent).not.toContain('not yet released');
     expect(figures.textContent).toContain('Paid£29,25045% of the total awarded');
     expect(screen.getByRole('link', { name: '3 live grants' }).getAttribute('href')).toBe(
       '/northfield/grants?officer=me&status=live',
@@ -174,6 +177,7 @@ describe('the console home', () => {
     const totals = {
       ...overview().totals,
       awardedMinor: 476_680_050,
+      unreleasedMinor: 1_200_000,
       paidMinor: 456_345_000,
       remainingMinor: 20_335_050,
       dueSoonMinor: 700_050,
@@ -188,7 +192,7 @@ describe('the console home', () => {
     openConsole('/northfield/');
 
     const figures = await screen.findByRole('group', { name: 'Grants at a glance' });
-    expect(figures.textContent).toContain('Awarded£4,766,800.50');
+    expect(figures.textContent).toContain('Awarded£4,766,800.50Including £12,000 not yet released');
     expect(figures.textContent).toContain('Paid£4,563,450');
     expect(figures.textContent).toContain('£203,350.50');
     expect(figures.textContent).toContain('£7,000.50 due in the next 90 days');
@@ -708,7 +712,7 @@ describe('the console home', () => {
   });
 
   it('shows someone who does due diligence the checks, the matches and the next visit', async () => {
-    const { from, to } = visitWindow();
+    const { from, to } = visitWindow(todayIn('Europe/London'));
     const visit = (n: number, visitedOn: string, planned = true) => ({
       id: `7a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
       organisationId: ids.programme,
@@ -824,6 +828,7 @@ describe('the console home', () => {
       name: `Report ${String(n)}`,
       description: n === 2 ? 'Awards by programme.' : null,
       version: 1,
+      charts: ['bar', 'table'],
       archivedAt,
       updatedAt,
     });

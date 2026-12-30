@@ -150,7 +150,7 @@ function ChooseFile({
           'file',
           unread[0] === undefined
             ? 'This file has no members in it.'
-            : `No row could be read. On line ${String(unread[0].line)}: ${unread[0].why}`,
+            : `No row could be read. On row ${String(unread[0].line)}: ${unread[0].why}`,
         );
       }
       if (read.length > MAX_IMPORT_MEMBERS) {

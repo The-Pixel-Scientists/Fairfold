@@ -274,6 +274,7 @@ export function patternHandlers(deps: AssessmentDependencies) {
                 organisation: { id: applicant, name },
                 assigned: here.length,
                 submitted: here.filter((row) => row.submitted).length,
+                waitingFor: here.filter((row) => !row.submitted).map(({ assessor }) => assessor),
                 ...(withheld === undefined ? {} : { withheld }),
                 criteria: rubric.flatMap((criterion) => {
                   const scores = given.flatMap(

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { formatNumber } from '@pixel-scientists/domain/platform';
-import { Button, Dialog, ErrorSummary, Notice } from '@pixel-scientists/ui';
+import { formatMoney, formatNumber } from '@pixel-scientists/domain/platform';
+import { Button, Dialog, ErrorSummary, Notice, useCan } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
@@ -15,6 +15,7 @@ import type { AwardRange, Draft, Problems } from './draft.ts';
 import { Failure } from './Failure.tsx';
 import { AmountField, FeedbackField, OutcomeField, ReasonsField } from './fields.tsx';
 import { record } from './loaders.ts';
+import { ReviewerComments } from './ReviewerComments.tsx';
 import { countOf } from './totals.ts';
 
 const OUTCOME_ID = 'decision-outcome';
@@ -76,6 +77,8 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
     }
   }
 
+  const readsScores = useCan('grants.reviews.assign');
+
   const summary = [
     ...(problems.outcome ? [{ fieldId: OUTCOME_ID, message: problems.outcome }] : []),
     ...(problems.amount ? [{ fieldId: AMOUNT_ID, message: problems.amount }] : []),
@@ -95,6 +98,14 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
     setDraft({ ...draft, outcome, feedback: own ? draft.feedback : back ? written : '' });
   }
 
+  /** Puts a reviewer's comment under what is written so far. */
+  function addToFeedback(text: string) {
+    setDraft((before) => ({
+      ...before,
+      feedback: before.feedback.trim() === '' ? text : `${before.feedback.trimEnd()}\n\n${text}`,
+    }));
+  }
+
   return (
     <form
       noValidate
@@ -105,7 +116,20 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
     >
       <ErrorSummary key={attempt} errors={summary} />
       <Failure lines={failure} />
-      <p className="text-body text-muted">{scoreWords(row)}</p>
+      <div className="flex flex-col gap-1">
+        {row.amountAsked && (
+          <p className="text-body text-ink">
+            Their budget comes to {formatMoney(row.amountAsked)}.
+          </p>
+        )}
+        <p className="text-body text-muted">{scoreWords(row)}</p>
+        {readsScores && row.reviews > 0 && row.withheld === undefined && (
+          <ReviewerComments
+            submissionId={row.submissionId}
+            onCopy={draft.outcome === '' ? undefined : addToFeedback}
+          />
+        )}
+      </div>
       <OutcomeField
         id={OUTCOME_ID}
         value={draft.outcome}

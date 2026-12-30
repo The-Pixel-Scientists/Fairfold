@@ -3,7 +3,7 @@
 // The roles an organisation wants volunteers for, for anyone, before signing
 // in: `/volunteer`.
 
-import { LANGUAGE } from '@pixel-scientists/domain/platform';
+import { holdsWords } from '@pixel-scientists/domain/platform';
 import { formatDay, listPublicVolunteerRoles } from '@pixel-scientists/volunteers/contracts';
 import type {
   PublicVolunteerRole,
@@ -31,10 +31,9 @@ const NONE: PublicVolunteerRoleList = { intro: '', roles: [] };
 /** Enough roles that looking through them all takes a while. */
 const MANY = 8;
 
+/** Matched as every search box matches (#725): either apostrophe or dash, with or without accents. */
 const matches = (role: PublicVolunteerRole, wanted: string): boolean =>
-  [role.title, role.summary, role.place, role.commitment].some((text) =>
-    text.toLocaleLowerCase(LANGUAGE).includes(wanted),
-  );
+  holdsWords(wanted, role.title, role.summary, role.place, role.commitment);
 
 function Role({ role }: { role: PublicVolunteerRole }) {
   const facts = [
@@ -71,7 +70,7 @@ function Role({ role }: { role: PublicVolunteerRole }) {
 
 function Roles({ roles }: { roles: readonly PublicVolunteerRole[] }) {
   const [search, setSearch] = useState('');
-  const wanted = search.trim().toLocaleLowerCase(LANGUAGE);
+  const wanted = search.trim();
   const shown = wanted === '' ? roles : roles.filter((role) => matches(role, wanted));
   if (roles.length === 0) {
     return (

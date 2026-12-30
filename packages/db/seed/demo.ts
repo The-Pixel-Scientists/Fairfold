@@ -34,6 +34,7 @@ import { writeArchive } from './scenarios/demo/archive.ts';
 import { writeAudits } from './scenarios/demo/audits.ts';
 import { writeField } from './scenarios/demo/field.ts';
 import { writeOwnFields } from './scenarios/demo/fields.ts';
+import { writeFigures } from './scenarios/demo/figures.ts';
 import { writeDemoFlow } from './scenarios/demo/flow.ts';
 import { writeDepth } from './scenarios/demo/depth.ts';
 import { writeAwards } from './scenarios/demo/awards.ts';
@@ -175,6 +176,8 @@ export async function writeDemo(
     await writeScreening(writer);
     await writeFundingMap(writer, await publishedToOurs(writer));
     await writeWhoIsWho(writer);
+    // After every organisation and award is in, so the figures cover them all.
+    await writeFigures(writer);
     const den = await writeTenant(client, charity, password);
     await writeProfiles(writer, partWriter(client, charity, den, {}, insert));
     await writeRecruitment(writer);

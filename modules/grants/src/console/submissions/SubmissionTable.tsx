@@ -65,7 +65,9 @@ function columns(
     {
       key: 'eligibility',
       header: 'Eligibility',
-      cell: (submission) => <EligibilityTag outcome={submission.eligibility} />,
+      cell: (submission) => (
+        <EligibilityTag outcome={submission.eligibility} asked={submission.eligibilityAsked} />
+      ),
     },
     {
       key: 'status',

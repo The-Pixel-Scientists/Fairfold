@@ -31,6 +31,7 @@ import {
   useSession,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, SummaryItem } from '@pixel-scientists/ui';
 import { ProblemError } from '@pixel-scientists/domain/api';
@@ -43,6 +44,7 @@ import { RunHistory } from './History.tsx';
 import {
   approveRun,
   cancelRun,
+  leaveOutOfRun,
   loadRun,
   markRunPaid,
   rejectRun,
@@ -66,7 +68,6 @@ import {
   releaseProblemWords,
   runRejections,
   sourceWords,
-  today,
 } from './words.ts';
 
 /** What to do about a payment recorded as come back. */
@@ -102,6 +103,8 @@ function PaidState({ item, returns }: { item: PaymentRunItem; returns: Returns }
 const itemColumnsIn = (
   currency: string,
   returns: Returns | null,
+  /** Takes a payment out of the run, where the run is a draft and the member prepares runs. */
+  leaveOut: ((item: PaymentRunItem) => void) | null,
 ): readonly Column<PaymentRunItem>[] => [
   {
     key: 'payee',
@@ -155,6 +158,26 @@ const itemColumnsIn = (
           cell: (item: PaymentRunItem) => <PaidState item={item} returns={returns} />,
         },
       ]),
+  ...(leaveOut === null
+    ? []
+    : [
+        {
+          key: 'leave-out',
+          header: 'Leave out',
+          cell: (item: PaymentRunItem) => (
+            <Button
+              onClick={() => {
+                leaveOut(item);
+              }}
+            >
+              Leave out{' '}
+              <span className="sr-only">
+                the payment of {pounds(item.amountMinor, currency)} to {item.payeeName}
+              </span>
+            </Button>
+          ),
+        },
+      ]),
 ];
 
 const RETURN_FIELDS = ['requestId', 'returnedOn', 'reason', 'note'] as const;
@@ -180,8 +203,9 @@ function ReturnDialog({
   onReturned: (item: PaymentRunItem) => void;
   stepUp: StepUp;
 }) {
+  const today = useTenantToday();
   const [requestId, setRequestId] = useState('');
-  const [returnedOn, setReturnedOn] = useState<string | null>(today());
+  const [returnedOn, setReturnedOn] = useState<string | null>(today);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   // The answers live here, not in the dialog, so a round trip to confirm sign-in keeps them.
@@ -304,7 +328,8 @@ interface StepProps {
 
 /** Records the day the bank paid, which closes the run and marks each payment paid. */
 function RecordPaid({ run, setRun, action, stepUp }: StepProps) {
-  const [paidOn, setPaidOn] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [paidOn, setPaidOn] = useState<string | null>(today);
   const form = useSubmit(['paidOn'], async () => {
     const paid = await stepUp.run(() => markRunPaid(run.id, paidOn ?? ''));
     if (paid === null) return;
@@ -572,6 +597,20 @@ function Run({ loaded }: { loaded: PaymentRun }) {
   const sameDetails = run.items.filter((item) => item.paysAgain?.sameDetails === true).length;
   const open = run.status !== 'paid' && run.status !== 'cancelled';
   const canRelease = useCan('finance.payment_runs.release');
+  const canPrepare = useCan('finance.payment_runs.prepare');
+  // One payment can wait for another run while the rest of a draft goes on (#731). The
+  // last one stays: a run with nothing in it is cancelled instead.
+  const leaveOut =
+    canPrepare && run.status === 'draft' && run.items.length > 1
+      ? (item: PaymentRunItem) =>
+          void action.run(
+            () => leaveOutOfRun(run.id, item.requestId),
+            (left) => {
+              setRun(left);
+              return `The payment of ${pounds(item.amountMinor, run.currency)} to ${item.payeeName} is left out of this run. It is waiting for another run.`;
+            },
+          )
+      : null;
   const [returning, setReturning] = useState(false);
   const cameBack = run.items.filter((item) => item.cameBack !== null);
   const paid = run.items.filter((item) => item.cameBack === null);
@@ -684,9 +723,16 @@ function Run({ loaded }: { loaded: PaymentRun }) {
         <Notice tone="warning" title="Bank details a payment came back from">
           {paymentsCount(sameDetails)} in this run {sameDetails === 1 ? 'goes' : 'go'} to the same
           bank details the bank sent {sameDetails === 1 ? 'it' : 'them'} back from.{' '}
-          {run.status === 'released'
-            ? 'The payment file is already saved. If it has not gone to your bank yet, check with the payee before it does.'
-            : 'Check with the payee before the run goes any further. To pay new details, cancel the run, change them, then make another.'}
+          {run.status === 'released' ? (
+            'The payment file is already saved. If it has not gone to your bank yet, check with the payee before it does.'
+          ) : (
+            <>
+              Check with the payee before the run goes any further. To pay new details,{' '}
+              {leaveOut === null
+                ? 'cancel the run, change them, then make another.'
+                : 'leave the payment out of this run, change them, then make another run.'}
+            </>
+          )}
         </Notice>
       )}
       <Panel title="What happens next">
@@ -713,7 +759,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
         <DataTable
           caption="What this run pays"
           captionHidden
-          columns={itemColumnsIn(run.currency, returns)}
+          columns={itemColumnsIn(run.currency, returns, leaveOut)}
           rows={run.items}
           rowKey={(item) => item.requestId}
         />

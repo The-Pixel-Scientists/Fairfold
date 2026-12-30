@@ -9,6 +9,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import {
+  addDays,
   formatDay,
   formatMoney,
   formatNumber,
@@ -157,17 +158,10 @@ export const HOME_REPORTS = 4;
 /** How many days ahead the home looks for planned visits, as the due diligence overview does. */
 export const HOME_VISIT_DAYS = 90;
 
-/** The local date `days` from today, as `YYYY-MM-DD`. */
-function dayFromToday(days: number, now: Date = new Date()): string {
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${String(day.getFullYear())}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
-}
-
 /** The dates the home reads planned visits between: today and 90 days on. */
-export const visitWindow = (now: Date = new Date()) => ({
-  from: dayFromToday(0, now),
-  to: dayFromToday(HOME_VISIT_DAYS, now),
+export const visitWindow = (today: string) => ({
+  from: today,
+  to: addDays(today, HOME_VISIT_DAYS),
 });
 
 /** What the home needs of the session. */
@@ -176,6 +170,8 @@ export interface HomeAccess {
   on: (module: SwitchableModuleId) => boolean;
   /** What the organisation calls its data protection regulator. */
   regulator: string;
+  /** The organisation's own day, `2027-02-26`. */
+  today: string;
 }
 
 /**
@@ -228,7 +224,7 @@ const isRefusal = (error: unknown) =>
 
 const order: Readonly<Record<TaskTone, number>> = { danger: 0, warning: 1, info: 2 };
 
-export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home> {
+export async function loadHome({ can, on, regulator, today }: HomeAccess): Promise<Home> {
   const grantsOn = on('grants');
   const readsGrants = grantsOn && can('grants.applications.read');
   const failed = new Set<Part>();
@@ -368,7 +364,7 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
       ? settle('proposals', callApi(getProposalOverview, {}))
       : null,
     on('assure') && can('assure.visits.manage')
-      ? settle('visits', callApi(listVisits, { query: visitWindow() }))
+      ? settle('visits', callApi(listVisits, { query: visitWindow(today) }))
       : null,
     can('platform.members.manage') ? settle('team', callApi(getTeam, {})) : null,
     on('insight') && can('insight.reports.read')

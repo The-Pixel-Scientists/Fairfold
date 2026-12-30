@@ -66,8 +66,14 @@ export async function storeAttachments(
   /** Null when no file can count as anybody's upload: none is kept, and each is listed. */
   files: Pick<RequestFiles, 'store'> | null,
   parsed: Pick<ParsedMessage, 'attachments'>,
+  /**
+   * The most bytes to keep of them all together: the size of the file they came in, where they can
+   * come to more, as two attachments of an Outlook file may name the same bytes of it.
+   */
+  most = Number.POSITIVE_INFINITY,
 ): Promise<ListedAttachment[]> {
   const rows: ListedAttachment[] = [];
+  let left = most;
   for (const [position, attachment] of parsed.attachments.entries()) {
     const name = plainLine(attachment.name, 255) || `attachment-${position + 1}`;
     const listed = { position, name };
@@ -79,6 +85,11 @@ export async function storeAttachments(
       rows.push({ ...listed, file_id: null, refusal: 'not_checked' });
       continue;
     }
+    if (attachment.bytes.length > left) {
+      rows.push({ ...listed, file_id: null, refusal: 'too_large' });
+      continue;
+    }
+    left -= attachment.bytes.length;
     let stored;
     try {
       stored = await files.store({

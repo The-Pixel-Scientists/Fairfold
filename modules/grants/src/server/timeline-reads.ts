@@ -27,6 +27,70 @@ export async function grantsIsOn(tx: Tx): Promise<boolean> {
   return row?.enabled === true;
 }
 
+/** What a timeline item is about: its application, what that was to, and a released decision's outcome. */
+export interface TimelineItem {
+  readonly applicationId: string;
+  /** The programme and the round, such as "Community Spaces Fund, Autumn 2026". */
+  readonly title: string;
+  /** `accepted`, `waitlisted` or `declined` for a decision; null for an application. */
+  readonly outcome: string | null;
+}
+
+/**
+ * What Grants says now about the applications and decisions that another
+ * tool's timeline names, by the id each item holds, for a member who may
+ * read applications: the caller checks that. A draft, a decision that is
+ * not released and an id that is nowhere are left out, and so is everything
+ * while Grants is switched off. Nothing is written.
+ */
+export async function grantsTimelineItems(
+  tx: Tx,
+  sources: readonly { readonly entityType: string; readonly entityId: string }[],
+): Promise<ReadonlyMap<string, TimelineItem>> {
+  const found = new Map<string, TimelineItem>();
+  const ids = (entityType: string) =>
+    sources.filter((source) => source.entityType === entityType).map(({ entityId }) => entityId);
+  const applications = ids('grants.application');
+  const decisions = ids('grants.decision');
+  if (applications.length + decisions.length === 0 || !(await grantsIsOn(tx))) return found;
+  const db = decisionsDb(tx);
+  const titled = db
+    .selectFrom('grants.application as a')
+    .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
+    .where('a.status', '<>', 'draft');
+  if (applications.length > 0) {
+    const rows = await titled
+      .select(['a.id', 'p.title as programme', 'r.title as round'])
+      .where('a.id', 'in', applications)
+      .execute();
+    for (const row of rows) {
+      found.set(row.id, {
+        applicationId: row.id,
+        title: `${row.programme}, ${row.round}`,
+        outcome: null,
+      });
+    }
+  }
+  if (decisions.length > 0) {
+    const rows = await titled
+      .innerJoin('grants.decision as d', 'd.application_id', 'a.id')
+      .select(['d.id', 'a.id as application_id', 'd.outcome'])
+      .select(['p.title as programme', 'r.title as round'])
+      .where('d.id', 'in', decisions)
+      .where('d.released_at', 'is not', null)
+      .execute();
+    for (const row of rows) {
+      found.set(row.id, {
+        applicationId: row.application_id,
+        title: `${row.programme}, ${row.round}`,
+        outcome: row.outcome,
+      });
+    }
+  }
+  return found;
+}
+
 export const grantsTimelineReads: GrantsTimelineReads<Tx> = {
   async application(tx, applicationId) {
     if (!(await grantsIsOn(tx))) return null;

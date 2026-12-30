@@ -38,6 +38,7 @@ import {
   useStepUp,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Action, Column } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
@@ -90,7 +91,7 @@ import {
   PAYMENTS_PATH,
 } from './paths.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
-import { count, formatDate, linkTones, nameCell, pounds, today } from './words.ts';
+import { count, formatDate, linkTones, nameCell, pounds } from './words.ts';
 
 const TITLE = 'Your accounts package';
 
@@ -102,6 +103,7 @@ function Connect({
   overview: AccountsOverview;
   onLinked: (overview: AccountsOverview) => void;
 }) {
+  const today = useTenantToday();
   const offered = accountsPackageKeys.filter(
     (key) => overview.canKeepCredentials || !accountsPackages[key].credentials,
   );
@@ -112,7 +114,7 @@ function Connect({
   const [testCompany, setTestCompany] = useState(false);
   const { before } = overview;
   const [startOn, setStartOn] = useState<string | null>(
-    before === null ? today() : addDays(before.lastDated, 1),
+    before === null ? today : addDays(before.lastDated, 1),
   );
   const [currency, setCurrency] = useState(overview.currencies[0] ?? 'GBP');
   const [layout, setLayout] = useState<FileStart>('plain');
@@ -280,7 +282,9 @@ function Connect({
             {count(before.sent, 'record')} went to accounts you linked before, the last dated{' '}
             {formatDate(before.lastDated)}. A new link does not know about them. If these are the
             same accounts, or you moved those records across, start after that day. An earlier day
-            offers them again, and they could be counted twice.
+            offers them again, and they could be counted twice. Starting after that day also leaves
+            out anything dated up to it that had not been sent, so add those to your accounts
+            yourself.
           </Notice>
         )}
         <DateInput
@@ -424,7 +428,8 @@ function MakeFile({
   waiting: number;
   onMake: (input: AccountsFileInput) => Promise<void>;
 }) {
-  const [upTo, setUpTo] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [upTo, setUpTo] = useState<string | null>(today);
   const form = useSubmit(['upTo'], () => onMake({ upTo: upTo ?? '', records: null }));
   return (
     <Panel title="Make a file">

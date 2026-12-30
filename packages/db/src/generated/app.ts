@@ -641,11 +641,38 @@ export interface AppWarehouseFeed {
   updated_by: string;
 }
 
+export interface AppWarehouseFigure {
+  application_id: string | null;
+  as_of: Timestamp | null;
+  figures: Json;
+  id: Generated<string>;
+  organisation_id: string | null;
+  read_at: Timestamp;
+  source_id: string;
+  tenant_id: string;
+}
+
 export interface AppWarehousePersonalChoice {
   allowed: boolean;
   chosen_at: Generated<Timestamp>;
   chosen_by: string;
   id: Generated<string>;
+  tenant_id: string;
+}
+
+export interface AppWarehouseRead {
+  changed_count: number | null;
+  finished_at: Timestamp | null;
+  id: Generated<string>;
+  left_out: Json | null;
+  problem: string | null;
+  reason: string;
+  record_count: number | null;
+  requested_at: Generated<Timestamp>;
+  requested_by: string | null;
+  row_count: number | null;
+  source_id: string;
+  status: Generated<string>;
   tenant_id: string;
 }
 
@@ -669,6 +696,25 @@ export interface AppWarehouseRun {
   status: Generated<string>;
   tenant_id: string;
   whole: boolean | null;
+}
+
+export interface AppWarehouseSource {
+  archived_at: Timestamp | null;
+  archived_by: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  date_column: string | null;
+  feed_id: string;
+  figures: Json;
+  id: Generated<string>;
+  id_column: string;
+  name: string;
+  record: string;
+  schedule: string;
+  table_name: string;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface AppWarehouseVersion {
@@ -752,8 +798,11 @@ export interface DB {
   'app.tenant_role': AppTenantRole;
   'app.tenant_theme': AppTenantTheme;
   'app.warehouse_feed': AppWarehouseFeed;
+  'app.warehouse_figure': AppWarehouseFigure;
   'app.warehouse_personal_choice': AppWarehousePersonalChoice;
+  'app.warehouse_read': AppWarehouseRead;
   'app.warehouse_run': AppWarehouseRun;
+  'app.warehouse_source': AppWarehouseSource;
   'app.warehouse_version': AppWarehouseVersion;
   'app.workflow_definition': AppWorkflowDefinition;
   'app.workflow_definition_version': AppWorkflowDefinitionVersion;
