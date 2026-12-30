@@ -68,6 +68,8 @@ const codes: Readonly<Record<string, string>> = {
     'Somebody archived them there, and they may have unsubscribed first. No mailing from Fairfold on this subject goes to them either, until they agree again or you unarchive them there.',
   archived_here:
     'Fairfold archived this address when their record changed, and it is theirs again. Unarchive them there to carry on.',
+  may_have_left:
+    'They were archived or deleted there before, and may have unsubscribed first, so Fairfold does not sign them up. They go once they agree again.',
   gone: 'Somebody deleted them there, and they may have unsubscribed first. No mailing from Fairfold on this subject goes to them either, until they agree again.',
   deleted_before: 'They were deleted for good there before, so only they can sign up again.',
   unconfirmed: 'They were asked there to confirm their address, and have not yet.',

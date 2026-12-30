@@ -30,6 +30,7 @@ import {
   type OpenService,
   type ServiceClient,
 } from './client.ts';
+import { heldBack, isHeld } from './held.ts';
 import { personColumns, planPeople, type PersonRow, type Todo } from './plan.ts';
 import { LINK, OWED, PERSON, readShares } from './rows.ts';
 
@@ -534,11 +535,20 @@ interface Outcome {
   readonly left?: Leaving;
 }
 
-/** Whether somebody taken out there has agreed here since, by when that was where the service says. */
-const agreedAfter = (row: PersonRow, agreed: Date | undefined, takenOut: Date | null) =>
-  takenOut === null
-    ? row.state === 'away' && (row.code === 'agreed_since' || agreedSince(agreed, row.checked_at))
+/**
+ * Whether somebody taken out there has agreed here since. One whose leaving
+ * was found before that agreed again after it, and one said to have agreed
+ * since stays so. For the rest, it goes by when they were taken out where
+ * the service says, and by the last look where it does not.
+ */
+function agreedAfter(row: PersonRow, agreed: Date | undefined, takenOut: Date | null): boolean {
+  if (agreed === undefined) return false;
+  if (row.state === 'left' || row.state === 'stopped') return true;
+  if (row.state === 'away' && row.code === 'agreed_since') return true;
+  return takenOut === null
+    ? row.state === 'away' && agreedSince(agreed, row.checked_at)
     : agreedSince(agreed, takenOut);
+}
 
 /** Somebody archived there: they left first if they unsubscribed after Fairfold last saw them subscribed. */
 function archived(row: PersonRow, found: Found, agreed: Date | undefined): Outcome {
@@ -571,12 +581,19 @@ function notThere(row: PersonRow, found: Found | null, agreed: Date | undefined)
   return null;
 }
 
+/** What is known here of whether they want to be written to. */
+interface Asked {
+  readonly agreed: Date | undefined;
+  /** They were taken out there, and may have unsubscribed first (held.ts). */
+  readonly held: boolean;
+}
+
 async function dealWith(
   audience: AudienceClient,
   row: PersonRow & { readonly external_id: string },
   todo: Todo,
   person: PersonDetails | undefined,
-  agreed: Date | undefined,
+  asked: Asked,
   tagOf: (shareId: string) => string | undefined,
   now: Date,
 ): Promise<Outcome> {
@@ -593,7 +610,7 @@ async function dealWith(
       ? { set: { share_ids: [] }, left: { at: found.leftAt, changedAt: found.changedAt } }
       : { set: { state: 'replaced', code: null, share_ids: [] } };
   }
-  if (todo === 'look') return notThere(row, found, agreed) ?? { set: {} };
+  if (todo === 'look') return notThere(row, found, asked.agreed) ?? { set: {} };
   if (todo === 'stop') {
     if (found?.standing === 'subscribed' || found?.standing === 'unconfirmed') {
       await audience.unsubscribe(externalId);
@@ -609,7 +626,7 @@ async function dealWith(
     return { set: { state: 'stopped', code: null, share_ids: [] } };
   }
   if (person === undefined) return { set: {} };
-  const standing = await place(audience, row, person, found, agreed, tagOf);
+  const standing = await place(audience, row, person, found, asked, tagOf);
   return standing === null
     ? {
         set: { state: 'sent', code: null, share_ids: [...row.wanted_ids], sent_at: now },
@@ -623,7 +640,7 @@ async function place(
   row: PersonRow & { readonly external_id: string },
   person: PersonDetails,
   found: Found | null,
-  agreed: Date | undefined,
+  { agreed, held }: Asked,
   tagOf: (shareId: string) => string | undefined,
 ): Promise<Outcome | null> {
   const { external_id: externalId } = row;
@@ -631,6 +648,8 @@ async function place(
   // Only somebody never sent before is added. One Fairfold sent, or saw there,
   // and who is not there now was deleted there.
   if (found === null && (row.state === 'waiting' || row.state === 'refused')) {
+    // Under another address, or by a link before this one, they may have left.
+    if (held) return { set: { state: 'refused', code: 'may_have_left', share_ids: [] } };
     if (!(await audience.add(externalId, person))) {
       return { set: { state: 'refused', code: 'not_subscribed', share_ids: [] } };
     }
@@ -692,7 +711,7 @@ async function dealWithBatch(
     .forUpdate()
     .execute();
   const personIds = [...new Set(rows.map((row) => row.person_id))];
-  const [allowed, details, agreed, shares] = [
+  const [allowed, details, agreed, held, shares] = [
     await deps.mayContactEach(tx, {
       personIds,
       channel: 'email',
@@ -700,6 +719,7 @@ async function dealWithBatch(
     }),
     await deps.details(tx, personIds),
     await deps.agreedAt(tx, personIds, link.purpose),
+    await heldBack(tx, deps.agreedAt, personIds, link.purpose),
     await readShares(tx, link.id),
   ];
   const tags = new Map(shares.map(({ id, tag }) => [id, tag]));
@@ -744,7 +764,7 @@ async function dealWithBatch(
             { ...row, external_id: externalId },
             todo,
             person,
-            agreed.get(row.person_id),
+            { agreed: agreed.get(row.person_id), held: held.has(row.person_id) },
             (id) => tags.get(id),
             deps.now(),
           ),
@@ -763,6 +783,25 @@ async function dealWithBatch(
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, one));
+  // The last look is about to move, so whoever agreed after it is marked while that can be told.
+  const again = rows.filter(
+    (row) =>
+      failed.includes(row.id) &&
+      agreed.has(row.person_id) &&
+      isHeld(row, undefined) &&
+      !isHeld(row, agreed.get(row.person_id)),
+  );
+  if (again.length > 0) {
+    await db
+      .updateTable(PERSON)
+      .set({ code: 'agreed_since' })
+      .where(
+        'id',
+        'in',
+        again.map(({ id }) => id),
+      )
+      .execute();
+  }
   if (failed.length > 0) {
     await db
       .updateTable(PERSON)

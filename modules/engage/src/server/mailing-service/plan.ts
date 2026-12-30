@@ -7,7 +7,6 @@
 // again at that moment.
 
 import { engageDb, type Tx } from '../context.ts';
-import { isHeld } from './held.ts';
 import type { ServiceDeps } from './work.ts';
 import { MAX_SENT, PERSON, SHARE, readShares } from './rows.ts';
 
@@ -51,7 +50,7 @@ const same = (some: readonly string[], others: readonly string[]) =>
 
 export async function planPeople(
   tx: Tx,
-  deps: Pick<ServiceDeps, 'audiences' | 'mayContactEach' | 'details' | 'agreedAt' | 'now'>,
+  deps: Pick<ServiceDeps, 'audiences' | 'mayContactEach' | 'details' | 'now'>,
   link: { readonly id: string; readonly purpose: string },
   /** While a link ends, or Communications is off, nobody new goes: only a consent that ended counts. */
   { ending, idOf }: { readonly ending: boolean; readonly idOf: (email: string) => string },
@@ -101,15 +100,6 @@ export async function planPeople(
     message: { kind: 'marketing', purpose: link.purpose },
   });
   const details = await deps.details(tx, ids);
-  // Whoever may have left there under one address is not sent under another.
-  const agreed = await deps.agreedAt(
-    tx,
-    held.map((row) => row.person_id),
-    link.purpose,
-  );
-  const unsure = new Set(
-    held.flatMap((row) => (isHeld(row, agreed.get(row.person_id)) ? [row.person_id] : [])),
-  );
 
   const changes = new Map<
     string,
@@ -136,7 +126,6 @@ export async function planPeople(
     const externalId = idOf(person.email);
     const row = byExternal.get(externalId);
     if (row === undefined) {
-      if (unsure.has(personId)) continue;
       // Two people with one address are one contact there, under whoever comes first.
       if (!added.has(externalId)) added.set(externalId, { person: personId, wanted: shares });
       continue;

@@ -217,7 +217,12 @@ interface Synthetic {
   readonly email: string;
 }
 
-const consent = (person: string, state: 'given' | 'withdrawn', at?: Date) =>
+const consent = (
+  person: string,
+  state: 'given' | 'withdrawn',
+  at?: Date,
+  source: 'staff' | 'portal' = 'staff',
+) =>
   asMigratorIn(tenant.id, (client) =>
     insertRow(client, 'party.consent', {
       tenant_id: tenant.id,
@@ -226,7 +231,7 @@ const consent = (person: string, state: 'given' | 'withdrawn', at?: Date) =>
       channel: 'email',
       state,
       privacy_notice_version: '2026-10.1',
-      source: 'staff',
+      source,
       recorded_by: manager.membershipId,
       ...(at === undefined ? {} : { recorded_at: at }),
     }),
@@ -868,6 +873,83 @@ describe('an unsubscribe the service gives no time for (#1033)', () => {
     await rowsOf(tenant, 'UPDATE party.person SET email = $1 WHERE id = $2', [email, person.id]);
     await hourly();
     expect(mailchimp.member(email)).toBeUndefined();
+  });
+
+  it('lasts when another link is made, to any audience, until they agree again (#1034)', async () => {
+    const [person, back] = [await aPerson(), await aPerson()];
+    const before = new Date(Date.now() - 30 * 86_400_000);
+    for (const { id } of [person, back]) await consent(id, 'given', before);
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    for (const { email } of [person, back]) mailchimp.become(email, 'archived');
+    await hourly();
+    await answer(send('POST', `${SERVICE}/end`));
+    await runQueued();
+
+    // Another audience knows neither of them, but for one who signed up to it.
+    mailchimp.members.clear();
+    mailchimp.add(back.email);
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    expect(mailchimp.member(person.email)).toBeUndefined();
+    expect(await stateOf(person)).toEqual({ state: 'refused', code: 'may_have_left' });
+    expect(await stateOf(back)).toEqual({ state: 'sent', code: null });
+    expect(await mailEverybody()).toEqual([{ personId: person.id, code: 'taken_out_there' }]);
+
+    // Nor does a day later.
+    await aDayLater();
+    await hourly();
+    expect(mailchimp.member(person.email)).toBeUndefined();
+
+    await consent(person.id, 'given');
+    await aDayLater();
+    await hourly();
+    expect(mailchimp.member(person.email)?.status).toBe('subscribed');
+    expect(await mailEverybody()).toEqual([]);
+  });
+
+  it.each(['left', 'stopped'] as const)(
+    'lets through somebody who had %s, agreed again here, and was then archived (#1035)',
+    async (state) => {
+      const person = await aPerson('given');
+      await linked();
+      await share({ kind: 'everyone' }, 'All');
+      if (state === 'left') mailchimp.become(person.email, 'unsubscribed', 'staff');
+      else await consent(person.id, 'withdrawn');
+      await hourly();
+      expect(await stateOf(person)).toMatchObject({ state });
+      // After an unsubscribe only the person can agree again, on the portal.
+      await consent(person.id, 'given', undefined, 'portal');
+      mailchimp.become(person.email, 'archived');
+      for (let day = 0; day < 2; day += 1) {
+        await aDayLater();
+        await hourly();
+        expect(await stateOf(person)).toEqual({ state: 'away', code: 'agreed_since' });
+        expect(await mailEverybody()).toEqual([]);
+      }
+      expect(mailchimp.member(person.email)?.status).toBe('archived');
+    },
+  );
+
+  it('remembers that they agreed again when the next look fails (#1035)', async () => {
+    const person = await aPerson('given');
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    mailchimp.members.delete(md5(person.email));
+    await rowsOf(tenant, "UPDATE engage.service_person SET todo = 'look'");
+    await hourly();
+    expect(await stateOf(person)).toEqual({ state: 'away', code: 'gone' });
+    await rowsOf(tenant, "UPDATE engage.service_person SET checked_at = now() - interval '2 days'");
+    await consent(person.id, 'given');
+    const { fetch } = mailchimp;
+    vi.stubGlobal('fetch', ((input, init) =>
+      String(input instanceof Request ? input.url : input).includes(`/members/${md5(person.email)}`)
+        ? Promise.reject(new Error('Nothing answered.'))
+        : fetch(input, init)) satisfies typeof globalThis.fetch);
+    await hourly().catch(() => undefined);
+    vi.stubGlobal('fetch', fetch);
+    expect(await mailEverybody()).toEqual([]);
+    expect(await stateOf(person)).toEqual({ state: 'away', code: 'agreed_since' });
   });
 
   it('counts when somebody who had left signs up there, agrees here, and staff unsubscribe them again', async () => {

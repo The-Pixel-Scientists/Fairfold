@@ -105,9 +105,10 @@ their new consent here stands and the page says so.
 Mailchimp keeps no time when you unsubscribe somebody yourself, and once they are
 archived it no longer says that they had unsubscribed. So Fairfold holds back
 anybody who was archived or deleted before it saw them leave. Mailings to them
-start again when they agree again here, or within a day of being subscribed
-there again. The mailing says how many it left out and why. This lasts after the
-link ends.
+start again when they agree again here. They also start again within a day of the
+same address being subscribed there again, while they are on a list you send. The
+mailing says how many it left out and why. This lasts after the link ends, and a
+new link does not sign them up.
 
 A subject access export says which service, account and audience somebody's
 address went to, and with which tags.

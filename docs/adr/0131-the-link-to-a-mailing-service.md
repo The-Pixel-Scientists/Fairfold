@@ -55,7 +55,8 @@ purpose.
   who tidied a few thousand contacts away would lose their consent for good. So the consent
   stands and a mailing leaves them out, until they agree again or are subscribed
   there again. It is asked of the link's own rows as a mailing is sent, and
-  still holds once the link has ended.
+  still holds once the link has ended. A later link signs none of them up either,
+  under any address or in any audience (#1034).
 - **Leaving a list takes a tag off and no more.** The person has not asked to
   leave, and unsubscribing them could not be undone from here. The page says so,
   counts who has no tag and says to send campaigns to a tag.
