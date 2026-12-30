@@ -31,6 +31,18 @@ const textLimit = (words: number | undefined, characters: number | undefined): s
 const numberOf = (value: number | undefined) =>
   value === undefined ? undefined : formatNumber(value);
 
+/** "The total must equal your answer to “How much…”.", for each total of a table held to another answer. */
+export function totalsHeld(definition: FormDefinition, question: Question): string[] {
+  if (question.type !== 'table') return [];
+  return question.columns.flatMap((column) => {
+    if (!('mustEqual' in column)) return [];
+    const other = fieldsOf(definition).find(({ id }) => id === column.mustEqual);
+    return other === undefined || other.type === 'content'
+      ? []
+      : [`The total of “${column.label}” must equal your answer to “${other.label}”.`];
+  });
+}
+
 /** What kind of answer the question takes, in a sentence. The options it offers are listed apart. */
 export function answerKind(question: Question): string {
   switch (question.type) {

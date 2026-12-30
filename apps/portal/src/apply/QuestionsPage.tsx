@@ -17,7 +17,7 @@ import { ELIGIBILITY_SCREEN, screensOf } from './form.ts';
 import type { Screen } from './form.ts';
 import { ApplyPage, ApplyScreen, Block, Paragraphs, PrintButton } from './parts.tsx';
 import type { View } from './parts.tsx';
-import { answerKind, askedWhen, partsOf } from './questionWords.ts';
+import { answerKind, askedWhen, partsOf, totalsHeld } from './questionWords.ts';
 
 const TITLE = 'Questions you will answer';
 const programmes = { label: 'Programmes you can apply to', to: PROGRAMMES_PATH };
@@ -48,6 +48,11 @@ function Asked({ definition, field }: { definition: FormDefinition; field: FormF
           ))}
         </ul>
       )}
+      {totalsHeld(definition, field).map((words) => (
+        <p key={words} className="max-w-prose text-body text-muted">
+          {words}
+        </p>
+      ))}
       {when !== null && <p className="max-w-prose text-body text-muted">{when}</p>}
       {'eligibility' in field && field.eligibility !== undefined && (
         <p className="max-w-prose text-body text-ink">{field.eligibility.explanation}</p>
