@@ -353,6 +353,18 @@ load_secrets() {
     [ -z "$(setting TPS_SMTP_MAILING_USER)" ] ||
       die "TPS_SMTP_MAILING_USER is set, so put the mailing relay's password in secrets/smtp_mailing_password."
   fi
+  # Charity and company lookups (ADR 0031): each is off until its key is here.
+  for name in charity_commission companies_house; do
+    local file=
+    if [ -s "$SECRETS_DIR/${name}_key" ]; then
+      keep_secret "${name}_key"
+      export_secret "${name}_key" "${SECRET[${name}_key]}"
+      file=/run/secrets/${name}_key
+    else
+      export_secret "${name}_key" unused
+    fi
+    export "TPS_$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')_API_KEY_FILE=$file"
+  done
   local certificate key
   certificate=$(setting TPS_CERTIFICATE_FILE "$here/certs/fullchain.pem")
   key=$(setting TPS_CERTIFICATE_KEY_FILE "$here/certs/privkey.pem")

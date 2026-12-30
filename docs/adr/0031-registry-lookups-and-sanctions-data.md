@@ -125,8 +125,10 @@ made a moment ago can answer 401 for a couple of minutes. From one cloud
 network Companies House answered 403 with an HTML page before looking at a
 key, so an operator should try one lookup from where Fairfold runs. A charity
 that is registered but marked `insolvent`, `in_administration` or
-`interim_manager_ind` is shown as "Other, so check the register". Whether one
-key may serve many funders is still open, for shared hosting alone.)
+`interim_manager_ind` is shown as "Other, so check the register". The
+self-hosting kit and the Helm chart now take both keys, since a self-hoster
+uses their own for one organisation. Whether one key may serve many funders
+is still open, for shared hosting alone.)
 
 ### Keys
 

@@ -151,9 +151,10 @@ spec:
     {{- include "tps.peerTo" .Values.storage.networkPolicy | nindent 4 }}
     {{- include "tps.peerTo" .Values.smtp.networkPolicy | nindent 4 }}
     {{- include "tps.peerTo" .Values.clamd.networkPolicy | nindent 4 }}
-    {{- if or .Values.secrets.connectSecret .Values.secrets.warehouseSecret .Values.openGrants.sources }}
-    # Webhooks (ADR 0055), BigQuery feeds (ADR 0061) and open grants data (ADR
-    # 0086): HTTPS to public addresses only, and only while one of them is set.
+    {{- if or .Values.secrets.connectSecret .Values.secrets.warehouseSecret .Values.secrets.charityCommissionKey .Values.secrets.companiesHouseKey .Values.openGrants.sources }}
+    # Webhooks (ADR 0055), BigQuery feeds (ADR 0061), register lookups (ADR
+    # 0031) and open grants data (ADR 0086): HTTPS to public addresses only,
+    # and only while one of them is set.
     {{- include "tps.peerTo" (dict "public" true "port" 443) | nindent 4 }}
     {{- end }}
     {{- if .Values.secrets.warehouseSecret }}

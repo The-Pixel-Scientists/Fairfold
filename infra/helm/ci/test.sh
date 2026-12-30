@@ -150,7 +150,25 @@ without=$(helm template tps "$chart" --values "$values" --kube-version "$oldest"
   --set secrets.connectSecret= --set secrets.warehouseSecret= --set secrets.mailLogSecret= \
   --set-json 'openGrants.sources=[]') \
   || fail 'The schema refused the module features left off.'
-if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG|OPEN_GRANTS)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
+# Charity and company lookups are off until a key is named, and each key turns
+# on its own register alone: in the API and the worker, with the way out.
+lookups() { # helm arguments
+  helm template tps "$chart" --values "$values" --kube-version "$oldest" \
+    --set secrets.connectSecret= --set secrets.warehouseSecret= --set-json 'openGrants.sources=[]' \
+    "$@" || fail 'The schema refused a register key.'
+}
+out='Webhooks (ADR 0055), BigQuery feeds'
+for register in charity_commission=charityCommissionKey companies_house=companiesHouseKey; do
+  file=${register%=*}_key
+  with=$(lookups --set "secrets.${register#*=}=tps-register-key")
+  [ "$(grep --count "value: /run/secrets/$file\$" <<< "$with")" = 2 ] \
+    && [ "$(grep --count "path: $file\$" <<< "$with")" = 2 ] \
+    || fail "The API and the worker do not both get $file."
+  [ "$(grep --count 'name: TPS_.*_API_KEY_FILE' <<< "$with")" = 2 ] \
+    || fail "Setting $file turns on another register."
+  grep --quiet --fixed-strings "$out" <<< "$with" || fail 'The worker has no way out to the registers.'
+done
+if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG|OPEN_GRANTS|CHARITY_COMMISSION|COMPANIES_HOUSE)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
   fail 'The chart names a module feature that was left off.'
 fi
 # SAML sign-in is off unless api.saml turns it on, for an install whose

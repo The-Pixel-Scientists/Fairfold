@@ -454,6 +454,49 @@ This is the way out of Fairfold's containers. It does not limit the server
 itself, which is your firewall's job. On Kubernetes, use the chart's network
 policies ([Kubernetes](kubernetes.md)).
 
+## Charity and company lookups
+
+Due Diligence can look an organisation up at the Charity Commission for
+England and Wales and at Companies House. Each needs a free key of your own,
+and stays "Not set up" until it has one.
+
+1. For the Charity Commission, sign up at its
+   [API portal](https://api-portal.charitycommission.gov.uk/), subscribe to the
+   Register of Charities API and copy the primary key.
+2. For Companies House, sign in to its
+   [developer hub](https://developer.company-information.service.gov.uk/), add an
+   application for the **live** environment, and create a REST API key in it. A
+   test application does not reach the real register.
+3. Put each key in a file of its own. Press Enter on its own to leave a
+   register off.
+
+   Bash, on the server:
+
+   ```bash
+   touch secrets/charity_commission_key secrets/companies_house_key
+   chmod 600 secrets/charity_commission_key secrets/companies_house_key
+   read -rs -p 'Charity Commission key: ' key && printf '%s' "$key" > secrets/charity_commission_key && unset key
+   read -rs -p 'Companies House key: ' key && printf '%s' "$key" > secrets/companies_house_key && unset key
+   ./fairfold up
+   ```
+
+4. In Due Diligence, open an organisation whose record holds its charity or
+   company number, and choose **Look up**.
+
+With the outgoing proxy on, [allow both hosts](#choose-which-hosts-fairfold-may-call)
+first.
+
+A new key can take a couple of minutes to work. Until it does, nothing comes
+back and the page says the refresh is taking longer than expected, so wait and
+try again. If it goes on, see
+[why the job failed](#find-out-why-a-job-failed). Companies House also refuses
+some cloud networks, whatever key they send, with a 403.
+
+To replace a key, write the new one to the same file and run
+`./fairfold compose up --detach --force-recreate api worker`. On Kubernetes, put
+each key in a Secret under `value` and name them in
+`secrets.charityCommissionKey` and `secrets.companiesHouseKey`.
+
 ## Forms on other websites
 
 Organisations can show a published form inside a page of their own website.

@@ -58,6 +58,14 @@ spec:
             - name: TPS_WAREHOUSE_SECRET_FILE
               value: /run/secrets/warehouse_secret
             {{- end }}
+            {{- if .Values.secrets.charityCommissionKey }}
+            - name: TPS_CHARITY_COMMISSION_API_KEY_FILE
+              value: /run/secrets/charity_commission_key
+            {{- end }}
+            {{- if .Values.secrets.companiesHouseKey }}
+            - name: TPS_COMPANIES_HOUSE_API_KEY_FILE
+              value: /run/secrets/companies_house_key
+            {{- end }}
             {{- if .Values.secrets.mailLogSecret }}
             # Replies to the emails it sends (ADR 0096): the relay's domain and name, never its secret.
             - name: TPS_MAIL_LOG_DOMAIN
@@ -91,4 +99,6 @@ spec:
         {{- if .Values.secrets.suppressionSecret }}{{ $_ := set $files "suppression_secret" "suppressionSecret" }}{{ $_ := set $files "unsubscribe_secret" "unsubscribeSecret" }}{{ end }}
         {{- if .Values.secrets.connectSecret }}{{ $_ := set $files "connect_secret" "connectSecret" }}{{ end }}
         {{- if .Values.secrets.warehouseSecret }}{{ $_ := set $files "warehouse_secret" "warehouseSecret" }}{{ end }}
+        {{- if .Values.secrets.charityCommissionKey }}{{ $_ := set $files "charity_commission_key" "charityCommissionKey" }}{{ end }}
+        {{- if .Values.secrets.companiesHouseKey }}{{ $_ := set $files "companies_house_key" "companiesHouseKey" }}{{ end }}
         {{- include "tps.secretsVolume" (dict "root" . "files" $files) | nindent 8 }}

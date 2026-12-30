@@ -129,7 +129,7 @@ secrets:
   embedTls: ''
   # The modules' features, each off while its Secrets are left empty, and
   # each mounted by the API alone unless it says otherwise. Every value is
-  # at least 32 random bytes.
+  # at least 32 random bytes, apart from the registers' keys.
   # crm's merge preview and confirm routes.
   crmPreviewSecret: ''
   # Marketing email and its unsubscribe link (ADR 0033): both or neither.
@@ -152,6 +152,11 @@ secrets:
   # mounts it as well. While it is set, the worker may also reach public
   # addresses on 443 (BigQuery) and 5432 (PostgreSQL). Keep a copy in escrow.
   warehouseSecret: ''
+  # Charity and company lookups in Due Diligence (ADR 0031): your own free
+  # key for each register, on its own. The worker mounts them as well. While
+  # either is set, it may also reach public addresses on 443, to ask them.
+  charityCommissionKey: ''
+  companiesHouseKey: ''
   # Emails logged against records (ADR 0062) and replies to a conversation
   # (ADR 0096): the mail relay's bearer secret, with mailLog.domain and
   # mailLog.authservId below. The API alone mounts it.

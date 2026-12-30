@@ -90,6 +90,14 @@ spec:
             - name: TPS_WAREHOUSE_SECRET_FILE
               value: /run/secrets/warehouse_secret
             {{- end }}
+            {{- if .charityCommissionKey }}
+            - name: TPS_CHARITY_COMMISSION_API_KEY_FILE
+              value: /run/secrets/charity_commission_key
+            {{- end }}
+            {{- if .companiesHouseKey }}
+            - name: TPS_COMPANIES_HOUSE_API_KEY_FILE
+              value: /run/secrets/companies_house_key
+            {{- end }}
             {{- if .mailLogSecret }}
             # Emails logged against records (ADR 0062): the mail relay's secret and its domain.
             - name: TPS_MAIL_LOG_SECRET_FILE
@@ -139,6 +147,8 @@ spec:
               "bank_details_secret" "bankDetailsSecret"
               "connect_secret" "connectSecret"
               "warehouse_secret" "warehouseSecret"
+              "charity_commission_key" "charityCommissionKey"
+              "companies_house_key" "companiesHouseKey"
               "mail_log_secret" "mailLogSecret" }}
         {{- range $file, $key := $features }}
         {{- if index $.Values.secrets $key }}{{ $_ := set $files $file $key }}{{ end }}

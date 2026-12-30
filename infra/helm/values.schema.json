@@ -281,6 +281,8 @@
         "bankDetailsSecret",
         "connectSecret",
         "warehouseSecret",
+        "charityCommissionKey",
+        "companiesHouseKey",
         "mailLogSecret",
         "backupStoreCredentials",
         "backupSourceCredentials"
@@ -312,6 +314,8 @@
         "bankDetailsSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "connectSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "warehouseSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "charityCommissionKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "companiesHouseKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "mailLogSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "backupStoreCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "backupSourceCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
