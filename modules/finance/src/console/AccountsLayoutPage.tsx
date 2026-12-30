@@ -99,6 +99,7 @@ function madeUp(choices: AccountsChoices, currency: string): Journal[] {
       dueOn: null,
       what: 'Payment',
       detail: 'Warm Rooms',
+      bankReference: 'FFE202783647',
       lines: [line(grants, '4000', 1_250_00, options), line(bank, '1200', -1_250_00)],
     },
     {
@@ -108,6 +109,7 @@ function madeUp(choices: AccountsChoices, currency: string): Journal[] {
       dueOn: '2027-04-30',
       what: 'Money owed',
       detail: 'Warm Rooms',
+      bankReference: '',
       lines: [line(payable ?? grants, '1100', 320_50), line(grants, '4000', -320_50, options)],
     },
   ];

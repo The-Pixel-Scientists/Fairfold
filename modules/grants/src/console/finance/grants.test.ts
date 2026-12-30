@@ -38,9 +38,11 @@ const award = (change: Partial<Award> = {}): Award => ({
     acceptedAt: '2027-03-03T09:00:00Z',
     signaturesNeeded: 1,
     signatures: [],
+    earlier: [],
     conditionsSigned: null,
+    conditionsKept: true,
   },
-  signing: { maySign: 1, usual: 1, alone: false },
+  signing: { maySign: 1, usual: 1, alone: false, who: [], invited: [] },
   conditions: [],
   reports: [],
   variations: [],
@@ -66,6 +68,7 @@ const schedule = (payments: Payment[], paymentsOn = true): PaymentSchedule => ({
   awardMinor: 1_000_000,
   paymentsOn,
   changes: 'by_variation',
+  unsignedBy: null,
   payments,
   totals: { scheduledMinor: 1_000_000, paidMinor: 0, unscheduledMinor: 0 },
 });
@@ -209,7 +212,9 @@ describe('what needs doing on a grant', () => {
         acceptedAt: null,
         signaturesNeeded: 1,
         signatures: [],
+        earlier: [],
         conditionsSigned: null,
+        conditionsKept: true,
       },
     });
     expect(stepsFor(grant({ award: offered }), TODAY)[0]).toMatchObject({

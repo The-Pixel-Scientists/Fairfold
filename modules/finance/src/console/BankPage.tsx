@@ -9,10 +9,13 @@ import {
   asProblem,
   Button,
   DataTable,
+  DateInput,
+  Disclosure,
   EmptyState,
   ErrorSummary,
   FormField,
   Input,
+  Link,
   Notice,
   PageHeader,
   Panel,
@@ -24,7 +27,13 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { currencyName, isCurrency, readCsvRows, todayIn } from '@pixel-scientists/domain/platform';
+import {
+  isEnteredDay,
+  currencyName,
+  isCurrency,
+  readCsvRows,
+  todayIn,
+} from '@pixel-scientists/domain/platform';
 import type { Currency } from '@pixel-scientists/domain/platform';
 import {
   ChoiceField,
@@ -33,16 +42,20 @@ import {
   counted,
   FileColumns,
   fileWords,
+  RowsInPages,
 } from '@pixel-scientists/ui/tool';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
-import { MAX_BANK_PAYMENTS, type Bank, type BankLine } from '../contracts/index.ts';
+import { financeMessages, MAX_BANK_DAYS, MAX_BANK_PAYMENTS } from '../contracts/index.ts';
+import type { Bank, BankLine, BankPayment } from '../contracts/index.ts';
+import { askedWords } from './bank/choices.ts';
 import { findPayments } from './bank/match.ts';
 import { Matched } from './bank/Matched.tsx';
 import type { FoundFile, MatchedLines } from './bank/Matched.tsx';
 import {
   bankFields,
   bankLabels,
+  looksUnlikeABank,
   openRows,
   readBankFile,
   signOf,
@@ -51,16 +64,24 @@ import {
   type Sign,
 } from './bank/rows.ts';
 import { loadBank, loadRecentBank, undoBankLine } from './loaders.ts';
-import { PAYMENTS_PATH } from './paths.ts';
+import { PAYMENTS_PATH, runPath } from './paths.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
 import { formatDate, pounds } from './words.ts';
 
 const TITLE = 'Match to your bank';
+const NOT_A_BANK =
+  'This does not look like a bank’s export. Choose the CSV file your online banking gives you, or say what each column holds.';
 const MAX_BYTES = 5 * 1024 * 1024;
 /** The payments read before the file's first day and after its last, in case the days differ. */
 const AROUND_DAYS = 60;
 /** The longest a file may cover: a year, and a little over. */
 const MAX_FILE_DAYS = 370;
+
+/** Two days, for matches made longer ago than the page opens with. */
+interface BankSpan {
+  readonly from: string;
+  readonly to: string;
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysAfter = (day: string, days: number) =>
@@ -86,6 +107,7 @@ function ChooseFile({
     if (file === null) {
       return refuse('file', tooBig ? 'Choose a file of up to 5 MB.' : 'Choose the bank’s file.');
     }
+    if (looksUnlikeABank(file)) refuse('file', NOT_A_BANK);
     if (file.columns.leftOn === undefined) {
       refuse(columnId('leftOn'), 'Choose the column that says the day.');
     }
@@ -160,6 +182,12 @@ function ChooseFile({
               }}
             />
           </FormField>
+          {file !== null && looksUnlikeABank(file) && (
+            <Notice tone="warning" title="This does not look like a bank’s export">
+              No column holds a day and an amount. Choose the CSV file your online banking gives you
+              or, if this is it, say below what each column holds.
+            </Notice>
+          )}
           {file !== null && (
             <>
               <FileColumns
@@ -230,8 +258,103 @@ function paidWords(line: BankLine): string {
     : `${counted(line.payments.length, 'payment', 'payments')} in one sum`;
 }
 
-/** The lines matched in the last 90 days, each of which can be undone. */
-function Before({ recent, onUndone }: { recent: Bank; onUndone: (notice: string) => void }) {
+const unmatchedColumns: readonly Column<BankPayment>[] = [
+  {
+    key: 'paid',
+    header: 'Recorded as paid',
+    rowHeader: true,
+    cell: ({ paidOn, runId }) => (
+      <Link to={runPath(runId)}>{paidOn === null ? '' : formatDate(paidOn)}</Link>
+    ),
+  },
+  { key: 'payee', header: 'Payee', cell: ({ payeeName }) => payeeName },
+  { key: 'reference', header: 'Reference', cell: ({ reference }) => reference },
+  {
+    key: 'amount',
+    header: 'Amount',
+    align: 'end',
+    cell: ({ amountMinor, currency }) => pounds(amountMinor, currency),
+  },
+];
+
+/** Asks for lines matched to money that left between two days, however long ago (#852). */
+function Earlier({
+  shown,
+  onShow,
+}: {
+  shown: BankSpan | null;
+  onShow: (span: BankSpan | null) => void;
+}) {
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const form = useSubmit(['earlier-from', 'earlier-to'], () => {
+    if (!isEnteredDay(from)) refuse('earlier-from', 'Enter the first day.');
+    if (!isEnteredDay(to)) refuse('earlier-to', 'Enter the last day.');
+    if (from > to || daysAfter(from, MAX_BANK_DAYS) < to) {
+      refuse('earlier-to', financeMessages.bankDays);
+    }
+    onShow({ from, to });
+    return Promise.resolve();
+  });
+  return (
+    <Disclosure label="Find an older match">
+      <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4 pt-2">
+        <ErrorSummary key={form.attempt} errors={form.errors} />
+        <p className="text-body text-muted">By the days the money left the bank.</p>
+        <div className="flex flex-wrap gap-6">
+          <DateInput
+            id="earlier-from"
+            legend="First day"
+            value={from}
+            error={form.errorFor('earlier-from')}
+            onChange={(day) => {
+              setFrom(day ?? '');
+            }}
+          />
+          <DateInput
+            id="earlier-to"
+            legend="Last day"
+            value={to}
+            error={form.errorFor('earlier-to')}
+            onChange={(day) => {
+              setTo(day ?? '');
+            }}
+          />
+        </div>
+        <div className="flex flex-wrap gap-4">
+          <Button type="submit">Show these matches</Button>
+          {shown !== null && (
+            <Button
+              onClick={() => {
+                onShow(null);
+              }}
+            >
+              Go back to the last 90 days
+            </Button>
+          )}
+        </div>
+      </form>
+    </Disclosure>
+  );
+}
+
+/** The lines matched in the last 90 days, or between two days, each of which can be undone. */
+function Before({
+  recent,
+  span,
+  onSpan,
+  onUndone,
+}: {
+  recent: Bank;
+  /** The days asked for, or null for the last 90. */
+  span: BankSpan | null;
+  onSpan: (span: BankSpan | null) => void;
+  onUndone: (notice: string) => void;
+}) {
+  const when =
+    span === null
+      ? 'in the last 90 days'
+      : `from ${formatDate(span.from)} to ${formatDate(span.to)}`;
   const prepares = useCan('finance.payment_runs.prepare');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
@@ -260,7 +383,14 @@ function Before({ recent, onUndone }: { recent: Bank; onUndone: (notice: string)
       key: 'amount',
       header: 'Amount',
       align: 'end',
-      cell: (line) => pounds(line.amountMinor, line.currency),
+      cell: (line) => (
+        <>
+          {pounds(line.amountMinor, line.currency)}
+          <span className="block text-sm whitespace-normal text-muted empty:hidden">
+            {askedWords(line.amountMinor, line.payments, line.currency)}
+          </span>
+        </>
+      ),
     },
     { key: 'by', header: 'Matched by', cell: (line) => line.matchedBy ?? 'A former member' },
     ...(prepares
@@ -285,44 +415,74 @@ function Before({ recent, onUndone }: { recent: Bank; onUndone: (notice: string)
   ];
 
   return (
-    <Panel title="Matched in the last 90 days">
+    <Panel
+      title={
+        span === null
+          ? 'Matched in the last 90 days'
+          : `Money that left from ${formatDate(span.from)} to ${formatDate(span.to)}`
+      }
+    >
       <p className="text-body text-muted">
         {recent.truncated
           ? // The list was cut, so its count is not the count of every payment.
-            `More than ${count(MAX_BANK_PAYMENTS)} payments or matched lines fall in the last 90 days, so the oldest are left out here. ${
+            `More than ${count(MAX_BANK_PAYMENTS)} payments or matched lines fall ${when}, so the oldest are left out here. ${
               left.length === 0
                 ? `The latest ${counted(made, 'payment', 'payments')} recorded as paid ${made === 1 ? 'is' : 'are'} matched to the bank.`
                 : `${count(left.length)} of the latest ${counted(made, 'payment', 'payments')} recorded as paid ${left.length === 1 ? 'is' : 'are'} not matched to the bank.`
             }`
           : made === 0
-            ? 'No payment was recorded as paid in the last 90 days.'
+            ? `No payment was recorded as paid ${when}.`
             : left.length === 0
-              ? `All ${counted(made, 'payment', 'payments')} recorded as paid in the last 90 days ${made === 1 ? 'is' : 'are'} matched to the bank.`
-              : `${count(left.length)} of the ${counted(made, 'payment', 'payments')} recorded as paid in the last 90 days ${left.length === 1 ? 'is' : 'are'} not matched to the bank.`}
+              ? `All ${counted(made, 'payment', 'payments')} recorded as paid ${when} ${made === 1 ? 'is' : 'are'} matched to the bank.`
+              : `${count(left.length)} of the ${counted(made, 'payment', 'payments')} recorded as paid ${when} ${left.length === 1 ? 'is' : 'are'} not matched to the bank.`}
       </p>
+      {left.length > 0 && (
+        <Disclosure label={`Show the ${counted(left.length, 'payment', 'payments')} not matched`}>
+          <RowsInPages
+            caption="Payments recorded as paid that are not matched to the bank"
+            columns={unmatchedColumns}
+            rows={left}
+            rowKey={({ requestId }) => requestId}
+          />
+        </Disclosure>
+      )}
       {problem !== '' && (
         <p role="alert" className="text-body font-medium text-danger">
           {problem}
         </p>
       )}
       {recent.lines.length === 0 ? (
-        <EmptyState title="Nothing matched yet" headingLevel="h3">
+        <EmptyState
+          title={span === null ? 'Nothing matched yet' : 'No matches in these days'}
+          headingLevel="h3"
+        >
           <p>Lines of the bank’s file appear here once they are matched to payments.</p>
         </EmptyState>
       ) : (
         <DataTable
-          caption="Bank lines matched to payments in the last 90 days, newest first"
+          caption={`Bank lines matched to payments, ${when}, newest first`}
           captionHidden
           columns={columns}
           rows={recent.lines}
           rowKey={(line) => line.id}
         />
       )}
+      <Earlier shown={span} onShow={onSpan} />
     </Panel>
   );
 }
 
-function Match({ recent, reload }: { recent: Bank; reload: () => void }) {
+function Match({
+  recent,
+  span,
+  onSpan,
+  reload,
+}: {
+  recent: Bank;
+  span: BankSpan | null;
+  onSpan: (span: BankSpan | null) => void;
+  reload: () => void;
+}) {
   const prepares = useCan('finance.payment_runs.prepare');
   const [file, setFile] = useState<FoundFile | null>(null);
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
@@ -353,6 +513,8 @@ function Match({ recent, reload }: { recent: Bank; reload: () => void }) {
       {file === null ? (
         <Before
           recent={recent}
+          span={span}
+          onSpan={onSpan}
           onUndone={(title) => {
             setNotice({ title, body: 'Its payments can be matched to another line.' });
             reload();
@@ -376,7 +538,7 @@ function Match({ recent, reload }: { recent: Bank; reload: () => void }) {
               title: `${counted(matched.lines, 'bank line', 'bank lines')} matched to ${counted(matched.payments, 'payment', 'payments')}`,
               body: matched.more
                 ? 'There was more to match than can be done at once. Choose the same file again for the rest.'
-                : `They come to ${matched.total}.`,
+                : `They come to ${matched.total}${matched.difference === null ? '' : `, ${matched.difference}`}.`,
             });
             reload();
             window.scrollTo(0, 0);
@@ -389,12 +551,16 @@ function Match({ recent, reload }: { recent: Bank; reload: () => void }) {
 
 function Body() {
   const [turn, setTurn] = useState(0);
-  const { state, retry } = useLoad(loadRecentBank, turn);
+  const [span, setSpan] = useState<BankSpan | null>(null);
+  const load = useCallback(() => (span === null ? loadRecentBank() : loadBank(span)), [span]);
+  const { state, retry } = useLoad(load, turn);
   return (
     <WhenLoaded state={state} label="Loading the payments made" retry={retry}>
       {(recent) => (
         <Match
           recent={recent}
+          span={span}
+          onSpan={setSpan}
           reload={() => {
             setTurn(turn + 1);
           }}

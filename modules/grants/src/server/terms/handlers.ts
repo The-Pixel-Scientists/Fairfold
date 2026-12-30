@@ -13,6 +13,7 @@ import {
   type Terms,
 } from '../../contracts/index.ts';
 import type { ScheduleFunctions } from '../award/handlers.ts';
+import { tellingSigners, type SignerDependencies } from '../award/signers.ts';
 import { currentAward, isClosed } from '../award/tables.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
@@ -26,9 +27,10 @@ import { termsDb } from './tables.ts';
 type Submission = { params: { submissionId: string } };
 
 export function termsHandlers(
-  deps: Pick<GrantsDependencies, 'notFound' | 'refuse'> & {
-    readonly schedule: Pick<ScheduleFunctions, 'readPayments' | 'readBudget'>;
-  },
+  deps: Pick<GrantsDependencies, 'notFound' | 'refuse'> &
+    SignerDependencies & {
+      readonly schedule: Pick<ScheduleFunctions, 'readPayments' | 'readBudget'>;
+    },
 ) {
   async function staffApplication(tx: Tx, submissionId: string, lock = false) {
     const application = await submittedApplication(tx, submissionId, { lock });
@@ -114,11 +116,13 @@ export function termsHandlers(
     }
     // A fellowship keeps its agreed dates itself, so only what happened is written here.
     const own = before.heldBy === 'grant';
-    await writeGrantDates(tx, id, context.membership.id, {
-      ...dates,
-      startsOn: own ? dates.startsOn : null,
-      endsOn: own ? dates.endsOn : null,
-    });
+    await tellingSigners(tx, deps, context, id, () =>
+      writeGrantDates(tx, id, context.membership.id, {
+        ...dates,
+        startsOn: own ? dates.startsOn : null,
+        endsOn: own ? dates.endsOn : null,
+      }),
+    );
     const columns = {
       startsOn: 'grants.grant_dates.starts_on',
       endsOn: 'grants.grant_dates.ends_on',

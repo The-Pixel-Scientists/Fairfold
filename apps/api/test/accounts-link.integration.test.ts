@@ -15,6 +15,7 @@ import type { Contract, Project } from '@pixel-scientists/dca/contracts';
 import {
   accountsHolds,
   financeMessages,
+  bankReferenceOf,
   financeRefusals,
   type AccountsChoices,
   type AccountsCodes,
@@ -26,6 +27,7 @@ import {
   type AccountsRecordDetail,
   type AccountsRecordList,
   type AccountsSignIn,
+  type PaymentLedger,
   type ReadyList,
   type ReadyRecord,
   type SendAnswer,
@@ -533,6 +535,10 @@ describe('Xero', () => {
     await work('send');
     const [bill] = xero.kept.Invoices;
     expect(bill).toMatchObject({ Type: 'ACCPAY', Status: 'DRAFT' });
+    // Its line carries the reference the bank shows, which finds the record here too (#961).
+    const reference = bankReferenceOf(paymentId);
+    expect(JSON.stringify(bill?.['LineItems'])).toContain(`"Description":"${reference} `);
+    expect(await records(`?q=${reference}`)).toMatchObject([{ kind: 'bill' }]);
     expect(xero.kept.Contacts).toMatchObject([
       { Name: 'Riverside Community Trust', ContactNumber: trust },
     ]);
@@ -563,6 +569,8 @@ describe('Xero', () => {
       attempts: 1,
     });
     expect(paymentId).toBe(paidBill?.sourceId);
+    const { payments } = await ok<PaymentLedger>(call(clerk, 'GET', '/payments/ledger'));
+    expect(payments.find(({ id }) => id === paymentId)?.accountsNumber).toBe(failed?.number);
   });
 
   it('shows a record voided there, and changes nothing here', async () => {

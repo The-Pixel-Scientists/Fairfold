@@ -4,6 +4,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { bankReferenceOf } from '../contracts/index.ts';
 import { id, open, session, stubFetch } from './harness.test.tsx';
 import * as leave from './leave.ts';
 
@@ -302,6 +303,8 @@ describe('the accounts package', () => {
     });
     open(`/payments/accounts/records/${RECORD}`, sender);
     expect(await screen.findByText('It said: Account 840 is archived.')).toBeTruthy();
+    // The reference the bank shows, so its line on a statement finds this record (#961).
+    expect(screen.getByText(bankReferenceOf(id(412)))).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/On its way again/)).toBeTruthy();
     expect(sent.some(({ key }) => key === `POST /accounts-link/records/${RECORD}/retry`)).toBe(

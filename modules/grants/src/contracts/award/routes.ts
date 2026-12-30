@@ -392,8 +392,21 @@ export const awardSchema = z.object({
       usual: z.int(),
       /** Whether the grant is to one person, who signs alone. */
       alone: z.boolean(),
+      /** Who could sign it now, and any other organisation each applies for here. */
+      who: z
+        .array(
+          z.object({
+            /** Their name, or their email address where they have none; null once erased. */
+            name: z.string().nullable(),
+            signed: z.boolean(),
+            elsewhere: z.array(z.string()),
+          }),
+        )
+        .default([]),
+      /** The addresses of colleagues invited to sign who have not accepted the invitation. */
+      invited: z.array(z.string()).default([]),
     })
-    .default({ maySign: 1, usual: 1, alone: false }),
+    .default({ maySign: 1, usual: 1, alone: false, who: [], invited: [] }),
   conditions: z.array(conditionSchema),
   /** The progress reports the award owes, which a condition may wait for. */
   reports: z.array(
@@ -416,8 +429,14 @@ export const applicantAgreementSchema = z.object({
   agreement: agreementSchema.omit({ id: true }).nullable(),
   /** How the caller stands on it: whether they may sign, have signed, and have given their name. */
   you: z
-    .object({ maySign: z.boolean(), signed: z.boolean(), named: z.boolean().default(true) })
-    .default({ maySign: true, signed: false, named: true }),
+    .object({
+      maySign: z.boolean(),
+      signed: z.boolean(),
+      named: z.boolean().default(true),
+      /** Whether they are the applicant, who invites the others. */
+      applicant: z.boolean().default(false),
+    })
+    .default({ maySign: true, signed: false, named: true, applicant: false }),
   /** How many people at the organisation could sign it now. */
   maySign: z.int().default(1),
   /** What the agreement says now, as a hash. Send it back to sign what was read, and nothing newer. */

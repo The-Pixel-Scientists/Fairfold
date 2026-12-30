@@ -41,6 +41,8 @@ export interface Journal {
   readonly detail: string;
   readonly payee: string;
   readonly payeeReference: string;
+  /** The reference its payment has at the bank, or nothing. */
+  readonly bankReference: string;
   readonly currency: string;
   readonly lines: readonly JournalLine[];
 }
@@ -83,6 +85,8 @@ function cell(
       return journal.detail;
     case 'payee':
       return journal.payee;
+    case 'bank_reference':
+      return journal.bankReference;
     case 'payee_reference':
       return journal.payeeReference;
     case 'description':

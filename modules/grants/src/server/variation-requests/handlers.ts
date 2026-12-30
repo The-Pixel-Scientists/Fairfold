@@ -41,6 +41,7 @@ import {
   type VariationRequestQueue,
 } from '../../contracts/index.ts';
 import type { AwardContext } from '../award/handlers.ts';
+import { tellingSigners } from '../award/signers.ts';
 import { currentAward, isClosed } from '../award/tables.ts';
 import { standingOf } from '../colleagues/standing.ts';
 import { applicationCurrency } from '../currency.ts';
@@ -492,20 +493,24 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
     }
     const made: Made | { variation_id: string | null } =
       accepted && answer.make
-        ? await make(
-            tx,
-            context,
-            application.id,
-            {
-              kind,
-              reportId: request.progress_report_id,
-              dueOn: request.proposed_due_on,
-              endsOn: request.proposed_end_on,
-              awardMinor:
-                request.proposed_award_minor === null ? null : Number(request.proposed_award_minor),
-              moves: (request.moves ?? []) as unknown as BudgetMove[],
-            },
-            await reasonFrom(tx, new Date(request.asked_at), request.emailed_at),
+        ? await tellingSigners(tx, deps, context, application.id, async () =>
+            make(
+              tx,
+              context,
+              application.id,
+              {
+                kind,
+                reportId: request.progress_report_id,
+                dueOn: request.proposed_due_on,
+                endsOn: request.proposed_end_on,
+                awardMinor:
+                  request.proposed_award_minor === null
+                    ? null
+                    : Number(request.proposed_award_minor),
+                moves: (request.moves ?? []) as unknown as BudgetMove[],
+              },
+              await reasonFrom(tx, new Date(request.asked_at), request.emailed_at),
+            ),
           )
         : { variation_id: variationId };
 

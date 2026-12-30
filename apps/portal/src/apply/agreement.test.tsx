@@ -3,7 +3,7 @@
 // The agreement a funder offers with an award: its terms, conditions and
 // payments, the tick before accepting, and accepting once.
 
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -110,6 +110,7 @@ describe('the grant agreement page', () => {
   });
 
   const READS = 'ab'.repeat(32);
+  const OLD = '00000000-0000-4000-8000-000000000903';
   const signature = {
     id: '00000000-0000-4000-8000-000000000902',
     name: 'Asha Rowe',
@@ -138,7 +139,9 @@ describe('the grant agreement page', () => {
     });
     expect(await screen.findByText(/1 signature is still needed/)).toBeTruthy();
     // The day she signed where the funder is, not the day in UTC.
-    expect(screen.getByText('Asha Rowe, Chair of trustees, signed 2 June 2027')).toBeTruthy();
+    expect(
+      screen.getByText('Asha Rowe, Chair of trustees, signed 2 June 2027 at 12:30am'),
+    ).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Sign the agreement' }));
     expect(
@@ -162,8 +165,26 @@ describe('the grant agreement page', () => {
   });
 
   it('says what is left to somebody who has signed, and how to add another signer', async () => {
-    open(`${home}/agreement`, { ...forTwo, you: { maySign: true, signed: true }, maySign: 1 });
+    open(`${home}/agreement`, {
+      ...forTwo,
+      agreement: {
+        ...forTwo.agreement,
+        signatures: [{ ...signature, fingerprint: READS }],
+        earlier: [{ ...signature, id: OLD, signedAt: '2027-05-30T09:05:00.000Z', counts: false }],
+      },
+      you: { maySign: true, signed: true, applicant: true },
+      maySign: 1,
+    });
     expect(await screen.findByText('Waiting for others')).toBeTruthy();
+    // Asked of the applicant herself, not said of somebody else (#803).
+    expect(screen.getByText(/You need to/)).toBeTruthy();
+    expect(screen.queryByText(/The applicant needs to/)).toBeNull();
+    expect(screen.getByText(READS)).toBeTruthy();
+    expect(
+      within(screen.getByRole('list', { name: 'Earlier signatures' })).getByText(
+        'Asha Rowe, Chair of trustees, signed 30 May 2027 at 10:05am',
+      ),
+    ).toBeTruthy();
     expect(screen.getByText(/You have signed\./)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'invite a colleague' }).getAttribute('href')).toBe(
       `${home}/people`,

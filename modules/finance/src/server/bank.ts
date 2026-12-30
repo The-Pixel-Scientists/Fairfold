@@ -13,9 +13,11 @@ import { funderToday, type AuditChanges } from '@pixel-scientists/db';
 import { currencyOf } from '@pixel-scientists/domain/platform';
 
 import {
+  BANK_NEAR_DAYS,
   financeRefusals,
   MAX_BANK_DAYS,
   MAX_BANK_PAYMENTS,
+  bankReferenceOf,
   type Bank,
   type BankDone,
   type BankLine,
@@ -31,7 +33,6 @@ import {
   type FinanceDependencies,
   type Tx,
 } from './context.ts';
-import { referenceOf } from './payment-file.ts';
 import { baseOf } from './requests.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -41,22 +42,34 @@ const DAYS_BACK = 90;
 const daysBefore = (day: string, days: number): string =>
   new Date(Date.parse(day) - days * DAY_MS).toISOString().slice(0, 10);
 
-/** The audit event's account of a line and what it paid. */
+const daysApart = (one: string, other: string): number =>
+  Math.abs(Date.parse(one) - Date.parse(other)) / DAY_MS;
+
+/** The most items one list in an audit entry holds. */
+const AUDIT_LIST = 20;
+
+/**
+ * The audit log's account of a line and what it paid. A list there holds
+ * twenty, so a line that paid more takes an entry for each twenty (#741).
+ */
 function lineChanges(
   side: 'before' | 'after',
   line: { leftOn: string; amountMinor: number; currency: string },
   payments: readonly { readonly id: string; readonly run_id: string }[],
-): AuditChanges {
-  return {
+): AuditChanges[] {
+  const parts = Array.from(
+    { length: Math.max(1, Math.ceil(payments.length / AUDIT_LIST)) },
+    (_, index) => payments.slice(index * AUDIT_LIST, (index + 1) * AUDIT_LIST),
+  );
+  return parts.map((part) => ({
     'finance.bank_line.left_on': { [side]: line.leftOn },
     'finance.bank_line.amount_minor': { [side]: line.amountMinor },
     'finance.bank_line.currency': { [side]: line.currency },
-    // A long list of payments is not kept, so the runs they were in are named too.
-    'finance.bank_line_payment.payment_request_id': { [side]: payments.map(({ id }) => id) },
+    'finance.bank_line_payment.payment_request_id': { [side]: part.map(({ id }) => id) },
     'finance.payment_run_item.run_id': {
-      [side]: [...new Set(payments.map((payment) => payment.run_id))],
+      [side]: [...new Set(part.map((payment) => payment.run_id))],
     },
-  };
+  }));
 }
 
 export function bankHandlers(deps: FinanceDependencies) {
@@ -130,7 +143,7 @@ export function bankHandlers(deps: FinanceDependencies) {
       matchedAt: iso(line.matched_at),
       payments: (byLine.get(line.id) ?? []).map((row) => ({
         requestId: row.id,
-        reference: referenceOf(row.id),
+        reference: bankReferenceOf(row.id),
         payeeName: payees.get(row.payee_party_id) ?? '',
         amountMinor: Number(row.amount_minor),
         currency: currencyOf(row.currency),
@@ -208,7 +221,7 @@ export function bankHandlers(deps: FinanceDependencies) {
       to,
       payments: shown.map((row) => ({
         requestId: row.id,
-        reference: referenceOf(row.id),
+        reference: bankReferenceOf(row.id),
         payeePartyId: row.payee_party_id,
         payeeName: names.get(row.payee_party_id) ?? '',
         amountMinor: Number(row.amount_minor),
@@ -235,7 +248,13 @@ export function bankHandlers(deps: FinanceDependencies) {
     // In one order, so two members matching at once wait for each other.
     const found = await db
       .selectFrom('finance.payment_request')
-      .select(['id', 'status', 'amount_minor', 'currency'])
+      .select((eb) => [
+        'id',
+        'status',
+        'amount_minor',
+        'currency',
+        eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+      ])
       .where('id', 'in', ids)
       .orderBy('id')
       .forUpdate()
@@ -269,6 +288,10 @@ export function bankHandlers(deps: FinanceDependencies) {
         paid.reduce((sum, payment) => sum + Number(payment.amount_minor), 0) === line.amountMinor;
       if (!same && !line.differs) throw refuse('bankAmountDiffers');
       if (line.leftOn > today) throw refuse('bankLeftLater');
+      const far = paid.some(
+        ({ paid_on: paidOn }) => paidOn !== null && daysApart(line.leftOn, paidOn) > BANK_NEAR_DAYS,
+      );
+      if (far && line.farApart !== true) throw refuse('bankFarApart');
       let id: string;
       try {
         ({ id } = await db
@@ -297,11 +320,9 @@ export function bankHandlers(deps: FinanceDependencies) {
         if (constraintOf(error) === 'bank_line_payment_paid') throw refuse('bankNotPaid');
         throw error;
       }
-      await context.audit.record({
-        action: 'finance.bank_line.matched',
-        entityId: id,
-        changes: lineChanges('after', { ...line, currency }, paid),
-      });
+      for (const changes of lineChanges('after', { ...line, currency }, paid)) {
+        await context.audit.record({ action: 'finance.bank_line.matched', entityId: id, changes });
+      }
     }
     return { lines: lines.length, payments: ids.length };
   }
@@ -337,15 +358,18 @@ export function bankHandlers(deps: FinanceDependencies) {
       .executeTakeFirst();
     // Someone else undid it a moment ago.
     if (gone.numDeletedRows === 0n) throw deps.notFound();
-    await context.audit.record({
-      action: 'finance.bank_line.unmatched',
-      entityId: lineId,
-      changes: lineChanges(
-        'before',
-        { leftOn: line.left_on, amountMinor: Number(line.amount_minor), currency: line.currency },
-        paid,
-      ),
-    });
+    const was = {
+      leftOn: line.left_on,
+      amountMinor: Number(line.amount_minor),
+      currency: line.currency,
+    };
+    for (const changes of lineChanges('before', was, paid)) {
+      await context.audit.record({
+        action: 'finance.bank_line.unmatched',
+        entityId: lineId,
+        changes,
+      });
+    }
     return { lines: 1, payments: paid.length };
   }
 

@@ -16,6 +16,7 @@ import { currencySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { fileLayoutSchema, fileStartKeys } from './accounts-layout.ts';
+import { bankReferenceOf } from './bank.ts';
 import {
   accountCodeSchema,
   choice,
@@ -735,6 +736,13 @@ export const accountsRecordSchema = z.object({
 });
 
 export type AccountsRecord = z.infer<typeof accountsRecordSchema>;
+
+/** The reference a record's payment has on a bank statement, or null for a record of anything else. */
+export const recordBankReference = ({
+  kind,
+  sourceId,
+}: Pick<AccountsRecord, 'kind' | 'sourceId'>): string | null =>
+  kind === 'bill' || kind === 'payment' || kind === 'return' ? bankReferenceOf(sourceId) : null;
 
 export const recordShows = {
   all: 'Everything',

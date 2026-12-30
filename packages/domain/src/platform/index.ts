@@ -77,6 +77,7 @@ export {
   meaningOf,
   meaningOfBlank,
   groupedByFullStop,
+  isSignOf,
   otherCurrencyIn,
   readAmount,
   readDate,

@@ -4,6 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { bankReferenceOf } from '../contracts/index.ts';
 import { id, open, PAYEE, request, session, stubFetch } from './harness.test.tsx';
 import { rowKeys, totalWords } from './LedgerExportPage.tsx';
 import { spans } from './LedgerPage.tsx';
@@ -63,8 +64,8 @@ describe('the payments ledger', () => {
         .slice(1)
         .map((row) => row.textContent),
     ).toEqual([
-      '2 December 2026Riverside TrustGrant award26 February 2027£2,500',
-      '20 November 2026Mill Lane ArtsGrant award26 February 2027£2,500',
+      '2 December 2026Riverside TrustGrant award26 February 2027£2,500Not matched',
+      '20 November 2026Mill Lane ArtsGrant award26 February 2027£2,500Not matched',
     ]);
     expect(screen.getByRole('group', { name: 'Paid in this span' }).textContent).toContain(
       'Paid£5,000',
@@ -126,6 +127,7 @@ describe('the payments ledger', () => {
         body: ledger([
           paid(10, '2026-12-02', {
             cameBack: { on: '2026-12-05', reason: 'account_closed', note: '', againId: null },
+            accountsNumber: 'FF-ABCDEFGHJK',
           }),
         ]),
       },
@@ -147,9 +149,11 @@ describe('the payments ledger', () => {
       expect(saved).toHaveLength(1);
     });
     const [heading, row] = ((await saved[0]?.text()) ?? '').replace(/^\uFEFF/u, '').split('\r\n');
-    expect(heading).toBe('Paid on,Payee,For,Due,Amount,Currency,Came back on,Payment id');
+    expect(heading).toBe(
+      'Paid on,Payee,For,Due,Amount,Currency,Came back on,Left the bank on,Bank reference,Number in your accounts,Payment id',
+    );
     expect(row).toBe(
-      `2026-12-02,Riverside Trust,Grant award,2027-02-26,2500.00,GBP,2026-12-05,${id(10)}`,
+      `2026-12-02,Riverside Trust,Grant award,2027-02-26,2500.00,GBP,2026-12-05,,${bankReferenceOf(id(10))},FF-ABCDEFGHJK,${id(10)}`,
     );
   });
 

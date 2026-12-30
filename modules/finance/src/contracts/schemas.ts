@@ -359,6 +359,10 @@ export const paymentRequestSchema = z.object({
   cameBack: cameBackSchema.nullable().default(null),
   /** For a request that pays again one that came back. */
   paysAgain: paysAgainSchema.nullable().default(null),
+  /** The day it left the bank, by the line of the bank's export it is matched to (ADR 0122). */
+  leftBankOn: date.nullable().default(null),
+  /** The number of its record in the accounts package, once there is one. */
+  accountsNumber: z.string().nullable().default(null),
 });
 
 export type PaymentRequest = z.infer<typeof paymentRequestSchema>;

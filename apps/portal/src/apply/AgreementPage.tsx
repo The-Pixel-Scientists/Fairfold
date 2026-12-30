@@ -8,7 +8,12 @@
 // says who has and how many are still to come.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { dateFormatOf, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
+import {
+  dateFormatOf,
+  formatMoney,
+  isCurrency,
+  momentWords,
+} from '@pixel-scientists/domain/platform';
 import {
   acceptApplicantAgreement,
   agreementStates,
@@ -35,6 +40,7 @@ import {
   buttonLook,
   useParams,
   useTenantDay,
+  useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
@@ -97,10 +103,15 @@ function WhoSigns({
   applicationId: string;
   loaded: ApplicantAgreement;
 }) {
-  const tenantDay = useTenantDay();
+  const timeZone = useTenantTimeZone();
+  const moment = (iso: string) => {
+    const { day, time } = momentWords(new Date(iso), timeZone);
+    return `${day} at ${time}`;
+  };
   const { agreement, maySign, you } = loaded;
   if (agreement === null || agreement.signaturesNeeded === 1) return null;
-  const { signaturesNeeded, signatures, state } = agreement;
+  const { signaturesNeeded, signatures, state, earlier } = agreement;
+  const fingerprint = signatures.find(({ counts }) => counts)?.fingerprint ?? '';
   const waiting = state === 'offered' && !loaded.closed;
   const toCome = signaturesToCome(agreement);
   return (
@@ -119,12 +130,31 @@ function WhoSigns({
               <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span>
                   {name ?? 'Somebody whose record has been erased'}
-                  {role === '' ? '' : `, ${role}`}, signed {formatDate(tenantDay(signedAt))}
+                  {role === '' ? '' : `, ${role}`}, signed {moment(signedAt)}
                 </span>
                 {!counts && <Tag tone="warning">Needs to sign again</Tag>}
               </li>
             ))}
           </ul>
+        )}
+        {earlier.length > 0 && (
+          <div className="text-sm text-muted">
+            <p>Signatures ended by a change, or when the funder took back the offer:</p>
+            <ul aria-label="Earlier signatures" className="list-disc pl-5">
+              {earlier.map(({ id, name, role, signedAt }) => (
+                <li key={id}>
+                  {name ?? 'Somebody whose record has been erased'}
+                  {role === '' ? '' : `, ${role}`}, signed {moment(signedAt)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {fingerprint !== '' && (
+          <p className="text-sm text-muted">
+            Fingerprint of what was signed (SHA-256):{' '}
+            <span className="font-mono break-all">{fingerprint}</span>
+          </p>
         )}
         {signatures.some(({ counts }) => !counts) && (
           <p>
@@ -141,7 +171,8 @@ function WhoSigns({
         )}
         {waiting && maySign < signaturesNeeded && (
           <p>
-            Only {people(maySign)} on this application can sign. The applicant needs to{' '}
+            Only {people(maySign)} on this application can sign.{' '}
+            {you.applicant ? 'You need to' : 'The applicant needs to'}{' '}
             <Link to={peoplePath(applicationId)}>invite a colleague</Link> and let them submit, so
             that they can sign too.
           </p>
@@ -335,6 +366,12 @@ function Agreement({ application, agreement: first }: Loaded) {
             ))}
           </ul>
         </Block>
+      )}
+      {agreement !== null && !agreement.conditionsKept && conditions.length > 0 && (
+        <p className="max-w-prose text-sm text-muted">
+          This agreement was accepted before the conditions were kept with it, so these are the
+          conditions as they stand today.
+        </p>
       )}
       {agreement !== null && agreement.conditionsSigned !== null && (
         <Block title="Conditions when it was signed">

@@ -41,8 +41,8 @@ then add it to the record you keep.
 
 ## Making an export
 
-1. In the main navigation, choose **Payments**, **Payments ledger**, then
-   **Export for your ledger**.
+1. In the main navigation, choose **Payments**, then **Ledger
+   export**.
 2. Under **Make an export**, choose **Payments made** or **Commitments due**.
 3. Fill in **From** and **To**. The span can be up to five years.
 4. Choose **Make the export**. The page shows how many rows the file holds
@@ -97,6 +97,12 @@ Payee reference, Grant reference, Payment reference and Payment id.
 A column is empty where it does not apply, or where no reference is saved
 yet. Fairfold's ids never change, so they are the safest thing to match on
 when a reference is missing.
+
+The reference a payment has on your bank's statement comes from its Payment id: FF,
+then the id's first ten characters in capitals, without the hyphen. For
+`e2027836-47aa-4c1e-9d55-0f2b7c3a1d90` it is `FFE202783647`. The CSV file you download
+from the payments ledger itself has it written out, beside the payment's number in
+your [accounts package](accounts-package.md).
 
 ### Dates and amounts
 

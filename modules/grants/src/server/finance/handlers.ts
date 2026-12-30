@@ -40,7 +40,10 @@ import {
   openConditions,
   paymentsWithConditions,
 } from '../award/tables.ts';
+import { unsignedBy } from '../award/signatures.ts';
+import { tellingSigners, type SignerDependencies } from '../award/signers.ts';
 import { submittedApplication } from '../notes/application.ts';
+import type { NoteContext } from '../notes/context.ts';
 import { keepOriginal, originalTerms } from '../terms/original.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -111,7 +114,7 @@ export function refuseStrayDays(
 }
 
 export function financeHandlers(
-  deps: Pick<GrantsDependencies, 'notFound' | 'refuse' | 'payments'>,
+  deps: Pick<GrantsDependencies, 'notFound' | 'refuse' | 'payments'> & SignerDependencies,
 ) {
   /** Where the sent instalments among `ids` stand in Payments; none where the server has no Payments. */
   const sentStatus = (state: SentPaymentState | undefined): SentStatus =>
@@ -235,6 +238,7 @@ export function financeHandlers(
       awardMinor,
       paymentsOn: (await deps.payments?.on(tx)) ?? false,
       changes: closed ? 'never' : agreement === 'accepted' ? 'by_variation' : 'directly',
+      unsignedBy: await unsignedBy(tx, applicationId),
       payments,
       totals: {
         scheduledMinor,
@@ -320,7 +324,9 @@ export function financeHandlers(
     tx,
     context,
     input,
-  }: Args<Submission & { body: PaymentsInput }>): Promise<PaymentSchedule> {
+  }: Args<Submission & { body: PaymentsInput }> & {
+    readonly context: Pick<NoteContext, 'requestId' | 'audit'>;
+  }): Promise<PaymentSchedule> {
     const { submissionId } = input.params;
     if ((await submittedApplication(tx, submissionId, { lock: true })) === undefined) {
       throw deps.notFound();
@@ -336,12 +342,9 @@ export function financeHandlers(
     await refuseFuturePaid(deps, tx, payments);
     const original = await originalTerms(tx, submissionId);
     if (original !== null) await keepOriginal(tx, context, submissionId, null);
-    const saved = await writeSchedule(
-      tx,
-      context,
-      submissionId,
-      payments,
-      await award(tx, submissionId),
+    const awardMinor = await award(tx, submissionId);
+    const saved = await tellingSigners(tx, deps, context, submissionId, () =>
+      writeSchedule(tx, context, submissionId, payments, awardMinor),
     );
     // With no agreement, the schedule the first payment was made under is the one first agreed.
     if (original === null && saved.payments.some((payment) => payment.paidOn !== null)) {
@@ -502,7 +505,13 @@ export function financeHandlers(
    * the organisation that applied. Sending one already sent changes nothing
    * and asks Payments again, which answers with the request it has.
    */
-  async function sendPayment({ tx, context, input }: Args<Instalment>): Promise<PaymentSchedule> {
+  async function sendPayment({
+    tx,
+    context,
+    input,
+  }: Args<
+    Instalment & { query: { withoutAgreement?: 'yes' | undefined } }
+  >): Promise<PaymentSchedule> {
     const { submissionId } = input.params;
     const row = await instalmentOf(tx, input.params);
     if (deps.payments === undefined || !(await deps.payments.on(tx))) {
@@ -513,11 +522,15 @@ export function financeHandlers(
     }
     if (row.paid_on !== null) throw deps.refuse(409, financeMessages.alreadyPaid);
     if (await isClosed(tx, submissionId)) throw deps.refuse(409, awardMessages.closed);
+    const unsigned = row.requested_at === null && (await unsignedBy(tx, submissionId)) !== null;
     if (row.requested_at === null) {
       const hold = await paymentHold(tx, submissionId, row.id);
       if (hold === 'release') throw deps.refuse(409, awardMessages.paymentNotReleased);
       if (hold === 'agreement') throw deps.refuse(409, awardMessages.notAccepted);
       if (hold === 'conditions') throw deps.refuse(409, awardMessages.conditionsOpen);
+      if (unsigned && input.query.withoutAgreement !== 'yes') {
+        throw deps.refuse(409, awardMessages.noAgreementWritten);
+      }
     }
     if (row.requested_at === null) {
       await keepOriginal(tx, context, submissionId, 'payment');
@@ -529,7 +542,10 @@ export function financeHandlers(
       await context.audit.record({
         action: 'grants.application.payment_sent',
         entityId: submissionId,
-        changes: { 'grants.payment.id': { after: row.id } },
+        changes: {
+          'grants.payment.id': { after: row.id },
+          ...(unsigned ? { 'grants.agreement.state': { after: 'none' } } : {}),
+        },
       });
     }
     const sent = await deps.payments.request(tx, context, {

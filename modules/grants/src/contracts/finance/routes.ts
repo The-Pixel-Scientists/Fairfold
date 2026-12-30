@@ -295,6 +295,12 @@ export const paymentScheduleSchema = z.object({
    * has accepted the agreement, or not at all once the award is closed.
    */
   changes: z.enum(['directly', 'by_variation', 'never']),
+  /**
+   * How many people the organisation usually asks to sign, where that is more
+   * than one and no agreement is written: a payment then goes only once the
+   * member has said it goes without one.
+   */
+  unsignedBy: z.int().nullable().default(null),
   payments: z.array(paymentSchema),
   totals: z.object({
     scheduledMinor: z.int(),
@@ -454,6 +460,8 @@ export const sendPayment = defineRoute({
   path: '/console/submissions/:submissionId/payments/:paymentId/send',
   summary: 'Send an instalment of an award to Payments to be paid',
   params: instalment,
+  /** Said where the organisation usually asks for several signatures and no agreement is written. */
+  query: z.strictObject({ withoutAgreement: z.literal('yes').optional() }),
   responses: { 200: paymentScheduleSchema },
 });
 

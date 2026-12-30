@@ -60,6 +60,7 @@ import {
   storedReturnNotesSchema,
 } from '../../contracts/index.ts';
 import { saveFormAnswers } from '../award/fields.ts';
+import { tellingSigners } from '../award/signers.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { conversationAbout } from '../messages/conversations.ts';
 import { readByDealingWith } from '../messages/dealt-with.ts';
@@ -463,11 +464,14 @@ export function reportHandlers(
   ): Promise<Report> {
     const { tx, context, input } = args;
     const application = await staffApplication(tx, input.params.submissionId, true);
-    await dateChanges(deps).moveReport(tx, context, {
-      ...input.body,
-      applicationId: application.id,
-      reportId: input.params.reportId,
-    });
+    // The day of a report that meets a condition is part of what a signer agrees to.
+    await tellingSigners(tx, deps, context, application.id, () =>
+      dateChanges(deps).moveReport(tx, context, {
+        ...input.body,
+        applicationId: application.id,
+        reportId: input.params.reportId,
+      }),
+    );
     return oneReport(tx, application.id, input.params.reportId);
   }
 
