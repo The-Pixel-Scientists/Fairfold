@@ -22,13 +22,18 @@ export function CandidateLink({
 
 /** How many of a vacancy's candidates are at one part of it, linked to them where the member may see them. */
 const at =
-  (of: (row: VacancySummary) => number, standing: string, see: boolean) =>
+  (of: (row: VacancySummary) => number, standing: string, see: boolean, words: string) =>
   // A cell, not a component: DataTable calls it for each row.
   (row: VacancySummary) => {
     const n = of(row);
     if (n === 0) return <None words="None" />;
     return see ? (
-      <Link to={`${candidatesOf(row.id)}&standing=${standing}`}>{count(n)}</Link>
+      <Link to={`${candidatesOf(row.id)}&standing=${standing}`}>
+        {count(n)}{' '}
+        <span className="sr-only">
+          {words}, {row.title}
+        </span>
+      </Link>
     ) : (
       count(n)
     );
@@ -78,7 +83,9 @@ export const vacancyColumns = (
       row.applied === 0 ? (
         <None words="None" />
       ) : see ? (
-        <Link to={candidatesOf(row.id)}>{count(row.applied)}</Link>
+        <Link to={candidatesOf(row.id)}>
+          {count(row.applied)} <span className="sr-only">applied, {row.title}</span>
+        </Link>
       ) : (
         count(row.applied)
       ),
@@ -87,16 +94,26 @@ export const vacancyColumns = (
     key: 'sift',
     header: 'Shortlisting',
     align: 'end',
-    cell: at((row) => row.toSift, 'sift', see),
+    cell: at((row) => row.toSift, 'sift', see, 'at shortlisting'),
   },
   {
     key: 'interview',
     header: 'Interview',
     align: 'end',
-    cell: at((row) => row.atInterview, 'interview', see),
+    cell: at((row) => row.atInterview, 'interview', see, 'at interview'),
   },
-  { key: 'offer', header: 'Offer', align: 'end', cell: at((row) => row.atOffer, 'offer', see) },
-  { key: 'hired', header: 'Hired', align: 'end', cell: at((row) => row.hired, 'hired', see) },
+  {
+    key: 'offer',
+    header: 'Offer',
+    align: 'end',
+    cell: at((row) => row.atOffer, 'offer', see, 'with an offer'),
+  },
+  {
+    key: 'hired',
+    header: 'Hired',
+    align: 'end',
+    cell: at((row) => row.hired, 'hired', see, 'hired'),
+  },
 ];
 
 export const candidateColumns = (timeZone: string): readonly Column<CandidateSummary>[] => [

@@ -108,7 +108,9 @@ const columns: readonly Column<Row>[] = [
       return round === undefined ? (
         'No rounds yet'
       ) : (
-        <Link to={roundPath(round.id)}>{round.title}</Link>
+        <Link to={roundPath(round.id)}>
+          {round.title} <span className="sr-only">of {row.title}</span>
+        </Link>
       );
     },
   },

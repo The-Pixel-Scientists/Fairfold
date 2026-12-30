@@ -28,7 +28,14 @@ const columns: readonly Column<Move>[] = [
     key: 'amount',
     header: 'Amount',
     rowHeader: true,
-    cell: (move) => <Link to={movePath(move.id)}>{money(move.amountMinor, move.currency)}</Link>,
+    cell: (move) => (
+      <Link to={movePath(move.id)}>
+        {money(move.amountMinor, move.currency)}{' '}
+        <span className="sr-only">
+          from {move.from.fundName} to {move.to.fundName}
+        </span>
+      </Link>
+    ),
   },
   {
     key: 'from',

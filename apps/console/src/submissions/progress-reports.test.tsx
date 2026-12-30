@@ -361,14 +361,14 @@ describe('the overdue ladder', () => {
         .map((row) => row.textContent);
     expect(rows()).toEqual([
       'Larkspur Community HallYear 1 report31 January 2027Escalate40 days late2, last on 1 March 2027Send a reminder about Year 1 report for Larkspur Community Hall',
-      'Larkspur Community HallYear 2 report31 January 2028To reviewSentNoneReview Year 2 report',
+      'Larkspur Community HallYear 2 report31 January 2028To reviewSentNoneReview Year 2 report from Larkspur Community Hall',
     ]);
     expect(screen.getByRole('group', { name: 'Reports by step' }).textContent).toContain(
       'Escalate1',
     );
     await user.selectOptions(screen.getByRole('combobox', { name: 'Step' }), 'to_review');
     expect(rows()).toEqual([
-      'Larkspur Community HallYear 2 report31 January 2028To reviewSentNoneReview Year 2 report',
+      'Larkspur Community HallYear 2 report31 January 2028To reviewSentNoneReview Year 2 report from Larkspur Community Hall',
     ]);
     expect(screen.getByText('1 report of 2 match')).toBeTruthy();
 

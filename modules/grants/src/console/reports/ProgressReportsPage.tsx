@@ -82,7 +82,10 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
       cell: (entry) =>
         entry.state === 'submitted' ? (
           <Link to={submissionPath(entry.submissionId)}>
-            Review<span className="sr-only"> {entry.title}</span>
+            Review{' '}
+            <span className="sr-only">
+              {entry.title} from {named(entry)}
+            </span>
           </Link>
         ) : (
           <Button
@@ -93,7 +96,7 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
             Send a reminder
             <span className="sr-only">
               {' '}
-              about {entry.title} for {entry.organisation.name}
+              about {entry.title} for {named(entry)}
             </span>
           </Button>
         ),
