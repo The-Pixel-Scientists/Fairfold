@@ -152066,6 +152066,17 @@
                     },
                     "paymentsOn": { "type": "boolean" },
                     "changes": { "type": "string", "enum": ["directly", "by_variation", "never"] },
+                    "unsignedBy": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -152183,6 +152194,7 @@
                     "awardMinor",
                     "paymentsOn",
                     "changes",
+                    "unsignedBy",
                     "payments",
                     "totals"
                   ],
@@ -152532,6 +152544,17 @@
                     },
                     "paymentsOn": { "type": "boolean" },
                     "changes": { "type": "string", "enum": ["directly", "by_variation", "never"] },
+                    "unsignedBy": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -152649,6 +152672,7 @@
                     "awardMinor",
                     "paymentsOn",
                     "changes",
+                    "unsignedBy",
                     "payments",
                     "totals"
                   ],
@@ -152858,6 +152882,12 @@
         "tags": ["Grants"],
         "parameters": [
           {
+            "schema": { "type": "string", "enum": ["yes"] },
+            "in": "query",
+            "name": "withoutAgreement",
+            "required": false
+          },
+          {
             "schema": {
               "type": "string",
               "format": "uuid",
@@ -152958,6 +152988,17 @@
                     },
                     "paymentsOn": { "type": "boolean" },
                     "changes": { "type": "string", "enum": ["directly", "by_variation", "never"] },
+                    "unsignedBy": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -153075,6 +153116,7 @@
                     "awardMinor",
                     "paymentsOn",
                     "changes",
+                    "unsignedBy",
                     "payments",
                     "totals"
                   ],
@@ -153384,6 +153426,17 @@
                     },
                     "paymentsOn": { "type": "boolean" },
                     "changes": { "type": "string", "enum": ["directly", "by_variation", "never"] },
+                    "unsignedBy": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "payments": {
                       "type": "array",
                       "items": {
@@ -153501,6 +153554,7 @@
                     "awardMinor",
                     "paymentsOn",
                     "changes",
+                    "unsignedBy",
                     "payments",
                     "totals"
                   ],
@@ -496861,7 +496915,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "accountsNumber": { "default": null, "type": ["string", "null"] }
                         },
                         "required": [
                           "id",
@@ -496879,7 +496934,8 @@
                           "requestedAt",
                           "cameBack",
                           "paysAgain",
-                          "leftBankOn"
+                          "leftBankOn",
+                          "accountsNumber"
                         ],
                         "additionalProperties": false
                       }
@@ -497817,7 +497873,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "accountsNumber": { "default": null, "type": ["string", "null"] }
                         },
                         "required": [
                           "id",
@@ -497835,7 +497892,8 @@
                           "requestedAt",
                           "cameBack",
                           "paysAgain",
-                          "leftBankOn"
+                          "leftBankOn",
+                          "accountsNumber"
                         ],
                         "additionalProperties": false
                       }
@@ -498361,7 +498419,8 @@
                         },
                         { "type": "null" }
                       ]
-                    }
+                    },
+                    "accountsNumber": { "default": null, "type": ["string", "null"] }
                   },
                   "required": [
                     "id",
@@ -498379,7 +498438,8 @@
                     "requestedAt",
                     "cameBack",
                     "paysAgain",
-                    "leftBankOn"
+                    "leftBankOn",
+                    "accountsNumber"
                   ],
                   "additionalProperties": false
                 }
@@ -498927,7 +498987,8 @@
                             },
                             { "type": "null" }
                           ]
-                        }
+                        },
+                        "accountsNumber": { "default": null, "type": ["string", "null"] }
                       },
                       "required": [
                         "id",
@@ -498945,7 +499006,8 @@
                         "requestedAt",
                         "cameBack",
                         "paysAgain",
-                        "leftBankOn"
+                        "leftBankOn",
+                        "accountsNumber"
                       ],
                       "additionalProperties": false
                     },
@@ -499241,7 +499303,8 @@
                             },
                             { "type": "null" }
                           ]
-                        }
+                        },
+                        "accountsNumber": { "default": null, "type": ["string", "null"] }
                       },
                       "required": [
                         "id",
@@ -499259,7 +499322,8 @@
                         "requestedAt",
                         "cameBack",
                         "paysAgain",
-                        "leftBankOn"
+                        "leftBankOn",
+                        "accountsNumber"
                       ],
                       "additionalProperties": false
                     }
@@ -499775,7 +499839,8 @@
                         },
                         { "type": "null" }
                       ]
-                    }
+                    },
+                    "accountsNumber": { "default": null, "type": ["string", "null"] }
                   },
                   "required": [
                     "id",
@@ -499793,7 +499858,8 @@
                     "requestedAt",
                     "cameBack",
                     "paysAgain",
-                    "leftBankOn"
+                    "leftBankOn",
+                    "accountsNumber"
                   ],
                   "additionalProperties": false
                 }
@@ -522925,6 +522991,7 @@
                                               "due_on",
                                               "what",
                                               "detail",
+                                              "bank_reference",
                                               "payee",
                                               "payee_reference",
                                               "description",
@@ -523761,6 +523828,7 @@
                                               "due_on",
                                               "what",
                                               "detail",
+                                              "bank_reference",
                                               "payee",
                                               "payee_reference",
                                               "description",
@@ -524457,6 +524525,7 @@
                                               "due_on",
                                               "what",
                                               "detail",
+                                              "bank_reference",
                                               "payee",
                                               "payee_reference",
                                               "description",
@@ -525318,6 +525387,7 @@
                                               "due_on",
                                               "what",
                                               "detail",
+                                              "bank_reference",
                                               "payee",
                                               "payee_reference",
                                               "description",
@@ -526013,6 +526083,7 @@
                                               "due_on",
                                               "what",
                                               "detail",
+                                              "bank_reference",
                                               "payee",
                                               "payee_reference",
                                               "description",
@@ -526644,6 +526715,7 @@
                                               "due_on",
                                               "what",
                                               "detail",
+                                              "bank_reference",
                                               "payee",
                                               "payee_reference",
                                               "description",
@@ -527275,6 +527347,7 @@
                                               "due_on",
                                               "what",
                                               "detail",
+                                              "bank_reference",
                                               "payee",
                                               "payee_reference",
                                               "description",
@@ -532104,6 +532177,7 @@
                                               "due_on",
                                               "what",
                                               "detail",
+                                              "bank_reference",
                                               "payee",
                                               "payee_reference",
                                               "description",
@@ -533818,6 +533892,7 @@
                             "due_on",
                             "what",
                             "detail",
+                            "bank_reference",
                             "payee",
                             "payee_reference",
                             "description",
@@ -534029,6 +534104,7 @@
                                               "due_on",
                                               "what",
                                               "detail",
+                                              "bank_reference",
                                               "payee",
                                               "payee_reference",
                                               "description",

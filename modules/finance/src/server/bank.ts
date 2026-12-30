@@ -17,6 +17,7 @@ import {
   financeRefusals,
   MAX_BANK_DAYS,
   MAX_BANK_PAYMENTS,
+  bankReferenceOf,
   type Bank,
   type BankDone,
   type BankLine,
@@ -32,7 +33,6 @@ import {
   type FinanceDependencies,
   type Tx,
 } from './context.ts';
-import { referenceOf } from './payment-file.ts';
 import { baseOf } from './requests.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -138,7 +138,7 @@ export function bankHandlers(deps: FinanceDependencies) {
       matchedAt: iso(line.matched_at),
       payments: (byLine.get(line.id) ?? []).map((row) => ({
         requestId: row.id,
-        reference: referenceOf(row.id),
+        reference: bankReferenceOf(row.id),
         payeeName: payees.get(row.payee_party_id) ?? '',
         amountMinor: Number(row.amount_minor),
         currency: currencyOf(row.currency),
@@ -215,7 +215,7 @@ export function bankHandlers(deps: FinanceDependencies) {
       to,
       payments: shown.map((row) => ({
         requestId: row.id,
-        reference: referenceOf(row.id),
+        reference: bankReferenceOf(row.id),
         payeePartyId: row.payee_party_id,
         payeeName: names.get(row.payee_party_id) ?? '',
         amountMinor: Number(row.amount_minor),

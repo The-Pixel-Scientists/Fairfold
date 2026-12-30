@@ -98,6 +98,12 @@ A column is empty where it does not apply, or where no reference is saved
 yet. Fairfold's ids never change, so they are the safest thing to match on
 when a reference is missing.
 
+The reference a payment has on your bank's statement comes from its Payment id: FF,
+then the id's first ten characters in capitals, without the hyphen. For
+`e2027836-47aa-4c1e-9d55-0f2b7c3a1d90` it is `FFE202783647`. The CSV file you download
+from the payments ledger itself has it written out, beside the payment's number in
+your [accounts package](accounts-package.md).
+
 ### Dates and amounts
 
 | Setting | Choices |

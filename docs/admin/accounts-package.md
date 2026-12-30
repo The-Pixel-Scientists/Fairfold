@@ -286,6 +286,19 @@ choose **It has been put right**. If it then stands in Fairfold again, because
 a return was undone or money owed was opened again, the record shows as
 different once more.
 
+## Follow a payment from your bank to your accounts
+
+A payment has a reference on your bank's statement that starts with FF, such as
+`FFE202783647`, and its record in your accounts has a number of its own, such as
+`FF-7Q2M4K9ABC`.
+
+- Search **Records sent** for the reference on the statement to find the record. Its
+  page shows both.
+- What is sent to your package has the reference at the start of its description or
+  note, so you can search there too. That covers records sent from version 1.2.1 on.
+- For a file, add the **Bank reference** column under **Layout**.
+- The CSV file from the payments ledger lists both for each payment.
+
 ## Afterwards
 
 This part is about a package linked directly.

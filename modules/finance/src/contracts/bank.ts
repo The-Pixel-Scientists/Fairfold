@@ -31,6 +31,10 @@ export const MAX_BANK_DAYS = 500;
 /** How many days a bank line may be dated from its payment's day before somebody must look at it. */
 export const BANK_NEAR_DAYS = 10;
 
+/** The reference a payment has on a bank statement: 12 characters from its request's id. */
+export const bankReferenceOf = (requestId: string): string =>
+  `FF${requestId.replaceAll('-', '').slice(0, 10).toUpperCase()}`;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const date = z.iso.date();
 const time = z.iso.datetime();

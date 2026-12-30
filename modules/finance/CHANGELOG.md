@@ -11,6 +11,10 @@ release brought is on the
 - The payments ledger says which day each payment left the bank, with a filter
   for those not matched yet, and **Match to your bank** lists them.
 - Matches made more than 90 days ago can be found by date and undone.
+- One reference follows a payment. The one on the bank's statement is on its record in
+  the accounts package, in the words sent to the package, in the search there and in
+  the ledger's CSV file, which has the accounts number too. A file for the accounts
+  can have a column for it.
 
 ### Fixed
 
@@ -22,6 +26,7 @@ release brought is on the
 - A match with no line left in the bank's file is listed, and a file that is not a
   bank's export says so.
 - The audit log names every payment of a line that paid more than 20.
+- A currency code in small letters is read as that currency.
 
 ## v1.2.0
 

@@ -23,7 +23,7 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
 
-import { MAX_LEDGER_ROWS, paymentLedgerQuerySchema } from '../contracts/index.ts';
+import { bankReferenceOf, MAX_LEDGER_ROWS, paymentLedgerQuerySchema } from '../contracts/index.ts';
 import type { PaymentLedger, PaymentLedgerQuery, PaymentRequest } from '../contracts/index.ts';
 import { loadLedger } from './loaders.ts';
 import { EVER, LEDGER_PATH, PAYMENTS_PATH, payeePath } from './paths.ts';
@@ -181,6 +181,8 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
       { header: 'Currency', value: (payment) => payment.currency },
       { header: 'Came back on', value: (payment) => payment.cameBack?.on ?? '' },
       { header: 'Left the bank on', value: (payment) => payment.leftBankOn ?? '' },
+      { header: 'Bank reference', value: (payment) => bankReferenceOf(payment.id) },
+      { header: 'Number in your accounts', value: (payment) => payment.accountsNumber ?? '' },
       // Fairfold's id, under the heading the ledger export gives it. "Payment reference" there
       // is the organisation's own code for the payment, which this list does not hold.
       { header: 'Payment id', value: (payment) => payment.id },

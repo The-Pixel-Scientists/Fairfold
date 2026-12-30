@@ -41,6 +41,12 @@ export const fileColumns = {
     about: 'The programme, the project or the money owed.',
     of: 'journal',
   },
+  bank_reference: {
+    label: 'Bank reference',
+    about:
+      "The reference a payment has on your bank's statement, such as FFE202783647. Empty for anything that is not a payment Fairfold asked your bank for.",
+    of: 'journal',
+  },
   payee: { label: 'Who', about: 'Who was paid, or who pays you.', of: 'journal' },
   payee_reference: {
     label: 'Your code for them',
