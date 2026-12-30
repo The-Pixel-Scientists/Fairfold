@@ -82,6 +82,13 @@ Nobody chooses whether a person in the email is linked to it. An erasure or a
 subject access export finds an email by those links, so one left out would be
 missed.
 
+The team is never matched, and that includes people who have left it. Old emails
+are often filed after a colleague has gone, and their work address would
+otherwise link each one to them as if they were a contact. Somebody who has left
+and is now a contact for an organisation, or has applied, is matched as anybody
+else is. The mail log ([ADR 0062](0062-logged-email.md)) and replies to a
+conversation follow the same rule.
+
 Two people can be missed by links made when an email is kept, and both are
 found another way (migration 0586):
 

@@ -676,6 +676,16 @@ describe('somebody else in a kept email', () => {
     });
   };
   const address = () => `synthetic-${randomUUID()}@example.org`;
+  /** Somebody who had a role on the team until they left, by the record that holds their address. */
+  const formerColleague = async (email: string) => {
+    const officer = await addMember(t.tenantA, 'console', 'programme_manager');
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query("UPDATE app.membership SET status = 'removed' WHERE id = $1", [
+        officer.membershipId,
+      ]),
+    );
+    return person({ given_name: 'Left', user_id: officer.userId, email });
+  };
 
   it('is reached on a record, though they were added to the records after it was kept', async () => {
     const ada = await person({ given_name: 'Ada' });
@@ -716,13 +726,7 @@ describe('somebody else in a kept email', () => {
     );
     await answer(addTo(id, conversation, tom.personId, eml({ from: work, body: words })), 201);
 
-    const officer = await addMember(t.tenantA, 'console', 'programme_manager');
-    await asMigratorIn(t.tenantA.id, (client) =>
-      client.query("UPDATE app.membership SET status = 'removed' WHERE id = $1", [
-        officer.membershipId,
-      ]),
-    );
-    const left = await person({ given_name: 'Left', user_id: officer.userId, email: work });
+    const left = await formerColleague(work);
     // The same colleague, entered a second time as a contact with no account.
     const again = await person({ given_name: 'Left', email: work });
 
@@ -738,6 +742,77 @@ describe('somebody else in a kept email', () => {
     const { messages } = await t.staffRead(id, conversation);
     expect(messages.at(-1)).toMatchObject({ body: words, fromAddress: work });
   });
+
+  it('is not a contact where it is kept after they left the funder', async () => {
+    const [work, theirs] = [address(), address()];
+    const words = `Synthetic ${randomUUID()}`;
+    const ada = await person({ given_name: 'Ada', email: theirs });
+    const left = await formerColleague(work);
+    const again = await person({ given_name: 'Left', email: work });
+    const wrote = eml({ from: work, to: theirs, body: words });
+    const received = eml({ from: theirs, to: work, body: words });
+
+    expect(await preview(wrote)).toMatchObject({
+      direction: 'sent',
+      parties: [{ id: ada, role: 'to', about: true }],
+      notInRecords: [],
+    });
+    const kept = [
+      await filed(wrote, { partyIds: [ada] }),
+      await filed(received, { partyIds: [ada] }),
+    ];
+    expect(kept.map(({ direction, parties }) => [direction, parties.map(({ id }) => id)])).toEqual([
+      ['sent', [ada]],
+      ['received', [ada]],
+    ]);
+
+    const { id } = await t.submitted();
+    const tom = await t.colleague(id);
+    const { id: conversation } = await t.staffStarted(id);
+    expect((await addTo(id, conversation, tom.personId, wrote)).statusCode).toBe(409);
+
+    await erased(again);
+    await erased(left);
+    expect(
+      await t.rows('SELECT DISTINCT body FROM crm.logged_email WHERE id = ANY ($1)', [
+        kept.map((email) => email.id),
+      ]),
+    ).toEqual([{ body: words }]);
+  });
+
+  it.each(['speak for an organisation', 'have applied'])(
+    'is a contact again where they left the funder and now %s',
+    async (now) => {
+      const work = address();
+      await formerColleague(work);
+      const again = await person({ given_name: 'Left', email: work });
+      if (now === 'have applied') {
+        const { id } = await t.submitted();
+        await asMigratorIn(t.tenantA.id, (client) =>
+          client.query('UPDATE grants.application SET applicant_person_id = $2 WHERE id = $1', [
+            id,
+            again,
+          ]),
+        );
+      } else {
+        const trust = await organisation('Synthetic Trust');
+        await asMigratorIn(t.tenantA.id, (client) =>
+          client.query(
+            `INSERT INTO party.relationship
+               (tenant_id, type, subject_id, subject_kind, object_id, object_kind)
+             VALUES ($1, 'contact_for', $2, 'person', $3, 'organisation')`,
+            [t.tenantA.id, again, trust],
+          ),
+        );
+      }
+
+      const read = await preview(eml({ from: work }));
+      expect(read.direction).toBe('received');
+      const people = read.parties.filter(({ kind }) => kind === 'person').map(({ id }) => id);
+      // Their old record on the team is left out, though it has the same address.
+      expect(people).toEqual([again]);
+    },
+  );
 
   it('is reached in a conversation, whether they were in the records then or came later', async () => {
     const { id } = await t.submitted();

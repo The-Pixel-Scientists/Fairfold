@@ -33,7 +33,7 @@ import { ApiError } from '../../problems.ts';
 import { jobActor } from '../../worker/job-actor.ts';
 import type { ModuleJob } from '../../worker/registry.ts';
 import { jobFiles, plainLine, storeAttachments } from './attachments.ts';
-import { matchingDb, peopleWith } from './matching.ts';
+import { matchingDb, peopleWith, teamOf } from './matching.ts';
 import { parseMessage, UnreadableMessage, type ParsedMessage } from './mime.ts';
 import { replyMailQueue, vouchedFor } from './receive.ts';
 import { isAutomaticReply, NO_WORDS, ONLY_FILES, replyText, wholeText } from './reply-text.ts';
@@ -250,10 +250,11 @@ async function readOne(
     .executeTakeFirstOrThrow();
 
   // Kept under whoever the address was given to, it may be from somebody else in the records, whose
-  // erasure and subject access reach it by this.
+  // erasure and subject access reach it by this. Not from the team, as everywhere else.
   const under = sender?.personId ?? conversation.person_id;
+  const records = matchingDb(trx);
   const others = (
-    await peopleWith(matchingDb(trx), new Map([[from.address, 'from' as const]]))
+    await peopleWith(records, new Map([[from.address, 'from' as const]]), await teamOf(records))
   ).filter(({ id }) => id !== under);
   if (others.length > 0) {
     await db
