@@ -53,7 +53,6 @@ own database role: [ADR 0010](../../adr/0010-authentication-security-rules.md).
 
 ## Open items
 
-- Sign-in and row-level security have had no independent review.
 - One install and restore rehearsal is recorded, on 19 December 2026, with no
   uploaded files in it ([rehearsal](../../self-hosting/rehearsal.md#rehearsals-so-far)).
   Rehearse your own.
