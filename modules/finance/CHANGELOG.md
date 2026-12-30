@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.2
+
+### Fixed
+
+- A refused gift whose currency was changed is sent to the accounts package again
+  in the new currency (migration 0594).
+
 ## v1.2.1
 
 ### Added

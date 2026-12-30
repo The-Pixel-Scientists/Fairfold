@@ -4,6 +4,19 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.2
+
+### Added
+
+- An organisation hosting Fairfold itself can turn on the UK Sanctions List and
+  the look-ups on the charity registers and Companies House
+  ([guide](../../docs/self-hosting/install.md)).
+
+### Fixed
+
+- A registered charity that is insolvent, in administration or under an interim
+  manager asks for a check, and no longer shows a green tag.
+
 ## v1.2.1
 
 ### Fixed

@@ -1,6 +1,6 @@
 # Every other tool
 
-The tools without a page of their own in this pack, as they stand at v1.2.1.
+The tools without a page of their own in this pack, as they stand at v1.2.2.
 Each is off until an administrator switches it on, and each has the platform's
 controls: permissions checked on the server, row-level security with a
 cross-tenant denial test, an audit log, and a retention rule on every column. See

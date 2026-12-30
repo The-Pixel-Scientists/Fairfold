@@ -6,7 +6,7 @@ private decisions, release and export. Read what it does in the
 
 ## Personal data it holds
 
-From the records of processing, at v1.2.1: 99 `grants` tables, of which 4 can
+From the records of processing, at v1.2.2: 100 `grants` tables, of which 4 can
 hold special category data, 16 personal data and the rest internal. The special
 category tables are:
 
