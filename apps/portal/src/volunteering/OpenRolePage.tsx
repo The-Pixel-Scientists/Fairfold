@@ -20,9 +20,9 @@ import {
   volunteerRolePath,
 } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
-import { startCrumb } from '../own/parts.tsx';
+import { homeCrumb } from '../party/parts.tsx';
 
-const crumbs = [startCrumb, { label: 'Volunteer', to: VOLUNTEER_ROLES_PATH }];
+const crumbs = [homeCrumb, { label: 'Volunteer', to: VOLUNTEER_ROLES_PATH }];
 
 /** Apply, or sign in first and come back to apply. */
 function Actions({ roleId }: { roleId: string }) {

@@ -13,6 +13,7 @@ import { standaloneLink } from '../links.ts';
 import { ReadPage } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
 import { HOME_PATH } from '../paths.ts';
+import { homeCrumb } from '../party/parts.tsx';
 import { BoardScreen, card, dayOf, MeetingCard, plural } from './parts.tsx';
 import {
   BOARD_DECISIONS_PATH,
@@ -189,7 +190,7 @@ export default function BoardHomePage() {
     <BoardScreen>
       <ReadPage
         title="Your board"
-        breadcrumbs={[{ label: 'Home', to: HOME_PATH }, { label: 'Your board' }]}
+        breadcrumbs={[homeCrumb, { label: 'Your board' }]}
         intro={<p>Your meetings and their packs, what was decided, and what we need from you.</p>}
         read={state}
         retry={retry}

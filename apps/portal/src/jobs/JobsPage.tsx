@@ -13,15 +13,16 @@ import { callApi } from '../api.ts';
 import { Paragraphs } from '../apply/parts.tsx';
 import { PublicRead } from '../browse/parts.tsx';
 import { useFunderName } from '../funder.tsx';
-import { Card, Facts, startCrumb } from '../own/parts.tsx';
+import { Card, Facts } from '../own/parts.tsx';
 import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { jobPath } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
+import { homeCrumb } from '../party/parts.tsx';
 import { factsOf } from './parts.tsx';
 
 const TITLE = 'Jobs';
-const breadcrumbs = [startCrumb, { label: TITLE }];
+const breadcrumbs = [homeCrumb, { label: TITLE }];
 
 const NONE: PublicJobList = { intro: '', timeZone: 'Europe/London', jobs: [] };
 

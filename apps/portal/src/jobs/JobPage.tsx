@@ -12,14 +12,15 @@ import { callApi } from '../api.ts';
 import { Block, PageTitle, Paragraphs } from '../apply/parts.tsx';
 import { withQuery } from '../auth/redirects.ts';
 import { PublicRead } from '../browse/parts.tsx';
-import { Facts, startCrumb } from '../own/parts.tsx';
+import { Facts } from '../own/parts.tsx';
 import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { JOBS_PATH, SIGN_IN_PATH, SIGN_UP_PATH, jobApplyPath, jobPath } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
+import { homeCrumb } from '../party/parts.tsx';
 import { factsOf } from './parts.tsx';
 
-const crumbs = [startCrumb, { label: 'Jobs', to: JOBS_PATH }];
+const crumbs = [homeCrumb, { label: 'Jobs', to: JOBS_PATH }];
 
 /** Apply, or sign in first and come back to apply. */
 function Actions({ vacancyId }: { vacancyId: string }) {

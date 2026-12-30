@@ -8,8 +8,7 @@ import type { GradeOnOffer, MyCharge, MyMembership } from '@pixel-scientists/mem
 import { Tag } from '@pixel-scientists/ui';
 import type { BreadcrumbItem, TagTone } from '@pixel-scientists/ui';
 
-import { startCrumb } from '../own/parts.tsx';
-import { ReadPage } from '../party/parts.tsx';
+import { homeCrumb, ReadPage } from '../party/parts.tsx';
 import type { ReadPageProps } from '../party/parts.tsx';
 import { MY_MEMBERSHIP_PATH } from '../paths.ts';
 
@@ -26,7 +25,7 @@ export function MemberPage<T>({
   return (
     <ReadPage
       {...page}
-      breadcrumbs={[startCrumb, ...(top ? [] : [membershipCrumb]), { label: page.title }]}
+      breadcrumbs={[homeCrumb, ...(top ? [] : [membershipCrumb]), { label: page.title }]}
     />
   );
 }

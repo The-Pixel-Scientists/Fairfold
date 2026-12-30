@@ -46,6 +46,22 @@ describe('the front door', () => {
     expect(screen.queryByRole('heading', { name: 'Get ready to apply' })).toBeNull();
   });
 
+  it.each([
+    ['Start page', []],
+    ['Apply for a grant', undefined],
+  ] as const)('is called "%s" in the breadcrumbs of a page too', async (name, modules) => {
+    stubApi(signedIn(modules === undefined ? {} : { modules: [...modules] }));
+    openPortal('/northfield/');
+    await screen.findByRole('heading', { level: 1, name });
+    cleanup();
+    openPortal('/northfield/profile');
+
+    const crumbs = await screen.findByRole('navigation', { name: 'Breadcrumb' });
+    const [first] = within(crumbs).getAllByRole('link');
+    expect(first?.textContent).toBe(name);
+    expect(first?.getAttribute('href')).toBe('/northfield/');
+  });
+
   it('shows the not-found page for a tool that is off', async () => {
     stubApi(signedIn({ modules: [] }));
     openPortal('/northfield/programmes');

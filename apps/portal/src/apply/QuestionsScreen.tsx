@@ -10,7 +10,6 @@ import { checkEligibility, visibleFields } from '@pixel-scientists/domain/forms'
 import { checkApplicationEligibility } from '@pixel-scientists/grants/contracts';
 import type { Application, AttachmentView, Eligibility } from '@pixel-scientists/grants/contracts';
 import {
-  Breadcrumbs,
   Button,
   EligibilityStop,
   FormSection,
@@ -26,6 +25,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { applicationPath, cameFromCheck, checkPath, sectionPath } from '../paths.ts';
+import { PortalBreadcrumbs } from '../PortalBreadcrumbs.tsx';
 import { useFiles } from './files.ts';
 import {
   ELIGIBILITY_SCREEN,
@@ -171,7 +171,7 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
         }
       />
       <div className="flex flex-col gap-5">
-        <Breadcrumbs items={crumbs(application, screen.title)} />
+        <PortalBreadcrumbs items={crumbs(application, screen.title)} />
         {step && <SectionProgress current={step.current} total={step.total} />}
         {documents.length > 1 && (
           <Meter

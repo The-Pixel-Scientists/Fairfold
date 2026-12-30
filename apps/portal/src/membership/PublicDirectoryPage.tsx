@@ -10,16 +10,16 @@ import { useCallback } from 'react';
 import { callApi } from '../api.ts';
 import { PublicRead } from '../browse/parts.tsx';
 import { useFunderName } from '../funder.tsx';
-import { startCrumb } from '../own/parts.tsx';
 import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { MEMBERSHIP_PATH } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
+import { homeCrumb } from '../party/parts.tsx';
 import { Directory } from './Directory.tsx';
 import type { SearchDirectory } from './Directory.tsx';
 
 const TITLE = 'Find a member';
-const breadcrumbs = [startCrumb, { label: 'Membership', to: MEMBERSHIP_PATH }, { label: TITLE }];
+const breadcrumbs = [homeCrumb, { label: 'Membership', to: MEMBERSHIP_PATH }, { label: TITLE }];
 
 export default function PublicDirectoryPage() {
   const slug = useTenantSlug();
