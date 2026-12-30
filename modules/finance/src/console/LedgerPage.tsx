@@ -212,11 +212,12 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
           { label: 'Payments', value: String(ledger.totals.payments) },
           {
             label: 'Paid',
-            value: pounds(ledger.totals.paidMinor, ledger.currency),
+            // What stayed paid, as on the front page and the grants register (#960).
+            value: pounds(ledger.totals.paidMinor - ledger.totals.returnedMinor, ledger.currency),
             ...(ledger.totals.returned === 0
               ? {}
               : {
-                  detail: `${pounds(ledger.totals.returnedMinor, ledger.currency)} came back from the bank (${paymentsCount(ledger.totals.returned)})`,
+                  detail: `${pounds(ledger.totals.paidMinor, ledger.currency)} sent, and ${pounds(ledger.totals.returnedMinor, ledger.currency)} came back from the bank (${paymentsCount(ledger.totals.returned)})`,
                 }),
           },
           { label: 'From', value: formatDate(ledger.from) },
@@ -226,8 +227,14 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
       {ledger.months.length > 1 && ledger.months.length <= 60 && (
         <Panel>
           <MonthColumns
-            title="Paid by month"
-            series={[{ key: 'paid', label: 'Paid', tone: 'success' }]}
+            title={ledger.totals.returned === 0 ? 'Paid by month' : 'Sent by month'}
+            series={[
+              {
+                key: 'paid',
+                label: ledger.totals.returned === 0 ? 'Paid' : 'Sent',
+                tone: 'success',
+              },
+            ]}
             columns={ledger.months.map((month) => ({
               month: month.month,
               values: { paid: month.paidMinor },

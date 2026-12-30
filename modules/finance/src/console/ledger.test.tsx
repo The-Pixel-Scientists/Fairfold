@@ -40,6 +40,24 @@ describe('the payments ledger', () => {
     expect(offered.thisYear?.from).toBe('2026-01-01');
   });
 
+  it('takes what the bank sent back off what was paid, and says what was sent (#960)', async () => {
+    stubFetch({
+      'GET /ledger': {
+        status: 200,
+        body: ledger([paid(10, '2026-12-02'), paid(11, '2026-11-20')], {
+          totals: { payments: 2, paidMinor: 500_000, returned: 1, returnedMinor: 250_000 },
+        }),
+      },
+    });
+    open('/payments/ledger', reader);
+    const figures = await screen.findByRole('group', { name: 'Paid in this span' });
+    expect(figures.textContent).toContain('Paid£2,500');
+    expect(
+      within(figures).getByText('£5,000 sent, and £2,500 came back from the bank (1 payment)'),
+    ).toBeTruthy();
+    expect(screen.getByText('Sent by month')).toBeTruthy();
+  });
+
   it('lists every payment made, newest first, with the totals and a month to pick', async () => {
     const sent = stubFetch({
       'GET /ledger': {

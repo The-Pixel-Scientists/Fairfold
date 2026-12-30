@@ -68,6 +68,23 @@ describe('the checks on a grant', () => {
     expect(found(facts, 'reports')).toEqual(expected);
   });
 
+  it('calls a payment the bank sent back late from the day it came back, until it is on its way again', () => {
+    const back = {
+      id: 'a',
+      dueOn: '2026-11-21',
+      sentOn: '2026-11-20',
+      paidOn: null,
+      returnedOn: '2026-11-28',
+    };
+    expect(found({ payments: [back] }, 'payments')).toEqual(['amber', '1 payment is 10 days late']);
+    for (const payment of [
+      { ...back, returnedOn: '2026-12-02' },
+      { ...back, returnedOn: null },
+    ]) {
+      expect(found({ payments: [payment] }, 'payments')).toEqual(['green', 'No payment is late']);
+    }
+  });
+
   it('puts a late payment that a condition holds down to the condition', () => {
     const payments = [
       { id: 'a', dueOn: '2026-11-21', sentOn: null, paidOn: null },

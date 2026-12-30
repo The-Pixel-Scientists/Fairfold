@@ -3,8 +3,8 @@
 // A payment the bank sends back (issue 285, migration 0384). A paid request
 // is marked returned with the day the money came back and why, and the same
 // payment is asked for again in the same step: a new request that names the
-// returned one, for the same payee, amount and source, which waits for a
-// run like any other. The source's tool reads the new request as the
+// returned one, for the same payee, amount, due day and source, which waits
+// for a run like any other. The source's tool reads the new request as the
 // source's own, so its instalment is no longer paid.
 //
 // A return recorded in error is undone while the payment made again is
@@ -145,7 +145,10 @@ export function returnHandlers(
     const found = await db
       .selectFrom('finance.payment_request')
       .selectAll()
-      .select((eb) => eb.cast<string | null>('paid_on', 'text').as('paid_day'))
+      .select((eb) => [
+        eb.cast<string | null>('paid_on', 'text').as('paid_day'),
+        eb.cast<string>('due_on', 'text').as('due_day'),
+      ])
       .where('id', '=', requestId)
       .forUpdate()
       .executeTakeFirst();
@@ -170,7 +173,8 @@ export function returnHandlers(
       if (constraintOf(error) === 'payment_request_returned') throw refuse('returnedBeforePaid');
       throw error;
     }
-    // The same payment, asked for again at the base amount it was paid at.
+    // The same payment, asked for again at the base amount it was paid at and due when it
+    // first was: the payee has been waiting since then (#962).
     const { id: againId } = await db
       .insertInto('finance.payment_request')
       .values({
@@ -181,7 +185,7 @@ export function returnHandlers(
         base_currency: found.base_currency,
         rate: found.rate,
         base_amount_minor: found.base_amount_minor,
-        due_on: returnedOn,
+        due_on: found.due_day,
         source_module: found.source_module,
         source_kind: found.source_kind,
         source_id: found.source_id,

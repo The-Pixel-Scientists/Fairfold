@@ -554,7 +554,14 @@ export const paymentRunListSchema = z.object({
   /** Every run the filter matches, not just this page's: how many, and their totals by currency. */
   totals: z.object({
     runs: z.int(),
-    amounts: z.array(z.object({ currency: currencySchema, totalMinor: z.int() })),
+    amounts: z.array(
+      z.object({
+        currency: currencySchema,
+        totalMinor: z.int(),
+        /** What of it the bank sent back (#285). */
+        returnedMinor: z.int().default(0),
+      }),
+    ),
   }),
   nextCursor: z.string().nullable(),
 });

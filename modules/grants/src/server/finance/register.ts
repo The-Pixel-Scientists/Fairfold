@@ -50,7 +50,12 @@ import { ratingsOf, readRatingFacts, readRules } from '../ratings/read.ts';
 import { officersOf } from './officers.ts';
 import { checksOf, checksRaised, latestReports, owedReports } from './progress.ts';
 import { yearName, yearOfDay, yearStartMonth } from './years.ts';
-import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
+import {
+  waitsAgain,
+  type Args,
+  type GrantsDependencies,
+  type SentPaymentState,
+} from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { funderDays, funderToday } from '@pixel-scientists/db';
 
@@ -507,8 +512,12 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
         unsent: isClosed
           ? []
           : unpaid
-              // One that Payments cancelled, or the bank sent back, is not on its way either.
-              .filter((row) => row.requested_at === null || !states.has(row.id))
+              // One that Payments cancelled, or the bank sent back and no run pays again yet, is
+              // not on its way either.
+              .filter((row) => {
+                const state = row.requested_at === null ? undefined : states.get(row.id);
+                return state === undefined || waitsAgain(state);
+              })
               .map((row) => ({ id: row.id, dueOn: row.due_on })),
         dueSoonMinor: isClosed
           ? 0

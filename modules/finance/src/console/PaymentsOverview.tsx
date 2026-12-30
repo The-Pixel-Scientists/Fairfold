@@ -175,6 +175,9 @@ export function PaymentsOverview({
       amounts.map(({ totalMinor, currency }) => ({ amountMinor: totalMinor, currency })),
       currency,
     );
+  const sentBack = paid.amounts.flatMap(({ returnedMinor, currency }) =>
+    returnedMinor === 0 ? [] : [{ amountMinor: returnedMinor, currency }],
+  );
   // Added up from the list where it is whole; from the server's count of every one where it is not.
   const waiting =
     totals === null
@@ -298,13 +301,17 @@ export function PaymentsOverview({
           {
             label: 'Paid in the last 12 months',
             value: amountsIn(
-              paid.amounts.map(({ totalMinor, currency }) => ({
-                amountMinor: totalMinor,
+              // What reached the payees, as on a payee's own page (#960).
+              paid.amounts.map(({ totalMinor, returnedMinor, currency }) => ({
+                amountMinor: totalMinor - returnedMinor,
                 currency,
               })),
               currency,
             ),
-            detail: runsCount(paid.runs),
+            detail:
+              sentBack.length === 0
+                ? runsCount(paid.runs)
+                : `${runsCount(paid.runs)}, not counting ${amountsIn(sentBack, currency)} that came back from the bank`,
           },
         ]}
       />

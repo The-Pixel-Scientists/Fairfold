@@ -151,6 +151,28 @@ describe('the payments page', () => {
     expect(within(waiting).queryByRole('link', { name: 'Riverside Trust' })).toBeNull();
   });
 
+  it('takes what the bank sent back off what the runs paid (#960)', async () => {
+    stubFetch({
+      ...listApi([request(10)]),
+      [`GET /runs?status=paid&paidFrom=${shift(today(), -365)}`]: {
+        ...runsPage([]),
+        body: {
+          ...runsPage([]).body,
+          totals: {
+            runs: 3,
+            amounts: [{ currency: 'GBP', totalMinor: 900_000, returnedMinor: 250_000 }],
+          },
+        },
+      },
+    });
+    open('/payments', reader);
+    const figures = await screen.findByRole('group', { name: 'Payment figures' });
+    expect(within(figures).getByText('£6,500')).toBeTruthy();
+    expect(
+      within(figures).getByText('3 runs, not counting £2,500 that came back from the bank'),
+    ).toBeTruthy();
+  });
+
   it('shows a reader the figures but no steps', async () => {
     stubFetch(listApi([request(10)], [summary(run({ status: 'submitted', createdBy: id(901) }))]));
     open('/payments', reader);

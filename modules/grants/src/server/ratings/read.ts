@@ -22,7 +22,7 @@ import {
   type WorkDates,
 } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
-import type { GrantsPayments } from '../programme/context.ts';
+import { waitsAgain, type GrantsPayments, type SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { ratingDb } from './tables.ts';
 
@@ -263,8 +263,13 @@ export async function readRatingFacts(
   const sent = payments.filter((row) => row.requested_at !== null).map(({ id }) => id);
   const states =
     sent.length === 0 || deps.payments === undefined
-      ? new Map<string, { paidOn: string | null }>()
+      ? new Map<string, SentPaymentState>()
       : await deps.payments.states(tx, sent);
+  const backOn = new Map(
+    [...states].flatMap(([id, state]) =>
+      waitsAgain(state) ? [[id, state.cameBackOn] as const] : [],
+    ),
+  );
   const names = await namesOf(tx, [...new Set(byHand.map((row) => row.created_by))]);
 
   const reportsOf = groupBy(reports);
@@ -302,6 +307,7 @@ export async function readRatingFacts(
       // no longer has was cancelled there, so it is staff's again and as late as its date says.
       payments: paymentsOf(row.id).map((payment) => ({
         id: payment.id,
+        returnedOn: backOn.get(payment.id) ?? null,
         dueOn: payment.due_on,
         sentOn:
           payment.requested_at === null || (deps.payments !== undefined && !states.has(payment.id))
