@@ -111,14 +111,14 @@ export function PagedToolbar({ list, search, filters = [], found, children }: Pa
           <form
             key={q}
             role="search"
-            className="flex flex-wrap items-end gap-2"
+            className="flex max-w-full min-w-0 items-end gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               const typed = new FormData(event.currentTarget).get('q');
               list.change({ q: typeof typed === 'string' ? typed.trim() : '' });
             }}
           >
-            <FormField id={`${id}-q`} label={search} className="w-64 max-w-full">
+            <FormField id={`${id}-q`} label={search} className="w-64 min-w-0 shrink">
               <Input name="q" type="search" maxLength={100} defaultValue={q} />
             </FormField>
             <Button type="submit">Search</Button>

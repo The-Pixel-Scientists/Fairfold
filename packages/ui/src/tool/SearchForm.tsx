@@ -57,24 +57,27 @@ export function SearchForm({
         search(typed.trim());
       }}
     >
-      <FormField
-        id={id}
-        label={label}
-        className="min-w-56"
-        {...(hint === undefined ? {} : { hint })}
-      >
-        <Input
-          type="search"
-          autoComplete="off"
-          maxLength={100}
-          value={typed}
-          onChange={(event) => {
-            setTyped(event.currentTarget.value);
-            if (event.currentTarget.value === '') search('');
-          }}
-        />
-      </FormField>
-      <Button type="submit">Search</Button>
+      {/* One line of their own on a phone, so the button is never beside a filter instead. */}
+      <span className="flex w-full items-end gap-2 sm:w-auto">
+        <FormField
+          id={id}
+          label={label}
+          className="min-w-0 flex-1 sm:min-w-56"
+          {...(hint === undefined ? {} : { hint })}
+        >
+          <Input
+            type="search"
+            autoComplete="off"
+            maxLength={100}
+            value={typed}
+            onChange={(event) => {
+              setTyped(event.currentTarget.value);
+              if (event.currentTarget.value === '') search('');
+            }}
+          />
+        </FormField>
+        <Button type="submit">Search</Button>
+      </span>
       {children}
       {onFilters !== undefined && (searched !== '' || filtered) && (
         <ClearList
