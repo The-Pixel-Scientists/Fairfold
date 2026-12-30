@@ -28,9 +28,15 @@ is copied in, or named in an email under it, has it in their list of emails but
 not on their timeline. You cannot leave them out, because a subject access
 request or an erasure has to find every email they are in.
 
+Nobody on your team is linked to an email, and nor is anybody who has left it, so
+erasing a former colleague does not clear the emails you kept about others.
+Somebody who left and is now a contact for an organisation, has applied to you,
+or works on an application, is linked as anyone else is.
+
 If you filed the email on another record already, Fairfold adds this record to
 it and keeps one copy. If you also copy your emails to the logging address, the
-copy that arrives there is kept as well.
+copy that arrives there is kept as well. An email you pasted in is recognised by
+who sent it, when, and its words.
 
 ## If your mail program will not let you drop it
 
@@ -69,4 +75,5 @@ The menus in these programs change. Any way of saving the email as an `.eml` or
 
 It is kept as long as the record is. A
 [subject access export](retention-and-subject-access.md) includes it. Erasing
-somebody clears every email they are in, for everyone else in it too.
+somebody clears every email they are in, for everyone else in it too. Both find
+emails you kept before the person was in your records, by their address.

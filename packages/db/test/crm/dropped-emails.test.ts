@@ -111,6 +111,42 @@ describe('emails the API may file (migration 0520)', { timeout: 60_000 }, () => 
     }
   });
 
+  it('may be in a conversation once from the relay and once by hand (migration 0586)', async () => {
+    const tenant = await createTestTenant();
+    const { thread, parts } = await asMigratorIn(tenant.id, (client) =>
+      addLinkedThread(client, tenant),
+    );
+    const add = (heldFor: string) =>
+      asMigratorIn(tenant.id, async (client) =>
+        insertRow(client, 'grants.message_email', {
+          tenant_id: tenant.id,
+          thread_id: thread,
+          person_id: parts.person,
+          header_message_id: '<synthetic@example.test>',
+          from_address: 'sender@example.test',
+          received_at: new Date(),
+          held_for: heldFor,
+          ...(heldFor === 'dropped'
+            ? {
+                state: 'added',
+                decided_by: parts.member,
+                decided_at: new Date(),
+                message_id: await insertRow(
+                  client,
+                  'app.message',
+                  staffMessage(tenant, thread, parts.member),
+                ),
+              }
+            : { state: 'waiting', body: 'Synthetic.' }),
+        }),
+      );
+    await add('dropped');
+    await add('not_vouched');
+    for (const heldFor of ['dropped', 'other_sender']) {
+      await expect(add(heldFor)).rejects.toMatchObject({ code: '23505' });
+    }
+  });
+
   it('may be kept once from the relay and once by hand, and no more (migration 0522)', async () => {
     const tenant = await createTestTenant();
     const { member } = await asMigratorIn(tenant.id, (client) => addCrmParts(client, tenant));

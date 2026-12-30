@@ -41,7 +41,7 @@ import {
   organisationsOf,
   peopleWith,
   quotedMailboxes,
-  teamAddresses,
+  teamOf,
 } from './matching.ts';
 import { parseMessage, UnreadableMessage, type Mailbox, type ParsedMessage } from './mime.ts';
 import { mailLogQueue } from './receive.ts';
@@ -242,13 +242,13 @@ async function logOne(
   const quoted = quotedMailboxes(parsed.text);
   const forwardedFrom = [...parsed.forwarded.slice(0, 1), ...quoted.from];
   const isForward = parsed.forwarded.length > 0 || FORWARD_SUBJECT.test(parsed.subject);
-  const team = await teamAddresses(records);
+  const team = await teamOf(records);
   const outside = (mailbox: Mailbox) =>
-    !team.has(mailbox.address) &&
+    !team.addresses.has(mailbox.address) &&
     (deps.domain === undefined || !mailbox.address.endsWith(`@${deps.domain}`));
 
   const roles = addressesIn(parsed, { outside, passedOnFrom: isForward ? forwardedFrom : [] });
-  const people = await peopleWith(records, roles);
+  const people = await peopleWith(records, roles, team);
   if (people.length === 0) return { status: 'refused', problem: 'nobody_matched' };
   const organisations = await organisationsOf(
     records,

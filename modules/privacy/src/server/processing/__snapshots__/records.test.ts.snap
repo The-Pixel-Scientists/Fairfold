@@ -215,6 +215,7 @@ grants.application_task | grants | grant_applications | contract | internal | te
 grants.message_address | grants | grant_applications | contract | internal | tenant_lifetime - | other | grants.message_address.person_id
 grants.message_email | grants | grant_applications | contract | personal | tenant_lifetime - | identity,contact,other | grants.message_email.person_id
 grants.message_email_file | grants | grant_applications | contract | personal | tenant_lifetime - | identity,contact,other | grants.message_email_file.email_id
+grants.message_email_party | grants | grant_applications | contract | internal | tenant_lifetime - | identity,contact,other | grants.message_email_party.person_id
 grants.message_notification | grants | grant_applications | contract | personal | tenant_lifetime - | other | grants.message_notification.recipient_person_id
 grants.monitoring_response | grants | grant_applications | consent | special_category | tenant_lifetime - | other | grants.monitoring_response.application_id
 grants.named_referee | grants | grant_applications | legitimate_interests | personal | tenant_policy 365 | identity,contact,other | grants.named_referee.application_id

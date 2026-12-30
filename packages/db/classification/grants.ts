@@ -405,6 +405,14 @@ export const grants = {
     file_id: internal,
     refusal: internal,
   },
+  // Whoever else in the records an email in a conversation is about, besides
+  // the person it is filed under.
+  'grants.message_email_party': {
+    tenant_id: internal,
+    id: internal,
+    email_id: internal,
+    person_id: internal,
+  },
   // An outbox row for telling an applicant about a message, kept as long as a
   // decision email. The recipient is cleared on erasure (ADR 0027).
   'grants.message_notification': {
@@ -1406,6 +1414,7 @@ export const grantsSubjects: SubjectPathRegistry = {
     column: 'email_id',
     table: 'grants.message_email',
   },
+  'grants.message_email_party': { kind: 'party', column: 'person_id' },
   'grants.message_notification': { kind: 'party', column: 'recipient_person_id' },
   'grants.application_owner': throughApplication,
   'grants.application_label': throughApplication,
@@ -1588,6 +1597,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.reply_inbox': repliedByEmail,
   'grants.message_email': repliedByEmail,
   'grants.message_email_file': repliedByEmail,
+  'grants.message_email_party': repliedByEmail,
   // The notification names the message's thread to the mail provider.
   'grants.message_notification': {
     ...application('grant_applications', 'contract'),

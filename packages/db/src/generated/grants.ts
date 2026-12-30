@@ -692,6 +692,13 @@ export interface GrantsMessageEmailFile {
   tenant_id: string;
 }
 
+export interface GrantsMessageEmailParty {
+  email_id: string;
+  id: Generated<string>;
+  person_id: string;
+  tenant_id: string;
+}
+
 export interface GrantsMessageNotification {
   carries_text: Generated<boolean>;
   created_at: Generated<Timestamp>;
@@ -1442,6 +1449,7 @@ export interface DB {
   'grants.message_address': GrantsMessageAddress;
   'grants.message_email': GrantsMessageEmail;
   'grants.message_email_file': GrantsMessageEmailFile;
+  'grants.message_email_party': GrantsMessageEmailParty;
   'grants.message_notification': GrantsMessageNotification;
   'grants.monitoring_response': GrantsMonitoringResponse;
   'grants.named_referee': GrantsNamedReferee;

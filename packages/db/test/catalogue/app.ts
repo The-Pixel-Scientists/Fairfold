@@ -791,6 +791,10 @@ export const app: SchemaCatalogue = {
           ...['tenant_id', 'id', 'thread_id', 'person_id'].map(
             (column) => `SELECT on column grants.message_email.${column}`,
           ),
+          // Whoever else is in that reply (migration 0586).
+          ...['tenant_id', 'email_id', 'person_id'].map(
+            (column) => `SELECT on column grants.message_email_party.${column}`,
+          ),
           ...['tenant_id', 'thread_id', 'application_id', 'audience_person_id'].map(
             (column) => `SELECT on column grants.application_message.${column}`,
           ),
@@ -823,7 +827,7 @@ export const app: SchemaCatalogue = {
           ),
           ...['tenant_id', 'id', 'body'].map((column) => `SELECT on column app.note.${column}`),
           'UPDATE on column app.note.body',
-          ...['tenant_id', 'thread_id', 'body', 'author_person_id'].map(
+          ...['tenant_id', 'id', 'thread_id', 'body', 'author_person_id'].map(
             (column) => `SELECT on column app.message.${column}`,
           ),
           'UPDATE on column app.message.body',
@@ -846,11 +850,16 @@ export const app: SchemaCatalogue = {
             'id',
             'thread_id',
             'person_id',
+            'message_id',
             'header_message_id',
             'from_name',
             'from_address',
             'body',
           ].map((column) => `SELECT on column grants.message_email.${column}`),
+          // The emails somebody is in that are filed under another (migration 0586).
+          ...['tenant_id', 'email_id', 'person_id'].map(
+            (column) => `SELECT on column grants.message_email_party.${column}`,
+          ),
           ...['header_message_id', 'from_name', 'from_address', 'body'].map(
             (column) => `UPDATE on column grants.message_email.${column}`,
           ),
