@@ -780,13 +780,20 @@ describe('somebody else in a kept email', () => {
     ).toEqual([{ body: words }]);
   });
 
-  it.each(['speak for an organisation', 'have applied'])(
+  it.each(['speak for an organisation', 'have applied', 'work on an application'])(
     'is a contact again where they left the funder and now %s',
     async (now) => {
       const work = address();
       await formerColleague(work);
-      const again = await person({ given_name: 'Left', email: work });
-      if (now === 'have applied') {
+      const again =
+        now === 'work on an application'
+          ? (await t.colleague((await t.submitted()).id)).personId
+          : await person({ given_name: 'Left', email: work });
+      if (now === 'work on an application') {
+        await asMigratorIn(t.tenantA.id, (client) =>
+          client.query('UPDATE party.person SET email = $2 WHERE id = $1', [again, work]),
+        );
+      } else if (now === 'have applied') {
         const { id } = await t.submitted();
         await asMigratorIn(t.tenantA.id, (client) =>
           client.query('UPDATE grants.application SET applicant_person_id = $2 WHERE id = $1', [

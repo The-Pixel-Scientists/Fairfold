@@ -227,12 +227,12 @@ export const subjectTables: Readonly<
       ),
     ],
   },
-  // The grant agreements they signed for an organisation (migration 0540), whoever applied.
   // The emails filed under somebody else that the person is in (ADR 0110).
   'grants.message_email_party': {
     column: 'person_id',
     columns: internal('tenant_id', 'id', 'email_id', 'person_id'),
   },
+  // The grant agreements they signed for an organisation (migration 0540), whoever applied.
   'grants.agreement_signature': {
     column: 'person_id',
     columns: [

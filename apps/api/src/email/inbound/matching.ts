@@ -24,7 +24,7 @@ const MAX_GRANTS = 20;
 
 type Tables = Pick<AppTables, 'app.membership'> &
   Pick<PartyTables, 'party.party' | 'party.person' | 'party.relationship'> &
-  Pick<GrantsTables, 'grants.application' | 'grants.decision'>;
+  Pick<GrantsTables, 'grants.application' | 'grants.application_colleague' | 'grants.decision'>;
 
 export type MatchingDb = ReturnType<typeof matchingDb>;
 export const matchingDb = (tx: Transaction<unknown>) => tx.$extendTables<Tables>();
@@ -83,7 +83,8 @@ export interface Team {
 /**
  * Everybody whose account holds a console role, or held one until they left. A colleague's address
  * is in old emails somebody files after they have gone, and those are about the grantees. Somebody
- * who has left and now speaks for an organisation, or has applied, is matched as anybody else is.
+ * who has left and now speaks for an organisation, or works on an application, is matched as
+ * anybody else is.
  */
 export async function teamOf(db: MatchingDb): Promise<Team> {
   const rows = await db
@@ -112,7 +113,7 @@ export async function teamOf(db: MatchingDb): Promise<Team> {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Those with one of these addresses who are a contact for an organisation today, or have applied. */
+/** Those with one of these addresses who speak for an organisation today, or work on an application. */
 async function contactsAndApplicants(db: MatchingDb, addresses: readonly string[]) {
   if (addresses.length === 0) return [];
   const rows = await db
@@ -139,6 +140,13 @@ async function contactsAndApplicants(db: MatchingDb, addresses: readonly string[
             .selectFrom('grants.application as a')
             .select('a.id')
             .whereRef('a.applicant_person_id', '=', 'p.id'),
+        ),
+        eb.exists(
+          eb
+            .selectFrom('grants.application_colleague as c')
+            .select('c.person_id')
+            .whereRef('c.person_id', '=', 'p.id')
+            .where('c.ending', 'is', null),
         ),
       ]),
     )
