@@ -152,7 +152,14 @@ export const historicImportSchema = z.object({
 
 export type HistoricImport = z.infer<typeof historicImportSchema>;
 
-export const historicImportsSchema = z.object({ imports: z.array(historicImportSchema) });
+/** The most historic file imports one list holds, newest first. */
+export const MAX_LISTED_HISTORIC_IMPORTS = 500;
+
+export const historicImportsSchema = z.object({
+  imports: z.array(historicImportSchema),
+  /** True when there are more imports than the list holds, so the page can say so. */
+  truncated: z.boolean().optional(),
+});
 
 export const historicImportInputSchema = z.strictObject({
   title: z

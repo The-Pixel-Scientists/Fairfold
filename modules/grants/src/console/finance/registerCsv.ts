@@ -44,6 +44,7 @@ export function registerCsv(register: GrantRegister, timeZone: string): string {
     'Next report due',
     'Reports late',
     'Rating',
+    'Rating set by hand',
     'Reasons for the rating',
     'Grant officer',
     'Decided on',
@@ -72,6 +73,8 @@ export function registerCsv(register: GrantRegister, timeZone: string): string {
       row.nextReport?.dueOn ?? '',
       row.reportsLate,
       row.rating?.rating ? ratingWords[row.rating.rating].name : '',
+      // The screen says "set by hand" beside such a rating; its reason is then staff's own words.
+      row.rating?.byHand === true ? 'Yes' : '',
       (row.rating?.reasons ?? []).join('; '),
       row.officer?.name ?? '',
       csvDay(row.decidedAt, timeZone),

@@ -280,7 +280,9 @@ function Connect({
             {count(before.sent, 'record')} went to accounts you linked before, the last dated{' '}
             {formatDate(before.lastDated)}. A new link does not know about them. If these are the
             same accounts, or you moved those records across, start after that day. An earlier day
-            offers them again, and they could be counted twice.
+            offers them again, and they could be counted twice. Starting after that day also leaves
+            out anything dated up to it that had not been sent, so add those to your accounts
+            yourself.
           </Notice>
         )}
         <DateInput

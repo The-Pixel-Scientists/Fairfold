@@ -28,7 +28,15 @@ import { listScreeningRuns, startScreeningRun } from '../contracts/index.ts';
 import type { RiskRating, ScreeningRun } from '../contracts/index.ts';
 import { loadLookups, loadMatches, loadOrganisationRisk, loadVisits } from './loaders.ts';
 import { MATCHES_PATH, organisationLookupsPath, visitPath } from './paths.ts';
-import { age, isStale, ratingTones, registryWords, statusWords, visitTypeWords } from './words.ts';
+import {
+  age,
+  isStale,
+  ratingTones,
+  registryWords,
+  statusTone,
+  statusWords,
+  visitTypeWords,
+} from './words.ts';
 
 export interface OrganisationChecksProps {
   organisationId: string;
@@ -62,8 +70,6 @@ const runWords: Readonly<Record<ScreeningRun['status'], { text: string; tone: Ta
   no_list: { text: 'No list loaded', tone: 'warning' },
   failed: { text: 'Failed', tone: 'danger' },
 };
-
-const unfavourable = new Set(['removed', 'dissolved', 'in_liquidation']);
 
 async function loadChecks(key: string): Promise<readonly Row[]> {
   const { names: ratingNames, ...reads } = JSON.parse(key) as Reads & {
@@ -119,7 +125,7 @@ async function loadChecks(key: string): Promise<readonly Row[]> {
           <Tag tone="danger">Not on the register</Tag>
         ) : (
           <span className="flex flex-wrap items-center gap-2">
-            <Tag tone={status !== undefined && unfavourable.has(status) ? 'danger' : 'success'}>
+            <Tag tone={statusTone(status)}>
               {status === undefined ? 'Found' : statusWords[status]}
             </Tag>
             {snapshot.details?.accountsOverdue === true && (

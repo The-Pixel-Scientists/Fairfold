@@ -108,7 +108,7 @@ export const bankSchema = z.object({
    * no days asked for, those matched in the last 90 days, whenever the money left.
    */
   lines: z.array(bankLineSchema),
-  /** Whether there were more payments than are listed. */
+  /** Whether there were more payments, or more matched lines, than are listed. */
   truncated: z.boolean(),
 });
 

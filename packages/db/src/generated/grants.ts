@@ -623,6 +623,7 @@ export interface GrantsHistoryRow {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   import_id: string;
+  line_number: number | null;
   loaded_at: Timestamp | null;
   payment_id: string | null;
   problems: Generated<Json>;

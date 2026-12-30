@@ -6,7 +6,7 @@
 import { csvText } from '@pixel-scientists/domain/platform';
 
 import { SCHEDULE_LINES } from '../../contracts/index.ts';
-import type { ClaimSchedule } from '../../contracts/index.ts';
+import type { ClaimSchedule, ScheduleLayout } from '../../contracts/index.ts';
 
 const HEADINGS = [
   'Title',
@@ -28,13 +28,20 @@ export interface ScheduleFile {
   readonly totalMinor: number;
 }
 
-/** One file for each part HMRC takes, because a schedule holds 1,000 lines at most. */
-export function scheduleFiles({ number, lines }: ClaimSchedule): ScheduleFile[] {
+/**
+ * One file for each part HMRC takes, because a schedule holds 1,000 lines at most.
+ * The name says where the lines are one for each donor, so the two are told apart.
+ */
+export function scheduleFiles(
+  { number, lines }: ClaimSchedule,
+  layout: ScheduleLayout = 'gift',
+): ScheduleFile[] {
   const parts = Math.max(1, Math.ceil(lines.length / SCHEDULE_LINES));
+  const by = layout === 'donor' ? '-by-donor' : '';
   return Array.from({ length: parts }, (_, part) => {
     const held = lines.slice(part * SCHEDULE_LINES, (part + 1) * SCHEDULE_LINES);
     return {
-      name: `gift-aid-claim-${String(number)}${parts === 1 ? '' : `-part-${String(part + 1)}`}.csv`,
+      name: `gift-aid-claim-${String(number)}${by}${parts === 1 ? '' : `-part-${String(part + 1)}`}.csv`,
       text: csvText(
         HEADINGS,
         held.map((line) => [

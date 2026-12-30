@@ -36,7 +36,7 @@ import {
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
-import type { Bank, BankLine } from '../contracts/index.ts';
+import { MAX_BANK_PAYMENTS, type Bank, type BankLine } from '../contracts/index.ts';
 import { findPayments } from './bank/match.ts';
 import { Matched } from './bank/Matched.tsx';
 import type { FoundFile, MatchedLines } from './bank/Matched.tsx';
@@ -287,11 +287,18 @@ function Before({ recent, onUndone }: { recent: Bank; onUndone: (notice: string)
   return (
     <Panel title="Matched in the last 90 days">
       <p className="text-body text-muted">
-        {made === 0
-          ? 'No payment was recorded as paid in the last 90 days.'
-          : left.length === 0
-            ? `All ${counted(made, 'payment', 'payments')} recorded as paid in the last 90 days ${made === 1 ? 'is' : 'are'} matched to the bank.`
-            : `${count(left.length)} of the ${counted(made, 'payment', 'payments')} recorded as paid in the last 90 days ${left.length === 1 ? 'is' : 'are'} not matched to the bank.`}
+        {recent.truncated
+          ? // The list was cut, so its count is not the count of every payment.
+            `More than ${count(MAX_BANK_PAYMENTS)} payments or matched lines fall in the last 90 days, so the oldest are left out here. ${
+              left.length === 0
+                ? `The latest ${counted(made, 'payment', 'payments')} recorded as paid ${made === 1 ? 'is' : 'are'} matched to the bank.`
+                : `${count(left.length)} of the latest ${counted(made, 'payment', 'payments')} recorded as paid ${left.length === 1 ? 'is' : 'are'} not matched to the bank.`
+            }`
+          : made === 0
+            ? 'No payment was recorded as paid in the last 90 days.'
+            : left.length === 0
+              ? `All ${counted(made, 'payment', 'payments')} recorded as paid in the last 90 days ${made === 1 ? 'is' : 'are'} matched to the bank.`
+              : `${count(left.length)} of the ${counted(made, 'payment', 'payments')} recorded as paid in the last 90 days ${left.length === 1 ? 'is' : 'are'} not matched to the bank.`}
       </p>
       {problem !== '' && (
         <p role="alert" className="text-body font-medium text-danger">

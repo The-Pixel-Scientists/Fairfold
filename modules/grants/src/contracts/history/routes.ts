@@ -288,9 +288,14 @@ export const historyProgrammeSchema = z.object({
 });
 export type HistoryProgramme = z.infer<typeof historyProgrammeSchema>;
 
+/** The most history imports one list holds, newest first. */
+export const MAX_LISTED_HISTORY_IMPORTS = 500;
+
 export const historyImportsSchema = z.object({
   imports: z.array(historyImportSchema),
   programmes: z.array(historyProgrammeSchema),
+  /** True when there are more imports than the list holds, so the page can say so. */
+  truncated: z.boolean().optional(),
 });
 export type HistoryImports = z.infer<typeof historyImportsSchema>;
 
@@ -319,9 +324,19 @@ export const historyMappingInputSchema = z.strictObject({
 /** The most columns a page sends: every column the mapping can name. */
 const MAX_PAGE_COLUMNS = MAX_ANSWER_COLUMNS + 10;
 
+/** The highest row of a spreadsheet a history row may say it is on. */
+export const MAX_HISTORY_LINE = 2_000_000_000;
+
 /** One row of the file: its number (the heading row is row 0) and its cells, in `headings` order. */
 export const historyRowInputSchema = z.strictObject({
   row: z.int().min(1).max(10_000_000),
+  /**
+   * The row the spreadsheet shows it on: the headings are row 1 and blank
+   * rows are counted, so it is `row + 1` or more. Kept only to show a person
+   * where to look; `row` is still what a row is known by. Optional, because a
+   * browser on an earlier release sends none.
+   */
+  line: z.int().min(2).max(MAX_HISTORY_LINE).optional(),
   cells: z.array(z.string().max(MAX_ANSWER_CHARACTERS + 1)).max(MAX_PAGE_COLUMNS),
 });
 
@@ -336,6 +351,8 @@ export type HistoryPage = z.infer<typeof historyPageSchema>;
 /** A row with its cells by heading, as the server reads it. */
 export interface HistoryRowInput {
   readonly row: number;
+  /** The row the spreadsheet shows it on, where the browser said. */
+  readonly line: number | null;
   readonly cells: Readonly<Record<string, string>>;
 }
 
@@ -345,13 +362,13 @@ export interface HistoryRowInput {
  * UTF-16 is full of and no record can hold.
  */
 export function rowsOfPage(page: HistoryPage): HistoryRowInput[] {
-  return page.rows.map(({ row, cells }) => {
+  return page.rows.map(({ row, line, cells }) => {
     const byHeading: Record<string, string> = {};
     page.headings.forEach((heading, index) => {
       if (Object.hasOwn(byHeading, heading)) return;
       byHeading[heading] = (cells[index] ?? '').replaceAll('\u0000', '');
     });
-    return { row, cells: byHeading };
+    return { row, line: line ?? null, cells: byHeading };
   });
 }
 
@@ -360,6 +377,11 @@ export type HistoryRowState = (typeof historyRowStates)[number];
 
 export const historyRowSchema = z.object({
   row: z.int(),
+  /**
+   * The row the spreadsheet shows it on (the headings are row 1, blank rows
+   * counted), or null for a row kept before this was: show `row + 1` then.
+   */
+  line: z.int().nullable(),
   reference: z.string().nullable(),
   state: z.enum(historyRowStates),
   problems: z.array(historyProblemSchema),

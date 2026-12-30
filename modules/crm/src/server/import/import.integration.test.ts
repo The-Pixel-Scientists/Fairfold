@@ -876,7 +876,13 @@ describe('a file from a named system, brought in again', () => {
       'crm.import.confirmed',
     ]);
     expect(events[0]?.changes).toEqual({ 'party.person.phone': {}, 'party.person.custom': {} });
-    expect(JSON.stringify(events)).not.toMatch(/7946|example\.test|P-/);
+    // No phone number, address or old reference is in the audit trail. Ids are taken out
+    // first: they are random, and now and then one holds the phone numbers' digits.
+    const audited = JSON.stringify(events).replace(
+      /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g,
+      '',
+    );
+    expect(audited).not.toMatch(/7946|example\.test|P-/);
     const [history] = await query<{ old_value: string; new_value: string }>(
       a,
       "SELECT old_value, new_value FROM party.value_history WHERE party_id = $1 AND field_id = 'person.phone'",

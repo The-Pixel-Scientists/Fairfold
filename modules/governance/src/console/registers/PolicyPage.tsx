@@ -17,6 +17,7 @@ import {
   Tag,
   useLoad,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
@@ -40,6 +41,12 @@ import { sizeText } from './words.ts';
 
 type Reader = Policy['readers'][number];
 
+/** The day a policy was read, where the organisation is. */
+function ReadOn({ at }: { at: string }) {
+  const tenantDay = useTenantDay();
+  return <>{formatDay(tenantDay(at))}</>;
+}
+
 const readerColumns: readonly Column<Reader>[] = [
   { key: 'name', header: 'Name', rowHeader: true, cell: (row) => personWords(row.name) },
   { key: 'who', header: 'As', cell: (row) => (row.trustee ? 'Trustee' : 'Team') },
@@ -47,7 +54,7 @@ const readerColumns: readonly Column<Reader>[] = [
     key: 'read',
     header: 'Read',
     cell: (row) =>
-      row.readAt === null ? <Tag tone="warning">Not yet</Tag> : formatDay(row.readAt),
+      row.readAt === null ? <Tag tone="warning">Not yet</Tag> : <ReadOn at={row.readAt} />,
   },
 ];
 

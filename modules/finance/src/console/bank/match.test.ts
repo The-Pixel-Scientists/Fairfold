@@ -221,6 +221,24 @@ describe('the amount and the name', () => {
     expect(find([line(1000, 'FRIENDS OF HACKNEY')], friends)).toEqual([['none']]);
   });
 
+  // #983: a bank that keeps 18 characters cuts the long name, and the short one is whole.
+  it('knows a payee whose cut name begins with another payee’s whole name', () => {
+    const short = payment(1, { amountMinor: 1000, payeeName: 'Harbour' });
+    const long = payment(2, { amountMinor: 1000, payeeName: 'Harbour Housing Aid Trust' });
+    const cut = () => line(1000, 'HARBOUR HOUSING AI');
+    expect(find([cut()], [{ ...short, amountMinor: 700 }, long])).toEqual([['name', 2]]);
+    expect(find([cut()], [short, long])).toEqual([['name', 2]]);
+    expect(find([line(1000, 'HARBOUR')], [short, long])).toEqual([['name', 1]]);
+    const matched = { ...long, lineId: uuid(401) };
+    expect(find([cut()], [short, matched], [kept(1, [matched])])).toEqual([['before']]);
+    expect(
+      find(
+        [line(1000, 'HARBOUR HOUSING AI', '2027-03-08')],
+        [{ ...short, amountMinor: 700 }, matched],
+      ),
+    ).toEqual([['double', 2]]);
+  });
+
   it('does not take a line that names one payee in full for another, matched before, whose name starts the same', () => {
     const [library, parks] = ['Library', 'Parks'].map((of, index) =>
       payment(index + 1, { amountMinor: 1000, payeeName: `Friends of Hackney ${of}` }),

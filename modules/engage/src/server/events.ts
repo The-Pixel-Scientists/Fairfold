@@ -8,6 +8,8 @@
 // Audit events name the event or the attendance row and the fields
 // changed, never a person's name.
 
+import { addMonths, todayIn } from '@pixel-scientists/domain/platform';
+
 import type {
   AttendanceCounts,
   AttendanceList,
@@ -142,24 +144,38 @@ async function countsOf(
   return counts;
 }
 
+/**
+ * Today and the same day a year before, `YYYY-MM-DD`, where the organisation
+ * is: its day, not the server's, decides what is still coming up.
+ */
+export function figureDays(timeZone: string, now: Date = new Date()) {
+  const today = todayIn(timeZone, now);
+  return { today, yearAgo: addMonths(today, -12) };
+}
+
 /** The figures over every event, from today and the twelve months before it. */
 async function figuresOf(tx: Tx): Promise<EventFigures> {
   const db = engageDb(tx);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const yearAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+  const tenant = await db
+    .$extendTables<{ 'app.tenant': { id: string; timezone: string } }>()
+    .selectFrom('app.tenant')
+    .select('timezone')
+    .executeTakeFirst();
+  const { today, yearAgo } = figureDays(tenant?.timezone ?? 'Europe/London');
   const upcoming = await db
     .selectFrom('engage.event')
     .select((eb) => eb.fn.countAll<string>().as('n'))
     .where('cancelled_at', 'is', null)
-    .where((eb) => eb(eb.fn.coalesce('ends_on', 'starts_on'), '>=', today))
+    .where((eb) =>
+      eb(eb.fn.coalesce('ends_on', 'starts_on'), '>=', eb.cast<Date>(eb.val(today), 'date')),
+    )
     .executeTakeFirstOrThrow();
   const held = await db
     .selectFrom('engage.event')
     .select((eb) => eb.fn.countAll<string>().as('n'))
     .where('cancelled_at', 'is', null)
-    .where('starts_on', '>=', yearAgo)
-    .where('starts_on', '<', today)
+    .where((eb) => eb('starts_on', '>=', eb.cast<Date>(eb.val(yearAgo), 'date')))
+    .where((eb) => eb('starts_on', '<', eb.cast<Date>(eb.val(today), 'date')))
     .executeTakeFirstOrThrow();
   const attendance = await db
     .selectFrom('engage.event_attendee as attendee')
@@ -180,8 +196,8 @@ async function figuresOf(tx: Tx): Promise<EventFigures> {
         .as('missed'),
     ])
     .where('event.cancelled_at', 'is', null)
-    .where('event.starts_on', '>=', yearAgo)
-    .where('event.starts_on', '<', today)
+    .where((eb) => eb('event.starts_on', '>=', eb.cast<Date>(eb.val(yearAgo), 'date')))
+    .where((eb) => eb('event.starts_on', '<', eb.cast<Date>(eb.val(today), 'date')))
     .executeTakeFirstOrThrow();
   const cameCount = Number(attendance.came);
   const missed = Number(attendance.missed);

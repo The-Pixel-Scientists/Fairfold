@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DataTable, Panel, RunningTotalChart, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  DataTable,
+  Panel,
+  RunningTotalChart,
+  useLoad,
+  useTenantDay,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
@@ -17,6 +24,12 @@ const dates = dateFormatOf({
 });
 
 const dateOf = (date: string) => dates.format(new Date(`${date.slice(0, 10)}T00:00:00Z`));
+
+/** The day a report was sent, where the organisation is. */
+function SentOn({ at }: { at: string }) {
+  const tenantDay = useTenantDay();
+  return <>{dateOf(tenantDay(at))}</>;
+}
 
 const share = (spent: number, committed: number) =>
   committed === 0 ? '–' : `${String(Math.round((spent / committed) * 100))}%`;
@@ -53,7 +66,12 @@ const columnsIn = (currency: string): readonly Column<Row>[] => [
         ? '–'
         : `${row.change >= 0 ? '+' : '−'}${pounds(Math.abs(row.change), currency)}`,
   },
-  { key: 'reportedAt', header: 'Sent', align: 'end', cell: (row) => dateOf(row.reportedAt) },
+  {
+    key: 'reportedAt',
+    header: 'Sent',
+    align: 'end',
+    cell: (row) => <SentOn at={row.reportedAt} />,
+  },
 ];
 
 function History({

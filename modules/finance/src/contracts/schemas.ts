@@ -383,6 +383,11 @@ export const paymentRequestTotalsSchema = z.object({
   dueSoon: z.object({ amounts: requestAmountsSchema, overdue: z.int() }),
   /** Those whose payee has no bank details in use, and how many payees that is. */
   notPayable: z.object({ payments: z.int(), payees: z.int(), amounts: requestAmountsSchema }),
+  /**
+   * Those that pay again a payment the bank sent back and whose payee still
+   * has the same bank details in use.
+   */
+  sameDetails: z.int().optional(),
 });
 
 export type PaymentRequestTotals = z.infer<typeof paymentRequestTotalsSchema>;

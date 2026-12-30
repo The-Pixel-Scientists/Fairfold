@@ -261,6 +261,10 @@ describe('the accounts package', () => {
     open('/payments/accounts', manager);
     expect(await screen.findByText('Some of this is in your accounts already')).toBeTruthy();
     expect(screen.getByText(/380 records went to accounts you linked before/)).toBeTruthy();
+    // A later start drops what the earlier link had not sent, and the page says so.
+    expect(
+      screen.getByText(/leaves out anything dated up to it that had not been sent/),
+    ).toBeTruthy();
     const start = screen.getByRole('group', { name: 'Start from' });
     expect(within(start).getByLabelText<HTMLInputElement>('Day').value).toBe('1');
     expect(within(start).getByLabelText<HTMLInputElement>('Month').value).toBe('12');

@@ -18,6 +18,9 @@ import {
 } from '../contracts/index.ts';
 import { insightDb, iso, type Args, type InsightDependencies, type Tx } from './context.ts';
 
+/** The most dashboards one list holds, by name. */
+const MAX_LISTED_DASHBOARDS = 500;
+
 type TeamTables = {
   'app.team': { id: string; name: string; archived_at: Date | null };
   'app.team_member': { team_id: string; membership_id: string; removed_at: Date | null };
@@ -182,7 +185,13 @@ export function dashboardHandlers(deps: InsightDependencies) {
 
   async function listDashboards({ tx, context }: Args<unknown>): Promise<DashboardList> {
     const me = context.membership.id;
-    const rows = await visible(tx, me).orderBy('d.name').orderBy('d.id').limit(500).execute();
+    // One more than the list holds, to tell whether it is cut short.
+    const found = await visible(tx, me)
+      .orderBy('d.name')
+      .orderBy('d.id')
+      .limit(MAX_LISTED_DASHBOARDS + 1)
+      .execute();
+    const rows = found.slice(0, MAX_LISTED_DASHBOARDS);
     const counts = new Map<string, number>();
     if (rows.length > 0) {
       const tiles = await db(tx)
@@ -199,6 +208,7 @@ export function dashboardHandlers(deps: InsightDependencies) {
     }
     return {
       dashboards: rows.map((row) => ({ ...summaryOf(row, me), tiles: counts.get(row.id) ?? 0 })),
+      ...(found.length > rows.length ? { truncated: true } : {}),
     };
   }
 

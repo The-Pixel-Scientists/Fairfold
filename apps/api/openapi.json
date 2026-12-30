@@ -63362,7 +63362,8 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["requests", "pending"],
                   "additionalProperties": false
@@ -185728,7 +185729,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["imports"],
                   "additionalProperties": false
@@ -189250,7 +189252,8 @@
                         "required": ["id", "title", "rounds"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["imports", "programmes"],
                   "additionalProperties": false
@@ -191591,6 +191594,7 @@
                       "type": "object",
                       "properties": {
                         "row": { "type": "integer", "minimum": 1, "maximum": 10000000 },
+                        "line": { "type": "integer", "minimum": 2, "maximum": 2000000000 },
                         "cells": {
                           "maxItems": 110,
                           "type": "array",
@@ -191968,6 +191972,16 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "line": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "reference": { "type": ["string", "null"] },
                           "state": {
                             "type": "string",
@@ -192038,7 +192052,14 @@
                             ]
                           }
                         },
-                        "required": ["row", "reference", "state", "problems", "application"],
+                        "required": [
+                          "row",
+                          "line",
+                          "reference",
+                          "state",
+                          "problems",
+                          "application"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -192274,6 +192295,7 @@
                       "type": "object",
                       "properties": {
                         "row": { "type": "integer", "minimum": 1, "maximum": 10000000 },
+                        "line": { "type": "integer", "minimum": 2, "maximum": 2000000000 },
                         "cells": {
                           "maxItems": 110,
                           "type": "array",
@@ -192651,6 +192673,16 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "line": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "reference": { "type": ["string", "null"] },
                           "state": {
                             "type": "string",
@@ -192721,7 +192753,14 @@
                             ]
                           }
                         },
-                        "required": ["row", "reference", "state", "problems", "application"],
+                        "required": [
+                          "row",
+                          "line",
+                          "reference",
+                          "state",
+                          "problems",
+                          "application"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -193303,6 +193342,16 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "line": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "reference": { "type": ["string", "null"] },
                           "state": {
                             "type": "string",
@@ -193373,7 +193422,14 @@
                             ]
                           }
                         },
-                        "required": ["row", "reference", "state", "problems", "application"],
+                        "required": [
+                          "row",
+                          "line",
+                          "reference",
+                          "state",
+                          "problems",
+                          "application"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -486330,7 +486386,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["runs"],
                   "additionalProperties": false
@@ -488595,7 +488652,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["dashboards"],
                   "additionalProperties": false
@@ -495951,6 +496009,11 @@
                           },
                           "required": ["payments", "payees", "amounts"],
                           "additionalProperties": false
+                        },
+                        "sameDetails": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": ["payments", "amounts", "dueSoon", "notPayable"],
@@ -697725,7 +697788,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
@@ -698106,7 +698170,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
@@ -698518,7 +698583,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
@@ -698859,7 +698925,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
@@ -699227,7 +699294,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false
@@ -699583,7 +699651,8 @@
                         "required": ["id", "number", "name", "stageId"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "truncated": { "type": "boolean" }
                   },
                   "required": ["timeZone", "slots", "waiting"],
                   "additionalProperties": false

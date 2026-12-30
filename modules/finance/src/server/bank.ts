@@ -62,14 +62,17 @@ function lineChanges(
 export function bankHandlers(deps: FinanceDependencies) {
   const refuse = (code: FinanceRefusal): Error => deps.refuse(409, financeRefusals[code]);
 
-  /** Lines whose money left between two days, or, for the page's own list, matched since a day. */
+  /**
+   * Lines whose money left between two days, or, for the page's own list, matched since a day,
+   * and whether there were more than are listed.
+   */
   async function linesOf(
     tx: Tx,
     which: { readonly from: string; readonly to: string } | { readonly matchedSince: string },
-  ): Promise<BankLine[]> {
+  ): Promise<{ readonly lines: BankLine[]; readonly more: boolean }> {
     const since = 'matchedSince' in which;
     const db = financeDb(tx);
-    const lines = await db
+    const found = await db
       .selectFrom('finance.bank_line as l')
       .select((eb) => [
         'l.id',
@@ -90,9 +93,11 @@ export function bankHandlers(deps: FinanceDependencies) {
       .orderBy(since ? 'l.matched_at' : 'l.left_on', 'desc')
       .orderBy(since ? 'l.left_on' : 'l.matched_at', 'desc')
       .orderBy('l.id')
-      .limit(MAX_BANK_PAYMENTS)
+      .limit(MAX_BANK_PAYMENTS + 1)
       .execute();
-    if (lines.length === 0) return [];
+    const lines = found.slice(0, MAX_BANK_PAYMENTS);
+    const more = found.length > MAX_BANK_PAYMENTS;
+    if (lines.length === 0) return { lines: [], more };
     const paid = await db
       .selectFrom('finance.bank_line_payment as p')
       .innerJoin('finance.payment_request as r', 'r.id', 'p.payment_request_id')
@@ -116,7 +121,7 @@ export function bankHandlers(deps: FinanceDependencies) {
       deps.memberNames(tx, [...new Set(lines.map((line) => line.matched_by))]),
     ]);
     const byLine = Map.groupBy(paid, (row) => row.line_id);
-    return lines.map((line) => ({
+    const listed = lines.map((line) => ({
       id: line.id,
       leftOn: line.left_on,
       amountMinor: Number(line.amount_minor),
@@ -132,6 +137,7 @@ export function bankHandlers(deps: FinanceDependencies) {
         paidOn: row.paid_on,
       })),
     }));
+    return { lines: listed, more };
   }
 
   async function getBank({ tx, input }: Args<{ query: BankQuery }>): Promise<Bank> {
@@ -178,7 +184,7 @@ export function bankHandlers(deps: FinanceDependencies) {
       .limit(MAX_BANK_PAYMENTS + 1)
       .execute();
     const shown = rows.slice(0, MAX_BANK_PAYMENTS);
-    const [names, lines, { base }, paidIn] = await Promise.all([
+    const [names, matched, { base }, paidIn] = await Promise.all([
       deps.payeeNames(tx, [...new Set(shown.map((row) => row.payee_party_id))]),
       linesOf(
         tx,
@@ -213,8 +219,8 @@ export function bankHandlers(deps: FinanceDependencies) {
         cameBackOn: row.returned_on,
         lineId: row.line_id,
       })),
-      lines,
-      truncated: rows.length > MAX_BANK_PAYMENTS,
+      lines: matched.lines,
+      truncated: rows.length > MAX_BANK_PAYMENTS || matched.more,
     };
   }
 

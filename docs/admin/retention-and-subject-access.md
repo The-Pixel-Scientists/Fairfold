@@ -85,11 +85,30 @@ data. You decide what to send.
    document**.
 8. Read it before you send it, and take out what the person should not have.
    It may name other people.
-9. Keep a record of what you sent and when.
+9. Look at what the export leaves out (below), and add what the person should
+   have.
+10. Keep a record of what you sent and when.
 
-The export holds everything your funder stores about the person in every tool,
-including tools that are switched off. The Word document sets it out tool by
-tool, with each question the person was asked beside what they answered.
+The export holds what your funder stores about the person in every tool,
+including tools that are switched off, except for the list below. The Word
+document sets it out tool by tool, with each question the person was asked
+beside what they answered.
+
+The export leaves these out, because each needs a person to read it first.
+Nothing in the export says whether any exist, so look each time:
+
+- References other people gave about the person. Read them on the application,
+  under its references, and decide whether to add them.
+- Reviewers' scores and comments, and staff notes on an application.
+- Anything in Case Management. The people working on each case are asked to
+  release a copy or withhold it, and tell you which.
+- Equality monitoring answers, which the data protection lead provides
+  separately. The document says so.
+- For a grant made to an organisation: its agreement, payment schedule,
+  conditions and budget, which are about the organisation. For a grant made to
+  a person in their own name these are about the person, and the export does
+  not hold them yet, so add them from the grant's page.
+
 **Download for a computer (JSON)** is the same data for another system to read,
 which is what a portability request asks for. Bank details in
 Payments are sealed, so the export shows the last four digits of the account

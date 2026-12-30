@@ -224,6 +224,8 @@ describe('the payments page', () => {
               payees: 4,
               amounts: [{ currency: 'GBP', totalMinor: 3_000_000 }],
             },
+            // Neither row listed pays a returned payment again: these are past the list.
+            sameDetails: 3,
           },
         },
       },
@@ -243,6 +245,12 @@ describe('the payments page', () => {
     expect(screen.getByText(/^12 payments \(£30,000\) cannot go into a run/)).toBeTruthy();
     expect(screen.getByText('Only the payments due soonest are listed')).toBeTruthy();
     expect(screen.getByText(/^520 payments are waiting\./)).toBeTruthy();
+    expect(
+      screen.getByText('3 payments would go to the same bank details they came back from'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/3 of those go to the same details they came back from\./),
+    ).toBeTruthy();
   });
 
   it('says nothing about a list that is whole', async () => {

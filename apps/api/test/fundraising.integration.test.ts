@@ -1014,6 +1014,13 @@ describe('a file of gifts', () => {
       ],
     });
     expect(mixed.rows.map(({ duplicate }) => duplicate)).toEqual([true, true, true, false]);
+
+    // One gift from nobody beside a row not seen before may be another gift of that sum (#983).
+    const lone = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [bare(6_377), row({ name: '', email: '', note: 'Cake stall', amountMinor: 1_200 })],
+    });
+    expect(lone.rows.map(({ duplicate }) => duplicate)).toEqual([false, false]);
   });
 
   it('takes a thousand gifts at once', async () => {

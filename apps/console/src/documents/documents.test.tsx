@@ -58,6 +58,21 @@ describe('documents', () => {
     });
   });
 
+  it('says so when there are more imports than the list holds', async () => {
+    stubApi({
+      ...manager(),
+      'GET /console/historic-imports': ok({
+        imports: [summary({ unmatched: 0, waiting: 0, stored: 5, refused: 0 })],
+        truncated: true,
+      }),
+      'GET /console/document-hosts': ok({ hosts: [] }),
+    });
+    openConsole('/northfield/documents');
+    await heading('Documents');
+    await screen.findByText('The list of imports is cut short');
+    await screen.findByText(/Only the 500 newest imports are listed/);
+  });
+
   it('names every row left out, the rest opening when asked for', async () => {
     stubApi({
       ...manager(),
@@ -76,11 +91,11 @@ describe('documents', () => {
     });
     await userEvent.upload(screen.getByLabelText('Manifest'), manifest);
     await screen.findByText(/has 0 rows to send and 12 with a problem/);
-    expect(screen.getByRole('list', { name: 'Rows left out' }).textContent).toContain('Line 11');
+    expect(screen.getByRole('list', { name: 'Rows left out' }).textContent).toContain('Row 11');
     await userEvent.click(screen.getByText('and 2 more'));
     const rest = screen.getByRole('list', { name: 'More rows left out' });
-    expect(rest.textContent).toContain('Line 12');
-    expect(rest.textContent).toContain('Line 13');
+    expect(rest.textContent).toContain('Row 12');
+    expect(rest.textContent).toContain('Row 13');
   });
 
   it('reads a manifest in the browser and sends its good rows, listing the lines left out', async () => {
@@ -104,7 +119,7 @@ describe('documents', () => {
     );
     await userEvent.upload(screen.getByLabelText('Manifest'), manifest);
     await screen.findByText(/has 1 row to send and 1 with a problem/);
-    expect(screen.getByRole('list', { name: 'Rows left out' }).textContent).toContain('Line 3');
+    expect(screen.getByRole('list', { name: 'Rows left out' }).textContent).toContain('Row 3');
     await userEvent.click(screen.getByRole('button', { name: 'Send 1 row' }));
     await screen.findByText('1 of 1');
     expect(sent.find(({ key }) => key === rows)?.body).toEqual({

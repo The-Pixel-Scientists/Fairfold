@@ -160,7 +160,9 @@ export function PaymentsOverview({
       currency,
     );
   const ready = requests.filter((request) => readinessOf(request) === 'ready');
-  const again = requests.filter((request) => readinessOf(request) === 'same');
+  // Counted by the server where the list is cut short, so none past the list is missed.
+  const again =
+    totals?.sameDetails ?? requests.filter((request) => readinessOf(request) === 'same').length;
   const notReady = requests.filter((request) => !request.payable);
   const soon = requests.filter((request) => request.dueOn <= shift(today, 30));
   const overdue = requests.filter((request) => request.dueOn < today);
@@ -247,12 +249,12 @@ export function PaymentsOverview({
     });
   }
 
-  if (again.length > 0 && canSeePayees) {
+  if (again > 0 && canSeePayees) {
     steps.push({
       key: 'same-details',
       tone: 'warning',
-      title: `${paymentsCount(again.length)} would go to the same bank details ${again.length === 1 ? 'it' : 'they'} came back from`,
-      detail: `Check with the payee before ${again.length === 1 ? 'it goes' : 'they go'} into a run, and put new details in use if they have changed.`,
+      title: `${paymentsCount(again)} would go to the same bank details ${again === 1 ? 'it' : 'they'} came back from`,
+      detail: `Check with the payee before ${again === 1 ? 'it goes' : 'they go'} into a run, and put new details in use if they have changed.`,
       action: { to: PAYEES_PATH, label: 'Payees and bank details' },
     });
   }

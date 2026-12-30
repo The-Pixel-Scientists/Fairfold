@@ -110,7 +110,8 @@ function MakeRun({
     totals === null
       ? waiting.filter((request) => request.payable).length
       : totals.payments - totals.notPayable.payments;
-  const again = waiting.filter((request) => readinessOf(request) === 'same').length;
+  const again =
+    totals?.sameDetails ?? waiting.filter((request) => readinessOf(request) === 'same').length;
   return (
     <Panel title="Make a payment run">
       <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
