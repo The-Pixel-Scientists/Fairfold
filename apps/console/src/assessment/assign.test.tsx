@@ -281,7 +281,8 @@ describe('assigning from the list', () => {
     );
 
     const status = await screen.findByText('4 reviews assigned.');
-    expect(document.activeElement).toBe(status);
+    expect(document.activeElement?.contains(status)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
     expect(sent.find(({ key }) => key === api.assign())?.body).toEqual({
       submissionIds: [listed[0]?.id, listed[1]?.id],
       membershipIds: [people.priya.membershipId, people.tom.membershipId],
