@@ -79,10 +79,6 @@ function Method({ stage }: { stage: StagePatterns }) {
           </li>
           <li>It takes {needsWords(stage)}. Below that, nothing is adjusted.</li>
         </ol>
-        <p>
-          It cannot tell who is right. A reviewer who spotted something the others missed looks the
-          same as one who marks strictly, so read the reviews before you decide.
-        </p>
         <p className="text-sm text-muted">
           For statisticians: a linear mixed model of the weighted totals, with applications as fixed
           effects and reviewers as random intercepts, fitted by restricted maximum likelihood. The
@@ -112,6 +108,11 @@ function Limits({ stage }: { stage: StagePatterns }) {
   }
   return (
     <>
+      {!stage.sameForAll && stage.reviewers.every(({ adjustment }) => !adjustment) && (
+        <Notice title="The reviewers mark alike, so nothing is adjusted">
+          The differences between them are no bigger than chance would give.
+        </Notice>
+      )}
       {stage.sameForAll && (
         <Notice title="The same reviewers scored every application">
           Each application is already marked by the same people, so adjusting moves every mean by
@@ -329,8 +330,18 @@ function StageView({ stage, onChanged }: { stage: StagePatterns; onChanged: () =
       <Section
         id={`adjusted-${stage.stage.id}`}
         title="Scores adjusted for how each reviewer marks"
-        about="What each mean would be if every reviewer marked as high as the rest. The scores reviewers gave are never changed."
+        about="An estimate of what each mean would be if every reviewer marked as high as the rest. The scores reviewers gave are never changed."
       >
+        <ul className="flex max-w-prose list-disc flex-col gap-1 pl-5 text-body text-ink">
+          <li>
+            It cannot tell who is right. A reviewer who spotted something the others missed looks
+            the same as one who marks strictly, so read the reviews before you decide.
+          </li>
+          <li>
+            The fewer applications reviewers share, the less it has to go on. One more reviewer can
+            move applications they never read.
+          </li>
+        </ul>
         <Limits stage={stage} />
         <Choice stage={stage} onChanged={onChanged} />
         {stage.enough && <PlacesTable stage={stage} />}

@@ -305454,6 +305454,14 @@
                                   "minimum": -9007199254740991,
                                   "maximum": 9007199254740991
                                 },
+                                "waitingFor": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
                                 "withheld": {
                                   "type": "string",
                                   "enum": ["own_review", "conflict"]
@@ -305531,6 +305539,7 @@
                                 "organisation",
                                 "assigned",
                                 "submitted",
+                                "waitingFor",
                                 "criteria",
                                 "reviews",
                                 "mean",
@@ -309231,7 +309240,15 @@
                         "additionalProperties": false
                       }
                     },
-                    "rubric": { "type": "string" }
+                    "rubric": { "type": "string" },
+                    "changedSince": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    }
                   },
                   "required": [
                     "id",
@@ -309771,7 +309788,8 @@
                         "required": ["questionId", "text"],
                         "additionalProperties": false
                       }
-                    }
+                    },
+                    "rubric": { "type": "string" }
                   },
                   "required": ["scores"],
                   "additionalProperties": false

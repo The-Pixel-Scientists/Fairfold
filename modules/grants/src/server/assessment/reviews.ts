@@ -159,6 +159,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       .select(['question_id', 'answer'])
       .where('assignment_id', '=', row.id)
       .execute();
+    const changed = row.status === 'assigned' ? await changedSince(tx, row.id) : [];
     await context.audit.read({
       action: 'grants.application.viewed',
       entityId: row.application_id,
@@ -176,6 +177,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       }),
       questions,
       rubric: rubricMark(criteria, questions),
+      ...(changed.length === 0 ? {} : { changedSince: changed }),
       replies: questions.flatMap((question) => {
         const reply = answered.find((a) => a.question_id === question.id);
         return reply === undefined ? [] : [{ questionId: question.id, text: reply.answer }];
@@ -270,6 +272,26 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     return { row, criteria, questions, replies };
   }
 
+  /** The criteria and questions edited since the review's score or answer on them was last given (#965). */
+  async function changedSince(tx: Tx, assignmentId: string): Promise<string[]> {
+    const db = assessmentDb(tx);
+    const criteria = await db
+      .selectFrom('grants.score as s')
+      .innerJoin('grants.rubric_criterion as c', 'c.id', 's.criterion_id')
+      .select('c.id')
+      .where('s.assignment_id', '=', assignmentId)
+      .whereRef('c.updated_at', '>', 's.updated_at')
+      .execute();
+    const questions = await db
+      .selectFrom('grants.review_answer as a')
+      .innerJoin('grants.review_question as q', 'q.id', 'a.question_id')
+      .select('q.id')
+      .where('a.assignment_id', '=', assignmentId)
+      .whereRef('q.updated_at', '>', 'a.updated_at')
+      .execute();
+    return [...criteria, ...questions].map(({ id }) => id);
+  }
+
   async function hasScores(tx: Tx, assignmentId: string): Promise<boolean> {
     const saved = await assessmentDb(tx)
       .selectFrom('grants.score')
@@ -313,6 +335,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       replies: questions.flatMap(({ id }) =>
         replies.filter((reply) => reply.questionId === id && reply.text.trim() !== ''),
       ),
+      rubric: rubricMark(criteria, questions),
     };
   }
 

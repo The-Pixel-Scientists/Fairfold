@@ -149,6 +149,16 @@ export const contentOf = (items: readonly Item[]) =>
     ]),
   );
 
+/** The criteria whose name or guidance is not what was saved, with the name before and now. */
+export const rewordedIn = (saved: readonly Item[], items: readonly Item[]) =>
+  items.flatMap(({ key, label, guidance }) => {
+    const before = saved.find((item) => item.key === key);
+    return before === undefined ||
+      (before.label.trim() === label.trim() && before.guidance.trim() === guidance.trim())
+      ? []
+      : [{ key, was: before.label.trim(), now: label.trim() }];
+  });
+
 /** A weight or score typed in a box, or 0 for text that is not a whole number. */
 export const numberOf = (text: string): number => (/^\d+$/.test(text.trim()) ? Number(text) : 0);
 
