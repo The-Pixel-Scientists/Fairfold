@@ -30,8 +30,8 @@ that applies for grants, choose Priya, who runs one: she has Volunteers,
 Membership, CRM, Bid Manager, Organisation Profile and Funding Map.
 
 The latest release is
-[v1.2.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.0),
-and it is what the demo runs. [What is new in it](docs/ROADMAP.md#new-in-v12)
+[v1.2.1](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.1),
+and it is what the demo runs. [What is new in it](docs/ROADMAP.md#new-in-v121)
 is in the roadmap. The releases from v0.4.0 to v0.12.3 added
 depth to the first eleven tools: dashboards and history over time for
 programmes, rounds and grants, a payments ledger with remittance advice, fields
@@ -68,8 +68,9 @@ people as you like, with no licence fee and no charge per seat.
 
 ## Substance is style. People, not programs
 
-Fairfold is made for the people who use it, in the way they want to use it. It
-isn't handed down from on high with a limit on seats. Each organisation
+Fairfold is made for the people who use it, in the way they want to use it.
+There is no charge per person, so everyone who needs it can have it. Each
+organisation
 [sets its own words](docs/admin/settings-and-theme.md#use-your-own-words),
 [makes its own roles](docs/admin/team-and-roles.md#change-what-a-role-can-do-or-make-your-own),
 and shapes its own forms and stages.

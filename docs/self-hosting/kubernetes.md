@@ -40,7 +40,7 @@ digests. Check each before you use it.
 Bash, on your machine:
 
 ```bash
-version=v1.2.0
+version=v1.2.1
 identity="https://github.com/The-Pixel-Scientists/Fairfold/.github/workflows/release.yml@refs/tags/$version"
 for image in api console portal edge; do
   ref=ghcr.io/the-pixel-scientists/fairfold/$image:$version

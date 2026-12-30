@@ -101,10 +101,14 @@ export function openDatabase(settings: Config['database'], log: FastifyBaseLogge
     tls: settings.tls,
     log: logProblem,
     applicationName: 'tps-api',
+    // Long enough to read one page and open the next.
+    idleTimeoutMillis: 60_000,
   });
   // The limits' counters get a small pool of their own, which gives up quickly, so
   // that a flood of requests being counted can never take the connections that tenant
-  // transactions need (S11-36).
+  // transactions need (S11-36). Every request waits for its count and is refused
+  // without one, so the pool keeps its connections between visitors: opening one
+  // can take a small shared server seconds.
   const counters = createDatabase<unknown>({
     host: settings.host,
     port: settings.port,
@@ -115,7 +119,8 @@ export function openDatabase(settings: Config['database'], log: FastifyBaseLogge
     log: logProblem,
     applicationName: 'tps-api-limits',
     maxConnections: 4,
-    connectionTimeoutMillis: 500,
+    connectionTimeoutMillis: 3000,
+    idleTimeoutMillis: 600_000,
     statementTimeoutMillis: 2000,
     queryTimeoutMillis: 3000,
   });
