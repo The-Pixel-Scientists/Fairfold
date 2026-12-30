@@ -164,8 +164,15 @@ export const listAwardBoardDecisions = defineRoute({
   ...submission,
   method: 'GET',
   path: '/console/submissions/:submissionId/decision/board-decisions',
-  summary: "The decisions of the boards that decide a submission's award, newest first",
-  responses: { 200: z.object({ boardDecisions: z.array(boardDecisionSchema) }) },
+  summary:
+    "The decisions of the boards that decide a submission's award: those made since it came in first, each newest first",
+  responses: {
+    200: z.object({
+      /** The day the application came in, on the round's own calendar. */
+      cameInOn: z.iso.date(),
+      boardDecisions: z.array(boardDecisionSchema),
+    }),
+  },
 });
 
 export const linkAwardBoardDecision = defineRoute({

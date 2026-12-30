@@ -20,6 +20,7 @@ import {
   useNavigate,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { FoundParty } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -35,7 +36,7 @@ import { IDENTITY_FIELDS, IdentityFields, identityOf, noIdentity } from './Ident
 import { idFrom, loadDeclarationForm, loadUndeclared, saveDeclaration } from './loaders.ts';
 import { FundraisingScreen, ReadOnly } from './parts.tsx';
 import { FUNDRAISING_PATH, GIFT_AID_PATH, settingsForDeclaration, supporterPath } from './paths.ts';
-import { formatDate, money, today } from './words.ts';
+import { formatDate, money } from './words.ts';
 
 const TITLE = 'Record a declaration';
 
@@ -85,13 +86,14 @@ function DeclarationForm({
   /** The gift the form was opened from, or nothing. */
   startGiftId: string;
 }) {
+  const today = useTenantToday();
   const [donor, setDonor] = useState<FoundParty | null>(loaded.donor);
   const { charityName, wordingOne, wordingAll } = loaded.settings.giftAid;
   const navigate = useNavigate();
   const [way, setWay] = useState<DeclarationWay>('paper');
-  const [givenOn, setGivenOn] = useState<string | null>(today());
+  const [givenOn, setGivenOn] = useState<string | null>(today);
   const [covers, setCovers] = useState<'all' | 'one'>(startGiftId === '' ? 'all' : 'one');
-  const [fromOn, setFromOn] = useState<string | null>(fourYearsBefore(today()));
+  const [fromOn, setFromOn] = useState<string | null>(fourYearsBefore(today));
   const [giftId, setGiftId] = useState(startGiftId);
   const [identity, setIdentity] = useState({
     ...noIdentity,

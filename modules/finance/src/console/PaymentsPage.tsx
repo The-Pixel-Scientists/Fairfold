@@ -3,8 +3,10 @@
 import {
   AccessAdvice,
   Button,
+  CheckboxGroup,
   DataTable,
   DateInput,
+  Disclosure,
   EmptyState,
   ErrorSummary,
   FormField,
@@ -21,6 +23,7 @@ import {
   useNavigate,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
@@ -89,7 +92,13 @@ const runColumns: readonly Column<PaymentRunSummary>[] = [
   },
 ];
 
-/** Makes a run of the waiting payments, all of them or those due by a date, and opens it. */
+const LEAVE_OUT = 'leave-out';
+const NOTHING_LEFT = 'Leave at least one payment in the run.';
+
+/**
+ * Makes a run of the waiting payments, all of them or those due by a date, and
+ * opens it. Any of them can be left out to wait for another run (#731).
+ */
 function MakeRun({
   waiting,
   totals,
@@ -99,9 +108,29 @@ function MakeRun({
   totals: PaymentRequestTotals | null;
 }) {
   const [dueBy, setDueBy] = useState<string | null>(null);
+  const [leftOut, setLeftOut] = useState<readonly string[]>([]);
+  const [nothingLeft, setNothingLeft] = useState(0);
   const navigate = useNavigate();
+  // What a run made now would take, soonest first as the run takes them. Where the list is
+  // cut short it is not all of them, so a payment is left out of the draft run instead.
+  const day = dueBy !== null && /^\d{4}-\d{2}-\d{2}$/.test(dueBy) ? dueBy : null;
+  const taken =
+    totals === null
+      ? waiting
+          .filter((request) => request.payable && (day === null || request.dueOn <= day))
+          .toSorted((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id))
+      : [];
+  const out = new Set(leftOut);
+  const kept = taken.filter(({ id }) => !out.has(id));
+  const everyOneOut = taken.length > 0 && kept.length === 0;
   const form = useSubmit(['due-by'], async () => {
-    const run = await makeRun(dueBy === null ? {} : { dueBy });
+    const run = await makeRun(
+      kept.length < taken.length
+        ? { requestIds: kept.slice(0, MAX_RUN_ITEMS).map(({ id }) => id) }
+        : dueBy === null
+          ? {}
+          : { dueBy },
+    );
     navigate(runPath(run.id));
   });
   // Counted from the list where it is whole, and by the server where it is cut short.
@@ -114,8 +143,23 @@ function MakeRun({
     totals?.sameDetails ?? waiting.filter((request) => readinessOf(request) === 'same').length;
   return (
     <Panel title="Make a payment run">
-      <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
-        <ErrorSummary key={form.attempt} errors={form.errors} />
+      <form
+        noValidate
+        onSubmit={(event) => {
+          if (everyOneOut) {
+            event.preventDefault();
+            setNothingLeft((count) => count + 1);
+            return;
+          }
+          setNothingLeft(0);
+          form.onSubmit(event);
+        }}
+        className="flex flex-col gap-4"
+      >
+        <ErrorSummary
+          key={`${String(form.attempt)}-${String(nothingLeft)}`}
+          errors={nothingLeft > 0 ? [{ fieldId: LEAVE_OUT, message: NOTHING_LEFT }] : form.errors}
+        />
         <p className="text-body text-muted">
           A run takes the waiting payments whose payees have bank details in use:{' '}
           {formatNumber(ready)} of {formatNumber(all)} now. Someone else then approves the run
@@ -133,6 +177,23 @@ function MakeRun({
           error={form.errorFor('due-by')}
           onChange={setDueBy}
         />
+        {taken.length > 1 && (
+          <Disclosure label="Leave payments out of this run">
+            <CheckboxGroup
+              legend="Payments to leave out"
+              hint="A payment you tick stays waiting for another run. You can also leave one out of the run once it is made, until it is sent for approval."
+              name={LEAVE_OUT}
+              id={LEAVE_OUT}
+              values={taken.filter(({ id }) => out.has(id)).map(({ id }) => id)}
+              onValuesChange={setLeftOut}
+              error={nothingLeft > 0 && everyOneOut ? NOTHING_LEFT : undefined}
+              options={taken.map((request) => ({
+                value: request.id,
+                label: `${request.payeeName}, ${pounds(request.amountMinor, request.currency)}, due ${formatDate(request.dueOn)}`,
+              }))}
+            />
+          </Disclosure>
+        )}
         <div>
           <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
             Make a payment run
@@ -456,7 +517,7 @@ function Payments({
 
 /** Payments' first page: what is waiting to be paid, and the runs that pay it. */
 export default function PaymentsPage() {
-  const { state, retry } = useLoad(loadPayments);
+  const { state, retry } = useLoad(loadPayments, useTenantToday());
   const canSeePayments = useCan('finance.payments.read');
   return (
     <div className="flex flex-col gap-stack">

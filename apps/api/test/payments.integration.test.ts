@@ -789,6 +789,49 @@ describe('payment runs', () => {
     ).toBe(400);
   });
 
+  it('let one payment be left out of a draft, to wait for another run (#731)', async () => {
+    const member = { id: clerk.id, token: clerk.token };
+    const queried = await addRequest(tenantA, trust, member, { amount_minor: 2_200 });
+    const sound = await addRequest(tenantA, trust, member, { amount_minor: 5_000 });
+    const draft = await ok<Run>(
+      call(clerk, 'POST', '/runs', { requestIds: [queried, sound] }),
+      201,
+    );
+    expect(draft).toMatchObject({ status: 'draft', itemCount: 2, totalMinor: 7_200 });
+    const leaveOut = <T = Record<string, unknown>>(as: Actor, runId: string, requestId: string) =>
+      call<T>(as, 'POST', `/runs/${runId}/payments/${requestId}/leave-out`);
+
+    // For whoever prepares runs, in their own organisation, and for a payment that is in the run.
+    expect((await leaveOut(releaser, draft.id, queried)).status).toBe(403);
+    expect((await leaveOut(clerkB, draft.id, queried)).status).toBe(404);
+    expect((await leaveOut(clerk, draft.id, asked)).status).toBe(404);
+
+    const left = await ok<Run>(leaveOut<Run>(clerk, draft.id, queried));
+    expect(left).toMatchObject({ status: 'draft', itemCount: 1, totalMinor: 5_000 });
+    expect(left.items.map(({ requestId }) => requestId)).toEqual([sound]);
+    // It waits again, in no run, and the run's record says which payment left.
+    const { requests } = await ok<{ requests: { id: string; status: string }[] }>(
+      call(releaser, 'GET', '/requests?status=waiting'),
+    );
+    expect(requests.find(({ id }) => id === queried)).toMatchObject({ status: 'waiting' });
+    const logged = await events(tenantA, 'finance.payment_run.payment_left_out');
+    expect(logged.filter((event) => event.entity_id === draft.id)).toHaveLength(1);
+
+    // The last payment stays, and nothing leaves a run once it is sent for approval.
+    await refused(leaveOut(clerk, draft.id, sound), 'runLastPayment');
+    expect((await leaveOut(clerk, draft.id, queried)).status).toBe(404);
+    const second = await ok<Run>(call(clerk, 'POST', '/runs', { requestIds: [queried] }), 201);
+    await ok(call(clerk, 'POST', `/runs/${second.id}/submit`));
+    await refused(leaveOut(clerk, second.id, queried), 'runNotDraft');
+
+    // Put away, so the tests that follow find nothing of this one waiting.
+    await ok(call(clerk, 'POST', `/runs/${second.id}/cancel`));
+    await ok(call(clerk, 'POST', `/runs/${draft.id}/cancel`));
+    await refused(leaveOut(clerk, draft.id, sound), 'runClosed');
+    await ok(call(clerk, 'POST', `/requests/${queried}/cancel`));
+    await ok(call(clerk, 'POST', `/requests/${sound}/cancel`));
+  });
+
   it("are never another organisation's to read", async () => {
     expect((await call(clerkB, 'GET', `/runs/${run.id}`)).status).toBe(404);
     expect((await ok<{ runs: unknown[] }>(call(clerkB, 'GET', '/runs'))).runs).toEqual([]);
@@ -1035,6 +1078,67 @@ describe('an instalment of an award', () => {
     );
     expect(months.reduce((total, month) => total + month.liabilityMinor, 0)).toBe(0);
     expect(months.at(-1)?.contingentMinor).toBe(250_000);
+  });
+
+  it('checks an instalment again when it is sent after Payments cancelled its request', async () => {
+    const id = await awarded(tenantA, trust);
+    const made = await ok(
+      schedule(lead, 'PUT', '', { payments: [fresh('2027-06-01', 120_000)] }, id),
+    );
+    const [only] = made.payments;
+    if (only === undefined) throw new Error('The schedule was not saved.');
+    await ok(schedule(lead, 'POST', `/${only.id}/send`, undefined, id));
+    const cancelInPayments = async () => {
+      const { requests } = await ok<Requests>(call(clerk, 'GET', '/requests?status=waiting'));
+      const asked = requests.find(({ source }) => source.id === only.id);
+      await ok(call(clerk, 'POST', `/requests/${asked?.id ?? ''}/cancel`));
+    };
+    await cancelInPayments();
+
+    // An agreement offered since then holds it, as it would one never sent.
+    await asMigratorIn(tenantA.id, async (client) => {
+      await client.query(
+        `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by)
+         VALUES ($1, $2, 'Synthetic terms.', $3, $3)`,
+        [tenantA.id, id, lead.id],
+      );
+      await client.query(
+        `UPDATE grants.agreement SET state = 'offered', offered_at = now(), offered_by = $2
+          WHERE application_id = $1`,
+        [id, lead.id],
+      );
+    });
+    await says(
+      schedule(lead, 'POST', `/${only.id}/send`, undefined, id),
+      awardMessages.notAccepted,
+    );
+    const waiting = await ok<Requests>(call(clerk, 'GET', '/requests?status=waiting'));
+    expect(waiting.requests.filter(({ source }) => source.id === only.id)).toEqual([]);
+
+    // Accepted, it goes afresh, against whoever sends it now.
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `UPDATE grants.agreement SET state = 'accepted', accepted_at = now() WHERE application_id = $1`,
+        [id],
+      ),
+    );
+    const other = await addActor(tenantA, ['programme_manager']);
+    const again = await ok(schedule(other, 'POST', `/${only.id}/send`, undefined, id));
+    expect(again.payments[0]?.sent).toMatchObject({ status: 'waiting' });
+    expect(
+      (await events(tenantA, 'grants.application.payment_sent'))
+        .filter((event) => event.entity_id === id)
+        .map((event) => event.actor_id),
+    ).toEqual([lead.id, other.id]);
+    // Sent again while Payments holds it, nothing more is recorded.
+    await ok(schedule(other, 'POST', `/${only.id}/send`, undefined, id));
+    expect(
+      (await events(tenantA, 'grants.application.payment_sent')).filter(
+        (event) => event.entity_id === id,
+      ),
+    ).toHaveLength(2);
+    // Left cancelled, so the tests that follow find nothing of this one waiting.
+    await cancelInPayments();
   });
 
   it('shows a request that Payments cancelled, to be taken back', async () => {

@@ -11,6 +11,7 @@ import { fastify, LogController, type FastifyBaseLogger, type FastifyInstance } 
 import { serializerCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
 
 import { setResponseHeaders } from './headers.ts';
+import { ownPath } from './discovery-path.ts';
 import { handleError, registerErrorHandling } from './problems.ts';
 import { guardedValidator } from './request-guards.ts';
 
@@ -53,6 +54,8 @@ export function createServer(
     // Every request gets a new id here. A caller-supplied id is never trusted,
     // because audit events and job payloads carry the request id.
     genReqId: () => randomUUID(),
+    // An agent's first address is outside /api/ (discovery-path.ts).
+    rewriteUrl: (request) => ownPath(request.url),
     requestIdHeader: false,
     logController: new LogController({ requestIdLogLabel: 'requestId' }),
     // Errors raised before a route runs, such as a malformed URL, get the same answer as any other.

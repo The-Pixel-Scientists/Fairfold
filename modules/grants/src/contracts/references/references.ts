@@ -39,7 +39,8 @@ export const MAX_REFEREES_WANTED = 3;
 export const referenceMessages = {
   name: 'Enter their name.',
   nameTooLong: 'Keep their name to 200 characters or fewer.',
-  nameOnly: 'Enter only their name, with no web or email address.',
+  nameOnly:
+    'Enter only their name. Put a space after each full stop, and leave out any slash, web address or email address.',
   knowsYou: 'Say how they know you, such as a partner on your last project.',
   knowsTooLong: 'Keep this to 200 characters or fewer.',
   projectTooLong: 'Keep this to 300 characters or fewer.',

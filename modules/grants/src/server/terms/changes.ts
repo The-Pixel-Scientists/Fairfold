@@ -7,6 +7,9 @@
 // award is open, and answers the id of what it wrote. Neither tells the
 // grantee: that is the caller's to do.
 
+import { funderFormats } from '@pixel-scientists/db';
+import { formatDay } from '@pixel-scientists/domain/platform';
+
 import {
   awardMessages,
   newDatesInputSchema,
@@ -26,6 +29,26 @@ import { coversOf, selectReports } from '../reports/rows.ts';
 import { reportDb } from '../reports/tables.ts';
 import { grantDates } from './dates.ts';
 import { termsDb } from './tables.ts';
+
+/**
+ * Refuses a report due before its grant starts (#727): it would be overdue
+ * the day it was scheduled and chased at once. The start is the agreed one
+ * or the day the grant did start, whichever is earlier; a grant with
+ * neither takes any day.
+ */
+export async function refuseDueBeforeStart(
+  deps: Pick<GrantsDependencies, 'refuse'>,
+  tx: Tx,
+  applicationId: string,
+  dueOn: string,
+): Promise<void> {
+  const { startsOn, startedOn } = await grantDates(tx, applicationId);
+  const [first] = [startsOn, startedOn].filter((day) => day !== null).sort();
+  if (first === undefined || dueOn >= first) return;
+  const day = formatDay(first, undefined, await funderFormats(tx));
+  const message = `A report cannot be due before the grant starts, on ${day}. Enter that day or a later one.`;
+  throw deps.refuse(409, message, [{ field: 'body.dueOn', message }]);
+}
 
 /** Marks an award's variations whose request was rejected or withdrawn elsewhere as settled. */
 export async function settleStale(tx: Tx, context: AwardContext, applicationId: string) {
@@ -148,6 +171,7 @@ export function dateChanges(deps: Pick<GrantsDependencies, 'notFound' | 'refuse'
       throw deps.refuse(409, termsMessages.reportSent);
     }
     if (row.due_on === dueOn) throw deps.refuse(409, termsMessages.sameDueDate);
+    await refuseDueBeforeStart(deps, tx, applicationId, dueOn);
     const { id } = await termsDb(tx)
       .insertInto('grants.report_date_change')
       .values((eb) => ({

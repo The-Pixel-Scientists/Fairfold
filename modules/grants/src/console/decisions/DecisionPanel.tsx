@@ -15,6 +15,8 @@ import { useState } from 'react';
 import type { DecisionList, Submission } from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
 import { formatMoment } from '../programme/format.ts';
+import { loadConversations } from '../submissions/messages/loaders.ts';
+import { conversationPath } from '../submissions/paths.ts';
 import { AwardAuthority } from './AwardAuthority.tsx';
 import { CorrectFeedback, FeedbackChanges } from './CorrectFeedback.tsx';
 import { DecisionDialog } from './DecisionDialog.tsx';
@@ -74,6 +76,7 @@ function Body({
               ? 'Private: the applicant sees nothing until decisions are released.'
               : `Released on ${formatMoment(releasedAt)}.`}
           </p>
+          {releasedAt !== null && <DecisionConversation submissionId={submission.id} />}
         </div>
       )}
       {reasons.length > 0 && (
@@ -165,6 +168,22 @@ function Decision({ submission, lastStage }: { submission: Placed; lastStage: bo
         <Body submission={submission} initial={state.value} lastStage={lastStage} />
       )}
     </Panel>
+  );
+}
+
+/**
+ * A link to the conversation the release started with the applicant, where
+ * the decision's email and any answer to it are kept. Nothing shows until
+ * that email has gone, or where the conversations cannot be read.
+ */
+function DecisionConversation({ submissionId }: { submissionId: string }) {
+  const { state } = useLoad(loadConversations, submissionId);
+  if (state.status !== 'ready') return null;
+  const started = state.value.conversations.find(({ about }) => about === 'decision');
+  return started === undefined ? null : (
+    <Link to={conversationPath(submissionId, started.id)}>
+      Read the conversation about this decision
+    </Link>
   );
 }
 

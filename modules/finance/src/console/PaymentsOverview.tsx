@@ -6,7 +6,15 @@
 // the count and totals of the runs paid in the last year, which the server
 // adds up so the figure holds however many runs there are (#276).
 
-import { Link, Notice, Stats, useBaseCurrency, useCan, useSession } from '@pixel-scientists/ui';
+import {
+  Link,
+  Notice,
+  Stats,
+  useBaseCurrency,
+  useCan,
+  useSession,
+  useTenantToday,
+} from '@pixel-scientists/ui';
 import type { NoticeTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
 import { formatNumber } from '@pixel-scientists/domain/platform';
@@ -20,7 +28,7 @@ import type {
   PaymentRunSummary,
 } from '../contracts/index.ts';
 import { ACCOUNTS_PATH, OWED_PATH, PAYEES_PATH, runPath } from './paths.ts';
-import { count, paymentsCount, pounds, readinessOf, today as todayOnCalendar } from './words.ts';
+import { count, paymentsCount, pounds, readinessOf } from './words.ts';
 
 const DAY = 86_400_000;
 
@@ -127,7 +135,6 @@ export function PaymentsOverview({
   paid,
   owed = null,
   accounts = null,
-  now = new Date(),
 }: {
   /** The payments waiting, or the ones due soonest where there are more than a list holds. */
   requests: readonly PaymentRequest[];
@@ -141,7 +148,6 @@ export function PaymentsOverview({
   owed?: OwedOverview | null;
   /** The link to the accounts package, where it could be read. */
   accounts?: AccountsOverview | null;
-  now?: Date;
 }) {
   const canApprove = useCan('finance.payment_runs.approve');
   const canRelease = useCan('finance.payment_runs.release');
@@ -151,7 +157,7 @@ export function PaymentsOverview({
   const canSend = useCan('finance.accounts.send');
   const { state } = useSession();
   const me = state.status === 'ready' ? state.session.activeMembership?.id : undefined;
-  const today = todayOnCalendar(now);
+  const today = useTenantToday();
   const currency = useBaseCurrency();
 
   const base = (list: readonly PaymentRequest[]) =>

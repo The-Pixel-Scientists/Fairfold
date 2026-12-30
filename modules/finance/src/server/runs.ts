@@ -735,6 +735,43 @@ export function runHandlers(deps: FinanceDependencies) {
     return view(tx, context, row.id);
   }
 
+  /**
+   * Takes one payment out of a draft run (#731), so a payment somebody has
+   * queried need not hold up the rest. It waits again for another run. The
+   * run's last payment stays: a run with nothing in it is cancelled instead.
+   */
+  async function leaveOutOfPaymentRun({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { runId: string; requestId: string } }>): Promise<PaymentRun> {
+    const { runId, requestId } = input.params;
+    const row = await lockRun(tx, runId);
+    if (row.status === 'paid' || row.status === 'cancelled') throw refuse('runClosed');
+    if (row.status !== 'draft') throw refuse('runNotDraft');
+    const db = financeDb(tx);
+    const items = await db
+      .selectFrom('finance.payment_run_item')
+      .select('request_id')
+      .where('run_id', '=', runId)
+      .execute();
+    if (!items.some((item) => item.request_id === requestId)) throw deps.notFound();
+    if (items.length === 1) throw refuse('runLastPayment');
+    await checked(() =>
+      db
+        .deleteFrom('finance.payment_run_item')
+        .where('run_id', '=', runId)
+        .where('request_id', '=', requestId)
+        .execute(),
+    );
+    await context.audit.record({
+      action: 'finance.payment_run.payment_left_out',
+      entityId: runId,
+      changes: { 'finance.payment_run_item.request_id': { before: requestId } },
+    });
+    return view(tx, context, runId);
+  }
+
   return {
     listPaymentRuns,
     getPaymentRun,
@@ -745,5 +782,6 @@ export function runHandlers(deps: FinanceDependencies) {
     releasePaymentRun,
     markPaymentRunPaid,
     cancelPaymentRun,
+    leaveOutOfPaymentRun,
   };
 }

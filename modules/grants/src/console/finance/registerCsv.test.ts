@@ -13,6 +13,7 @@ const register: GrantRegister = {
     grants: 1,
     live: 1,
     awardedMinor: 1_000_050,
+    unreleasedMinor: 0,
     paidMinor: 0,
     remainingMinor: 1_000_050,
     dueSoonMinor: 0,

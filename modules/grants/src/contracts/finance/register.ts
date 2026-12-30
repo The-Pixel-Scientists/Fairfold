@@ -157,6 +157,8 @@ export const grantTotalsSchema = z.object({
   grants: z.int(),
   live: z.int(),
   awardedMinor: z.int(),
+  /** The part of what was awarded whose decision has not been sent to the applicant yet (#955). */
+  unreleasedMinor: z.int().default(0),
   paidMinor: z.int(),
   remainingMinor: z.int(),
   /** Instalments due in the next 90 days and not yet paid. */

@@ -21,6 +21,7 @@ import {
   useLoad,
   useWording,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -34,7 +35,7 @@ import {
   setGrantStatus,
 } from '../../contracts/index.ts';
 import type { GrantRole, Lifecycle, LifecycleStatus } from '../../contracts/index.ts';
-import { formatDate, today } from '../assessment/words.ts';
+import { formatDate } from '../assessment/words.ts';
 import { loadMentionable } from '../submissions/notes/loaders.ts';
 
 const loadLifecycle = (submissionId: string) => call(getLifecycle, { params: { submissionId } });
@@ -74,11 +75,12 @@ function StatusForm({
   current: LifecycleStatus | null;
   onSaved: (next: Lifecycle) => void;
 }) {
+  const today = useTenantToday();
   const words = useLifecycleWords();
   const [status, setStatus] = useState<LifecycleStatus>(
     statusKeys.find((key) => key !== current) ?? 'awarded',
   );
-  const [day, setDay] = useState<string | null>(today());
+  const [day, setDay] = useState<string | null>(today);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   return (
@@ -141,11 +143,12 @@ function RoleForm({
   submissionId: string;
   onSaved: (next: Lifecycle) => void;
 }) {
+  const today = useTenantToday();
   const words = useLifecycleWords();
   const { state } = useLoad(loadMentionable, submissionId);
   const [role, setRole] = useState<GrantRole>('case_officer');
   const [member, setMember] = useState('');
-  const [day, setDay] = useState<string | null>(today());
+  const [day, setDay] = useState<string | null>(today);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const members = state.status === 'ready' ? state.value.members : [];
@@ -229,6 +232,7 @@ function RoleForm({
 }
 
 function LifecycleView({ submissionId, initial }: { submissionId: string; initial: Lifecycle }) {
+  const today = useTenantToday();
   const words = useLifecycleWords();
   const canChange = useCan('grants.decisions.record');
   const [lifecycle, setLifecycle] = useState(initial);
@@ -246,7 +250,7 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
   const end = (role: Role) => {
     call(endGrantRole, {
       params: { submissionId, roleId: role.id },
-      body: { endsOn: today() },
+      body: { endsOn: today },
     })
       .then(saved(`${nameOf(role.member)} is no longer ${words.role(role.role).toLowerCase()}.`))
       .catch((error: unknown) => {

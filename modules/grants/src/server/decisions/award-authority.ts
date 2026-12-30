@@ -6,7 +6,7 @@
 // decides. Both are for an unreleased award only, and both are audited.
 
 import { funderFormats } from '@pixel-scientists/db';
-import { formatMoney } from '@pixel-scientists/domain/platform';
+import { formatMoney, wallClock } from '@pixel-scientists/domain/platform';
 
 import type {
   AwardAuthority,
@@ -43,6 +43,12 @@ const refusals = {
 } as const;
 
 type One = { params: { submissionId: string } };
+
+/** What says when an application came in. One that is not a draft has been submitted. */
+type CameInTables = {
+  'grants.application': { id: string; round_id: string; submitted_at: Date };
+  'grants.round': { id: string; timezone: string };
+};
 
 export function awardAuthorityHandlers(deps: DecisionDependencies) {
   /** The submission's unreleased award, locked, or a refusal. */
@@ -147,19 +153,41 @@ export function awardAuthorityHandlers(deps: DecisionDependencies) {
     return standing({ tx, context }, { ...award, approval_request_id: requestId });
   }
 
+  /** The day the application came in, on the calendar of its round's time zone. */
+  async function cameIn(tx: DecisionArgs<unknown>['tx'], submissionId: string): Promise<string> {
+    const row = await tx
+      .$extendTables<CameInTables>()
+      .selectFrom('grants.application as a')
+      .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+      .select(['a.submitted_at', 'r.timezone'])
+      .where('a.id', '=', submissionId)
+      .executeTakeFirstOrThrow();
+    return wallClock(row.submitted_at, row.timezone).slice(0, 10);
+  }
+
   async function listAwardBoardDecisions({
     tx,
     context,
     input,
-  }: DecisionArgs<One>): Promise<{ boardDecisions: BoardDecisionChoice[] }> {
+  }: DecisionArgs<One>): Promise<{ cameInOn: string; boardDecisions: BoardDecisionChoice[] }> {
     const award = await awardOf(tx, input.params.submissionId);
+    const cameInOn = await cameIn(tx, input.params.submissionId);
     const answer = await answerFor(context, award);
     if (answer === null || answer === 'none' || answer.approvers !== null) {
-      return { boardDecisions: [] };
+      return { cameInOn, boardDecisions: [] };
     }
     const boards = new Set(answer.boards);
-    const choices = await deps.boardDecisions.choices(tx);
-    return { boardDecisions: choices.filter((choice) => boards.has(choice.boardId)) };
+    const choices = (await deps.boardDecisions.choices(tx)).filter((choice) =>
+      boards.has(choice.boardId),
+    );
+    // A decision made before the application came in is seldom the one that
+    // approved it (#734), so those made since come first. The earlier ones
+    // stay: an application may be entered after the board met.
+    const since = (choice: BoardDecisionChoice) => choice.decidedOn >= cameInOn;
+    return {
+      cameInOn,
+      boardDecisions: [...choices.filter(since), ...choices.filter((choice) => !since(choice))],
+    };
   }
 
   async function linkAwardBoardDecision({

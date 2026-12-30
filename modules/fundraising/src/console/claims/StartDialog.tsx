@@ -1,17 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DateField, FormDialog, useNavigate, useStepUp, useSubmit } from '@pixel-scientists/ui';
+import {
+  DateField,
+  FormDialog,
+  useNavigate,
+  useStepUp,
+  useSubmit,
+  useTenantToday,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { startClaim } from '../loaders.ts';
 import { claimPath } from '../paths.ts';
-import { today } from '../words.ts';
+import {} from '../words.ts';
 
 /** Starts a claim with every gift that is ready, and opens it. */
 export function StartDialog({ onClose }: { onClose: () => void }) {
+  const today = useTenantToday();
   const navigate = useNavigate();
   const step = useStepUp();
-  const [toOn, setToOn] = useState<string | null>(today());
+  const [toOn, setToOn] = useState<string | null>(today);
   const form = useSubmit(['toOn'], async () => {
     const claim = await step.run(() => startClaim(toOn ?? ''));
     if (claim !== null) navigate(claimPath(claim.id));

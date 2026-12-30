@@ -502,8 +502,10 @@ export function financeHandlers(
 
   /**
    * Sends an instalment to Payments, as the session's member. Payments pays
-   * the organisation that applied. Sending one already sent changes nothing
-   * and asks Payments again, which answers with the request it has.
+   * the organisation that applied. Sending one that Payments still holds
+   * changes nothing and asks Payments again, which answers with the request
+   * it has. One whose request Payments cancelled is sent afresh: it meets
+   * every check again and is recorded against whoever sends it now (#903).
    */
   async function sendPayment({
     tx,
@@ -522,8 +524,9 @@ export function financeHandlers(
     }
     if (row.paid_on !== null) throw deps.refuse(409, financeMessages.alreadyPaid);
     if (await isClosed(tx, submissionId)) throw deps.refuse(409, awardMessages.closed);
-    const unsigned = row.requested_at === null && (await unsignedBy(tx, submissionId)) !== null;
-    if (row.requested_at === null) {
+    const inPayments = row.requested_at !== null && (await statesOf(tx, [row.id])).has(row.id);
+    const unsigned = !inPayments && (await unsignedBy(tx, submissionId)) !== null;
+    if (!inPayments) {
       const hold = await paymentHold(tx, submissionId, row.id);
       if (hold === 'release') throw deps.refuse(409, awardMessages.paymentNotReleased);
       if (hold === 'agreement') throw deps.refuse(409, awardMessages.notAccepted);
@@ -531,8 +534,6 @@ export function financeHandlers(
       if (unsigned && input.query.withoutAgreement !== 'yes') {
         throw deps.refuse(409, awardMessages.noAgreementWritten);
       }
-    }
-    if (row.requested_at === null) {
       await keepOriginal(tx, context, submissionId, 'payment');
       await financeDb(tx)
         .updateTable('grants.payment')

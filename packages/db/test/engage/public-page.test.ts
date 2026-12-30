@@ -120,6 +120,34 @@ describe('engage.public_funding()', { timeout: 60_000 }, () => {
     expect(beyond?.page).toMatchObject({ found: 1, awards: [] });
   });
 
+  it('finds a recipient whichever apostrophe, dash or accent its name was saved with (#724)', async () => {
+    const rename = (name: string) =>
+      asMigratorIn(a.id, async (client) => {
+        const { rows } = await client.query<{ name: string }>(
+          `SELECT o.name FROM party.organisation AS o
+             JOIN grants.application AS p ON p.organisation_id = o.id WHERE p.id = $1`,
+          [listed.application],
+        );
+        await client.query(
+          `UPDATE party.organisation SET name = $2
+            WHERE id = (SELECT organisation_id FROM grants.application WHERE id = $1)`,
+          [listed.application, name],
+        );
+        return rows[0]?.name ?? '';
+      });
+    const before = await rename('Women\u2019s Café \u2013 Hollinsea');
+    const found = async (search: string) => (await publicFunding(a.slug, { search }))?.page?.found;
+    try {
+      expect(await found("women's cafe")).toBe(1);
+      expect(await found('WOMEN\u2019S CAFÉ - holl')).toBe(1);
+      expect(await found('womens')).toBe(0);
+      await rename("Women's Cafe - Hollinsea");
+      expect(await found('Women\u2019s Café \u2014 Hollinsea')).toBe(1);
+    } finally {
+      await rename(before);
+    }
+  });
+
   it('leaves out what the funder chose not to show', async () => {
     const quiet = await withPage('show_amounts = false', () => publicFunding(a.slug));
     expect(quiet?.page).toMatchObject({ amounts: [], awards: [{ amountMinor: null }] });

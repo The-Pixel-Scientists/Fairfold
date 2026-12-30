@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { todayIn } from '@pixel-scientists/domain/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +19,9 @@ import {
   version,
 } from './harness.test.tsx';
 import { shift } from './PaymentsOverview.tsx';
-import { today } from './words.ts';
+
+/** Today where the organisation is, which a session in these tests puts in the UK. */
+const today = () => todayIn('Europe/London');
 
 const preparer = session(['finance.payment_runs.prepare']);
 const approver = session(['finance.payment_runs.approve']);
@@ -292,6 +295,52 @@ describe('the payments page', () => {
     expect(sent.find(({ key }) => key === 'POST /runs')?.body).toEqual({});
     expect(window.location.pathname).toBe(`/payments/runs/${RUN}`);
   });
+
+  it('leaves the payments ticked out of the run it makes (#731)', async () => {
+    const sent = stubFetch({
+      ...listApi([
+        request(10),
+        request(11, { payeeName: 'Hilltop Club', amountMinor: 220_000, dueOn: '2027-01-05' }),
+        request(12, { payeeName: 'No Details Yet', payable: false }),
+      ]),
+      'POST /runs': { status: 201, body: { ...run(), skipped: [] } },
+      [`GET /runs/${RUN}`]: { status: 200, body: run() },
+    });
+    open('/payments', preparer);
+    const user = userEvent.setup();
+    await user.click(await screen.findByText('Leave payments out of this run'));
+    const group = screen.getByRole('group', { name: /Payments to leave out/ });
+    // Only what a run would take is offered, soonest first.
+    expect(
+      within(group)
+        .getAllByRole('checkbox')
+        .map((box) => box.parentElement?.textContent),
+    ).toEqual([
+      'Hilltop Club, £2,200, due 5 January 2027',
+      'Riverside Trust, £2,500, due 26 February 2027',
+    ]);
+
+    // Every one ticked leaves nothing to pay, which the form says before it asks.
+    await user.click(within(group).getByRole('checkbox', { name: /Hilltop Club/ }));
+    await user.click(within(group).getByRole('checkbox', { name: /Riverside Trust/ }));
+    await user.click(screen.getByRole('button', { name: 'Make a payment run' }));
+    expect(await screen.findAllByText('Leave at least one payment in the run.')).not.toHaveLength(
+      0,
+    );
+    expect(sent.some(({ key }) => key === 'POST /runs')).toBe(false);
+
+    await user.click(within(group).getByRole('checkbox', { name: /Riverside Trust/ }));
+    await user.click(screen.getByRole('button', { name: 'Make a payment run' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Payment run' })).toBeTruthy();
+    expect(sent.find(({ key }) => key === 'POST /runs')?.body).toEqual({ requestIds: [id(10)] });
+  });
+
+  it('offers nothing to leave out where one payment waits, or the list is cut short', async () => {
+    stubFetch(listApi([request(10)]));
+    open('/payments', preparer);
+    expect(await screen.findByRole('button', { name: 'Make a payment run' })).toBeTruthy();
+    expect(screen.queryByText('Leave payments out of this run')).toBeNull();
+  });
 });
 
 describe('a payment run', () => {
@@ -359,6 +408,55 @@ describe('a payment run', () => {
     expect(screen.getByText('0 of 2')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Send for approval' })).toBeNull();
     expect(sent.at(-1)?.key).toBe(`POST /runs/${RUN}/submit`);
+  });
+
+  it('leaves one payment out of a draft, and keeps the last one in (#731)', async () => {
+    const second = {
+      ...run().items[0],
+      requestId: id(11),
+      payeeName: 'Hilltop Club',
+      amountMinor: 220_000,
+      newAccount: false,
+    };
+    const two = run({ itemCount: 2, totalMinor: 470_000, items: [...run().items, second] });
+    const sent = stubFetch({
+      [`GET /runs/${RUN}`]: { status: 200, body: two },
+      [`POST /runs/${RUN}/payments/${id(11)}/leave-out`]: { status: 200, body: run() },
+    });
+    open(`/payments/runs/${RUN}`, preparer);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Leave out the payment of £2,200 to Hilltop Club',
+      }),
+    );
+    expect(
+      await screen.findByText(
+        'The payment of £2,200 to Hilltop Club is left out of this run. It is waiting for another run.',
+      ),
+    ).toBeTruthy();
+    expect(sent.at(-1)?.key).toBe(`POST /runs/${RUN}/payments/${id(11)}/leave-out`);
+    // One payment is left, and a run with nothing in it is cancelled instead.
+    expect(screen.queryByRole('button', { name: /^Leave out/ })).toBeNull();
+  });
+
+  it('offers to leave a payment out only to a preparer, and only while the run is a draft', async () => {
+    const items = [...run().items, { ...run().items[0], requestId: id(11) }];
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: run({ itemCount: 2, items }) } });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByRole('table', { name: 'What this run pays' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Leave out/ })).toBeNull();
+
+    vi.unstubAllGlobals();
+    stubFetch({
+      [`GET /runs/${RUN}`]: {
+        status: 200,
+        body: run({ status: 'submitted', itemCount: 2, items, approval: approval() }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, preparer);
+    expect(await screen.findByText('0 of 2')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Leave out/ })).toBeNull();
   });
 
   it('tells another preparer that its maker sends it', async () => {

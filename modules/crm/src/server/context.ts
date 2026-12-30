@@ -15,7 +15,12 @@ import type {
 } from '@pixel-scientists/party/contracts';
 import type { PartyRequest } from '@pixel-scientists/party/server';
 
-import type { CrmAuditAction, SegmentChange, Standing } from '../contracts/index.ts';
+import type {
+  CrmAuditAction,
+  InteractionAbout,
+  SegmentChange,
+  Standing,
+} from '../contracts/index.ts';
 import type { PartyReads } from './parties.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
@@ -220,6 +225,14 @@ export interface CrmDependencies {
   readonly digest: (text: string) => string;
   /** Seconds since the epoch; the clock tests move. */
   readonly now?: () => number;
+  /**
+   * What Grants says now about the applications and released decisions that timeline items
+   * name, by the item's source id. Nothing is said of one that is gone or no longer released.
+   */
+  readonly grantItems?: (
+    tx: Tx,
+    sources: readonly { readonly entityType: string; readonly entityId: string }[],
+  ) => Promise<ReadonlyMap<string, InteractionAbout>>;
 }
 
 export interface Args<I> {

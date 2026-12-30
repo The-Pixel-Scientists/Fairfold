@@ -81,7 +81,7 @@ export type { RefereeLink } from './references/referee.ts';
 export { sendTemplateEmail, type SendChecked, type TemplateEmail } from './email/index.ts';
 export { readApplicantContact, type ApplicantContact } from './applicant-contact.ts';
 export { grantsSubjectRules } from './audit.ts';
-export { grantsTimelineReads } from './timeline-reads.ts';
+export { grantsTimelineItems, grantsTimelineReads } from './timeline-reads.ts';
 export { organisationFigures, type OrganisationFigures } from './organisation-figures.ts';
 export {
   financialYearOf,

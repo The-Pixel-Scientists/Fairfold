@@ -21,6 +21,7 @@ import {
   useNavigate,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { PersonField } from '@pixel-scientists/ui/tool';
@@ -42,7 +43,6 @@ import {
   cameCount,
   eventDays,
   eventStage,
-  todayIso,
   useAttendanceWord,
   useEventKindWord,
 } from './eventWords.ts';
@@ -112,7 +112,7 @@ const chooseStatus = (value: string): AttendanceStatus => {
 };
 
 /** Whether the event has started, so "came" is the step most likely next. */
-const started = (event: Event) => eventStage(event).label !== 'Coming up';
+const started = (event: Event, today: string) => eventStage(event, today).label !== 'Coming up';
 
 function AddAttendee({
   event,
@@ -125,7 +125,8 @@ function AddAttendee({
 }) {
   const [person, setPerson] = useState<FoundPerson | null>(null);
   const [organisation, setOrganisation] = useState<FoundPerson | null>(null);
-  const [status, setStatus] = useState<string>(started(event) ? 'attended' : 'registered');
+  const today = useTenantToday();
+  const [status, setStatus] = useState<string>(started(event, today) ? 'attended' : 'registered');
   const form = useSubmit(
     ['personId', 'organisationId', 'status'],
     naming(topField, async () => {
@@ -213,6 +214,7 @@ function ChangeAttendee({
 }
 
 function Figures({ event }: { event: Event }) {
+  const today = useTenantToday();
   const { counts } = event;
   const booked = counts.registered + counts.attended + counts.spoke + counts.didNotAttend;
   return (
@@ -224,12 +226,12 @@ function Figures({ event }: { event: Event }) {
           { label: 'Registered', value: count(booked), detail: 'Said they would come' },
           {
             label: 'Came',
-            value: started(event) ? count(cameCount(counts)) : 'Not held yet',
+            value: started(event, today) ? count(cameCount(counts)) : 'Not held yet',
             detail: counts.spoke > 0 ? `${count(counts.spoke)} spoke or led a session` : undefined,
           },
           {
             label: 'Did not come',
-            value: started(event) ? count(counts.didNotAttend) : 'Not held yet',
+            value: started(event, today) ? count(counts.didNotAttend) : 'Not held yet',
           },
         ]}
       />
@@ -406,6 +408,7 @@ function takenWords({ added, already, anonymous }: RegistrationsTaken): string {
 }
 
 function EventView({ initial }: { initial: Event }) {
+  const today = useTenantToday();
   const navigate = useNavigate();
   const manage = useCan('engage.events.manage');
   // A member who cannot open the programme or the form sees its name without a link to it.
@@ -423,7 +426,7 @@ function EventView({ initial }: { initial: Event }) {
     close();
   };
   const params = { eventId: event.id };
-  const stage = eventStage(event);
+  const stage = eventStage(event, today);
   const open = event.cancelledAt === null;
 
   return (
@@ -537,7 +540,7 @@ function EventView({ initial }: { initial: Event }) {
             },
           ]}
         />
-        {open && (event.endsOn ?? event.startsOn) >= todayIso() && (
+        {open && (event.endsOn ?? event.startsOn) >= today && (
           <AddToCalendar
             entries={[
               {

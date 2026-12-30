@@ -72,7 +72,7 @@ import type { GrantsDependencies } from '../programme/context.ts';
 import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { addDays, coversOf, definitionOf, selectReports, type ReportRow as Row } from './rows.ts';
-import { dateChanges } from '../terms/changes.ts';
+import { dateChanges, refuseDueBeforeStart } from '../terms/changes.ts';
 import { reportDb } from './tables.ts';
 
 type Submission = { params: { submissionId: string } };
@@ -300,6 +300,7 @@ export function reportHandlers(
       .where('application_id', '=', application.id)
       .executeTakeFirstOrThrow();
     if (Number(count) >= MAX_REPORTS) throw deps.refuse(409, reportMessages.tooMany);
+    await refuseDueBeforeStart(deps, tx, application.id, input.body.dueOn);
     // The report keeps the round's form as it is now, so a later change to it changes no report owed.
     const round = await db
       .selectFrom('grants.application as a')

@@ -30,6 +30,7 @@ import {
   useRecordTitle,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
@@ -61,7 +62,7 @@ import {
   projectPath,
   purchasePath,
 } from './paths.ts';
-import { contractTones, count, formatDate, money, paymentTones, today } from './words.ts';
+import { contractTones, count, formatDate, money, paymentTones } from './words.ts';
 
 interface DialogProps {
   contract: Contract;
@@ -125,7 +126,8 @@ function PaidDialog({
   onClose,
   onSaved,
 }: DialogProps & { payment: ContractPayment }) {
-  const [paidOn, setPaidOn] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [paidOn, setPaidOn] = useState<string | null>(today);
   const [reference, setReference] = useState('');
   const form = useSubmit(['paidOn', 'reference'], async () => {
     onSaved(
@@ -158,8 +160,9 @@ function PaidDialog({
 }
 
 function EndDialog({ contract, onClose, onSaved }: DialogProps) {
+  const today = useTenantToday();
   const [endedOn, setEndedOn] = useState<string | null>(
-    contract.endsOn !== null && contract.endsOn < today() ? contract.endsOn : today(),
+    contract.endsOn !== null && contract.endsOn < today ? contract.endsOn : today,
   );
   const [note, setNote] = useState('');
   const form = useSubmit(['endedOn', 'note'], async () => {

@@ -252,6 +252,37 @@ describe('the dates and values of a grant', () => {
     expect(JSON.stringify(audited)).not.toContain('Synthetic');
   });
 
+  it('refuse a report due before the grant starts, scheduled or moved (#727)', async () => {
+    const id = await awarded();
+    await answer(saveDates(id, { startsOn: '2027-04-01', endsOn: '2028-03-31' }));
+    const schedule = (dueOn: string) =>
+      t.send(
+        t.managerA,
+        'POST',
+        staff(id, '/progress-reports'),
+        { title: 'Year 1 report', dueOn },
+        'console',
+        null,
+        randomUUID(),
+      );
+    const words =
+      'A report cannot be due before the grant starts, on 1 April 2027. Enter that day or a later one.';
+    await refused(schedule('2027-03-31'), words);
+    const report = await answer<{ id: string }>(schedule('2027-04-01'), 201);
+    await refused(move(id, report.id, '2026-12-01'), words);
+    await answer(move(id, report.id, '2027-05-01'));
+
+    // A grant that did start earlier than agreed takes a report from that day.
+    await answer(
+      saveDates(id, { startsOn: '2026-12-01', endsOn: '2027-11-30', startedOn: '2026-11-15' }),
+    );
+    await answer(move(id, report.id, '2026-11-20'));
+    const answered = await move(id, report.id, '2026-11-14');
+    expect(answered.statusCode).toBe(409);
+    expect(answered.json<Problem>().errors?.[0]).toMatchObject({ field: 'body.dueOn' });
+    expect(answered.json<Problem>().detail).toContain('on 15 November 2026');
+  });
+
   it('stay as they are once the award is closed', async () => {
     const id = await awarded();
     await answer(t.send(t.managerA, 'POST', staff(id, '/close'), { underspendMinor: 0 }));

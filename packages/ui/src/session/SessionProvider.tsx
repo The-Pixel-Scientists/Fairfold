@@ -3,6 +3,7 @@
 import { ProblemError } from '@pixel-scientists/domain/api';
 import {
   csvDay,
+  todayIn,
   setFormats,
   wordFor,
   wordingOf,
@@ -240,6 +241,14 @@ export function useTenantTimeZone(fallback = 'Europe/London'): string {
   const value = useContext(SessionContext);
   const zone = value?.state.status === 'ready' ? value.state.session.timeZone : undefined;
   return zone ?? fallback;
+}
+
+/**
+ * Today where the active funder is, as `2026-06-02`: the day a date box starts
+ * on and an "Overdue" is worked out from, for a member anywhere (#924).
+ */
+export function useTenantToday(): string {
+  return todayIn(useTenantTimeZone());
 }
 
 /**

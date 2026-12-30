@@ -5,7 +5,7 @@
 // makes a new record, and nothing here looks one up by identifier except
 // staff search.
 
-import { likeContaining } from '@pixel-scientists/domain/platform';
+import { searchPattern } from '@pixel-scientists/domain/platform';
 import type { Id } from '@pixel-scientists/domain';
 
 import {
@@ -546,7 +546,7 @@ export function applicantNameRows(tx: Tx) {
 export async function applicantsMatching(tx: Tx, search: string): Promise<readonly string[]> {
   const words = search.trim();
   if (words === '') return [];
-  const pattern = likeContaining(words);
+  const pattern = searchPattern(words);
   const db = partyDb(tx);
   const organisations = await db
     .selectFrom('party.organisation as o')
@@ -555,7 +555,7 @@ export async function applicantsMatching(tx: Tx, search: string): Promise<readon
     .where('p.status', 'not in', ['merged', 'erased'])
     .where((eb) =>
       eb.or([
-        eb('o.name', 'ilike', pattern),
+        eb('o.name', '~*', pattern),
         eb.exists(
           eb
             .selectFrom('party.organisation_identifier as i')
@@ -583,8 +583,8 @@ export async function peopleMatching(tx: Tx, search: string): Promise<readonly s
     .where((eb) =>
       eb(
         eb.fn('concat_ws', [eb.val(' '), 'r.given_name', 'r.family_name']),
-        'ilike',
-        likeContaining(words),
+        '~*',
+        searchPattern(words),
       ),
     )
     .orderBy('r.id')
@@ -626,7 +626,7 @@ export async function listOrganisations(
     const candidates = identifierCandidates(search);
     select = select.where((eb) =>
       eb.or([
-        eb('name', 'ilike', likeContaining(search)),
+        eb('name', '~*', searchPattern(search)),
         eb.exists(
           eb
             .selectFrom('party.organisation_identifier')

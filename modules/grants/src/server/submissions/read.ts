@@ -8,7 +8,7 @@
 // this file. The filters name fields of the application and its round, and
 // never an answer.
 
-import { likeContaining } from '@pixel-scientists/domain/platform';
+import { searchPattern } from '@pixel-scientists/domain/platform';
 import type { ExpressionBuilder } from '@pixel-scientists/db';
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import type { PersonName } from '@pixel-scientists/party/contracts';
@@ -137,7 +137,7 @@ function matching(tx: Tx, filters: Filters) {
               ),
             ]
           : []),
-        eb('a.external_reference', 'ilike', likeContaining(named.words)),
+        eb('a.external_reference', '~*', searchPattern(named.words)),
         ...(UUID.test(named.words) ? [eb('a.id', '=', named.words.toLowerCase())] : []),
       ]),
     );

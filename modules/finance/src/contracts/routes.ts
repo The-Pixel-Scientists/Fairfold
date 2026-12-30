@@ -323,6 +323,16 @@ export const cancelPaymentRun = defineRoute({
   responses: { 200: paymentRunSchema },
 });
 
+/** One payment out of a draft run (#731): it waits again, and the rest of the run goes on. */
+export const leaveOutOfPaymentRun = defineRoute({
+  ...prepare,
+  method: 'POST',
+  path: '/console/payments/runs/:runId/payments/:requestId/leave-out',
+  summary: 'Take one payment out of a draft payment run, which frees it for another run',
+  params: z.strictObject({ runId: idSchema, requestId: idSchema }),
+  responses: { 200: paymentRunSchema },
+});
+
 export const financeRoutes = {
   listPayees,
   listBankDetails,
@@ -349,6 +359,7 @@ export const financeRoutes = {
   releasePaymentRun,
   markPaymentRunPaid,
   cancelPaymentRun,
+  leaveOutOfPaymentRun,
   ...bankRoutes,
   ...ledgerRoutes,
   ...paymentTaskRoutes,

@@ -31,6 +31,13 @@ type Sources = {
     currency: string | null;
     released_at: Date | null;
   };
+  'grants.variation': {
+    id: string;
+    application_id: string;
+    award_after_minor: string;
+    status: string;
+    settled_at: Date | null;
+  };
 };
 
 export const grantsWarehouse: WarehouseContribution<'grants', Tx> = {
@@ -58,6 +65,7 @@ export const grantsWarehouse: WarehouseContribution<'grants', Tx> = {
         .innerJoin('grants.round as r', 'r.id', 'a.round_id')
         .select([
           'd.id',
+          'd.application_id',
           'r.programme_id',
           'a.organisation_id',
           'd.amount_minor',
@@ -75,11 +83,24 @@ export const grantsWarehouse: WarehouseContribution<'grants', Tx> = {
         .orderBy('d.released_at')
         .orderBy('d.id')
         .execute();
+      // The last variation applied to an award is the award as it stands, as the register reads it.
+      const applied = await tx
+        .$extendTables<Sources>()
+        .selectFrom('grants.variation')
+        .select(['application_id', 'award_after_minor'])
+        .where('status', '=', 'applied')
+        .orderBy('settled_at')
+        .orderBy('id')
+        .execute();
+      const varied = new Map(
+        applied.map((row) => [row.application_id, Number(row.award_after_minor)]),
+      );
       return rows.map((row) => ({
         id: row.id,
         programme_id: row.programme_id,
         organisation_id: row.organisation_id,
         amount_minor: Number(required(row.amount_minor)),
+        current_amount_minor: varied.get(row.application_id) ?? Number(required(row.amount_minor)),
         currency: required(row.currency),
         committed_on: row.committed_on,
       }));

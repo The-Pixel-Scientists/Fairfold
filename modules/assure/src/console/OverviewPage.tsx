@@ -9,6 +9,7 @@ import {
   useCan,
   useLoad,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, StatItem } from '@pixel-scientists/ui';
 import { useCallback, useId } from 'react';
@@ -227,10 +228,11 @@ function Landing() {
   const checks = useCan('assure.checklists.complete');
   const visits = useCan('assure.visits.manage');
   const duplicates = useCan('assure.duplicates.review');
+  const today = useTenantToday();
   const { state, retry } = useLoad(
     useCallback(
-      () => loadOverview({ screening, checks, visits, duplicates }),
-      [screening, checks, visits, duplicates],
+      () => loadOverview({ screening, checks, visits, duplicates }, today),
+      [screening, checks, visits, duplicates, today],
     ),
   );
   return (

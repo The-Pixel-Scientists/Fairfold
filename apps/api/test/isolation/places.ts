@@ -421,6 +421,10 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/payments/payees/:partyId': of('finance.payment_request', { partyId: 'payee_party_id' }),
   '/console/payments/requests/:requestId': of('finance.payment_request', { requestId: 'id' }),
   '/console/payments/runs/:runId': of('finance.payment_run', { runId: 'id' }),
+  '/console/payments/runs/:runId/payments/:requestId': of('finance.payment_run_item', {
+    runId: 'run_id',
+    requestId: 'request_id',
+  }),
   '/console/payments/bank/lines/:lineId': of('finance.bank_line', { lineId: 'id' }),
   '/console/payments/owed/:owedId': of('finance.owed', { owedId: 'id' }),
   '/console/payments/owed/:owedId/receipts/:receiptId': of('finance.owed_receipt', {

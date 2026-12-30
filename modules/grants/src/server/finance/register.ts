@@ -868,6 +868,9 @@ function totalsOf(grants: readonly Built[], converter: Converter): GrantTotals {
     grants: rows.length,
     live: rows.filter((row) => row.status === 'live').length,
     awardedMinor: sum(rows.map((row) => inBase(row, row.awardMinor))),
+    unreleasedMinor: sum(
+      rows.filter((row) => row.status === 'to_release').map((row) => inBase(row, row.awardMinor)),
+    ),
     paidMinor: sum(rows.map((row) => inBase(row, row.paidMinor))),
     remainingMinor: sum(rows.map((row) => inBase(row, row.remainingMinor))),
     dueSoonMinor: sum(grants.map((grant) => inBase(grant.row, grant.dueSoonMinor))),

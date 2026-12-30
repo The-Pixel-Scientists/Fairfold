@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { FieldGroup } from '../FieldGroup.tsx';
@@ -53,13 +53,29 @@ export function DateInput(props: DateInputProps) {
   );
 }
 
+/** What the picker says of a year before 1000: the browser's box reads a year typed as 26 as the year 0026. */
+function shortYearWords(date: string): string | null {
+  if (!isIsoDate(date) || date >= '1000') return null;
+  const year = Number(date.slice(0, 4));
+  return year < 100
+    ? `The year reads as ${String(year)}. Enter all four digits, such as 20${date.slice(2, 4)}.`
+    : `The year reads as ${String(year)}. Enter all four digits.`;
+}
+
 function DatePicker({ legend, id, hint, error, value, onChange }: DateInputProps) {
+  const shown = typeof value === 'string' && isIsoDate(value) ? value : '';
+  // Said once the box is left, before the form is sent (#730); the form's own error comes first.
+  const [left, setLeft] = useState(false);
+  const short = left ? shortYearWords(shown) : null;
   return (
-    <FormField id={id} label={legend} hint={hint} error={error}>
+    <FormField id={id} label={legend} hint={hint} error={error ?? short ?? undefined}>
       <Input
         type="date"
         className="w-44"
-        value={typeof value === 'string' && isIsoDate(value) ? value : ''}
+        value={shown}
+        onBlur={() => {
+          setLeft(true);
+        }}
         onChange={(event) => {
           const picked = event.currentTarget.value;
           onChange(picked === '' ? null : picked);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { todayIn } from '@pixel-scientists/domain/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -35,7 +36,9 @@ import {
   trust,
   winter,
 } from './harness.test.tsx';
-import { today } from './words.ts';
+
+/** Today where the organisation is, which a session in these tests puts in the UK. */
+const today = () => todayIn('Europe/London');
 
 const nothing: FundraisingOverview['todo'] = {
   toThank: 0,
