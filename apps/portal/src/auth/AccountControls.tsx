@@ -19,7 +19,7 @@ export function AccountControls({ session }: { session: SessionData }) {
     <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-2">
       <Link
         to={ACCOUNT_PATH}
-        className="min-w-0 flex-1 basis-0 truncate text-body text-muted underline underline-offset-4 hover:text-ink"
+        className="relative min-w-0 flex-1 basis-0 truncate text-body text-muted underline underline-offset-4 hover:text-ink"
         title={session.user.email}
       >
         <span>{session.user.name ?? session.user.email}</span>
