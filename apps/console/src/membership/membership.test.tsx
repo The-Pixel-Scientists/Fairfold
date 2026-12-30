@@ -103,7 +103,10 @@ describe('bringing in the members there are already', () => {
     await user.selectOptions(screen.getByLabelText(/“Standard” means/), 'Friend');
     await user.click(screen.getByRole('button', { name: 'Check the file' }));
 
-    expect(await screen.findByText('3 members to add')).toBeTruthy();
+    const summary = await screen.findByText('3 members to add');
+    // The button that checked the file has gone, so the keyboard goes to what was found.
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement?.contains(summary)).toBe(true);
     expect(sent.find(({ key }) => key === CHECK)?.body).toEqual({
       kind: 'person',
       rows: [

@@ -23,7 +23,7 @@ import {
   UnreadRows,
   useRequestKey,
 } from '@pixel-scientists/ui/tool';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   formatDay,
@@ -235,29 +235,37 @@ export function Checked({
   ];
 
   const volunteers = counted(peopleIn(body.rows), 'volunteer', 'volunteers');
+  // The button that checked the file has gone with its form, so the keyboard
+  // goes to what the file holds, which is then read.
+  const summary = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    summary.current?.focus();
+  }, []);
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
-      <Notice tone="info" title={kept.length === 0 ? 'Nobody to add' : `${volunteers} to add`}>
-        {[
-          kept.length > 0 ? `Each goes in at the stage “${file.stage.name}”.` : '',
-          newcomers > 0 ? `${counted(newcomers, 'person', 'people')} will be added to CRM.` : '',
-          guesses > 0
-            ? `${counted(guesses, 'row', 'rows')} matched by name alone, so check ${guesses === 1 ? 'it' : 'them'}.`
-            : '',
-          rows.length > kept.length
-            ? `${counted(rows.length - kept.length, 'row', 'rows')} will be left out.`
-            : '',
-          strangers > 0
-            ? `${counted(strangers, 'row is for someone', 'rows are for people')} not in CRM, and you cannot add people there. Ask someone who can to add them or to bring in the file.`
-            : '',
-          kept.length > 0
-            ? 'Nobody is added until you say so, and adding them sends no email. Anything a role asks for shows as missing until you record it.'
-            : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      </Notice>
+      <div ref={summary} tabIndex={-1}>
+        <Notice tone="info" title={kept.length === 0 ? 'Nobody to add' : `${volunteers} to add`}>
+          {[
+            kept.length > 0 ? `Each goes in at the stage “${file.stage.name}”.` : '',
+            newcomers > 0 ? `${counted(newcomers, 'person', 'people')} will be added to CRM.` : '',
+            guesses > 0
+              ? `${counted(guesses, 'row', 'rows')} matched by name alone, so check ${guesses === 1 ? 'it' : 'them'}.`
+              : '',
+            rows.length > kept.length
+              ? `${counted(rows.length - kept.length, 'row', 'rows')} will be left out.`
+              : '',
+            strangers > 0
+              ? `${counted(strangers, 'row is for someone', 'rows are for people')} not in CRM, and you cannot add people there. Ask someone who can to add them or to bring in the file.`
+              : '',
+            kept.length > 0
+              ? 'Nobody is added until you say so, and adding them sends no email. Anything a role asks for shows as missing until you record it.'
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </Notice>
+      </div>
       <UnreadRows rows={file.unread} byHand="add them by hand" />
       <div id="rows" tabIndex={-1}>
         <Panel title="Check each row">
