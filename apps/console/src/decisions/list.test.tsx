@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { shippedDecisionReasons } from '@pixel-scientists/grants/contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -23,6 +24,38 @@ const names = () =>
   );
 
 describe('the decisions of a round', () => {
+  it('adds up why there was no award, and says nothing while every one has an award', async () => {
+    const [first, second] = shippedDecisionReasons.map(({ key }) => key);
+    if (first === undefined || second === undefined) throw new Error('No reasons ship.');
+    const said = (n: number, reasons: string[], feedback = '') =>
+      row(n, { decision: decision('declined', { reasons, feedback }) });
+    stubApi(
+      pageReads(
+        list([
+          row(1, { decision: decision('accepted') }),
+          said(2, [first], 'Try the next round.'),
+          said(3, [second, first]),
+          row(4, { decision: decision('waitlisted') }),
+          row(5),
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    openConsole(PATH);
+    await user.click(await screen.findByText('Why there was no award'));
+    const counted = screen.getByRole('table', { name: 'A decision can give several reasons' });
+    const lines = within(counted).getAllByRole('row').slice(1);
+    expect(lines.map((line) => line.textContent)).toEqual(
+      [first, second].map(
+        (key, index) =>
+          `${shippedDecisionReasons.find((one) => one.key === key)?.label ?? ''}${String(2 - index)}0`,
+      ),
+    );
+    expect(
+      screen.getByRole('link', { name: /^Compare with other rounds/ }).getAttribute('href'),
+    ).toBe(`/northfield/decision-reasons?roundId=${ids.round}`);
+  });
+
   it('shows each submission with its score, outcome, amount and whether it is released', async () => {
     stubApi(
       pageReads(

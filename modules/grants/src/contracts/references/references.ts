@@ -27,6 +27,9 @@ export const MAX_APPLICANT_REFERENCES = 6;
 export const MAX_REFEREE_LINKS = 5;
 /** The days a link works for, as migration 0532 sets them. */
 export const REFEREE_LINK_DAYS = 21;
+/** How long before their link stops a referee who has not answered is reminded, once. */
+export const REFEREE_REMINDER_DAYS = 7;
+export const MAX_REFERENCE_PROJECT = 300;
 export const MAX_REFEREE_ANSWER = 4000;
 export const MAX_REFERENCE_QUESTIONS = 20;
 export const MAX_REFERENCE_QUESTION = 300;
@@ -39,6 +42,7 @@ export const referenceMessages = {
   nameOnly: 'Enter only their name, with no web or email address.',
   knowsYou: 'Say how they know you, such as a partner on your last project.',
   knowsTooLong: 'Keep this to 200 characters or fewer.',
+  projectTooLong: 'Keep this to 300 characters or fewer.',
   hidden: 'Remove hidden characters.',
   oneAnswer: 'Answer at least one question before you send your reference.',
   answerTooLong: 'Keep each answer to 4,000 characters or fewer.',
@@ -200,6 +204,12 @@ export const applicantReferenceSchema = z.object({
   applicantTold: z.boolean().optional(),
   /** How many links they have been sent. */
   asks: z.int(),
+  /** What the referee is told of the project. Absent from an older server. */
+  project: z.string().optional(),
+  /** When they were reminded of the link that is out. Absent from an older server. */
+  remindedAt: z.iso.datetime().nullable().optional(),
+  /** Whether that reminder was turned away, so they never had it. */
+  reminderFailed: z.boolean().optional(),
   /** When their link stops working, while one is out. */
   linkEndsAt: z.iso.datetime().nullable(),
   answeredAt: z.iso.datetime().nullable(),
@@ -228,6 +238,8 @@ export const askRefereeInputSchema = z.strictObject({
   email: emailSchema,
   /** How they know the applicant. */
   capacity: words(200, referenceMessages.knowsTooLong),
+  /** What the project is, for the page their link opens. The email never has it. */
+  project: words(MAX_REFERENCE_PROJECT, referenceMessages.projectTooLong).optional(),
   /**
    * Who the applicant named, where that is who is asked. A corrected address
    * is kept on the name too. With another name and another address, it is
@@ -387,6 +399,8 @@ export const applicantRefereePageSchema = z.strictObject({
   programme: z.string(),
   /** Whether the applicant gave their name, or the organisation chose to ask. */
   named: z.boolean(),
+  /** What the organisation says of the project. Empty where it says nothing. */
+  project: z.string(),
   linkEndsAt: z.iso.datetime(),
   timeZone: z.string(),
   questions: z.array(z.string()),

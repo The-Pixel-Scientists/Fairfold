@@ -62,6 +62,17 @@ has them.
 - The worker, which erases, cannot read what a referee wrote.
 - The key starts `fcg_`, so that a referee's link for a job never opens the page
   for a grant or the other way round.
+- Someone who has not answered a week before their link stops is reminded once,
+  by email, while the application can still have a reference (migration 0589).
+  Only the hash of a key is kept, and a new link would end the one they have, so
+  the reminder has no link. It says which email the link is in. A new link may be
+  reminded about again. The worker can read a referee's name and address for this.
+- Whoever asks can say what the project is, in 300 characters. The referee reads
+  it on the page, and it is never in an email.
+- Staff can ask everyone the applicant named at once. Each is a request of its
+  own, so one that is refused does not undo an email already sent to another.
+  Nobody is asked automatically when an application is sent: a member decides,
+  and the task for the answer goes to them.
 - The two tools share the screens and the email. Each keeps its own tables and
   its own rules on who can read them.
 
@@ -86,6 +97,13 @@ though an award that pays for training may be. So:
 - A referee did not give us their own name and address. They are deleted when
   the applicant is erased, and staff can remove a reference before then, which
   takes out the name the applicant gave too.
+- A reference does its work when the decision is made. It goes a year after the
+  applicant is told, with everyone they named, or at the organisation's own
+  period of 90 days or more. The year runs from a withdrawal, or from the round
+  closing for an application never sent. A request nobody answered goes 90 days
+  after its link stopped, even while the application is open, so a member who
+  still wants that person asks again. A legal hold on the applicant keeps it all
+  (migration 0588).
 - An organisation has to decide for itself whether to tell applicants what was
   said. Fairfold does not show it to them.
 - Rounds that need every reference before review still have to ask each person.

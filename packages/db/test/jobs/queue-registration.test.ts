@@ -53,6 +53,7 @@ const TENANT = [
   'grants.message_notification',
   'grants.reminder_scan',
   'grants.reminder_send',
+  'grants.referee_reminder',
   'grants.vote_links',
   'grants.vote_link',
   'assure.registry_refresh',

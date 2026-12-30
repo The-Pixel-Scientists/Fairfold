@@ -5,6 +5,7 @@
 // member gives reasons from the organisation's own list and writes feedback.
 // The applicant reads the feedback once the decision is released, and never
 // the reasons. The audit holds the reasons' names and none of the feedback.
+// Released feedback is corrected with a reason, and what it said is kept.
 
 import { randomUUID } from 'node:crypto';
 
@@ -14,6 +15,7 @@ import {
   type Application,
   type Decision,
   type DecisionReason,
+  type FeedbackCorrections,
   type ReasonFigures,
   type SavedDecisionReasons,
   type Submission,
@@ -22,6 +24,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { answer, type Problem } from './programme-api.ts';
+import type { Member } from './settings-api.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -66,6 +69,108 @@ const eventsOf = async (action: string, submissionId: string) => {
   const [row] = await t.decisions<{ id: string }>('d.application_id = $1', [submissionId]);
   return t.events<{ changes: object }>(action, [row?.id ?? '']);
 };
+
+describe('feedback on a released decision', () => {
+  const at = (submissionId: string, tail: string) =>
+    `/console/submissions/${submissionId}/decision/${tail}`;
+  const correct = (
+    submissionId: string,
+    body: object,
+    { member = t.managerA, openedAt }: { member?: Member; openedAt?: string | undefined } = {},
+  ) =>
+    t.send(
+      member,
+      'PUT',
+      at(submissionId, 'feedback'),
+      body,
+      'console',
+      new Date(),
+      undefined,
+      openedAt === undefined ? {} : { 'opened-at': openedAt },
+    );
+  const corrections = async (submissionId: string) =>
+    (
+      await answer<FeedbackCorrections>(
+        t.send(t.managerA, 'GET', at(submissionId, 'feedback-corrections')),
+      )
+    ).corrections;
+  const why = 'We had the hall’s name wrong.';
+
+  it('is corrected with a reason, keeps what it said, and tells the applicant when', async () => {
+    const { roundId, submissionId } = await oneSubmission();
+    const first = { outcome: 'declined', reasons: ['other'], feedback: FEEDBACK };
+    const { updatedAt } = await t.recorded(submissionId, first);
+    const early = await correct(submissionId, { feedback: 'New words.', why });
+    expect(early.statusCode).toBe(409);
+    await answer(t.release(roundId));
+    const sent = t.sent.length;
+
+    const changed = await answer<Decision>(correct(submissionId, { feedback: 'New words.', why }));
+    expect(changed).toMatchObject({
+      outcome: 'declined',
+      reasons: ['other'],
+      feedback: 'New words.',
+    });
+    expect(changed.feedbackChangedAt).toBeDefined();
+    const [listed] = (await t.list(roundId)).submissions;
+    expect(listed?.decision).toEqual(changed);
+    expect((await inPortal(submissionId)).outcome).toEqual({
+      result: 'declined',
+      feedback: 'New words.',
+      feedbackChangedAt: changed.feedbackChangedAt,
+    });
+    expect(await corrections(submissionId)).toMatchObject([{ why, before: FEEDBACK }]);
+    expect(t.sent).toHaveLength(sent);
+
+    const stale = await correct(submissionId, { feedback: 'Newer.', why }, { openedAt: updatedAt });
+    expect(stale.json()).toMatchObject({ type: staleProblem.type });
+    // Taken away, and the applicant is told that it was.
+    await answer(correct(submissionId, { feedback: '', why }));
+    const { outcome } = await inPortal(submissionId);
+    expect(outcome).not.toHaveProperty('feedback');
+    expect(outcome).toHaveProperty('feedbackChangedAt');
+    expect((await corrections(submissionId)).map(({ before }) => before)).toEqual([
+      'New words.',
+      FEEDBACK,
+    ]);
+
+    const events = await eventsOf('grants.decision.feedback_corrected', submissionId);
+    expect(events.map(({ changes }) => changes)).toEqual([
+      { 'grants.decision_feedback.feedback': {} },
+      { 'grants.decision_feedback.feedback': {} },
+    ]);
+  });
+
+  it('is written for the first time where there was none', async () => {
+    const { roundId, submissionId } = await oneSubmission();
+    await t.recorded(submissionId, accepted(15_000));
+    await answer(t.release(roundId));
+    await answer(correct(submissionId, { feedback: 'Well done.', why: 'They asked for some.' }));
+    expect((await inPortal(submissionId)).outcome).toMatchObject({
+      result: 'accepted',
+      feedback: 'Well done.',
+    });
+    expect(await corrections(submissionId)).toMatchObject([{ before: '' }]);
+  });
+
+  it('needs a reason, other words and somebody who may release', async () => {
+    const { roundId, submissionId } = await oneSubmission();
+    await t.recorded(submissionId, { outcome: 'declined', feedback: FEEDBACK });
+    await answer(t.release(roundId));
+    const refused = async (body: object, field: string) => {
+      const reply = await correct(submissionId, body);
+      expect(reply.statusCode).toBe(400);
+      expect(reply.json<Problem>().errors?.map((one) => one.field)).toEqual([field]);
+    };
+    await refused({ feedback: 'New words.', why: ' ' }, 'body.why');
+    await refused({ feedback: FEEDBACK, why }, 'body.feedback');
+    const body = { feedback: 'New words.', why };
+    expect((await correct(submissionId, body, { member: t.reviewerA })).statusCode).toBe(403);
+    const unconfirmed = t.send(t.managerA, 'PUT', at(submissionId, 'feedback'), body);
+    expect((await unconfirmed).statusCode).toBe(403);
+    expect(await corrections(submissionId)).toEqual([]);
+  });
+});
 
 describe('reasons and feedback on a decision', () => {
   it('keeps both, and shows the applicant only the feedback, only once released', async () => {

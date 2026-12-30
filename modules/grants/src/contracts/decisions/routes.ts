@@ -27,6 +27,10 @@
 //   list, and any decision may have feedback (ADR 0115). Reasons are staff's
 //   alone. Feedback reaches the applicant with the release. Recording says
 //   which reasons changed, and never the feedback's words.
+// - Members with `grants.decisions.release`, having signed in again, correct
+//   the feedback on a released decision, saying why. What it said before is
+//   kept, and records `grants.decision.feedback_corrected`. Nothing else
+//   about a released decision changes, and no email is sent.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -50,6 +54,9 @@ import {
 } from './inputs.ts';
 import {
   decisionReasonsInputSchema,
+  feedbackCorrectionInputSchema,
+  feedbackCorrectionsSchema,
+  reasonFiguresQuerySchema,
   reasonFiguresSchema,
   savedDecisionReasonsSchema,
 } from './reasons.ts';
@@ -101,6 +108,26 @@ export const previewDecisionEmail = defineRoute({
   path: '/console/submissions/:submissionId/decision/email',
   summary: "Preview the email a submission's recorded decision would send",
   responses: { 200: emailPreviewSchema },
+});
+
+export const correctFeedback = defineRoute({
+  ...release,
+  ...submission,
+  method: 'PUT',
+  refusesStale: true,
+  path: '/console/submissions/:submissionId/decision/feedback',
+  summary: "Correct the feedback on a submission's released decision, keeping what it said before",
+  body: feedbackCorrectionInputSchema,
+  responses: { 200: decisionSchema },
+});
+
+export const listFeedbackCorrections = defineRoute({
+  ...record,
+  ...submission,
+  method: 'GET',
+  path: '/console/submissions/:submissionId/decision/feedback-corrections',
+  summary: "What a submission's feedback said before each change since its release, newest first",
+  responses: { 200: feedbackCorrectionsSchema },
 });
 
 export const releaseDecisions = defineRoute({
@@ -176,7 +203,7 @@ export const getReasonFigures = defineRoute({
   method: 'GET',
   path: '/console/decision-reasons/figures',
   summary: 'How often each reason was given, for a round, a programme or all of them',
-  query: z.strictObject({ programmeId: idSchema.optional(), roundId: idSchema.optional() }),
+  query: reasonFiguresQuerySchema,
   responses: { 200: reasonFiguresSchema },
 });
 
@@ -193,4 +220,6 @@ export const decisionRoutes = {
   getDecisionReasons,
   setDecisionReasons,
   getReasonFigures,
+  correctFeedback,
+  listFeedbackCorrections,
 } as const;

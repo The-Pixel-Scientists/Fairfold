@@ -214,9 +214,9 @@ grants.message_email | grants | grant_applications | contract | personal | tenan
 grants.message_email_file | grants | grant_applications | contract | personal | tenant_lifetime - | identity,contact,other | grants.message_email_file.email_id
 grants.message_notification | grants | grant_applications | contract | personal | tenant_lifetime - | other | grants.message_notification.recipient_person_id
 grants.monitoring_response | grants | grant_applications | consent | special_category | tenant_lifetime - | other | grants.monitoring_response.application_id
-grants.named_referee | grants | grant_applications | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | grants.named_referee.application_id
-grants.reference | grants | grant_applications | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | grants.reference.application_id
-grants.reference_answer | grants | grant_applications | legitimate_interests | personal | tenant_lifetime - | other | grants.reference_answer.reference_id
+grants.named_referee | grants | grant_applications | legitimate_interests | personal | tenant_policy 365 | identity,contact,other | grants.named_referee.application_id
+grants.reference | grants | grant_applications | legitimate_interests | personal | tenant_policy 365 | identity,contact,other | grants.reference.application_id
+grants.reference_answer | grants | grant_applications | legitimate_interests | personal | tenant_policy 365 | other | grants.reference_answer.reference_id
 grants.reminder_email | grants | grant_applications | legitimate_interests | internal | tenant_lifetime - | other | grants.reminder_email.recipient_person_id
 grants.reply_inbox | grants | grant_applications | contract | personal | tenant_lifetime - | identity,contact,other | -
 party.organisation_snapshot | party | grant_applications | contract | personal | tenant_lifetime - | contact | party.organisation_snapshot.organisation_id
@@ -242,6 +242,7 @@ grants.award_condition | grants | decisions | contract | internal | tenant_lifet
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
 grants.decision_email | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision_email.recipient_person_id
 grants.decision_feedback | grants | decisions | contract | personal | tenant_lifetime - | other | grants.decision_feedback.decision_id
+grants.feedback_correction | grants | decisions | contract | personal | tenant_lifetime - | other | grants.feedback_correction.decision_id
 grants.history_payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.history_payment.application_id
 grants.original_terms | grants | decisions | contract | internal | tenant_lifetime - | other | grants.original_terms.application_id
 grants.payment | grants | decisions | contract | internal | tenant_lifetime - | other | grants.payment.application_id

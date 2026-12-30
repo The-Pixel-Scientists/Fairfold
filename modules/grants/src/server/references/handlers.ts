@@ -72,6 +72,10 @@ type OnReference = { params: { submissionId: string; referenceId: string } };
 
 const QUESTIONS = 'grants.reference_setting.questions';
 
+/** What a referee's email is called, which the reminder names it by. */
+export const refereeSubject = (organisation: string): string =>
+  `${organisation} would like a reference from you`;
+
 /** The email with a referee's link. */
 export function applicantRefereeEmail(facts: {
   readonly organisation: string;
@@ -88,7 +92,7 @@ export function applicantRefereeEmail(facts: {
     ? `Someone who has applied to ${organisation} for a grant gave your name as a person who can speak for them.`
     : `Someone has applied to ${organisation} for a grant, and we would like to ask you about them.`;
   return {
-    subject: `${organisation} would like a reference from you`,
+    subject: refereeSubject(organisation),
     text: [
       greeting(referee),
       ...(again
@@ -98,7 +102,7 @@ export function applicantRefereeEmail(facts: {
         : []),
       `${why} Open this link to see who it is and what you are asked. You do not need an account.`,
       address,
-      `The link is for you alone. It works once, until ${lastDay}. If you cannot give a reference, you can say so on the same page. If you were not expecting this email, ignore it.`,
+      `The link is for you alone. It works once, until ${lastDay}. If you cannot give a reference, you can say so on the same page. If you are not sure this email is real, ask ${organisation} before you open the link, using contact details you already have or find yourself.`,
     ].join('\n\n'),
   };
 }
@@ -158,6 +162,9 @@ export function referenceHandlers(deps: ReferenceDependencies) {
         'answered_at',
         'created_by',
         'applicant_told',
+        'project',
+        'reminded_at',
+        'reminder_failed',
         eb('expires_at', '<=', eb.fn<Date>('now', [])).as('expired'),
       ])
       .where('application_id', '=', about.id)
@@ -189,6 +196,9 @@ export function referenceHandlers(deps: ReferenceDependencies) {
           askedAt: row.asked_at.toISOString(),
           askedBy: members.get(row.created_by) ?? null,
           applicantTold: row.applicant_told,
+          project: row.project,
+          remindedAt: waiting ? (row.reminded_at?.toISOString() ?? null) : null,
+          reminderFailed: waiting && row.reminder_failed,
           asks: row.asks,
           linkEndsAt: waiting ? row.expires_at.toISOString() : null,
           answeredAt: row.answered_at?.toISOString() ?? null,
@@ -330,7 +340,14 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     input,
   }: SubmissionArgs<OnSubmission & { body: AskRefereeInput }>): Promise<ApplicantReferenceList> {
     const { submissionId } = input.params;
-    const { name, email: address, capacity, namedRefereeId, applicantTold } = input.body;
+    const {
+      name,
+      email: address,
+      capacity,
+      project = '',
+      namedRefereeId,
+      applicantTold,
+    } = input.body;
     const db = referenceDb(tx);
     const about = await submission(tx, submissionId, true);
     if (!canBeAsked(about)) throw deps.refuse(409, closed(about));
@@ -367,6 +384,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
         name,
         email: address,
         capacity,
+        project,
         token_hash: link.hash,
         applicant_told: applicantTold === true,
         created_by: by,
@@ -430,6 +448,8 @@ export function referenceHandlers(deps: ReferenceDependencies) {
       .set((eb) => ({
         token_hash: link.hash,
         asks: found.asks + 1,
+        reminded_at: null,
+        reminder_failed: false,
         asked_at: eb.fn<Date>('now', []),
         expires_at: eb.fn<Date>('date_add', [
           eb.fn<Date>('now', []),

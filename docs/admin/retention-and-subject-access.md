@@ -29,6 +29,13 @@ end.
   register lookup that found them. Lookups, sanctions screening, the decisions
   on possible matches, risk ratings and entered incomes are kept for 6 years.
   Anything about somebody on a legal hold stays until it is lifted.
+- **References for grant applicants** are deleted a year after the applicant is
+  told the decision, with the referee's name and address and everyone the
+  applicant named. The year runs from the day they withdrew if they did, or from
+  the day the round closed if they never sent the application. You can change
+  that period. A request nobody answered goes 90 days after its link stopped
+  working. References stay while the applicant is on a legal hold, and while an
+  application has no decision they have been told.
 - **Emergency access** to a restricted case is kept as long as the audit log
   is: who opened it, why, and what the person who checked it said.
 - A few kinds of data have a period you can change.
@@ -48,7 +55,8 @@ end.
 
 The page says the period is saved. The kinds with a changeable period are the
 audit log (minimum 365 days), contact import rows (minimum 30 days), contact
-import jobs (minimum 90 days), rights requests and lifted legal holds, and data
+import jobs (minimum 90 days), references for grant applicants (kept for 365
+days, with a minimum of 90), rights requests and lifted legal holds, and data
 breaches (both kept for 2,190 days, six years, with a minimum of 365). You can make a period longer or shorter, but
 never shorter than its platform minimum. The longest you can enter is 36,500
 days.

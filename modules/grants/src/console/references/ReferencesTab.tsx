@@ -13,6 +13,7 @@ import {
   MAX_APPLICANT_REFERENCES,
   MAX_REFEREE_LINKS,
   REFEREE_LINK_DAYS,
+  REFEREE_REMINDER_DAYS,
   removeApplicantReference,
   removeNamedReferee,
 } from '../../contracts/index.ts';
@@ -40,6 +41,8 @@ export function ReferencesTab({ submissionId }: { submissionId: string }) {
           mayAsk={list.open}
           over={!list.open}
           mustTell
+          tellsProject
+          remindsDays={REFEREE_REMINDER_DAYS}
           {...(list.wanted === 0
             ? {}
             : {

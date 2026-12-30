@@ -430,6 +430,16 @@ export interface GrantsEmailTemplateVersion {
   version: number;
 }
 
+export interface GrantsFeedbackCorrection {
+  corrected_at: Generated<Timestamp>;
+  corrected_by: string;
+  decision_id: string;
+  feedback_before: Generated<string>;
+  id: Generated<string>;
+  tenant_id: string;
+  why: string;
+}
+
 export interface GrantsFellowship {
   application_id: string;
   cohort: string;
@@ -870,6 +880,9 @@ export interface GrantsReference {
   expires_at: Generated<Timestamp>;
   id: Generated<string>;
   name: string;
+  project: Generated<string>;
+  reminded_at: Timestamp | null;
+  reminder_failed: Generated<boolean>;
   status: Generated<string>;
   tenant_id: string;
   token_hash: Buffer | null;
@@ -1409,6 +1422,7 @@ export interface DB {
   'grants.document_link': GrantsDocumentLink;
   'grants.eligibility_result': GrantsEligibilityResult;
   'grants.email_template_version': GrantsEmailTemplateVersion;
+  'grants.feedback_correction': GrantsFeedbackCorrection;
   'grants.fellowship': GrantsFellowship;
   'grants.fellowship_change': GrantsFellowshipChange;
   'grants.fellowship_person': GrantsFellowshipPerson;

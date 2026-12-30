@@ -14,7 +14,7 @@ import { boardPackJob } from '../board-packs.ts';
 import { csvExportJob } from '../csv-exports.ts';
 import { releaseEmailJob } from '../decision-emails.ts';
 import { messageNotificationJob } from '../message-notifications.ts';
-import { reminderScanJob, reminderSendJob } from '../reminders.ts';
+import { refereeReminderJob, reminderScanJob, reminderSendJob } from '../reminders.ts';
 import { voteLinkJob, voteLinksJob } from '../vote-emails.ts';
 import { accessAlertJobs } from '../platform/break-glass/index.ts';
 import { auditLogExportJob } from '../platform/audit-log/index.ts';
@@ -57,6 +57,7 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         messageNotificationJob(conversationMail),
         reminderScanJob(),
         reminderSendJob(conversationMail),
+        refereeReminderJob(mail),
         voteLinksJob(),
         voteLinkJob(mail),
         erasureJob({

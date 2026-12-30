@@ -16,6 +16,7 @@ import type { DecisionList, Submission } from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
 import { formatMoment } from '../programme/format.ts';
 import { AwardAuthority } from './AwardAuthority.tsx';
+import { CorrectFeedback, FeedbackChanges } from './CorrectFeedback.tsx';
 import { DecisionDialog } from './DecisionDialog.tsx';
 import { loadDecisions } from './loaders.ts';
 import { decisionsPath } from './paths.ts';
@@ -35,6 +36,7 @@ function Body({
   const [list, setList] = useState(initial);
   const [recording, setRecording] = useState(false);
   const [notice, setNotice] = useState('');
+  const mayCorrect = useCan('grants.decisions.release');
   const row = list.submissions.find(({ submissionId }) => submissionId === submission.id) ?? null;
   const decision = row?.decision ?? null;
   const releasedAt = decision?.releasedAt ?? null;
@@ -92,6 +94,9 @@ function Body({
           </p>
         </div>
       )}
+      {decision?.feedbackChangedAt && (
+        <FeedbackChanges submissionId={submission.id} changedAt={decision.feedbackChangedAt} />
+      )}
       {row?.authority && (
         <AwardAuthority
           submissionId={row.submissionId}
@@ -113,6 +118,16 @@ function Body({
           >
             {decision ? 'Change decision' : 'Record decision'}
           </Button>
+        )}
+        {row && decision && releasedAt !== null && mayCorrect && (
+          <CorrectFeedback
+            submissionId={row.submissionId}
+            organisation={row.organisation.name}
+            decision={decision}
+            onCorrected={() => {
+              void refresh('Feedback saved. The applicant sees it in the portal now.');
+            }}
+          />
         )}
         <Link to={decisionsPath(submission.round.id)} className={buttonClassName()}>
           All decisions in this round

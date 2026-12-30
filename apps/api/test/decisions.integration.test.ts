@@ -247,6 +247,24 @@ describe('the round decision list', () => {
     });
   });
 
+  it('says what the budget of each application adds up to, and nothing for one with none', async () => {
+    const round = await t.reviewRound();
+    const [asks, silent] = [await t.submission(round), await t.submission(round)];
+    const lines = [500_000, 120_050].map((plannedMinor, index) => ({
+      category: `Cost ${String(index + 1)}`,
+      year: 2026,
+      quarter: null,
+      plannedMinor,
+      contractedMinor: null,
+      actualMinor: null,
+    }));
+    await answer(t.send(t.managerA, 'PUT', `/console/submissions/${asks}/budget`, { lines }));
+    const listed = await t.list(round.open.round.id);
+    const asked = new Map(listed.submissions.map((row) => [row.submissionId, row.amountAsked]));
+    expect(asked.get(asks)).toEqual({ amountMinor: 620_050, currency: 'GBP' });
+    expect(asked.get(silent)).toBeNull();
+  });
+
   it('leaves out drafts and withdrawn applications', async () => {
     const round = await t.reviewRound();
     const draft = await t.aDraft(t.ann, round.open.round.id);

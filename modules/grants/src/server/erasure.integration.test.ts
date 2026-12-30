@@ -286,7 +286,7 @@ async function addFixture(): Promise<Fixture> {
         created_by: parts.member,
         updated_by: parts.member,
       });
-      return insertRow(client, 'grants.decision_feedback', {
+      const feedback = await insertRow(client, 'grants.decision_feedback', {
         tenant_id: tenant.id,
         decision_id: decision,
         reasons: ['need_unclear'],
@@ -294,6 +294,18 @@ async function addFixture(): Promise<Fixture> {
         created_by: parts.member,
         updated_by: parts.member,
       });
+      // Released, then about to be put right, which keeps what it says now (migration 0587).
+      await client.query('UPDATE grants.decision SET released_by = $2 WHERE id = $1', [
+        decision,
+        parts.member,
+      ]);
+      await insertRow(client, 'grants.feedback_correction', {
+        tenant_id: tenant.id,
+        decision_id: decision,
+        why: 'We had their name wrong.',
+        corrected_by: parts.member,
+      });
+      return feedback;
     };
     /** Someone the applicant named, who was asked and has answered. */
     const spokenFor = async (application: string) => {
@@ -396,6 +408,17 @@ const feedbackOf = (fixture: Fixture, id: string) =>
       [id],
     );
     return rows[0];
+  });
+
+/** What the corrections to that feedback keep. */
+const correctionsOf = (fixture: Fixture, id: string) =>
+  asMigratorIn(fixture.tenant.id, async (client) => {
+    const { rows } = await client.query<{ feedback_before: string; why: string }>(
+      `SELECT c.feedback_before, c.why FROM grants.feedback_correction c
+         JOIN grants.decision_feedback f ON f.decision_id = c.decision_id WHERE f.id = $1`,
+      [id],
+    );
+    return rows;
   });
 
 /** How many people are named on an application, and how many have been asked. */
@@ -531,6 +554,7 @@ describe('grantsErasure', () => {
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
       'grants.decision_feedback': 0,
+      'grants.feedback_correction': 0,
       'grants.reference_answer': 0,
       'grants.reference': 0,
       'grants.named_referee': 0,
@@ -557,6 +581,7 @@ describe('grantsErasure', () => {
       'grants.progress_report': 1,
       'grants.fellowship_review': 1,
       'grants.decision_feedback': 1,
+      'grants.feedback_correction': 1,
       'grants.reference_answer': 1,
       'grants.reference': 1,
       'grants.named_referee': 1,
@@ -654,6 +679,11 @@ describe('grantsErasure', () => {
     expect(await feedbackOf(a, a.feedback)).toEqual({ reasons: ['need_unclear'], feedback: '' });
     expect((await feedbackOf(a, a.otherFeedback))?.feedback).toBe(NOTE_TEXT);
     expect((await feedbackOf(b, b.feedback))?.feedback).toBe(NOTE_TEXT);
+    // What it said before a correction goes too, and that there was one stays.
+    expect(await correctionsOf(a, a.feedback)).toEqual([{ feedback_before: '', why: '' }]);
+    const kept = [{ feedback_before: NOTE_TEXT, why: 'We had their name wrong.' }];
+    expect(await correctionsOf(a, a.otherFeedback)).toEqual(kept);
+    expect(await correctionsOf(b, b.feedback)).toEqual(kept);
   });
 
   it('deletes who the person named and what was written about them, and leaves a bystander’s', async () => {
@@ -719,6 +749,7 @@ describe('grantsErasure', () => {
       'grants.progress_report': 0,
       'grants.fellowship_review': 0,
       'grants.decision_feedback': 0,
+      'grants.feedback_correction': 0,
       'grants.reference_answer': 0,
       'grants.reference': 0,
       'grants.named_referee': 0,

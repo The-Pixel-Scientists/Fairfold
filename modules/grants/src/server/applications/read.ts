@@ -95,7 +95,18 @@ async function releasedDecisions(
   const rows = await applicationsDb(tx)
     .selectFrom('grants.decision as d')
     .leftJoin('grants.decision_feedback as f', 'f.decision_id', 'd.id')
-    .select(['d.application_id', 'd.outcome', 'd.amount_minor', 'd.currency', 'f.feedback'])
+    .select((eb) => [
+      'd.application_id',
+      'd.outcome',
+      'd.amount_minor',
+      'd.currency',
+      'f.feedback',
+      eb
+        .selectFrom('grants.feedback_correction as c')
+        .select(({ fn }) => fn.max('c.corrected_at').as('at'))
+        .whereRef('c.decision_id', '=', 'd.id')
+        .as('corrected_at'),
+    ])
     .where('d.application_id', 'in', applicationIds)
     .where('d.released_at', 'is not', null)
     .execute();
@@ -123,6 +134,7 @@ async function releasedDecisions(
         released: true,
         closed: closed.has(row.application_id),
         feedback: row.feedback ?? '',
+        feedbackChangedAt: row.corrected_at?.toISOString(),
       },
     ]),
   );

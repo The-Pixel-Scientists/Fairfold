@@ -24,6 +24,9 @@ export const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart
 export const api = {
   list: `GET /console/rounds/${ids.round}/decisions`,
   record: (submissionId: string) => `PUT /console/submissions/${submissionId}/decision`,
+  correct: (submissionId: string) => `PUT /console/submissions/${submissionId}/decision/feedback`,
+  corrections: (submissionId: string) =>
+    `GET /console/submissions/${submissionId}/decision/feedback-corrections`,
   recordMany: `POST /console/rounds/${ids.round}/decisions`,
   email: (submissionId: string) => `GET /console/submissions/${submissionId}/decision/email`,
   release: `POST /console/rounds/${ids.round}/decisions/release`,

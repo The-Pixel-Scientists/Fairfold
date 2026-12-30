@@ -20,9 +20,13 @@ import {
   type ReferenceQuestions,
   type RoundEntry,
 } from '@pixel-scientists/grants/contracts';
+import { withTenant } from '@pixel-scientists/db';
 import type { TaskList } from '@pixel-scientists/domain/tasks';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { refereeReminderJob, reminderScanJob } from '../src/reminders.ts';
+import type { ModuleJob } from '../src/worker/registry.ts';
 import { reviewAnswers } from './assessment-api.ts';
 import { declined, PORTAL, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { switchModule } from './modules-on.ts';
@@ -411,6 +415,23 @@ describe('asking for a reference', () => {
     await expectClosed(key);
   });
 
+  it('says what the project is on the page and never in the email', async () => {
+    const id = await aSubmission();
+    const project = 'A weekly lunch club in the village hall.';
+    const list = await ask(id, { project });
+    expect(list.references).toMatchObject([{ project, remindedAt: null }]);
+    expect(t.sent.at(-1)?.text).not.toContain('lunch club');
+    const page = await answer<ApplicantRefereePage>(asReferee('page', { key: lastKey() }));
+    expect(page).toMatchObject({ project });
+    const long = await staff('POST', id, '', referee({ project: 'a'.repeat(301) }));
+    expect(long.json<Problem>().errors).toEqual([
+      { field: 'body.project', message: referenceMessages.projectTooLong },
+    ]);
+    // Nothing said is nothing shown.
+    await ask(id);
+    expect(await answer(asReferee('page', { key: lastKey() }))).toMatchObject({ project: '' });
+  });
+
   it('is for members who process applications, never a reviewer', async () => {
     const round = await t.reviewRound();
     const id = await t.submission(round);
@@ -565,5 +586,115 @@ describe('giving a reference', () => {
       [],
     );
     await expectClosed(key);
+  });
+});
+
+/** Runs `job` as the worker does, over what is queued for it here. */
+async function work(job: ModuleJob, given?: Record<string, unknown>): Promise<number> {
+  const waiting =
+    given === undefined
+      ? await t.rows<{ data: Record<string, unknown> }>(
+          "DELETE FROM pgboss.job WHERE name = $1 AND data->>'tenantId' = $2 RETURNING data",
+          [job.queue.name, t.tenantA.id],
+        )
+      : [{ data: given }];
+  for (const { data } of waiting) {
+    const { requestId, causingUserId, ...rest } = data;
+    delete rest.tenantId;
+    await withTenant(t.worker, trustedTenantId(t.tenantA.id), (trx) =>
+      job.handler(trx, {
+        id: randomUUID(),
+        data: rest,
+        context: {
+          sender: t.jobs,
+          requestId: (requestId as string | undefined) ?? randomUUID(),
+          causingUserId: (causingUserId as string | null | undefined) ?? null,
+        },
+      }),
+    );
+  }
+  return waiting.length;
+}
+const scan = () => work(reminderScanJob(), { slot: randomUUID() });
+const remind = () => work(refereeReminderJob({ sender: t.mail.sender }));
+
+describe('reminding a referee', () => {
+  /** Moves a link's last day, as time passing would. */
+  const endsIn = (id: string, days: number) =>
+    t.rows(
+      'UPDATE grants.reference SET expires_at = now() + make_interval(days => $2) WHERE application_id = $1',
+      [id, days],
+    );
+  /** Someone asked about a new application, whose link has this many days left. */
+  async function waitingOn(days: number) {
+    const id = await aSubmission();
+    const { references } = await ask(id);
+    const key = lastKey();
+    await endsIn(id, days);
+    t.sent.length = 0;
+    return { id, key, email: references[0]?.email ?? '', referenceId: references[0]?.id ?? '' };
+  }
+  const remindedOf = async (id: string) => (await listOf(id)).references[0]?.remindedAt ?? null;
+  const emailsTo = (address: string) => t.sent.filter(({ to }) => to === address);
+
+  it('writes once, in the last week, and the link they have still works', async () => {
+    const { id, key, email, referenceId } = await waitingOn(8);
+    await scan();
+    await remind();
+    expect(emailsTo(email)).toEqual([]);
+
+    await endsIn(id, 6);
+    await scan();
+    await remind();
+    const [sent] = emailsTo(email);
+    expect(sent?.subject).toMatch(/^Reminder: .+ would like a reference from you$/);
+    expect(sent?.text).toMatch(/Your link is in that email/);
+    // No key in it, and no word of who it is about.
+    expect(sent?.text).not.toMatch(/#token|fcg_|https?:/);
+    expect(await remindedOf(id)).not.toBeNull();
+    expect(await t.events('grants.reference.reminded', [referenceId])).toHaveLength(1);
+    expect((await asReferee('page', { key })).statusCode).toBe(200);
+
+    await scan();
+    await remind();
+    expect(emailsTo(email)).toHaveLength(1);
+
+    // A new link has a week of its own.
+    const list = await answer<ApplicantReferenceList>(staff('POST', id, `/${referenceId}/link`));
+    expect(list.references).toMatchObject([{ remindedAt: null }]);
+  });
+
+  it('leaves alone anyone who answered since, and an application that is over', async () => {
+    const answeredOne = await waitingOn(5);
+    const withdrawn = await waitingOn(5);
+    await scan();
+    await answer(asReferee('refusal', { key: answeredOne.key }));
+    await answer(t.send(t.ann, 'POST', t.path(withdrawn.id, '/withdraw'), undefined, 'portal'));
+    await remind();
+    await scan();
+    await remind();
+    expect(emailsTo(answeredOne.email)).toEqual([]);
+    expect(emailsTo(withdrawn.email)).toEqual([]);
+  });
+
+  it('tries again when the mail server cannot be reached, and not when it refuses', async () => {
+    const { id } = await waitingOn(5);
+    await scan();
+    t.sendWith(() => Promise.resolve({ sent: false, code: 'connection_failed' }));
+    await expect(remind()).rejects.toThrow();
+    expect(await remindedOf(id)).toBeNull();
+    t.restore();
+    await scan();
+    await remind();
+    expect(await remindedOf(id)).not.toBeNull();
+
+    const { id: refusing } = await waitingOn(5);
+    await scan();
+    t.sendWith(() => Promise.resolve({ sent: false, code: 'recipient_refused' }));
+    await remind();
+    t.restore();
+    expect((await listOf(refusing)).references).toMatchObject([{ reminderFailed: true }]);
+    await scan();
+    expect(await remind()).toBe(0);
   });
 });

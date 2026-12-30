@@ -1442,6 +1442,8 @@ export function composeModules(
         settingsChange('grants.decision_reason_setting'),
       ),
       route(decisionRoutes.getReasonFigures, grants.getReasonFigures),
+      route(decisionRoutes.correctFeedback, grants.correctFeedback, decisionChange),
+      route(decisionRoutes.listFeedbackCorrections, grants.listFeedbackCorrections),
       route(referenceRoutes.listApplicantReferences, grants.listApplicantReferences),
       route(referenceRoutes.askReferee, grants.askReferee, {
         replay: ({ tx, context, input }) => grants.listApplicantReferences({ tx, context, input }),
