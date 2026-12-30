@@ -100,4 +100,4 @@ nobody is asked to sign in again.
   guesses the columns and the member checks. An indicator column that holds
   only "DR" or "CR" beside an unsigned amount is not read yet.
 - The files it was tested on are made up, laid out the way we understand the
-  large UK banks lay theirs out. No real bank's file has been tried.
+  large UK banks lay theirs out.
