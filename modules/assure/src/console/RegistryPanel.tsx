@@ -30,6 +30,7 @@ import {
   isStale,
   officersGone,
   officerRoleWords,
+  registryCredit,
   registryWords,
   statusWords,
 } from './words.ts';
@@ -289,6 +290,10 @@ function Source({
 }) {
   const label = registryWords[snapshot.registry];
   const stale = isStale(snapshot.fetchedAt);
+  const credit = registryCredit(
+    snapshot.registry,
+    (snapshot.downloadedOn ?? snapshot.fetchedAt).slice(0, 4),
+  );
   return (
     <section aria-labelledby={`registry-${snapshot.registry}`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -316,6 +321,7 @@ function Source({
             them back.
           </p>
         )}
+      {credit !== null && <p className="text-sm text-muted">{credit}</p>}
       {canRefresh && (
         <div>
           <Button

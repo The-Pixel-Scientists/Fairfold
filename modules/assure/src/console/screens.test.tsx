@@ -201,6 +201,8 @@ describe('registry panel', () => {
       await screen.findByText(/From the OSCR register as downloaded on 19 December 2026/),
     ).toBeTruthy();
     expect(screen.getByText(/Not copied from this register/)).toBeTruthy();
+    // The words the regulator asks for beside its register (#985).
+    expect(screen.getByText(/^© Crown Copyright and database right 2026\. Contains/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Look up on the CCNI register' }));
     expect(await screen.findByText(/Lookup started for CCNI/)).toBeTruthy();
     expect(asked).toEqual([{ registry: 'ccni' }]);
