@@ -101,7 +101,7 @@ export function RunningTotalChart({
         </span>
         <span className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
           <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="inline-block h-0.5 w-5 rounded-full bg-info" />
+            <span aria-hidden="true" className="chart-info-mark inline-block h-0.5 w-5 rounded-full bg-info" />
             {pointsLabel}
           </span>
           {plan.length > 0 && (
@@ -230,7 +230,7 @@ export function RunningTotalChart({
                 >
                   <span
                     aria-hidden="true"
-                    className="size-2.5 rounded-full bg-info ring-2 ring-surface"
+                    className="chart-info-mark size-2.5 rounded-full bg-info ring-2 ring-surface"
                   />
                 </span>
                 <Tip across={across} date={formatDate(point.date)}>

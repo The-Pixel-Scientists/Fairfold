@@ -143,3 +143,17 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Forced colours (Windows High Contrast) do not paint custom background fills,
+ * so the running-total chart's info-coloured points and legend swatch disappear
+ * while the SVG line keeps its colour. Map these marks to the system text
+ * colour, which forced colours always paint, and drop the custom surface ring
+ * that high contrast cannot draw.
+ */
+@media (forced-colors: active) {
+  .chart-info-mark {
+    background-color: CanvasText;
+    box-shadow: none;
+  }
+}
