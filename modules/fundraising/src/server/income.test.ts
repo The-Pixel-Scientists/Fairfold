@@ -8,6 +8,7 @@ import {
   feeRows,
   lessMistaken,
   payoutLines,
+  sharedByDay,
   sharedClaim,
   wentBack,
   type ClaimedFund,
@@ -24,6 +25,29 @@ const fund = (fundId: string | null, donationsMinor: number, taxBackMinor = 0): 
 
 const net = (parts: ReturnType<typeof sharedClaim>) =>
   parts.reduce((sum, part) => sum + (part.out ? -part.amountMinor : part.amountMinor), 0);
+
+describe("a fund's part of a claim", () => {
+  const paidOn = '2027-08-20';
+  const days = [
+    { giftBankedOn: '2027-05-10', amountMinor: 3333 },
+    { giftBankedOn: '2027-07-10', amountMinor: 3333 },
+    { giftBankedOn: null, amountMinor: 3334 },
+  ];
+
+  it('is shared between the days its gifts reached the bank, and comes to it exactly', () => {
+    const shares = sharedByDay(1000, days, paidOn);
+    expect(shares.map(({ giftBankedOn }) => giftBankedOn)).toEqual([
+      '2027-05-10',
+      '2027-07-10',
+      null,
+    ]);
+    expect(shares.reduce((sum, { amountMinor }) => sum + amountMinor, 0)).toBe(1000);
+  });
+
+  it('goes by the day it was paid where it has no gift to follow', () => {
+    expect(sharedByDay(300, [], paidOn)).toEqual([{ giftBankedOn: paidOn, amountMinor: 300 }]);
+  });
+});
 
 describe('what HMRC pays on a claim', () => {
   it('goes to each fund as the gifts did', () => {
@@ -185,6 +209,7 @@ describe('the fees a payment service or the bank kept', () => {
         fundId: null,
         on: '2027-04-02',
         bankedOn: '2027-04-02',
+        giftBankedOn: '2027-04-02',
         amountMinor: 290,
         currency: 'GBP',
         state: 'received',

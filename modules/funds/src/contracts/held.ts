@@ -152,6 +152,7 @@ export function incomeMovement(
   income: {
     readonly kind: 'gift' | 'gift_aid' | 'fee';
     readonly bankedOn: string | null;
+    readonly giftBankedOn: string | null;
     readonly amountMinor: number;
     readonly state: 'received' | 'given_back';
   },
@@ -160,12 +161,14 @@ export function incomeMovement(
   const back = income.state === 'given_back';
   const isFee = income.kind === 'fee';
   const totalMinor = back === isFee ? income.amountMinor : -income.amountMinor;
-  const on = income.bankedOn ?? NOT_YET;
   return {
     kind: back ? `${income.kind}_back` : income.kind,
-    on,
+    on: income.bankedOn ?? NOT_YET,
     totalMinor,
-    capitalMinor: !isFee && rules.keepsCapital && giftsToCapitalOn(rules, on) ? totalMinor : 0,
+    capitalMinor:
+      !isFee && rules.keepsCapital && giftsToCapitalOn(rules, income.giftBankedOn ?? NOT_YET)
+        ? totalMinor
+        : 0,
   };
 }
 

@@ -47,9 +47,9 @@ If you entered the wrong first day, change it on the same form. If you take the 
 off **Part of this fund is capital**, statements show no capital for any day, and
 Fairfold forgets the first days you chose.
 
-A gift given back comes off the capital, or off what may be spent, by the tick on the
-day it left your bank. If that has changed since the gift came in, record an entry to
-move the sum.
+A gift given back, and the Gift Aid on a gift, follow the gift. If the gift went to the
+capital, so does its Gift Aid, and the capital is where it comes off if you give it
+back, whatever the tick says by then.
 
 Gifts with no fund of their own cannot go to a fund's capital, so a fund whose gifts
 have ever gone there cannot take them. Choose another fund for them under **Types and periods** first.

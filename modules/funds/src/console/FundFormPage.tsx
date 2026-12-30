@@ -360,7 +360,7 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
                 {
                   value: 'from',
                   label: 'Those that reach the bank from a day you choose',
-                  hint: 'Earlier gifts, and statements for the days before it, stay as they are.',
+                  hint: 'Earlier gifts, their Gift Aid, and statements for the days before it, stay as they are.',
                 },
                 {
                   value: 'every',

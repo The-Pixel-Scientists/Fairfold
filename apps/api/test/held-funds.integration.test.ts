@@ -679,6 +679,52 @@ describe('capital', () => {
     expect(await both()).toEqual([pounds(800), pounds(900)]);
   });
 
+  it('follows each gift with its Gift Aid, and with what is given back', async () => {
+    const body = fundBody({ keepsCapital: true });
+    const fund = await post<Fund>('/funds', body, 201);
+    await answer(figure(fund, '2026-03-31', 1000, { capitalMinor: pounds(400) }));
+    const given = (on: string, amount: number) =>
+      answer<Gift>(call(fundraiser, 'POST', '/gifts', giftBody(fund, on, amount)), 201);
+    const giveBack = (gift: Gift, on: string) =>
+      answer(
+        call(fundraiser, 'POST', `/gifts/${gift.id}/void`, { reason: 'refunded', givenBackOn: on }),
+      );
+    const change = (giftsToCapital: boolean, giftsToCapitalFrom: string) =>
+      answer(
+        call(manager, 'PUT', `/funds/${fund.id}`, { ...body, giftsToCapital, giftsToCapitalFrom }),
+      );
+    /** What HMRC pays on every gift not claimed on yet, in full. */
+    const claimed = async (toOn: string, settledOn: string) => {
+      const send = <T>(path: string, sent: unknown, status = 200) =>
+        answer<T>(call(claimer, 'POST', `/gift-aid-claims${path}`, sent, true), status);
+      const { id, taxMinor } = await send<Claim>('', { toOn }, 201);
+      await send(`/${id}/sent`, { sentOn: settledOn, hmrcReference: 'R68-0002', note: '' });
+      await send(`/${id}/settled`, { settledOn, receivedMinor: taxMinor, note: '' });
+    };
+    const closing = async (to: string) => {
+      const said = await answer<Statement>(statement(fund, '2026-04-01', to));
+      return [said.closing.totalMinor / 100, (said.closing.capitalMinor ?? 0) / 100];
+    };
+
+    // Gifts add to the capital in July and August, and may be spent before and after.
+    const may = await given('2026-05-11', 300);
+    const july = await given('2026-07-11', 200);
+    await change(true, '2026-07-01');
+    await change(false, '2026-09-01');
+    expect(await closing('2026-07-31')).toEqual([1500, 600]);
+    // Paid in September: £75.00 on the gift in May, to spend, and £50.00 on July's, to the capital.
+    await claimed('2026-08-31', '2026-09-20');
+    expect(await closing('2026-09-30')).toEqual([1625, 650]);
+    await giveBack(may, '2026-10-05');
+    expect(await closing('2026-10-05')).toEqual([1325, 650]);
+    await giveBack(july, '2026-10-06');
+    expect(await closing('2026-10-06')).toEqual([1125, 450]);
+    // The next claim is £250.00 on a new gift, less the £125.00 HMRC paid on the two given back.
+    await given('2026-10-10', 1000);
+    await claimed('2026-10-31', '2026-11-20');
+    expect(await closing('2026-11-30')).toEqual([2250, 400]);
+  });
+
   it('is refused in a fund that keeps none', async () => {
     const fund = await aFund();
     await refused(entry(fund, 'release', '2026-01-01', 1), fundsMessages.capital, 400);
