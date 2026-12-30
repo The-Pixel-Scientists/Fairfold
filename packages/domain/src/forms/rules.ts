@@ -12,6 +12,8 @@
 //     at most MAX_FIELDS questions;
 //   - a table's column ids differ, only number and currency columns have a
 //     total, and a table controls no condition (it is no choice question);
+//   - a column's total is held only to a question of its own type, and
+//     currency, that the same people see;
 //   - a file question lists each type once, is never aggregate only, and
 //     controls no condition or eligibility rule;
 //   - each of the funder's own fields, questions from the bank and indicators
@@ -34,6 +36,7 @@ import {
   type TableColumn,
 } from './definition.ts';
 import { formMessages as m, MAX_FIELDS } from './messages.ts';
+import { canCompare } from './table.ts';
 
 type Path = (string | number)[];
 
@@ -145,6 +148,38 @@ function fieldProblems(field: FormField, path: Path): Problem[] {
   return problems;
 }
 
+/**
+ * Totals held to another answer (#733), which may be asked before the table or
+ * after it. Whoever sees one could work out the other, so both have the same
+ * audiences.
+ */
+function comparedProblems(
+  definition: DefinitionShape,
+  fields: ReadonlyMap<string, FormField>,
+): Problem[] {
+  const problems: Problem[] = [];
+  definition.sections.forEach((section, s) => {
+    section.fields.forEach((field, f) => {
+      if (field.type !== 'table') return;
+      field.columns.forEach((column, c) => {
+        if (!('mustEqual' in column) || column.mustEqual === undefined) return;
+        const add = (message: string) =>
+          problems.push({
+            path: ['sections', s, 'fields', f, 'columns', c, 'mustEqual'],
+            message,
+          });
+        const source = fields.get(column.mustEqual);
+        if (!column.total) add(m.mustEqualTotal);
+        else if (source === undefined || !canCompare(column, source)) add(m.mustEqualSource);
+        else if (projectionAudiences.some((who) => canSee(field, who) !== canSee(source, who))) {
+          add(m.mustEqualReveals);
+        }
+      });
+    });
+  });
+  return problems;
+}
+
 /** Everything wrong between a definition's parts, with where it is. */
 export function definitionProblems(definition: DefinitionShape): Problem[] {
   const problems: Problem[] = [];
@@ -205,6 +240,7 @@ export function definitionProblems(definition: DefinitionShape): Problem[] {
       earlier.set(field.id, field);
     });
   });
+  problems.push(...comparedProblems(definition, earlier));
   if (fieldsOf(definition).length > MAX_FIELDS) {
     problems.push({ path: ['sections'], message: m.tooManyFields });
   }

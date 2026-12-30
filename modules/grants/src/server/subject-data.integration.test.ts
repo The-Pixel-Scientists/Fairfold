@@ -19,6 +19,7 @@ import { trustedTenantId, withTenant } from '../../../../packages/db/src/tenant-
 import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import {
   addFile,
+  addParts,
   applicationRow,
   submit,
 } from '../../../../packages/db/test/grants/application-fixtures.ts';
@@ -407,6 +408,77 @@ describe('grantsSubjectData', { timeout: 30_000 }, () => {
       },
       'grants.feedback_correction.why': { value: 'They asked what we meant.' },
     });
+  });
+
+  it('gives a person the grant made to them, and none made to an organisation (#827)', async () => {
+    const tenant = await createTestTenant();
+    const made = await asMigratorIn(tenant.id, async (client) => {
+      const add = async (own: boolean, told: boolean) => {
+        const parts = await addParts(client, tenant);
+        const application = await insertRow(
+          client,
+          'grants.application',
+          applicationRow(
+            tenant,
+            parts,
+            own ? { applicant_kind: 'individual', organisation_id: null } : {},
+          ),
+        );
+        await submit(client, application, parts.stages[1]);
+        const decided = { parts, application, programme: '', manager: parts.member };
+        const decision = await insertRow(client, 'grants.decision', decisionRow(tenant, decided));
+        if (told) await release(client, decision, parts.member);
+        const by = { tenant_id: tenant.id, application_id: application, created_by: parts.member };
+        const row = (table: string, values: Record<string, unknown>) =>
+          insertRow(client, `grants.${table}`, { ...by, ...values });
+        const payment = await row('payment', {
+          due_on: '2027-01-31',
+          amount_minor: 250_000,
+          basis: 'liability',
+          position: 1,
+        });
+        await row('award_condition', {
+          title: 'Send your contract',
+          payment_id: payment,
+          position: 1,
+        });
+        await row('grant_dates', {
+          starts_on: '2027-01-01',
+          ends_on: '2027-12-31',
+          updated_by: parts.member,
+        });
+        await row('repayment', { amount_minor: 1_000, received_on: '2027-02-01' });
+        await row('agreement', { terms: 'Spend it well.', updated_by: parts.member });
+        return { person: parts.person, application, member: parts.member };
+      };
+      return {
+        own: await add(true, true),
+        organisation: await add(false, true),
+        untold: await add(true, false),
+      };
+    });
+    const tables = ['payment', 'award_condition', 'grant_dates', 'repayment'];
+    const counts = async (person: string) => {
+      const data = await read(tenant, person);
+      return tables.map((table) => data[`grants.${table}`]?.length);
+    };
+    expect(await counts(made.own.person)).toEqual([1, 1, 1, 1]);
+    expect(await counts(made.organisation.person)).toEqual([0, 0, 0, 0]);
+    // Nothing says a grant is coming before its decision is released.
+    expect(await counts(made.untold.person)).toEqual([0, 0, 0, 0]);
+
+    const agreements = async () => (await read(tenant, made.own.person))['grants.agreement'];
+    expect(await agreements()).toEqual([]);
+    await asMigratorIn(tenant.id, (client) =>
+      client.query(
+        `UPDATE grants.agreement SET state = 'offered', offered_at = now(), offered_by = $2
+          WHERE application_id = $1`,
+        [made.own.application, made.own.member],
+      ),
+    );
+    expect(await agreements()).toMatchObject([
+      { 'grants.agreement.terms': { value: 'Spend it well.', sensitivity: 'internal' } },
+    ]);
   });
 
   it('gives the reasons for a decision by the names the organisation gives them', async () => {

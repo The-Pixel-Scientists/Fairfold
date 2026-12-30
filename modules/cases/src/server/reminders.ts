@@ -78,7 +78,33 @@ export async function scanAppointments(
           .select(['a.tenant_id', 'a.case_id', 'a.id', 'a.starts_at'])
           .where('a.id', '=', one.id),
       )
-      .onConflict((oc) => oc.columns(['tenant_id', 'appointment_id', 'starts_at']).doNothing())
+      // One already settled goes again where it was set aside and is wanted after all, or where
+      // the last they heard was another time: the appointment moved, and then moved back.
+      .onConflict((oc) =>
+        oc
+          .columns(['tenant_id', 'appointment_id', 'starts_at'])
+          .doUpdateSet({ status: 'pending', outcome_code: null })
+          .where((eb) =>
+            eb.or([
+              eb('cases.appointment_reminder.status', '=', 'skipped'),
+              eb.and([
+                eb('cases.appointment_reminder.status', '=', 'sent'),
+                eb.exists(
+                  eb
+                    .selectFrom('cases.appointment_reminder as later')
+                    .select('later.id')
+                    .whereRef(
+                      'later.appointment_id',
+                      '=',
+                      'cases.appointment_reminder.appointment_id',
+                    )
+                    .whereRef('later.updated_at', '>', 'cases.appointment_reminder.updated_at')
+                    .where('later.status', '=', 'sent'),
+                ),
+              ]),
+            ]),
+          ),
+      )
       .execute();
   }
   const pending = await casesDb(tx)

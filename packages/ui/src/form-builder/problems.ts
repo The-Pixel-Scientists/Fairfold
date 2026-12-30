@@ -92,7 +92,7 @@ export function placeOf(path: Path): Place {
 }
 
 /** The controls of a table's column that its editor gives an id. A problem with any other part of the column is shown at its heading. */
-const COLUMN_CONTROLS = ['label', 'type', 'required', 'total', 'maxCharacters'];
+const COLUMN_CONTROLS = ['label', 'type', 'required', 'total', 'mustEqual', 'maxCharacters'];
 
 /** The id of the box a problem in a question is about, which the question's editor gives it. */
 export function fieldControlId(key: string): string {

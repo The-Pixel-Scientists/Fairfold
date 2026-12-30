@@ -165,6 +165,10 @@ What happens:
 - If they could sign in to the portal, that ends when you ask for the erasure.
   They are signed out of your organisation and of no other. Signing in again
   later starts them afresh, with none of what was erased.
+- Every email kept in CRM that they are in is emptied for everyone, even one
+  they were only copied in on: what it said, who it was between and its
+  attachments. When it was sent and the records it was on are kept. Emails are
+  left as they are where the person works, or worked, for your organisation.
 - Their record is kept but marked as erased.
 - Applications, scores, decisions and the audit trail are kept, with ids and
   codes only. No outcome changes. The audit trail is a true record, so it keeps

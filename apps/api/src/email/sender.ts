@@ -43,7 +43,8 @@ export interface Email {
   /**
    * The conversation the email is part of (ADR 0096). Its id makes the References header, by which
    * a mail program shows the conversation's emails together; `replyTo` is where a reply goes; and
-   * an automatic one says so, so that no out-of-office reply answers it.
+   * an automatic one says so, so that no out-of-office reply answers it. Outside a conversation
+   * every email but a mailing says so: a reply reaches only the address all mail is sent from.
    */
   conversation?: { id: string; replyTo?: string; automatic: boolean };
   /** Goes on the log line of a failure, so support can match it to the request. */
@@ -208,6 +209,7 @@ export function createSender(
         return { sent: true };
       }
       const { conversation } = email;
+      const automatic = conversation?.automatic ?? link === undefined;
       try {
         await transport.deliver({
           from: settings.from,
@@ -220,8 +222,8 @@ export function createSender(
             : {
                 references: conversationReference(settings.from, conversation.id),
                 ...(conversation.replyTo === undefined ? {} : { replyTo: conversation.replyTo }),
-                ...(conversation.automatic ? { automatic: true } : {}),
               }),
+          ...(automatic ? { automatic } : {}),
         });
         return { sent: true };
       } catch (error) {

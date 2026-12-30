@@ -9,6 +9,7 @@
 // dashboard is in the round's own currency; a programme's, whose rounds may
 // be in several, is in the funder's base currency at today's rate (#354).
 
+import { funderDays } from '@pixel-scientists/db';
 import { currencyOf } from '@pixel-scientists/domain/platform';
 
 import type { ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
@@ -408,8 +409,9 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
       return made;
     };
     const start = await yearStartMonth(tx);
+    const dayOf = await funderDays(tx);
     for (const award of awards) {
-      const year = yearOf(yearOfDay(award.decidedAt.toISOString().slice(0, 10), start));
+      const year = yearOf(yearOfDay(dayOf(award.decidedAt), start));
       year.awarded += 1;
       year.awardedMinor += inBase(roundOf.get(award.applicationId), award.minor);
     }

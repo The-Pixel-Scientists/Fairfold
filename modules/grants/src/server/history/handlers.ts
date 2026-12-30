@@ -10,9 +10,15 @@
 // compared with it and left alone, or adds the decision made since (ADR 0067).
 // Audit events carry ids, row numbers and counts, never a cell of the file.
 
+import { funderDays } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/grants';
 import { formDefinitionSchema, LONG_TEXT_MAX_CHARACTERS } from '@pixel-scientists/domain/forms';
-import { currencyOf, isCurrency, type Currency } from '@pixel-scientists/domain/platform';
+import {
+  currencyOf,
+  instantAt,
+  isCurrency,
+  type Currency,
+} from '@pixel-scientists/domain/platform';
 import {
   firstContacts,
   organisationsByName,
@@ -80,8 +86,18 @@ const isoDate = (value: Date | string) =>
     : new Date(Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()))
         .toISOString()
         .slice(0, 10);
-/** A day from the file as a moment: midday UTC, so no time zone moves it to another day. */
-const midday = (date: string) => new Date(`${date}T12:00:00Z`);
+/**
+ * A day from the file as a moment: midday where the funder is, so that it is that day there
+ * wherever they are (#855). Midday UTC stands in for a day their calendar never had.
+ */
+async function funderMidday(tx: Tx): Promise<(date: string) => Date> {
+  const { timezone } = await tx
+    .$extendTables<{ 'app.tenant': { timezone: string } }>()
+    .selectFrom('app.tenant')
+    .select('timezone')
+    .executeTakeFirstOrThrow();
+  return (date) => instantAt(timezone, `${date}T12:00`) ?? new Date(`${date}T12:00:00Z`);
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -446,6 +462,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
             ])
             .where('a.external_reference', 'in', references)
             .execute();
+    const dayOf = await funderDays(tx);
     const earlier = new Map<string, LoadedApplication>();
     const taken = new Set<string>();
     for (const row of rows) {
@@ -461,10 +478,10 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
           personId: row.applicant_person_id,
           organisationId: row.organisation_id,
           status: row.status,
-          submittedOn: iso(row.submitted_at).slice(0, 10),
+          submittedOn: dayOf(new Date(row.submitted_at)),
           outcome: row.outcome,
           awardedMinor: row.amount_minor === null ? null : Number(row.amount_minor),
-          decidedOn: decided === null ? null : iso(decided).slice(0, 10),
+          decidedOn: decided === null ? null : dayOf(new Date(decided)),
         });
       }
     }
@@ -1190,7 +1207,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
   ): Promise<string | null> {
     if (plan.outcome === 'withdrawn' || plan.outcome === 'undecided') return null;
     const member = context.membership.id;
-    const decided = midday(plan.decidedOn);
+    const decided = (await funderMidday(tx))(plan.decidedOn);
     const { id } = await db(tx)
       .insertInto('grants.decision')
       .values((eb) => ({
@@ -1232,6 +1249,7 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
     formVersionId: string,
   ): Promise<string> {
     const member = context.membership.id;
+    const midday = await funderMidday(tx);
     const answers = Object.fromEntries(
       plan.answers.flatMap((answer, index) =>
         answer === '' ? [] : [[answerFieldId(index), answer]],

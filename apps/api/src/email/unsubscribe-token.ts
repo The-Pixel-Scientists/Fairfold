@@ -42,7 +42,10 @@ export interface UnsubscribeTarget {
   readonly personId: string;
   readonly purpose: UnsubscribePurpose;
   readonly channel: UnsubscribeChannel;
-  /** The keyed hash of the address and its key version: both set, or both null for post. */
+  /**
+   * The keyed hash of the address and its key version. Null for post, and for somebody with no
+   * address left here who unsubscribed at the mailing service.
+   */
   readonly address: AddressHash | null;
 }
 

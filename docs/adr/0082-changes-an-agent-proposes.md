@@ -71,6 +71,9 @@ Option 3.
   and the agent's reason. The record is not touched.
 - The agent is told that the change waits, and until when. It is never told
   what became of it, or what a person wrote about it.
+- A change asked for again while it waits is answered with the one that waits,
+  whichever connection asked first, so nobody reads it twice. If the record
+  has moved on since, it is a new change.
 - A connection may have at most 100 changes waiting.
 - Refusals tell the agent a little. "Nothing would change" tells it what the
   record holds, which its member could already read. "A person has to put the

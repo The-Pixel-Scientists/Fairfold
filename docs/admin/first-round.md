@@ -57,6 +57,9 @@ means, and starting from a rubric you already have.
    An **Agree to disagree** question starts with five choices from Strongly
    agree to Strongly disagree, which you can change. A date question can have an
    earliest date, a latest date or both, which applicants see before they answer.
+   A table column that adds up can be held to another answer, such as a budget
+   to the amount asked for: choose the question under **The total must equal
+   the answer to**. Applicants cannot send the form until the two agree.
 3. Choose **Save draft** as you go, and preview the form as an applicant
    sees it.
 4. When it is ready, choose **Publish version 1** and confirm. Applicants

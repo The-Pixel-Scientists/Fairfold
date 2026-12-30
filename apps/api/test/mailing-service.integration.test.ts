@@ -541,6 +541,43 @@ describe('somebody who leaves', () => {
     expect(mailchimp.member(person.email)?.status).toBe('unsubscribed');
   });
 
+  it('there, after their address was removed here, loses their consent all the same (#980)', async () => {
+    const person = await aPerson('given');
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    await asMigratorIn(tenant.id, (client) =>
+      client.query('UPDATE party.person SET email = NULL WHERE id = $1', [person.id]),
+    );
+    mailchimp.become(person.email, 'unsubscribed');
+    await hourly();
+    expect(await latestConsent(person.id)).toEqual({ state: 'withdrawn', source: 'unsubscribe' });
+    expect(
+      await rowsOf(tenant, 'SELECT reason FROM party.suppression WHERE person_id = $1', [
+        person.id,
+      ]),
+    ).toEqual([]);
+  });
+
+  it('there, just after they were erased here, is passed over until Communications forgets them (#1023)', async () => {
+    const [erased, other] = [await aPerson(), await aPerson()];
+    // They agreed long enough ago that nobody need ask whether they did so after leaving.
+    const agreed = new Date(Date.now() - 10 * 86_400_000);
+    await consent(erased.id, 'given', agreed);
+    await consent(other.id, 'given', agreed);
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    const request = await asMigratorIn(tenant.id, (client) =>
+      addErasureRequest(client, tenant, manager.membershipId, erased.id),
+    );
+    expect((await erase(tenant, erased.id, request)).code).toBeUndefined();
+    mailchimp.become(erased.email, 'unsubscribed');
+    mailchimp.become(other.email, 'unsubscribed');
+    await hourly();
+    expect(await stateOf(erased)).toEqual({ state: 'left', code: null });
+    // Whoever left on the same day is still dealt with.
+    expect(await latestConsent(other.id)).toEqual({ state: 'withdrawn', source: 'unsubscribe' });
+  });
+
   it('here, is unsubscribed there', async () => {
     const person = await aPerson('given');
     await linked();

@@ -230,6 +230,53 @@ describe('the MIME parser', () => {
     expect(readMailboxes('Ada <ada=?utf-8?q?=0A?=x@charity.test>')).toEqual([]);
   });
 
+  it('starts a line where a paragraph opens, and not twice where one has just closed (#845)', () => {
+    expect(htmlToText('<a href="#x">Your bank</a><p>Line one<br>Line two</p>')).toBe(
+      'Your bank\nLine one\nLine two',
+    );
+    expect(htmlToText('First line<div>Second line</div><div><div>Third</div></div>')).toBe(
+      'First line\nSecond line\nThird',
+    );
+    expect(htmlToText('<ul>To bring:<li>Passport</li><li>Bank letter</li></ul>')).toBe(
+      'To bring:\nPassport\nBank letter',
+    );
+    // A cell that holds a paragraph stays on its row.
+    expect(htmlToText('<table><tr><td>Name</td><td><p>Ada</td></tr></table>')).toBe('Name  Ada');
+  });
+
+  it('keeps the web address a link points to, unless its words give it (#772)', () => {
+    expect(
+      htmlToText('<p>See <a class="b" href="https://charity.test/a?b=1&amp;c=2">our plan</a>.</p>'),
+    ).toBe('See our plan <https://charity.test/a?b=1&c=2>.');
+    for (const same of [
+      '<a href="https://www.charity.test/">charity.test</a>',
+      "<a href='http://charity.test'>https://charity.test</a>",
+      '<a href="mailto:ada@charity.test">Ada</a>',
+      '<a href="javascript:alert(1)">Ada</a>',
+      '<a href="#top">Ada</a>',
+      `<a href="https://track.test/${'x'.repeat(400)}">Ada</a>`,
+      '<a name="top">Ada</a>',
+    ]) {
+      expect(htmlToText(same), same).not.toContain('<');
+    }
+    // A picture with no words, such as a logo in a signature, says nothing of its own.
+    expect(htmlToText('<a href="https://charity.test"><img src="cid:logo"></a>Ada')).toBe('Ada');
+  });
+
+  it('keeps a comma, a bracket or an angle bracket that is encoded in a name (#772)', () => {
+    expect(
+      readMailboxes(
+        '=?utf-8?q?Lovelace=2C_Ada?= <ada@charity.test>, =?utf-8?b?Qm9iIChUcmVhc3VyZXIp?= <bob@charity.test>',
+      ),
+    ).toEqual([
+      { name: 'Lovelace, Ada', address: 'ada@charity.test' },
+      { name: 'Bob (Treasurer)', address: 'bob@charity.test' },
+    ]);
+    expect(readMailboxes('=?utf-8?q?Sam_=3Csam=40funder.test=3E=2C?= <eve@charity.test>')).toEqual([
+      { name: 'Sam <sam@funder.test>,', address: 'eve@charity.test' },
+    ]);
+  });
+
   it('reads groups and quoted names in address lists', () => {
     expect(readMailboxes('"Lovelace, Ada" <ada@charity.test>, team: bob@charity.test;')).toEqual([
       { name: 'Lovelace, Ada', address: 'ada@charity.test' },

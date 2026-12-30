@@ -66,7 +66,7 @@ export const newColumn = (): Column => ({
   maxCharacters: CELL_MAX_CHARACTERS,
 });
 
-/** The column as another type, an amount being in `currency`. Its id, label and whether it is required stay; a total stays between number and amount columns. */
+/** The column as another type, an amount being in `currency`. Its id, label and whether it is required stay; a total stays between number and amount columns, without the answer it had to equal. */
 export function withColumnType(column: Column, type: ColumnType, currency: Currency): Column {
   const { id, label, required } = column;
   const common = { id, label, required };
@@ -202,6 +202,12 @@ export function conditionSources(definition: FormDefinition, fieldId: string): Q
   }
   return sources;
 }
+
+/** The questions a table's total can be held to: every one that takes a number or an amount. */
+export const figureQuestions = (definition: FormDefinition): Question[] =>
+  fieldsOf(definition).filter(
+    (field): field is Question => field.type === 'number' || field.type === 'currency',
+  );
 
 /** Each answer a condition can ask for on this question, in words, with the condition it makes. */
 export function conditionAnswers(source: Question): { label: string; condition: Condition }[] {

@@ -16,6 +16,10 @@
 import type { PartWriter } from '../wave1/write.ts';
 import { backdated } from './desk.ts';
 
+/** What every seeded agreement says, and each programme's standard terms (working.ts). */
+export const STANDARD_TERMS =
+  'The grant is for the work described in your application and budget. Tell us before you change what the grant pays for, report on the dates in your schedule, and return any money not spent on the work.';
+
 export async function writeLifecycle(writer: PartWriter): Promise<void> {
   const { client, tenantId } = writer;
   await backdated(client, [['grants.application_owner', 'set_assigned_at']], async () => {
@@ -79,10 +83,7 @@ export async function writeLifecycle(writer: PartWriter): Promise<void> {
                     now() - interval '1 hour')) END,
             released_at, by, released_at, by
        FROM timed`,
-    [
-      tenantId,
-      'The grant is for the work described in your application and budget. Tell us before you change what the grant pays for, report on the dates in your schedule, and return any money not spent on the work.',
-    ],
+    [tenantId, STANDARD_TERMS],
   );
   // Reviews still to do have a date to do them by (#244): the stage with the
   // most waiting is due in two days, so the reviewer's list shows one due soon.

@@ -89,7 +89,7 @@ describe('grants subject tables', () => {
     }
     for (const table of Object.keys(withheld.rows)) {
       const read = subjectTables[table];
-      expect(read?.only ?? read?.alone, table).toBeDefined();
+      expect(read?.only ?? read?.alone ?? read?.awarded, table).toBeDefined();
     }
     for (const group of Object.values<Record<string, string>>(withheld)) {
       expect(Object.values(group).every((reason) => reason !== '')).toBe(true);

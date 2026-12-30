@@ -366,6 +366,7 @@ const contributions: Contribution[] = [
       fundraising_promise: [],
       fundraising_legacy: [],
       fundraising_gift: [],
+      fundraising_given_back: [],
       fundraising_claim: [],
     }),
   },

@@ -175,14 +175,15 @@ What the less obvious columns mean:
 
 ### `fundraising`, version 1
 
-| Table                  | One row for                                                                       | Columns                                                                                                                                                                       |
-| ---------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fundraising_campaign` | Each campaign and each appeal inside one, closed ones included                    | `id`, `parent_id`, `name`, `campaign_kind`, `starts_on`, `ends_on`, `target_minor`, `currency`, `fund_id`, `closed_at`                                                        |
-| `fundraising_ask`      | Each sum asked of a trust, a company or a major donor, won and lost ones included | `id`, `party_id`, `ask_kind`, `stage`, `outcome`, `stage_since`, `amount_minor`, `currency`, `likelihood`, `decision_on`, `campaign_id`, `fund_id`, `closed_on`, `created_at` |
-| `fundraising_promise`  | Each regular gift and each pledge, stopped ones included                          | `id`, `promise_kind`, `donor_party_id`, `amount_minor`, `currency`, `frequency`, `method`, `starts_on`, `ends_on`, `stopped_on`, `campaign_id`, `fund_id`                     |
-| `fundraising_legacy`   | Each gift left in a will                                                          | `id`, `share`, `stage`, `outcome`, `told_on`, `estimate_minor`, `currency`, `expected_on`, `campaign_id`, `fund_id`, `closed_on`                                              |
-| `fundraising_gift`     | Each gift that came in, leaving out any taken out since                           | `id`, `donor_party_id`, `received_on`, `amount_minor`, `currency`, `method`, `campaign_id`, `fund_id`, `promise_id`, `legacy_id`, `ask_id`                                    |
-| `fundraising_claim`    | Each Gift Aid claim, in pounds                                                    | `id`, `number`, `status`, `to_on`, `gifts`, `donations_minor`, `tax_minor`, `sent_on`, `settled_on`, `received_minor`                                                         |
+| Table                    | One row for                                                                       | Columns                                                                                                                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fundraising_campaign`   | Each campaign and each appeal inside one, closed ones included                    | `id`, `parent_id`, `name`, `campaign_kind`, `starts_on`, `ends_on`, `target_minor`, `currency`, `fund_id`, `closed_at`                                                        |
+| `fundraising_ask`        | Each sum asked of a trust, a company or a major donor, won and lost ones included | `id`, `party_id`, `ask_kind`, `stage`, `outcome`, `stage_since`, `amount_minor`, `currency`, `likelihood`, `decision_on`, `campaign_id`, `fund_id`, `closed_on`, `created_at` |
+| `fundraising_promise`    | Each regular gift and each pledge, stopped ones included                          | `id`, `promise_kind`, `donor_party_id`, `amount_minor`, `currency`, `frequency`, `method`, `starts_on`, `ends_on`, `stopped_on`, `campaign_id`, `fund_id`                     |
+| `fundraising_legacy`     | Each gift left in a will                                                          | `id`, `share`, `stage`, `outcome`, `told_on`, `estimate_minor`, `currency`, `expected_on`, `campaign_id`, `fund_id`, `closed_on`                                              |
+| `fundraising_gift`       | Each gift that came in, leaving out any taken out since                           | `id`, `donor_party_id`, `received_on`, `amount_minor`, `currency`, `method`, `campaign_id`, `fund_id`, `promise_id`, `legacy_id`, `ask_id`                                    |
+| `fundraising_given_back` | Each gift that came in and was given back since, whole or in part                 | `id`, `donor_party_id`, `received_on`, `given_back_on`, `amount_minor`, `currency`, `campaign_id`, `fund_id`                                                                  |
+| `fundraising_claim`      | Each Gift Aid claim, in pounds                                                    | `id`, `number`, `status`, `to_on`, `gifts`, `donations_minor`, `tax_minor`, `sent_on`, `settled_on`, `received_minor`                                                         |
 
 - `campaign_kind`, `ask_kind`, `stage` and `method` are the organisation's own
   words. `outcome` says where a stage leaves things: `open`, `won` or `lost`
@@ -192,6 +193,12 @@ What the less obvious columns mean:
 - `amount_minor` on `fundraising_promise` is each payment of a regular gift,
   and the whole of a pledge.
 - `tax_minor` is what a Gift Aid claim asks for, after what it gives back.
+- `fundraising_gift` leaves out what has been given back, so a closed year
+  goes down when one of its gifts is refunded later. To get what Fundraising
+  shows as raised in a year, add `fundraising_given_back` by `received_on` and
+  take it off by `given_back_on`. Where part of a gift was kept,
+  `fundraising_gift` has that part and `fundraising_given_back` the rest. One
+  recorded by mistake is in neither.
 - `donor_party_id` and `party_id` are ids on the shared record. Notes,
   letters, what a donor said a gift is for, the names of estates, and the names
   and addresses on declarations are left out. Every column is internal.

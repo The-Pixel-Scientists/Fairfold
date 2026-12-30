@@ -6,6 +6,8 @@
 // a payment and a grant that is live are what the grants register says they
 // are, so a rating never disagrees with the list it opens.
 
+import { funderDays } from '@pixel-scientists/db';
+
 import {
   checksOn,
   liveOn,
@@ -20,8 +22,7 @@ import {
   type WorkDates,
 } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
-import type { GrantsPayments } from '../programme/context.ts';
-import { funderDays, type DayOf } from '../programme/days.ts';
+import { waitsAgain, type GrantsPayments, type SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { ratingDb } from './tables.ts';
 
@@ -116,7 +117,7 @@ async function agreedGrants(
 /** The day a grant went live: released, and its agreement accepted if it has one. */
 function liveFrom(
   grant: { readonly released_at: Date | null; readonly accepted_at: Date | null },
-  dayOf: DayOf,
+  dayOf: (at: Date) => string,
 ): string {
   const released = dayOf(grant.released_at ?? new Date(0));
   const accepted = grant.accepted_at === null ? released : dayOf(grant.accepted_at);
@@ -254,8 +255,13 @@ export async function readRatingFacts(
   const sent = payments.filter((row) => row.requested_at !== null).map(({ id }) => id);
   const states =
     sent.length === 0 || deps.payments === undefined
-      ? new Map<string, { paidOn: string | null }>()
+      ? new Map<string, SentPaymentState>()
       : await deps.payments.states(tx, sent);
+  const backOn = new Map(
+    [...states].flatMap(([id, state]) =>
+      waitsAgain(state) ? [[id, state.cameBackOn] as const] : [],
+    ),
+  );
   const names = await namesOf(tx, [...new Set(byHand.map((row) => row.created_by))]);
 
   const reportsOf = groupBy(reports);
@@ -293,6 +299,7 @@ export async function readRatingFacts(
       // no longer has was cancelled there, so it is staff's again and as late as its date says.
       payments: paymentsOf(row.id).map((payment) => ({
         id: payment.id,
+        returnedOn: backOn.get(payment.id) ?? null,
         dueOn: payment.due_on,
         sentOn:
           payment.requested_at === null || (deps.payments !== undefined && !states.has(payment.id))
