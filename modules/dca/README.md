@@ -1,6 +1,6 @@
 # Activities
 
-**First version, new in v1.0.** It has been tested on synthetic data only.
+**First version, new in v1.0.**
 
 The work a charity does itself, beside the grants it makes: projects and what
 they cost, what is bought, the contracts signed and the help given to

@@ -1,6 +1,6 @@
 # Fundraising
 
-**First version, new in v1.0.** It has been tested on synthetic data only.
+**First version, new in v1.0.**
 
 Who gives to a charity, what they gave and what for, who is still to be thanked
 and what can be claimed back in Gift Aid. Supporters come from the record of
