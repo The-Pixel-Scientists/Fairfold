@@ -182,7 +182,11 @@ function Workload({ workload }: { workload: ReviewerWorkload }) {
       { header: 'Overdue', value: (load) => String(load.overdue) },
       { header: 'Conflicts declared', value: (load) => String(load.conflicted) },
       {
-        header: 'Difference from others (% of scale)',
+        // A file goes on without the page's notice, so its heading says the same.
+        header:
+          leftOut === 0
+            ? 'Difference from others (% of scale)'
+            : 'Difference from others, without scores hidden from me (% of scale)',
         value: (load) => (load.difference === null ? '' : String(load.difference)),
       },
     ],

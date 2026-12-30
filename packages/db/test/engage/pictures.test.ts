@@ -148,7 +148,9 @@ describe('engage.erase_subject()', { timeout: 60_000 }, () => {
     );
     expect((await erase(tenant, live.person, request)).code).toBeUndefined();
     const first = await callAs('app_worker', tenant, CALL, [live.person]);
-    expect(first.row).toEqual({ counts: { 'engage.story': 1, 'engage.story_picture': 1 } });
+    expect(first.row).toEqual({
+      counts: { 'engage.story': 1, 'engage.story_picture': 1, 'engage.service_person': 0 },
+    });
     expect(await rowOf('engage.story', live.story)).toMatchObject({
       state: 'withdrawn',
       withdrawal_reason: 'person_gone',
@@ -162,7 +164,9 @@ describe('engage.erase_subject()', { timeout: 60_000 }, () => {
     });
     expect(await rowOf('engage.story', kept.story)).toMatchObject({ state: 'published' });
     const again = await callAs('app_worker', tenant, CALL, [live.person]);
-    expect(again.row).toEqual({ counts: { 'engage.story': 0, 'engage.story_picture': 0 } });
+    expect(again.row).toEqual({
+      counts: { 'engage.story': 0, 'engage.story_picture': 0, 'engage.service_person': 0 },
+    });
   });
 
   it('leaves a draft that can be written again and published without them', async () => {
@@ -174,7 +178,9 @@ describe('engage.erase_subject()', { timeout: 60_000 }, () => {
     );
     expect((await erase(tenant, added.person, request)).code).toBeUndefined();
     const { row } = await callAs('app_worker', tenant, CALL, [added.person]);
-    expect(row).toEqual({ counts: { 'engage.story': 1, 'engage.story_picture': 1 } });
+    expect(row).toEqual({
+      counts: { 'engage.story': 1, 'engage.story_picture': 1, 'engage.service_person': 0 },
+    });
     expect(await rowOf('engage.story_picture', added.picture)).toBeUndefined();
     expect((await rowOf('app.file', added.file))?.['released_at']).toBeInstanceOf(Date);
 

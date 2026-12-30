@@ -266,14 +266,17 @@ function groupsOf(reviews: readonly GivenTotal[]): number {
 
 /** How far each assessor's totals sit from the average of the others on the same applications. */
 function gapsOf(reviews: readonly GivenTotal[]): Map<string, number> {
-  const byApplication = grouped(reviews, (review) => review.application);
+  const sums = new Map(
+    [...grouped(reviews, (review) => review.application)].map(([application, all]) => [
+      application,
+      { of: all.reduce((sum, { total }) => sum + total, 0), count: all.length },
+    ]),
+  );
   return new Map(
     [...sharedOf(reviews)].map(([assessor, own]) => {
-      const gaps = own.map((review) => {
-        const others = (byApplication.get(review.application) ?? []).filter(
-          (other) => other.id !== review.id,
-        );
-        return review.total - others.reduce((sum, { total }) => sum + total, 0) / others.length;
+      const gaps = own.map(({ application, total }) => {
+        const all = sums.get(application) ?? { of: total, count: 2 };
+        return total - (all.of - total) / (all.count - 1);
       });
       return [assessor, Math.round(gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length)];
     }),

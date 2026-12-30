@@ -17,7 +17,16 @@ import {
   type Row,
   type TestTenant,
 } from '../tenants.ts';
-import { addGapParts, choiceRow, gapRow, stageRow, themeRow, type GapParts } from './fixtures.ts';
+import { addOrganisation } from '../party/fixtures.ts';
+import {
+  addGapParts,
+  choiceRow,
+  gapRow,
+  matchRow,
+  stageRow,
+  themeRow,
+  type GapParts,
+} from './fixtures.ts';
 
 const CHECK = '23514';
 const DENIED = '42501';
@@ -90,7 +99,30 @@ describe('the atlas tables', { timeout: 30_000 }, () => {
     ).toBe(CHECK);
   });
 
-  it('are only read by the worker', async () => {
+  it('keep one answer about a recipient, who has an id, a name or both', async () => {
+    const organisation = await asMigratorIn(tenant.id, (client) => addOrganisation(client, tenant));
+    const row = (change: Row) => matchRow(tenant, parts.member, organisation, change);
+    const none = { recipient_ref: null };
+    expect(await insert('atlas.recipient_match', row(none))).toBe(CHECK);
+    expect(await insert('atlas.recipient_match', row({ recipient_name: '' }))).toBe(CHECK);
+    const byName = row({ ...none, recipient_key: 'synthetic community trust' });
+    await asMigratorIn(tenant.id, (client) => insertRow(client, 'atlas.recipient_match', byName));
+    // A missing id counts as the same missing id.
+    expect(await insert('atlas.recipient_match', { ...byName, same: false })).toBe(TAKEN);
+    expect(await insert('atlas.recipient_match', { ...byName, recipient_ref: 'made-up-1' })).toBe(
+      'ok',
+    );
+    expect(await as('app_api', 'UPDATE atlas.recipient_match SET same = false')).toBe('ok');
+    for (const column of ['recipient_ref', 'recipient_key', 'recipient_name']) {
+      expect(
+        await as('app_api', `UPDATE atlas.recipient_match SET ${column} = ${column}`),
+        column,
+      ).toBe(DENIED);
+    }
+  });
+
+  it('are only read by the worker, and answers about recipients not at all', async () => {
+    expect(await as('app_worker', 'SELECT id FROM atlas.recipient_match')).toBe(DENIED);
     for (const table of ['setting', 'theme', 'place_choice', 'gap_stage', 'gap', 'saved_view']) {
       expect(await as('app_worker', `SELECT id FROM atlas.${table}`), table).toBe('ok');
       expect(await as('app_worker', `UPDATE atlas.${table} SET id = id`), table).toBe(DENIED);

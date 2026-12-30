@@ -154,6 +154,29 @@ export interface ReleasedAwards {
   >;
 }
 
+/** What the link to the mailing service needs from the platform (ADR 0131). */
+export interface ServiceParts {
+  /** Whether anyone can sign in, as on the hosted demo. Nobody's real account may be linked there. */
+  readonly demo: boolean;
+  /**
+   * Seals the key for one link. Missing where the server has no secret to
+   * seal it with, or none to record an unsubscribe with.
+   */
+  readonly seal:
+    | ((
+        place: { readonly tenantId: string; readonly linkId: string },
+        key: string,
+      ) => { readonly sealed: Buffer; readonly keyVersion: number })
+    | undefined;
+  readonly newId: () => string;
+  /** Queues the worker's next piece of work on the link, in the request's transaction. */
+  readonly queue: (
+    tx: Tx,
+    context: EngageContext,
+    work: { readonly linkId: string; readonly task: 'refresh' | 'sync' },
+  ) => Promise<void>;
+}
+
 /** What the platform passes in. */
 export interface EngageDependencies {
   /** A failure that reads exactly as a missing record does. */
@@ -224,6 +247,8 @@ export interface EngageDependencies {
       readonly startAfter?: Date;
     },
   ) => Promise<void>;
+  /** The link to the funder's mailing service (ADR 0131). */
+  readonly service: ServiceParts;
   /** The clock, for tests; the server's own time otherwise. */
   readonly now?: () => Date;
 }

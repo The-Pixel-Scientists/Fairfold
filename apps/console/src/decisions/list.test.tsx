@@ -270,7 +270,9 @@ describe('the decisions of a round', () => {
     expect(first?.textContent).toContain('4.10');
     expect(first?.textContent).toContain('4.35');
     expect(third?.textContent).toContain('Hidden until you submit your review');
-    expect(screen.getByText(/a colleague may see slightly different figures/)).toBeTruthy();
+    expect(
+      screen.getByText(/Where scores are hidden from you, the row shows none and comes last/),
+    ).toBeTruthy();
 
     // The form says the same as the row it was opened from.
     const user = userEvent.setup();
@@ -295,6 +297,16 @@ describe('the decisions of a round', () => {
       await screen.findByText('There are too few scores to adjust, so they count as given'),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Adjusted score' })).toBeNull();
+  });
+
+  it('says when only some stages are adjusted', async () => {
+    stubApi(pageReads(list([row(1, { adjustedScore: 4.02 })], { adjustedScores: 'in_part' })));
+    openConsole(PATH);
+
+    expect(
+      await screen.findByText('Scores are adjusted at some stages, and count as given at others'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Adjusted score' })).toBeTruthy();
   });
 
   it('says when there are too many reviewers to adjust', async () => {

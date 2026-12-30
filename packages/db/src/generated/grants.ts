@@ -858,6 +858,7 @@ export interface GrantsRatingSetting {
 
 export interface GrantsReference {
   answered_at: Timestamp | null;
+  applicant_told: Generated<boolean>;
   application_id: string;
   asked_at: Generated<Timestamp>;
   asks: Generated<number>;

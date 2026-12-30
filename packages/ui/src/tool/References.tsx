@@ -41,6 +41,8 @@ export interface ListedReference {
   readonly state: 'asked' | 'expired' | 'given' | 'declined';
   readonly askedAt: string;
   readonly askedBy: string | null;
+  /** Whoever asked said that they had told who it is about. */
+  readonly applicantTold?: boolean | undefined;
   /** How many links they have been sent. */
   readonly asks: number;
   readonly linkEndsAt: string | null;
@@ -93,6 +95,8 @@ const states = {
   declined: { label: 'Cannot give one', tone: 'neutral' },
 } as const;
 
+const capital = (word: string) => `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`;
+
 const dayOf = (instant: string, timeZone: string) => momentWords(new Date(instant), timeZone).day;
 
 function AskDialog<L extends ReferencesShown>({
@@ -117,7 +121,8 @@ function AskDialog<L extends ReferencesShown>({
   const [email, setEmail] = useState(named?.email ?? '');
   const [capacity, setCapacity] = useState(named?.capacity ?? '');
   const [told, setTold] = useState(false);
-  const asksTold = mustTell && (named === null || named.askFirst);
+  const moved = named !== null && email.trim().toLowerCase() !== named.email.toLowerCase();
+  const asksTold = mustTell && (named === null || named.askFirst || moved);
   const requestKey = useRequestKey();
   const form = useSubmit(
     ['name', 'email', 'capacity', 'applicantTold'],
@@ -162,7 +167,11 @@ function AskDialog<L extends ReferencesShown>({
           id="applicantTold"
           name="applicantTold"
           legend={
-            named === null ? `The ${who} did not name them` : `The ${who} asked to know first`
+            named === null
+              ? `The ${who} did not name them`
+              : moved
+                ? `The ${who} did not give this address`
+                : `The ${who} asked to know first`
           }
           values={told ? ['told'] : []}
           onValuesChange={(values) => {
@@ -185,6 +194,7 @@ function AskDialog<L extends ReferencesShown>({
 }
 
 function ReferenceView({
+  who,
   reference,
   timeZone,
   mostAsks,
@@ -192,6 +202,7 @@ function ReferenceView({
   onAgain,
   onRemove,
 }: {
+  who: string;
   reference: ListedReference;
   over: boolean;
   timeZone: string;
@@ -232,8 +243,16 @@ function ReferenceView({
             : [{ term: 'How they know them', value: reference.capacity }]),
           {
             term: 'Asked',
-            value: `${dayOf(reference.askedAt, timeZone)} by ${reference.askedBy ?? 'someone no longer here'}${reference.asks > 1 ? `, link ${String(reference.asks)} of ${String(mostAsks)}` : ''}`,
+            value: `${dayOf(reference.askedAt, timeZone)} by ${reference.askedBy ?? 'someone no longer here'}${waiting && !over ? `, link ${String(reference.asks)} of ${String(mostAsks)}` : ''}`,
           },
+          ...(reference.applicantTold === true
+            ? [
+                {
+                  term: `${capital(who)} told`,
+                  value: `Yes, said by ${reference.askedBy ?? 'someone no longer here'}`,
+                },
+              ]
+            : []),
           ...(linkEndsAt === null || over
             ? []
             : [
@@ -390,6 +409,7 @@ export function References<L extends ReferencesShown>({
             {references.map((reference) => (
               <ReferenceView
                 key={reference.id}
+                who={who}
                 reference={reference}
                 timeZone={timeZone}
                 mostAsks={limits.asks}

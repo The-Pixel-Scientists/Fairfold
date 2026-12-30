@@ -593,7 +593,7 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
     });
   }
   if (funds !== null) {
-    const { fundsOver, fundsShort, awardsUnfunded, awardsUneven } = funds.todo;
+    const { fundsOver, fundsShort, awardsUnfunded, awardsUneven, chargesDue } = funds.todo;
     add({
       key: 'funds_over',
       tone: 'danger',
@@ -624,6 +624,18 @@ export async function loadHome({ can, on, regulator }: HomeAccess): Promise<Home
         detail: 'No fund to be paid from, or funds that do not add up to what it is worth.',
         to: '/funds/awards',
         action: 'Choose funds',
+      });
+    }
+    if (can('funds.funds.manage')) {
+      add({
+        key: 'fund_charges',
+        tone: 'info',
+        count: chargesDue,
+        one: 'charge on a fund is due',
+        other: 'charges on funds are due',
+        detail: 'Each one is worked out. Nothing is taken until you have checked it.',
+        to: '/funds/charges',
+        action: 'Check them',
       });
     }
   }

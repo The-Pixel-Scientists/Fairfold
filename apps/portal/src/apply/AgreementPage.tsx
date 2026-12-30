@@ -65,7 +65,11 @@ const pounds = (amountMinor: number, currency: string) =>
 
 /** What a condition holds back and what meets it, as the signer agrees to it. */
 function conditionTerms(
-  { payment, report }: Partial<Pick<SignedCondition, 'payment' | 'report'>>,
+  {
+    payment,
+    report,
+    reportDueOn = null,
+  }: Partial<Pick<SignedCondition, 'payment' | 'report' | 'reportDueOn'>>,
   currency: string,
 ): string {
   if (payment === undefined) return '';
@@ -75,7 +79,7 @@ function conditionTerms(
       : `Holds back payment ${String(payment.number)}, ${pounds(payment.amountMinor, currency)} due ${formatDate(payment.dueOn)}`;
   return report === null || report === undefined
     ? `${held}.`
-    : `${held}. Met when ${report} is accepted.`;
+    : `${held}. Met when ${report}${reportDueOn === null ? '' : `, due ${formatDate(reportDueOn)},`} is accepted.`;
 }
 
 const notSent = (several: boolean) =>

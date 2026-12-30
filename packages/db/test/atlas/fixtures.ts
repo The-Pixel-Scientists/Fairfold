@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the atlas tests (migrations 0439 and 0440), with plainly
+// Fixtures for the atlas tests (migrations 0439, 0440 and 0560), with plainly
 // synthetic values. A workspace's rows are added as migrator with the
 // tenant set. Open grants data has one copy for every test at once, so the
 // tests that load it do so as app_worker in a transaction that is undone.
@@ -54,6 +54,22 @@ export const gapRow = (
   amount_then_minor: 1_000_00,
   own_grants_then: 0,
   own_amount_then_minor: 0,
+  ...by(member),
+  ...change,
+});
+
+/** An answer about a recipient published under an id of its own. */
+export const matchRow = (
+  tenant: TestTenant,
+  member: string,
+  organisation: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  organisation_id: organisation,
+  recipient_ref: `GB-COH-${randomUUID().slice(0, 8).toUpperCase()}`,
+  recipient_name: 'Synthetic community trust',
+  same: true,
   ...by(member),
   ...change,
 });

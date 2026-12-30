@@ -16,6 +16,11 @@ export const SETTINGS_PATH = '/funding-map/settings';
 
 export const gapPath = (gapId: string) => `${GAPS_PATH}/${gapId}`;
 export const funderPath = (funderId: string) => `${FUNDERS_PATH}/${funderId}`;
+/** Who else funds one organisation. */
+export const organisationFundingPath = (organisationId: string) =>
+  `/funding-map/organisations/${organisationId}`;
+/** Its record in CRM, for the number published grants are matched by. */
+export const organisationPath = (organisationId: string) => `/crm/organisations/${organisationId}`;
 export const grantPath = (grantId: string) => `${GRANTS_PATH}/${grantId}`;
 
 /** An address with a page's choices in it, leaving out the ones nobody made. */

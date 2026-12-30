@@ -123,6 +123,15 @@ export function stageHandlers(deps: GrantsDependencies) {
     const kept = new Set(stages.flatMap(({ id }) => id ?? []));
     const removed = before.filter(({ id }) => !kept.has(id)).map(({ id }) => id);
     if (removed.length > 0) {
+      // Asked first: the database refuses to take a scored rubric apart before it gets to the
+      // reviews. The round is held, so no reviewer can be assigned meanwhile.
+      const reviewed = await db
+        .selectFrom('grants.assignment')
+        .select('id')
+        .where('stage_id', 'in', removed)
+        .limit(1)
+        .executeTakeFirst();
+      if (reviewed !== undefined) throw deps.refuse(409, STAGE_IN_USE);
       await removing(STAGE_IN_USE, async () => {
         await db.deleteFrom('grants.rubric_criterion').where('stage_id', 'in', removed).execute();
         await db.deleteFrom('grants.review_question').where('stage_id', 'in', removed).execute();

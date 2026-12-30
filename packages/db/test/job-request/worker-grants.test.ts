@@ -209,6 +209,8 @@ const RELEASE_EMAIL_RIGHTS = [
   'EXECUTE on function party.erase_party(uuid,uuid)',
   // The erased-party guards call it on the worker's writes (migration 0033).
   'EXECUTE on function party.is_erased(uuid,uuid)',
+  // Recording an unsubscribe made at the funder's mailing service (migration 0565).
+  'EXECUTE on function party.record_unsubscribe(uuid,uuid,text,text,bytea,integer,uuid)',
   // The message notification job (migration 0052).
   'SELECT on grants.application_message',
   // The subject access export reads a revision request (migration 0300)

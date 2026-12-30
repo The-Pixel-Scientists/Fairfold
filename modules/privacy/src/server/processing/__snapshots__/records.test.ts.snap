@@ -153,6 +153,7 @@ atlas.gap_stage | atlas | programme_administration | legitimate_interests | inte
 atlas.open_funder | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -
 atlas.open_grant | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -
 atlas.place_choice | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
+atlas.recipient_match | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 atlas.saved_view | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 atlas.setting | atlas | programme_administration | legitimate_interests | internal | tenant_lifetime - | - | -
 atlas.source | atlas | programme_administration | legitimate_interests | public | tenant_lifetime - | - | -
@@ -390,6 +391,9 @@ engage.event_attendee | engage | communications | legitimate_interests | interna
 engage.mailing | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.mailing_template | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
 engage.public_page | engage | communications | legitimate_interests | internal | tenant_lifetime - | - | -
+engage.service_link | engage | communications | consent | internal | tenant_lifetime - | - | -
+engage.service_person | engage | communications | consent | personal | tenant_lifetime - | contact,other | engage.service_person.person_id
+engage.service_share | engage | communications | consent | internal | tenant_lifetime - | - | -
 engage.story | engage | communications | consent | internal | tenant_lifetime - | - | -
 engage.story_consent | engage | communications | consent | internal | tenant_lifetime - | other | engage.story_consent.person_id
 engage.story_picture | engage | communications | consent | internal | tenant_lifetime - | - | -
@@ -399,7 +403,12 @@ funds.accounts_figure | funds | fund_accounting | legal_obligation | internal | 
 funds.allocation | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.budget | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.budget_move | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.charge_rule | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.donor_view | funds | fund_accounting | legal_obligation | personal | tenant_lifetime - | financial,other | funds.donor_view.donor_party_id
+funds.entry | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
+funds.figure_left_out | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.fund | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | financial | funds.fund.donor_party_id
+funds.fund_charge | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.fund_programme | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.fund_task | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -
 funds.period | funds | fund_accounting | legal_obligation | internal | tenant_lifetime - | - | -

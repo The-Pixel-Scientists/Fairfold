@@ -129,6 +129,31 @@ describe('the open grants loader', { timeout: 60_000 }, () => {
       expect(await etag()).toBeNull();
     }));
 
+  it('keeps the numbers a recipient is matched by, and only as a register writes them', () =>
+    asWorker(async (client) => {
+      await setSources(client, [source('one')]);
+      const load = await startLoad(client, 'one');
+      const numbers = {
+        recipient_charity: 'GB-CHC-1000001',
+        recipient_company: 'GB-COH-00000001',
+        recipient_key: 'synthetic community trust',
+      };
+      const add = (change: Row) =>
+        outcome(client, 'SELECT atlas.add_open_grants($1, $2)', [
+          load,
+          JSON.stringify([grant('n', { ...numbers, ...change })]),
+        ]);
+      expect(await add({ recipient_charity: '1000001' })).toBe('23514');
+      expect(await add({ recipient_charity: 'GB-SC-000001' })).toBe('23514');
+      expect(await add({ recipient_company: 'GB-COH-1' })).toBe('23514');
+      await addGrants(client, load, [grant('n', numbers)]);
+      await finishLoad(client, load);
+      const { rows } = await client.query(
+        'SELECT recipient_charity, recipient_company, recipient_key FROM atlas.open_grant',
+      );
+      expect(rows).toEqual([numbers]);
+    }));
+
   it('keeps nothing that says who an individual is', () =>
     asWorker(async (client) => {
       await setSources(client, [source('one')]);
@@ -139,8 +164,17 @@ describe('the open grants loader', { timeout: 60_000 }, () => {
           load,
           JSON.stringify([grant('p', { ...person, ...change })]),
         ]);
-      for (const field of ['title', 'description', 'recipient_name', 'recipient_ref']) {
-        expect(await add({ [field]: 'Synthetic' }), field).toBe('23514');
+      const said = {
+        title: 'Synthetic',
+        description: 'Synthetic',
+        recipient_name: 'Synthetic',
+        recipient_ref: 'Synthetic',
+        recipient_charity: 'GB-CHC-1000001',
+        recipient_company: 'GB-COH-00000001',
+        recipient_key: 'synthetic',
+      };
+      for (const [field, value] of Object.entries(said)) {
+        expect(await add({ [field]: value }), field).toBe('23514');
       }
       expect(await add({})).toBe('ok');
     }));

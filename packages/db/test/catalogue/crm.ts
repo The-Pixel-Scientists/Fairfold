@@ -162,6 +162,9 @@ export const CRM_WORKER_RIGHTS: readonly string[] = [
     'created_at',
     'updated_at',
   ]),
+  // Who a mailing service is sent (ADR 0131): never a list's or a segment's name.
+  ...columns('SELECT', 'crm.list', ['tenant_id', 'id', 'archived_at']),
+  ...columns('SELECT', 'crm.segment', ['tenant_id', 'id', 'definition', 'archived_at']),
   ...columns('SELECT', 'crm.interaction', [
     'tenant_id',
     'id',

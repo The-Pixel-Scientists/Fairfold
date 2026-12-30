@@ -202,8 +202,10 @@ export type GiftAidSettings = z.infer<typeof giftAidSettingsSchema>;
 export const receiptNeeds = ['gifts', 'organisation'] as const satisfies LetterPlaceholder[];
 
 /** Whether a letter can be a receipt: it names each gift with its day, and the organisation. */
-export const isReceipt = ({ body }: Pick<LetterTemplate, 'body'>): boolean =>
-  receiptNeeds.every((name) => new RegExp(String.raw`\{\{\s*${name}\s*\}\}`).test(body));
+export const isReceipt = ({ body }: Pick<LetterTemplate, 'body'>): boolean => {
+  const named = new Set([...body.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map(([, name]) => name));
+  return receiptNeeds.every((name) => named.has(name));
+};
 
 /** The email a donor gets when a payment is recorded as their gift. */
 export const receiptSettingsSchema = z.strictObject({
