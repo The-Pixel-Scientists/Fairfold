@@ -18,6 +18,16 @@ Change who has what under [Team and roles](team-and-roles.md).
 Reports are shared across your organisation: anyone who can run reports can
 open any saved report. Dashboards are not. Each one says who sees it.
 
+A report shows a tool's records to people whose role opens them in that tool,
+so somebody with no way into **Payments** gets no payment figures here either.
+Opening such a report says so, and **Table to read** lists only the tables your
+role opens. An analyst starts with grants, outcomes, governance, funds,
+activities, fundraising, communications and the funding map. To let them report
+on more, give them a role that opens the tool, under
+[Team and roles](team-and-roles.md). Two kinds of record ask for more than the
+tool itself: **Grants score** is for people who assign reviewers or record
+decisions, and incidents are for people who can view incidents.
+
 ## Create a report
 
 1. Under **Reports**, choose **Create report**.
@@ -163,7 +173,8 @@ Every tool that is switched on has a ready-made dashboard, listed under
 few headline figures, then charts of how things are going, and all of it is
 worked out when the page opens.
 
-Anyone who can run reports can open them. They count records and never name a
+Anyone who can run reports can open the ones for the tools their role opens.
+They count records and never name a
 person, and Case Management's keep back any number too small to show.
 
 A ready-made dashboard cannot be changed. To make one your own, open it and
@@ -184,12 +195,12 @@ of Fairfold improves the original.
    tiles in the order you want.
 4. Choose **Create dashboard**.
 
-| Shows as | What it is for | Needs a report grouped by |
-| --- | --- | --- |
+| Shows as            | What it is for                                                                                                                                                           | Needs a report grouped by                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
 | **Headline figure** | One number, such as reports overdue. Over time, it is the latest month that has finished, how that moved from the month before, and a small chart of the months up to it | Nothing, or a month, quarter or year alone |
-| **Chart** | Comparing groups, largest first, or months in order | One column or more |
-| **Heat map** | Where two things meet, such as reason by month. The darker the square, the larger the number, and the number is in it | Two columns |
-| **Table** | Every figure | Anything |
+| **Chart**           | Comparing groups, largest first, or months in order                                                                                                                      | One column or more                         |
+| **Heat map**        | Where two things meet, such as reason by month. The darker the square, the larger the number, and the number is in it                                                    | Two columns                                |
+| **Table**           | Every figure                                                                                                                                                             | Anything                                   |
 
 A report that also groups by **Currency** counts as if it did not, since that
 only keeps money apart. The form offers only the ways that fit each report.

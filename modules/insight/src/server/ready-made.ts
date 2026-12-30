@@ -3,13 +3,18 @@
 // Ready-made dashboards (ADR 0140), and the values a report's filter can
 // choose from. The platform has already checked the session, the permission
 // and that insight is on. A ready-made dashboard is of one tool, so it is
-// only there while that tool is on. Its figures are worked out in the request
+// only there while that tool is on, with the tiles whose records the reader's
+// own role opens. Its figures are worked out in the request
 // and answered once: the audit event says who opened which version of the
 // page and nothing about what it showed.
 
 import { modules } from '@pixel-scientists/domain/platform';
 import type { ModuleId } from '@pixel-scientists/domain/platform';
-import { warehouseTables, type WarehouseTableName } from '@pixel-scientists/domain/warehouse';
+import {
+  opensTable,
+  warehouseTables,
+  type WarehouseTableName,
+} from '@pixel-scientists/domain/warehouse';
 
 import {
   MAX_COLUMN_VALUES,
@@ -24,7 +29,7 @@ import {
   type ReportDefinition,
   type ReportDefinitionInput,
 } from '../contracts/index.ts';
-import { insightDb, type Args, type InsightDependencies, type Tx } from './context.ts';
+import { insightDb, type Args, type InsightDependencies, type Reader, type Tx } from './context.ts';
 import type { DashboardBody } from './dashboards.ts';
 import { figuresOf, readingOnce } from './figures.ts';
 import { serverRefusals } from './messages.ts';
@@ -61,18 +66,32 @@ export function freeName(wanted: string, taken: Set<string>): string {
 }
 
 export function readyMadeHandlers(deps: InsightDependencies, copyWith: CopyWith) {
-  async function find(tx: Tx, tool: ModuleId): Promise<ReadyMade> {
-    const found = readyMadeDashboards.find((each) => each.tool === tool);
-    if (found === undefined || !(await deps.toolsOn(tx)).has(tool)) throw deps.notFound();
+  /** The ready-made dashboards of the tools that are on, each with the tiles this reader may see. */
+  async function openTo(tx: Tx, { permissions }: Reader): Promise<readonly ReadyMade[]> {
+    const on = await deps.toolsOn(tx);
+    return readyMadeDashboards
+      .filter(({ tool }) => on.has(tool))
+      .map((each) => ({
+        ...each,
+        tiles: each.tiles.filter((tile) => opensTable(reportOfTile(tile).source, permissions)),
+      }))
+      .filter(({ tiles }) => tiles.length > 0);
+  }
+
+  async function find(tx: Tx, reader: Reader, tool: ModuleId): Promise<ReadyMade> {
+    const found = (await openTo(tx, reader)).find((each) => each.tool === tool);
+    if (found === undefined) throw deps.notFound();
     return found;
   }
 
-  async function listReadyMadeDashboards({ tx }: Args<unknown>): Promise<ReadyMadeList> {
-    const on = await deps.toolsOn(tx);
+  async function listReadyMadeDashboards({ tx, context }: Args<unknown>): Promise<ReadyMadeList> {
+    const open = await openTo(tx, context.membership);
     return {
-      dashboards: readyMadeDashboards
-        .filter(({ tool }) => on.has(tool))
-        .map(({ tool, description, tiles }) => ({ tool, description, tiles: tiles.length })),
+      dashboards: open.map(({ tool, description, tiles }) => ({
+        tool,
+        description,
+        tiles: tiles.length,
+      })),
     };
   }
 
@@ -81,12 +100,12 @@ export function readyMadeHandlers(deps: InsightDependencies, copyWith: CopyWith)
     context,
     input,
   }: Args<ToolInput>): Promise<ReadyMadeDashboard> {
-    const { tool, description, tiles } = await find(tx, input.body.tool);
+    const { tool, description, tiles } = await find(tx, context.membership, input.body.tool);
     const once = readingOnce(deps);
     const worked: ReadyMadeDashboard['tiles'] = [];
     for (const tile of tiles) {
       const report = reportOfTile(tile);
-      const result = await figuresOf(once, tx, context.membership.id, report);
+      const result = await figuresOf(once, tx, context.membership, report);
       worked.push({
         chart: tile.chart,
         report,
@@ -105,7 +124,7 @@ export function readyMadeHandlers(deps: InsightDependencies, copyWith: CopyWith)
     context,
     input,
   }: Args<ToolInput>): Promise<Dashboard> {
-    const { tool, description, tiles } = await find(tx, input.body.tool);
+    const { tool, description, tiles } = await find(tx, context.membership, input.body.tool);
     const { label } = modules[tool];
     const rows = await insightDb(tx)
       .selectFrom('insight.report_definition')
@@ -137,9 +156,10 @@ export function readyMadeHandlers(deps: InsightDependencies, copyWith: CopyWith)
     const type = Object.hasOwn(columns, column) ? columns[column]?.type : undefined;
     // Text is chosen from a list, and so is a record that has a name. Nothing else is.
     if (type !== 'text' && !(type === 'uuid' && namesRecords(column))) throw deps.notFound();
-    const read = await deps.warehouseRows(tx, source, context.membership.id);
+    const read = await deps.warehouseRows(tx, source, context.membership);
     if (read.status === 'off') throw deps.refuse(409, serverRefusals.sourceOff);
     if (read.status === 'unavailable') throw deps.refuse(409, serverRefusals.sourceUnavailable);
+    if (read.status === 'closed') throw deps.refuse(409, serverRefusals.sourceClosed);
     if (!read.columns.includes(column)) throw deps.refuse(409, serverRefusals.columnUnavailable);
     const found = new Set<string>();
     for (const row of read.rows) {
@@ -148,7 +168,7 @@ export function readyMadeHandlers(deps: InsightDependencies, copyWith: CopyWith)
       if (typeof value === 'string' && value !== '' && value.length <= 200) found.add(value);
     }
     const names: Record<string, string> =
-      type === 'uuid' ? await namesOf(deps, tx, context.membership.id, column, found) : {};
+      type === 'uuid' ? await namesOf(deps, tx, context.membership, column, found) : {};
     const values = [...found]
       .map((value) => ({ value, label: names[value] ?? null }))
       .filter(({ label }) => type === 'text' || label !== null)

@@ -34,6 +34,7 @@ import {
   scanReportSchedules,
   sendReportEmail,
   type InsightDependencies,
+  type Reader,
   type WarehouseRead,
   type WarehouseRow,
 } from '@pixel-scientists/insight/server';
@@ -45,6 +46,7 @@ import {
   type ModuleId,
 } from '@pixel-scientists/domain/platform';
 import {
+  opensTable,
   warehouseColumns,
   warehouseTables,
   type WarehouseTableName,
@@ -148,11 +150,11 @@ type OpenTo = (
 
 const openTo: Partial<Record<WarehouseTableName, OpenTo>> = { grants_score: scoresOpenTo };
 
-/** A warehouse table's rows that a member may read, with the columns its data contract lets through, for a tenant that has its tool on. */
+/** A warehouse table's rows that a member's role opens, with the columns its data contract lets through, for a tenant that has its tool on. */
 async function warehouseRows(
   tx: TenantTransaction,
   table: WarehouseTableName,
-  membershipId: string,
+  reader: Reader,
 ): Promise<WarehouseRead> {
   const { module } = warehouseTables[table];
   const read = reportContributions.find(
@@ -169,6 +171,7 @@ async function warehouseRows(
       .executeTakeFirst();
     if (switched?.enabled !== true) return { status: 'off' };
   }
+  if (!opensTable(table, reader.permissions)) return { status: 'closed' };
   const tenant = await db
     .selectFrom('app.tenant')
     .select(['timezone', 'fiscal_year_start_month'])
@@ -178,7 +181,7 @@ async function warehouseRows(
     timezone: tenant.timezone,
     fiscalYearStartMonth: tenant.fiscal_year_start_month,
   });
-  const rows = (await openTo[table]?.(tx, membershipId, all)) ?? all;
+  const rows = (await openTo[table]?.(tx, reader.id, all)) ?? all;
   return {
     status: 'rows',
     columns,
