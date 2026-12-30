@@ -333,14 +333,29 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
     {
       key: 'action',
       header: 'Applies to',
-      cell: (row) => (row.action === null ? <None /> : delegatedActionLabels[row.action]),
+      cell: (row) =>
+        row.action === null ? (
+          <None />
+        ) : (
+          <span className="block min-w-24 max-w-40 wrap-anywhere whitespace-normal">
+            {delegatedActionLabels[row.action]}
+          </span>
+        ),
     },
     {
       key: 'ceiling',
       header: 'Amount',
       cell: (row) => formatCeiling(row.ceilingMinor, row.currency),
     },
-    { key: 'holder', header: 'Held by', cell: (row) => row.holderName },
+    {
+      key: 'holder',
+      header: 'Held by',
+      cell: (row) => (
+        <span className="block min-w-24 max-w-40 wrap-anywhere whitespace-normal">
+          {row.holderName}
+        </span>
+      ),
+    },
     { key: 'approvers', header: 'Needs', cell: (row) => approversText(row.approvers) },
     { key: 'until', header: 'Holds until', cell: (row) => <HoldsUntil rule={row} /> },
     ...(manage && holders !== null
@@ -349,7 +364,7 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
             key: 'actions',
             header: <span className="sr-only">Actions</span>,
             cell: (row: DelegationRule) => (
-              <span className="flex gap-1">
+              <span className="flex flex-wrap gap-1">
                 <RowButton
                   label="Change"
                   target={row.duty}
