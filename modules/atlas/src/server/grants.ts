@@ -4,7 +4,8 @@
 // to an individual says so and names nobody. A list is newest first, in
 // pages, and a funder's page covers every year held.
 
-import { likeContaining } from '@pixel-scientists/domain/platform';
+import type { ExpressionBuilder, StringReference } from '@pixel-scientists/db';
+import { likeContaining, searchKey, searchPattern } from '@pixel-scientists/domain/platform';
 import {
   PLACE_UNKNOWN,
   regionName,
@@ -33,7 +34,24 @@ import {
   type View,
 } from './view.ts';
 
-const containing = (words: string): string => likeContaining(words.toLowerCase());
+/**
+ * Whether a column holds the words, whatever their accents. The pattern that
+ * knows accents is slow over a million grants, so only a text that could hold
+ * one is given to it: any other is matched without. Row-level security keeps
+ * every index out of this search, so it reads the whole table either way.
+ */
+const holds = <Tables, Table extends keyof Tables>(
+  eb: ExpressionBuilder<Tables, Table>,
+  column: StringReference<Tables, Table>,
+  words: string,
+) =>
+  eb.or([
+    eb(eb.fn<string>('lower', [column]), 'like', likeContaining(searchKey(words))),
+    eb.and([
+      eb(eb.fn<number>('octet_length', [column]), '<>', eb.fn<number>('char_length', [column])),
+      eb(eb.cast<string>(eb.ref(column), 'text'), '~*', searchPattern(words)),
+    ]),
+  ]);
 
 /** Grants as a list shows them, newest first. */
 export const summaries = (grants: ReturnType<typeof openGrants>) =>
@@ -120,7 +138,8 @@ export function grantHandlers(deps: AtlasDependencies) {
       if (search !== undefined && search !== '') {
         grants = grants.where((eb) =>
           eb.or([
-            eb(eb.fn<string>('lower', ['g.recipient_name']), 'like', containing(search)),
+            holds(eb, 'g.recipient_name', search),
+            holds(eb, 'g.title', search),
             eb('g.words', '@@', eb.fn<string>('atlas.theme_query', [eb.val([search])])),
           ]),
         );
@@ -230,9 +249,7 @@ export function grantHandlers(deps: AtlasDependencies) {
         'g.funder_id',
       );
       if (search !== undefined && search !== '') {
-        grants = grants.where((eb) =>
-          eb(eb.fn<string>('lower', ['f.name']), 'like', containing(search)),
-        );
+        grants = grants.where((eb) => holds(eb, 'f.name', search));
       }
       let sorted = grants
         .select((eb) => [
