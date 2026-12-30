@@ -145,7 +145,8 @@ function InterestDialog({
       <OrganisationField
         id="organisationId"
         label="Organisation"
-        hint="Optional. Name the organisation the interest is in, and votes on decisions about it are checked against this interest."
+        optional
+        hint="Name the organisation the interest is in, and votes on decisions about it are checked against this interest."
         organisation={organisation}
         onChange={setOrganisation}
         error={form.errorFor('organisationId')}

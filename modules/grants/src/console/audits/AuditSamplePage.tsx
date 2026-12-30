@@ -106,7 +106,8 @@ function RecordForm({
       <FormField
         id={`${id}-note`}
         label="Note"
-        hint="Optional. What was checked and what was found."
+        optional
+        hint="What was checked and what was found."
       >
         <Textarea
           rows={3}

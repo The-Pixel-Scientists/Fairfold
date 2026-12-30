@@ -192,7 +192,7 @@ function AddContactForm({
         </p>
       )}
       <ChoosePerson except={except} onChoose={setPerson} />
-      <FormField id="contactSince" label="Contact since" hint="Optional.">
+      <FormField id="contactSince" label="Contact since" optional>
         <Input
           type="date"
           value={startsOn}

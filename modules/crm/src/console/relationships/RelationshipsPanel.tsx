@@ -256,7 +256,7 @@ function AddForm({
       </FormField>
       <ChooseOrganisation except={partyId} onChoose={setOther} />
       <div className="flex flex-wrap gap-4">
-        <FormField id="relationshipStarts" label="Started" hint="Optional.">
+        <FormField id="relationshipStarts" label="Started" optional>
           <Input
             type="date"
             value={startsOn}
@@ -265,7 +265,7 @@ function AddForm({
             }}
           />
         </FormField>
-        <FormField id="relationshipEnds" label="Ended" hint="Optional. Leave empty if it goes on.">
+        <FormField id="relationshipEnds" label="Ended" optional hint="Leave empty if it goes on.">
           <Input
             type="date"
             value={endsOn}

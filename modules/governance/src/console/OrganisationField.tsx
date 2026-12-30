@@ -14,6 +14,7 @@ import { PersonPicker, type FoundPerson } from '@pixel-scientists/ui/tool';
 export function OrganisationField({
   id,
   label,
+  optional = false,
   hint,
   organisation,
   onChange,
@@ -21,6 +22,8 @@ export function OrganisationField({
 }: {
   id: string;
   label: string;
+  /** Adds "(optional)" to the question. */
+  optional?: boolean;
   hint: string;
   organisation: FoundPerson | null;
   onChange: (organisation: FoundPerson | null) => void;
@@ -29,7 +32,12 @@ export function OrganisationField({
   return (
     <PickerFrame id={id} error={error}>
       {organisation === null ? (
-        <PersonPicker kind="party.organisation" label={label} hint={hint} onPick={onChange} />
+        <PersonPicker
+          kind="party.organisation"
+          label={optional ? `${label} (optional)` : label}
+          hint={hint}
+          onPick={onChange}
+        />
       ) : (
         <p className="flex flex-wrap items-center justify-between gap-2 text-body text-ink">
           <span className="min-w-0 break-words">

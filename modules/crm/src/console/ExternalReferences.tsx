@@ -151,7 +151,8 @@ function AddForm({
           id={boxOf('url')}
           error={form.errorFor(boxOf('url'))}
           label="Link"
-          hint="Optional. The record's address in the other system, starting https://."
+          optional
+          hint="The record's address in the other system, starting https://."
         >
           <Input
             value={url}

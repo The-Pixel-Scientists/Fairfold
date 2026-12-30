@@ -210,7 +210,8 @@ function DrawForm({ onCancel }: { onCancel: () => void }) {
         <FormField
           id="audit-seed"
           label="Seed"
-          hint="Optional. Leave blank for a random one. Enter a past sample's seed and rules to draw the same grants again."
+          optional
+          hint="Leave blank for a random one. Enter a past sample's seed and rules to draw the same grants again."
         >
           <Input
             value={seed}

@@ -156,7 +156,8 @@ function ReviewFields({
       <FormField
         id={`${idPrefix}-mitigation`}
         label="What is being done about it"
-        hint="Optional. Who is doing what, and by when."
+        optional
+        hint="Who is doing what, and by when."
       >
         <Textarea
           rows={3}
@@ -167,8 +168,7 @@ function ReviewFields({
         />
       </FormField>
       <DateInput
-        legend="Look at it again on"
-        hint="Optional."
+        legend="Look at it again on (optional)"
         id={`${idPrefix}-review-on`}
         value={draft.reviewOn}
         onChange={(reviewOn) => {
@@ -198,7 +198,8 @@ function OwnerSelect({
     <FormField
       id={id}
       label="Owner"
-      hint="Optional. Anyone at your organisation who can view submissions."
+      optional
+      hint="Anyone at your organisation who can view submissions."
     >
       <Select
         value={value}
@@ -266,7 +267,8 @@ function DetailsFields({
       <FormField
         id={`${idPrefix}-description`}
         label="What could happen"
-        hint="Optional. The cause and what it would mean for the work."
+        optional
+        hint="The cause and what it would mean for the work."
       >
         <Textarea
           rows={3}

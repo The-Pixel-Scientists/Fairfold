@@ -234,11 +234,11 @@ function AddForm({
       />
       <div className="grid gap-4 md:grid-cols-2">
         <RoleSelect id="partner-role" value={role} onChange={setRole} />
-        <FormField id="partner-share" label="Share of the grant" hint="Optional.">
+        <FormField id="partner-share" label="Share of the grant" optional>
           <CurrencyInput value={share} onChange={setShare} currency={currency} />
         </FormField>
       </div>
-      <FormField id="partner-note" label="Note" hint="Optional. What the partner does.">
+      <FormField id="partner-note" label="Note" optional hint="What the partner does.">
         <Textarea
           rows={2}
           maxLength={1000}
@@ -304,11 +304,11 @@ function ChangeForm({
       )}
       <div className="grid gap-4 md:grid-cols-2">
         <RoleSelect id={`partner-role-${partner.id}`} value={role} onChange={setRole} />
-        <FormField id={`partner-share-${partner.id}`} label="Share of the grant" hint="Optional.">
+        <FormField id={`partner-share-${partner.id}`} label="Share of the grant" optional>
           <CurrencyInput value={share} onChange={setShare} currency={currency} />
         </FormField>
       </div>
-      <FormField id={`partner-note-${partner.id}`} label="Note" hint="Optional.">
+      <FormField id={`partner-note-${partner.id}`} label="Note" optional>
         <Textarea
           rows={2}
           maxLength={1000}

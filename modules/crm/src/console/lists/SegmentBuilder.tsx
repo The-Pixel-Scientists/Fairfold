@@ -161,7 +161,7 @@ function Builder({
         </FormField>
         <FormField
           label="Description"
-          hint="Optional."
+          optional
           error={form.errorFor('description')}
           id="description"
           className="max-w-lg"

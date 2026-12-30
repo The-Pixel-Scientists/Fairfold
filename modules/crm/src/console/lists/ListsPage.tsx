@@ -81,7 +81,7 @@ function NameDialog({
         {create && (
           <FormField
             label="Description"
-            hint="Optional."
+            optional
             error={form.errorFor('description')}
             id="description"
           >

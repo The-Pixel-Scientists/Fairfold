@@ -245,7 +245,8 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
           <PartyField
             id="donorId"
             label="Donor"
-            hint="Optional. Search the shared record for the person or organisation that gave it."
+            optional
+            hint="Search the shared record for the person or organisation that gave it."
             party={donor}
             onChange={setDonor}
             error={form.errorFor('donorId')}
