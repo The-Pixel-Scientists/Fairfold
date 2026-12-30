@@ -2,7 +2,11 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { monitoringQuestions } from '@pixel-scientists/domain/forms';
-import { offeredWarehouseTableNames, warehouseTables } from '@pixel-scientists/domain/warehouse';
+import {
+  offeredWarehouseTableNames,
+  opensTable,
+  warehouseTables,
+} from '@pixel-scientists/domain/warehouse';
 import {
   Button,
   CheckboxGroup,
@@ -18,6 +22,7 @@ import {
   useLeaveGuard,
   useLoad,
   useNavigate,
+  useSession,
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -42,13 +47,32 @@ import type { Draft } from './reportDraft.ts';
 
 const FIELDS = ['name', 'description', 'kind', 'source', 'measures', 'groupBy', 'filters'] as const;
 
-/** The warehouse's tables under the tool each comes from, in the model's order. */
-const tablesByTool = [
-  ...Map.groupBy(offeredWarehouseTableNames, (name) => warehouseTables[name].module),
-];
+/**
+ * The warehouse's tables the member's role opens, under the tool each comes
+ * from, in the model's order. A report being changed keeps the one it reads.
+ */
+function useTablesByTool(reads: string) {
+  const { state } = useSession();
+  const held = new Set<string>(state.status === 'ready' ? state.session.permissions : []);
+  return [
+    ...Map.groupBy(
+      offeredWarehouseTableNames.filter((name) => name === reads || opensTable(name, held)),
+      (name) => warehouseTables[name].module,
+    ),
+  ];
+}
 
 function Form({ before }: { before: ReportDefinition | null }) {
-  const initial = before === null ? emptyDraft('warehouse') : draftOf(before);
+  const tablesByTool = useTablesByTool(before?.source ?? '');
+  const tables: readonly string[] = tablesByTool.flatMap(([, names]) => names);
+  /** A new report starts on a table its maker can read. */
+  const started = (kind: Draft['kind']): Draft => {
+    const draft = emptyDraft(kind);
+    return kind === 'monitoring' || tables.includes(draft.source)
+      ? draft
+      : { ...draft, source: tables[0] ?? draft.source };
+  };
+  const initial = before === null ? started('warehouse') : draftOf(before);
   const [draft, setDraft] = useState<Draft>(initial);
   const [savedId, setSavedId] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -97,7 +121,7 @@ function Form({ before }: { before: ReportDefinition | null }) {
           value={draft.kind}
           onValueChange={(kind) => {
             set({
-              ...emptyDraft(kind === 'monitoring' ? 'monitoring' : 'warehouse'),
+              ...started(kind === 'monitoring' ? 'monitoring' : 'warehouse'),
               name: draft.name,
               description: draft.description,
             });

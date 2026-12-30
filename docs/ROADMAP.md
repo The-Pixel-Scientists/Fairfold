@@ -19,9 +19,10 @@ Last updated 30 December 2026.
   the repository, and the latest releases are on the
   [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 - **Now:**
-  [v1.2.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.0)
+  [v1.2.1](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.1)
   is twenty-two tools in a signed release that an organisation can install on
-  its own server and domain, with [what v1.2 adds](#new-in-v12) to v1.1. The
+  its own server and domain, with [what v1.2 adds](#new-in-v12) to v1.1 and
+  [what v1.2.1 adds](#new-in-v121) to that. The
   eleven above have each had a depth pass:
   dashboards, history over time, lists that scale, fields and forms each funder
   defines, and payments in more than one currency, in the UK and abroad. The
@@ -29,7 +30,7 @@ Last updated 30 December 2026.
   Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
   Activities, Fundraising and Membership.
 - **Next:** what the first organisations to use it ask for, and fixes as we find
-  them. Fixes come out as v1.2.1 and so on.
+  them. Fixes come out as v1.2.2 and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -58,7 +59,8 @@ v1.1.0 came out earlier the same day, but its release run stopped at the licence
 review. v1.1.2 followed that evening with fixes.
 
 v1.2.0, released on 30 December 2026, adds what is [new in v1.2](#new-in-v12)
-and about 85 fixes to exports and imports, so use v1.2.0.
+and about 85 fixes to exports and imports. v1.2.1 adds what is
+[new in v1.2.1](#new-in-v121) and more fixes, so use v1.2.1.
 
 ## Self-hosting, alongside every release
 
@@ -173,6 +175,27 @@ What v1.0 adds to v0.12.3, beside the fixes:
   pipeline of funders and major donors, thank-you letters, and Gift Aid claims
   that a person sends to HMRC.
 
+## New in v1.2.1
+
+- **A dashboard for every tool.** Reporting has one ready made for each tool, with
+  nothing to set up. Copy one to make it yours. Your own can show headline
+  figures with targets, and heat maps ([guide](admin/reporting.md)).
+- **Figures from your own warehouse.** What a funder's analysts work out in
+  BigQuery or PostgreSQL, such as a risk score or a deprivation decile, comes back
+  onto the organisation or grant it is about, with where it came from and the day
+  it is for. It never changes a record, a decision or a payment
+  ([guide](admin/figures-from-your-warehouse.md)).
+- **Deciding.** What each reviewer wrote and what the budget comes to are there
+  while you record a decision. Feedback can be corrected after it is out, and what
+  it said before is kept ([guide](admin/releasing-decisions.md)).
+- **References.** Ask everyone an applicant named in one go. A referee who has not
+  answered is reminded once
+  ([guide](admin/first-round.md#7-ask-for-references)).
+- **Analysts** can open How grants are doing and the Scorecard without being able
+  to read an application.
+- **Easier to use.** About 140 fixes to how pages look and read, and to using them
+  from the keyboard, with a screen reader, on a phone or in high contrast.
+
 ## New in v1.2
 
 What v1.2 adds to v1.1, beside the fixes:
@@ -253,15 +276,6 @@ What v1.2 adds to v1.1, beside the fixes:
 - **Your mailing service.** Link your own Mailchimp account. Lists and segments
   go there as tags, for the people who agreed, and unsubscribes and erasures
   cross both ways ([guide](admin/mailing-service.md)).
-
-## Coming after v1.2
-
-- **Figures from your own warehouse.** What a funder's analysts work out in
-  BigQuery or PostgreSQL, such as a risk score or a deprivation decile, comes back
-  onto the organisation or grant it is about, with where it came from and the day
-  it is for. It filters lists, makes segments and goes in reports, and never
-  changes a record, a decision or a payment
-  ([guide](admin/figures-from-your-warehouse.md)).
 
 ## New in v1.1
 

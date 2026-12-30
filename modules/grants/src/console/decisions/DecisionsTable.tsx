@@ -57,7 +57,7 @@ export function DecisionsTable({
       rowHeader: true,
       sortable: true,
       cell: (row) => (
-        <span className="flex min-w-40 max-w-80 flex-col whitespace-normal">
+        <span className="flex min-w-40 max-w-80 flex-col wrap-anywhere whitespace-normal">
           <Link to={submissionPath(row.submissionId)}>{row.organisation.name}</Link>
           <span className="text-sm font-normal text-muted">{row.stage.name}</span>
         </span>

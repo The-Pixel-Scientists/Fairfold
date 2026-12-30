@@ -4,6 +4,14 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.1
+
+### Fixed
+
+- The visits calendar opens on the month it is where the organisation is.
+- A rating set by hand is in the register's file.
+- A company in administration is shown as that.
+
 ## v1.1.2
 
 ### Fixed

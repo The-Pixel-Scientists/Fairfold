@@ -97,6 +97,23 @@ describe('the countries page', () => {
     });
   });
 
+  it('keeps focus in the list when a country is removed from it', async () => {
+    const user = userEvent.setup();
+    open(
+      `${home}/countries`,
+      { ...eligible, countries: { request: 'required', work: 2, benefit: 0 } },
+      { [`GET ${route}`]: ok(countries({ work: ['KE', 'UG'] })) },
+    );
+
+    await user.click(await screen.findByRole('button', { name: /^Remove ?Kenya$/ }));
+
+    expect(screen.queryByRole('button', { name: /^Remove ?Kenya$/ })).toBeNull();
+    expect(screen.getByText('Kenya removed')).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole('combobox', { name: 'Add a country to where the work happens' }),
+    );
+  });
+
   it('saves a country that was chosen but not yet added', async () => {
     const user = userEvent.setup();
     const sent = open(
@@ -156,6 +173,15 @@ describe('the countries on the check page', () => {
     });
     expect(fix.getAttribute('href')).toBe(`${home}/countries`);
     expect(screen.queryByRole('button', { name: 'Submit application' })).toBeNull();
+  });
+
+  it('say that none were added and that they can be left out, where the round lets them be', async () => {
+    open(`${home}/check`, { ...eligible, countries: { request: 'optional', work: 0, benefit: 0 } });
+
+    expect(
+      await screen.findByText('You have not added any countries. You can leave this out.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Submit application' })).toBeTruthy();
   });
 
   it('say how many each list has, and let the application go', async () => {

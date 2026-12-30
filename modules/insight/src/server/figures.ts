@@ -19,7 +19,7 @@ import {
   type ReportDefinitionInput,
   type ReportFigures,
 } from '../contracts/index.ts';
-import type { InsightDependencies, Tx, WarehouseRead, WarehouseRow } from './context.ts';
+import type { InsightDependencies, Reader, Tx, WarehouseRead, WarehouseRow } from './context.ts';
 import { namesOf } from './names.ts';
 import { calendar } from './schedules.ts';
 import { bucketOf, dayOf } from './time-groups.ts';
@@ -106,8 +106,8 @@ export function readingOnce(
 ): Pick<InsightDependencies, 'warehouseRows'> {
   const read = new Map<WarehouseTableName, Promise<WarehouseRead>>();
   return {
-    warehouseRows: (tx, table, membershipId) => {
-      const found = read.get(table) ?? deps.warehouseRows(tx, table, membershipId);
+    warehouseRows: (tx, table, reader) => {
+      const found = read.get(table) ?? deps.warehouseRows(tx, table, reader);
       read.set(table, found);
       return found;
     },
@@ -116,17 +116,17 @@ export function readingOnce(
 
 export type Worked =
   | { readonly status: 'figures'; readonly figures: ReportFigures }
-  /** The tool is off, the table is not fed here, or a column is kept back by its data contract. */
-  | { readonly status: 'off' | 'unavailable' | 'column' };
+  /** The tool is off, the table is not fed here, the reader's role does not open it, or a column is kept back by its data contract. */
+  | { readonly status: 'off' | 'unavailable' | 'closed' | 'column' };
 
 export async function figuresOf(
   deps: Pick<InsightDependencies, 'warehouseRows'>,
   tx: Tx,
-  membershipId: string,
+  reader: Reader,
   { source: table, measures, groupBy, filters }: WarehouseReport,
   now: Date = new Date(),
 ): Promise<Worked> {
-  const source = await deps.warehouseRows(tx, table, membershipId);
+  const source = await deps.warehouseRows(tx, table, reader);
   if (source.status !== 'rows') return { status: source.status };
   const groups = Object.values(groupBy).map(groupOf);
   const used = [
@@ -212,7 +212,7 @@ export async function figuresOf(
         return typeof value === 'string' ? [value] : [];
       }),
     );
-    const found = await namesOf(deps, tx, membershipId, column, ids);
+    const found = await namesOf(deps, tx, reader, column, ids);
     if (Object.keys(found).length > 0) names[itemId] = found;
   }
 

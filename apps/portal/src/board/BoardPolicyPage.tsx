@@ -10,7 +10,14 @@ import {
   readTrusteePolicy,
 } from '@pixel-scientists/governance/contracts';
 import type { PolicyToRead } from '@pixel-scientists/governance/contracts';
-import { Button, Notice, useParams, useSubmit, useTenantDay } from '@pixel-scientists/ui';
+import {
+  Button,
+  Notice,
+  useParams,
+  useRecordTitle,
+  useSubmit,
+  useTenantDay,
+} from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -95,6 +102,8 @@ function LoadedPolicy({ policyId }: { policyId: string }) {
   const { read: state, retry } = useRead(read);
   const policy = state.status === 'ready' ? state.data : null;
   const title = policy?.title ?? 'Policy';
+  // Which policy, in the title of the browser tab.
+  useRecordTitle(policy?.title);
   return (
     <ReadPage
       title={title}

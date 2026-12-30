@@ -486,7 +486,7 @@ const states = [
       });
       await page.goto('/northfield/payments/owed');
       await expect(page.getByRole('link', { name: 'Mill Lane Arts' })).toBeVisible();
-      await expect(page.getByText('1 late payment to chase')).toBeVisible();
+      await expect(page.getByText('1 late payment to chase', { exact: true })).toBeVisible();
     },
   },
   {

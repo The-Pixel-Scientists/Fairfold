@@ -10,6 +10,7 @@ import {
   DateInput,
   Notice,
   RadioGroup,
+  useAnnounce,
   useSubmit,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
@@ -32,19 +33,21 @@ import type { PartProps } from './CasePage.tsx';
 type Step = CaseMoveInput['to'];
 
 const steps: Readonly<
-  Record<Step, { button: string; title: string; description: string; submit: string }>
+  Record<Step, { button: string; title: string; description: string; submit: string; done: string }>
 > = {
   open: {
     button: 'Start working with them',
     title: 'Start working with them',
     description: 'Their wait ends on this day, and the first review is set from it.',
     submit: 'Start',
+    done: 'You have started working with them.',
   },
   waiting: {
     button: 'Put on the waiting list',
     title: 'Put on the waiting list',
     description: 'You have agreed to help, but not yet. They stay in the count of people waiting.',
     submit: 'Put on the list',
+    done: 'They are on the waiting list.',
   },
   declined: {
     button: 'Turn down',
@@ -52,12 +55,14 @@ const steps: Readonly<
     description:
       'Nothing is sent to anyone. Tell the person or whoever referred them yourself, and add a note of what you said before you do this.',
     submit: 'Turn down',
+    done: 'The referral is turned down.',
   },
   referred: {
     button: 'Look at this again',
     title: 'Look at this referral again',
     description: 'It goes back to the referrals waiting for a decision.',
     submit: 'Look again',
+    done: 'The referral is waiting for a decision again.',
   },
 };
 
@@ -66,6 +71,7 @@ const reopen = {
   title: 'Open this case again',
   description: 'How it ended is kept in the history. You will be asked again when it next closes.',
   submit: 'Open again',
+  done: 'The case is open again.',
 };
 
 const wordsFor = (from: CaseState, to: Step) =>
@@ -79,6 +85,8 @@ function MoveDialog({
   onClose,
 }: PartProps & { to: Step; onClose: () => void }) {
   const words = wordsFor(record.state, to);
+  // The dialog closes and only a tag beside the title changes, so the step is said in words.
+  const announce = useAnnounce();
   const needsSomeone = to === 'open' && !record.on.some(({ kind }) => kind === 'assigned');
   const [on, setOn] = useState<string | null>(todayIn(useTenantTimeZone()));
   const [reason, setReason] = useState('');
@@ -99,6 +107,7 @@ function MoveDialog({
           body: { to, on: on ?? '', reason: to === 'declined' && reason !== '' ? reason : null },
         }),
       );
+      announce(words.done);
       onClose();
     }),
   );
@@ -153,6 +162,7 @@ interface Answer {
 function CloseDialog({ record, choices, onChanged, onClose }: PartProps & { onClose: () => void }) {
   const outcomes =
     choices.options.services.find(({ id }) => id === record.service.id)?.outcomes ?? [];
+  const announce = useAnnounce();
   const [on, setOn] = useState<string | null>(todayIn(useTenantTimeZone()));
   const [reason, setReason] = useState('');
   const [summary, setSummary] = useState('');
@@ -178,7 +188,14 @@ function CloseDialog({ record, choices, onChanged, onClose }: PartProps & { onCl
       refuse(
         outcomes
           .filter(({ id }) => answers[id]?.result === '')
-          .map(({ id }) => ({ field: `body.result-${id}`, message: caseMessages.result })),
+          .map(({ id, name }) => ({
+            field: `body.result-${id}`,
+            // One line for each outcome, so each says which it is about.
+            message:
+              name === null || name === ''
+                ? caseMessages.result
+                : `Choose whether this outcome was reached: ${name}.`,
+          })),
       );
       onChanged(
         await call(closeCase, {
@@ -195,6 +212,7 @@ function CloseDialog({ record, choices, onChanged, onClose }: PartProps & { onCl
           },
         }),
       );
+      announce('The case is closed.');
       onClose();
     }),
   );

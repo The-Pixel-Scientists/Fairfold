@@ -53,7 +53,10 @@ const columns: readonly Column<VolunteerSummary>[] = [
       ) : (
         <ul className="flex flex-col gap-1">
           {row.roles.map((role) => (
-            <li key={role.id} className="flex flex-wrap items-center gap-2 whitespace-normal">
+            <li
+              key={role.id}
+              className="flex flex-wrap items-center gap-2 min-w-32 wrap-anywhere whitespace-normal"
+            >
               <Link to={rolePath(role.id)}>{role.title}</Link>
               <Tag tone={stageTones[role.stage.kind]}>{role.stage.name}</Tag>
             </li>
@@ -88,7 +91,13 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
   const narrowed = search !== '' || Object.keys(filters).length > 0;
   return (
     <div className="flex flex-col gap-4">
-      <SearchForm what="Volunteers" label="Name or email" onSearch={setSearch}>
+      <SearchForm
+        filters={filters}
+        onFilters={change}
+        what="Volunteers"
+        label="Name or email"
+        onSearch={setSearch}
+      >
         <FilterSelect
           label="Doing now"
           all="Everyone"

@@ -182,7 +182,10 @@ describe('bringing in the people who volunteer already', () => {
     await user.click(screen.getByRole('button', { name: 'Check the file' }));
 
     // Noor is in two roles, and is one volunteer.
-    expect(await screen.findByText('3 volunteers to add')).toBeTruthy();
+    const summary = await screen.findByText('3 volunteers to add');
+    // The button that checked the file has gone, so the keyboard goes to what was found.
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement?.contains(summary)).toBe(true);
     expect(sent.find(({ key }) => key === CHECK)?.body).toEqual({
       rows: [
         { name: 'Ada Morgan', email: 'ada@example.org' },

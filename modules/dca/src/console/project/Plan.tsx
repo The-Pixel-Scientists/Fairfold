@@ -88,7 +88,7 @@ export function Plan({ project, editable, onSaved }: PartProps) {
       header: 'Milestone',
       rowHeader: true,
       cell: (milestone) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {milestone.name}
           {milestone.note !== '' && (
             <span className="block text-sm font-normal text-muted">{milestone.note}</span>

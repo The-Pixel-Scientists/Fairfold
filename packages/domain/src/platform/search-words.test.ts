@@ -77,7 +77,9 @@ describe('likeContaining', () => {
 
 describe('searchPattern', () => {
   /** Whether the words are found, by JavaScript's reading of the same pattern. The database's is tested in Party. */
-  const finds = (words: string, text: string) => new RegExp(searchPattern(words), 'i').test(text);
+  const finds = (words: string, text: string) =>
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- the words are this file's own, and searchPattern escapes them
+    new RegExp(searchPattern(words), 'i').test(text);
 
   it('finds a name with an accent from words without one, and the other way round', () => {
     expect(finds('repair cafe', 'Hollinsea Repair Café')).toBe(true);

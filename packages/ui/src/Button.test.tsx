@@ -86,4 +86,12 @@ describe('Button', () => {
       expect(buttonClassName(variant).split(' '), variant).toContain('border');
     }
   });
+
+  it('keeps a label that wraps to two lines in the middle, with space above and below (#791)', () => {
+    const classes = buttonClassName('primary').split(' ');
+
+    expect(classes).toContain('text-center');
+    // Lower in the cascade than any `py-` a caller passes, so a small button keeps its own padding.
+    expect(classes).toContain('[:where(&)]:py-1.5');
+  });
 });

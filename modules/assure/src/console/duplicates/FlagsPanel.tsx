@@ -10,6 +10,7 @@ import {
   WhenLoaded,
   useCan,
   useLoad,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -46,7 +47,7 @@ const columnsFor = (
     header: 'Status',
     cell: (flag) =>
       flag.dismissal === null ? (
-        <Tag tone="warning">Open</Tag>
+        <Tag tone="info">Open</Tag>
       ) : (
         <span className="flex flex-col">
           <Tag tone="neutral">Dismissed</Tag>
@@ -115,9 +116,7 @@ function Flags({ applicationId }: { applicationId: string }) {
           />
         )}
       </WhenLoaded>
-      <p role="status" className="text-body text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <DismissDialog
         flag={dismissing}
         onClose={() => {

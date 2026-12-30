@@ -15,6 +15,7 @@ import {
   useLoad,
   useSubmit,
   WhenLoaded,
+  SaidNotice,
   useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -263,9 +264,7 @@ function BudgetView({ submissionId, loaded }: { submissionId: string; loaded: Bu
   }
   return (
     <div className="flex flex-col gap-4">
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {budget.lines.length === 0 ? (
         <EmptyState title="No budget yet" headingLevel="h3">
           <p>Add the planned spending by category, for each year or quarter of the project.</p>

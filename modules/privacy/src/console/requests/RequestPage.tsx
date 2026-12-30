@@ -11,6 +11,7 @@ import {
   SummaryList,
   Tag,
   useCan,
+  useRecordTitle,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -54,6 +55,9 @@ function Request({ request, onChange, reload }: Props) {
   const [editing, setEditing] = useState(false);
   const canHold = useCan('privacy.holds.manage');
   const { clock } = request;
+  // Every request's tab read the same. The kind and the day it came tell them apart
+  // without putting a person's name in the browser's history.
+  useRecordTitle(`${kindWords[request.kind]} request received ${formatDate(request.receivedOn)}`);
   const fromPortal = request.channel === 'portal';
 
   return (

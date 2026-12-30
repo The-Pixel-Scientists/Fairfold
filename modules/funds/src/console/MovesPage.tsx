@@ -28,13 +28,20 @@ const columns: readonly Column<Move>[] = [
     key: 'amount',
     header: 'Amount',
     rowHeader: true,
-    cell: (move) => <Link to={movePath(move.id)}>{money(move.amountMinor, move.currency)}</Link>,
+    cell: (move) => (
+      <Link to={movePath(move.id)}>
+        {money(move.amountMinor, move.currency)}{' '}
+        <span className="sr-only">
+          from {move.from.fundName} to {move.to.fundName}
+        </span>
+      </Link>
+    ),
   },
   {
     key: 'from',
     header: 'From',
     cell: (move) => (
-      <span className="block min-w-40 whitespace-normal">
+      <span className="block min-w-40 wrap-anywhere whitespace-normal">
         {move.from.fundName}
         <span className="block text-sm text-muted">{move.from.periodName}</span>
       </span>
@@ -44,7 +51,7 @@ const columns: readonly Column<Move>[] = [
     key: 'to',
     header: 'To',
     cell: (move) => (
-      <span className="block min-w-40 whitespace-normal">
+      <span className="block min-w-40 wrap-anywhere whitespace-normal">
         {move.to.fundName}
         <span className="block text-sm text-muted">{move.to.periodName}</span>
       </span>

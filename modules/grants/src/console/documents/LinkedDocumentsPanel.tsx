@@ -8,14 +8,18 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
-  asProblem,
   Button,
+  ConfirmButton,
+  FormDialog,
   FormField,
+  formText,
   Input,
   Panel,
   Tag,
+  useAction,
   useCan,
   useLoad,
+  useSubmit,
   useTenantDay,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -34,92 +38,44 @@ function AddLink({
   recordKey,
   hosts,
   onAdded,
-  onCancel,
+  onClose,
 }: {
   recordKey: string;
   hosts: readonly string[];
-  onAdded: (list: DocumentList) => void;
-  onCancel: () => void;
+  onAdded: (list: DocumentList, label: string) => void;
+  onClose: () => void;
 }) {
-  const [label, setLabel] = useState('');
-  const [url, setUrl] = useState('');
-  const [problems, setProblems] = useState<{ url?: string; label?: string; form?: string }>({});
-  const [busy, setBusy] = useState(false);
-  const id = recordKey.replace(':', '-');
+  const form = useSubmit(['label', 'url'], async (data) => {
+    const label = formText(data, 'label');
+    const url = formText(data, 'url');
+    onAdded(
+      await call(addDocumentLink, { body: { record: recordFromKey(recordKey), url, label } }),
+      label,
+    );
+  });
   return (
-    <form
-      className="flex flex-col gap-4 rounded-md border border-divider p-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setBusy(true);
-        setProblems({});
-        call(addDocumentLink, { body: { record: recordFromKey(recordKey), url, label } })
-          .then((list) => {
-            onAdded(list);
-          })
-          .catch((error: unknown) => {
-            const problem = asProblem(error);
-            const field = (name: string) =>
-              problem?.errors.find((item) => item.field.endsWith(name))?.message;
-            setProblems({
-              url: field('url'),
-              label: field('label'),
-              form:
-                field('url') === undefined && field('label') === undefined
-                  ? (problem?.detail ?? 'The link could not be added. Try again.')
-                  : undefined,
-            });
-            setBusy(false);
-          });
-      }}
-    >
-      {problems.form !== undefined && (
-        <p role="alert" className="text-body text-danger">
-          {problems.form}
-        </p>
-      )}
+    <FormDialog title="Link a document" submit="Add the link" form={form} onClose={onClose}>
       <FormField
-        id={`${id}-label`}
+        id="label"
         label="What the document is"
         hint="Such as Signed grant agreement or Board paper, March 2025."
-        error={problems.label}
+        error={form.errorFor('label')}
       >
-        <Input
-          value={label}
-          maxLength={200}
-          onChange={(event) => {
-            setLabel(event.currentTarget.value);
-          }}
-        />
+        <Input name="label" maxLength={200} autoComplete="off" data-autofocus />
       </FormField>
       <FormField
-        id={`${id}-url`}
+        id="url"
         label="Address"
         hint={
           hosts.length === 0
             ? 'Paste the https:// link from your document store.'
             : `Paste the https:// link. Your organisation takes links on ${hosts.join(', ')}.`
         }
-        error={problems.url}
+        error={form.errorFor('url')}
       >
-        <Input
-          type="url"
-          value={url}
-          maxLength={2000}
-          onChange={(event) => {
-            setUrl(event.currentTarget.value);
-          }}
-        />
+        <Input name="url" type="url" maxLength={2000} autoComplete="off" />
       </FormField>
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" variant="primary" disabled={busy}>
-          Add the link
-        </Button>
-        <Button variant="quiet" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+    </FormDialog>
   );
 }
 
@@ -136,16 +92,12 @@ function DocumentsBody({
 }) {
   const tenantDay = useTenantDay();
   const [adding, setAdding] = useState(false);
-  const [problem, setProblem] = useState('');
+  const { say, said } = useAction();
   const empty = list.links.length === 0 && list.files.length === 0;
   return (
     <div className="flex flex-col gap-4">
-      {problem !== '' && (
-        <p role="alert" className="text-body text-danger">
-          {problem}
-        </p>
-      )}
-      {empty && !adding && (
+      {said}
+      {empty && (
         <p className="text-body text-muted">
           No documents yet. Link to a document in your own store, so it opens from here.
         </p>
@@ -161,7 +113,7 @@ function DocumentsBody({
                   rel="noreferrer noopener"
                   className="break-words"
                 >
-                  {link.label}
+                  {link.label} <span className="sr-only">(opens in a new tab)</span>
                 </a>
                 <span className="text-sm text-muted">
                   {link.host}, added {formatDate(tenantDay(link.addedAt))}
@@ -169,26 +121,18 @@ function DocumentsBody({
                 </span>
               </span>
               {canManage && (
-                <Button
-                  aria-label={`Remove the link ${link.label}`}
-                  onClick={() => {
-                    setProblem('');
-                    call(removeDocumentLink, { params: { linkId: link.id } })
-                      .then(() => {
-                        onChange({
-                          ...list,
-                          links: list.links.filter((item) => item.id !== link.id),
-                        });
-                      })
-                      .catch((error: unknown) => {
-                        setProblem(
-                          asProblem(error)?.detail ?? 'The link could not be removed. Try again.',
-                        );
-                      });
+                <ConfirmButton
+                  label="Remove"
+                  about={`the link ${link.label}`}
+                  title={`Remove the link to ${link.label}?`}
+                  detail="It goes from this page. The document stays where it is kept."
+                  submit="Remove the link"
+                  action={() => call(removeDocumentLink, { params: { linkId: link.id } })}
+                  onDone={() => {
+                    onChange({ ...list, links: list.links.filter((item) => item.id !== link.id) });
+                    say(`The link to ${link.label} is removed.`);
                   }}
-                >
-                  Remove
-                </Button>
+                />
               )}
             </li>
           ))}
@@ -214,30 +158,31 @@ function DocumentsBody({
           </ul>
         </div>
       )}
-      {canManage &&
-        (adding ? (
-          <AddLink
-            recordKey={recordKey}
-            hosts={list.hosts}
-            onAdded={(next) => {
-              onChange(next);
-              setAdding(false);
+      {canManage && (
+        <div>
+          <Button
+            onClick={() => {
+              setAdding(true);
             }}
-            onCancel={() => {
-              setAdding(false);
-            }}
-          />
-        ) : (
-          <div>
-            <Button
-              onClick={() => {
-                setAdding(true);
-              }}
-            >
-              Link a document
-            </Button>
-          </div>
-        ))}
+          >
+            Link a document
+          </Button>
+        </div>
+      )}
+      {adding && (
+        <AddLink
+          recordKey={recordKey}
+          hosts={list.hosts}
+          onAdded={(next, label) => {
+            onChange(next);
+            setAdding(false);
+            say(`${label} is linked.`);
+          }}
+          onClose={() => {
+            setAdding(false);
+          }}
+        />
+      )}
     </div>
   );
 }

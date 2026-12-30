@@ -14,6 +14,7 @@ import {
   Link,
   Notice,
   Panel,
+  SaidNotice,
   SummaryList,
   Tag,
   useSubmit,
@@ -559,9 +560,7 @@ export function References<L extends ReferencesShown>({
       <div className="flex flex-col gap-5">
         <p className="max-w-prose text-body text-muted">{about}</p>
         {wanted !== undefined && <p className="text-body text-ink">{wanted}</p>}
-        <p role="status" className="text-body text-ink empty:hidden">
-          {said}
-        </p>
+        <SaidNotice>{said}</SaidNotice>
         {mayAsk && noQuestions && (
           <Notice title="There is nothing to ask a referee yet">
             {settings === null ? (

@@ -118,6 +118,29 @@ describe('the form list', () => {
     expect(await screen.findByText(/No form has been archived/)).toBeTruthy();
   });
 
+  it('offers a way back to every form when the filters match none', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      'GET /console/forms': ok({ forms: [summaryOf()], nextCursor: null }),
+      'GET /console/forms?status=draft': ok({ forms: [], nextCursor: null }),
+      'GET /console/forms?status=draft&kind=survey': ok({ forms: [], nextCursor: null }),
+    });
+    openForms('/forms');
+
+    await screen.findByRole('link', { name: 'Drop-in feedback' });
+    await user.selectOptions(screen.getByLabelText('Show'), 'draft');
+    await user.selectOptions(screen.getByLabelText('For'), 'survey');
+    expect(await screen.findByRole('heading', { name: 'No forms match' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Clear the filters' }));
+
+    expect(await screen.findByRole('link', { name: 'Drop-in feedback' })).toBeTruthy();
+    expect(screen.getByLabelText<HTMLSelectElement>('Show').value).toBe('');
+    expect(screen.getByLabelText<HTMLSelectElement>('For').value).toBe('');
+    // The button has gone with the empty list, so focus is on the first filter.
+    expect(document.activeElement).toBe(screen.getByLabelText('Show'));
+  });
+
   it('says what to do when there are no forms', async () => {
     stubApi({ 'GET /console/forms': ok({ forms: [], nextCursor: null }) });
     openForms('/forms');

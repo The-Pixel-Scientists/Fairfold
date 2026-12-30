@@ -69,7 +69,7 @@ async function applyWithFile(browser: Browser): Promise<string> {
     await expect(page.getByText(/^Saved at \d/)).toBeVisible();
     await page.getByRole('button', { name: 'Save and continue' }).click();
     await expect(
-      page.getByText(`Section ${String(Number(current) + 1)} of ${String(total)}`),
+      page.getByText(`Section ${String(Number(current) + 1)} of ${String(total)}`, { exact: true }),
     ).toBeVisible();
   }
   await page

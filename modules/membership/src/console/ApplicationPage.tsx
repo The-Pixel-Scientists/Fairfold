@@ -14,6 +14,7 @@ import {
   Notice,
   PageHeader,
   Panel,
+  SaidNotice,
   SummaryList,
   Tag,
   useCan,
@@ -210,9 +211,7 @@ function ApplicationView({ initial }: { initial: Application }) {
             : `Asking to move from ${fromGrade.name} to ${grade.name}.`
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <Next application={application} ask={setAsking} />
       {application.decidedAt !== null && (
         <Panel title="The answer">

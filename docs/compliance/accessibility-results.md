@@ -4,7 +4,7 @@ This page says what accessibility checking the software has had. It does not
 claim that the software meets the Web Content Accessibility Guidelines (WCAG)
 2.2 at level AA.
 
-Last checked against the code: 30 December 2026, at v1.2.0.
+Last checked against the code: 30 December 2026, at v1.2.1.
 
 ## What the automated checks cover
 
@@ -34,7 +34,8 @@ release.
 
 ## Manual and screen-reader checks
 
-One pass is recorded, on 23 December 2026, with Orca and Chromium on Linux. A
+One full pass is recorded, on 23 December 2026, with Orca and Chromium on
+Linux, and a shorter one on 30 December 2026 on what changed for v1.2.1. A
 script pressed the keys and what Orca spoke was read from its log. What it
 covered, and what it did not, is in the
 [script](../accessibility/screen-reader-script.md#passes-so-far). NVDA and

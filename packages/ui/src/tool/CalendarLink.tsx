@@ -23,6 +23,7 @@ import {
   useTenantTimeZone,
 } from '../index.ts';
 import { ConfirmDialog } from './Page.tsx';
+import { SaidNotice } from '../working/SaidNotice.tsx';
 
 interface Link {
   readonly madeAt: string;
@@ -224,9 +225,7 @@ export function CalendarLink({ parts, load, make, stop }: CalendarLinkProps) {
           )}
         </div>
       )}
-      <p role="status" className="text-body font-medium text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {asking !== null && (
         <ConfirmDialog
           {...dialogs[asking]}

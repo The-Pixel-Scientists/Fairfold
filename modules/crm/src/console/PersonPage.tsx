@@ -10,6 +10,7 @@ import {
   PageHeader,
   PageHeading,
   Panel,
+  SaidNotice,
   SummaryList,
   Tag,
   useCan,
@@ -42,7 +43,11 @@ const organisationColumns: readonly Column<Organisation>[] = [
     key: 'name',
     header: 'Organisation',
     rowHeader: true,
-    cell: (row) => <Link to={organisationPath(row.id)}>{row.name}</Link>,
+    cell: (row) => (
+      <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
+        <Link to={organisationPath(row.id)}>{row.name}</Link>
+      </span>
+    ),
   },
 ];
 
@@ -61,9 +66,7 @@ function Loaded({ personId }: { personId: string }) {
   useRecordTitle(found === null ? null : personName(found.person));
   return (
     <>
-      <p role="status" className="text-body font-medium text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <WhenLoaded state={state} label="Loading the person" retry={retry}>
         {(record) => {
           if (record.state === 'not_found') return <NotFoundPage />;
@@ -174,7 +177,10 @@ function Loaded({ personId }: { personId: string }) {
                 partyId={person.id}
                 kind="person"
                 references={record.externalReferences}
-                onChanged={retry}
+                onChanged={(words) => {
+                  setSaid(words);
+                  retry();
+                }}
               />
               <Merges
                 kind="person"

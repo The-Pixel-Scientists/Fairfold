@@ -2,6 +2,7 @@
 
 import { Link } from '@pixel-scientists/ui';
 
+import { scorecardMeasures } from '../../contracts/index.ts';
 import type { MeasureResult } from '../../contracts/index.ts';
 import { useGrantsBehind } from './paths.ts';
 import { RatingMark, ratingName } from './RatingTag.tsx';
@@ -18,10 +19,13 @@ const opens = ({ measure, value }: MeasureResult) =>
 export function MeasureCell({
   result,
   programmeId,
+  programme,
   large = false,
 }: {
   result: MeasureResult;
   programmeId: string | null;
+  /** Whose figure it is, in the link's name: a figure alone says nothing in a list of links. */
+  programme: string;
   large?: boolean;
 }) {
   const { rating, value, words, before } = result;
@@ -44,7 +48,16 @@ export function MeasureCell({
             <span className="sr-only">{ratingName(rating)}, </span>
           </>
         )}
-        {to === null ? figure : <Link to={to}>{figure}</Link>}
+        {to === null ? (
+          figure
+        ) : (
+          <Link to={to}>
+            {figure}
+            <span className="sr-only">
+              , {scorecardMeasures[result.measure].short}, {programme}
+            </span>
+          </Link>
+        )}
       </span>
       <span className="text-sm text-muted">{words}</span>
       {before !== null && (

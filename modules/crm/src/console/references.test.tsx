@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { SessionProvider } from '@pixel-scientists/ui';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -58,9 +58,46 @@ it('names the system a record came from by the name the funder gave it', async (
   await userEvent.click(
     screen.getByRole('button', { name: /^Remove.*Old grants database ACC-1040$/ }),
   );
-  expect(await screen.findByText('Old grants database removed.')).toBeDefined();
-  expect(onChanged).toHaveBeenCalledOnce();
+  // Nothing is removed until the member says so: an import finds the record by this id.
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Remove the Old grants database id ACC-1040?',
+  });
+  expect(sent).toHaveLength(0);
+  expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Keep the id' }));
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Remove the id' }));
+
+  // The record's page says it, because reading the record again draws the panel afresh.
+  await waitFor(() => {
+    expect(onChanged).toHaveBeenCalledExactlyOnceWith('Old grants database id ACC-1040 removed.');
+  });
+  expect(screen.queryByRole('dialog')).toBeNull();
   expect(sent).toHaveLength(1);
+});
+
+it('keeps an id when the member answers "Keep the id"', async () => {
+  const sent = stubFetch({ [`DELETE ${path}/${id(40)}`]: { status: 204 } });
+  const onChanged = await show([reference()]);
+  await userEvent.click(
+    screen.getByRole('button', { name: /^Remove.*Old grants database ACC-1040$/ }),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Keep the id' }));
+
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(sent).toHaveLength(0);
+  expect(onChanged).not.toHaveBeenCalled();
+});
+
+it('says in the question why an id was not removed', async () => {
+  stubFetch({ [`DELETE ${path}/${id(40)}`]: { status: 500, body: {} } });
+  const onChanged = await show([reference()]);
+  await userEvent.click(
+    screen.getByRole('button', { name: /^Remove.*Old grants database ACC-1040$/ }),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove the id' }));
+
+  const dialog = await screen.findByRole('dialog');
+  expect((await within(dialog).findByRole('alert')).textContent).toMatch(/Try again/);
+  expect(onChanged).not.toHaveBeenCalled();
 });
 
 it('adds an id from a system the funder has named', async () => {
@@ -77,8 +114,9 @@ it('adds an id from a system the funder has named', async () => {
   await userEvent.type(screen.getByRole('textbox', { name: 'Id' }), 'ACC-1040');
   await userEvent.click(screen.getByRole('button', { name: 'Add the id' }));
 
-  expect(await screen.findByText('Id added.')).toBeDefined();
-  expect(onChanged).toHaveBeenCalledOnce();
+  await waitFor(() => {
+    expect(onChanged).toHaveBeenCalledExactlyOnceWith('Id added.');
+  });
   expect(sent.at(-1)).toMatchObject({
     key: `POST ${path}`,
     body: { system: 'other', source: 'Old grants database', externalId: 'ACC-1040' },
@@ -104,7 +142,7 @@ it('still takes an id from any other system when the names cannot be read', asyn
     [`GET ${path}`]: { status: 500, body: {} },
     [`POST ${path}`]: { status: 201, body: reference({ source: null }) },
   });
-  await show([]);
+  const onChanged = await show([]);
   await userEvent.click(screen.getByRole('button', { name: 'Add an id' }));
   await userEvent.selectOptions(
     screen.getByRole('combobox', { name: 'Where the id comes from' }),
@@ -113,6 +151,8 @@ it('still takes an id from any other system when the names cannot be read', asyn
   await userEvent.type(screen.getByRole('textbox', { name: 'Id' }), 'X-1');
   await userEvent.click(screen.getByRole('button', { name: 'Add the id' }));
 
-  expect(await screen.findByText('Id added.')).toBeDefined();
+  await waitFor(() => {
+    expect(onChanged).toHaveBeenCalledExactlyOnceWith('Id added.');
+  });
   expect(sent.at(-1)?.body).toEqual({ system: 'other', externalId: 'X-1' });
 });

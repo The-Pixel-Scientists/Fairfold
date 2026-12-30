@@ -42,7 +42,7 @@ const columnsFor = (year: number | undefined, unit: string): readonly Column<Dev
     header: 'Member',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-64 whitespace-normal">
+      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
         <Link to={memberDevelopmentPath(row.member.id, year)}>{nameOf(row.member.party)}</Link>
         <span className="block text-sm text-muted">{row.grade}</span>
       </span>
@@ -107,7 +107,13 @@ function List({ choices, startsOn }: { choices: MemberChoices; startsOn: string 
   const [current = 0, ...before] = yearsTo(startsOn);
   return (
     <div className="flex flex-col gap-4">
-      <SearchForm what="Members" label="Name" onSearch={setWords}>
+      <SearchForm
+        filters={filters}
+        onFilters={change}
+        what="Members"
+        label="Name"
+        onSearch={setWords}
+      >
         <FilterSelect
           label="Year"
           all={`${yearLabel(current, startsOn)}, now`}

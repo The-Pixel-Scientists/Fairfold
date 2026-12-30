@@ -110,3 +110,42 @@ describe('adding a person to a fellowship', () => {
     expect(sent.at(-1)?.key).toBe(ADD);
   });
 });
+
+describe('a fellowship whose award is closed', () => {
+  it('says it takes no more changes and offers none', async () => {
+    stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['grants', 'crm'] })),
+      [`GET ${FELLOWSHIP}`]: ok({
+        ...view,
+        stipend: { ...view.stipend, changes: 'never' },
+        fellowship: {
+          ...view.fellowship,
+          standing: 'finished',
+          people: [
+            {
+              id: uuid(8),
+              person: { id: uuid(9), name: 'Caroline Herschel', current: true },
+              role: 'supervisor',
+              startsOn: '2026-01-05',
+              endsOn: null,
+            },
+          ],
+        },
+      }),
+    });
+    openConsole(`/northfield/fellowships/${SUBMISSION}`);
+
+    expect(await screen.findByText(fellowshipMessages.closed)).toBeTruthy();
+    for (const name of [
+      'Add a person',
+      'Plan reviews',
+      'Extend',
+      'Pause',
+      'End early',
+      'Change the details',
+    ]) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+  });
+});

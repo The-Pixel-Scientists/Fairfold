@@ -9,6 +9,7 @@ import {
   Tag,
   useCan,
   useLoad,
+  SaidNotice,
   useSession,
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -64,7 +65,7 @@ function Body({
     reviewer.membershipId === me &&
     assignments.some((other) => other.stage.id === stage.id && other.status === 'submitted');
 
-  const status = useRef<HTMLParagraphElement>(null);
+  const status = useRef<HTMLElement>(null);
 
   // A removed row takes its button, and the focus, with it. The status line is a stable place to land.
   useEffect(() => {
@@ -96,9 +97,7 @@ function Body({
 
   return (
     <>
-      <p ref={status} role="status" tabIndex={-1} className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice ref={status}>{notice}</SaidNotice>
       {assignments.length === 0 ? (
         <p className="text-body text-muted">
           {open

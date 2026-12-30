@@ -192,7 +192,7 @@ function AddContactForm({
         </p>
       )}
       <ChoosePerson except={except} onChoose={setPerson} />
-      <FormField id="contactSince" label="Contact since" hint="Optional.">
+      <FormField id="contactSince" label="Contact since" optional>
         <Input
           type="date"
           value={startsOn}
@@ -307,7 +307,11 @@ export function ContactsPanel({
       key: 'name',
       header: 'Contact',
       rowHeader: true,
-      cell: (row) => <Link to={personPath(row.personId)}>{personName(row)}</Link>,
+      cell: (row) => (
+        <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
+          <Link to={personPath(row.personId)}>{personName(row)}</Link>
+        </span>
+      ),
     },
     { key: 'email', header: 'Email address', cell: (row) => row.email ?? 'None on record' },
     ...(may

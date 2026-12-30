@@ -14,7 +14,9 @@ import {
   DateInput,
   Disclosure,
   FormField,
+  Notice,
   Panel,
+  SaidNotice,
   Select,
   Tag,
   useCan,
@@ -238,12 +240,15 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
   const [lifecycle, setLifecycle] = useState(initial);
   const [editing, setEditing] = useState<'status' | 'role' | null>(null);
   const [notice, setNotice] = useState('');
+  /** Why the last action failed. It is not a result, so it does not wear the tick. */
+  const [problem, setProblem] = useState('');
   const current = lifecycle.roles.filter((role) => role.endsOn === null);
   const past = lifecycle.roles.filter((role) => role.endsOn !== null);
 
   const saved = (done: string) => (next: Lifecycle) => {
     setLifecycle(next);
     setEditing(null);
+    setProblem('');
     setNotice(done);
   };
 
@@ -254,7 +259,8 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
     })
       .then(saved(`${nameOf(role.member)} is no longer ${words.role(role.role).toLowerCase()}.`))
       .catch((error: unknown) => {
-        setNotice(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+        setNotice('');
+        setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
       });
   };
 
@@ -280,9 +286,12 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
 
   return (
     <div className="flex flex-col gap-5">
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
+      {problem !== '' && (
+        <div role="alert">
+          <Notice tone="danger" title={problem} />
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-medium text-muted">Status</span>
         {lifecycle.status === null ? (
@@ -300,11 +309,12 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
         {canChange && editing !== 'status' && (
           <Button
             onClick={() => {
+              setProblem('');
               setNotice('');
               setEditing('status');
             }}
           >
-            Change
+            Change the status
           </Button>
         )}
       </div>
@@ -355,6 +365,7 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
             <Button
               variant="secondary"
               onClick={() => {
+                setProblem('');
                 setNotice('');
                 setEditing('role');
               }}

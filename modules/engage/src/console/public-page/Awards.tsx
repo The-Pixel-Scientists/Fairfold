@@ -152,7 +152,7 @@ export function Awards({
             key: 'reason',
             header: 'Why it is kept off',
             cell: (row: PageAward) => (
-              <span className="flex min-w-48 max-w-96 whitespace-normal">
+              <span className="flex min-w-48 max-w-96 wrap-anywhere whitespace-normal">
                 {row.heldBack?.reason ?? ''}
               </span>
             ),

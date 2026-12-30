@@ -41,7 +41,7 @@ export function EligibilityTab({ submission }: { submission: Submission }) {
         return question === null ? (
           <span className="text-muted">Not stopped</span>
         ) : (
-          <span className="block max-w-sm whitespace-normal">{question.label}</span>
+          <span className="block max-w-sm wrap-anywhere whitespace-normal">{question.label}</span>
         );
       },
     },

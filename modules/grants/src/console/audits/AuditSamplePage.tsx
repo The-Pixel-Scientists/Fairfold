@@ -15,6 +15,7 @@ import {
   Link,
   PageHeader,
   Panel,
+  SaidNotice,
   Select,
   Stats,
   Tag,
@@ -26,7 +27,7 @@ import {
   useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { AUDIT_METHOD, auditOutcomes, recordAuditResult } from '../../contracts/index.ts';
@@ -59,6 +60,11 @@ function RecordForm({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const id = `audit-${pick.id}`;
+  // The form opens above the list, away from the row's button, so the
+  // keyboard goes to its first field and the page scrolls to it.
+  useEffect(() => {
+    document.getElementById(`${id}-outcome`)?.focus();
+  }, [id]);
   return (
     <form
       className="flex flex-col gap-3 py-2"
@@ -100,7 +106,8 @@ function RecordForm({
       <FormField
         id={`${id}-note`}
         label="Note"
-        hint="Optional. What was checked and what was found."
+        optional
+        hint="What was checked and what was found."
       >
         <Textarea
           rows={3}
@@ -130,6 +137,18 @@ function SampleView({ initial }: { initial: AuditSample }) {
   const [sample, setSample] = useState(initial);
   const [editing, setEditing] = useState<string | null>(null);
   const editingPick = sample.grants.find((pick) => pick.id === editing) ?? null;
+  const [said, setSaid] = useState('');
+  /** The row's button to go back to once its form has closed. */
+  const back = useRef<string | null>(null);
+  useEffect(() => {
+    if (editing !== null || back.current === null) return;
+    document.getElementById(back.current)?.focus();
+    back.current = null;
+  }, [editing]);
+  const close = (pick: AuditPick) => {
+    back.current = `record-${pick.id}`;
+    setEditing(null);
+  };
   const columns: readonly Column<AuditPick>[] = [
     { key: 'position', header: 'Drawn', align: 'end', cell: (pick) => String(pick.position) },
     {
@@ -160,7 +179,7 @@ function SampleView({ initial }: { initial: AuditSample }) {
       key: 'outcome',
       header: 'Audit',
       cell: (pick) => (
-        <span className="block min-w-32 max-w-72 whitespace-normal">
+        <span className="block min-w-32 max-w-72 wrap-anywhere whitespace-normal">
           <Tag tone={outcomeTones[pick.outcome]}>{auditOutcomes[pick.outcome]}</Tag>
           {pick.note !== '' && <span className="mt-1 block text-sm">{pick.note}</span>}
           {pick.recordedAt !== null && (
@@ -179,8 +198,10 @@ function SampleView({ initial }: { initial: AuditSample }) {
             cell: (pick: AuditPick) => (
               <Button
                 variant="secondary"
+                id={`record-${pick.id}`}
                 aria-label={`Record the audit of ${orgName(pick)}`}
                 onClick={() => {
+                  setSaid('');
                   setEditing(pick.id);
                 }}
               >
@@ -222,14 +243,16 @@ function SampleView({ initial }: { initial: AuditSample }) {
             pick={editingPick}
             onSaved={(next) => {
               setSample(next);
-              setEditing(null);
+              setSaid(`Audit of ${orgName(editingPick)} saved.`);
+              close(editingPick);
             }}
             onCancel={() => {
-              setEditing(null);
+              close(editingPick);
             }}
           />
         </Panel>
       )}
+      <SaidNotice>{said}</SaidNotice>
       {sample.grants.length === 0 ? (
         <EmptyState title="No grants were picked" headingLevel="h2">
           <p>The pool was empty when this sample was drawn.</p>

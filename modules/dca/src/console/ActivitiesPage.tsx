@@ -149,7 +149,7 @@ const comingColumns: readonly Column<Coming>[] = [
     header: 'What',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-48 wrap-anywhere whitespace-normal">
         <Link
           to={row.kind === 'milestone' ? projectPath(row.recordId) : contractPath(row.recordId)}
         >
@@ -180,7 +180,7 @@ export const projectColumns: readonly Column<ProjectRow>[] = [
     header: 'Project',
     rowHeader: true,
     cell: (project) => (
-      <span className="block min-w-56 whitespace-normal">
+      <span className="block min-w-56 wrap-anywhere whitespace-normal">
         <Link to={projectPath(project.id)}>{project.name}</Link>
         <span className="block text-sm font-normal text-muted">
           {project.reference}, {project.kind.label}
@@ -210,7 +210,7 @@ export const projectColumns: readonly Column<ProjectRow>[] = [
       project.next === null ? (
         <None />
       ) : (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {project.next.name}
           <span className="block text-sm text-muted">
             {project.next.late ? <Tag tone="danger">Late</Tag> : null}{' '}

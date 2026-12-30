@@ -48,6 +48,7 @@ export {
   type StarSource,
   type StarTable,
 } from './star.ts';
+export { opensTable, warehouseReaders } from './readers.ts';
 export { getWarehouseSnapshot, MAX_SNAPSHOT_BYTES, warehouseRoutes } from './routes.ts';
 export {
   archiveWarehouseFeed,

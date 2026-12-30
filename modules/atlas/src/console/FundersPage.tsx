@@ -45,7 +45,7 @@ function Page() {
       header: 'Funder',
       rowHeader: true,
       cell: (row) => (
-        <span className="flex max-w-96 min-w-48 flex-wrap items-center gap-2 whitespace-normal">
+        <span className="flex max-w-96 min-w-48 flex-wrap items-center gap-2 wrap-anywhere whitespace-normal">
           <Link to={funderPath(row.id)}>{row.name}</Link>
           {row.isOwn && <Tag>This is us</Tag>}
         </span>

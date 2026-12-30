@@ -147,7 +147,7 @@ describe('a bid', () => {
     });
     openConsole(`${AT}/bids/${ids.bid}`);
     expect(await screen.findByText('Shorten the answers that are over the limit.')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Move' }));
+    await user.click(screen.getByRole('button', { name: 'Move to another stage' }));
     const move = await dialogNamed(`Move ${bid.title}`);
     await user.selectOptions(await move.findByLabelText('Stage'), 'Sent');
     expect(move.getByText('Not everything is done')).toBeTruthy();
@@ -209,9 +209,9 @@ describe('a bid', () => {
     stubApi({}, 'bid_signatory');
     openConsole(`${AT}/bids/${ids.bid}`);
     expect(await screen.findByRole('heading', { name: bid.title })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Move' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Move to another stage' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Put forward' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Change' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Change the bid' })).toBeNull();
   });
 
   it('says a problem with several pasted questions once', async () => {
@@ -398,7 +398,7 @@ describe("a funder's record in CRM", () => {
     openConsole(`${AT}/funders/${ids.funder}`);
     const link = await screen.findByRole('link', { name: record.name });
     expect(link.getAttribute('href')).toBe(`/northfield/crm/organisations/${record.id}`);
-    await user.click(screen.getByRole('button', { name: 'Change' }));
+    await user.click(screen.getByRole('button', { name: 'Change the funder' }));
     const dialog = await dialogNamed(`Change ${funder.name}`);
     await user.click(dialog.getByRole('button', { name: 'Choose another' }));
     expect(dialog.getByRole('combobox', { name: 'Their record in CRM (optional)' })).toBeTruthy();
@@ -414,7 +414,7 @@ describe("a funder's record in CRM", () => {
     const user = userEvent.setup();
     const sent = stubApi({ ...withCrm('bid_manager'), ...saved });
     openConsole(`${AT}/funders/${ids.funder}`);
-    await user.click(await screen.findByRole('button', { name: 'Change' }));
+    await user.click(await screen.findByRole('button', { name: 'Change the funder' }));
     expect(screen.queryByRole('link', { name: record.name })).toBeNull();
     const dialog = await dialogNamed(`Change ${funder.name}`);
     expect(dialog.queryByText(record.name)).toBeNull();

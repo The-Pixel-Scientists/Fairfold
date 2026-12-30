@@ -151,4 +151,31 @@ describe('who can apply to a round', () => {
       note: '',
     });
   });
+
+  it('asks before withdrawing an invitation', async () => {
+    const [invitation] = invited.invitations;
+    const revoke = `POST /console/rounds/${ids.round}/invitations/${invitation?.id ?? ''}/revoke`;
+    const sent = stubApi({
+      ...manager(),
+      ...reads,
+      [api.entry]: ok(invited),
+      [revoke]: ok({
+        ...invited,
+        invitations: [{ ...invitation, revokedAt: '2026-12-02T10:00:00.000Z' }],
+      }),
+    });
+    const user = await openTab();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: /^Withdraw\s*the invitation to Riverside Lunch Club$/,
+      }),
+    );
+    const asked = await screen.findByRole('dialog', { name: 'Withdraw this invitation?' });
+    // Nothing is withdrawn until the question is answered.
+    expect(sent.map(({ key }) => key)).not.toContain(revoke);
+    await user.click(within(asked).getByRole('button', { name: 'Withdraw invitation' }));
+    expect(await screen.findByText('Invitation withdrawn.')).toBeTruthy();
+    expect(sent.map(({ key }) => key)).toContain(revoke);
+  });
 });

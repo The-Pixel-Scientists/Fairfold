@@ -490,6 +490,22 @@ describe('organisation', () => {
     expect(put?.body).toEqual({ startsOn: '2022-04-01', endsOn: null });
     expect(put?.headers['Opened-At']).toBe(link.updatedAt);
 
+    // Sent with nothing chosen, the add form says so on the field and goes to it.
+    await user.click(screen.getByRole('button', { name: 'Add relationship' }));
+    const add = await screen.findByRole('dialog', { name: 'Add a relationship' });
+    await user.click(within(add).getByRole('button', { name: 'Add relationship' }));
+    const kindField = within(add).getByRole('combobox', { name: 'Kind of relationship' });
+    expect(within(add).getByText('Choose a kind of relationship.')).toBeTruthy();
+    expect(kindField.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(kindField);
+    await user.selectOptions(kindField, 'Founding member');
+    await user.click(within(add).getByRole('button', { name: 'Add relationship' }));
+    expect(within(add).getByRole('alert').textContent).toBe('Choose the organisation.');
+    expect(document.activeElement).toBe(
+      within(add).getByRole('searchbox', { name: 'Organisation' }),
+    );
+    await user.click(within(add).getByRole('button', { name: 'Cancel' }));
+
     await user.click(screen.getByRole('button', { name: 'Stop offering a kind' }));
     const stop = await screen.findByRole('dialog', { name: 'Stop offering a kind' });
     await user.click(within(stop).getByRole('button', { name: 'Stop offering it' }));
@@ -730,8 +746,8 @@ describe('adding a record by hand', () => {
     });
     open('/crm/add-person', managing());
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('Given name'), 'Ada');
-    await user.type(screen.getByLabelText('Family name'), 'King');
+    await user.type(await screen.findByLabelText('First name'), 'Ada');
+    await user.type(screen.getByLabelText('Last name'), 'King');
     await user.type(screen.getByLabelText(/^Email address/), 'ada@example.org');
     await user.click(screen.getByRole('button', { name: 'Add the person' }));
 
@@ -751,6 +767,21 @@ describe('adding a record by hand', () => {
       kind: 'person',
       input: { givenName: 'Ada', familyName: 'King', email: 'ada@example.org' },
     });
+  });
+
+  it('asks for the person’s name, not "your" name, when the member adds someone with none', async () => {
+    const sent = stubFetch({});
+    open('/crm/add-person', managing());
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add the person' }));
+
+    // The portal's words for the same problem are "Enter your first name."
+    const summary = await screen.findByRole('alert');
+    expect(within(summary).getByText("Enter the person's first name.")).toBeTruthy();
+    expect(within(summary).getByText("Enter the person's last name.")).toBeTruthy();
+    expect(screen.queryByText(/Enter your/)).toBeNull();
+    expect(screen.getByLabelText('First name').getAttribute('aria-invalid')).toBe('true');
+    expect(sent.filter(({ key }) => key.startsWith('POST '))).toHaveLength(0);
   });
 
   it('puts a missing detail on its field before asking, then adds an organisation like no other', async () => {

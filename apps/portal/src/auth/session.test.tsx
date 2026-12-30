@@ -170,6 +170,12 @@ describe('a signed-in applicant', () => {
     const banner = screen.getByRole('banner');
     expect(within(banner).getByText('ada@example.org')).toBeTruthy();
     expect(within(banner).getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    // The name is the way to Your account from every page (#693).
+    expect(
+      within(banner)
+        .getByRole('link', { name: 'ada@example.org: your account' })
+        .getAttribute('href'),
+    ).toBe('/northfield/account');
     expect(screen.getByRole('link', { name: 'Grants' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();

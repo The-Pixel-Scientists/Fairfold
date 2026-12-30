@@ -110,7 +110,7 @@ describe('the submissions list', () => {
     expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Status' }).value).toBe(
       'withdrawn',
     );
-    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Clear the search and filters' })).toBeTruthy();
   });
 
   it('reads the filters from the address, so a bookmark or a shared link shows the same list', async () => {
@@ -210,7 +210,9 @@ describe('the submissions list', () => {
       screen.getByText(/Every filter narrows the list, so a submission has to match all of them/),
     ).toBeTruthy();
 
-    await user.click(screen.getAllByRole('button', { name: 'Clear filters' })[0] as HTMLElement);
+    await user.click(
+      screen.getAllByRole('button', { name: 'Clear the search and filters' })[0] as HTMLElement,
+    );
 
     await screen.findByRole('table', { name: 'Submissions' });
     expect(window.location.search).toBe('');

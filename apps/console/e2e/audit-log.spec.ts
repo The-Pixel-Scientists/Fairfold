@@ -172,7 +172,7 @@ test.describe('reading the audit log', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: 'No events match these filters' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Clear filters' }).last().click();
+    await page.getByRole('button', { name: 'Clear the filters' }).last().click();
     await expect(page).not.toHaveURL(/\?/);
     await expect(auditRows(page)).toHaveCount(100);
   });

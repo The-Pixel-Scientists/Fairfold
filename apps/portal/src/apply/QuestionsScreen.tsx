@@ -10,7 +10,6 @@ import { checkEligibility, visibleFields } from '@pixel-scientists/domain/forms'
 import { checkApplicationEligibility } from '@pixel-scientists/grants/contracts';
 import type { Application, AttachmentView, Eligibility } from '@pixel-scientists/grants/contracts';
 import {
-  Breadcrumbs,
   Button,
   EligibilityStop,
   FormSection,
@@ -22,10 +21,11 @@ import {
   useLocation,
   useNavigate,
 } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { applicationPath, cameFromCheck, checkPath, sectionPath } from '../paths.ts';
+import { PortalBreadcrumbs } from '../PortalBreadcrumbs.tsx';
 import { useFiles } from './files.ts';
 import {
   ELIGIBILITY_SCREEN,
@@ -93,6 +93,22 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
   const result = eligibility ? checkEligibility(definition, answers) : null;
   const stop = result?.status === 'stopped' ? result : refused;
 
+  // An answer that stops the applicant puts the notice below every question,
+  // which on a phone is off the screen. It is brought into view when it
+  // appears, and not as the page opens. Focus stays on the answer.
+  const stopBox = useRef<HTMLDivElement>(null);
+  const stoppedBy = stop?.fieldId ?? null;
+  const stoppedBefore = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const before = stoppedBefore.current;
+    stoppedBefore.current = stoppedBy;
+    if (before === undefined || stoppedBy === null || before === stoppedBy) return;
+    const box = stopBox.current;
+    if (box === null) return;
+    const { top, bottom } = box.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) box.scrollIntoView({ block: 'nearest' });
+  }, [stoppedBy]);
+
   /** Saves, then goes on. Moving on to the next screen also needs answers that can be saved. */
   async function carryOn(to: string, moveOn: boolean) {
     if (pending) return;
@@ -159,7 +175,7 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
         }
       />
       <div className="flex flex-col gap-5">
-        <Breadcrumbs items={crumbs(application, screen.title)} />
+        <PortalBreadcrumbs items={crumbs(application, screen.title)} />
         {step && <SectionProgress current={step.current} total={step.total} />}
         {documents.length > 1 && (
           <Meter
@@ -204,7 +220,11 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
           </p>
         )}
 
-        {stop && <EligibilityStop explanation={stop.explanation} fieldId={stop.fieldId} />}
+        {stop && (
+          <div ref={stopBox}>
+            <EligibilityStop explanation={stop.explanation} fieldId={stop.fieldId} />
+          </div>
+        )}
 
         {autosave.stale && (
           <div

@@ -125,6 +125,10 @@ describe('organisation input', () => {
     });
     const trust = { ...organisation, legalForm: 'trust' };
     expect(organisationInputSchema.safeParse(trust).success).toBe(false);
+    // A form left on "Choose one" sends nothing: the refusal names the list.
+    expect(problems(organisationInputSchema, { ...organisation, legalForm: '' })).toEqual({
+      legalForm: partyMessages.legalForm,
+    });
   });
 
   it('takes no identifier, or one of each scheme', () => {

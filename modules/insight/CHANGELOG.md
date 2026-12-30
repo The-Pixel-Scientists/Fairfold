@@ -4,6 +4,26 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.1
+
+### Added
+
+- A ready-made dashboard for every tool, which can be copied and changed
+  (migration 0590, ADR 0140).
+- Headline figures with targets, and heat maps, on a dashboard.
+- Reports that count only some rows, such as those due before today.
+
+### Changed
+
+- A report shows a tool's records to people whose role opens them in that
+  tool, and **Table to read** lists only those. To let an analyst report on
+  more, give them a role that opens the tool.
+
+### Fixed
+
+- A month in which nothing happened keeps its place in a chart, and one still
+  running says so.
+
 ## Up to v1.2.0
 
 ### Added

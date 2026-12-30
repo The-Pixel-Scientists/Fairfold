@@ -32,7 +32,7 @@ function EventsTable({ list, showPerson }: { list: AttendanceList; showPerson: b
       header: 'Event',
       rowHeader: true,
       cell: (row) => (
-        <span className="flex min-w-40 max-w-72 flex-col whitespace-normal">
+        <span className="flex min-w-40 max-w-72 flex-col wrap-anywhere whitespace-normal">
           <Link to={eventPath(row.eventId)}>{row.title}</Link>
           <span className="text-sm text-muted">
             {kindWord(row.kind)}, {formatDay(row.startsOn)}

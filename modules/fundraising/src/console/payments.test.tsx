@@ -170,7 +170,7 @@ describe('payments to check', () => {
     });
     open('/fundraising/payments', recorder);
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Choose somebody else, or what it is for' }),
+      await screen.findByRole('button', { name: /^Choose somebody else, or what it is for: £/ }),
     );
     const dialog = within(await screen.findByRole('dialog', { name: '£25 on 10 December 2026' }));
     await userEvent.selectOptions(dialog.getByLabelText(/^Campaign/), winter.name);
@@ -213,7 +213,7 @@ describe('payments to check', () => {
     });
     open('/fundraising/payments', recorder);
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Choose a gift you have recorded' }),
+      await screen.findByRole('button', { name: /^Choose a gift you have recorded: £/ }),
     );
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Match £25 on 10 December 2026' }),

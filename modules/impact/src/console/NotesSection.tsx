@@ -126,7 +126,7 @@ export function NotesSection({
         <ul className="flex flex-col divide-y divide-divider rounded-lg border border-divider bg-surface">
           {notes.map((note) => (
             <li key={note.id} className="flex flex-col gap-1 p-4">
-              <p className="text-sm text-muted">
+              <p className="text-sm wrap-anywhere text-muted">
                 {note.outcomeId === null
                   ? 'The whole framework'
                   : (framework.outcomes[note.outcomeId]?.name ?? 'An outcome')}

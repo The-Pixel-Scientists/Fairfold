@@ -248,8 +248,8 @@ function Form({ visit }: { visit: Visit | null }) {
             {findsApplications && (
               <div className="flex flex-col gap-2">
                 <RecordPicker
-                  label="Application"
-                  hint="Optional. Search by reference or name."
+                  label="Application (optional)"
+                  hint="Search by reference or name."
                   module="grants"
                   kind="grants.application"
                   onPick={setApplication}
@@ -365,7 +365,8 @@ function Form({ visit }: { visit: Visit | null }) {
             <FormField
               label="Checklist"
               id="checklistId"
-              hint="Optional. The visit keeps the questions as they are now, even if the checklist changes later."
+              optional
+              hint="The visit keeps the questions as they are now, even if the checklist changes later."
             >
               <Select
                 value={checklist?.id ?? ''}

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useSubmit } from '../auth/useSubmit.ts';
@@ -18,6 +18,7 @@ import {
   PagedToolbar,
   Pager,
   PartyField,
+  SaidNotice,
   useAction,
   usePagedList,
   useStepUp,
@@ -84,12 +85,73 @@ describe('useAction', () => {
     show(page(() => (answers.shift() ?? (() => Promise.resolve('')))()));
     const close = await screen.findByRole('button', { name: 'Close' });
     await userEvent.click(close);
-    expect((await screen.findByRole('alert')).textContent).toBe('Settle the move first.');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Settle the move first.');
+    // A notice with its mark, not a bare line that is easy to miss.
+    expect(alert.querySelector('[data-part="notice"]')?.getAttribute('data-tone')).toBe('danger');
     await userEvent.click(close);
     expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
     await userEvent.click(close);
-    expect(await screen.findByText('Coast fund closed.')).toBeTruthy();
+    const done = await screen.findByText('Coast fund closed.');
+    expect(done.closest('[role="status"]')?.textContent).toBe('Coast fund closed.');
+    expect(done.closest('[data-part="notice"]')?.getAttribute('data-tone')).toBe('success');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('SaidNotice', () => {
+  it('keeps its polite region on the page, and fills it with a notice with a tick', () => {
+    const { container, rerender } = render(<SaidNotice>{''}</SaidNotice>);
+    const region = container.querySelector('[role="status"]');
+    expect(region?.textContent).toBe('');
+    expect(region?.childElementCount).toBe(0);
+    rerender(<SaidNotice>Their grade is changed.</SaidNotice>);
+    // The same region, so a screen reader hears the words arrive.
+    expect(container.querySelector('[role="status"]')).toBe(region);
+    expect(region?.textContent).toBe('Their grade is changed.');
+    expect(region?.querySelector('[data-part="notice"]')?.getAttribute('data-tone')).toBe(
+      'success',
+    );
+  });
+
+  it('can take focus where the page asks, and hold a link to what was made', () => {
+    const ref = createRef<HTMLElement>();
+    render(
+      <SaidNotice ref={ref} link={<a href="/emails/1">The roof</a>}>
+        Email filed.
+      </SaidNotice>,
+    );
+    ref.current?.focus();
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+    expect(within(screen.getByRole('status')).getByRole('link', { name: 'The roof' })).toBeTruthy();
+  });
+
+  it('brings words that arrive off screen into view, without taking focus, and leaves the page alone when they can be seen', async () => {
+    const scroll = vi.fn();
+    const before = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    Element.prototype.scrollIntoView = scroll;
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    try {
+      // The button was far down a long list: the notice is above what the window shows.
+      rect.mockReturnValue({ top: -500, bottom: -450, height: 50 } as DOMRect);
+      const { rerender } = render(<SaidNotice>{''}</SaidNotice>);
+      rerender(<SaidNotice>Payment cancelled.</SaidNotice>);
+      await waitFor(() => {
+        expect(scroll).toHaveBeenCalledTimes(1);
+      });
+      expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'nearest' }));
+      expect(document.activeElement).toBe(document.body);
+
+      rect.mockReturnValue({ top: 20, bottom: 70, height: 50 } as DOMRect);
+      rerender(<SaidNotice>Another payment cancelled.</SaidNotice>);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(scroll).toHaveBeenCalledTimes(1);
+    } finally {
+      rect.mockRestore();
+      if (before === undefined) Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+      else Object.defineProperty(Element.prototype, 'scrollIntoView', before);
+    }
   });
 });
 
@@ -177,7 +239,17 @@ describe('a paged list', () => {
               label: 'Show',
               options: [
                 { value: 'open', label: 'Open' },
+                { value: 'closed', label: 'Closed' },
                 { value: 'all', label: 'All' },
+              ],
+            },
+            {
+              name: 'sort',
+              label: 'Order by',
+              order: true,
+              options: [
+                { value: 'name', label: 'Name' },
+                { value: 'newest', label: 'Newest' },
               ],
             },
           ]}
@@ -202,6 +274,39 @@ describe('a paged list', () => {
     expect(window.location.search).toBe('?show=all&q=coast');
     await userEvent.selectOptions(screen.getByLabelText('Show'), 'open');
     expect(window.location.search).toBe('?q=coast');
+  });
+
+  const clear = () => screen.queryByRole('button', { name: 'Clear the search and filters' });
+
+  it('offers no way to clear while nothing is searched or filtered', async () => {
+    show(List, '/things');
+    await screen.findByRole('searchbox', { name: 'Name' });
+    expect(clear()).toBeNull();
+  });
+
+  it('does not call a list opened on everything, or put in another order, filtered', async () => {
+    // A menu link may carry ?show=all: that leaves nothing out.
+    show(List, '/things?show=all&sort=newest&page=2');
+    await screen.findByRole('searchbox', { name: 'Name' });
+    expect(clear()).toBeNull();
+  });
+
+  it('clears a search and the filters that leave rows out, and keeps the rest of the address', async () => {
+    show(List, '/things?show=closed&q=coast&sort=newest&of=abc&page=2');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Clear the search and filters' }),
+    );
+    expect(window.location.search).toBe('?sort=newest&of=abc');
+    expect(clear()).toBeNull();
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Name' }).value).toBe('');
+  });
+
+  it('keeps a list on everything when only its search is cleared', async () => {
+    show(List, '/things?show=all&q=coast');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Clear the search and filters' }),
+    );
+    expect(window.location.search).toBe('?show=all');
   });
 });
 

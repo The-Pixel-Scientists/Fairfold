@@ -48,7 +48,7 @@ async function applyAndSubmit(page: Page): Promise<string> {
     }
     await page.getByRole('button', { name: 'Save and continue' }).click();
     await expect(
-      page.getByText(`Section ${String(Number(current) + 1)} of ${total}`),
+      page.getByText(`Section ${String(Number(current) + 1)} of ${total}`, { exact: true }),
     ).toBeVisible();
   }
   await expect(h1(page, 'Check your answers')).toBeVisible();

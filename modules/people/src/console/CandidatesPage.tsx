@@ -5,6 +5,7 @@ import {
   Button,
   EmptyState,
   PageHeader,
+  SaidNotice,
   useCan,
   useLoad,
   useTenantTimeZone,
@@ -62,6 +63,8 @@ function List({
   return (
     <div className="flex flex-col gap-4">
       <SearchForm
+        filters={filters}
+        onFilters={change}
         what="Candidates"
         label="Name"
         hint="Leaves out anyone whose name is hidden from you."
@@ -102,9 +105,7 @@ function List({
           }}
         />
       </SearchForm>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {manage && (
         <BulkActionBar
           count={selected.size}

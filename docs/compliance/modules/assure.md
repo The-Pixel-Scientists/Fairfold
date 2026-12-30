@@ -3,7 +3,7 @@
 Due Diligence covers checks on applicants and grantees: registry lookups,
 sanctions screening, risk ratings, checklists and monitoring visits. See the
 [Due Diligence guides](../../../modules/assure/docs/README.md). This page
-describes v1.2.0.
+describes v1.2.1.
 
 ## Personal data it holds
 

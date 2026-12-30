@@ -70,7 +70,8 @@ function Metadata({
         label="Provider metadata"
         id="metadata"
         error={problem}
-        hint="Optional. The XML document your provider gives you, sometimes called federation metadata."
+        optional
+        hint="The XML document your provider gives you, sometimes called federation metadata."
       >
         <Textarea
           rows={4}

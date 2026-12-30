@@ -4,6 +4,22 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.1
+
+### Added
+
+- Figures brought back from the funder's own warehouse, shown on the organisation
+  they are about (migration 0580, ADR 0130,
+  [guide](../../docs/admin/figures-from-your-warehouse.md)).
+
+### Fixed
+
+- An email pasted twice is kept once, and one with no date says so.
+- Subject access and erasure find emails kept before the person was in the
+  records (migration 0586).
+- Erasing somebody who used to work for the funder no longer clears emails about
+  the people they wrote to, for emails filed from this version on.
+
 ## v1.2.0
 
 ### Added

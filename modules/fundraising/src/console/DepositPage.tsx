@@ -64,7 +64,9 @@ function AddsUp({ deposit }: { deposit: Deposit }) {
       header: 'Made up of',
       rowHeader: true,
       cell: (part) => (
-        <span className="block min-w-40 whitespace-normal">{depositPartLabels[part.kind]}</span>
+        <span className="block min-w-40 whitespace-normal wrap-anywhere">
+          {depositPartLabels[part.kind]}
+        </span>
       ),
     },
     {

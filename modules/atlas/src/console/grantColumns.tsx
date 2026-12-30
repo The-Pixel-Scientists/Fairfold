@@ -18,7 +18,7 @@ export const recipientName = (grant: Pick<OpenGrantSummary, 'recipient' | 'toInd
   grant.recipient ?? (grant.toIndividual ? 'A person, not named' : 'Not given');
 
 const wrapped = (words: ReactNode) => (
-  <span className="block max-w-80 min-w-28 whitespace-normal">{words}</span>
+  <span className="block max-w-80 min-w-28 wrap-anywhere whitespace-normal">{words}</span>
 );
 
 /** A grant in a list, whether of all of them or of one funder's. */
@@ -32,7 +32,7 @@ export const grantColumns = (
         header: 'Grant',
         rowHeader: true,
         cell: (row) => (
-          <span className="block max-w-96 min-w-36 whitespace-normal">
+          <span className="block max-w-96 min-w-36 wrap-anywhere whitespace-normal">
             <Link to={grantPath(row.id)}>{grantTitle(row)}</Link>
           </span>
         ),

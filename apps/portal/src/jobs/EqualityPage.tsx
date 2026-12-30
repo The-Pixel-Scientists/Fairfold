@@ -23,10 +23,11 @@ import { useCallback } from 'react';
 import { callApi } from '../api.ts';
 import { MonitoringFlow } from '../own/MonitoringFlow.tsx';
 import type { MonitoringAnswers } from '../own/MonitoringFlow.tsx';
-import { OwnScreen, startCrumb } from '../own/parts.tsx';
+import { OwnScreen } from '../own/parts.tsx';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { jobApplicationPath } from '../paths.ts';
+import { homeCrumb } from '../party/parts.tsx';
 import { JobPageFrame, applicationsCrumb } from './parts.tsx';
 
 interface Loaded {
@@ -47,7 +48,7 @@ function Flow({ application, questions, response }: Loaded) {
   const params = { candidateId: application.id };
   const back = jobApplicationPath(application.id);
   const crumbs = (page?: string) => [
-    startCrumb,
+    homeCrumb,
     applicationsCrumb,
     { label: application.job, to: back },
     ...(page === undefined ? [] : [{ label: page }]),

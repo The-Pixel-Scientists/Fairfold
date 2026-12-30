@@ -93,7 +93,7 @@ const columns: readonly Column<ReviewSummary>[] = [
     key: 'round',
     header: 'Round',
     cell: (review) => (
-      <span className="flex max-w-64 min-w-32 flex-col whitespace-normal">
+      <span className="flex max-w-64 min-w-32 flex-col wrap-anywhere whitespace-normal">
         {review.round.title}
         <span className="text-sm text-muted">{review.programme.title}</span>
       </span>
@@ -131,7 +131,7 @@ const columns: readonly Column<ReviewSummary>[] = [
       return (
         <div className="flex flex-col items-start gap-1">
           <Tag tone={reviewStateTones[state]}>{reviewStateWords[state]}</Tag>
-          <span className="max-w-56 min-w-32 text-sm whitespace-normal text-muted">
+          <span className="max-w-56 min-w-32 text-sm wrap-anywhere whitespace-normal text-muted">
             {state === 'submitted' && review.submittedAt !== null
               ? `Submitted on ${formatDay(review.submittedAt)}`
               : `${String(review.progress.scored)} of ${countOf(review.progress.total, 'criterion', 'criteria')} scored`}

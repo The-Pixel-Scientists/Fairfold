@@ -41,7 +41,14 @@ const meetingColumns: readonly Column<MeetingRow>[] = [
     key: 'title',
     header: 'Meeting',
     rowHeader: true,
-    cell: (row) => <Link to={meetingPath(row.id)}>{row.title}</Link>,
+    cell: (row) => (
+      <Link
+        to={meetingPath(row.id)}
+        className="block max-w-96 min-w-40 wrap-anywhere whitespace-normal"
+      >
+        {row.title}
+      </Link>
+    ),
   },
   { key: 'date', header: 'Date', cell: (row) => formatDay(row.heldOn) },
   {

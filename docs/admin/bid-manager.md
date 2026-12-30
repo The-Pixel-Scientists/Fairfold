@@ -33,8 +33,9 @@ puts one on your list. A funder's page holds what they are like, who you speak
 to, what they have open, and every bid you have made.
 
 If you also use CRM and the funder has a record there, choose it under
-**Change**. The funder's page then links to it, and their page in CRM shows how
-your bids to them have gone. You need a role that can read CRM to do this.
+**Change the funder**. The funder's page then links to it, and their page in
+CRM shows how your bids to them have gone. You need a role that can read CRM
+to do this.
 Fairfold does not match them for you, and does not add a funder to CRM.
 
 A **fund** is something a funder has open, with its dates and how much it
@@ -72,12 +73,13 @@ names, and anything else that says who a person you help is.
 ## Send it, and say how it went
 
 Fairfold does not send a bid. Send it the way the funder asks, then choose
-**Move** and give the day. Its answers and budget stop changing, because they
-are now what the funder has.
+**Move to another stage** and give the day. Its answers and budget stop
+changing, because they are now what the funder has.
 
-When you hear, choose **Move** again and say what you were awarded, the main
-reason, what the funder said and what to do differently. For a bid you won, add
-each report the funder expects under **Reports to the funder**.
+When you hear, choose **Move to another stage** again and say what you were
+awarded, the main reason, what the funder said and what to do differently. For
+a bid you won, add each report the funder expects under **Reports to the
+funder**.
 
 ## Get emailed before a date
 

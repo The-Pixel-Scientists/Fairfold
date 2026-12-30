@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { useRef, useState } from 'react';
+
 import {
   Button,
   Link,
@@ -8,6 +10,7 @@ import {
   NoticeMark,
   PageHeader,
   Stats,
+  useAnnounce,
   useLoad,
   useSession,
   useWording,
@@ -28,7 +31,7 @@ import { AwardedPaidYears } from '@pixel-scientists/grants/console';
 
 import { AskForName } from '../account/preferences/OwnName.tsx';
 import type { NavigationSession } from '../shell/navigation.ts';
-import { HOME_DASHBOARDS, HOME_REPORTS, loadHome } from './home.ts';
+import { HOME_DASHBOARDS, HOME_REPORTS, loadHome, tasksShownFirst } from './home.ts';
 import type { Figures, Home } from './home.ts';
 
 /**
@@ -69,8 +72,35 @@ function Unread({ home, retry }: { home: Home; retry: () => void }) {
   );
 }
 
+/** Where the browser keeps, until the tab closes, that the member opened the whole list. */
+const ALL_TASKS_KEY = 'home.tasks.all';
+
+const keptOpen = (): boolean => {
+  try {
+    return window.sessionStorage.getItem(ALL_TASKS_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+};
+
+const keepOpen = (open: boolean) => {
+  try {
+    if (open) window.sessionStorage.setItem(ALL_TASKS_KEY, 'yes');
+    else window.sessionStorage.removeItem(ALL_TASKS_KEY);
+  } catch {
+    // A browser that keeps nothing still shows the list; it only starts short again.
+  }
+};
+
 function Tasks({ home, grants, retry }: { home: Home; grants: boolean; retry: () => void }) {
   const { tasks, unread, mayWait } = home;
+  const announce = useAnnounce();
+  // A long list starts with its most urgent rows, so the figures below are
+  // still near the top; the order never changes, and the rest is one button away.
+  const first = tasksShownFirst(tasks);
+  const [all, setAll] = useState(keptOpen);
+  const shown = all ? tasks : tasks.slice(0, first);
+  const firstMore = useRef<HTMLLIElement>(null);
   return (
     <section aria-labelledby="home-tasks" className="flex flex-col gap-3">
       <h2 id="home-tasks" className="text-lg font-semibold tracking-tight text-ink">
@@ -86,23 +116,68 @@ function Tasks({ home, grants, retry }: { home: Home; grants: boolean; retry: ()
           </Notice>
         )
       ) : (
-        // One line each, so the figures below are still on the first screen (#420).
-        <ul className="divide-y divide-divider rounded-lg border border-divider bg-surface">
-          {tasks.map((task) => (
-            <li key={task.key} className="flex items-start gap-3 px-3 py-2 sm:px-4">
-              <NoticeMark tone={task.tone} />
-              <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-body">
-                <p className="font-semibold text-ink">
-                  {`${formatNumber(task.count)} ${task.count === 1 ? task.one : task.other}`}
-                </p>
-                <p className="min-w-0 text-muted max-sm:basis-full lg:flex-1">{task.detail}</p>
-                <Link to={task.to} className="max-sm:basis-full lg:text-right">
-                  {task.action}
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* One line each, so the figures below are still on the first screen (#420). */}
+          <ul
+            id="home-tasks-list"
+            className="divide-y divide-divider rounded-lg border border-divider bg-surface"
+          >
+            {shown.map((task, index) => {
+              const title = `${formatNumber(task.count)} ${task.count === 1 ? task.one : task.other}`;
+              return (
+                <li
+                  key={task.key}
+                  ref={index === first ? firstMore : undefined}
+                  className="flex items-start gap-3 px-3 py-2 sm:px-4"
+                >
+                  <NoticeMark tone={task.tone} />
+                  <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-body">
+                    <p className="font-semibold text-ink">{title}</p>
+                    <p className="min-w-0 text-muted max-sm:basis-full lg:flex-1">{task.detail}</p>
+                    {/* "See them" twice in a list of links says nothing, so the link carries its row's title. */}
+                    <Link to={task.to} className="max-sm:basis-full lg:text-right">
+                      {task.action}
+                      <span className="sr-only">: {title}</span>
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {first < tasks.length && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Button
+                aria-expanded={all}
+                aria-controls="home-tasks-list"
+                onClick={() => {
+                  const open = !all;
+                  setAll(open);
+                  keepOpen(open);
+                  announce(
+                    open
+                      ? `Showing all ${formatNumber(tasks.length)} things waiting for you.`
+                      : `Showing the ${formatNumber(first)} most urgent things waiting for you.`,
+                  );
+                  // The rows that appear are above the button: go to the first of them.
+                  if (open) {
+                    requestAnimationFrame(() => {
+                      firstMore.current?.querySelector('a')?.focus();
+                    });
+                  }
+                }}
+              >
+                {all
+                  ? `Show the ${formatNumber(first)} most urgent only`
+                  : `Show all ${formatNumber(tasks.length)}`}
+              </Button>
+              <p className="text-body text-muted">
+                {all
+                  ? `All ${formatNumber(tasks.length)}, most urgent first.`
+                  : `The ${formatNumber(first)} most urgent of ${formatNumber(tasks.length)}.`}
+              </p>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

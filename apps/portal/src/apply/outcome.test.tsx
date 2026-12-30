@@ -110,7 +110,13 @@ describe('the outcome of an award', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'What happens next' })).toBeTruthy();
     expect(
       screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
-    ).toEqual(['Read our email', 'We tell you about your grant']);
+    ).toEqual(['Read our email', 'Look at your grant page']);
+    // Nothing here may say there is nothing to do: the grant page may be waiting for a report.
+    expect(mainText()).not.toMatch(/do not need to do anything/);
+    expect(screen.getByRole('link', { name: 'Messages' })).toHaveProperty(
+      'pathname',
+      `${home}/messages`,
+    );
   });
 
   it('follows the breadcrumbs back to the application and the list', async () => {
@@ -169,6 +175,21 @@ describe('the outcome of a decision not to fund', () => {
       '/northfield/programmes',
     );
     expect(mainText()).not.toMatch(/£\d/);
+  });
+
+  it('leads to the messages, where any feedback from the funder is', async () => {
+    open(`${home}/outcome`, declined);
+    await h1('We could not fund your application');
+
+    expect(
+      screen.getByText(
+        'Read your messages. If we have sent you feedback on your application, it is there.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Messages' })).toHaveProperty(
+      'pathname',
+      `${home}/messages`,
+    );
   });
 });
 

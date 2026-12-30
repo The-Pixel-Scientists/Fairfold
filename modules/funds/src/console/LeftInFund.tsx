@@ -315,7 +315,7 @@ const figureColumns = (
     header: 'At the end of',
     rowHeader: true,
     cell: (figure) => (
-      <span className="block min-w-40 whitespace-normal">
+      <span className="block min-w-40 whitespace-normal wrap-anywhere">
         {formatDate(figure.asAt)}
         {figure.addedBy !== null && (
           <span className="block text-sm font-normal text-muted">Added by {figure.addedBy}</span>

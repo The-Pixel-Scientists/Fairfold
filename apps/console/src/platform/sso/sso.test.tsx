@@ -351,7 +351,7 @@ describe('a SAML provider on the single sign-on page', () => {
     await user.click(await screen.findByRole('button', { name: 'Add SAML provider' }));
     const form = within(await screen.findByRole('form', { name: 'Add SAML provider' }));
     await user.type(form.getByLabelText('Display name'), 'Entra');
-    await user.click(form.getByLabelText('Provider metadata'));
+    await user.click(form.getByLabelText(/^Provider metadata/));
     await user.paste('<EntityDescriptor/>');
     await user.click(form.getByRole('button', { name: 'Fill in the fields' }));
     expect(await form.findByText(/asks for signed requests/)).toBeTruthy();
@@ -391,10 +391,10 @@ describe('a SAML provider on the single sign-on page', () => {
     );
     await user.click(await screen.findByRole('button', { name: 'Change provider Entra' }));
     const form = within(await screen.findByRole('form', { name: 'Change SAML provider' }));
-    await user.type(form.getByLabelText('Provider metadata'), 'not metadata');
+    await user.type(form.getByLabelText(/^Provider metadata/), 'not metadata');
     await user.click(form.getByRole('button', { name: 'Fill in the fields' }));
     expect(await form.findByText(/This document holds a DTD/)).toBeTruthy();
-    expect(form.getByLabelText('Provider metadata').getAttribute('aria-invalid')).toBe('true');
+    expect(form.getByLabelText(/^Provider metadata/).getAttribute('aria-invalid')).toBe('true');
     expect(form.getByLabelText<HTMLInputElement>('Single sign-on URL').value).toBe(saml.ssoUrl);
   });
 

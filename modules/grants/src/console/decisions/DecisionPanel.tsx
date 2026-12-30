@@ -9,6 +9,7 @@ import {
   Panel,
   useCan,
   useLoad,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -56,9 +57,7 @@ function Body({
 
   return (
     <>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {decision === null ? (
         <p className="text-body text-muted">
           {submission.status === 'withdrawn'

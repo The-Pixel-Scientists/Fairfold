@@ -23,6 +23,7 @@ import {
   Notice,
   useSubmit,
   useTenantTimeZone,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -157,9 +158,7 @@ function Websites({ initial }: { initial: EmbedOriginList }) {
           </div>
         </form>
       )}
-      <p role="status" className="text-body font-medium text-success">
-        {status}
-      </p>
+      <SaidNotice>{status}</SaidNotice>
     </SettingsCard>
   );
 }

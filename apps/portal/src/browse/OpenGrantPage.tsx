@@ -9,7 +9,7 @@ import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
 import { awardRange } from '../apply/format.ts';
-import { Block } from '../apply/parts.tsx';
+import { Block, PageTitle } from '../apply/parts.tsx';
 import { withQuery } from '../auth/redirects.ts';
 import { PageIntro } from '../PageColumn.tsx';
 import { homeCrumb } from '../party/parts.tsx';
@@ -88,9 +88,20 @@ export default function OpenGrantPage() {
   );
   const { read, retry } = useRead(readRound);
   return (
-    <PublicRead title="Open grant" breadcrumbs={crumbs} read={read} retry={retry}>
+    <PublicRead
+      title="Open grant"
+      breadcrumbs={crumbs}
+      read={read}
+      retry={retry}
+      gone={{
+        text: 'This grant is not taking applications. It may have closed.',
+        to: OPEN_GRANTS_PATH,
+        link: 'See the grants that are open',
+      }}
+    >
       {(round) => (
         <>
+          <PageTitle title={round.programme.title} />
           <PageIntro
             title={round.programme.title}
             breadcrumbs={[...crumbs, { label: round.title }]}

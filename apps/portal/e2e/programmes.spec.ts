@@ -59,11 +59,17 @@ test.describe('open grants before sign-in', () => {
     await expect(page.getByRole('link', { name: 'Go to the start page' })).toBeVisible();
   });
 
-  test('shows the not found page for a 404 and says nothing of the round', async ({ page }) => {
+  test('says the grant is not taking applications for a 404, and nothing of the round', async ({
+    page,
+  }) => {
     await stubApi(page, { 'GET /auth/session': signedOut, [ONE]: problem(404, 'Not found.') });
     await page.goto(`/northfield/open-grants/${ROUND_ID}`);
 
-    await expect(h1(page, 'Page not found')).toBeVisible();
+    await expect(h1(page, 'Open grant')).toBeVisible();
+    await expect(
+      page.getByText('This grant is not taking applications. It may have closed.'),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'See the grants that are open' })).toBeVisible();
     await expect(page.locator('body')).not.toContainText(ROUND_ID);
   });
 

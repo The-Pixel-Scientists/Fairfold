@@ -9,12 +9,14 @@ import {
   AnswerView,
   asProblem,
   Button,
+  ConfirmButton,
   DateInput,
   EmptyState,
   ErrorSummary,
   FormField,
   Input,
   Panel,
+  SaidNotice,
   Tag,
   Textarea,
   useCan,
@@ -456,17 +458,17 @@ function ReportItem({
       )}
       {canChange && report.state === 'due' && (
         <div>
-          <Button
-            variant="quiet"
-            onClick={() =>
-              void run(async () => {
-                await deleteReport(submissionId, report.id);
-                onChange(null, report.id);
-              })
-            }
-          >
-            Remove<span className="sr-only"> {report.title}</span>
-          </Button>
+          <ConfirmButton
+            label="Remove"
+            about={report.title}
+            title="Remove this report?"
+            detail={`${report.title} goes from the grant, and the grant holder is no longer asked for it. You can add a report again.`}
+            submit="Remove report"
+            action={() => deleteReport(submissionId, report.id)}
+            onDone={() => {
+              onChange(null, report.id);
+            }}
+          />
         </div>
       )}
       {canChange && report.state === 'submitted' && (
@@ -531,9 +533,7 @@ function Reports({
 
   return (
     <div className="flex flex-col gap-5">
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       <Panel title="Progress reports">
         {reports.length === 0 ? (
           <EmptyState title="No reports scheduled" headingLevel="h3">

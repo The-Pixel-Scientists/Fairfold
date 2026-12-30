@@ -322,7 +322,10 @@ describe('visit form', () => {
     });
     open(`/assure/visits/${VISIT}`);
     await user.click(await screen.findByRole('checkbox', { name: 'Tom Test' }));
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Checklist' }), 'Site visit');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Checklist (optional)' }),
+      'Site visit',
+    );
     await user.click(screen.getByRole('radio', { name: 'Yes' }));
     expect(screen.getByText(/add a file under Evidence/)).toBeTruthy();
     await user.selectOptions(

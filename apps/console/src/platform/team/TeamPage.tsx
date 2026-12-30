@@ -15,6 +15,7 @@ import {
   useCan,
   useLoad,
   useSession,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { ShortcutGroup } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -142,9 +143,7 @@ function TeamView() {
         {({ zone }) =>
           team === null ? null : (
             <OwnRolesProvider value={team.ownRoles}>
-              <p role="status" className="min-h-6 text-body font-medium text-success">
-                {message.text}
-              </p>
+              <SaidNotice>{message.text}</SaidNotice>
               <section aria-labelledby="members" className="flex flex-col gap-3">
                 <h2
                   id="members"

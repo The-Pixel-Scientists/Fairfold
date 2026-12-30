@@ -36,6 +36,8 @@ export function TenantLogo({ slug, name, hasLogo, version = 0, className }: Tena
       alt={name}
       className={cx(
         'block h-8 w-auto max-w-48 object-contain object-left dark:rounded-sm dark:bg-ink dark:px-1.5 dark:py-0.5',
+        // Forced colours paint no backgrounds; the chip is what makes the logo readable, so it is kept.
+        'dark:forced-color-adjust-none',
         className,
       )}
     />

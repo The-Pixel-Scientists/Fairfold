@@ -249,7 +249,8 @@ describe("a round's adjustments", () => {
     // The Remove button that opened the dialog is replaced by a tag, so focus goes to the notice.
     const notice = await screen.findByText('Adjustment removed for Harbourside Youth Project.');
     await waitFor(() => {
-      expect(document.activeElement).toBe(notice);
+      expect(document.activeElement?.contains(notice)).toBe(true);
+      expect(document.activeElement).not.toBe(document.body);
     });
   });
 });

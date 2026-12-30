@@ -37,6 +37,8 @@ import {
 import { useOpened } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 
+import { forStaff } from './words.ts';
+
 const countryOptions = countryChoices;
 
 /** WebKit lets the chosen option's text run past a narrow select and widen the page; paint containment stops that. */
@@ -262,11 +264,22 @@ export function PersonDetailsForm({ record, onSaved, onCancel }: FormProps<Conso
 
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex max-w-md flex-col gap-5">
-      <ErrorSummary key={form.attempt} errors={form.errors} />
-      <FormField id={personIds.givenName} label="First name" error={form.errorFor('givenName')}>
+      <ErrorSummary
+        key={form.attempt}
+        errors={form.errors.map((error) => ({ ...error, message: forStaff(error.message) }))}
+      />
+      <FormField
+        id={personIds.givenName}
+        label="First name"
+        error={forStaff(form.errorFor('givenName'))}
+      >
         <Input autoComplete="off" {...set('givenName')} />
       </FormField>
-      <FormField id={personIds.familyName} label="Last name" error={form.errorFor('familyName')}>
+      <FormField
+        id={personIds.familyName}
+        label="Last name"
+        error={forStaff(form.errorFor('familyName'))}
+      >
         <Input autoComplete="off" {...set('familyName')} />
       </FormField>
       {record.email === null && (

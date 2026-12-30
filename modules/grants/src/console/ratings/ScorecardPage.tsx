@@ -23,7 +23,7 @@ import { counted, percent } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { ratingChecks, scorecardMeasures } from '../../contracts/index.ts';
-import type { RatingCounts, Scorecard, ScorecardRow } from '../../contracts/index.ts';
+import type { Scorecard, ScorecardRow } from '../../contracts/index.ts';
 import { pounds } from '../finance/drafts.ts';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { loadScorecards } from './loaders.ts';
@@ -44,11 +44,9 @@ const fills = {
 
 /** One programme's grants as a bar in parts, with each part's count under it. */
 export function RatingsBar({
-  counts,
-  programmeId,
+  row: { counts, id: programmeId, title },
 }: {
-  counts: RatingCounts;
-  programmeId: string | null;
+  row: Pick<ScorecardRow, 'counts' | 'id' | 'title'>;
 }) {
   const behind = useGrantsBehind();
   const parts = shownRatings.filter((rating) => counts[rating] > 0);
@@ -70,7 +68,7 @@ export function RatingsBar({
             <CountLink
               count={counts[rating]}
               to={behind({ status: 'live', rating }, programmeId)}
-              what={rating === 'none' ? 'not rated' : rating}
+              what={`${rating === 'none' ? 'not rated' : rating}, ${title}`}
             />
           </span>
         ))}
@@ -97,7 +95,7 @@ function programmeColumns({ all, currency }: Scorecard): readonly Column<Scoreca
       rowHeader: true,
       sortable: true,
       cell: (row) => (
-        <span className="block max-w-48 min-w-32 whitespace-normal print:min-w-24">
+        <span className="block max-w-48 min-w-32 whitespace-normal print:min-w-24 wrap-anywhere">
           <ProgrammeName row={row} />
           <span className="block text-sm font-normal text-muted">
             {pounds(row.awardedMinor, currency)}, {percent(row.paidMinor, row.awardedMinor, '0%')}{' '}
@@ -116,7 +114,7 @@ function programmeColumns({ all, currency }: Scorecard): readonly Column<Scoreca
       key: 'live',
       header: 'Live grants',
       sortable: true,
-      cell: (row) => <RatingsBar counts={row.counts} programmeId={row.id} />,
+      cell: (row) => <RatingsBar row={row} />,
     },
     ...all.measures.map(({ measure }) => ({
       key: measure,
@@ -125,8 +123,8 @@ function programmeColumns({ all, currency }: Scorecard): readonly Column<Scoreca
         const result = row.measures.find((one) => one.measure === measure);
         return (
           result && (
-            <span className="block max-w-36 min-w-24 whitespace-normal print:min-w-16">
-              <MeasureCell result={result} programmeId={row.id} />
+            <span className="block max-w-36 min-w-24 whitespace-normal print:min-w-16 wrap-anywhere">
+              <MeasureCell result={result} programmeId={row.id} programme={row.title} />
             </span>
           )
         );

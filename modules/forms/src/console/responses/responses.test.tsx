@@ -182,7 +182,7 @@ describe('the responses page', () => {
     openForms(`/forms/${formId}/responses`);
 
     expect(await screen.findByRole('heading', { name: 'No responses to show' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Clear the filters' })).toBeTruthy();
   });
 });
 

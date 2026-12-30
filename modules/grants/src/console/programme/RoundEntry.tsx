@@ -11,6 +11,7 @@ import { call } from '@pixel-scientists/domain/api';
 import {
   asProblem,
   Button,
+  ConfirmButton,
   DataTable,
   EmptyState,
   FormField,
@@ -19,6 +20,7 @@ import {
   LongText,
   Panel,
   RadioGroup,
+  SaidNotice,
   Select,
   Stats,
   Tag,
@@ -259,9 +261,7 @@ function Rules({
             </Button>
           </div>
         )}
-        <p role="status" className="text-body text-ink empty:hidden">
-          {notice}
-        </p>
+        <SaidNotice>{notice}</SaidNotice>
         {problem !== '' && (
           <p role="alert" className="text-body text-danger">
             {problem}
@@ -336,7 +336,7 @@ function Invitations({
         row.note === '' ? (
           <None />
         ) : (
-          <span className="block min-w-48 max-w-96 whitespace-normal">
+          <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
             <LongText as="span" lines={3} label="the note">
               {row.note}
             </LongText>
@@ -349,17 +349,20 @@ function Invitations({
       cell: (row) =>
         canManage &&
         row.revokedAt === null && (
-          <Button
-            onClick={() => {
-              void run(
-                () => call(revokeInvitation, { params: { roundId, invitationId: row.id } }),
-                'Invitation withdrawn.',
-              );
+          // The organisation's link stops working and it has to be invited again, so this asks first.
+          <ConfirmButton
+            label="Withdraw"
+            about={`the invitation to ${row.organisation.name}`}
+            title="Withdraw this invitation?"
+            detail={`${row.organisation.name} can no longer apply to this round with it. To let them apply after all, invite them again.`}
+            submit="Withdraw invitation"
+            action={() => call(revokeInvitation, { params: { roundId, invitationId: row.id } })}
+            onDone={(next) => {
+              setProblem('');
+              onChange(next);
+              setNotice('Invitation withdrawn.');
             }}
-          >
-            Withdraw
-            <span className="sr-only"> the invitation to {row.organisation.name}</span>
-          </Button>
+          />
         ),
     },
   ];
@@ -385,9 +388,7 @@ function Invitations({
           />
         </div>
       )}
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {problem !== '' && (
         <p role="alert" className="text-body text-danger">
           {problem}

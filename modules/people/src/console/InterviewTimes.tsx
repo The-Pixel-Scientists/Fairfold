@@ -12,6 +12,7 @@ import {
   Checkbox,
   DataTable,
   Notice,
+  SaidNotice,
   Tag,
   useCan,
   useSubmit,
@@ -365,9 +366,7 @@ export function InterviewTimes({
     slot?.candidate === null || slot === undefined ? 'They' : candidateName(slot.candidate);
   return (
     <div className="flex flex-col gap-4">
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {list.truncated === true && (
         <Notice tone="warning" title="This list is cut short">
           There are more interview times, or more candidates with no time yet, than this page lists.

@@ -35,14 +35,22 @@ export function CaseTable({
         header: client,
         rowHeader: true,
         cell: (row) => (
-          <span className="flex min-w-36 flex-col whitespace-normal">
+          <span className="flex min-w-36 flex-col wrap-anywhere whitespace-normal">
             <Link to={casePath(row.id)}>{row.erased ? row.reference : row.clientName}</Link>
             {!row.erased && <span className="text-sm font-normal text-muted">{row.reference}</span>}
           </span>
         ),
       },
       { key: 'state', header: 'Status', cell: (row) => <CaseTags row={row} /> },
-      { key: 'service', header: 'Service', cell: (row) => row.service.name },
+      {
+        key: 'service',
+        header: 'Service',
+        cell: (row) => (
+          <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
+            {row.service.name}
+          </span>
+        ),
+      },
       {
         key: 'priority',
         header: 'Priority',
@@ -57,7 +65,9 @@ export function CaseTable({
           row.assigned.length === 0 ? (
             <span className="text-muted">Nobody</span>
           ) : (
-            <span className="block min-w-28 whitespace-normal">{row.assigned.join(', ')}</span>
+            <span className="block min-w-28 wrap-anywhere whitespace-normal">
+              {row.assigned.join(', ')}
+            </span>
           ),
       },
       {
@@ -78,7 +88,7 @@ export function CaseTable({
           row.nextAppointmentAt === null ? (
             <None said="None booked" />
           ) : (
-            <span className="block min-w-24 whitespace-normal">
+            <span className="block min-w-24 wrap-anywhere whitespace-normal">
               {formatMoment(row.nextAppointmentAt, zone)}
             </span>
           ),

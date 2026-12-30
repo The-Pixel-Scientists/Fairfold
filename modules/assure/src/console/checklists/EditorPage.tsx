@@ -360,7 +360,7 @@ function Editor({ checklistId, base, version, onReload }: EditorProps) {
       >
         <form id="publish" noValidate onSubmit={form.onSubmit}>
           {version === null ? (
-            <p>{`The checklist has ${String(draft.items.length)} items.`}</p>
+            <p>{`The checklist has ${String(draft.items.length)} ${draft.items.length === 1 ? 'item' : 'items'}.`}</p>
           ) : (
             <>
               <p className="font-medium">What changes</p>

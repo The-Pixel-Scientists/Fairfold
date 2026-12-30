@@ -152,7 +152,14 @@ const meetingColumn: Column<OverviewMeeting> = {
   key: 'meeting',
   header: 'Meeting',
   rowHeader: true,
-  cell: (meeting) => <Link to={meetingPath(meeting.id)}>{meeting.title}</Link>,
+  cell: (meeting) => (
+    <Link
+      to={meetingPath(meeting.id)}
+      className="block max-w-96 min-w-40 wrap-anywhere whitespace-normal"
+    >
+      {meeting.title}
+    </Link>
+  ),
 };
 
 const groupColumn: Column<OverviewMeeting> = {

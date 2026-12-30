@@ -43,7 +43,9 @@ const checkColumns: readonly Column<FitCheck['answers'][number]>[] = [
     header: 'Question',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-96 min-w-48 whitespace-normal">{row.question}</span>
+      <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
+        {row.question}
+      </span>
     ),
   },
   {
@@ -64,7 +66,7 @@ const checkColumns: readonly Column<FitCheck['answers'][number]>[] = [
       row.note === null ? (
         <None words="Not said" />
       ) : (
-        <span className="block max-w-96 whitespace-normal">{row.note}</span>
+        <span className="block max-w-96 wrap-anywhere whitespace-normal">{row.note}</span>
       ),
   },
 ];
@@ -179,7 +181,7 @@ function FundView({
                   setOpen('edit');
                 }}
               >
-                Change
+                Change the fund
               </Button>
               {!fund.archived && (
                 <LinkButton to={withChoices(NEW_BID_PATH, { fund: fund.id })} variant="primary">

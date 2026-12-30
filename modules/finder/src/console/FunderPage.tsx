@@ -344,7 +344,7 @@ function FunderView({
                   setOpen('edit');
                 }}
               >
-                Change
+                Change the funder
               </Button>
               {!funder.archived && (
                 <LinkButton to={withChoices(NEW_BID_PATH, { funder: funder.id })} variant="primary">

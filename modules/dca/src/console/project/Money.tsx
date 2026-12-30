@@ -186,7 +186,7 @@ const categoryColumns = (project: Project): readonly Column<CategoryFigures>[] =
           (line) => line.category.key === category.key && line.description !== '',
         );
         return (
-          <span className="block min-w-48 whitespace-normal">
+          <span className="block min-w-48 wrap-anywhere whitespace-normal">
             {category.label}
             {lines.length > 0 && (
               <span className="block text-sm font-normal text-muted">
@@ -366,7 +366,7 @@ export function Costs({ project, offered, editable, onSaved }: PartProps) {
       header: 'Cost',
       rowHeader: true,
       cell: (cost) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {cost.description} {cost.voided && <Tag tone="neutral">Taken out</Tag>}
           <span className="block text-sm font-normal text-muted">
             {[cost.reference, `Recorded by ${cost.recordedBy ?? 'someone who has left'}`]

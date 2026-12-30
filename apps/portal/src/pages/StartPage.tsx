@@ -3,7 +3,6 @@
 import { DemoPersonasLink, Link, buttonLook, useDemoTab, useSession } from '@pixel-scientists/ui';
 
 import { Screen } from '../auth/Screen.tsx';
-import { PageTitle } from '../apply/parts.tsx';
 import { useFunder, useFunderName } from '../funder.tsx';
 import { FundingLink } from '../funding/FundingLink.tsx';
 import { standaloneLink } from '../links.ts';
@@ -109,7 +108,6 @@ const openSections = [
 function Sections({ name, open }: { name: string; open: readonly string[] }) {
   return (
     <PageColumn>
-      <PageTitle title={name} />
       <PageIntro title={name}>
         <p>Choose what you came for. You can read about each before you sign in.</p>
       </PageIntro>
@@ -144,7 +142,6 @@ function Sections({ name, open }: { name: string; open: readonly string[] }) {
 function NothingOpen({ name }: { name: string }) {
   return (
     <PageColumn>
-      <PageTitle title={name} />
       <PageIntro title={name}>
         <p>
           Nothing is open to apply for or join at the moment. When something opens, you will see it

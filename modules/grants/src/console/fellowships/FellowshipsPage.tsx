@@ -28,6 +28,8 @@ import {
   useTenantTimeZone,
   useWording,
   WhenLoaded,
+  ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -51,7 +53,7 @@ import { ReadPage } from '../submissions/ReadPage.tsx';
 import { fellowshipsCsv } from './fellowshipsCsv.ts';
 import { fellowshipPath, fellowshipsAddress, loadFellowships, standingTones } from './words.ts';
 
-const wrap = 'block min-w-36 max-w-64 whitespace-normal';
+const wrap = 'block min-w-36 max-w-64 wrap-anywhere whitespace-normal';
 
 const needWords: Record<FellowshipNeed, { title: (count: number) => string; detail: string }> = {
   set_up: {
@@ -111,6 +113,12 @@ function Filters({ query, list }: { query: FellowshipQuery; list: FellowshipList
   const navigate = useNavigate();
   const words = useWording();
   const [typed, setTyped] = useState(query.q ?? '');
+  // The words follow the address, so a search cleared from elsewhere on the page empties the box too.
+  const [searched, setSearched] = useState(query.q ?? '');
+  if (searched !== (query.q ?? '')) {
+    setSearched(query.q ?? '');
+    setTyped(query.q ?? '');
+  }
   const go = (change: Partial<FellowshipQuery>) => {
     const next = { ...query, page: undefined, ...change };
     navigate(
@@ -402,6 +410,7 @@ function Pager({ query, list }: { query: FellowshipQuery; list: FellowshipList }
 }
 
 function ListView({ query, list }: { query: FellowshipQuery; list: FellowshipList }) {
+  const navigate = useNavigate();
   const columns = useColumns();
   const canSetUp = useCan('grants.programmes.manage');
   if (!list.hasProgramme) {
@@ -455,9 +464,12 @@ function ListView({ query, list }: { query: FellowshipQuery; list: FellowshipLis
         <Filters query={query} list={list} />
         {list.fellowships.length === 0 ? (
           <EmptyState title="No fellowships match" headingLevel="h3">
-            <p>
-              <Link to={fellowshipsAddress({})}>Clear the search and filters</Link>
-            </p>
+            <ClearList
+              search
+              onClear={() => {
+                navigate(fellowshipsAddress({}));
+              }}
+            />
           </EmptyState>
         ) : (
           <>
@@ -491,6 +503,15 @@ function Fellowships() {
   const query = search.success ? search.data : {};
   // Keyed by the address's own text, so the list reloads when a filter changes and not otherwise.
   const { state, retry } = useLoad(loadFor, new URLSearchParams(query).toString());
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify({ ...query, page: undefined }),
+    found &&
+      (found.fellowships.length === 0
+        ? 'No fellowships match'
+        : countOf(found.matching, 'fellowship')),
+  );
   return (
     <>
       <PageHeader
