@@ -11,7 +11,7 @@ Last updated 30 December 2026.
 
 ## In one minute
 
-- **Done:** Fairfold runs a whole funding round on synthetic data
+- **Done:** the demo of a whole funding round, from application to outcome
   ([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/tree/v0.1.0),
   October 2026). The shared platform, first versions of the five wave 1 tools
   (CRM, Due Diligence, Forms, Data Protection and Reporting) and the five wave 2

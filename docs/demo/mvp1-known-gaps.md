@@ -1,10 +1,9 @@
 # What v1.2 leaves out
 
-Fairfold v1.2 is twenty-two tools, built and tested on synthetic data, as a
-signed release an organisation can install on its own server and domain. Eleven
-of them are first versions, new in v1.0, and are marked so below. This page
-lists what it does not do yet, in plain words, so nobody mistakes it for more
-than it is. Each module's own readme has the same list for that tool, and the
+Fairfold v1.2 is twenty-two tools in a signed release that an organisation can
+install on its own server and domain. Eleven of them are first versions, new in
+v1.0, and are marked so below. This page lists what it does not do yet, in plain
+words. Each module's own readme has the same list for that tool, and the
 [roadmap](../ROADMAP.md) says when each item is planned.
 
 Some gaps in earlier releases are gone from this list. If you still run one, read
