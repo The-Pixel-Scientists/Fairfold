@@ -39,6 +39,7 @@ import {
   type MailingParams,
   type Tx,
 } from './context.ts';
+import { HELD, heldBack } from './mailing-service/held.ts';
 import { audienceOf, readMailingRow, toMailing, type MailingRow } from './read.ts';
 
 /** Deliveries on a page. */
@@ -74,13 +75,14 @@ export function sendingHandlers(deps: EngageDependencies) {
       channel: 'email',
       message: { kind: 'marketing', purpose },
     });
+    const held = await heldBack(tx, deps.agreedAt, people, purpose);
     const skipped = new Map<string, number>();
     let allowed = 0;
     for (const personId of people) {
       const answer = answers.get(personId);
-      if (answer?.allowed === true) allowed += 1;
+      if (answer?.allowed === true && !held.has(personId)) allowed += 1;
       else {
-        const code = answer?.code ?? 'no_consent';
+        const code = answer?.allowed === true ? HELD : (answer?.code ?? 'no_consent');
         skipped.set(code, (skipped.get(code) ?? 0) + 1);
       }
     }

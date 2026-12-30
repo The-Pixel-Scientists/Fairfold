@@ -56,6 +56,8 @@ const reasons: Readonly<Record<string, string>> = {
   no_consent: 'Have not agreed to hear about this',
   consent_withdrawn: 'Agreed before, then changed their mind',
   suppressed: 'Asked not to be contacted',
+  taken_out_there:
+    'Archived or deleted in your mailing service, which can’t say if they unsubscribed first',
   person_erased: 'Their personal data has been erased',
   no_contact_point: 'No email address on their record',
   cancelled: 'The mailing was cancelled before it reached them',
