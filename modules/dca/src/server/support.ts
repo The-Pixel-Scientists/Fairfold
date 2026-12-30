@@ -5,7 +5,7 @@
 // grants come from the grant tool, which answers for them. What was said
 // stays out of the audit log.
 
-import { holdsWords, likeContaining } from '@pixel-scientists/domain/platform';
+import { holdsWords, searchPattern } from '@pixel-scientists/domain/platform';
 import {
   dcaMessages,
   dcaRefusals,
@@ -139,11 +139,11 @@ export function supportHandlers(deps: DcaDependencies) {
     if (grant !== undefined) query = query.where('s.grant_id', '=', grant);
     if (project !== undefined) query = query.where('s.project_id', '=', project);
     if (q !== '') {
-      const words = likeContaining(q);
+      const words = searchPattern(q);
       const who = await named(tx, q);
       query = query.where((eb) =>
         eb.or([
-          eb('s.note', 'ilike', words),
+          eb('s.note', '~*', words),
           ...(who.length === 0 ? [] : [eb('s.grantee_party_id', 'in', who)]),
         ]),
       );

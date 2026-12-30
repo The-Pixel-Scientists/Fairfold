@@ -6,7 +6,7 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/finder';
-import { currencyOf, likeContaining } from '@pixel-scientists/domain/platform';
+import { currencyOf, searchPattern } from '@pixel-scientists/domain/platform';
 import type { FieldProblem, Money } from '@pixel-scientists/domain/platform';
 import type { ApprovalRequestDetail, Governed } from '@pixel-scientists/domain/workflow';
 
@@ -216,7 +216,7 @@ export const daysBetween = (from: string, to: string): number =>
 export const addDays = (date: string, days: number): string =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 
-export const containing = (words: string): string => likeContaining(words);
+export const containing = (words: string): string => searchPattern(words);
 
 /**
  * Adds up money in the workspace's own currency. An amount in a currency with

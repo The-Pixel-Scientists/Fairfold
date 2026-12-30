@@ -5,7 +5,7 @@
 // every answer in the tenant. Nothing here writes. crm's `PartyReads` is this
 // shape, and the platform passes this in; crm never queries a party table.
 
-import { likeContaining } from '@pixel-scientists/domain/platform';
+import { searchPattern } from '@pixel-scientists/domain/platform';
 import {
   fieldsFor,
   readCustomFields,
@@ -180,7 +180,7 @@ async function findOrganisations(tx: Tx, q: Query) {
     .$if(q.among !== undefined, (qb) => qb.where('o.id', 'in', [...(q.among ?? [])]))
     .where((eb) =>
       eb.or([
-        eb(eb.ref('o.name'), 'ilike', likeContaining(q.term)),
+        eb(eb.ref('o.name'), '~*', searchPattern(q.term)),
         eb(
           eb.fn<number>('ext.similarity', [eb.ref('o.name'), eb.val(q.term)]),
           '>=',
@@ -249,7 +249,7 @@ async function findPeople(tx: Tx, q: Query) {
         eb.ref('o.family_name'),
       ]);
       return eb.or([
-        eb(name, 'ilike', likeContaining(q.term)),
+        eb(name, '~*', searchPattern(q.term)),
         eb(eb.fn<number>('ext.similarity', [name, eb.val(q.term)]), '>=', NAME_SIMILARITY),
         eb(
           eb.fn<number>('strpos', [

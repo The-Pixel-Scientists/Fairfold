@@ -28,11 +28,7 @@ import {
 import { funderToday } from '@pixel-scientists/db';
 import { projectedAnswers } from '@pixel-scientists/domain/api';
 import type { Answers, FormDefinition } from '@pixel-scientists/domain/forms';
-import {
-  LANGUAGE,
-  type RestrictionReason,
-  likeContaining,
-} from '@pixel-scientists/domain/platform';
+import { LANGUAGE, type RestrictionReason, searchPattern } from '@pixel-scientists/domain/platform';
 
 import {
   casesDb,
@@ -595,8 +591,8 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
               'cases.client.family_name',
               'cases.client.known_as',
             ]),
-            'ilike',
-            likeContaining(q),
+            '~*',
+            searchPattern(q),
           ),
           eb(
             eb.fn('strpos', [
@@ -684,8 +680,8 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
             'cases.client.family_name',
             'cases.client.known_as',
           ]),
-          'ilike',
-          likeContaining(input.query.q),
+          '~*',
+          searchPattern(input.query.q),
         ),
       )
       .distinctOn('cases.client.id')

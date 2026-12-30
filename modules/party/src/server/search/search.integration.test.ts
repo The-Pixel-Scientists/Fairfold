@@ -126,6 +126,13 @@ describe('the organisation provider', () => {
     expect(await labels(b, 'organisation', "men's mission")).toEqual([]);
   });
 
+  it('finds a name with an accent from words without one, and the other way round (#723)', async () => {
+    const accented = 'Skelderwick Community Caf\u00E9 and Tenants Association Limited';
+    await org(a, { name: accented });
+    expect(await labels(a, 'organisation', 'unity cafe')).toEqual([accented]);
+    expect(await labels(a, 'organisation', 'ten\u00E1nts assoc')).toEqual([accented]);
+  });
+
   it('returns a typed id, a label and the module, and nothing else', async () => {
     const id = await org(a, { name: 'Tamsin Woolgar Foundation' });
     expect(await find(a, 'organisation', 'Woolgar Foundation')).toEqual([

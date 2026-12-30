@@ -206,7 +206,13 @@ export {
   LATEST_DAY,
   restatedDay,
 } from './entered-day.ts';
-export { holdsWords, likeContaining, searchKey, visibleWords } from './search-words.ts';
+export {
+  holdsWords,
+  likeContaining,
+  searchKey,
+  searchPattern,
+  visibleWords,
+} from './search-words.ts';
 export { greeting, GREETED_NAME_MAX, holdsAddress } from './typed-names.ts';
 export { instantAt, localAt } from './clock.ts';
 export {

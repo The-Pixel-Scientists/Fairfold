@@ -2,7 +2,13 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { holdsWords, likeContaining, searchKey, visibleWords } from './search-words.ts';
+import {
+  holdsWords,
+  likeContaining,
+  searchKey,
+  searchPattern,
+  visibleWords,
+} from './search-words.ts';
 
 describe('searchKey', () => {
   it('makes a typed apostrophe and a curly one the same', () => {
@@ -66,5 +72,49 @@ describe('likeContaining', () => {
 
   it('keeps the wildcards somebody typed as the characters they are', () => {
     expect(likeContaining('100%_a\\b')).toBe('%100\\%\\_a\\\\b%');
+  });
+});
+
+describe('searchPattern', () => {
+  /** Whether the words are found, by JavaScript's reading of the same pattern. The database's is tested in Party. */
+  const finds = (words: string, text: string) => new RegExp(searchPattern(words), 'i').test(text);
+
+  it('finds a name with an accent from words without one, and the other way round', () => {
+    expect(finds('repair cafe', 'Hollinsea Repair Café')).toBe(true);
+    expect(finds('Café', 'HOLLINSEA CAFE')).toBe(true);
+    expect(finds('zoe', 'Zoe\u0308 Bell')).toBe(true);
+    expect(finds('Ellada', 'Ελλάδα')).toBe(false);
+    expect(finds('Ελλαδα', 'Ελλάδα')).toBe(true);
+  });
+
+  it('finds every kind of apostrophe, dash and space', () => {
+    expect(finds("men's shed", 'Men\u2019s\u00A0 Shed')).toBe(true);
+    expect(finds('Stockton\u2013on', 'Stockton-on-Tees')).toBe(true);
+    expect(finds('mens', 'Men\u2019s')).toBe(false);
+  });
+
+  it('reads nothing somebody typed as a pattern', () => {
+    for (const typed of [
+      '.',
+      '.*',
+      '100%',
+      'a_b',
+      'a\\b',
+      '[a]',
+      '(x',
+      'x|y',
+      '^a$',
+      '{2}',
+      '&#~@!"/',
+    ]) {
+      expect(finds(typed, `before ${typed} after`), typed).toBe(true);
+      expect(finds(typed, 'zzz'), typed).toBe(false);
+    }
+    expect(finds('Lunch\u0000Club', 'Lunch Club')).toBe(true);
+  });
+
+  it('finds letters of scripts it folds nothing in', () => {
+    for (const word of ['がっこう', 'हिन्दी', '한국', 'عربي', '½'])
+      expect(finds(word, word), word).toBe(true);
   });
 });

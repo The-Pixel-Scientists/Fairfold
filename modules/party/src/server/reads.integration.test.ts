@@ -284,6 +284,28 @@ describe('names searched for from a list', { timeout: 30_000 }, () => {
     ).toEqual([fellow]);
   });
 
+  it('finds a name with or without its accents, however either was typed (#723)', async () => {
+    const [cafe, zoe] = await asMigratorIn(a.id, async (client) => [
+      await addOrganisation(client, a, { name: `${names.mark} Repair Caf\u00E9` }),
+      // The accent as a character of its own, as some systems export it.
+      await addPerson(client, a, { given_name: 'Zoe\u0308', family_name: `Bell${names.mark}` }),
+    ]);
+    for (const typed of ['repair cafe', 'REPAIR CAF\u00C9', 'repair cafe\u0301']) {
+      const search = `${names.mark} ${typed}`;
+      expect(await asApi(a, (tx) => applicantsMatching(tx, search)), typed).toEqual([cafe]);
+      const page = await asApi(a, (tx) => listOrganisations(tx, { search }));
+      expect(
+        page?.organisations.map(({ id }) => id),
+        typed,
+      ).toEqual([cafe]);
+    }
+    for (const typed of ['zoe', 'Zo\u00EB']) {
+      const search = `${typed} bell${names.mark}`;
+      expect(await asApi(a, (tx) => peopleMatching(tx, search)), typed).toEqual([zoe]);
+    }
+    expect(await asApi(a, (tx) => applicantsMatching(tx, `${names.mark} repair caf.`))).toEqual([]);
+  });
+
   it('still takes a percent sign or an underscore in a search as that character', async () => {
     expect(await asApi(a, (tx) => applicantsMatching(tx, `Marrow ${names.mark} %`))).toEqual([]);
     expect(await asApi(a, (tx) => applicantsMatching(tx, `Marrow_${names.mark}`))).toEqual([]);

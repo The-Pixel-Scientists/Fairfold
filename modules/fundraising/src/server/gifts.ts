@@ -202,8 +202,8 @@ export function filtered(
     const words = pattern(q);
     gifts = gifts.where((eb) =>
       eb.or([
-        eb('gift.reference', 'ilike', words),
-        eb('gift.restriction', 'ilike', words),
+        eb('gift.reference', '~*', words),
+        eb('gift.restriction', '~*', words),
         ...(found.length === 0 ? [] : [eb('gift.donor_party_id', 'in', [...found])]),
       ]),
     );
