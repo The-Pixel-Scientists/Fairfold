@@ -80,7 +80,7 @@ export interface AwardFunding {
   readonly payeeId: string;
   /** The grantee is a person. */
   readonly individual: boolean;
-  /** The day the applicant was told, in UTC. */
+  /** The day the applicant was told, where the funder is. */
   readonly awardedOn: string;
   readonly programme: { readonly id: string; readonly title: string };
   readonly currency: string;

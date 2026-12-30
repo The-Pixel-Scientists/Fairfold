@@ -6,6 +6,8 @@
 // transaction, so they never disagree. A repayment made here is voided only
 // from Payments.
 
+import { funderDays } from '@pixel-scientists/db';
+
 import type { GrantsContext, GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { submittedApplication } from '../notes/application.ts';
@@ -84,13 +86,14 @@ export const grantsOwed = {
       .select(['a.id', 'p.title', 'd.released_at'])
       .where('a.id', 'in', [...ids])
       .execute();
+    const dayOf = await funderDays(tx);
     return new Map(
       rows.map((row) => [
         row.id,
         {
           id: row.id,
           title: row.title,
-          awardedOn: row.released_at?.toISOString().slice(0, 10) ?? null,
+          awardedOn: row.released_at === null ? null : dayOf(row.released_at),
         },
       ]),
     );
