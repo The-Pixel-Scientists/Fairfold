@@ -84,6 +84,7 @@ const register: GrantRegister = {
       options: [],
     },
   ],
+  figures: [],
 };
 
 describe('the grants register as CSV', () => {
@@ -163,5 +164,34 @@ describe('the grants register as CSV', () => {
       /,(\d{4}-\d{2}-\d{2}),North,/.exec(registerCsv(late, timeZone))?.[1];
     expect(decided('Europe/London')).toBe('2026-06-02');
     expect(decided('America/New_York')).toBe('2026-06-01');
+  });
+
+  it('puts figures from the warehouse after the own fields, money in the base currency', () => {
+    const figure = (key: string, label: string, type: 'select' | 'money') => ({
+      key,
+      label,
+      help: '',
+      type,
+      records: ['organisation' as const],
+      classification: 'internal' as const,
+      options: type === 'select' ? [{ key: 'c_high', label: 'High' }] : [],
+    });
+    const [headings, row] = registerCsv(
+      {
+        ...register,
+        fields: [],
+        figures: [
+          figure('wh_risk', 'Risk band', 'select'),
+          figure('wh_forecast', 'Forecast', 'money'),
+        ],
+        grants: register.grants.map((grant) => ({
+          ...grant,
+          custom: { wh_risk: 'c_high', wh_forecast: 120_050 },
+        })),
+      },
+      'Europe/London',
+    ).split('\r\n');
+    expect(headings).toMatch(/,Risk band,Forecast \(GBP\)$/);
+    expect(row).toMatch(/,High,1200\.50$/);
   });
 });

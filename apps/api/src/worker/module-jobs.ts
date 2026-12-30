@@ -4,7 +4,9 @@
 // release email, message notification and reminder jobs send through the mail server the worker is given.
 // The rest come from the module compositions (apps/api/src/modules/).
 
+import { applicationsForFigures } from '@pixel-scientists/grants/server';
 import {
+  organisationsForFigures,
   partyErasureTarget,
   partyMergeSet,
   partyPersonalData,
@@ -75,6 +77,10 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         ...warehouseFeedJobs({
           contributions: composed.warehouse,
           personal: partyPersonalData,
+          holders: {
+            organisations: organisationsForFigures,
+            applications: applicationsForFigures,
+          },
           keys: warehouse?.secret === undefined ? undefined : feedKeys(warehouse.secret),
           hostingIdentity: warehouse?.hostingIdentity ?? false,
           privateNetwork: warehouse?.privateNetwork ?? false,

@@ -237,6 +237,12 @@ when there are any.
   classified, folded by tool: open one to see its tables, or download the
   whole register as a CSV file.
 
+- **Data**, under **Figures from your warehouse**, has two sources: a risk
+  model about organisations and a forecast about grants. **Read history** shows
+  a night when the table was empty, and that the figures stayed as they were.
+  Both are paused, as the demo has no warehouse behind it. To see where the
+  figures go, sign in as **Callum**, open **Grants** and choose "Risk band: High".
+
 ![The audit log](walkthrough/maeve-audit-log.webp)
 
 - Who did what, and when, for everything that changes data or settings.

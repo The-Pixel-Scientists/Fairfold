@@ -66,6 +66,7 @@ import {
   getWarehouseSnapshot,
   warehouseFeedRoutes,
   warehousePersonalRoutes,
+  warehouseSourceRoutes,
 } from '@pixel-scientists/domain/warehouse';
 import {
   currencyRoutes,
@@ -291,6 +292,7 @@ describe('composeModules', () => {
       readErasureRequest,
       getWarehouseSnapshot,
       ...Object.values(warehouseFeedRoutes),
+      ...Object.values(warehouseSourceRoutes),
       ...Object.values(warehousePersonalRoutes),
       recordListDownload,
       ...Object.values(questionBankRoutes),
@@ -655,6 +657,7 @@ describe('the module compositions', () => {
       'platform.board_pack',
       'platform.warehouse_scan',
       'platform.warehouse_feed',
+      'platform.warehouse_read',
       'crm.import_parse',
       'events.crm',
       'assure.registry_refresh',

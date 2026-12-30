@@ -84,7 +84,7 @@ export type { PartyRequest } from './request.ts';
 export { partyRepoint } from './repoint.ts';
 export { partySubjectRules, type SubjectRule } from './audit.ts';
 export { partySearch } from './search/index.ts';
-export { partyWarehouse } from './warehouse.ts';
+export { organisationsForFigures, partyWarehouse } from './warehouse.ts';
 export { partyPersonalData } from './warehouse-personal.ts';
 export {
   fileErasureRequest,

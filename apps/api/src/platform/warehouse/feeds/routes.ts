@@ -32,6 +32,7 @@ import {
 import type { TenantTransaction } from '../../../database.ts';
 import { ApiError } from '../../../problems.ts';
 import { route, type Handler } from '../../../routes/register.ts';
+import { archiveSourcesOf } from '../sources/routes.ts';
 import { warehouseFeedQueue } from './jobs.ts';
 import { feedTables } from './run.ts';
 import { sealCredential, type FeedKeys } from './seal.ts';
@@ -329,6 +330,7 @@ export function warehouseFeedRouteList(deps: FeedRouteDependencies) {
   const archive: Handler<typeof archiveWarehouseFeed> = async ({ tx, context, input }) => {
     const before = await find(tx, input.params.feedId, true);
     if (before.archived_at !== null) return shapeOne(tx, before);
+    await archiveSourcesOf(tx, context, before.id);
     const row = await feedTables(tx)
       .updateTable('app.warehouse_feed')
       .set({

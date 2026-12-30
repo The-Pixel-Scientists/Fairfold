@@ -8,6 +8,7 @@
 // rule: an instalment sent to Payments is paid once Payments says so.
 // Filters and totals run over every grant; only the page is cut.
 
+import { figuresOn } from '@pixel-scientists/db';
 import {
   LANGUAGE,
   currencyOf,
@@ -564,6 +565,9 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
   }: Args<{ query: GrantQuery }>): Promise<GrantRegister> {
     const { query } = input;
     const fields = fieldsFor(await tenantFields(tx), 'grant');
+    const onGrant = await figuresOn(tx, 'grant');
+    const onOrganisation = await figuresOn(tx, 'organisation');
+    const figures = [...onGrant.fields, ...onOrganisation.fields];
     const day = await today(tx);
     const { rules } = await readRules(tx);
     const facts = await readRatingFacts(tx, deps);
@@ -573,10 +577,15 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       ...grant,
       row: {
         ...grant.row,
+        custom: {
+          ...grant.row.custom,
+          ...onGrant.values.get(grant.row.id),
+          ...onOrganisation.values.get(grant.row.organisation.id),
+        },
         rating: shownRating(rated.get(grant.row.id), query, behind.get(grant.row.id)),
       },
     }));
-    const holds = fieldFilter(fields, query);
+    const holds = fieldFilter([...fields, ...figures], query);
     const programmes = [
       ...new Map(grants.map(({ row }) => [row.programme.id, row.programme])).values(),
     ].sort((a, b) => a.title.localeCompare(b.title, LANGUAGE));
@@ -612,6 +621,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       pages,
       programmes,
       fields,
+      figures,
       // Read last: toBase above notes each currency it had no rate for.
       missingRates: [...converter.missing],
     };
