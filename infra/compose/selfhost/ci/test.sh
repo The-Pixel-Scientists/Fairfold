@@ -428,7 +428,9 @@ counts_sql="SELECT format('SELECT %L, tenant_id, count(*) FROM %s GROUP BY tenan
   WHERE c.relkind = 'r' AND c.relforcerowsecurity ORDER BY 1"
 live_psql -c "$counts_sql" | live_psql >"$work/live-counts" || fail "Could not count the live rows."
 live_rows=$(awk -F'|' '{ total += $3 } END { print total + 0 }' "$work/live-counts")
-live_tenants=$(cut -d'|' -f2 "$work/live-counts" | sort -u | wc -l)
+# Changing the auth secret left an audit row that belongs to no organisation.
+live_tenants=$(awk -F'|' '$2 != "" && !seen[$2]++ { found++ } END { print found + 0 }' "$work/live-counts")
+[ "$live_tenants" = "$(live_psql -c 'SELECT count(*) FROM app.tenant')" ] || fail "The rows are of $live_tenants organisations, and the install holds another number."
 (cd "$kit" && ./fairfold restore-drill --identity "$work/backup-key") | tee "$work/drill.out" ||
   fail "./fairfold restore-drill"
 grep -q '^Every file matches its hash (1 files)\.$' "$work/drill.out" || fail "The drill did not check the file."
