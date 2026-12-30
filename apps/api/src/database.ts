@@ -101,8 +101,6 @@ export function openDatabase(settings: Config['database'], log: FastifyBaseLogge
     tls: settings.tls,
     log: logProblem,
     applicationName: 'tps-api',
-    // Long enough to read one page and open the next.
-    idleTimeoutMillis: 60_000,
   });
   // The limits' counters get a small pool of their own, which gives up quickly, so
   // that a flood of requests being counted can never take the connections that tenant

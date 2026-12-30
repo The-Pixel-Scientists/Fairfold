@@ -32,6 +32,7 @@ import { insertRun } from './run-log.ts';
 const unread = {
   off: serverRefusals.sourceOff,
   unavailable: serverRefusals.sourceUnavailable,
+  closed: serverRefusals.sourceClosed,
   column: serverRefusals.columnUnavailable,
 } as const;
 
@@ -73,7 +74,7 @@ export function reportHandlers(deps: InsightDependencies) {
     if (definition.kind !== 'warehouse') throw deps.refuse(409, insightRefusals.monitoringOnly);
     if (found.archived_at !== null) throw deps.refuse(409, insightRefusals.archived);
 
-    const worked = await figuresOf(deps, tx, context.membership.id, definition);
+    const worked = await figuresOf(deps, tx, context.membership, definition);
     if (worked.status !== 'figures') throw deps.refuse(409, unread[worked.status]);
 
     const runId = await insertRun(tx, {

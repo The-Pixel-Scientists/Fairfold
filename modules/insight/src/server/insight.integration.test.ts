@@ -12,9 +12,11 @@ import { configDiffSchemas } from '@pixel-scientists/domain/platform/settings';
 import {
   addDays,
   isAuditAction,
+  permissionsFor,
   roles,
   todayIn,
   type ModuleId,
+  type Role,
 } from '@pixel-scientists/domain/platform';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -85,7 +87,7 @@ const handlers = insightHandlers({
 });
 
 /** What the stand-in for the platform says is on. */
-const toolsOn: ReadonlySet<ModuleId> = new Set(['party', 'grants', 'governance']);
+const toolsOn: ReadonlySet<ModuleId> = new Set(['party', 'grants', 'governance', 'passport']);
 
 /** What the stand-in for grants lists as the rounds with a monitoring form. */
 let roundList: MonitoringRoundList = { status: 'grants_off' };
@@ -93,6 +95,8 @@ let roundList: MonitoringRoundList = { status: 'grants_off' };
 interface Staff {
   readonly tenant: TestTenant;
   readonly member: string;
+  /** Every tool's records unless a test says otherwise. */
+  readonly roles?: readonly Role[];
 }
 
 let db: ReturnType<typeof createDatabase<unknown>>;
@@ -134,7 +138,12 @@ function request(who: Staff) {
         return Promise.resolve();
       },
     },
-    membership: { id: who.member },
+    membership: {
+      id: who.member,
+      permissions: new Set(
+        permissionsFor([...(who.roles ?? ['tenant_admin', 'programme_manager'])], 'console'),
+      ),
+    },
     requestId: randomUUID(),
     afterCommit: (work) => {
       after.push(work);
@@ -925,6 +934,7 @@ describe('a warehouse run', () => {
         { status: 'unavailable' } as const,
         serverRefusals.sourceUnavailable,
       ],
+      [unknownColumn.report.id, { status: 'closed' } as const, serverRefusals.sourceClosed],
     ] as const) {
       warehouse = state;
       const attempt = call(t, 'runReport', { params: { reportId: report } });
@@ -1042,7 +1052,12 @@ describe('ready-made dashboards', () => {
   it('are listed for the tools that are on, and open with every figure and an audit event', async () => {
     const t = await staff();
     const list = (await call(t, 'listReadyMadeDashboards').run()) as ReadyMadeList;
-    expect(list.dashboards.map(({ tool }) => tool)).toEqual(['grants', 'party', 'governance']);
+    expect(list.dashboards.map(({ tool }) => tool)).toEqual([
+      'grants',
+      'party',
+      'governance',
+      'passport',
+    ]);
 
     const today = todayIn('Europe/London');
     warehouse = { status: 'unavailable' };
@@ -1088,6 +1103,28 @@ describe('ready-made dashboards', () => {
         call(t, 'copyReadyMadeDashboard', { body: { tool } }).run(),
       ).rejects.toMatchObject({ status: 404 });
     }
+  });
+
+  it('show each reader the tiles their own role opens', async () => {
+    const t = await staff();
+    const analyst: Staff = { ...t, roles: ['analyst'] };
+    const list = (await call(analyst, 'listReadyMadeDashboards').run()) as ReadyMadeList;
+    // An analyst has no way into organisations and people unless an administrator gives them one.
+    expect(list.dashboards.map(({ tool }) => tool)).toEqual(['grants', 'governance']);
+    await expect(open(analyst, 'party').run()).rejects.toMatchObject({ status: 404 });
+    await expect(
+      call(analyst, 'copyReadyMadeDashboard', { body: { tool: 'party' } }).run(),
+    ).rejects.toMatchObject({ status: 404 });
+
+    // One who only asks organisations for their profiles sees the tiles about asking, and no others.
+    warehouse = { status: 'unavailable' };
+    const officer: Staff = { ...t, roles: ['due_diligence_officer'] };
+    const tiles = async (who: Staff) =>
+      readyMadeDashboardSchema
+        .parse(await open(who, 'passport').run())
+        .tiles.map(({ report }) => report.source);
+    expect(new Set(await tiles(officer))).toEqual(new Set(['passport_request']));
+    expect((await tiles(t)).length).toBeGreaterThan((await tiles(officer)).length);
   });
 
   it('are copied into reports and a dashboard the member owns, and again under free names', async () => {

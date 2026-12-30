@@ -80,7 +80,7 @@ test.describe('an applicant applying, against the real API', () => {
       if (current === total) break;
       await page.getByRole('button', { name: 'Save and continue' }).click();
       await expect(
-        page.getByText(`Section ${String(Number(current) + 1)} of ${total}`),
+        page.getByText(`Section ${String(Number(current) + 1)} of ${total}`, { exact: true }),
       ).toBeVisible();
     }
     await page.getByRole('button', { name: 'Save and come back later' }).click();

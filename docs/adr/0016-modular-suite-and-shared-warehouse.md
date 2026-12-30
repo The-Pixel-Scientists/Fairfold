@@ -75,12 +75,12 @@ Option 2, with events by option 4 and the warehouse by option 8.
 
 ### Modules
 
-| Module | Schemas | Owns | Per tenant |
-| --- | --- | --- | --- |
-| Platform | `app`, `auth` | Tenants, memberships, roles, accounts and sessions, audit, configuration versions, theme, module settings, the warehouse feed | Always on |
-| Party | `party` | Organisations, people, relationships, consent | Always on |
-| Grants | `grants` | Programmes through to released decisions | Switchable, on by default |
-| CRM, DCA, finance (after MVP1) | `crm`, `dca`, `finance` | Interactions and pipelines; projects, partners, contracts, milestones and outcomes; payments, income and receivables | Switchable |
+| Module                         | Schemas                 | Owns                                                                                                                          | Per tenant                |
+| ------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Platform                       | `app`, `auth`           | Tenants, memberships, roles, accounts and sessions, audit, configuration versions, theme, module settings, the warehouse feed | Always on                 |
+| Party                          | `party`                 | Organisations, people, relationships, consent                                                                                 | Always on                 |
+| Grants                         | `grants`                | Programmes through to released decisions                                                                                      | Switchable, on by default |
+| CRM, DCA, finance (after MVP1) | `crm`, `dca`, `finance` | Interactions and pipelines; projects, partners, contracts, milestones and outcomes; payments, income and receivables          | Switchable                |
 
 ### Repository layout
 
@@ -204,6 +204,12 @@ then need their own history.
   - special category: never.
 
   A test fails if a warehouse column has no classified source.
+
+- A report, a dashboard's tile and a filter's list of values read a table for
+  somebody whose role opens those records in their own tool
+  (`packages/domain/src/warehouse/readers.ts`, 30 December 2026). A new table
+  names its permission there, or the type check fails. The snapshot and the
+  feeds carry every table, and only an administrator sets them up.
 
 - MVP1 delivers a snapshot on demand. A tenant admin downloads one PostgreSQL
   load script for their tenant (`CREATE TABLE` statements and `COPY` data),

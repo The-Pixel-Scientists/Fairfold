@@ -19,6 +19,7 @@ import { scheduleHandlers } from './schedules.ts';
 export type {
   InsightContext,
   InsightDependencies,
+  Reader,
   MonitoringCounts,
   MonitoringRoundList,
   WarehouseRead,

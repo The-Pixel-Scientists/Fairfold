@@ -269,6 +269,9 @@ can see, latest changed first.
   check and submit. Nothing is sent anywhere by Fairfold.
 - **Data contracts** says, tool by tool, what reaches the reporting
   warehouse and what never does.
+- She reports on what her roles open. As an **Analyst** and a **Contacts
+  reader** that is grants, funds, governance, fundraising and the people the
+  funder knows, and not payments or recruitment.
 
 ## Jordan Heslop, applicant
 

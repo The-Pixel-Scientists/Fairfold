@@ -11,6 +11,8 @@ export const serverRefusals = {
     'This report counts candidates, which needs Recruitment. Ask a tenant admin to switch Recruitment on.',
   sourceOff: 'This report reads a tool that is switched off. Ask a tenant admin to switch it on.',
   sourceUnavailable: 'This table has no figures to report on yet. Choose another table.',
+  sourceClosed:
+    'Your role does not open the records this report reads. Ask a tenant admin if you need to see them.',
   columnUnavailable: 'This report uses a column that reports cannot read. Choose another column.',
   oneRound:
     'Choose one round, or one year of recruitment, for this report. Other filters are not available yet.',
