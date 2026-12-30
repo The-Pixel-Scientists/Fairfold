@@ -9,7 +9,7 @@
 import { formatNumber, messages } from '@pixel-scientists/domain/platform';
 import { readApprovalSettings, setApprovers } from '@pixel-scientists/domain/workflow';
 import type { ApprovalSettings, ApprovalStepSetting } from '@pixel-scientists/domain/workflow';
-import { Button, FormField, Select, asProblem } from '@pixel-scientists/ui';
+import { Button, FormField, Select, asProblem, SaidNotice } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -144,9 +144,7 @@ function Steps({ initial }: { initial: ApprovalSettings }) {
           {problem}
         </p>
       )}
-      <p role="status" className="text-body font-medium text-success">
-        {done}
-      </p>
+      <SaidNotice>{done}</SaidNotice>
       {stepUp.dialog}
     </SettingsCard>
   );

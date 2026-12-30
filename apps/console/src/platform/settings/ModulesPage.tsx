@@ -3,7 +3,7 @@
 import { messages, modules } from '@pixel-scientists/domain/platform';
 import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { listModules, switchModule } from '@pixel-scientists/domain/platform/settings';
-import { Button, Dialog, asProblem, useSession } from '@pixel-scientists/ui';
+import { Button, Dialog, asProblem, useSession, SaidNotice } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -118,9 +118,7 @@ function ModuleList({ initial }: { initial: readonly ModuleState[] }) {
           {problem}
         </p>
       )}
-      <p role="status" className="text-body font-medium text-success">
-        {done}
-      </p>
+      <SaidNotice>{done}</SaidNotice>
       <Dialog
         open={asking !== null}
         onOpenChange={(open) => {

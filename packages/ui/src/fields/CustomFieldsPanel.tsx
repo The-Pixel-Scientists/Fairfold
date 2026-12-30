@@ -35,6 +35,7 @@ import { DateInput } from '../forms/DateInput.tsx';
 import { FormField, Input, Select, Textarea } from '../FormField.tsx';
 import { Panel } from '../layout/Panel.tsx';
 import { RadioGroup } from '../RadioGroup.tsx';
+import { SaidNotice } from '../working/SaidNotice.tsx';
 
 export interface CustomFieldsPanelProps {
   /** The record's id, passed to `load` and `save`. */
@@ -303,9 +304,7 @@ function FieldsView({
         ) : undefined
       }
     >
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {editing ? (
         <form
           noValidate

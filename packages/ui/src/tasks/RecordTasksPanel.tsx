@@ -23,6 +23,7 @@ import { useLoad } from '../data/useLoad.tsx';
 import { asProblem } from '../auth/problems.ts';
 import { useCan } from '../session/SessionProvider.tsx';
 import { dueTone, memberWords, standing, taskDay } from './words.ts';
+import { SaidNotice } from '../working/SaidNotice.tsx';
 
 const BOXES = ['task-title', 'task-assignee', 'task-due', 'task-detail'];
 
@@ -193,9 +194,7 @@ export function RecordTasksPanel({
               : `${String(open.length)} open${late > 0 ? `, ${String(late)} late` : ''}.`}
           </p>
         )}
-        <p role="status" className="text-body text-ink empty:hidden">
-          {said}
-        </p>
+        <SaidNotice>{said}</SaidNotice>
         {problem !== '' && (
           <p role="alert" className="text-body text-danger">
             {problem}
