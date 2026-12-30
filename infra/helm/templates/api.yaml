@@ -49,8 +49,19 @@ spec:
               value: /run/secrets/app_api_password
             - name: TPS_DB_APP_AUTH_PASSWORD_FILE
               value: /run/secrets/app_auth_password
+            {{- if .Values.secrets.authSecret }}
             - name: TPS_AUTH_SECRET_FILE
               value: /run/secrets/auth_secret
+            {{- end }}
+            {{- with .Values.authRotation.versions }}
+            # The auth secret's later key versions, and the one that seals new values.
+            {{- range $version, $secret := . }}
+            - name: TPS_AUTH_SECRET_{{ $version }}_FILE
+              value: /run/secrets/auth_secret_{{ $version }}
+            {{- end }}
+            - name: TPS_AUTH_SECRET_CURRENT
+              value: {{ include "tps.authCurrent" $ | quote }}
+            {{- end }}
             - name: TPS_AUTH_SAML
               value: {{ ternary "on" "off" (default false .Values.api.saml) | quote }}
             - name: TPS_PORTAL_CSS
@@ -90,6 +101,14 @@ spec:
             - name: TPS_WAREHOUSE_SECRET_FILE
               value: /run/secrets/warehouse_secret
             {{- end }}
+            {{- if .charityCommissionKey }}
+            - name: TPS_CHARITY_COMMISSION_API_KEY_FILE
+              value: /run/secrets/charity_commission_key
+            {{- end }}
+            {{- if .companiesHouseKey }}
+            - name: TPS_COMPANIES_HOUSE_API_KEY_FILE
+              value: /run/secrets/companies_house_key
+            {{- end }}
             {{- if .mailLogSecret }}
             # Emails logged against records (ADR 0062): the mail relay's secret and its domain.
             - name: TPS_MAIL_LOG_SECRET_FILE
@@ -122,12 +141,12 @@ spec:
         {{- $files := dict
               "app_api_password" "appApiPassword"
               "app_auth_password" "appAuthPassword"
-              "auth_secret" "authSecret"
               "request_limit_key" "requestLimitKey"
               "subject_kek" "subjectKek"
               "storage_write_secret_key" "storageWriteSecretKey"
               "storage_read_secret_key" "storageReadSecretKey"
               "storage_scanner_secret_key" "storageScannerSecretKey" }}
+        {{- if .Values.secrets.authSecret }}{{ $_ := set $files "auth_secret" "authSecret" }}{{ end }}
         {{- if .Values.smtp.user }}{{ $_ := set $files "smtp_password" "smtpPassword" }}{{ end }}
         {{- if .Values.smtp.mailingUser }}{{ $_ := set $files "smtp_mailing_password" "smtpMailingPassword" }}{{ end }}
         {{- $features := dict
@@ -139,11 +158,13 @@ spec:
               "bank_details_secret" "bankDetailsSecret"
               "connect_secret" "connectSecret"
               "warehouse_secret" "warehouseSecret"
+              "charity_commission_key" "charityCommissionKey"
+              "companies_house_key" "companiesHouseKey"
               "mail_log_secret" "mailLogSecret" }}
         {{- range $file, $key := $features }}
         {{- if index $.Values.secrets $key }}{{ $_ := set $files $file $key }}{{ end }}
         {{- end }}
-        {{- include "tps.secretsVolume" (dict "root" . "files" $files) | nindent 8 }}
+        {{- include "tps.secretsVolume" (dict "root" . "files" $files "authVersions" .Values.authRotation.versions) | nindent 8 }}
 ---
 apiVersion: v1
 kind: Service

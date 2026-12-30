@@ -738,7 +738,7 @@ export function applicationForm(
           {
             id: 'f_budgetnote',
             type: 'content',
-            body: 'List what our grant would pay for, one cost to a row. The total should match the amount you ask for. We do not pay for things you have already bought, loan repayments, or religious or political activity.',
+            body: 'List what our grant would pay for, one cost to a row. The total must be the amount you ask for. We do not pay for things you have already bought, loan repayments, or religious or political activity.',
           },
           {
             id: 'f_budget',
@@ -764,6 +764,7 @@ export function applicationForm(
                 minMinor: 1_00,
                 maxMinor: amount.maxMinor,
                 total: true,
+                mustEqual: 'f_amount',
               },
             ],
           },

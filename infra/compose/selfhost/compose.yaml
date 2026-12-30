@@ -89,6 +89,12 @@ x-clamd: &clamd
   TPS_CLAMD_TIMEOUT_MS: '25000'
   TPS_FILES_MAX_STORES: '4'
 
+# The registers Due Diligence asks with a key (ADR 0031). ./fairfold sets each
+# when its file is in secrets/, else empty, which leaves that register off.
+x-registers: &registers
+  TPS_CHARITY_COMMISSION_API_KEY_FILE: ${TPS_CHARITY_COMMISSION_API_KEY_FILE:-}
+  TPS_COMPANIES_HOUSE_API_KEY_FILE: ${TPS_COMPANIES_HOUSE_API_KEY_FILE:-}
+
 x-storage-keys: &storage-keys
   TPS_STORAGE_WRITE_ACCESS_KEY_ID: tps-write
   TPS_STORAGE_WRITE_SECRET_ACCESS_KEY_FILE: /run/secrets/storage_write_secret_key
@@ -218,14 +224,17 @@ services:
     <<: *hardening
     labels: *database-labels
     environment:
-      <<: [*database, *storage, *smtp, *origins, *clamd, *storage-keys]
+      <<: [*database, *storage, *smtp, *origins, *clamd, *storage-keys, *registers]
       TPS_API_HOST: 0.0.0.0
       TPS_API_PORT: '3000'
       # The proxy, and the embed server when there is one (compose.embed.yaml).
       TPS_API_TRUST_PROXY: ${TPS_WEB_SUBNET:-172.31.250.0/28}
       TPS_DB_APP_API_PASSWORD_FILE: /run/secrets/app_api_password
       TPS_DB_APP_AUTH_PASSWORD_FILE: /run/secrets/app_auth_password
-      TPS_AUTH_SECRET_FILE: /run/secrets/auth_secret
+      # Set by ./fairfold, empty once a later key version has replaced it
+      # (compose.auth-secrets.yaml).
+      TPS_AUTH_SECRET_FILE: ${TPS_AUTH_SECRET_FILE-/run/secrets/auth_secret}
+      TPS_AUTH_SECRET_CURRENT: ${TPS_AUTH_SECRET_CURRENT:-}
       # SAML single sign-on, off until fairfold.env turns it on
       # (docs/self-hosting/install.md).
       TPS_AUTH_SAML: ${TPS_AUTH_SAML:-off}
@@ -270,6 +279,8 @@ services:
       - { source: bank_details_secret, <<: *node-secret }
       - { source: connect_secret, <<: *node-secret }
       - { source: warehouse_secret, <<: *node-secret }
+      - { source: charity_commission_key, <<: *node-secret }
+      - { source: companies_house_key, <<: *node-secret }
     networks: [database, web, files, scan, outbound]
     healthcheck:
       test:
@@ -301,7 +312,7 @@ services:
       timeout: 5s
       retries: 30
     environment:
-      <<: [*database, *storage, *smtp, *clamd, *storage-keys, *origins]
+      <<: [*database, *storage, *smtp, *clamd, *storage-keys, *origins, *registers]
       TPS_DB_APP_WORKER_PASSWORD_FILE: /run/secrets/app_worker_password
       TPS_DB_APP_QUEUE_PASSWORD_FILE: /run/secrets/app_queue_password
       TPS_SUBJECT_KEK_FILE: /run/secrets/subject_kek
@@ -313,6 +324,12 @@ services:
       TPS_CONNECT_SECRET_FILE: /run/secrets/connect_secret
       TPS_WAREHOUSE_SECRET_FILE: /run/secrets/warehouse_secret
       TPS_OPEN_GRANTS_SOURCES: ${TPS_OPEN_GRANTS_SOURCES:-}
+      # The sanctions list and the two registers read from a download (ADR
+      # 0031): each is off until fairfold.env gives its address.
+      TPS_SANCTIONS_LIST_URL: ${TPS_SANCTIONS_LIST_URL:-}
+      TPS_OSCR_REGISTER_URL: ${TPS_OSCR_REGISTER_URL:-}
+      TPS_OSCR_FORMER_REGISTER_URL: ${TPS_OSCR_FORMER_REGISTER_URL:-}
+      TPS_CCNI_REGISTER_URL: ${TPS_CCNI_REGISTER_URL:-}
       # Replies to the emails it sends (ADR 0096): the relay's domain and
       # name, never its secret.
       TPS_MAIL_LOG_DOMAIN: ${TPS_MAIL_LOG_DOMAIN:-}
@@ -333,6 +350,8 @@ services:
       - { source: unsubscribe_secret, <<: *node-secret }
       - { source: connect_secret, <<: *node-secret }
       - { source: warehouse_secret, <<: *node-secret }
+      - { source: charity_commission_key, <<: *node-secret }
+      - { source: companies_house_key, <<: *node-secret }
     networks: [database, files, scan, outbound]
     depends_on:
       migrate:
@@ -666,6 +685,8 @@ secrets:
   warehouse_secret: { environment: TPS_SECRET_WAREHOUSE_SECRET }
   smtp_password: { environment: TPS_SECRET_SMTP_PASSWORD }
   smtp_mailing_password: { environment: TPS_SECRET_SMTP_MAILING_PASSWORD }
+  charity_commission_key: { environment: TPS_SECRET_CHARITY_COMMISSION_KEY }
+  companies_house_key: { environment: TPS_SECRET_COMPANIES_HOUSE_KEY }
   proxy_certificate: { environment: TPS_SECRET_PROXY_CERTIFICATE }
   proxy_key: { environment: TPS_SECRET_PROXY_KEY }
   storage_identities: { environment: TPS_SECRET_STORAGE_IDENTITIES }

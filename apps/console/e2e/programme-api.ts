@@ -388,6 +388,8 @@ export async function stubProgrammes(
     },
     [`GET ${programmeBase}/area`]: () =>
       ok({ words: 'The North East', postcodes: ['NE', 'DH'], updatedAt: programme.updatedAt }),
+    [`GET ${programmeBase}/terms`]: () =>
+      ok({ terms: 'Spend the grant on what you applied for.', updatedAt: programme.updatedAt }),
     [`GET ${programmeBase}/history`]: () => ok({ versions: setUp.programmeVersions }),
     [`GET ${roundBase}/history`]: () => ok({ versions: setUp.roundVersions }),
     ...more,

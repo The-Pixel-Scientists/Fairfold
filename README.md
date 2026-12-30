@@ -11,6 +11,25 @@ on the same shared platform: accounts and permissions, an audit log, one
 record of the organisations and people it works with, and a data warehouse.
 So an organisation that uses more than one tool enters each fact once.
 
+## What sets Fairfold apart
+
+- **It's open source, and it's yours.** The code is public, the data is yours,
+  and you choose where it runs. There is every feature and no paid edition, no
+  charge per person and no licence to renew. Take your data out whenever you
+  like, in open formats.
+- **A full suite that works together.** Grants, checks, payments, CRM,
+  reporting, boards and more. Switch on the tools you need, and link the ones
+  you already have: Xero, Sage Intacct, QuickBooks Online, Mailchimp, and
+  Microsoft or Google sign-in. There is an API too.
+- **Your choice of AI, or none.** The world has enough AI models, so we didn't
+  make another. Connect the one you prefer and let it in where you see value,
+  or leave it out. You switch on what it may do and decide whether it can use
+  personal data. It can never score, award, reject or pay.
+- **Built for data, by data professionals.** Everything talks to everything
+  cleanly, so analysis is easy and reporting is a dream. Build your own reports
+  and dashboards, see who changed what, and when, in the audit log, and keep a
+  BigQuery or PostgreSQL warehouse up to date.
+
 ## Status
 
 **Grants** is the first tool. It runs a funding round from start to
@@ -30,8 +49,8 @@ that applies for grants, choose Priya, who runs one: she has Volunteers,
 Membership, CRM, Bid Manager, Organisation Profile and Funding Map.
 
 The latest release is
-[v1.2.1](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.1),
-and it is what the demo runs. [What is new in it](docs/ROADMAP.md#new-in-v121)
+[v1.2.2](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.2),
+and it is what the demo runs. [What is new in it](docs/ROADMAP.md#new-in-v122)
 is in the roadmap. The releases from v0.4.0 to v0.12.3 added
 depth to the first eleven tools: dashboards and history over time for
 programmes, rounds and grants, a payments ledger with remittance advice, fields

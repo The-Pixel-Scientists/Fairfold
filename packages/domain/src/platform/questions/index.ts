@@ -37,10 +37,20 @@ export const bankMessages = {
   noChange: 'Nothing has changed.',
 } as const;
 
-/** The question as the bank keeps it: no conditions, which name other questions, and no link to itself. */
+/**
+ * The question as the bank keeps it: no conditions and no total held to another
+ * answer, which name other questions, and no link to itself.
+ */
 export function asBanked(question: Question): Question {
   const copy: Question = { ...question, conditions: [] };
   delete copy.bankQuestion;
+  if (copy.type === 'table') {
+    copy.columns = copy.columns.map((column) => {
+      const kept = { ...column };
+      if ('mustEqual' in kept) delete kept.mustEqual;
+      return kept;
+    });
+  }
   return copy;
 }
 

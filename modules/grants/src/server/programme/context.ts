@@ -59,6 +59,10 @@ export interface SentPaymentState {
   readonly cameBackOn?: string | null;
 }
 
+/** The bank sent the payment back, and no payment run holds it since: the grantee is still waiting. */
+export const waitsAgain = ({ status, cameBackOn }: SentPaymentState): boolean =>
+  status === 'waiting' && (cameBackOn ?? null) !== null;
+
 /** A sent progress report's figures, for the tool that keeps the funder's outcomes (#397). */
 export interface ReportFigures {
   readonly applicationId: string;

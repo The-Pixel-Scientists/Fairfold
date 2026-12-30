@@ -19,6 +19,7 @@ import type {
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { startApplicationsApi, type ApplicationsApi } from './applications-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { addMember, events } from './settings-api.ts';
@@ -350,10 +351,10 @@ describe('grants history: applications', () => {
     expect(new Set(apps.map((app) => app.submission_route))).toEqual(new Set(['imported']));
     expect(new Set(apps.map((app) => app.form_status))).toEqual(new Set(['legacy']));
     expect(apps[0]?.amount_minor).toBe('1250050');
-    expect(apps[0]?.submitted_at.toISOString()).toBe('2019-04-03T12:00:00.000Z');
-    expect(apps[0]?.released_at?.toISOString()).toBe('2019-06-01T12:00:00.000Z');
-    expect(apps[0]?.recorded_at?.toISOString()).toBe('2019-06-01T12:00:00.000Z');
-    expect(apps[2]?.withdrawn_at?.toISOString()).toBe('2019-04-20T12:00:00.000Z');
+    expect(apps[0]?.submitted_at.toISOString()).toBe('2019-04-03T11:00:00.000Z');
+    expect(apps[0]?.released_at?.toISOString()).toBe('2019-06-01T11:00:00.000Z');
+    expect(apps[0]?.recorded_at?.toISOString()).toBe('2019-06-01T11:00:00.000Z');
+    expect(apps[2]?.withdrawn_at?.toISOString()).toBe('2019-04-20T11:00:00.000Z');
 
     // Staff read it as any other submission, answers and all.
     const submission = await answer<{
@@ -578,6 +579,51 @@ describe('grants history: applications', () => {
       ['problem', [{ field: 'amount', code: 'differs' }]],
     ]);
     expect(again.rows[0]?.application?.name).toBe(h.names[0]);
+  });
+
+  it('keeps each day the day it is where the funder is, however far ahead of UTC (#1023)', async () => {
+    const h = await history();
+    const zoneIs = (zone: string) =>
+      asMigratorIn(t.tenantA.id, (client) =>
+        client.query('UPDATE app.tenant SET timezone = $1 WHERE id = $2', [zone, t.tenantA.id]),
+      );
+    await zoneIs('Pacific/Auckland');
+    try {
+      const reference = `FAR-${h.tag}`;
+      const page = pageOf(
+        row(1, {
+          reference,
+          organisationName: h.names[0],
+          submittedOn: '2019-01-10',
+          outcome: 'Approved',
+          awarded: '500',
+          decidedOn: '2019-03-31',
+        }),
+      );
+      const send = async () => {
+        const { id } = await answer<HistoryImport>(
+          start(h.programmeId, mappingFor(h.round.id), 1),
+          201,
+        );
+        return answer<HistoryPageResult>(
+          t.send(t.adminA, 'POST', `/console/history-imports/${id}/load`, page),
+        );
+      };
+      expect((await send()).rows[0]?.state).toBe('loaded');
+      expect(
+        await t.rows(
+          `SELECT (a.submitted_at AT TIME ZONE 'Pacific/Auckland')::date::text AS submitted,
+                  (d.released_at AT TIME ZONE 'Pacific/Auckland')::date::text AS decided
+             FROM grants.application a JOIN grants.decision d ON d.application_id = a.id
+            WHERE a.external_reference = $1`,
+          [reference],
+        ),
+      ).toEqual([{ submitted: '2019-01-10', decided: '2019-03-31' }]);
+      // The same file again has nothing new to say.
+      expect((await send()).rows[0]).toMatchObject({ state: 'known', problems: [] });
+    } finally {
+      await zoneIs('Europe/London');
+    }
   });
 
   it('refuses a mapping without a round, and a mapping of the wrong kind', async () => {

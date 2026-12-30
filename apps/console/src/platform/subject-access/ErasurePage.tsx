@@ -40,6 +40,7 @@ const reasonLabels: Record<ErasureReason, string> = {
 
 const consequences = [
   'Their personal data is removed or anonymised in every tool, including tools that are switched off.',
+  'Every email kept in CRM that they are in is emptied for everyone, even one they were only copied in on. Emails are kept as they are where the person works, or worked, for you.',
   'Their record is kept but marked as erased.',
   'Applications, scores, decisions and the audit trail are kept, with ids and codes only. No outcome changes.',
   'The erasure is recorded, so restoring a backup does not bring the data back.',

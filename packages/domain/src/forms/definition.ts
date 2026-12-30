@@ -158,6 +158,13 @@ const column = {
   total: z.boolean().default(false),
 };
 
+/**
+ * The question elsewhere on the form that a totalled column must add up to,
+ * such as the amount asked for (#733). Optional, with no default, so a version
+ * published before it parses unchanged.
+ */
+const mustEqual = { mustEqual: fieldIdSchema.optional() };
+
 /** One column of a table question, checked as the question of the same type. */
 export const tableColumnSchema = z.discriminatedUnion('type', [
   z.strictObject({
@@ -165,8 +172,8 @@ export const tableColumnSchema = z.discriminatedUnion('type', [
     type: z.literal('short_text'),
     maxCharacters: z.int().min(1).max(CELL_MAX_CHARACTERS).default(CELL_MAX_CHARACTERS),
   }),
-  z.strictObject({ ...column, type: z.literal('number'), ...numberLimits }),
-  z.strictObject({ ...column, type: z.literal('currency'), ...currencyLimits }),
+  z.strictObject({ ...column, type: z.literal('number'), ...numberLimits, ...mustEqual }),
+  z.strictObject({ ...column, type: z.literal('currency'), ...currencyLimits, ...mustEqual }),
   z.strictObject({ ...column, type: z.literal('dropdown'), options: options.max(50) }),
 ]);
 

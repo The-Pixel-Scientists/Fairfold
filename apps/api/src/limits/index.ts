@@ -17,8 +17,8 @@
 // sending costs no further counter call. Each key is also counted in memory,
 // requests whose counter call failed included, and at most two counter calls
 // per group (an IPv4 address, an IPv6 /48, a user) and four in all run at
-// once, the rest waiting in memory, so many keys together cannot fill the
-// connection pool and turn everyone away. Memory is bounded: a full map drops
+// once, the rest waiting a few seconds in memory, so many keys together cannot
+// fill the connection pool and turn everyone away. Memory is bounded: a full map drops
 // its least recently used idle entry, and with none idle the request gets a
 // 503. If the counters cannot be reached the request gets a
 // 503, never a free pass, except /health, which never depends on the database:
@@ -55,6 +55,8 @@ const MAX_KEYS = 10_000;
 const CALLS_PER_KEY = 2;
 /** Store calls in progress at once in all, under the counter pool's four connections. */
 const CALLS_IN_ALL = 4;
+/** How long a request waits for each of its turns before it is told that the counters cannot be reached. */
+const TURN_WAIT_MS = 5_000;
 
 /** What this instance knows of one key in its current window. */
 interface Local {
@@ -68,10 +70,37 @@ interface Local {
   answered: boolean;
 }
 
+/** The requests waiting for a turn, first come first served. */
+type Turns = Set<() => void>;
+
 /** The store calls in progress for one group, and the requests waiting for a turn. */
 interface Group {
   active: number;
-  readonly waiting: Array<() => void>;
+  readonly waiting: Turns;
+}
+
+/** Waits for a turn, up to TURN_WAIT_MS. */
+async function turn(turns: Turns): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const take = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      turns.delete(take);
+      reject(new Error('The counters were busy for too long.'));
+    }, TURN_WAIT_MS);
+    turns.add(take);
+  });
+}
+
+/** Gives a turn that has ended to whoever has waited longest, if anybody is waiting. */
+function passOn(turns: Turns): boolean {
+  const [next] = turns;
+  if (next === undefined) return false;
+  turns.delete(next);
+  next();
+  return true;
 }
 
 type ReadSession = (request: FastifyRequest) => Promise<SessionRead>;
@@ -108,7 +137,7 @@ export function registerLimits(server: FastifyInstance, options: LimitOptions) {
   const keys = new Map<string, Local>();
   const groups = new Map<string, Group>();
   let inFlight = 0;
-  const queued: Array<() => void> = [];
+  const queued: Turns = new Set();
 
   /**
    * The map's entry for `id`, made the most recently used. A full map gives up
@@ -160,21 +189,17 @@ export function registerLimits(server: FastifyInstance, options: LimitOptions) {
   async function call(entry: Group, limit: LimitName, key: Buffer) {
     const { bucket, windowSeconds } = LIMITS[limit];
     if (entry.active < CALLS_PER_KEY) entry.active++;
-    else await new Promise<void>((resolve) => entry.waiting.push(resolve));
+    else await turn(entry.waiting);
     try {
       if (inFlight < CALLS_IN_ALL) inFlight++;
-      else await new Promise<void>((resolve) => queued.push(resolve));
+      else await turn(queued);
       try {
         return await options.store.count(bucket, key, windowSeconds);
       } finally {
-        const turn = queued.shift();
-        if (turn) turn();
-        else inFlight--;
+        if (!passOn(queued)) inFlight--;
       }
     } finally {
-      const next = entry.waiting.shift();
-      if (next) next();
-      else entry.active--;
+      if (!passOn(entry.waiting)) entry.active--;
     }
   }
 
@@ -226,7 +251,7 @@ export function registerLimits(server: FastifyInstance, options: LimitOptions) {
     const turns = track(
       groups,
       keyHash(options.key, limit, group).toString('hex'),
-      () => ({ active: 0, waiting: [] }),
+      (): Group => ({ active: 0, waiting: new Set() }),
       (found) => found.active === 0,
     );
     if (entry === undefined || turns === undefined) {

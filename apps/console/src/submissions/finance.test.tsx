@@ -410,6 +410,33 @@ describe('an award after it is made', () => {
     });
   });
 
+  it('starts an agreement from the programme’s standard terms, beside what the award says', async () => {
+    const terms = 'Spend the grant on what you applied for.';
+    const sent = reads({
+      [`GET ${AWARD}/award`]: ok({ ...award, standardTerms: terms }),
+      [`PUT ${AWARD}/agreement`]: ok({
+        ...award,
+        agreement: { id: uuid(964), terms, state: 'draft', offeredAt: null, acceptedAt: null },
+      }),
+    });
+    const { user, panel } = await openTab();
+    const region = within(await panel.findByRole('region', { name: 'Grant agreement' }));
+    await user.click(region.getByRole('button', { name: 'Write the agreement' }));
+
+    const box = region.getByRole('textbox', { name: /Terms/ });
+    expect((box as HTMLTextAreaElement).value).toBe(terms);
+    expect(region.getByText(/^These are the programme’s standard terms/)).toBeTruthy();
+    expect(region.getByText('£10,000')).toBeTruthy();
+    expect(region.getByText('Year 1 report, 30 June 2027')).toBeTruthy();
+
+    await user.type(box, ' Thank you.');
+    await user.click(region.getByRole('button', { name: 'Save the terms' }));
+    expect(sent.find(({ key }) => key === `PUT ${AWARD}/agreement`)?.body).toEqual({
+      terms: `${terms} Thank you.`,
+      signaturesNeeded: 1,
+    });
+  });
+
   it('asks for two signatures, and shows who has signed and who must sign again', async () => {
     const draft = {
       id: uuid(961),

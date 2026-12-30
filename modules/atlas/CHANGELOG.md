@@ -4,6 +4,14 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.2
+
+### Fixed
+
+- Open grants and funders are found with or without their accents.
+- Three indexes no search could use are gone, so the full file of UK grants takes
+  less space and loads sooner (migration 0593).
+
 ## v1.2.0
 
 - Who else funds an organisation, on its page in CRM, beside its applications

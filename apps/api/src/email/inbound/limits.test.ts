@@ -206,7 +206,7 @@ describe('the words of an HTML email', () => {
           '<table><tr><td>Equipment</td><td>£500</td></tr><tr><td>Travel</td><td>£40</td></tr></table>' +
           '<script>alert(1)</script >3 < 4 &amp; 5',
       ),
-    ).toBe('HelloEquipment  £500\nTravel  £40\n3 < 4 & 5');
+    ).toBe('Hello\nEquipment  £500\nTravel  £40\n3 < 4 & 5');
   });
 
   it('have the pounds and quotation marks an email program writes by name', () => {

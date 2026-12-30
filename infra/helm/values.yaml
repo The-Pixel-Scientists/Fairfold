@@ -129,7 +129,7 @@ secrets:
   embedTls: ''
   # The modules' features, each off while its Secrets are left empty, and
   # each mounted by the API alone unless it says otherwise. Every value is
-  # at least 32 random bytes.
+  # at least 32 random bytes, apart from the registers' keys.
   # crm's merge preview and confirm routes.
   crmPreviewSecret: ''
   # Marketing email and its unsubscribe link (ADR 0033): both or neither.
@@ -152,6 +152,11 @@ secrets:
   # mounts it as well. While it is set, the worker may also reach public
   # addresses on 443 (BigQuery) and 5432 (PostgreSQL). Keep a copy in escrow.
   warehouseSecret: ''
+  # Charity and company lookups in Due Diligence (ADR 0031): your own free
+  # key for each register, on its own. The worker mounts them as well. While
+  # either is set, it may also reach public addresses on 443, to ask them.
+  charityCommissionKey: ''
+  companiesHouseKey: ''
   # Emails logged against records (ADR 0062) and replies to a conversation
   # (ADR 0096): the mail relay's bearer secret, with mailLog.domain and
   # mailLog.authservId below. The API alone mounts it.
@@ -165,6 +170,15 @@ secrets:
   # backup.drill.enabled is true. Keep it in this Secret only while you
   # drill, if your escrow rules allow it in the cluster at all.
   drillIdentity: ''
+
+# Only to change the auth secret (docs/runbooks/secret-rotation.md):
+# secrets.authSecret is key version 1, `versions` names a Secret for each
+# later one, such as { '2': tps-auth-secret-2 }, and `current` is the version
+# that seals new values, needed while `versions` holds any. Once version 1 is
+# no longer needed, empty secrets.authSecret.
+authRotation:
+  current: 0
+  versions: {}
 
 # Public forms' browser check (ADR 0036), used once the forms keys are set:
 # its difficulty in leading zero bits, 8 to 24, and whether a response may be
@@ -189,6 +203,17 @@ mailLog:
 # The worker downloads each one every morning. Empty: nothing is fetched.
 openGrants:
   sources: []
+
+# Files Due Diligence reads (ADR 0031), which the worker downloads every
+# morning: the UK Sanctions List, the Scottish charity register, the charities
+# that have left it (only with the register), and Northern Ireland's. Each is
+# an https address. Empty: that one is off. While any is set, the worker may
+# also reach public addresses on 443. docs/self-hosting/install.md has them.
+publicLists:
+  sanctionsList: ''
+  oscrRegister: ''
+  oscrFormerRegister: ''
+  ccniRegister: ''
 
 api:
   replicas: 1

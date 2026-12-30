@@ -119,6 +119,8 @@ export const formMessages = {
   enterCellNumber: (row: string) => `Enter a number for ${row}.`,
   enterCellAmount: (row: string) => `Enter an amount for ${row}.`,
   chooseCell: (row: string) => `Choose an answer for ${row}.`,
+  totalMustEqual: (total: string, question: string, answer: string) =>
+    `The total here is ${total}, but your answer to “${question}” is ${answer}. Change one so that they are the same.`,
   cell: cellMessages,
   uploadFile: 'Upload a file for this question.',
   fileIds: 'Send the files for this question as a list of file ids.',
@@ -150,6 +152,10 @@ export const formMessages = {
   selectionsOptions: 'Allow no more selections than there are options.',
   columnIdUsedTwice: 'Give this column a different id. Each column in a table needs its own.',
   totalType: 'Turn off the total. Only number and currency columns can have one.',
+  mustEqualTotal: 'Add up this column, or stop comparing its total with an answer.',
+  mustEqualSource:
+    'Choose a question on this form that takes a number, or an amount in the same currency.',
+  mustEqualReveals: 'Choose a question that the same people can see as this table.',
   fileTypesUnique: 'Choose each file type only once.',
   fileAudiences: 'Choose who sees the files: the applicant, and staff or reviewers or both.',
   identityClassification: 'Classify a question that identifies the applicant as personal.',

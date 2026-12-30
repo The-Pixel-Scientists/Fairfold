@@ -599,6 +599,29 @@ describe('an award after it is made', () => {
     expect(year(other, 2019).paidMinor).toBe(0);
   });
 
+  it("puts an award in the financial year of the funder's own day, not the day in UTC (#855)", async () => {
+    type Years = { years: { year: number; awarded: number }[] };
+    const { id, round } = await awarded();
+    // Half past midnight on 1 April 2018 in London, still 31 March in UTC.
+    await t.rows('UPDATE grants.decision SET recorded_at = $2 WHERE application_id = $1', [
+      id,
+      '2018-03-31T23:30:00Z',
+    ]);
+    const [inRound] = await t.rows<{ programme_id: string }>(
+      'SELECT programme_id FROM grants.round WHERE id = $1',
+      [round.open.round.id],
+    );
+    const programme = `/console/programmes/${inRound?.programme_id ?? ''}/dashboard`;
+    for (const path of ['/console/grant-years', programme]) {
+      const { years } = await answer<Years>(t.send(t.managerA, 'GET', path));
+      expect(years.find(({ year }) => year === 2018)?.awarded, path).toBe(1);
+      expect(
+        years.some(({ year }) => year === 2017),
+        path,
+      ).toBe(false);
+    }
+  });
+
   it("sums up the funder's grants for Home in one read (#294)", async () => {
     await awarded();
     type Totals = {

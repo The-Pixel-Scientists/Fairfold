@@ -218,7 +218,7 @@ function Email({ email: first }: { email: LoggedEmail }) {
       {email.erased ? (
         <Panel title="What it said">
           <p className="max-w-prose text-body text-muted">
-            Someone in this email asked to be erased, so what it said, who it was between and its
+            Someone in this email has been erased, so what it said, who it was between and its
             attachments are gone. When it was sent and the records it was on are kept.
           </p>
         </Panel>

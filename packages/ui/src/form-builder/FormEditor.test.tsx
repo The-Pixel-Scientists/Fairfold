@@ -443,3 +443,43 @@ describe('a scale and date limits', () => {
     expect(last()).toMatchObject({ latest: '2028-03-31', earliest: undefined });
   });
 });
+
+describe('a total that must equal another answer', () => {
+  const costs = {
+    id: 'f_costs',
+    type: 'table',
+    label: 'Costs',
+    rowNoun: 'cost',
+    columns: [{ id: 'c_cost', type: 'currency', label: 'Cost', total: true }],
+  };
+  const NAME = /^The total must equal the answer to/;
+
+  it('is chosen from the amounts in the same currency, and goes with the total', async () => {
+    const changed = vi.fn<(definition: FormDefinition) => void>();
+    const start = definitionOf(
+      costs,
+      { id: 'f_asked', type: 'currency', label: 'How much do you ask for?' },
+      { id: 'f_euros', type: 'currency', label: 'How much in euros?', currency: 'EUR' },
+      { id: 'f_people', type: 'number', label: 'How many people?' },
+    );
+    render(<Harness start={start} selected="f_costs" onChange={changed} />);
+    const column = () => changed.mock.lastCall?.[0].sections[0]?.fields[0];
+    const choice = screen.getByRole('combobox', { name: NAME });
+    expect(
+      within(choice)
+        .getAllByRole('option')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Nothing, any total will do', 'How much do you ask for?']);
+    await userEvent.selectOptions(choice, 'How much do you ask for?');
+    expect(column()).toMatchObject({ columns: [{ mustEqual: 'f_asked' }] });
+
+    await userEvent.click(screen.getByLabelText('Add up this column under the table'));
+    expect(screen.queryByRole('combobox', { name: NAME })).toBeNull();
+    expect(JSON.stringify(column())).not.toContain('mustEqual');
+  });
+
+  it('is not offered where there is nothing to compare it with', () => {
+    render(<Harness start={definitionOf(costs, text)} selected="f_costs" />);
+    expect(screen.queryByRole('combobox', { name: NAME })).toBeNull();
+  });
+});

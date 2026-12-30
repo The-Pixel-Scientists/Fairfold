@@ -1240,6 +1240,16 @@ const fundraisingContract = defineDataContract('fundraising', 1, {
     legacy_id: 'internal',
     ask_id: 'internal',
   },
+  fundraising_given_back: {
+    id: 'internal',
+    donor_party_id: 'internal',
+    received_on: 'internal',
+    given_back_on: 'internal',
+    amount_minor: 'internal',
+    currency: 'internal',
+    campaign_id: 'internal',
+    fund_id: 'internal',
+  },
   fundraising_claim: {
     id: 'internal',
     number: 'internal',

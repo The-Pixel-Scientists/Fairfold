@@ -183,6 +183,7 @@ describe('grants audit actions', () => {
       'Application partner changed',
       'Application partner removed',
       'Programme area changed',
+      'Programme terms changed',
       'Programme case saved',
       'Programme case submitted',
       'Programme case approved',

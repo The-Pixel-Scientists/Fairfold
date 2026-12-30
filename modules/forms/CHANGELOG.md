@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.2
+
+### Added
+
+- A table's total can be held to another answer, such as a budget to the amount
+  asked for.
+
 ## v1.2.0
 
 ### Added

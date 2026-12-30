@@ -1,6 +1,9 @@
 {
   "reg_charity_number": 1999001,
   "charity_name": "Invented Community Trust",
+  "insolvent": false,
+  "in_administration": false,
+  "interim_manager_ind": false,
   "reg_status": "R",
   "date_of_registration": "1999-04-02T00:00:00",
   "date_of_removal": null,
@@ -15,7 +18,7 @@
   "reporting_status": "Submission Received",
   "latest_income": 125000,
   "latest_expenditure": 118500,
-  "charity_contact_email": "nobody@example.test",
+  "email": "nobody@example.test",
   "trustee_names": [
     { "organisation_number": 1999001, "trustee_name": "Invented Trustee One", "trustee_id": 1 },
     { "organisation_number": 1999001, "trustee_name": "Invented Trustee Two", "trustee_id": 2 },

@@ -3,9 +3,9 @@
 // Companies House (ADR 0031): the Public Data API, a company's profile and
 // its officers, with the key as the HTTP Basic user name and no password.
 // The paths, authentication, field names and rate limit are the ones in
-// Companies House's published reference (read 30 December 2026). Not yet seen
-// from a live answer, nor is it settled whether one deployment key may serve
-// many funders. A change to any of those belongs in this file alone. Only
+// Companies House's published reference, and live answers read on 30 December
+// 2026 agree. Its service answers some networks with a 403 page before it
+// looks at a key. A change to any of those belongs in this file alone. Only
 // current officers are kept, by name and role.
 
 import type {

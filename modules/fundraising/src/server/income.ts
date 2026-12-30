@@ -230,20 +230,31 @@ export function bankDay(receivedOn: string, reached: readonly Reached[]): string
   return paidOut === undefined ? receivedOn : paidOut.payoutOn;
 }
 
-export interface MovedGift {
+/** A gift that was taken out, or that stands in for one that was. */
+export interface TakenOut {
   readonly id: string;
   /** The gift part of which went back, where this is what was left of it. */
   readonly replacesId: string | null;
   readonly fundId: string | null;
-  readonly currency: string;
-  readonly receivedOn: string;
   readonly amountMinor: number;
-  readonly methodKey: string;
-  readonly depositId: string | null;
   /** The day it went back, for one that was taken out. */
   readonly backOn: string | null;
+}
+
+export interface MovedGift extends TakenOut {
+  readonly currency: string;
+  readonly receivedOn: string;
+  readonly methodKey: string;
+  readonly depositId: string | null;
   readonly reached: Reached;
 }
+
+/** The day a gift taken out went back: the day said, or else the day it was taken out. */
+const takenOutOn = (
+  zone: string,
+  row: { readonly given_back_on: string | null; readonly voided_at: Date | null },
+): string | null =>
+  row.given_back_on ?? (row.voided_at === null ? null : todayIn(zone, row.voided_at));
 
 /** The gifts taken out since, and every gift that stands in for one of them. */
 async function readMoved(tx: Tx, zone: string): Promise<MovedGift[]> {
@@ -277,7 +288,7 @@ async function readMoved(tx: Tx, zone: string): Promise<MovedGift[]> {
     amountMinor: Number(row.amount_minor),
     methodKey: row.method_key,
     depositId: row.deposit_id,
-    backOn: row.given_back_on ?? (row.voided_at === null ? null : todayIn(zone, row.voided_at)),
+    backOn: takenOutOn(zone, row),
     reached: reachedOf(row),
   }));
 }
@@ -317,10 +328,10 @@ async function readNoGift(tx: Tx): Promise<Map<string, number>> {
  * part that was paid back did. It comes off the gift it stood in for and off
  * every gift before that one, so that what went back of each stays as it was.
  */
-export function lessMistaken(
-  moved: readonly MovedGift[],
+export function lessMistaken<Gift extends TakenOut>(
+  moved: readonly Gift[],
   noGift: ReadonlyMap<string, number>,
-): MovedGift[] {
+): Gift[] {
   const byId = new Map(moved.map((gift) => [gift.id, gift]));
   const less = new Map<string, number>();
   for (const [id, amountMinor] of noGift) {
@@ -336,18 +347,18 @@ export function lessMistaken(
   }));
 }
 
-interface WentBack {
-  readonly gift: MovedGift;
+interface WentBack<Gift extends TakenOut = MovedGift> {
+  readonly gift: Gift;
   readonly on: string;
   readonly amountMinor: number;
   /** What was left of it, where somebody has since said that is for another fund. */
-  readonly movedTo: MovedGift | null;
+  readonly movedTo: Gift | null;
 }
 
 /** What went back of each gift taken out. Where some of it was kept, only the rest went back. */
-export function wentBack(moved: readonly MovedGift[]): WentBack[] {
+export function wentBack<Gift extends TakenOut>(moved: readonly Gift[]): WentBack<Gift>[] {
   const instead = new Map(moved.map((gift) => [gift.replacesId, gift]));
-  return moved.flatMap((gift): WentBack[] => {
+  return moved.flatMap((gift): WentBack<Gift>[] => {
     if (gift.backOn === null) return [];
     const kept = instead.get(gift.id);
     return [
@@ -799,6 +810,45 @@ export async function raisedByDay(
       .map((gift) => ({ day: gift.receivedOn, amountMinor: gift.amountMinor })),
     ...wentBack(moved).map(({ on, amountMinor }) => ({ day: on, amountMinor: -amountMinor })),
   ];
+}
+
+/**
+ * Each time all or part of a gift was given back, by the gift it was taken
+ * from. Reporting's own reader asks for it, so it reads only what a gift was
+ * and when it went, and nothing of how its money reached the bank.
+ */
+export async function givenBack(tx: Tx, zone: string) {
+  const rows = await cameIn(tx)
+    .select((eb) => [
+      'id',
+      'replaces_id',
+      'donor_party_id',
+      'campaign_id',
+      'fund_id',
+      'currency',
+      eb.cast<string>('received_on', 'text').as('received_on'),
+      'amount_minor',
+      'voided_at',
+      eb.cast<string | null>('given_back_on', 'text').as('given_back_on'),
+    ])
+    .where((eb) => eb.or([eb('status', '=', 'voided'), eb('replaces_id', 'is not', null)]))
+    .orderBy('received_on')
+    .orderBy('id')
+    .execute();
+  const moved = rows.map((row) => ({
+    id: row.id,
+    replacesId: row.replaces_id,
+    donorPartyId: row.donor_party_id,
+    campaignId: row.campaign_id,
+    fundId: row.fund_id,
+    currency: row.currency,
+    receivedOn: row.received_on,
+    amountMinor: Number(row.amount_minor),
+    backOn: takenOutOn(zone, row),
+  }));
+  return wentBack(lessMistaken(moved, await readNoGift(tx))).filter(
+    ({ amountMinor }) => amountMinor > 0,
+  );
 }
 
 /** What came in for each fund and what went back, day by day, and the fees that came off it. */

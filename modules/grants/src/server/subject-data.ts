@@ -35,8 +35,9 @@ type Cell = SubjectDataRow[string];
 type Sensitivity = Cell['sensitivity'];
 type Columns = readonly (readonly [string, Sensitivity])[];
 
-/** Rows are read only where `column` is (or is not) null. */
-type RowFilter = readonly [column: string, 'is' | 'is not'];
+/** Rows are read only where `column` is (or is not) null, or holds one value. */
+type RowFilter =
+  readonly [column: string, 'is' | 'is not'] | readonly [column: string, '=', value: string];
 
 const internal = (...names: string[]): Columns => names.map((name) => [name, 'internal']);
 
@@ -63,6 +64,8 @@ export const subjectTables: Readonly<
        * else are left out, and the person's own are read whoever the parent is about.
        */
       alone?: string;
+      /** Read only for a grant made to the person themselves, once they have been told of it. */
+      awarded?: true;
     }
   >
 > = {
@@ -496,6 +499,134 @@ export const subjectTables: Readonly<
       ['why', 'personal'],
     ],
   },
+  // The grant itself, where it was made to the person and not to an organisation (#827).
+  'grants.payment': {
+    column: 'application_id',
+    parent: 'grants.application',
+    awarded: true,
+    columns: internal(
+      'tenant_id',
+      'id',
+      'application_id',
+      'due_on',
+      'amount_minor',
+      'basis',
+      'condition',
+      'paid_on',
+      'position',
+      'created_at',
+      'created_by',
+      'requested_at',
+      'requested_by',
+    ),
+  },
+  'grants.agreement': {
+    column: 'application_id',
+    parent: 'grants.application',
+    awarded: true,
+    only: ['offered_at', 'is not'],
+    columns: internal(
+      'tenant_id',
+      'id',
+      'application_id',
+      'terms',
+      'state',
+      'offered_at',
+      'offered_by',
+      'accepted_at',
+      'created_at',
+      'created_by',
+      'updated_at',
+      'updated_by',
+      'signatures_needed',
+      'offer',
+      'agreed',
+    ),
+  },
+  'grants.award_condition': {
+    column: 'application_id',
+    parent: 'grants.application',
+    awarded: true,
+    columns: internal(
+      'tenant_id',
+      'id',
+      'application_id',
+      'title',
+      'payment_id',
+      'report_id',
+      'state',
+      'decided_at',
+      'decided_by',
+      'position',
+      'created_at',
+      'created_by',
+    ),
+  },
+  'grants.variation': {
+    column: 'application_id',
+    parent: 'grants.application',
+    awarded: true,
+    only: ['status', '=', 'applied'],
+    columns: internal(
+      'tenant_id',
+      'id',
+      'application_id',
+      'reason',
+      'award_before_minor',
+      'award_after_minor',
+      'payments',
+      'status',
+      'approval_request_id',
+      'definition_key',
+      'step_id',
+      'settled_at',
+      'settled_by',
+      'created_at',
+      'created_by',
+      'kind',
+      'starts_before',
+      'starts_after',
+      'ends_before',
+      'ends_after',
+    ),
+  },
+  'grants.grant_dates': {
+    column: 'application_id',
+    parent: 'grants.application',
+    awarded: true,
+    columns: internal(
+      'tenant_id',
+      'id',
+      'application_id',
+      'starts_on',
+      'ends_on',
+      'started_on',
+      'ended_on',
+      'created_at',
+      'created_by',
+      'updated_at',
+      'updated_by',
+    ),
+  },
+  'grants.repayment': {
+    column: 'application_id',
+    parent: 'grants.application',
+    awarded: true,
+    columns: internal(
+      'tenant_id',
+      'id',
+      'application_id',
+      'amount_minor',
+      'received_on',
+      'reference',
+      'note',
+      'status',
+      'voided_at',
+      'voided_by',
+      'created_at',
+      'created_by',
+    ),
+  },
 };
 
 /**
@@ -555,6 +686,9 @@ export const linkedTables: Readonly<
   },
 };
 
+const GRANT_TO_ORGANISATION =
+  "Included for a grant made to the person. On an organisation's grant it is about the organisation.";
+
 /**
  * What a subject access export leaves out until a check before release
  * exists (rule 8: decisions are private until released), in plain words, by
@@ -592,16 +726,6 @@ export const withheld = {
       "The budget is the funder's own plan for the grant, kept for the organisation and not about the person.",
     'grants.application_country':
       'The countries where the work happens and who benefits describe the grant and the organisation, not the person.',
-    'grants.payment':
-      "The payment schedule is the funder's own plan for paying the grant, kept for the organisation and not about the person.",
-    'grants.agreement':
-      "The grant agreement is the funder's terms for the organisation's grant, not about the person.",
-    'grants.award_condition':
-      "The conditions of a grant are the funder's terms for the organisation, not about the person.",
-    'grants.variation':
-      "A variation is the funder's own change to the organisation's grant, not about the person.",
-    'grants.grant_dates':
-      "The days a grant starts and ends are the funder's record of the organisation's grant, not about the person.",
     'grants.original_terms':
       "What was first agreed is the funder's record of the organisation's grant, not about the person.",
     'grants.report_date_change':
@@ -631,8 +755,6 @@ export const withheld = {
       "A payment another system made is the funder's record of paying the organisation's grant, not about the person.",
     'grants.historic_file':
       "A file loaded from the funder's earlier system against a grant or organisation, not about the person.",
-    'grants.repayment':
-      "A repayment is money the organisation returned on its grant, the funder's own record and not about the person.",
   },
   columns: {
     'grants.message_address.token':
@@ -667,6 +789,12 @@ export const withheld = {
       'Reminders about a draft or a progress report are included. Overdue review reminders show who reviews an application.',
     'grants.decision':
       'A decision is included only once it has been released, with its reasons and feedback.',
+    'grants.payment': GRANT_TO_ORGANISATION,
+    'grants.agreement': `${GRANT_TO_ORGANISATION} A draft that was never offered is left out.`,
+    'grants.award_condition': GRANT_TO_ORGANISATION,
+    'grants.variation': `${GRANT_TO_ORGANISATION} A change that was asked for and not made is left out.`,
+    'grants.grant_dates': GRANT_TO_ORGANISATION,
+    'grants.repayment': GRANT_TO_ORGANISATION,
     'grants.stage_transition':
       'Only the move into the first stage is included. Later moves show how far the application has gone.',
   },
@@ -703,7 +831,9 @@ function rowsOf(
     .selectFrom(table)
     .select([...read, ...(alsoRead[table] ?? [])])
     .where(column, 'in', values);
-  return (only === undefined ? query : query.where(only[0], only[1], null)).orderBy('id').execute();
+  return (only === undefined ? query : query.where(only[0], only[1], only[2] ?? null))
+    .orderBy('id')
+    .execute();
 }
 
 /** Both lists' rows, each once, by id. */
@@ -794,15 +924,29 @@ export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
   async subjectData(tx, subjectPartyId) {
     const data: SubjectData = {};
     const read: Record<string, StoredRow[]> = {};
-    for (const [table, { column, parent, columns, only, alone }] of Object.entries(subjectTables)) {
+    /** The person's own grants: the tables that ask for them come after the released decisions. */
+    const awarded = (): string[] => {
+      const told = new Set(
+        (read['grants.decision'] ?? [])
+          .filter((row) => row['outcome'] === 'accepted')
+          .map((row) => row['application_id']),
+      );
+      return (read['grants.application'] ?? [])
+        .filter((row) => row['applicant_kind'] === 'individual' && told.has(row['id']))
+        .map((row) => String(row['id']));
+    };
+    for (const [table, entry] of Object.entries(subjectTables)) {
+      const { column, parent, columns, only, alone } = entry;
       const found = await rowsOf(
         tx,
         table,
         column,
         columns,
-        parent === undefined
-          ? [subjectPartyId]
-          : (read[parent] ?? []).map((row) => String(row['id'])),
+        entry.awarded === true
+          ? awarded()
+          : parent === undefined
+            ? [subjectPartyId]
+            : (read[parent] ?? []).map((row) => String(row['id'])),
         only,
       );
       const rows =

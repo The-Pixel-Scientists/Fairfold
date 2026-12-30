@@ -21,7 +21,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '../Button.tsx';
 import { EmptyState } from '../EmptyState.tsx';
 import { useBaseCurrency } from '../session/index.ts';
-import { blankQuestion, blankSection, conditionSources, moved, newFieldId } from './draft.ts';
+import {
+  blankQuestion,
+  blankSection,
+  conditionSources,
+  figureQuestions,
+  moved,
+  newFieldId,
+} from './draft.ts';
 import type { Section } from './draft.ts';
 import { FieldEditor, type FormPurpose } from './FieldEditor.tsx';
 import { ImportFile } from './ImportFile.tsx';
@@ -335,6 +342,7 @@ export function FormEditor({
                 key={field.id}
                 field={field}
                 sources={conditionSources(definition, field.id)}
+                figures={figureQuestions(definition)}
                 position={fieldIndex}
                 count={section.fields.length}
                 section={section.title}

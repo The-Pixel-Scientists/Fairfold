@@ -8,11 +8,13 @@
 // own; the answer is kept on the delivery and never tried again by itself.
 // A run that leaves deliveries waiting asks for another, so a long mailing
 // never holds one long transaction, and a cancelled one stops at the next
-// batch.
+// batch. Somebody taken out at the mailing service who may have unsubscribed
+// there first is left out before the sender is asked (ADR 0131).
 
 import type { MessageKind } from '@pixel-scientists/party/contracts';
 
 import { engageDb, type Tx } from './context.ts';
+import { HELD, heldBack, type AgreedAt } from './mailing-service/held.ts';
 import { readMailingRow } from './read.ts';
 
 /** Deliveries tried in one run, and so in one transaction. */
@@ -44,7 +46,7 @@ export type SendOutcome = 'more' | 'done' | 'off' | 'missing';
 
 const CODE = /^[a-z][a-z_]{0,39}$/;
 
-export function mailingSender(sendChecked: SendChecked) {
+export function mailingSender(sendChecked: SendChecked, agreedAt: AgreedAt) {
   return async (
     tx: Tx,
     job: { readonly mailingId: string; readonly requestId: string },
@@ -85,16 +87,25 @@ export function mailingSender(sendChecked: SendChecked) {
       .orderBy('id')
       .limit(SEND_BATCH + 1)
       .execute();
-    for (const delivery of waiting.slice(0, SEND_BATCH)) {
-      const result = await sendChecked(tx, {
-        personId: delivery.person_id,
-        message: { kind: 'marketing', purpose: mailing.purpose },
-        subject: mailing.subject,
-        text: mailing.body,
-        portalSlug,
-        ...(mailing.form_id === null ? {} : { formId: mailing.form_id }),
-        requestId: job.requestId,
-      });
+    const batch = waiting.slice(0, SEND_BATCH);
+    const held = await heldBack(
+      tx,
+      agreedAt,
+      batch.map((delivery) => delivery.person_id),
+      mailing.purpose,
+    );
+    for (const delivery of batch) {
+      const result = held.has(delivery.person_id)
+        ? ({ sent: false, skipped: true, code: HELD } as const)
+        : await sendChecked(tx, {
+            personId: delivery.person_id,
+            message: { kind: 'marketing', purpose: mailing.purpose },
+            subject: mailing.subject,
+            text: mailing.body,
+            portalSlug,
+            ...(mailing.form_id === null ? {} : { formId: mailing.form_id }),
+            requestId: job.requestId,
+          });
       await db
         .updateTable('engage.delivery')
         .set(

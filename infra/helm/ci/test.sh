@@ -150,7 +150,57 @@ without=$(helm template tps "$chart" --values "$values" --kube-version "$oldest"
   --set secrets.connectSecret= --set secrets.warehouseSecret= --set secrets.mailLogSecret= \
   --set-json 'openGrants.sources=[]') \
   || fail 'The schema refused the module features left off.'
-if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG|OPEN_GRANTS)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
+# Charity and company lookups are off until a key is named, and each key turns
+# on its own register alone: in the API and the worker, with the way out.
+lookups() { # helm arguments
+  helm template tps "$chart" --values "$values" --kube-version "$oldest" \
+    --set secrets.connectSecret= --set secrets.warehouseSecret= --set-json 'openGrants.sources=[]' \
+    "$@" || fail 'The schema refused a register key.'
+}
+out='Webhooks (ADR 0055), BigQuery feeds'
+for register in charity_commission=charityCommissionKey companies_house=companiesHouseKey; do
+  file=${register%=*}_key
+  with=$(lookups --set "secrets.${register#*=}=tps-register-key")
+  [ "$(grep --count "value: /run/secrets/$file\$" <<< "$with")" = 2 ] \
+    && [ "$(grep --count "path: $file\$" <<< "$with")" = 2 ] \
+    || fail "The API and the worker do not both get $file."
+  [ "$(grep --count 'name: TPS_.*_API_KEY_FILE' <<< "$with")" = 2 ] \
+    || fail "Setting $file turns on another register."
+  grep --quiet --fixed-strings "$out" <<< "$with" || fail 'The worker has no way out to the registers.'
+done
+# So are the files the worker downloads, each on its own, in the worker alone.
+for list in sanctionsList=SANCTIONS_LIST oscrRegister=OSCR_REGISTER ccniRegister=CCNI_REGISTER; do
+  with=$(lookups --set "publicLists.${list%=*}=https://lists.fairfold.test/file?a=1&b=2")
+  [ "$(grep --extended-regexp --after-context=1 'name: TPS_(SANCTIONS_LIST|OSCR|CCNI).*_URL' <<< "$with")" = \
+    "            - name: TPS_${list#*=}_URL
+              value: \"https://lists.fairfold.test/file?a=1&b=2\"" ] || fail "The worker alone does not get ${list%=*}."
+  grep --quiet --fixed-strings "$out" <<< "$with" || fail "The worker has no way out to ${list%=*}."
+done
+none=$(lookups)
+if grep --quiet --fixed-strings --regexp="$out" --regexp=TPS_SANCTIONS_LIST_URL --regexp=_REGISTER_URL <<< "$none"; then
+  fail 'The worker has a way out, or an address, with nothing turned on.'
+fi
+# The auth secret's rotation (docs/runbooks/secret-rotation.md): a second
+# version beside the first, then the second alone, in the API and nowhere else.
+second=(--set authRotation.versions.2=tps-auth-secret-2)
+versions_of() { # helm arguments
+  lookups "$@" | sed --quiet --regexp-extended \
+    's|.*(name: TPS_AUTH_SECRET.*)|\1|p; s|.*(path: auth_secret.*)|\1|p' | tr '\n' ' '
+}
+[ "$(versions_of "${second[@]}" --set authRotation.current=1)" = \
+  'name: TPS_AUTH_SECRET_FILE name: TPS_AUTH_SECRET_2_FILE name: TPS_AUTH_SECRET_CURRENT path: auth_secret path: auth_secret_2 ' ] \
+  || fail 'The API does not get both versions of the auth secret.'
+[ "$(versions_of "${second[@]}" --set authRotation.current=2 --set secrets.authSecret=)" = \
+  'name: TPS_AUTH_SECRET_2_FILE name: TPS_AUTH_SECRET_CURRENT path: auth_secret_2 ' ] \
+  || fail 'The API does not get the second version of the auth secret alone.'
+refuses "${second[@]}"
+refuses "${second[@]}" --set authRotation.current=3
+refuses "${second[@]}" --set authRotation.current=1 --set secrets.authSecret=
+refuses --set authRotation.current=2
+refuses --set authRotation.versions.1=tps-auth-secret-1 --set authRotation.current=1
+refuses --set publicLists.sanctionsList=http://lists.fairfold.test/file
+refuses --set publicLists.oscrFormerRegister=https://lists.fairfold.test/file
+if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG|OPEN_GRANTS|CHARITY_COMMISSION|COMPANIES_HOUSE)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
   fail 'The chart names a module feature that was left off.'
 fi
 # SAML sign-in is off unless api.saml turns it on, for an install whose

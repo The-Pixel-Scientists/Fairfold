@@ -80,7 +80,7 @@ counts() { # url output-file
 }
 
 counts "$RESTORE_SOURCE_URL" "$work/source.counts"
-tenants=$(cut -d'|' -f2 "$work/source.counts" | sort -u | wc -l)
+tenants=$(awk -F'|' '$2 != "" && !seen[$2]++ { found++ } END { print found + 0 }' "$work/source.counts")
 [ "$tenants" -ge 2 ] || { echo "The source needs at least two tenants." >&2; exit 1; }
 
 # pg_restore from PostgreSQL 17 begins by setting transaction_timeout, which

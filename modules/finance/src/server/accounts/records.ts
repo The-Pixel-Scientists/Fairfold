@@ -348,6 +348,7 @@ export function recordHandlers(
         dated: entry.dated,
         due_on: entry.dueOn,
         amount_minor: entry.amountMinor,
+        currency: entry.currency,
         down: entry.down,
         detail: entry.detail,
         payer_name: entry.payerName,
@@ -362,6 +363,9 @@ export function recordHandlers(
       changes: {
         [`${RECORD}.status`]: { before: 'failed', after: 'waiting' },
         [`${RECORD}.amount_minor`]: { before: record.amountMinor, after: entry.amountMinor },
+        ...(record.currency === entry.currency
+          ? {}
+          : { [`${RECORD}.currency`]: { before: record.currency, after: entry.currency } }),
       },
     });
     await sendSoon(tx, context, link.id);

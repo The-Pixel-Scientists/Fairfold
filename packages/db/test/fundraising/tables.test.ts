@@ -469,6 +469,8 @@ describe('who reaches fundraising', { timeout: 60_000 }, () => {
         `SELECT DISTINCT table_name || '.' || column_name AS column
            FROM information_schema.column_privileges
           WHERE table_schema = 'fundraising' AND grantee = 'app_warehouse'
+            -- Which gift a payment was, and nothing else of it: whether one that bounced had come in.
+            AND (table_name, column_name) NOT IN (('payment', 'tenant_id'), ('payment', 'gift_id'))
             AND (column_name IN ('note', 'summary', 'close_note', 'next_step', 'restriction',
                                  'stop_reason', 'estate_name', 'title', 'first_name', 'last_name',
                                  'house', 'address', 'postcode', 'reference', 'hmrc_reference')

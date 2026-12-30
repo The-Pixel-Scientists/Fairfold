@@ -245,6 +245,18 @@ describe('party.record_unsubscribe()', { timeout: 60_000 }, () => {
     expect((await written(tenant, another)).suppression).toHaveLength(0);
   });
 
+  it('ends consent for the worker where they have no address left, and suppresses none (#980)', async () => {
+    const person = await addConsenting(tenant);
+    const none = { tenant: tenant.id, person, hash: null, version: null };
+    expect(await unsubscribe(none, tenant.id, 'app_worker')).toBe('unsubscribed');
+    expect(await unsubscribe(none, tenant.id, 'app_worker')).toBe('already_unsubscribed');
+    const seen = await written(tenant, person);
+    expect(seen.consent).toHaveLength(2);
+    expect(seen.suppression).toEqual([]);
+    // Only by email: a text message or a call has always had a number.
+    expect(await unsubscribe({ ...none, channel: 'sms' }, tenant.id, 'app_worker')).toBe('refused');
+  });
+
   it('refuses a person who is not in the named tenant, and writes in neither', async () => {
     const theirs = await addConsenting(other);
     expect(await unsubscribe({ tenant: tenant.id, person: theirs })).toBe('refused');

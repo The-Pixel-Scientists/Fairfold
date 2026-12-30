@@ -3,7 +3,7 @@
 import { formDefinitionSchema, questionsOf } from '@pixel-scientists/domain/forms';
 import { describe, expect, it } from 'vitest';
 
-import { answerKind, askedWhen, partsOf } from './questionWords.ts';
+import { answerKind, askedWhen, partsOf, totalsHeld } from './questionWords.ts';
 
 const options = [
   { value: 'a', label: 'Hall' },
@@ -86,6 +86,23 @@ describe('a question, in words', () => {
     expect(answerKind(table)).toBe('A table, with a row for each cost:');
     expect(partsOf(table)).toEqual(['Item', 'Cost']);
     expect(partsOf(text)).toEqual([]);
+  });
+
+  it('says which answer a total must equal', () => {
+    const definition = form(
+      {
+        type: 'table',
+        rowNoun: 'cost',
+        columns: [{ id: 'c_cost', type: 'currency', label: 'Cost', total: true, mustEqual: 'f_1' }],
+      },
+      { type: 'currency', label: 'How much do you ask for?' },
+    );
+    const [table, asked] = questionsOf(definition);
+    if (!table || !asked) throw new Error('A question is missing.');
+    expect(totalsHeld(definition, table)).toEqual([
+      'The total of “Cost” must equal your answer to “How much do you ask for?”.',
+    ]);
+    expect(totalsHeld(definition, asked)).toEqual([]);
   });
 
   it('says when only some people are asked', () => {

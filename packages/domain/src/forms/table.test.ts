@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { messageForIssue } from '../platform/messages.ts';
+import { asBanked, questionProblems } from '../platform/questions/index.ts';
 import { answersSchema, answerValueSchema } from './answers.ts';
 import { projectionAudiences } from './audience.ts';
 import { budgetAnswers, budgetForm, budgetInput, exampleForm, exampleInput } from './fixture.ts';
@@ -443,5 +444,99 @@ describe('tableTotals', () => {
     }
     const huge = { c_cost: pounds(Number.MAX_SAFE_INTEGER) };
     expect(tableTotals(table, [huge, huge])).toEqual({ c_cost: null });
+  });
+});
+
+describe('a total that must equal another answer', () => {
+  const held = (
+    column: Record<string, unknown> = {},
+    question: Record<string, unknown> = {},
+  ): unknown =>
+    variant((budget, input) => {
+      const cost = column.type === undefined ? budget.columns[1] : { id: 'c_cost', label: 'Days' };
+      budget.columns[1] = { ...cost, total: true, mustEqual: 'f_asked', ...column };
+      (input.sections[0]?.fields as object[]).push({
+        id: 'f_asked',
+        type: 'currency',
+        label: 'How much do you ask for?',
+        ...question,
+      });
+    });
+  const form = formDefinitionSchema.parse(held());
+  const sent = (asked: unknown, mode: 'draft' | 'submit' = 'submit', rows?: unknown) =>
+    validateAnswers(
+      form,
+      { ...budgetAnswers, ...(rows !== undefined && { f_budget: rows }), f_asked: asked },
+      mode,
+    );
+
+  it('is a problem with the table when the form is sent, and not in a draft', () => {
+    expect(sent(pounds(1_250_050))).toEqual([]);
+    expect(sent(pounds(1_300_000), 'draft')).toEqual([]);
+    expect(sent(pounds(1_300_000))).toEqual(
+      problem(
+        'f_budget',
+        'The total here is £12,500.50, but your answer to “How much do you ask for?” is £13,000. Change one so that they are the same.',
+      ),
+    );
+  });
+
+  it('says nothing where either is missing or has a problem of its own', () => {
+    expect(sent(null)).toEqual([]);
+    expect(sent({ amountMinor: 1, currency: 'USD' })).toEqual(
+      problem('f_asked', m.amountIn('GBP')),
+    );
+    expect(sent(pounds(1), 'submit', [row('Paint', '100')])).toEqual(
+      problem('f_budget.1.c_cost', m.cell('cost 1').amountIn('GBP')),
+    );
+    expect(sent(pounds(1), 'submit', [])).toEqual(problem('f_budget', m.rowsAtLeast(1, 'cost')));
+  });
+
+  it('says nothing where the other question is not shown', () => {
+    const asks = formDefinitionSchema.parse(
+      variant((budget, input) => {
+        Object.assign(budget.columns[1] ?? {}, { mustEqual: 'f_asked' });
+        (input.sections[0]?.fields as object[]).push(
+          { id: 'f_grant', type: 'yes_no', label: 'Do you want a grant?' },
+          {
+            id: 'f_asked',
+            type: 'currency',
+            label: 'How much?',
+            conditions: [{ field: 'f_grant', equals: true }],
+          },
+        );
+      }),
+    );
+    expect(validateAnswers(asks, { ...budgetAnswers, f_grant: false }, 'submit')).toEqual([]);
+  });
+
+  it('compares numbers as a person adds them up', () => {
+    const days = formDefinitionSchema.parse(
+      held({ type: 'number' }, { type: 'number', label: 'How many days?' }),
+    );
+    const rows = [row('May', 0.1), row('June', 0.2)];
+    const answers = (asked: number) => ({ ...budgetAnswers, f_budget: rows, f_asked: asked });
+    expect(validateAnswers(days, answers(0.3), 'submit')).toEqual([]);
+    expect(validateAnswers(days, answers(3), 'submit')).toHaveLength(1);
+  });
+
+  it('is refused on a form where the two cannot be compared', () => {
+    const at = `${budgetAt}.columns.1.mustEqual`;
+    expect(refusals(held())).toEqual([]);
+    expect(refusals(held({ total: false }))).toEqual([{ path: at, message: m.mustEqualTotal }]);
+    for (const other of [{ id: 'f_other' }, { type: 'number' }, { currency: 'EUR' }]) {
+      expect(refusals(held({}, other))).toEqual([{ path: at, message: m.mustEqualSource }]);
+    }
+    // A reviewer could read the amount off the table.
+    expect(refusals(held({}, { audiences: ['applicant', 'staff'] }))).toEqual([
+      { path: at, message: m.mustEqualReveals },
+    ]);
+  });
+
+  it('is not kept in the question bank, where the other question is not', () => {
+    const banked = asBanked(budgetTable(form));
+    expect(banked.type === 'table' && banked.columns[1]).toMatchObject({ total: true });
+    expect(JSON.stringify(banked)).not.toContain('mustEqual');
+    expect(questionProblems(budgetTable(form))).toEqual([]);
   });
 });

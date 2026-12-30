@@ -32,6 +32,8 @@ import type {
   Programme,
   ProgrammeArea,
   ProgrammeAreaInput,
+  ProgrammeTerms,
+  ProgrammeTermsInput,
   ProgrammeCase,
   ProgrammeCaseInput,
   ProgrammeFile,
@@ -147,6 +149,8 @@ export interface ProgrammeFileSteps {
   readonly createVote: Step<RoundParams & { body: VoteBody }, unknown>;
   readonly getProgrammeArea: Step<ProgrammeParams, ProgrammeArea>;
   readonly saveProgrammeArea: Step<ProgrammeParams & { body: ProgrammeAreaInput }, unknown>;
+  readonly getProgrammeTerms: Step<ProgrammeParams, ProgrammeTerms>;
+  readonly saveProgrammeTerms: Step<ProgrammeParams & { body: ProgrammeTermsInput }, unknown>;
   readonly getProgrammeCase: Step<ProgrammeParams, ProgrammeCase>;
   readonly saveProgrammeCase: Step<ProgrammeParams & { body: ProgrammeCaseInput }, unknown>;
 }
@@ -381,6 +385,11 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
       : [];
     const written =
       input.query.case === true ? await caseForFile({ tx, context }, programmeId) : undefined;
+    const { terms } = await steps.getProgrammeTerms({
+      tx,
+      context,
+      input: { params: { programmeId } },
+    });
     const { words, postcodes } = await steps.getProgrammeArea({
       tx,
       context,
@@ -408,6 +417,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
         declined: template(templates.declined),
       },
       ...(words === '' ? {} : { area: { words, postcodes } }),
+      ...(terms === '' ? {} : { terms }),
       ...(written === undefined ? {} : { case: written }),
       rounds: entries,
       ...(labels.length === 0 ? {} : { labels }),
@@ -433,6 +443,9 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
     const programmeId = programme.id;
     await run(steps.setEmailTemplates, { params: { programmeId }, body: file.emailTemplates });
 
+    if (file.terms !== undefined) {
+      await run(steps.saveProgrammeTerms, { params: { programmeId }, body: { terms: file.terms } });
+    }
     if (file.area !== undefined) {
       await run(steps.saveProgrammeArea, { params: { programmeId }, body: file.area });
     }

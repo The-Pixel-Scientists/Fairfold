@@ -7,9 +7,10 @@
 // (architecture rule 8). Paid follows the payment schedule's own rule: an
 // instalment sent to Payments is paid once Payments says so.
 
+import { funderDays } from '@pixel-scientists/db';
+
 import type { PaymentBasis } from '../../contracts/index.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
-import { funderDays } from '../programme/days.ts';
 import type { Tx } from '../programme/tables.ts';
 import { applicantNames } from '../applicants.ts';
 

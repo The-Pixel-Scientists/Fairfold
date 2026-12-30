@@ -152,7 +152,7 @@ export const grantDatesChange: { lastChange: LastChange } = {
  * record's save holds it, so applications still arrive.
  */
 const ofProgramme = (
-  table: 'grants.programme_area' | 'grants.programme_case',
+  table: 'grants.programme_area' | 'grants.programme_case' | 'grants.programme_terms',
 ): { lastChange: LastChange } => ({
   lastChange: async (tx, { programmeId = '' }) => {
     const db = tx as unknown as Transaction<GrantsTables>;
@@ -173,6 +173,9 @@ const ofProgramme = (
 
 /** Where a programme funds. */
 export const programmeAreaChange = ofProgramme('grants.programme_area');
+
+/** A programme's standard agreement terms. */
+export const programmeTermsChange = ofProgramme('grants.programme_terms');
 
 /** A programme's case. */
 export const programmeCaseChange = ofProgramme('grants.programme_case');

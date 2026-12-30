@@ -264,6 +264,39 @@ describe('the daily scan', () => {
   });
 });
 
+describe('an appointment reminded of before', () => {
+  const move = (appointment: string, to: string) =>
+    query('UPDATE cases.appointment SET starts_at = $2 WHERE id = $1', [appointment, to]);
+
+  it('is reminded of again when it moves and then moves back', async () => {
+    const { appointment, reminder } = await due();
+    await send(reminder, day(1));
+    await move(appointment, '2027-03-05T09:00:00Z');
+    const [moved] = await scan(day(2));
+    await send(String(moved), day(2));
+    await move(appointment, THURSDAY);
+    expect(await scan(day(2))).toEqual([reminder]);
+    await send(reminder, day(2));
+    expect(emails.at(-1)?.text).toContain('Thursday 4 March 2027 at 2:30pm');
+    expect(emails).toHaveLength(3);
+    // That is the last they heard, so it is not sent once more.
+    expect(await scan(day(2))).toEqual([]);
+  });
+
+  it('is reminded of after all when it was set aside and is booked again', async () => {
+    const { appointment, reminder } = await due();
+    const state = (to: string) =>
+      query('UPDATE cases.appointment SET state = $2 WHERE id = $1', [appointment, to]);
+    await state('cancelled');
+    await send(reminder, day(1));
+    expect(emails).toEqual([]);
+    await state('booked');
+    expect(await scan(day(2))).toEqual([reminder]);
+    await send(reminder, day(2));
+    expect(emails).toHaveLength(1);
+  });
+});
+
 describe('the email', () => {
   it('says when, and nothing about who, what, where or which organisation', async () => {
     const { reminder } = await due({ client: { email: 'marigold@synthetic.test' } });

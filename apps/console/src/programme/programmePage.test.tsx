@@ -166,6 +166,7 @@ describe('a programme page', () => {
         'GET /auth/session',
         api.programme,
         api.programmeArea,
+        api.programmeTerms,
         api.programmeCase,
         `GET /console/documents?programme=${programme.id}`,
         api.rounds,

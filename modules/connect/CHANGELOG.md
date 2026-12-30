@@ -4,6 +4,12 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.2
+
+### Fixed
+
+- A change an agent proposed can be proposed again after its record has moved on.
+
 ## v1.2.0
 
 ### Fixed

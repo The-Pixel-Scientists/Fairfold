@@ -8,7 +8,7 @@
 // pool, so the draw can be repeated and shown to be fair. Outcomes are
 // audited with keys only, never the note.
 
-import { drawSample, randomSeed } from '@pixel-scientists/db';
+import { drawSample, funderDays, randomSeed } from '@pixel-scientists/db';
 import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
 import { applicantNames } from '../applicants.ts';
 import { AUDIT_METHOD, auditMessages, auditRulesSchema } from '../../contracts/index.ts';
@@ -248,6 +248,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
       ),
     ]);
     const orgNames = organisations;
+    const dayOf = await funderDays(tx);
     return {
       ...summary,
       grants: picks.flatMap((pick) => {
@@ -274,7 +275,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
               round: { id: row.round_id, title: row.round_title },
               awardMinor: Number(row.amount_minor),
               currency: currencyOf(row.currency),
-              decidedOn: row.recorded_at.toISOString().slice(0, 10),
+              decidedOn: dayOf(row.recorded_at),
             },
           },
         ];

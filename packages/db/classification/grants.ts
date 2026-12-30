@@ -1218,6 +1218,17 @@ export const grants = {
     updated_at: internal,
     updated_by: internal,
   },
+  // The words a programme's agreements start from (#736), about no person.
+  'grants.programme_terms': {
+    tenant_id: internal,
+    id: internal,
+    programme_id: internal,
+    terms: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
   // A programme's case (#208): the funder's own planning, about no person.
   'grants.programme_case': {
     tenant_id: internal,
@@ -1479,7 +1490,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   // grants.vote, vote_ballot, vote_day and vote_count name no voter;
   // vote_mark holds a voter's id alone and goes with them.
   // grants.label, grants.saved_view, grants.reminder_setting,
-  // grants.audit_sample, grants.programme_area, grants.programme_case,
+  // grants.audit_sample, grants.programme_area, grants.programme_terms, grants.programme_case,
   // grants.round_entry and grants.task_template are configuration, about no subject.
 };
 
@@ -1525,6 +1536,7 @@ const emailedDecision: ProcessingEntry = {
 export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.programme': setUp,
   'grants.programme_area': setUp,
+  'grants.programme_terms': setUp,
   'grants.programme_case': setUp,
   'grants.round_entry': setUp,
   'grants.round_invitation': setUp,

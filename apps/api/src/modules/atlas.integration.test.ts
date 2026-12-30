@@ -111,7 +111,7 @@ const grants: object[] = [
     description: 'Seats, lights and a stage.',
     amountAwarded: 120_000,
     fundingOrganization: larkspur,
-    recipientOrganization: [{ name: 'Fernside Players' }],
+    recipientOrganization: [{ name: 'Fernside Café Players' }],
     beneficiaryLocation: [{ name: 'Scotland', geoCode: 'S92000003' }],
   },
   {
@@ -512,6 +512,26 @@ describe('the map and its table', () => {
     ).toBe(404);
     const { grants: searched } = await read<GrantList>('/grants?search=freezer');
     expect(searched).toMatchObject([{ title: 'Food bank shelving' }]);
+  });
+
+  it('finds a name or a title whatever its accents, case and spacing', async () => {
+    for (const [words, titles] of [
+      ['fernside cafe', ['A new theatre']],
+      ['CAFÉ PLAYERS', ['A new theatre']],
+      ['Fernsíde', ['A new theatre']],
+      ['new théat', ['A new theatre']],
+      ['shelv', ['Food bank shelving']],
+      ['caf_', []],
+      ['cafe%players', []],
+    ] as const) {
+      const { grants } = await read<GrantList>(`/grants?search=${encodeURIComponent(words)}`);
+      expect(
+        grants.map(({ title }) => title),
+        words,
+      ).toEqual(titles);
+    }
+    const { funders } = await read<FunderList>('/funders?search=l%C3%A1rkspur');
+    expect(funders.map(({ name }) => name)).toEqual(['Larkspur Trust']);
   });
 
   it('downloads the same table with its credits and licences', async () => {
