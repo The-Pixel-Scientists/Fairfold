@@ -53,7 +53,7 @@ const identifierColumns: readonly Column<Identifier>[] = [
       const ror = rorDisplay(row.identifier);
       return (
         <a href={ror.url} target="_blank" rel="noreferrer">
-          {ror.id}
+          {ror.id} <span className="sr-only">(opens in a new tab)</span>
         </a>
       );
     },

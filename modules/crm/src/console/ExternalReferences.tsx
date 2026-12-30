@@ -220,7 +220,7 @@ export function ExternalReferences({
           <span className="break-all">{row.externalId}</span>
         ) : (
           <a href={row.url} target="_blank" rel="noreferrer" className="break-all">
-            {row.externalId}
+            {row.externalId} <span className="sr-only">(opens in a new tab)</span>
           </a>
         ),
     },
