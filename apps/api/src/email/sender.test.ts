@@ -105,7 +105,25 @@ describe('send', () => {
       to: 'Ada@Example.com',
       subject: 'Your sign-in link',
       text: 'Hello, Ada.',
+      automatic: true,
     } satisfies MailMessage);
+  });
+
+  it('says an email is automatic, unless a person wrote it or it is a mailing (#838)', async () => {
+    const { sender, transport } = setup();
+    const id = '01941f29-7c00-7000-8000-000000000001';
+    const unsubscribe = { origin: 'https://portal.example.org', token: 'A'.repeat(40) };
+
+    await sender.send(email);
+    await sender.send({ ...email, conversation: { id, automatic: true } });
+    await sender.send({ ...email, conversation: { id, automatic: false } });
+    await sender.send({ ...email, unsubscribe });
+    expect(transport.deliver.mock.calls.map(([message]) => message.automatic)).toEqual([
+      true,
+      true,
+      undefined,
+      undefined,
+    ]);
   });
 
   it('passes a subject and text in UTF-8 unchanged', async () => {
