@@ -905,6 +905,16 @@ describe('the warehouse columns the classification map lets through', () => {
         'legacy_id',
         'ask_id',
       ],
+      fundraising_given_back: [
+        'id',
+        'donor_party_id',
+        'received_on',
+        'given_back_on',
+        'amount_minor',
+        'currency',
+        'campaign_id',
+        'fund_id',
+      ],
       fundraising_claim: [
         'id',
         'number',
