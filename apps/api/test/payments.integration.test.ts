@@ -1421,7 +1421,7 @@ describe('an instalment of an award', () => {
         `INSERT INTO finance.payment_request
            (tenant_id, payee_party_id, amount_minor, currency, due_on,
             source_module, source_kind, source_id, requested_by)
-         SELECT $1, r.payee_party_id, 761, 'GBP', current_date - 600 + n,
+         SELECT $1, r.payee_party_id, 761, 'GBP', r.due_on - 501 + n,
                 'grants', 'award_payment', gen_random_uuid(), $3
            FROM finance.payment_request r, generate_series(1, 500) AS n
           WHERE r.id = $2`,
@@ -1439,8 +1439,8 @@ describe('an instalment of an award', () => {
     await asMigratorIn(tenantA.id, (client) =>
       client.query(
         `DELETE FROM finance.payment_request
-          WHERE amount_minor = 761 AND due_on < current_date - 50 AND requested_by = $1`,
-        [clerk.id],
+          WHERE amount_minor = 761 AND due_on < $2 AND requested_by = $1`,
+        [clerk.id, due],
       ),
     );
 

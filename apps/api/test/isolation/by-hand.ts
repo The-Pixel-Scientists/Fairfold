@@ -356,6 +356,9 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
       ],
     },
   }),
+  // An event on one day ends after it starts (#729).
+  'POST /console/membership/events': body({ startsTime: '09:00', endsTime: '10:00' }),
+  'PUT /console/membership/events/:eventId': body({ startsTime: '09:00', endsTime: '10:00' }),
   'POST /console/membership/member-imports': (idFor) => ({
     body: {
       kind: 'person',
