@@ -455,12 +455,12 @@ export function htmlToText(html: string): string {
   const out: string[] = [];
   /** Tags that are opened and never closed, which are then only tags. */
   const neverClosed = new Set<string>();
-  /** Whether there are words on the line, or in the cell, being written. */
-  let begun = false;
+  /** Whether there are words on it yet: the line, or the cell, being written. */
+  const now = { begun: false };
   const say = (text: string) => {
     out.push(text);
     const line = text.lastIndexOf('\n');
-    begun = (line === -1 && begun) || /\S/.test(text.slice(line + 1));
+    now.begun = (line === -1 && now.begun) || /\S/.test(text.slice(line + 1));
   };
   /** The link being read, and where its words start in `out`. */
   let link: { readonly to: string; readonly from: number } | undefined;
@@ -486,10 +486,10 @@ export function htmlToText(html: string): string {
     const [, ending, name = ''] =
       /^<(\/?)([a-z][a-z0-9]*)/i.exec(html.slice(open, open + LONGEST_TAG_NAME)) ?? [];
     const tag = name.toLowerCase();
-    if (tag === 'br' || (ENDS_LINE.test(tag) && (ending === '/' || begun))) say('\n');
+    if (tag === 'br' || (ENDS_LINE.test(tag) && (ending === '/' || now.begun))) say('\n');
     else if (tag === 'td' || tag === 'th') {
       if (ending === '/') out.push('  ');
-      begun = false;
+      now.begun = false;
     } else if (tag === 'a') {
       if (link !== undefined) {
         const said = out.slice(link.from).join('');
