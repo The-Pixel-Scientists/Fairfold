@@ -17,6 +17,7 @@
     "forms",
     "mailLog",
     "openGrants",
+    "publicLists",
     "api",
     "worker",
     "console",
@@ -334,6 +335,19 @@
         "authservId": { "type": "string", "pattern": "^$|^[a-z0-9.-]{1,253}$" },
         "localPart": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9._-]{0,30}[a-z0-9])?$" }
       }
+    },
+    "publicLists": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sanctionsList", "oscrRegister", "oscrFormerRegister", "ccniRegister"],
+      "properties": {
+        "sanctionsList": { "type": "string", "pattern": "^$|^https://[^/@\\s]+(/\\S*)?$" },
+        "oscrRegister": { "type": "string", "pattern": "^$|^https://[^/@\\s]+(/\\S*)?$" },
+        "oscrFormerRegister": { "type": "string", "pattern": "^$|^https://[^/@\\s]+(/\\S*)?$" },
+        "ccniRegister": { "type": "string", "pattern": "^$|^https://[^/@\\s]+(/\\S*)?$" }
+      },
+      "if": { "properties": { "oscrRegister": { "const": "" } } },
+      "then": { "properties": { "oscrFormerRegister": { "const": "" } } }
     },
     "openGrants": {
       "type": "object",

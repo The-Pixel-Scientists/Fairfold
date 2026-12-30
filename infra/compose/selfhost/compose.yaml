@@ -321,6 +321,12 @@ services:
       TPS_CONNECT_SECRET_FILE: /run/secrets/connect_secret
       TPS_WAREHOUSE_SECRET_FILE: /run/secrets/warehouse_secret
       TPS_OPEN_GRANTS_SOURCES: ${TPS_OPEN_GRANTS_SOURCES:-}
+      # The sanctions list and the two registers read from a download (ADR
+      # 0031): each is off until fairfold.env gives its address.
+      TPS_SANCTIONS_LIST_URL: ${TPS_SANCTIONS_LIST_URL:-}
+      TPS_OSCR_REGISTER_URL: ${TPS_OSCR_REGISTER_URL:-}
+      TPS_OSCR_FORMER_REGISTER_URL: ${TPS_OSCR_FORMER_REGISTER_URL:-}
+      TPS_CCNI_REGISTER_URL: ${TPS_CCNI_REGISTER_URL:-}
       # Replies to the emails it sends (ADR 0096): the relay's domain and
       # name, never its secret.
       TPS_MAIL_LOG_DOMAIN: ${TPS_MAIL_LOG_DOMAIN:-}

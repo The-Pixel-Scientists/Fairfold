@@ -195,6 +195,17 @@ mailLog:
 openGrants:
   sources: []
 
+# Files Due Diligence reads (ADR 0031), which the worker downloads every
+# morning: the UK Sanctions List, the Scottish charity register, the charities
+# that have left it (only with the register), and Northern Ireland's. Each is
+# an https address. Empty: that one is off. While any is set, the worker may
+# also reach public addresses on 443. docs/self-hosting/install.md has them.
+publicLists:
+  sanctionsList: ''
+  oscrRegister: ''
+  oscrFormerRegister: ''
+  ccniRegister: ''
+
 api:
   replicas: 1
   # The pod address ranges the edge runs in, and the embed server while

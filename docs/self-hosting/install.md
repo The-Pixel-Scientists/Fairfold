@@ -425,6 +425,8 @@ Add a host for each of these an organisation uses:
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [Single sign-on](../admin/single-sign-on.md) with OpenID Connect | The provider's host and any other its discovery document names: `login.microsoftonline.com` for Microsoft Entra ID; `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com` for Google |
 | Webhooks, in Integrations                                        | The host of each webhook's address                                                                                                                                                                     |
+| Sanctions screening, in Due Diligence                            | `sanctionslist.fcdo.gov.uk`, or the host of the address you set |
+| Scottish and Northern Irish charity registers, in Due Diligence  | `www.oscr.org.uk`, `www.charitycommissionni.org.uk` |
 | Companies House and Charity Commission checks, in Due Diligence  | `api.company-information.service.gov.uk`, `api.charitycommission.gov.uk`                                                                                                                               |
 | [An accounts package](../admin/accounts-package.md), in Payments | `identity.xero.com` and `api.xero.com` for Xero; `oauth.platform.intuit.com` and `quickbooks.api.intuit.com` for QuickBooks Online, with `sandbox-quickbooks.api.intuit.com` for a test company; `api.intacct.com` for Sage Intacct                                                                                                                                                        |
 | [Mailchimp](../admin/mailing-service.md), in Communications | `<data centre>.api.mailchimp.com`, where the data centre is the last part of the organisation's API key, such as `us21.api.mailchimp.com` |
@@ -453,6 +455,28 @@ letsencrypt`. To turn the proxy off, set `TPS_EGRESS_PROXY=off` and run
 This is the way out of Fairfold's containers. It does not limit the server
 itself, which is your firewall's job. On Kubernetes, use the chart's network
 policies ([Kubernetes](kubernetes.md)).
+
+## Sanctions screening
+
+Due Diligence compares names with the UK Sanctions List once the worker can
+download it. Until then every screening says "No list loaded".
+
+1. Open [The UK Sanctions List](https://www.gov.uk/government/publications/the-uk-sanctions-list)
+   on GOV.UK and copy the link to the CSV file. On 30 December 2026 it was
+   `https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv`.
+2. Set it as `TPS_SANCTIONS_LIST_URL` in `fairfold.env`. With the outgoing proxy
+   on, [allow its host](#choose-which-hosts-fairfold-may-call) too. Then run
+   `./fairfold up`.
+3. The worker downloads the list every morning at 06:15, UK time. After that,
+   open an organisation in CRM and choose **Screen now**. "No list loaded" has
+   gone once the list is in.
+
+If it is still there the next day, see
+[why the job failed](#find-out-why-a-job-failed): the queue is
+`assure.sanctions_list_refresh`. On Kubernetes, the setting is
+`publicLists.sanctionsList`. [What screening does and does not
+do](../../modules/assure/docs/sanctions-screening.md) is worth reading before
+anyone relies on it.
 
 ## Charity and company lookups
 
@@ -496,6 +520,24 @@ To replace a key, write the new one to the same file and run
 `./fairfold compose up --detach --force-recreate api worker`. On Kubernetes, put
 each key in a Secret under `value` and name them in
 `secrets.charityCommissionKey` and `secrets.companiesHouseKey`.
+
+The Scottish and Northern Irish registers need no key. The worker downloads each
+one every morning at 06:30, UK time, once `fairfold.env` gives its address:
+
+```bash
+TPS_OSCR_REGISTER_URL=https://www.oscr.org.uk/download/charity-register
+TPS_CCNI_REGISTER_URL='https://www.charitycommissionni.org.uk/api/charity-search/exportSearchResultsToCsv/?pageNumber=1&include=Linked&include=Removed'
+```
+
+Check the first on
+[OSCR's download page](https://www.oscr.org.uk/about-charities/search-the-register/download-the-scottish-charity-register/),
+where you accept its terms, and the second against the download on
+[CCNI's search page](https://www.charitycommissionni.org.uk/charity-search/).
+Run `./fairfold up` after a change. On Kubernetes they are
+`publicLists.oscrRegister` and `publicLists.ccniRegister`.
+[Registry lookups](../../modules/assure/docs/registry-lookups.md#set-up-the-scottish-and-northern-irish-registers)
+says what a file must hold, and how to add charities that have left the Scottish
+register.
 
 ## Forms on other websites
 

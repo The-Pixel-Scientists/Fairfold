@@ -75,6 +75,22 @@ spec:
             - name: TPS_MAIL_LOG_LOCAL_PART
               value: {{ .Values.mailLog.localPart | quote }}
             {{- end }}
+            {{- with .Values.publicLists.sanctionsList }}
+            - name: TPS_SANCTIONS_LIST_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.publicLists.oscrRegister }}
+            - name: TPS_OSCR_REGISTER_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.publicLists.oscrFormerRegister }}
+            - name: TPS_OSCR_FORMER_REGISTER_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.publicLists.ccniRegister }}
+            - name: TPS_CCNI_REGISTER_URL
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.openGrants.sources }}
             - name: TPS_OPEN_GRANTS_SOURCES
               value: {{ toJson . | quote }}

@@ -131,8 +131,10 @@ from the registers; the API refuses to start with a shorter one.
 `forms.proofDifficulty` (8 to 24) and `forms.noProofFallback` set public
 forms' browser check. `openGrants.sources` names where the Funding Map's
 [open grants data](../../docs/self-hosting/open-grants.md) comes from, and
-lets the worker out to public addresses on 443. The sanctions list is not in the
-chart yet ([ADR 0031](../../docs/adr/0031-registry-lookups-and-sanctions-data.md)).
+lets the worker out to public addresses on 443. `publicLists` holds the addresses
+of the UK Sanctions List and the Scottish and Northern Irish charity registers
+([how to turn them on](../../docs/self-hosting/install.md#sanctions-screening)),
+and lets the worker out in the same way.
 
 ## Values that differ between cells
 

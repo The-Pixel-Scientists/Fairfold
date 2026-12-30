@@ -168,6 +168,20 @@ for register in charity_commission=charityCommissionKey companies_house=companie
     || fail "Setting $file turns on another register."
   grep --quiet --fixed-strings "$out" <<< "$with" || fail 'The worker has no way out to the registers.'
 done
+# So are the files the worker downloads, each on its own, in the worker alone.
+for list in sanctionsList=SANCTIONS_LIST oscrRegister=OSCR_REGISTER ccniRegister=CCNI_REGISTER; do
+  with=$(lookups --set "publicLists.${list%=*}=https://lists.fairfold.test/file?a=1&b=2")
+  [ "$(grep --extended-regexp --after-context=1 'name: TPS_(SANCTIONS_LIST|OSCR|CCNI).*_URL' <<< "$with")" = \
+    "            - name: TPS_${list#*=}_URL
+              value: \"https://lists.fairfold.test/file?a=1&b=2\"" ] || fail "The worker alone does not get ${list%=*}."
+  grep --quiet --fixed-strings "$out" <<< "$with" || fail "The worker has no way out to ${list%=*}."
+done
+none=$(lookups)
+if grep --quiet --fixed-strings --regexp="$out" --regexp=TPS_SANCTIONS_LIST_URL --regexp=_REGISTER_URL <<< "$none"; then
+  fail 'The worker has a way out, or an address, with nothing turned on.'
+fi
+refuses --set publicLists.sanctionsList=http://lists.fairfold.test/file
+refuses --set publicLists.oscrFormerRegister=https://lists.fairfold.test/file
 if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG|OPEN_GRANTS|CHARITY_COMMISSION|COMPANIES_HOUSE)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
   fail 'The chart names a module feature that was left off.'
 fi
