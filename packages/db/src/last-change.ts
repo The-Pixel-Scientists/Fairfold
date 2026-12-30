@@ -34,6 +34,7 @@ const TABLES = {
   'fundraising.campaign': sql.table('fundraising.campaign'),
   'fundraising.gift': sql.table('fundraising.gift'),
   'fundraising.legacy': sql.table('fundraising.legacy'),
+  'fundraising.payment_source': sql.table('fundraising.payment_source'),
   'fundraising.promise': sql.table('fundraising.promise'),
   'forms.form': sql.table('forms.form'),
   'funds.fund': sql.table('funds.fund'),

@@ -13,7 +13,12 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { emailSchema } from '@pixel-scientists/domain/auth';
-import { catalogueParams, inOurWords, LANGUAGE } from '@pixel-scientists/domain/platform';
+import {
+  catalogueParams,
+  holdsAddress,
+  inOurWords,
+  LANGUAGE,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 /** References one application can have. */
@@ -86,9 +91,9 @@ export const referenceTasks = {
   declined: 'Find another referee: one has said no',
 } as const;
 
-/** It opens the email we send them, so it cannot carry a link. */
+/** A name is a name: it holds no web or email address. */
 const refereeName = needed(200, referenceMessages.nameTooLong, referenceMessages.name).refine(
-  (value) => !/[@/]|www\./i.test(value),
+  (value) => !holdsAddress(value),
   inOurWords(referenceMessages.nameOnly),
 );
 

@@ -594,6 +594,7 @@ function grantView(loaded: Loaded, word: Word, retry: () => void): View {
             <SpendHistory
               history={spend.history}
               lines={spend.lines}
+              work={spend.work}
               agreedMinor={spend.lines.reduce((sum, line) => sum + committedOf(line), 0)}
               currency={spend.currency}
             />

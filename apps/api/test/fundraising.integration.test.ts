@@ -448,6 +448,25 @@ describe('a gift', () => {
     expect((await get<GiftList>(`/gifts?donor=${donor.id}`)).total).toBe(1);
   });
 
+  it('is asked about when one like it is there already, even one entered in the same moment', async () => {
+    const [donor, other] = [await aPerson(), await aPerson()];
+    const slip = (change: Partial<GiftInput> = {}) =>
+      call(fundraiser, 'POST', '/gifts', giftBody(donor.id, { reference: 'Slip 7', ...change }));
+    const both = await Promise.all([slip(), slip()]);
+    expect(both.map(({ statusCode }) => statusCode).toSorted()).toEqual([201, 400]);
+    const told = both.find(({ statusCode }) => statusCode === 400);
+    expect(told?.json<Problem>().errors).toEqual([
+      { field: 'body.another', message: fundraisingMessages.giftAlike },
+    ]);
+    // Whoever left out the donor or the reference may well have the same gift.
+    await refused(slip({ reference: null }), fundraisingMessages.giftAlike, 400);
+    await refused(slip({ donorId: null }), fundraisingMessages.giftAlike, 400);
+    await answer(slip({ another: true }), 201);
+    await answer(slip({ donorId: other.id }), 201);
+    await answer(slip({ reference: 'Slip 8' }), 201);
+    await answer(slip({ receivedOn: inDays(-9) }), 201);
+  });
+
   it('needs a day that has come, a way to give in use and one source', async () => {
     const donor = await aPerson();
     for (const [change, message] of [
@@ -480,6 +499,9 @@ describe('a gift', () => {
         uses: ['costs'],
         spendFrom: null,
         spendBy: null,
+        keepsCapital: false,
+        giftsToCapital: false,
+        askDonor: false,
       },
       201,
       accountant,
@@ -1339,7 +1361,7 @@ describe('Gift Aid', () => {
       const benefitMinor = benefitLimit(amountMinor);
       const [within, over] = [
         await aGift(donor.id, { amountMinor, benefitMinor }),
-        await aGift(donor.id, { amountMinor, benefitMinor: benefitMinor + 1 }),
+        await aGift(donor.id, { amountMinor, benefitMinor: benefitMinor + 1, another: true }),
       ];
       expect([within.aid, over.aid], String(amountMinor)).toEqual(['undeclared', 'benefit']);
     }

@@ -448,6 +448,25 @@ export const app: SchemaCatalogue = {
           ...['title', 'first_name', 'last_name', 'house', 'address', 'postcode', 'emptied_at'].map(
             (column) => `UPDATE on column fundraising.declaration.${column}`,
           ),
+          'EXECUTE on function fundraising.clear_due_payers(integer)',
+          ...columns('SELECT', 'fundraising.payment', [
+            'tenant_id',
+            'id',
+            'status',
+            'gift_id',
+            'decided_at',
+            'created_at',
+            'payer_name',
+            'payer_email',
+            'payer_ref',
+            'detail',
+          ]),
+          ...columns('UPDATE', 'fundraising.payment', [
+            'payer_name',
+            'payer_email',
+            'payer_ref',
+            'detail',
+          ]),
           ...['tenant_id', 'policy', 'days'].map(
             (column) => `SELECT on column app.retention_policy.${column}`,
           ),
@@ -533,6 +552,7 @@ export const app: SchemaCatalogue = {
           'finance.bank_account_version policy retention_clear',
           'fundraising.claim_line policy retention_empty',
           'fundraising.declaration policy retention_empty',
+          'fundraising.payment policy retention_empty',
           ...[
             'volunteer',
             'involvement',

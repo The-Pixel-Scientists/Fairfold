@@ -156,6 +156,24 @@ const demoFunds: readonly DemoFund[] = [
     room: 1.09,
   },
   {
+    key: 'family',
+    name: 'Tolsgarth Family Fund',
+    code: '905',
+    type: 'endowment',
+    description: 'We look after it for the family, and send them a statement twice a year.',
+    restriction:
+      'For families and young people in Low Fellgate and the villages inland. The capital is to be kept. The family would like to hear about each award before it is made.',
+    donor: {
+      name: 'Tolsgarth Family Trust',
+      legalForm: 'registered_charity',
+      addressLine1: 'Care of Rutter and Lamb, 3 Signal Street',
+      town: 'Hollinsea',
+      postcode: 'ZZ99 3SS',
+    },
+    uses: ['grants'],
+    room: 1.1,
+  },
+  {
     key: 'young',
     name: 'Fellgate Young People’s Fund',
     code: '315',
@@ -587,6 +605,8 @@ async function writeAllocations(
                 WHEN title IN ('Net Zero Coast Challenge', 'Coast Code Prize') THEN $5::uuid
                 WHEN released_at < make_date($9, 4, 1) AND draw < 45 THEN $8::uuid
                 WHEN draw < 60 THEN $3::uuid
+                -- Whole awards alone, so that this fund's statement reads without parts of awards.
+                WHEN draw BETWEEN 66 AND 73 AND draw % 9 <> 0 THEN $12::uuid
                 WHEN draw < 74 THEN $6::uuid
                 WHEN draw < 86 THEN $7::uuid
                 ELSE $2::uuid
@@ -630,6 +650,7 @@ async function writeAllocations(
       thisYear - 3,
       FALLBACK_REASON,
       clerk,
+      fundId('family'),
     ],
   );
 }

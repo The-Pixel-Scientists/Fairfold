@@ -295,16 +295,18 @@ describe('naming referees', () => {
     await refused(staff('POST', id, '', tagged), 'applying', 400);
   });
 
-  it.each(['Sign in at https://example.test', 'www.example.test', 'rowan@example.test'])(
-    'does not take %s as a name',
-    async (name) => {
-      const answered = await staff('POST', await aSubmission(), '', referee({ name }));
-      expect(answered.statusCode).toBe(400);
-      expect(answered.json<Problem>().errors).toMatchObject([
-        { field: 'body.name', message: referenceMessages.nameOnly },
-      ]);
-    },
-  );
+  it.each([
+    'Sign in at https://example.test',
+    'www.example.test',
+    'rowan@example.test',
+    'Rowan example.test',
+  ])('does not take %s as a name', async (name) => {
+    const answered = await staff('POST', await aSubmission(), '', referee({ name }));
+    expect(answered.statusCode).toBe(400);
+    expect(answered.json<Problem>().errors).toMatchObject([
+      { field: 'body.name', message: referenceMessages.nameOnly },
+    ]);
+  });
 
   it('asks for nobody where the round does not', async () => {
     const id = await aSubmission();

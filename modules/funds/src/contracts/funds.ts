@@ -70,6 +70,16 @@ export const fundInputSchema = z
       .refine((ids) => new Set(ids).size === ids.length, says(fundsMessages.programmes)),
     spendFrom: dateSchema.nullable(),
     spendBy: dateSchema.nullable(),
+    /** Part of it is capital, which is kept and not spent. */
+    keepsCapital: z.boolean(),
+    /** Gifts and Gift Aid add to the capital. */
+    giftsToCapital: z.boolean(),
+    /** The donor is asked about each award. */
+    askDonor: z.boolean(),
+  })
+  .refine(({ keepsCapital, giftsToCapital }) => keepsCapital || !giftsToCapital, {
+    ...says(fundsMessages.giftsToCapital),
+    path: ['giftsToCapital'],
   })
   .refine(
     ({ spendFrom, spendBy }) => spendFrom === null || spendBy === null || spendBy >= spendFrom,
@@ -184,6 +194,9 @@ export const fundSchema = fundRowSchema.extend({
   uses: z.array(z.enum(fundUses)),
   programmes: z.array(z.object({ id: idSchema, title: z.string() })),
   spendFrom: dateSchema.nullable(),
+  keepsCapital: z.boolean(),
+  giftsToCapital: z.boolean(),
+  askDonor: z.boolean(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });

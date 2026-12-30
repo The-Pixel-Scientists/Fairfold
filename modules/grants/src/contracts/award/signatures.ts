@@ -70,6 +70,8 @@ export const signedConditionSchema = z.object({
   payment: heldPaymentSchema.nullable(),
   /** The progress report whose acceptance met it, by its title. */
   report: z.string().nullable(),
+  /** The day that report was due, which tells two of one title apart. */
+  reportDueOn: z.iso.date().nullable().default(null),
 });
 
 export type SignedCondition = z.infer<typeof signedConditionSchema>;

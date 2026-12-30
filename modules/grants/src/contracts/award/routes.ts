@@ -426,7 +426,10 @@ export const applicantAgreementSchema = z.object({
     conditionSchema
       .omit({ paymentId: true, decidedAt: true })
       // What signing covers besides its title. Left out by the API's previous version.
-      .extend(signedConditionSchema.pick({ payment: true, report: true }).partial().shape),
+      .extend(
+        signedConditionSchema.pick({ payment: true, report: true, reportDueOn: true }).partial()
+          .shape,
+      ),
   ),
   payments: z.array(
     z.object({
@@ -521,8 +524,17 @@ export const spendReportSchema = z.object({
 
 export type SpendReport = z.infer<typeof spendReportSchema>;
 
+/** The days the work runs, which a plan for spending is spread over. Null where that is not known. */
+export const workDatesSchema = z.object({
+  startsOn: z.iso.date().nullable(),
+  endsOn: z.iso.date().nullable(),
+});
+
+export type WorkDates = z.infer<typeof workDatesSchema>;
+
 /** An award's spending reports, earliest first. */
 export const spendHistorySchema = z.object({
+  work: workDatesSchema,
   currency: currencySchema,
   reports: z.array(spendReportSchema),
 });
@@ -535,6 +547,7 @@ export type SpendHistory = z.infer<typeof spendHistorySchema>;
  */
 export const applicantSpendSchema = budgetSchema.extend({
   closed: z.boolean(),
+  work: workDatesSchema,
   history: z.array(spendReportSchema),
 });
 

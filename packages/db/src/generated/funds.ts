@@ -28,6 +28,7 @@ export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 export interface FundsAccountsFigure {
   amount_minor: Int8;
   as_at: Timestamp;
+  capital_minor: Int8 | null;
   created_at: Generated<Timestamp>;
   created_by: string;
   currency: string;
@@ -91,7 +92,74 @@ export interface FundsBudgetMove {
   warnings: Generated<string[]>;
 }
 
+export interface FundsChargeRule {
+  amount_minor: Int8 | null;
+  archived_at: Timestamp | null;
+  basis: string;
+  counts_gift_aid: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  every: string;
+  from_capital: Generated<boolean>;
+  id: Generated<string>;
+  measured: string | null;
+  name: string;
+  rate: number | null;
+  tenant_id: string;
+  to_fund_id: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface FundsDonorView {
+  answer: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  donor_party_id: string;
+  fund_id: string;
+  given_on: Timestamp;
+  id: Generated<string>;
+  note: Generated<string>;
+  removed_at: Timestamp | null;
+  removed_by: string | null;
+  source_id: string;
+  source_kind: string;
+  source_module: string;
+  tenant_id: string;
+}
+
+export interface FundsEntry {
+  amount_minor: Int8;
+  base_minor: Int8 | null;
+  covers_from: Timestamp | null;
+  covers_to: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  fund_charge_id: string | null;
+  fund_id: string;
+  id: Generated<string>;
+  kind: string;
+  moved_on: Timestamp;
+  note: Generated<string>;
+  on_capital: Generated<boolean>;
+  removed_at: Timestamp | null;
+  removed_by: string | null;
+  tenant_id: string;
+  to_fund_id: string | null;
+  worked_minor: Int8 | null;
+}
+
+export interface FundsFigureLeftOut {
+  entry_id: string;
+  figure_id: string;
+  id: Generated<string>;
+  tenant_id: string;
+}
+
 export interface FundsFund {
+  ask_donor: Generated<boolean>;
   closed_at: Timestamp | null;
   code: string | null;
   created_at: Generated<Timestamp>;
@@ -99,7 +167,9 @@ export interface FundsFund {
   currency: string;
   description: Generated<string>;
   donor_party_id: string | null;
+  gifts_to_capital: Generated<boolean>;
   id: Generated<string>;
+  keeps_capital: Generated<boolean>;
   name: string;
   restriction: Generated<string>;
   spend_by: Timestamp | null;
@@ -109,6 +179,20 @@ export interface FundsFund {
   updated_at: Generated<Timestamp>;
   updated_by: string;
   uses: Generated<string[]>;
+}
+
+export interface FundsFundCharge {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: string;
+  ends_on: Timestamp | null;
+  fund_id: string;
+  id: Generated<string>;
+  rule_id: string;
+  starts_on: Timestamp;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface FundsFundProgramme {
@@ -153,7 +237,12 @@ export interface DB {
   'funds.allocation': FundsAllocation;
   'funds.budget': FundsBudget;
   'funds.budget_move': FundsBudgetMove;
+  'funds.charge_rule': FundsChargeRule;
+  'funds.donor_view': FundsDonorView;
+  'funds.entry': FundsEntry;
+  'funds.figure_left_out': FundsFigureLeftOut;
   'funds.fund': FundsFund;
+  'funds.fund_charge': FundsFundCharge;
   'funds.fund_programme': FundsFundProgramme;
   'funds.fund_task': FundsFundTask;
   'funds.period': FundsPeriod;

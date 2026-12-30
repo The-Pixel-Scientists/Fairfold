@@ -6,6 +6,7 @@
 // what it shows; otherwise nothing is asked of the API.
 
 import { OrganisationChecksPanel } from '@pixel-scientists/assure/console';
+import { OrganisationFundingPanel } from '@pixel-scientists/atlas/console';
 import { CrmExtensions, CrmPersonExtensions } from '@pixel-scientists/crm/console';
 import type {
   OrganisationExtension,
@@ -123,6 +124,10 @@ export const organisationExtensions: readonly OrganisationExtension[] = [
     key: 'grants',
     Summary: onlyWhen<RecordPartProps>('grants', 'grants.applications.read', OrganisationFunding),
     Panels: onlyWhen<RecordPartProps>('grants', 'grants.applications.read', GrantsPanels),
+  },
+  {
+    key: 'atlas',
+    Panels: onlyWhen<RecordPartProps>('atlas', 'atlas.map.read', OrganisationFundingPanel),
   },
   {
     key: 'finance',

@@ -7,7 +7,7 @@
 GRANT CREATE ON SCHEMA app TO owner_app_apply_retention;
 SET LOCAL ROLE owner_app_apply_retention;
 
--- As migration 0495 wrote it.
+-- As migration 0505 wrote it.
 CREATE OR REPLACE FUNCTION app.apply_retention(policy text)
   RETURNS TABLE (target text, deleted integer, anonymised integer)
   LANGUAGE plpgsql
@@ -34,11 +34,11 @@ BEGIN
       USING ERRCODE = 'invalid_parameter_value';
   END IF;
 
-  -- Volunteers, Membership, Payments and Due Diligence each work out what is due
-  -- and clear it, as this function's owner. The conditions keep the others from
+  -- Volunteers, Membership, Payments, Due Diligence and Fundraising each work out
+  -- what is due and clear it, as this function's owner. The conditions keep the others from
   -- running at all.
   IF policy IN ('volunteer_records', 'member_writing', 'bank_details',
-                'due_diligence_records') THEN
+                'due_diligence_records', 'payment_payers') THEN
     FOR target, deleted, anonymised IN
       SELECT c.target, c.deleted, c.anonymised FROM volunteers.clear_due_records(200) AS c
        WHERE policy = 'volunteer_records'
@@ -51,6 +51,9 @@ BEGIN
       UNION ALL
       SELECT c.target, c.deleted, c.anonymised FROM assure.clear_due_records(1000) AS c
        WHERE policy = 'due_diligence_records'
+      UNION ALL
+      SELECT c.target, c.deleted, c.anonymised FROM fundraising.clear_due_payers(1000) AS c
+       WHERE policy = 'payment_payers'
     LOOP
       IF deleted + anonymised > 0 THEN
         INSERT INTO app.audit_event

@@ -85,11 +85,19 @@ Option 4 (migration 0548).
 
 - Someone who assigns reviews may be reviewing too. Until they submit their own
   review of an application, its scores are left out of the patterns, the spread,
-  the workload page and the decisions page for them.
+  the workload page, the decisions page and reports on scores for them. A saved
+  report and a dashboard run for whoever opens them, so they follow this too.
+  Whether a report left anything out is said of the whole table and never of its
+  filters.
 - Where they declared a conflict of interest on it, its scores stay left out.
 - Those scores are left out before any sum is done. A reviewer's adjustment would
   otherwise say something about a score the reader is not to see. So the reader's
   figures can differ a little from a colleague's, and the pages say so.
+- The decisions page is the exception. It is the round's one list, so everyone
+  reads it with the same adjustments and in the same order, and a hidden
+  application's row shows no score and comes last (#899). An adjustment comes from
+  how the reviews of one application differ from each other. How high they are
+  cancels out, so it can't say what the hidden application was given.
 - They can't take themselves off a review once somebody else has scored that
   application, because that would show them the scores. A colleague can.
 
@@ -120,5 +128,6 @@ weak rubric or too few reviewers.
 - Somebody who was never assigned to an application can read its scores and then
   be assigned to it. Small funders need that, and the audit log shows the order.
 - The switch is not in the programme set-up file. Each round chooses for itself.
-- Exports, reports and the reporting data hold the scores as given.
+- Exports, reports and the reporting data use the scores as given, never the
+  adjusted ones. Which of them a report counts is set out above.
 - The mean across several review stages adjusts only the stages that use it.

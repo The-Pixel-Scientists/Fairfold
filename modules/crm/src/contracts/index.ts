@@ -278,6 +278,28 @@ export {
   type RelationshipList,
   type ShippedRelationshipKind,
 } from './relationships.ts';
+export {
+  getReach,
+  listReachedOrganisations,
+  REACH_LISTED,
+  reachedOrganisationSchema,
+  reachedPageSchema,
+  reachQuerySchema,
+  reachSchema,
+  spokenBands,
+  spokenKeys,
+  spokenKinds,
+  standingKeys,
+  standings,
+  standingSchema,
+  type Reach,
+  type ReachedOrganisation,
+  type ReachedPage,
+  type ReachQuery,
+  type SpokenBand,
+  type SpokenKind,
+  type Standing,
+} from './reach.ts';
 export { crmOverviewSchema, getCrmOverview, OVERVIEW_SIZE, type CrmOverview } from './overview.ts';
 export { crmRoutes } from './routes.ts';
 export { cursorSchema, isPersonal, PAGE_SIZE, pageQuerySchema } from './schemas.ts';

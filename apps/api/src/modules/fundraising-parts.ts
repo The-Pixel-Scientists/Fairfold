@@ -8,10 +8,13 @@
 // kept where it always was. Funds come from Fund Accounting while it is
 // switched on.
 
+import { randomUUID } from 'node:crypto';
+
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
-import { funderToday } from '@pixel-scientists/db';
+import { funderDays, funderToday } from '@pixel-scientists/db';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
+import { sumSentToAccounts } from '@pixel-scientists/finance/server';
 import type { SupporterName } from '@pixel-scientists/fundraising/contracts';
 import {
   sendLetter,
@@ -36,6 +39,7 @@ import { z } from 'zod';
 
 import { recordAudit } from '../audit/writer.ts';
 import type { TenantTransaction } from '../database.ts';
+import { credentialKeys, sealCredential } from '../platform/credentials.ts';
 import { memberNames } from '../platform/members/names.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { newPeople } from './new-people.ts';
@@ -111,10 +115,34 @@ async function contactPeople(
   );
 }
 
+/** One read of a payment service (migration 0505). */
+export const paymentReadQueue = defineQueue(
+  'fundraising.payment_read',
+  'tenant',
+  z.strictObject({ sourceId: idSchema, tries: z.int().min(0).max(100) }),
+);
+
+export const paymentKeyPlace = ({
+  tenantId,
+  sourceId,
+}: {
+  readonly tenantId: string;
+  readonly sourceId: string;
+}) => ({ table: 'fundraising.payment_source', rowId: sourceId, tenantId });
+
+/** What payment services' keys are sealed under, for this purpose alone; none where the server has no secret. */
+export const paymentKeys = ({ settings }: Pick<ModuleDependencies, 'settings'>) =>
+  settings.connect === undefined
+    ? undefined
+    : credentialKeys(settings.connect.secret, 'tps-fundraising-payment-source-credential');
+
 export function fundraisingDependencies({
   platform,
   jobs,
-}: Pick<ModuleDependencies, 'platform' | 'jobs'>): FundraisingDependencies {
+  settings,
+  demo,
+}: Pick<ModuleDependencies, 'platform' | 'jobs' | 'settings' | 'demo'>): FundraisingDependencies {
+  const keys = paymentKeys({ settings });
   const people = newPeople(platform);
   return {
     notFound: platform.notFound,
@@ -142,7 +170,22 @@ export function fundraisingDependencies({
     memberNames,
     staff: (tx) => platform.membersWith(tx, 'fundraising.records.read'),
     funds: async (tx) => ((await switchedOn(tx, 'funds')) ? namedFunds(tx) : []),
+    sentToAccounts: sumSentToAccounts,
     today: funderToday,
+    dayOf: funderDays,
+    ...(keys === undefined
+      ? {}
+      : { sealKey: (place, secret) => sealCredential(keys, paymentKeyPlace(place), secret) }),
+    demo,
+    async queueRead(tx, context, sourceId) {
+      await sendJob(
+        tx,
+        paymentReadQueue,
+        { sourceId, tries: 0 },
+        { sender: jobs, requestId: context.requestId, causingUserId: context.membership.id },
+      );
+    },
+    newId: randomUUID,
   };
 }
 

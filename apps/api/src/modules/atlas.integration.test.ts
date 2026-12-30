@@ -18,8 +18,11 @@ import {
   type GapList,
   type GrantList,
   type FunderList,
+  type FactsFile,
   type Funder,
   type OpenGrant,
+  type OrganisationFunding,
+  type OrganisationGrants,
   type Overview,
   type SavedView,
   type SourceList,
@@ -41,9 +44,11 @@ import { sheetOf, workbook } from '../../../../modules/atlas/src/server/fixtures
 import { createDatabase } from '../../../../packages/db/src/database.ts';
 import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { addReleased } from '../../../../packages/db/test/grants/decision-fixtures.ts';
+import { addOrganisation } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
   createTestTenant,
+  insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
@@ -777,7 +782,261 @@ describe('themes, stages and views', () => {
   });
 });
 
+describe('who else funds an organisation', () => {
+  const PAGE = '/organisations';
+  /** An organisation on the workspace's records, with its registered numbers. */
+  const onRecord = (
+    called: string,
+    numbers: Readonly<Record<string, string>> = {},
+    workspace: TestTenant = tenant,
+  ) =>
+    asMigratorIn(workspace.id, async (client) => {
+      const id = await addOrganisation(client, workspace, { name: called });
+      for (const [scheme, identifier] of Object.entries(numbers)) {
+        await insertRow(client, 'party.organisation_identifier', {
+          tenant_id: workspace.id,
+          organisation_id: id,
+          scheme,
+          identifier,
+        });
+      }
+      return id;
+    });
+  /** As staff who see organisations: an administrator who is nothing else does not. */
+  const fundingOf = (id: string, member: Member = manager) =>
+    read<OrganisationFunding>(`${PAGE}/${id}`, member);
+
+  const to = (id: string, change: object) => ({ ...youth, id: `360G-made-up-${id}`, ...change });
+  const [quayside] = [{ name: 'The Quayside Collective Ltd' }];
+  const published: object[] = [
+    ...grants,
+    // One charity, written five ways by three funders.
+    to('q1', {
+      recipientOrganization: [{ ...quayside, id: 'GB-CHC-1000001' }],
+      awardDate: inYear(0),
+    }),
+    to('q2', {
+      recipientOrganization: [{ ...quayside, id: '360G-Maker-ORG:Q', charityNumber: ' 1000001 ' }],
+      awardDate: inYear(1),
+      amountAwarded: 2000,
+      fundingOrganization: larkspur,
+    }),
+    to('q3', {
+      recipientOrganization: [{ name: 'Quayside Arts', id: 'GB-COH-1000001' }],
+      awardDate: inYear(3),
+      amountAwarded: 1000,
+    }),
+    to('q4', {
+      recipientOrganization: [{ ...quayside, id: 'q', companyNumber: '1000001' }],
+      awardDate: inYear(3),
+      amountAwarded: 500,
+      currency: 'EUR',
+    }),
+    // A charity that belongs to it, which is not it.
+    to('q5', { recipientOrganization: [{ name: 'Quayside Choir', id: 'GB-CHC-1000001-2' }] }),
+    // The same name, with another number, with a publisher's own id, and with nothing at all.
+    to('q6', { recipientOrganization: [{ ...quayside, id: 'GB-CHC-1000002' }] }),
+    to('q7', { recipientOrganization: [{ name: 'Quayside Collective', id: '7' }] }),
+    to('q8', {
+      recipientOrganization: [{ name: 'QUAYSIDE COLLECTIVE' }],
+      amountAwarded: 700,
+      fundingOrganization: larkspur,
+    }),
+    // A person with that charity's number against their name is still a person.
+    to('q9', {
+      recipientOrganization: undefined,
+      recipientIndividual: [
+        { id: 'GB-CHC-1000001', name: 'The Quayside Collective Ltd', charityNumber: '1000001' },
+      ],
+    }),
+  ];
+  let id: string;
+
+  beforeAll(async () => {
+    expect(
+      await refresh({
+        first: () =>
+          new Response(json(published), { headers: { 'content-type': 'application/json' } }),
+      }),
+    ).toEqual(['loaded', 'loaded']);
+    id = await onRecord('Quayside Collective', { 'GB-CHC': '1000001', 'GB-COH': '01000001' });
+  });
+
+  it('adds up what others gave by either number, however each funder wrote it', async () => {
+    const found = await fundingOf(id);
+    expect(found).toMatchObject({
+      hasData: true,
+      grants: 4,
+      amountMinor: 11_000 * POUNDS,
+      otherCurrency: 1,
+      funderCount: 2,
+      firstAwardedOn: inYear(3),
+      lastAwardedOn: inYear(0),
+      alsoKnownAs: [{ name: 'Quayside Arts', grants: 1 }],
+      answers: [],
+    });
+    expect(found.funders.map(({ name: called, grants: count }) => [called, count])).toEqual([
+      ['Harbourlight Foundation', 3],
+      ['Larkspur Trust', 1],
+    ]);
+    // Every year from the first to the last, with the one that has none.
+    expect(found.years.map(({ grants: count }) => count)).toEqual([2, 0, 1, 1]);
+    expect(found.recent.map(({ title }) => title)).not.toContain('Quayside Choir');
+    expect(found.credits).toHaveLength(2);
+    const { grants: listed } = await read<OrganisationGrants>(`${PAGE}/${id}/grants`, manager);
+    expect(listed).toEqual(found.recent);
+  });
+
+  it('only suggests a name, and counts it once somebody says it is them', async () => {
+    const { suggestions } = await fundingOf(id);
+    expect(suggestions.map(({ reference, number }) => [reference, number]).sort()).toEqual([
+      [null, null],
+      ['7', null],
+      ['GB-CHC-1000002', 'GB-CHC-1000002'],
+    ]);
+    const nameless = suggestions.find(({ reference }) => reference === null)?.grantId ?? '';
+    const other = suggestions.find(({ number }) => number !== null)?.grantId ?? '';
+    const answer = (grantId: string, same: boolean) =>
+      ok<OrganisationFunding>('PUT', `${AT}${PAGE}/${id}/matches`, { grantId, same }, manager);
+    expect(await answer(nameless, true)).toMatchObject({
+      grants: 5,
+      amountMinor: 11_700 * POUNDS,
+      answers: [{ name: 'QUAYSIDE COLLECTIVE', same: true }],
+    });
+    const settled = await answer(other, false);
+    expect(settled).toMatchObject({ grants: 5 });
+    expect(settled.suggestions.map(({ reference }) => reference)).toEqual(['7']);
+    // Said again the other way, it is the same answer changed.
+    expect((await answer(nameless, false)).answers).toHaveLength(2);
+    const back = await answer(nameless, true);
+    expect(back.answers).toHaveLength(2);
+
+    // The answers outlive the next load, as they name who was published and not the grant.
+    await refresh({
+      first: () =>
+        new Response(json([...published].reverse()), {
+          headers: { 'content-type': 'application/json' },
+        }),
+    });
+    expect((await fundingOf(id)).grants).toBe(5);
+
+    for (const { id: match } of back.answers) {
+      await ok('DELETE', `${AT}${PAGE}/${id}/matches/${match}`, undefined, manager);
+    }
+    const undone = await fundingOf(id);
+    expect(undone).toMatchObject({ grants: 4, answers: [] });
+    expect(undone.suggestions).toHaveLength(3);
+    const recorded = JSON.stringify([
+      ...(await events(tenant, 'atlas.recipient_match.made')),
+      ...(await events(tenant, 'atlas.recipient_match.removed')),
+    ]);
+    expect(recorded).toContain('atlas.recipient_match.same');
+    expect(recorded).toContain(id);
+    expect(recorded).not.toMatch(/quayside/i);
+  });
+
+  it('keeps recipients of one name apart by the number beside it, where there is no id', async () => {
+    const lantern = (key: string, numbers: object) =>
+      to(key, { recipientOrganization: [{ name: 'Lantern Workshop', ...numbers }] });
+    await refresh({
+      first: () =>
+        new Response(
+          json([
+            ...published,
+            lantern('l1', { charityNumber: '1000003' }),
+            lantern('l2', { charityNumber: '1000004' }),
+            lantern('l3', { id: 'GB-CHC-1000004' }),
+            lantern('l4', {}),
+          ]),
+          { headers: { 'content-type': 'application/json' } },
+        ),
+    });
+    const lanternId = await onRecord('Lantern Workshop', {});
+    const { suggestions } = await fundingOf(lanternId);
+    const by = (reference: string | null) =>
+      suggestions.find((suggestion) => suggestion.reference === reference);
+    expect(suggestions).toHaveLength(3);
+    expect(by('GB-CHC-1000004')).toMatchObject({ number: 'GB-CHC-1000004', grants: 2 });
+    const yes = (grantId = '') =>
+      ok<OrganisationFunding>(
+        'PUT',
+        `${AT}${PAGE}/${lanternId}/matches`,
+        { grantId, same: true },
+        manager,
+      );
+    expect((await yes(by(null)?.grantId)).grants).toBe(1);
+    expect((await yes(by('GB-CHC-1000004')?.grantId)).grants).toBe(3);
+    expect((await fundingOf(lanternId)).suggestions.map(({ reference }) => reference)).toEqual([
+      'GB-CHC-1000003',
+    ]);
+  });
+
+  it('never says who a person is, or takes a grant to one for an answer', async () => {
+    const { grants: all } = await read<GrantList>('/grants');
+    const person = all.find(({ recipient }) => recipient === null)?.id ?? '';
+    const said = await send(manager, 'PUT', `${AT}${PAGE}/${id}/matches`, {
+      grantId: person,
+      same: true,
+    });
+    expect(said.statusCode).toBe(404);
+  });
+
+  it('leaves the workspace’s own published grants out, and says so', async () => {
+    const own = await funderId('Harbourlight Foundation');
+    const chosen = await read<{ years: number; fewGrants: number; sizeEdges: number[] }>(
+      '/settings',
+    );
+    const { years, fewGrants, sizeEdges } = chosen;
+    await ok('PUT', `${AT}/settings`, { years, fewGrants, sizeEdges, ownFunderId: own });
+    expect(await fundingOf(id)).toMatchObject({
+      grants: 1,
+      amountMinor: 2000 * POUNDS,
+      funderCount: 1,
+      own: { grants: 3, amountMinor: 9000 * POUNDS },
+    });
+    await ok('PUT', `${AT}/settings`, { years, fewGrants, sizeEdges, ownFunderId: null });
+  });
+
+  it('puts every grant in a file with its licence', async () => {
+    const { csv: file } = await read<FactsFile>(`${PAGE}/${id}/grants-file`, manager);
+    expect(file.split('\r\n').filter((each) => each.includes('Made-up open licence'))).toHaveLength(
+      5,
+    );
+    expect(file).toContain('360G-made-up-q4');
+  });
+
+  it('has nothing for an organisation with no number and a name nobody published', async () => {
+    const quiet = await onRecord('Nobody Has Published This');
+    expect(await fundingOf(quiet)).toMatchObject({
+      hasData: true,
+      numbers: [],
+      grants: 0,
+      years: [],
+      suggestions: [],
+    });
+  });
+
+  it('is for members who may see the organisation, in this workspace', async () => {
+    const outside = await createTestTenant();
+    const stranger = await addMember(outside, 'console', 'programme_manager');
+    await switchModule(outside, 'atlas');
+    expect((await send(stranger, 'GET', `${AT}${PAGE}/${id}`)).statusCode).toBe(404);
+    // Theirs is another workspace's record of the same charity, with its own answers.
+    const theirs = await onRecord('Quayside Collective', { 'GB-CHC': '1000001' }, outside);
+    expect((await fundingOf(theirs, stranger)).grants).toBe(2);
+    expect((await send(manager, 'GET', `${AT}${PAGE}/${theirs}`)).statusCode).toBe(404);
+    // Managing the workspace gives nobody its organisations.
+    expect((await send(admin, 'GET', `${AT}${PAGE}/${id}`)).statusCode).toBe(404);
+  });
+});
+
 describe('who may do what', () => {
+  beforeAll(async () => {
+    // The two files as they were, whatever was loaded in their place.
+    await refresh({}, { list: [] });
+    await refresh();
+  });
+
   it('turns away a member without the right, a workspace without the tool and another’s records', async () => {
     const reviewer = await addMember(tenant, 'console', 'reviewer');
     const outside = await createTestTenant();
@@ -798,6 +1057,8 @@ describe('who may do what', () => {
     const { grants: list } = await read<GrantList>('/grants');
     const ids: Readonly<Record<string, string>> = {
       gapId: gap.id,
+      organisationId: await asMigratorIn(tenant.id, (client) => addOrganisation(client, tenant)),
+      matchId: randomUUID(),
       viewId: view.id,
       themeId: theme,
       stageId: stage,
@@ -815,6 +1076,7 @@ describe('who may do what', () => {
       updateTheme: { ...themeBody, archived: false },
       addStage: { name: 'Taken', closes: false },
       updateStage: { name: 'Taken', closes: false, archived: false },
+      answerRecipient: { grantId: list[0]?.id ?? '', same: true },
       updateSettings: { years: 1, fewGrants: 0, sizeEdges: [1], ownFunderId: null },
     };
     const state = () =>
@@ -857,7 +1119,7 @@ describe('who may do what', () => {
       const plain = (text: string) => ({ ...(JSON.parse(text) as object), requestId: '' });
       expect(plain(theirs.body), about).toEqual(plain(none.body));
     }
-    expect(named).toBe(7);
+    expect(named).toBe(12);
     expect(await state()).toEqual(before);
 
     // Staff who note gaps do not set the map up.

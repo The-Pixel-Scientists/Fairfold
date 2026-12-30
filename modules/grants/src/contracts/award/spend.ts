@@ -87,3 +87,28 @@ export function plannedSeries(lines: readonly PlannedLine[]): SpendPoint[] {
       }),
   ];
 }
+
+/**
+ * The plan over the days the work runs. A grant that starts or ends part of
+ * the way through a period spends that period's money in the part it has, so
+ * nothing was planned before it starts, and all of it by the day it ends. A
+ * grant's rating and its spending charts are both held against this.
+ */
+export function planWithin(
+  plan: readonly SpendPoint[],
+  startsOn: string | null,
+  endsOn: string | null,
+): readonly SpendPoint[] {
+  const first = plan[0];
+  const last = plan.at(-1);
+  if (first === undefined || last === undefined) return plan;
+  const from = startsOn !== null && startsOn > first.date ? startsOn : first.date;
+  const to = endsOn !== null && endsOn < last.date ? endsOn : last.date;
+  // Dates that leave the budget no days at all say nothing about when it is spent.
+  if (from >= to) return plan;
+  return [
+    { date: from, value: 0 },
+    ...plan.filter(({ date }) => date > from && date < to),
+    { date: to, value: last.value },
+  ];
+}

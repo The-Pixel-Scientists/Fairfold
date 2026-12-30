@@ -28,8 +28,9 @@ Last updated 30 December 2026.
   other eleven are first versions: Fund Accounting, Volunteers, Recruitment,
   Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
   Activities, Fundraising and Membership.
-- **Next:** trying the links to accounts packages and to HMRC with the real
-  thing, and fixing what that finds. Fixes come out as v1.2.1 and so on.
+- **Next:** trying the links to accounts packages, payment services, Mailchimp and
+  HMRC with the real thing, and fixing what that finds. Fixes come out as v1.2.1
+  and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -58,7 +59,7 @@ v1.1.0 came out earlier the same day, but its release run stopped at the licence
 review. v1.1.2 followed that evening with fixes.
 
 v1.2.0, released on 30 December 2026, adds what is [new in v1.2](#new-in-v12)
-and more than 50 fixes to exports and imports, so use v1.2.0.
+and about 85 fixes to exports and imports, so use v1.2.0.
 
 ## Self-hosting, alongside every release
 
@@ -193,9 +194,24 @@ What v1.2 adds to v1.1, beside the fixes:
 - **What is left in each fund.** Fund Accounting starts from a balance copied
   from the accounts, adds what came in, and takes off what was paid and
   promised ([guide](admin/funds.md#what-is-left-in-a-fund)).
+- **Funds held for donors.** A foundation that keeps money for a donor can work
+  out its charges, keep capital apart from what may be spent, record what the
+  donor said about an award, and print a statement that adds up
+  ([guide](admin/donor-funds.md)).
 - **Donations and Gift Aid in the accounts.** The link to the accounts package
   sends them, coded to their funds, without naming a donor
   ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
+- **Payments coming in.** Fundraising reads a charity's own Stripe, PayPal or
+  GoCardless account and never takes a payment, and it takes in files from
+  JustGiving and Enthuse. Each payout is matched to the gifts, fees and refunds in
+  it, and cash and cheques are paid in together. Refunds, disputed cards and
+  failed payments put the gift and its Gift Aid right
+  ([guide](admin/fundraising.md#connect-stripe-paypal-or-gocardless)). None of it
+  has met a real account yet.
+- **Receipts and small donations.** Donors can be emailed a receipt when their
+  payment is recorded, and a Gift Aid claim can take in small cash and
+  contactless donations that have no declaration
+  ([guide](admin/fundraising.md#claim-on-small-cash-donations)).
 - **QuickBooks Online and Sage Intacct,** linked beside Xero. Neither has been
   used with a live company yet, so try yours on a test company first
   ([guide](admin/accounts-package.md)).
@@ -221,6 +237,13 @@ What v1.2 adds to v1.1, beside the fixes:
   organisation, a grant or an application and it is kept there with its
   attachments. Dropped on a conversation, it becomes a message in it
   ([guide](admin/keep-an-email.md)).
+- **Who else funds an organisation.** The grants other funders have published for
+  it, in CRM and beside its application. They are matched on charity and company
+  number, and a name alone counts for nothing until somebody confirms it
+  ([guide](admin/funding-map.md#see-who-else-funds-an-organisation)).
+- **Who you speak to.** A page in CRM shows when somebody last spoke to each group
+  of organisations, how they are linked, and who you know but have never funded
+  ([guide](admin/relationships.md)).
 - **How every grant is doing.** Each live grant on one page: what is late, what
   is waiting for you, and what the grantee answered in their latest report
   ([guide](admin/keeping-track.md)).
@@ -230,6 +253,10 @@ What v1.2 adds to v1.1, beside the fixes:
 - **How long decisions take.** From sent to decided and told, for each round and
   programme, with how many still wait and for how long
   ([guide](admin/keeping-track.md#how-long-decisions-take)).
+- **Your mailing service.** Link your own Mailchimp account. Lists and segments
+  go there as tags, for the people who agreed, and unsubscribes and erasures
+  cross both ways. Not yet tried on a real Mailchimp account
+  ([guide](admin/mailing-service.md)).
 
 ## New in v1.1
 

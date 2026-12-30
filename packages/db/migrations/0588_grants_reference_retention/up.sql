@@ -145,7 +145,7 @@ REVOKE ALL ON FUNCTION grants.clear_due_references(integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION grants.clear_due_references(integer) TO owner_app_apply_retention;
 
 -- Replaced as its owner, so it keeps its owner and grants (ADR 0023). The
--- other targets are as migration 0495 wrote them.
+-- other targets are as migration 0505 wrote them.
 GRANT CREATE ON SCHEMA app TO owner_app_apply_retention;
 SET LOCAL ROLE owner_app_apply_retention;
 
@@ -175,11 +175,11 @@ BEGIN
       USING ERRCODE = 'invalid_parameter_value';
   END IF;
 
-  -- Volunteers, Membership, Payments, Due Diligence and Grants each work out what
-  -- is due and clear it, as this function's owner. The conditions keep the others
-  -- from running at all.
+  -- Volunteers, Membership, Payments, Due Diligence, Fundraising and Grants each
+  -- work out what is due and clear it, as this function's owner. The conditions keep the others from
+  -- running at all.
   IF policy IN ('volunteer_records', 'member_writing', 'bank_details',
-                'due_diligence_records', 'grant_references') THEN
+                'due_diligence_records', 'payment_payers', 'grant_references') THEN
     FOR target, deleted, anonymised IN
       SELECT c.target, c.deleted, c.anonymised FROM volunteers.clear_due_records(200) AS c
        WHERE policy = 'volunteer_records'
@@ -192,6 +192,9 @@ BEGIN
       UNION ALL
       SELECT c.target, c.deleted, c.anonymised FROM assure.clear_due_records(1000) AS c
        WHERE policy = 'due_diligence_records'
+      UNION ALL
+      SELECT c.target, c.deleted, c.anonymised FROM fundraising.clear_due_payers(1000) AS c
+       WHERE policy = 'payment_payers'
       UNION ALL
       SELECT c.target, c.deleted, c.anonymised FROM grants.clear_due_references(1000) AS c
        WHERE policy = 'grant_references'

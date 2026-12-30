@@ -20,6 +20,7 @@ import { listHandlers } from './lists.ts';
 import { mailLogHandlers, type MailLogDependencies } from './mail-log.ts';
 import { mergeHandlers } from './merge.ts';
 import { overviewHandlers } from './overview.ts';
+import { reachHandlers } from './reach.ts';
 import { recordHandlers } from './records.ts';
 import { referenceHandlers } from './references.ts';
 import { relationshipHandlers } from './relationships.ts';
@@ -61,6 +62,7 @@ export function crmHandlers(deps: CrmDependencies) {
   return {
     ...searchHandlers(deps),
     ...overviewHandlers(deps),
+    ...reachHandlers(deps),
     ...recordHandlers(deps),
     ...duplicateHandlers(deps),
     ...mergeHandlers(deps),

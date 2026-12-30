@@ -125,9 +125,10 @@ export const decisionListSchema = z.object({
   submissions: z.array(decisionRowSchema),
   /**
    * Whether a stage of the round uses adjusted scores, and what stops them
-   * being worked out, if anything does. Absent when none uses them.
+   * being worked out, if anything does. `in_part` is when one stage's are
+   * and another's scores count as given. Absent when none uses them.
    */
-  adjustedScores: z.enum(['in_use', 'too_few', 'too_many']).optional(),
+  adjustedScores: z.enum(['in_use', 'in_part', 'too_few', 'too_many']).optional(),
   awarded: moneySchema,
   unsentEmails: z.int(),
   /** The organisation's reasons for giving no award, those it has switched off too. Absent from an older server. */

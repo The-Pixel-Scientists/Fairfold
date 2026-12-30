@@ -10,9 +10,19 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createDatabase } from '../../../../packages/db/src/database.ts';
 import { trustedTenantId, withTenant } from '../../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../../packages/db/test/connect.ts';
+import {
+  serviceLinkRow,
+  servicePersonRow,
+  serviceShareRow,
+} from '../../../../packages/db/test/engage/fixtures.ts';
 import { addStory } from '../../../../packages/db/test/engage/page-fixtures.ts';
 import { addErasureRequest, erase } from '../../../../packages/db/test/erasure/fixtures.ts';
-import { addMember, asMigratorIn, createTestTenant } from '../../../../packages/db/test/tenants.ts';
+import {
+  addMember,
+  asMigratorIn,
+  createTestTenant,
+  insertRow,
+} from '../../../../packages/db/test/tenants.ts';
 import type { Tx } from './context.ts';
 import { engageErasure } from './erasure.ts';
 import { engageSubjectData } from './subject-data.ts';
@@ -40,11 +50,24 @@ it('gives a person the pictures they are in, then clears the stories once they a
     withTenant(worker, trustedTenantId(tenant.id), work);
   const { member, mine, other } = await asMigratorIn(tenant.id, async (client) => {
     const id = await addMember(client, tenant, ['programme_manager']);
-    return {
-      member: id,
-      mine: await addStory(client, tenant, id),
-      other: await addStory(client, tenant, id),
-    };
+    const story = await addStory(client, tenant, id);
+    const chosen = { account_name: 'Northfield Trust', audience_name: 'Newsletter' };
+    const link = await insertRow(
+      client,
+      'engage.service_link',
+      serviceLinkRow(tenant, id, { ...chosen, audience_id: 'a1b2c3', purpose: 'future_funding' }),
+    );
+    const share = await insertRow(
+      client,
+      'engage.service_share',
+      serviceShareRow(tenant, link, id),
+    );
+    await insertRow(
+      client,
+      'engage.service_person',
+      servicePersonRow(tenant, link, story.person, { share_ids: [share] }),
+    );
+    return { member: id, mine: story, other: await addStory(client, tenant, id) };
   });
 
   const data = await inTenant((tx) => engageSubjectData.subjectData(tx, mine.person));
@@ -53,6 +76,15 @@ it('gives a person the pictures they are in, then clears the stories once they a
     {
       'engage.story_picture_person.picture_id': { value: mine.picture },
       'engage.story_picture.alt_text': { value: 'Two people planting a tree' },
+    },
+  ]);
+  // Whoever asks is told which service, account and audience their address went to.
+  expect(data['engage.service_person']).toMatchObject([
+    {
+      'engage.service_link.service': { value: 'practice' },
+      'engage.service_link.account_name': { value: 'Northfield Trust' },
+      'engage.service_link.audience_name': { value: 'Newsletter' },
+      'engage.service_share.tag': { value: 'Synthetic tag' },
     },
   ]);
 
@@ -65,7 +97,11 @@ it('gives a person the pictures they are in, then clears the stories once they a
       { partyId: mine.person, givenName: null, familyName: null, email: null, accountId: null },
     ]),
   );
-  expect(counts).toEqual({ 'engage.story': 1, 'engage.story_picture': 1 });
+  expect(counts).toEqual({
+    'engage.story': 1,
+    'engage.story_picture': 1,
+    'engage.service_person': 1,
+  });
 
   const stories = await asMigratorIn(tenant.id, async (client) => {
     const { rows } = await client.query<{ id: string; title: string; state: string }>(

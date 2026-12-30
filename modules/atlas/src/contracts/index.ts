@@ -9,6 +9,7 @@ export * from './audit.ts';
 export * from './facts.ts';
 export * from './messages.ts';
 export * from './places.ts';
+export * from './recipients.ts';
 export * from './routes.ts';
 export * from './sizes.ts';
 export * from './sources.ts';

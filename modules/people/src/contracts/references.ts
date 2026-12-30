@@ -12,9 +12,10 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { emailSchema } from '@pixel-scientists/domain/auth';
+import { holdsAddress } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
-import { peopleMessages, says } from './messages.ts';
+import { peopleMessages, says, type PeopleMessage } from './messages.ts';
 import { line, optionalLine, paragraphs, timestampSchema } from './schemas.ts';
 
 export const MAX_REFERENCES = 6;
@@ -43,8 +44,12 @@ export const namedRefereeSchema = z.object({
 
 export type NamedReferee = z.infer<typeof namedRefereeSchema>;
 
+/** A name is a name: it holds no web or email address. */
+const refereeName = (empty: PeopleMessage) =>
+  line(200, empty).refine((value) => !holdsAddress(value), says(peopleMessages.refereeNameOnly));
+
 export const nameRefereeSchema = z.strictObject({
-  name: line(200, peopleMessages.refereeOwnName),
+  name: refereeName(peopleMessages.refereeOwnName),
   email: emailSchema,
   capacity: line(200, peopleMessages.refereeCapacity),
   askFirst: z.boolean(),
@@ -81,7 +86,7 @@ export const referenceListSchema = z.object({
 export type ReferenceList = z.infer<typeof referenceListSchema>;
 
 export const referenceInputSchema = z.strictObject({
-  name: line(200, peopleMessages.refereeName),
+  name: refereeName(peopleMessages.refereeName),
   email: emailSchema,
   /** How they know the candidate, such as their manager at an earlier job. */
   capacity: optionalLine(200),

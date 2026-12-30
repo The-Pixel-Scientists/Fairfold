@@ -22,8 +22,9 @@
 // empties a claim's names and addresses and deletes nothing
 // (test/fundraising/retention.test.ts). Migration 0495 adds
 // due_diligence_records, whose periods no tenant sets
-// (test/assure/retention.test.ts), and migration 0588 grant_references
-// (test/grants/reference-retention.test.ts).
+// (test/assure/retention.test.ts). Migration 0505 adds payment_payers, which
+// empties who paid (test/fundraising/retention.test.ts), and migration 0588
+// grant_references (test/grants/reference-retention.test.ts).
 
 import { readFile } from 'node:fs/promises';
 
@@ -97,6 +98,7 @@ const TARGETS: readonly Target[] = [
   emptied('bank_details', 'finance.bank_account_version'),
   emptied('gift_aid_records', 'fundraising.claim_line'),
   emptied('gift_aid_records', 'fundraising.declaration'),
+  emptied('payment_payers', 'fundraising.payment'),
   ...[
     'volunteer',
     'involvement',
@@ -120,8 +122,8 @@ const TARGETS: readonly Target[] = [
 /**
  * What the owner may touch besides its targets: the tenant's settings, read;
  * whether a donor was erased, read; its own audit event; the file a deleted
- * import job releases (ADR 0030); and when a Gift Aid record was emptied or a
- * volunteer or a member cleared.
+ * import job releases (ADR 0030); what a payment service calls whoever paid; and
+ * when a Gift Aid record was emptied or a volunteer or a member cleared.
  */
 const READS = ['app.retention_policy', 'party.party'];
 const AUDIT_INSERT = [
@@ -138,6 +140,7 @@ const SIDE_WRITES = [
   'UPDATE on column app.file.released_at',
   'UPDATE on column fundraising.claim_line.emptied_at',
   'UPDATE on column fundraising.declaration.emptied_at',
+  'UPDATE on column fundraising.payment.payer_ref',
   'UPDATE on column volunteers.volunteer.cleared_at',
   'UPDATE on column membership.member.cleared_at',
 ];
@@ -235,6 +238,7 @@ describe('app.apply_retention', { timeout: 30_000 }, () => {
       'gift_aid_records',
       'grant_references',
       'member_writing',
+      'payment_payers',
       'privacy_breach',
       'privacy_rights_request',
       'volunteer_records',

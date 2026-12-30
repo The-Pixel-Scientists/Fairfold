@@ -86,6 +86,17 @@ describe('a warehouse report’s figures', () => {
     render(<WarehouseResult report={report} result={result([['Arts', 12]])} />);
     expect(screen.queryByRole('list')).toBeNull();
   });
+
+  it('say when scores the reader can’t see are left out of them', () => {
+    const { rerender } = render(
+      <WarehouseResult report={report} result={result([['Arts', 12]])} />,
+    );
+    expect(screen.queryByText(/leave out scores/)).toBeNull();
+    rerender(
+      <WarehouseResult report={report} result={{ ...result([['Arts', 12]]), leftOut: true }} />,
+    );
+    expect(screen.getByText(/^These figures leave out scores you can’t see/)).toBeTruthy();
+  });
 });
 
 describe('money in a warehouse report (#244)', () => {

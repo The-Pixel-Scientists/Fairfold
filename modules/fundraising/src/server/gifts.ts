@@ -11,6 +11,8 @@ import {
   fundraisingMessages,
   fundraisingRefusals,
   GIFTS_PAGE_SIZE,
+  incomingKinds,
+  returnedKinds,
   MAX_LIST_ROWS,
   promiseName,
   taxOn,
@@ -23,6 +25,7 @@ import {
   type GiftRow,
   type GiftSource,
   type Named,
+  type PaymentPlatform,
   type VoidGift,
 } from '../contracts/index.ts';
 import {
@@ -33,6 +36,7 @@ import {
   isoOrNull,
   onlyChanged,
   pattern,
+  oneAtATime,
   present,
   readTenant,
   refusing,
@@ -44,7 +48,9 @@ import {
   type Tx,
 } from './context.ts';
 import { checkMoney } from './money.ts';
+import { claimedByTheSite } from './payments/site-aid.ts';
 import { mayUse, readSettings, wordOf } from './settings.ts';
+import { smallClaimsOf } from './small-donations.ts';
 import {
   claimBy,
   giftsStanding,
@@ -52,6 +58,7 @@ import {
   type AidFacts,
   type StandingQuery,
 } from './standing.ts';
+import { statusOf } from './thanking.ts';
 
 export interface GiftParams {
   readonly params: { readonly giftId: string };
@@ -82,6 +89,13 @@ export const giftValues = (body: GiftInput) => ({
 type GiftValues = ReturnType<typeof giftValues>;
 
 /** Narrows a list of gifts to what someone asked for. */
+const paymentGifts = (tx: Tx) =>
+  fundraisingDb(tx)
+    .selectFrom('fundraising.payment')
+    .select('gift_id')
+    .where('gift_id', 'is not', null)
+    .where('kind', 'in', [...incomingKinds]);
+
 export function filtered(
   tx: Tx,
   facts: AidFacts,
@@ -89,8 +103,12 @@ export function filtered(
   found: readonly string[] | null,
 ): StandingQuery {
   let gifts = giftsStanding(tx, facts);
-  const { show, aid, method, donor, campaign, fund, promise, legacy, ask, from, to, q } = query;
-  gifts = gifts.where('gift.status', '=', show === 'voided' ? 'voided' : 'recorded');
+  const { show, aid, method, donor, campaign, fund, promise, legacy, ask, payment, from, to, q } =
+    query;
+  // Money that went back can be from a gift somebody has taken out by hand already.
+  if (payment === undefined) {
+    gifts = gifts.where('gift.status', '=', show === 'voided' ? 'voided' : 'recorded');
+  }
   if (show === 'unthanked') {
     gifts = gifts
       .where('gift.thanks_wanted', '=', true)
@@ -103,6 +121,7 @@ export function filtered(
     // One recorded here without a donor, such as a collection tin, was meant to have none.
     gifts = gifts.where('gift.donor_party_id', 'is', null).where('gift.import_id', 'is not', null);
   }
+  if (show === 'unfunded') gifts = gifts.where('gift.fund_id', 'is', null);
   if (show === 'restricted') gifts = gifts.where('gift.restriction', '<>', '');
   if (aid !== '') gifts = gifts.where('gift.standing', '=', aid);
   if (method !== '') gifts = gifts.where('gift.method_key', '=', method);
@@ -127,6 +146,56 @@ export function filtered(
   if (promise !== undefined) gifts = gifts.where('gift.promise_id', '=', promise);
   if (legacy !== undefined) gifts = gifts.where('gift.legacy_id', '=', legacy);
   if (ask !== undefined) gifts = gifts.where('gift.ask_id', '=', ask);
+  if (payment !== undefined) {
+    const db = fundraisingDb(tx);
+    gifts = gifts.where((eb) => {
+      const one = db
+        .selectFrom('fundraising.payment as p')
+        .select('p.id')
+        .where('p.id', '=', payment)
+        .whereRef('p.currency', '=', eb.ref('gift.currency'));
+      const wentBack = one.where('p.kind', 'in', [...returnedKinds]);
+      return eb.or([
+        eb.and([
+          eb('gift.status', '=', 'recorded'),
+          eb('gift.deposit_id', 'is', null),
+          eb.exists(one.whereRef('p.amount_minor', '=', eb.ref('gift.amount_minor'))),
+          eb('gift.id', 'not in', paymentGifts(tx)),
+        ]),
+        eb.and([
+          eb(
+            'gift.id',
+            'not in',
+            db.selectFrom('fundraising.payment').select('gift_id').where('gift_id', 'is not', null),
+          ),
+          eb.exists(
+            wentBack.where((p) =>
+              p(p.cast<string>('p.taken_on', 'text'), '>=', eb.ref('gift.received_day')),
+            ),
+          ),
+          eb.or([
+            eb.and([
+              eb('gift.status', '=', 'recorded'),
+              eb.exists(
+                wentBack.where((p) =>
+                  p(p('p.amount_minor', '+', eb.ref('gift.amount_minor')), '>=', '0'),
+                ),
+              ),
+            ]),
+            eb.and([
+              eb('gift.status', '=', 'voided'),
+              eb('gift.void_reason', '<>', 'mistake'),
+              eb.exists(
+                wentBack.where((p) =>
+                  p(p('p.amount_minor', '+', eb.ref('gift.amount_minor')), '=', '0'),
+                ),
+              ),
+            ]),
+          ]),
+        ]),
+      ]);
+    });
+  }
   if (from !== undefined) gifts = gifts.where('gift.received_day', '>=', from);
   if (to !== undefined) gifts = gifts.where('gift.received_day', '<=', to);
   if (q !== '' && found !== null) {
@@ -393,7 +462,14 @@ export function giftHandlers(deps: FundraisingDependencies) {
     const letters = await db
       .selectFrom('fundraising.letter_gift as t')
       .innerJoin('fundraising.letter as l', 'l.id', 't.letter_id')
-      .select((eb) => ['l.id', 'l.way', eb.cast<string>('l.sent_on', 'text').as('sent_on')])
+      .select((eb) => [
+        'l.id',
+        'l.way',
+        'l.status',
+        'l.receipt_for',
+        'l.created_at',
+        eb.cast<string>('l.sent_on', 'text').as('sent_on'),
+      ])
       .where('t.gift_id', '=', giftId)
       .orderBy('l.created_at', 'desc')
       .execute();
@@ -413,8 +489,41 @@ export function giftHandlers(deps: FundraisingDependencies) {
             .select(['id', 'number'])
             .where('id', '=', row.given_back_claim_id)
             .executeTakeFirstOrThrow();
+    const paid = await db
+      .selectFrom('fundraising.payment as p')
+      .leftJoin('fundraising.payment_source as s', 's.id', 'p.source_id')
+      .select(['p.id', 'p.platform', 'p.external_id', 'p.fee_minor', 'p.deposit_id', 's.name'])
+      .where('p.gift_id', '=', giftId)
+      .where('p.kind', 'in', [...incomingKinds])
+      .executeTakeFirst();
+    const depositId = row.deposit_id ?? paid?.deposit_id ?? null;
+    const deposit =
+      depositId === null
+        ? undefined
+        : await db
+            .selectFrom('fundraising.deposit')
+            .select((eb) => [
+              'id',
+              eb.cast<string>('arrived_on', 'text').as('on'),
+              eb('status', '=', 'coming').as('coming'),
+            ])
+            .where('id', '=', depositId)
+            // One that failed took nothing to the bank.
+            .where('status', '<>', 'failed')
+            .executeTakeFirst();
+    const { given_back_on: givenBackOn } = await db
+      .selectFrom('fundraising.gift')
+      .select((eb) => eb.cast<string | null>('given_back_on', 'text').as('given_back_on'))
+      .where('id', '=', giftId)
+      .executeTakeFirstOrThrow();
+    const instead = await db
+      .selectFrom('fundraising.gift')
+      .select('id')
+      .where('replaces_id', '=', giftId)
+      .executeTakeFirst();
     const names = await deps.memberNames(tx, present([row.created_by, row.voided_by]));
-    const claimable = !['none', 'barred', 'late', 'benefit'].includes(row.standing);
+    const small = await smallClaimsOf(tx, giftId);
+    const claimable = !['none', 'small', 'barred', 'late', 'benefit'].includes(row.standing);
     return {
       ...described,
       restriction: row.restriction,
@@ -431,11 +540,14 @@ export function giftHandlers(deps: FundraisingDependencies) {
         row.claim_id === null
           ? null
           : { id: row.claim_id, number: Number(row.claim_number), status: row.claim_status ?? '' },
+      smallClaims: small.map(({ id, number, amountMinor }) => ({ id, number, amountMinor })),
       givenBack,
       thanksWanted: row.thanks_wanted,
       letters: letters.map((letter) => ({
         id: letter.id,
         way: letter.way,
+        status: statusOf(letter),
+        receipt: letter.receipt_for !== null,
         sentOn: letter.sent_on,
       })),
       note: row.note,
@@ -445,7 +557,21 @@ export function giftHandlers(deps: FundraisingDependencies) {
       updatedAt: iso(row.updated_at),
       voidedBy: row.voided_by === null ? null : staffOf(names, row.voided_by),
       voidedAt: isoOrNull(row.voided_at),
-      fixed: row.claim_id !== null,
+      givenBackOn,
+      payment:
+        paid === undefined
+          ? null
+          : {
+              id: paid.id,
+              platform: paid.platform as PaymentPlatform,
+              source: paid.name,
+              reference: paid.external_id,
+              feeMinor: Number(paid.fee_minor),
+            },
+      deposit: deposit === undefined ? null : { ...deposit, coming: Boolean(deposit.coming) },
+      replaces: row.replaces_id,
+      replacedBy: instead?.id ?? null,
+      fixed: row.claim_id !== null || small.length > 0,
     };
   }
 
@@ -497,12 +623,44 @@ export function giftHandlers(deps: FundraisingDependencies) {
     }
   }
 
+  /**
+   * Whether a gift like this one is recorded already: the same amount on the
+   * same day, from the same donor or with the same reference, and nothing
+   * else about the two that tells them apart.
+   */
+  async function isAlike(
+    tx: Tx,
+    { donorId, reference, receivedOn, amountMinor, currency }: GiftInput,
+  ): Promise<boolean> {
+    if (donorId === null && reference === null) return false;
+    const gifts = await fundraisingDb(tx)
+      .selectFrom('fundraising.gift')
+      .select(['donor_party_id', 'reference'])
+      .where('status', '=', 'recorded')
+      .where('received_on', '=', receivedOn)
+      .where('amount_minor', '=', String(amountMinor))
+      .where('currency', '=', currency)
+      .execute();
+    return gifts.some((gift) => {
+      const both = [
+        [donorId, gift.donor_party_id],
+        [reference?.toLowerCase() ?? null, gift.reference?.toLowerCase() ?? null],
+      ].filter(([one, other]) => one !== null && other !== null);
+      return both.length > 0 && both.every(([one, other]) => one === other);
+    });
+  }
+
   async function recordGift({
     tx,
     context,
     input: { body },
   }: Args<{ body: GiftInput }>): Promise<Gift> {
     await check(tx, body, null);
+    // Two people with the same paying-in slip can press the button in the same moment.
+    await oneAtATime(tx, `gift.${body.receivedOn}.${String(body.amountMinor)}`);
+    if (body.another !== true && (await isAlike(tx, body))) {
+      throw field('another', fundraisingMessages.giftAlike);
+    }
     const row = giftValues(body);
     const { id } = await fundraisingDb(tx)
       .insertInto('fundraising.gift')
@@ -540,6 +698,15 @@ export function giftHandlers(deps: FundraisingDependencies) {
     };
   }
 
+  /** Whether the gift came from a payment service or a giving site. */
+  const hasPayment = async (tx: Tx, giftId: string): Promise<boolean> =>
+    (await fundraisingDb(tx)
+      .selectFrom('fundraising.payment')
+      .select('id')
+      .where('gift_id', '=', giftId)
+      .where('kind', 'in', [...incomingKinds])
+      .executeTakeFirst()) !== undefined;
+
   const claimOn = (tx: Tx, giftId: string) =>
     fundraisingDb(tx)
       .selectFrom('fundraising.claim_line as l')
@@ -560,6 +727,24 @@ export function giftHandlers(deps: FundraisingDependencies) {
     // HMRC was told who gave it, so the claim and the gift go on agreeing.
     if (before.donor_party_id !== body.donorId && (await claimOn(tx, giftId)) !== undefined) {
       throw deps.refuse(409, fundraisingRefusals.giftClaimed);
+    }
+    if (
+      (before.amount_minor !== body.amountMinor || before.currency !== body.currency) &&
+      (before.deposit_id !== null || (await hasPayment(tx, giftId)))
+    ) {
+      throw deps.refuse(409, fundraisingRefusals.giftAmountFixed);
+    }
+    if (body.giftAidBar === null && before.gift_aid_bar !== null) {
+      const payments = await fundraisingDb(tx)
+        .selectFrom('fundraising.payment')
+        .select(['platform', 'payment_ref'])
+        .where('gift_id', '=', giftId)
+        .where('kind', 'in', [...incomingKinds])
+        .execute();
+      const claimed = await claimedByTheSite(tx, payments);
+      if (payments.some((payment) => claimed(payment))) {
+        throw deps.refuse(409, fundraisingRefusals.giftSiteClaims);
+      }
     }
     const after = giftValues(body);
     const changes = changesBetween('fundraising.gift', before, after, GIFT_UNKEPT);
@@ -589,14 +774,27 @@ export function giftHandlers(deps: FundraisingDependencies) {
   }: Args<GiftParams & { body: VoidGift }>): Promise<Gift> {
     const { giftId } = params;
     const before = await locked(tx, giftId);
-    if ((await claimOn(tx, giftId))?.status === 'draft') {
+    if (
+      (await claimOn(tx, giftId))?.status === 'draft' ||
+      (await smallClaimsOf(tx, giftId)).some(({ status }) => status === 'draft')
+    ) {
       throw deps.refuse(409, fundraisingRefusals.giftInDraft);
+    }
+    if (body.reason === 'mistake') {
+      if (before.deposit_id !== null) throw deps.refuse(409, fundraisingRefusals.giftPaidIn);
+      if (await hasPayment(tx, giftId)) throw deps.refuse(409, fundraisingRefusals.giftHasPayment);
+    }
+    const today = await deps.today(tx);
+    const backOn = body.reason === 'mistake' ? null : (body.givenBackOn ?? today);
+    if (backOn !== null && (backOn < before.received_on || backOn > today)) {
+      throw field('givenBackOn', fundraisingMessages.givenBackOn);
     }
     await fundraisingDb(tx)
       .updateTable('fundraising.gift')
       .set((eb) => ({
         status: 'voided',
         void_reason: body.reason,
+        given_back_on: backOn,
         voided_at: eb.fn<Date>('now', []),
         voided_by: context.membership.id,
         updated_by: context.membership.id,
@@ -610,6 +808,7 @@ export function giftHandlers(deps: FundraisingDependencies) {
       changes: {
         'fundraising.gift.status': { before: 'recorded', after: 'voided' },
         'fundraising.gift.void_reason': { after: body.reason },
+        ...(backOn === null ? {} : { 'fundraising.gift.given_back_on': { after: backOn } }),
       },
     });
     return readGift(tx, giftId);
