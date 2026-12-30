@@ -85,8 +85,7 @@ lists every contract in this release.
   purpose. An unsubscribe on either side counts on both, and an erasure here
   deletes the person there
   ([ADR 0131](../../docs/adr/0131-the-link-to-a-mailing-service.md),
-  [guide](../../docs/admin/mailing-service.md)). It has been tested against a
-  stand-in, not yet against Mailchimp itself.
+  [guide](../../docs/admin/mailing-service.md)).
 - **Stories with consent.** Staff write a story about work the funder
   supports and record, for each person in it, the day they agreed and how.
   A story is published only while everyone recorded against it has consent
