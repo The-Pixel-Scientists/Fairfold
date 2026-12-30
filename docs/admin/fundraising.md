@@ -154,7 +154,8 @@ connection's page if you cannot wait.
 If a service refuses the key or stops answering, the first page of Fundraising
 says so, and the connection's page says why. **New key** replaces the key and
 keeps everything read before. **Disconnect** deletes the key and keeps the
-payments and gifts. Delete the key in the service too.
+payments and gifts. Delete the key in the service too. Wait for the last payout to be
+read first if you can, so that Fairfold knows which day that money reached your bank.
 
 A test account's payments are marked as practice. No money has moved, so mark
 them as not gifts.

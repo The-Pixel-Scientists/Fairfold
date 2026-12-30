@@ -538,6 +538,29 @@ describe('money that went back from a gift nobody read the payment of', () => {
     expect(told.find(({ reference }) => reference === 'PU3')?.netMinor).toBe(1600);
   });
 
+  it('sends the rest to the accounts where that is then given back by hand (#976)', async () => {
+    const byHand = await give({ amountMinor: 6600, methodKey: 'transfer', fundId: hall });
+    const before = await fundNet(hall);
+    await take(
+      back('U8R', 'U8', 1600, { payout: { reference: 'PU8', on: on(1) } }),
+      row('U9', { amountMinor: 3000, payout: { reference: 'PU8', on: on(1) } }),
+    );
+    const { id } = await payment('U8R');
+    await answer(call('POST', `/gift-payments/${id}/match`, { giftId: byHand.id }));
+    await record('U9');
+    const rest = await gift((await gift(byHand.id)).replacedBy ?? '');
+    expect(rest).toMatchObject({ amountMinor: 5000, voidReason: null });
+    await answer(takeOut(rest.id, { reason: 'refunded', givenBackOn: on(1) }));
+    expect(await fundNet(hall)).toBe(before - 6600);
+    const told = await sums();
+    // In by itself, the 16.00 out inside the payout, and the 50.00 out by itself.
+    expect(told.filter((sum) => [byHand.id, rest.id].includes(sum.id))).toMatchObject([
+      { source: 'gift', netMinor: 6600 },
+      { source: 'gift_back', arrivedOn: on(1), netMinor: -5000, lines: [{ fundId: hall }] },
+    ]);
+    expect(told.find(({ reference }) => reference === 'PU8')?.netMinor).toBe(1400);
+  });
+
   it('is only tied to a gift somebody had already taken out by hand', async () => {
     const byHand = await give({ amountMinor: 8200, methodKey: 'transfer', fundId: hall });
     await answer(takeOut(byHand.id, { reason: 'refunded', givenBackOn: on(7) }));
