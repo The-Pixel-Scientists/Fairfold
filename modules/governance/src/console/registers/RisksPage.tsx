@@ -20,6 +20,7 @@ import {
   useSearch,
   WhenLoaded,
   ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -274,6 +275,12 @@ function Risks() {
   const search = useSearch(riskQuerySchema);
   const query = search.success ? search.data : {};
   const { state, retry } = useLoad(loadRisks, new URLSearchParams(query).toString());
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify({ ...query, page: undefined }),
+    found && (found.risks.length === 0 ? 'No risks match' : plural(found.total, 'risk')),
+  );
   const manage = useCan('governance.risks.manage');
   const navigate = useNavigate();
   const [adding, setAdding] = useState<RegisterChoices | null>(null);

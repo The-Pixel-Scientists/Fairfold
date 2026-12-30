@@ -29,6 +29,7 @@ import {
   useTenantTimeZone,
   WhenLoaded,
   ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column, SortState } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -641,6 +642,15 @@ function Grants() {
   const query = search.success ? search.data : NO_QUERY;
   // Keyed by the address's own text, so the list reloads when a filter changes and not otherwise.
   const { state, retry } = useLoad(loadGrantsFor, grantsSearch(query));
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    grantsSearch({ ...query, sort: undefined, dir: undefined, page: undefined }),
+    found &&
+      (found.grants.length === 0
+        ? 'No grants match'
+        : `${formatNumber(found.totals.grants)} ${found.totals.grants === 1 ? 'grant' : 'grants'}`),
+  );
   const navigate = useNavigate();
   const [sortedTo, setSortedTo] = useState<string | null>(null);
   const settled = useCallback(() => {

@@ -24,6 +24,7 @@ import {
   useSearch,
   WhenLoaded,
   ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -394,6 +395,12 @@ function Votes() {
   const { state, retry } = useLoad(
     loadFor,
     new URLSearchParams(query as Record<string, string>).toString(),
+  );
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify({ ...query, page: undefined }),
+    found && (found.votes.length === 0 ? 'No votes match' : countOf(found.matching, 'vote')),
   );
   return (
     <>

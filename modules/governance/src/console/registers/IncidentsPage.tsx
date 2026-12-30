@@ -20,6 +20,7 @@ import {
   useSearch,
   WhenLoaded,
   ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -289,6 +290,13 @@ function Incidents() {
   const search = useSearch(incidentQuerySchema);
   const query = search.success ? search.data : {};
   const { state, retry } = useLoad(loadIncidents, new URLSearchParams(query).toString());
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify({ ...query, page: undefined }),
+    found &&
+      (found.incidents.length === 0 ? 'No incidents match' : plural(found.total, 'incident')),
+  );
   const manage = useCan('governance.incidents.manage');
   const navigate = useNavigate();
   const [adding, setAdding] = useState<RegisterChoices | null>(null);

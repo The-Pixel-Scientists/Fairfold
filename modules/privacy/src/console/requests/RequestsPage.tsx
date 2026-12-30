@@ -10,6 +10,7 @@ import {
   Select,
   Tag,
   ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -32,6 +33,7 @@ import {
   stateTone,
   stateWords,
   todayIn,
+  foundWords,
 } from '../words.ts';
 import { RecordRequestDialog } from './RecordRequestDialog.tsx';
 import { PrivacySections } from '../PrivacySections.tsx';
@@ -70,6 +72,12 @@ export function RequestsPage() {
         ({ requests, nextCursor }) => ({ items: requests, next: nextCursor }),
       ),
     JSON.stringify(filters),
+  );
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify(filters),
+    found && foundWords(found.items.length, found.next !== null, 'request', 'requests'),
   );
 
   const filtered = Object.values(filters).some((value) => value !== '');

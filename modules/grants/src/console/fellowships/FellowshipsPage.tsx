@@ -29,6 +29,7 @@ import {
   useWording,
   WhenLoaded,
   ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -502,6 +503,15 @@ function Fellowships() {
   const query = search.success ? search.data : {};
   // Keyed by the address's own text, so the list reloads when a filter changes and not otherwise.
   const { state, retry } = useLoad(loadFor, new URLSearchParams(query).toString());
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify({ ...query, page: undefined }),
+    found &&
+      (found.fellowships.length === 0
+        ? 'No fellowships match'
+        : countOf(found.matching, 'fellowship')),
+  );
   return (
     <>
       <PageHeader

@@ -20,8 +20,10 @@ import {
   useWording,
   WhenLoaded,
   ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useEffect, useState } from 'react';
 
 import {
   followUpStates,
@@ -119,11 +121,14 @@ function ResponseTable({
   filters,
   followedUp,
   limited,
+  onFound,
 }: {
   formId: string;
   filters: Filters;
   followedUp: boolean;
   limited: boolean;
+  /** Told what is listed, each time it is read. */
+  onFound: (responses: readonly ResponseSummary[]) => void;
 }) {
   const word = useWording();
   const zone = useTenantTimeZone();
@@ -144,6 +149,9 @@ function ResponseTable({
       return { items: responses, next: nextCursor };
     },
   );
+  useEffect(() => {
+    if (state.status === 'ready') onFound(state.items);
+  }, [state, onFound]);
 
   const columns: readonly Column<ResponseSummary>[] = [
     {
@@ -215,6 +223,16 @@ function Responses({ formId }: { formId: string }) {
   const [filters, setFilters] = useRemembered<Filters>(`responses:${formId}`, noFilters);
   const word = useWording();
   const extensions = useResponsesExtensions();
+  // The table starts again with each filter, so what it found is said from here.
+  const [found, setFound] = useState<readonly ResponseSummary[] | null>(null);
+  useAnnounceFound(
+    found,
+    JSON.stringify(filters),
+    found &&
+      (found.length === 0
+        ? 'No responses to show'
+        : `${formatNumber(found.length)} ${found.length === 1 ? 'response' : 'responses'} shown`),
+  );
   const set = (change: Partial<Filters>) => {
     setFilters({ ...filters, ...change });
   };
@@ -403,6 +421,7 @@ function Responses({ formId }: { formId: string }) {
                 filters={filters}
                 followedUp={loaded.followedUp}
                 limited={loaded.places !== null}
+                onFound={setFound}
               />
             </>
           )

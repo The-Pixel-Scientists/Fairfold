@@ -13,6 +13,7 @@ import {
   Link,
   Router,
   useAnnounce,
+  useAnnounceFound,
   useAnnounceResult,
   useLeaveGuard,
   useLocation,
@@ -1051,6 +1052,47 @@ describe('Router: what a page has said', () => {
       expect(document.querySelector('[aria-live="polite"] span')).not.toBe(first);
     });
     expect(announcement()).toBe('Moved to Assessment.');
+  });
+
+  it('says what new filters found once it has arrived, and nothing when the same list is read again', async () => {
+    function Found() {
+      const [list, setList] = useState({ filters: '', rows: ['a', 'b'] });
+      const [filters, setFilters] = useState('');
+      useAnnounceFound(list, filters, `${String(list.rows.length)} risks`);
+      const button = (name: string, onClick: () => void) => (
+        <button type="button" onClick={onClick}>
+          {name}
+        </button>
+      );
+      return (
+        <>
+          <h1>Risks</h1>
+          {button('Closed only', () => {
+            setFilters('closed');
+          })}
+          {button('It arrives', () => {
+            setList({ filters, rows: ['c'] });
+          })}
+          {button('Read again', () => {
+            setList({ filters, rows: ['c', 'd', 'e'] });
+          })}
+        </>
+      );
+    }
+    renderRouter(
+      '/risks',
+      <Router routes={[{ path: '/risks', title: 'Risks', component: Found }]} />,
+    );
+    const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+    await click('Closed only');
+    // The last list is still on the page, so its count is not said for the new filters.
+    expect(announcement()).toBe('');
+    await click('It arrives');
+    await waitFor(() => {
+      expect(announcement()).toBe('1 risks');
+    });
+    await click('Read again');
+    expect(announcement()).toBe('1 risks');
   });
 
   it('says the result of a filter, and not what the page opened with', async () => {

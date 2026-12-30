@@ -362,3 +362,9 @@ export const stateTone = {
   overdue: 'danger',
   closed: 'neutral',
 } as const satisfies Record<(typeof clockStates)[number], string>;
+
+/** What a screen reader is told a filter found: "3 requests", or "50 requests shown" where there are more to read. */
+export function foundWords(shown: number, more: boolean, one: string, many: string): string {
+  if (shown === 0) return `No ${many} match`;
+  return `${String(shown)} ${shown === 1 ? one : many}${more ? ' shown' : ''}`;
+}

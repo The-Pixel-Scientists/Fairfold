@@ -16,6 +16,7 @@ import {
   useSearch,
   WhenLoaded,
   ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -233,6 +234,15 @@ function Policies() {
   const search = useSearch(policyQuerySchema);
   const query = search.success ? search.data : {};
   const { state, retry } = useLoad(loadPolicies, new URLSearchParams(query).toString());
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify({ ...query, page: undefined }),
+    found &&
+      (found.policies.length === 0
+        ? 'No policies match'
+        : plural(found.total, 'policy', 'policies')),
+  );
   const navigate = useNavigate();
   const [adding, setAdding] = useState<{
     choices: RegisterChoices;

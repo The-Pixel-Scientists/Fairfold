@@ -193,6 +193,26 @@ export function useAnnounceResult(result: unknown, text: string | null): void {
   }, [announce, result, text]);
 }
 
+/**
+ * As useAnnounceResult, for a list that is read again when its filters
+ * change: says `text` once what the new filters found has arrived. `value` is
+ * what was loaded, or null while it loads, and may still be the last filters'
+ * for a moment. `filters` is the filters in one string, without the page or
+ * the order, so turning a page, sorting and reading the list again after a
+ * change say nothing.
+ */
+export function useAnnounceFound(value: unknown, filters: string, text: string | null): void {
+  const announce = useAnnounce();
+  const last = useRef<{ value: unknown; filters: string } | null>(null);
+  useEffect(() => {
+    if (value === null || text === null) return;
+    const before = last.current;
+    if (before?.value === value) return;
+    last.current = { value, filters };
+    if (before !== null && before.filters !== filters) announce(text);
+  }, [announce, value, filters, text]);
+}
+
 /** Returns a function that goes to a path inside the app. */
 export function useNavigate(): NavigateFunction {
   return useRouterContext('useNavigate').navigate;

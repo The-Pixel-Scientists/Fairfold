@@ -11,6 +11,7 @@ import {
   Tag,
   useNavigate,
   ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -19,7 +20,14 @@ import type { LegalHoldQuery } from '../../contracts/index.ts';
 import { usePages, useZone } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
-import { formatDate, holdReasonWords, holdStateWords, holdTone, todayIn } from '../words.ts';
+import {
+  formatDate,
+  foundWords,
+  holdReasonWords,
+  holdStateWords,
+  holdTone,
+  todayIn,
+} from '../words.ts';
 import { PrivacySections } from '../PrivacySections.tsx';
 import { HoldDialog } from './HoldDialog.tsx';
 
@@ -38,6 +46,12 @@ export function HoldsPage() {
         },
       }).then(({ holds, nextCursor }) => ({ items: holds, next: nextCursor })),
     state,
+  );
+  const found = pages.state.status === 'ready' ? pages.state.value : null;
+  useAnnounceFound(
+    found,
+    state,
+    found && foundWords(found.items.length, found.next !== null, 'hold', 'holds'),
   );
   const place = () => {
     setPlacing(true);
