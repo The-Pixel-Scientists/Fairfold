@@ -10,6 +10,7 @@
 // them to the answers from the list the screens hold, for the checks.
 
 import {
+  cleanAnswers,
   projectAnswers,
   questionsOf,
   validateAnswers,
@@ -276,6 +277,37 @@ export function timeWords(minutes: number): string {
   if (minutes < 60) return `about ${String(minutes)} minutes`;
   const hours = Math.round(minutes / 60);
   return hours === 1 ? 'about an hour' : `about ${String(hours)} hours`;
+}
+
+/** The answer as text, with the parts of each table row and amount in one order. */
+function comparable(value: unknown): string {
+  return JSON.stringify(value, (_key, part: unknown) =>
+    typeof part === 'object' && part !== null && !Array.isArray(part)
+      ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : part,
+  );
+}
+
+/**
+ * The ids of the questions that two sets of answers answer differently, as the
+ * server would save them. File questions are left out, as files are not saved
+ * with the answers.
+ */
+export function differentAnswers(
+  definition: FormDefinition,
+  one: Answers,
+  other: Answers,
+): Set<string> {
+  const files = new Set(fileIds(definition));
+  const [first, second] = [one, other].map((answers) =>
+    projectAnswers(definition, cleanAnswers(definition, answers), 'applicant'),
+  ) as [Answers, Answers];
+  const text = (value: unknown) => (isAnswered(value) ? comparable(value) : '');
+  return new Set(
+    [...new Set([...Object.keys(first), ...Object.keys(second)])].filter(
+      (id) => !files.has(id) && text(first[id]) !== text(second[id]),
+    ),
+  );
 }
 
 /** What an applicant needs to have ready: the files and the tables the form asks for. */

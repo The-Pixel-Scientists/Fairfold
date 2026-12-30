@@ -11,6 +11,10 @@
 // so a session that ends does not lose it. A save or a send refused because
 // nobody is signed in any more reads the session again, which sends the grantee
 // to sign in and back here, where what they typed is waiting and is saved.
+//
+// Unless the report was saved from somewhere else in the meantime. Then nothing
+// is saved until the grantee has seen both and chosen, so older answers never
+// go over newer ones by themselves.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { asksForFigures, visibleFields } from '@pixel-scientists/domain/forms';
@@ -28,6 +32,7 @@ import {
   ErrorSummary,
   labelledProblem,
   FormSection,
+  HeldAnswers,
   Link,
   SaveStatus,
   Tag,
@@ -43,10 +48,19 @@ import { callApi } from '../api.ts';
 import { useDraft } from '../party/drafts.ts';
 import { useRead } from '../party/useRead.ts';
 import { messagesPath, reportsPath } from '../paths.ts';
-import { controlId, problemsOf, savable, shownScreens, toFix } from './form.ts';
+import {
+  controlId,
+  differentAnswers,
+  heldAnswers,
+  problemsOf,
+  savable,
+  screensOf,
+  shownScreens,
+  toFix,
+} from './form.ts';
 import type { Problem } from './form.ts';
 import { helpers } from './helpers.ts';
-import { ApplyPage, ApplyScreen } from './parts.tsx';
+import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { reportDate, reportStanding } from './reportStanding.ts';
 import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
@@ -110,25 +124,44 @@ function sessionEnded(error: unknown): boolean {
   return error instanceof ProblemError && error.status === 401;
 }
 
+/** Which saved version of a report answers were typed on top of. */
+const versionOf = (state: ApplicantReportDetail['state'], savedAt: string | null): string =>
+  `${state} ${savedAt ?? 'never saved'}`;
+
+/** What is kept in this window for a report, with the version it was typed on top of. */
+function useKeptReport(report: ApplicantReportDetail) {
+  return useDraft<Answers>(
+    `report:${report.id}`,
+    report.answers,
+    versionOf(report.state, report.savedAt),
+  );
+}
+
 /**
  * Saves the draft a moment after each change. Says how it went, and saves now
  * when asked. What is typed is kept in this window until it is saved.
  */
 function useReportDraft(application: Application, report: ApplicantReportDetail) {
-  const kept = useDraft<Answers>(`report:${report.id}`, report.answers);
+  const kept = useKeptReport(report);
+  const [restored] = useState(
+    () =>
+      kept.restored &&
+      differentAnswers(report.definition, kept.values, report.answers as Answers).size > 0,
+  );
   const { refresh } = useSession();
   const [status, setStatus] = useState<SaveState>(
     report.savedAt === null
       ? { status: 'idle' }
       : { status: 'saved', at: new Date(report.savedAt) },
   );
+  const [held, setHeld] = useState<readonly string[]>([]);
   const latest = useRef(kept.values);
   const saved = useRef<Answers>(report.answers as Answers);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Changes made, and the count the last good save had seen. What was kept from before counts as one. */
-  const edits = useRef(kept.restored ? 1 : 0);
+  const edits = useRef(restored ? 1 : 0);
   const savedEdits = useRef(0);
-  const { discard, restored } = kept;
+  const { discard, follow } = kept;
 
   /** The session has ended. What was typed is kept in this window until they sign in again. */
   const signInAgain = useCallback(() => {
@@ -139,7 +172,8 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
     clearTimeout(timer.current);
     const seen = edits.current;
     if (seen === savedEdits.current) return true;
-    const { body } = savable(report.definition, latest.current, saved.current);
+    const { body, held: notSaved } = savable(report.definition, latest.current, saved.current);
+    setHeld(notSaved);
     setStatus({ status: 'saving' });
     try {
       const result = await callApi(saveReportDraft, {
@@ -148,8 +182,9 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
       });
       saved.current = body;
       savedEdits.current = Math.max(savedEdits.current, seen);
-      // Changes made while this was on its way are still to be saved.
-      if (edits.current === seen) discard();
+      follow(versionOf(report.state, result.savedAt));
+      // Changes made while this was on its way are still to be saved, and so is an answer held back.
+      if (edits.current === seen && notSaved.length === 0) discard();
       setStatus({ status: 'saved', at: new Date(result.savedAt) });
       return true;
     } catch (error) {
@@ -157,18 +192,22 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
       if (sessionEnded(error)) signInAgain();
       return false;
     }
-  }, [application.id, report.definition, report.id, discard, signInAgain]);
+  }, [application.id, report.definition, report.id, report.state, discard, follow, signInAgain]);
 
-  // The latest save, for the effect below, which runs once.
+  // The latest of each, for the effect below, which runs once.
   const flush = useRef(save);
+  const forget = useRef(discard);
   useEffect(() => {
     flush.current = save;
+    forget.current = discard;
   });
 
   // Saves what was kept from before as the page opens, and what is not yet saved as it is left.
   useEffect(() => {
     const run = flush;
     if (restored) void run.current();
+    // What was kept says the same as what is saved, so there is nothing to keep.
+    else if (edits.current === 0) forget.current();
     return () => {
       void run.current();
     };
@@ -195,7 +234,7 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
     discard();
   }, [discard]);
 
-  return { answers: kept.values, change, status, save, restored, sent, signInAgain };
+  return { answers: kept.values, change, status, held, save, restored, sent, signInAgain };
 }
 
 /** What the funder asked to change in a section, when they sent the report back. */
@@ -209,7 +248,126 @@ function SectionNote({ note }: { note: string | undefined }) {
   );
 }
 
-function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => void }) {
+/** Which answers the grantee chose, where the report was saved elsewhere since they typed here. */
+type Choice = 'typed' | 'saved';
+
+const opening = {
+  typed: 'We kept what you typed last time. We are saving it now.',
+  saved: 'These are the saved answers. What you typed before is no longer kept.',
+};
+
+/**
+ * The report was saved from somewhere else after the grantee typed here, so
+ * nothing is saved until they choose. Shows the questions the two answer
+ * differently, as each has them.
+ */
+function ChooseAnswers({
+  application,
+  report,
+  typed,
+  different,
+  onChoose,
+}: Loaded & {
+  typed: Answers;
+  different: ReadonlySet<string>;
+  onChoose: (choice: Choice) => void;
+}) {
+  const visible = [...different].map((id) => ({ id }));
+  const sections = screensOf(report.definition).filter((section) =>
+    section.fields.some(({ id }) => different.has(id)),
+  );
+  return (
+    <>
+      <div className="flex max-w-prose flex-col gap-3 rounded-md border-2 border-warning bg-warning-soft p-4">
+        <h2 className="text-lg font-semibold text-ink">You have unsaved answers from before</h2>
+        <p className="text-body text-ink">
+          This report has changed since you typed them, perhaps in another window or by a colleague.
+          We have not saved what you typed here.
+        </p>
+        <p className="text-body text-ink">
+          Below are the questions with different answers. Choose which answers to carry on with. We
+          do not keep the others.
+        </p>
+      </div>
+      <Block title="What is saved now">
+        {report.savedAt !== null && (
+          <SaveStatus dated state={{ status: 'saved', at: new Date(report.savedAt) }} />
+        )}
+        <AnswerView
+          sections={sections}
+          visible={visible}
+          answers={report.answers}
+          helpers={helpers}
+          headingLevel="h3"
+        />
+        <div>
+          <Button
+            className="w-full sm:w-auto"
+            onClick={() => {
+              onChoose('saved');
+            }}
+          >
+            Carry on with the saved answers
+          </Button>
+        </div>
+      </Block>
+      <Block title="What you typed before">
+        <AnswerView
+          sections={sections}
+          visible={visible}
+          answers={typed}
+          helpers={helpers}
+          headingLevel="h3"
+        />
+        <div>
+          <Button
+            className="w-full sm:w-auto"
+            onClick={() => {
+              onChoose('typed');
+            }}
+          >
+            Use what I typed before
+          </Button>
+        </div>
+      </Block>
+      <BackLinks application={application} />
+    </>
+  );
+}
+
+function ReportWrite(props: Loaded & { onSent: () => void }) {
+  const { application, report } = props;
+  const kept = useKeptReport(report);
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [different] = useState(() =>
+    kept.moved
+      ? differentAnswers(report.definition, kept.values, report.answers as Answers)
+      : new Set<string>(),
+  );
+  if (different.size > 0 && choice === null) {
+    return (
+      <ChooseAnswers
+        application={application}
+        report={report}
+        typed={kept.values}
+        different={different}
+        onChoose={(chosen) => {
+          if (chosen === 'typed') kept.follow(versionOf(report.state, report.savedAt));
+          else kept.discard();
+          setChoice(chosen);
+        }}
+      />
+    );
+  }
+  return <ReportForm {...props} choice={choice} />;
+}
+
+function ReportForm({
+  application,
+  report,
+  onSent,
+  choice,
+}: Loaded & { onSent: () => void; choice: Choice | null }) {
   const draft = useReportDraft(application, report);
   const { definition } = report;
   const [attempt, setAttempt] = useState(0);
@@ -218,9 +376,16 @@ function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => v
   const [pending, setPending] = useState(false);
   const key = useRef<string | null>(null);
   useLeaveGuard(
-    draft.status.status === 'failed',
+    draft.status.status === 'failed' || draft.held.length > 0,
     'Some of your report is not saved. If you leave this page, you may lose it.',
   );
+
+  // The button they chose with has gone, so the words about their choice take the focus.
+  const chosen = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (choice !== null) chosen.current?.focus();
+  }, [choice]);
+  const opened = choice ?? (draft.restored ? 'typed' : null);
 
   async function send() {
     if (pending) return;
@@ -291,9 +456,13 @@ function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => v
           asked, then send it again.
         </p>
       )}
-      {draft.restored && (
-        <p className="max-w-prose rounded-md border border-divider bg-accent-soft p-4 text-body text-ink">
-          We kept what you typed last time. We are saving it now.
+      {opened !== null && (
+        <p
+          ref={chosen}
+          tabIndex={choice === null ? undefined : -1}
+          className="max-w-prose rounded-md border border-divider bg-accent-soft p-4 text-body text-ink"
+        >
+          {opening[opened]}
         </p>
       )}
       {attempt > 0 && summary.length > 0 && <ErrorSummary key={attempt} errors={summary} />}
@@ -316,6 +485,7 @@ function ReportWrite({ application, report, onSent }: Loaded & { onSent: () => v
       )}
       <div className="flex flex-col gap-3">
         <SaveStatus dated state={draft.status} />
+        <HeldAnswers answers={heldAnswers(definition, draft.answers, draft.held)} />
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button
             type="submit"
