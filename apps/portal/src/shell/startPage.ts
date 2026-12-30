@@ -9,8 +9,7 @@ import { useSession } from '@pixel-scientists/ui';
 import { useFunder } from '../funder.tsx';
 import { visibleSections } from './modules.ts';
 
-/** The name where applying is all there is to do, which is also the route's own title. */
-export const APPLY = 'Apply for a grant';
+const APPLY = 'Apply for a grant';
 const START = 'Start page';
 
 /** The heading of the first page for whoever is looking at it. */

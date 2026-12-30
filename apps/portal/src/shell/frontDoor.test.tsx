@@ -53,6 +53,8 @@ describe('the front door', () => {
     stubApi(signedIn(modules === undefined ? {} : { modules: [...modules] }));
     openPortal('/northfield/');
     await screen.findByRole('heading', { level: 1, name });
+    // The browser's tab, and what is said on arriving, are the page's own name too.
+    await expectTitle(`${name} – ${productName}`);
     cleanup();
     openPortal('/northfield/profile');
 

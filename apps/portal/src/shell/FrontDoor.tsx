@@ -2,14 +2,13 @@
 
 import { Link, useSession } from '@pixel-scientists/ui';
 
-import { PageTitle } from '../apply/parts.tsx';
 import { WhatNeedsYou } from '../apply/WhatNeedsYou.tsx';
 import { standaloneLink } from '../links.ts';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import { GetReady } from '../party/GetReady.tsx';
 import { SavedNotice } from '../party/Saved.tsx';
 import { visibleSections } from './modules.ts';
-import { APPLY, useStartPageName } from './startPage.ts';
+import { useStartPageName } from './startPage.ts';
 
 /** What a signed-in person sees first: what is waiting for them, then a link to each tool the funder has switched on for them. */
 export function FrontDoor() {
@@ -19,7 +18,6 @@ export function FrontDoor() {
   const name = useStartPageName();
   return (
     <PageColumn>
-      {name !== APPLY && <PageTitle title={name} />}
       <PageIntro title={name}>
         <SavedNotice />
         <p>You are signed in. Choose where you want to go.</p>

@@ -241,7 +241,14 @@ const sharedProps = (slug: string) => ({
 function TenantRouter({ slug }: { slug: string }) {
   const { state } = useSession();
   const startPage = useStartPageName();
-  const routes = useMemo(() => routesFor(state, ownRoutes, tools), [state]);
+  const routes = useMemo(
+    () =>
+      routesFor(state, ownRoutes, tools).map((route) =>
+        // Said on arriving, and shown in the browser's tab, so it is the page's own name.
+        route.path === HOME_PATH ? { ...route, title: startPage } : route,
+      ),
+    [state, startPage],
+  );
   return (
     <StartPageNameContext value={startPage}>
       <FitDraftProvider>
