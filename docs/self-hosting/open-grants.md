@@ -59,8 +59,7 @@ TPS_OPEN_GRANTS_SOURCES='[{"key":"grantnav","title":"GrantNav","url":"https://gr
 ```
 
 The address, licence and credit are from GrantNav's own published code and
-pages, read on 29 December 2026. We have tested with a made-up file of the same
-size and shape, not with GrantNav itself, so check three things:
+pages, read on 29 December 2026. Check three things:
 
 1. Open GrantNav's data page, and make sure the licence and the credit it asks
    for are still these.
