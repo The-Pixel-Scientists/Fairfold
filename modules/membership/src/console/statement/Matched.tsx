@@ -179,7 +179,7 @@ export function Matched({
       key: 'statement',
       header: 'On the statement',
       cell: (row) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           <span className="block break-words">
             {row.words === '' ? 'No description' : row.words}
           </span>
@@ -223,7 +223,7 @@ export function Matched({
         const match = matchOf(row);
         const [only] = row.found.matches;
         return (
-          <span className="flex min-w-48 flex-col items-start gap-1 text-sm whitespace-normal">
+          <span className="flex min-w-48 flex-col items-start gap-1 text-sm wrap-anywhere whitespace-normal">
             {row.found.recorded !== null && (
               <Tag tone="warning">Recorded already for {nameOf(row.found.recorded.party)}</Tag>
             )}

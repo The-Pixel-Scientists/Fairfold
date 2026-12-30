@@ -38,7 +38,7 @@ const versionColumns = (documentId: string): readonly Column<DocumentVersion>[] 
       row.file === null ? (
         <None words="File erased" />
       ) : (
-        <span className="block max-w-80 min-w-40 whitespace-normal">
+        <span className="block max-w-80 min-w-40 wrap-anywhere whitespace-normal">
           <a
             href={versionFileHref(documentId, row.id)}
             className="break-words text-link underline underline-offset-4"
@@ -72,7 +72,7 @@ const versionColumns = (documentId: string): readonly Column<DocumentVersion>[] 
       row.note === null ? (
         <None words="No note" />
       ) : (
-        <span className="block max-w-80 min-w-40 whitespace-normal">{row.note}</span>
+        <span className="block max-w-80 min-w-40 wrap-anywhere whitespace-normal">{row.note}</span>
       ),
   },
 ];

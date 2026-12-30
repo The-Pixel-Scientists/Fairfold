@@ -18,7 +18,7 @@ import { typeLabel } from './words.ts';
 const selectable = cx(
   'relative flex w-full text-start transition-colors duration-(--motion-fast) ease-standard hover:bg-sunken',
   'aria-[current=true]:bg-accent-soft aria-[current=true]:before:absolute aria-[current=true]:before:inset-y-2',
-  "aria-[current=true]:before:left-0 aria-[current=true]:before:w-[3px] aria-[current=true]:before:rounded-full aria-[current=true]:before:bg-accent aria-[current=true]:before:content-['']",
+  "aria-[current=true]:before:left-0 aria-[current=true]:before:w-[3px] aria-[current=true]:before:rounded-full aria-[current=true]:before:bg-accent aria-[current=true]:before:forced-mark aria-[current=true]:before:content-['']",
 );
 
 function PlusIcon() {

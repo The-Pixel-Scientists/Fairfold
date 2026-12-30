@@ -116,7 +116,7 @@ test.describe('applying', () => {
     await expect(page).toHaveTitle(
       `Section 2 of 4: About your organisation – Your application ${SUFFIX}`,
     );
-    await expect(page.getByText('Section 2 of 4')).toBeVisible();
+    await expect(page.getByText('Section 2 of 4', { exact: true })).toBeVisible();
     await page
       .getByRole('textbox', { name: /^Organisation name/ })
       .fill('Eastmere Community Garden');
@@ -152,7 +152,7 @@ test.describe('applying', () => {
     await page.getByRole('button', { name: 'Save and continue' }).click();
 
     await expect(h1(page, 'Your project')).toBeFocused();
-    await expect(page.getByText('Section 3 of 4')).toBeVisible();
+    await expect(page.getByText('Section 3 of 4', { exact: true })).toBeVisible();
     await page
       .getByRole('textbox', { name: /^Project summary/ })
       .fill('A weekly lunch for older people in the village hall.');

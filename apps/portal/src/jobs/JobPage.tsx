@@ -12,14 +12,15 @@ import { callApi } from '../api.ts';
 import { Block, PageTitle, Paragraphs } from '../apply/parts.tsx';
 import { withQuery } from '../auth/redirects.ts';
 import { PublicRead } from '../browse/parts.tsx';
-import { Facts, startCrumb } from '../own/parts.tsx';
+import { Facts } from '../own/parts.tsx';
 import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { JOBS_PATH, SIGN_IN_PATH, SIGN_UP_PATH, jobApplyPath, jobPath } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
+import { homeCrumb } from '../party/parts.tsx';
 import { factsOf } from './parts.tsx';
 
-const crumbs = [startCrumb, { label: 'Jobs', to: JOBS_PATH }];
+const crumbs = [homeCrumb, { label: 'Jobs', to: JOBS_PATH }];
 
 /** Apply, or sign in first and come back to apply. */
 function Actions({ vacancyId }: { vacancyId: string }) {
@@ -86,7 +87,17 @@ export default function JobPage() {
   const { read, retry } = useRead(readJob);
 
   return (
-    <PublicRead title="Job" breadcrumbs={crumbs} read={read} retry={retry}>
+    <PublicRead
+      title="Job"
+      breadcrumbs={crumbs}
+      read={read}
+      retry={retry}
+      gone={{
+        text: 'This job is not being advertised now. It may have closed.',
+        to: JOBS_PATH,
+        link: 'See the jobs open now',
+      }}
+    >
       {({ job, timeZone }) => (
         <>
           <PageTitle title={job.title} />

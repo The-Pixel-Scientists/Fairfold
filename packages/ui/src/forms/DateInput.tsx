@@ -71,7 +71,7 @@ function DatePicker({ legend, id, hint, error, value, onChange }: DateInputProps
     <FormField id={id} label={legend} hint={hint} error={error ?? short ?? undefined}>
       <Input
         type="date"
-        className="w-44"
+        className="max-w-44"
         value={shown}
         onBlur={() => {
           setLeft(true);

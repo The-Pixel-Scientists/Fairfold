@@ -77,7 +77,6 @@ export {
   type PublicationState,
 } from './publications.ts';
 export {
-  dashboardCharts,
   dashboardInputSchema,
   dashboardListSchema,
   dashboardSchema,
@@ -85,12 +84,43 @@ export {
   dashboardTeamsSchema,
   MAX_DASHBOARD_TILES,
   type Dashboard,
-  type DashboardChart,
   type DashboardInput,
   type DashboardList,
   type DashboardSharing,
   type DashboardTeams,
 } from './dashboards.ts';
+export {
+  chartsFor,
+  dashboardCharts,
+  rateAgainst,
+  targetDirections,
+  targetRatings,
+  targetSchema,
+  type DashboardChart,
+  type Target,
+  type TargetDirection,
+  type TargetRating,
+} from './tiles.ts';
+export {
+  dateOfFilterDay,
+  filterDayOf,
+  filterDays,
+  filterDayValue,
+  isFilterDayValue,
+  type FilterDay,
+} from './filter-days.ts';
+export {
+  MAX_COLUMN_VALUES,
+  readyMadeDashboardSchema,
+  readyMadeListSchema,
+  reportOfTile,
+  type ColumnValues,
+  type ReadyMade,
+  type ReadyMadeDashboard,
+  type ReadyMadeList,
+  type ReadyMadeTile,
+} from './ready-made.ts';
+export { readyMadeDashboards } from './ready-made-list.ts';
 export {
   LAST_MONTH_DAY,
   reportScheduleInputSchema,
@@ -106,6 +136,7 @@ export {
 } from './schedules.ts';
 export {
   archiveReportDefinition,
+  copyReadyMadeDashboard,
   createDashboard,
   createReportDefinition,
   downloadMonitoringReport,
@@ -118,13 +149,16 @@ export {
   getReportRun,
   getReportSchedule,
   insightRoutes,
+  listColumnValues,
   listDashboards,
   listDashboardTeams,
   listDataContracts,
   listMonitoringRounds,
   listPublicationRuns,
+  listReadyMadeDashboards,
   listReportDefinitions,
   markPublicationRunSubmitted,
+  openReadyMadeDashboard,
   preparePublicationRun,
   removeDashboard,
   removeReportSchedule,
@@ -135,11 +169,15 @@ export {
   updateDisclosureRule,
   updateReportDefinition,
 } from './routes.ts';
+export { namedRecords, namesRecords } from './named-records.ts';
+export { financialYear, periodIsOver, periodsBetween } from './periods.ts';
 export {
   MAX_REPORT_ROWS,
+  reportFiguresSchema,
   reportResultSchema,
   reportRunOutcomes,
   reportRunSchema,
+  type ReportFigures,
   type ReportResult,
   type ReportRun,
   type ReportRunOutcome,

@@ -467,6 +467,25 @@ describe('a gift', () => {
     await answer(slip({ receivedOn: inDays(-9) }), 201);
   });
 
+  it('is asked about where neither has a donor or a reference, as loose cash often has not (#967)', async () => {
+    const campaign = await aCampaign();
+    const cash = (change: Partial<GiftInput> = {}) =>
+      call(
+        fundraiser,
+        'POST',
+        '/gifts',
+        giftBody(null, { amountMinor: 4_321, methodKey: 'cash', thanksWanted: false, ...change }),
+      );
+    await answer(cash(), 201);
+    await refused(cash(), fundraisingMessages.giftAlike, 400);
+    await answer(cash({ another: true }), 201);
+    // Something tells each of these from it.
+    await answer(cash({ methodKey: 'cheque' }), 201);
+    await answer(cash({ campaignId: campaign.id }), 201);
+    await answer(cash({ reference: 'Bucket 2' }), 201);
+    await answer(cash({ receivedOn: inDays(-9) }), 201);
+  });
+
   it('needs a day that has come, a way to give in use and one source', async () => {
     const donor = await aPerson();
     for (const [change, message] of [
@@ -995,6 +1014,13 @@ describe('a file of gifts', () => {
       ],
     });
     expect(mixed.rows.map(({ duplicate }) => duplicate)).toEqual([true, true, true, false]);
+
+    // One gift from nobody beside a row not seen before may be another gift of that sum (#983).
+    const lone = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [bare(6_377), row({ name: '', email: '', note: 'Cake stall', amountMinor: 1_200 })],
+    });
+    expect(lone.rows.map(({ duplicate }) => duplicate)).toEqual([false, false]);
   });
 
   it('takes a thousand gifts at once', async () => {

@@ -6,6 +6,7 @@ import {
   CheckboxGroup,
   DataTable,
   DateInput,
+  Dialog,
   Disclosure,
   EmptyState,
   ErrorSummary,
@@ -28,7 +29,7 @@ import {
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
@@ -54,7 +55,15 @@ import { payeePath, runPath } from './paths.ts';
 import { Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
-import { formatDate, plainAmount, pounds, readiness, readinessOf, sourceWords } from './words.ts';
+import {
+  formatDate,
+  nameCell,
+  plainAmount,
+  pounds,
+  readiness,
+  readinessOf,
+  sourceWords,
+} from './words.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
 
 export const runTones = {
@@ -88,7 +97,13 @@ const runColumns: readonly Column<PaymentRunSummary>[] = [
   {
     key: 'paid',
     header: 'Paid on',
-    cell: (run) => (run.paidOn === null ? 'Not yet' : formatDate(run.paidOn)),
+    // A cancelled run is never paid, so "Not yet" would promise a payment that is not coming.
+    cell: (run) =>
+      run.paidOn !== null
+        ? formatDate(run.paidOn)
+        : run.status === 'cancelled'
+          ? 'Not paid'
+          : 'Not yet',
   },
 ];
 
@@ -139,7 +154,10 @@ function MakeRun({
     totals === null
       ? waiting.filter((request) => request.payable).length
       : totals.payments - totals.notPayable.payments;
-  const again = waiting.filter((request) => readinessOf(request) === 'same').length;
+  // The figures at the top count a payment that would go back to the details it came back from
+  // apart from the ready ones, so the sum is said here: "4 of 4" beside "3 ready to pay" read as a mistake.
+  const again =
+    totals?.sameDetails ?? waiting.filter((request) => readinessOf(request) === 'same').length;
   return (
     <Panel title="Make a payment run">
       <form
@@ -161,12 +179,12 @@ function MakeRun({
         />
         <p className="text-body text-muted">
           A run takes the waiting payments whose payees have bank details in use:{' '}
-          {formatNumber(ready)} of {formatNumber(all)} now. Someone else then approves the run
-          before its payment file can be released.
+          {formatNumber(ready)} of {formatNumber(all)} now.
+          {again > 0 &&
+            ` That is ${String(ready - again)} ready to pay and ${String(again)} that would go to the same details ${again === 1 ? 'it' : 'they'} came back from.`}{' '}
+          Someone else then approves the run before its payment file can be released.
           {ready > MAX_RUN_ITEMS &&
             ` One run holds ${formatNumber(MAX_RUN_ITEMS)} payments, those due soonest first; make another for the rest.`}
-          {again > 0 &&
-            ` ${String(again)} of those ${again === 1 ? 'goes' : 'go'} to the same details ${again === 1 ? 'it' : 'they'} came back from.`}
         </p>
         <DateInput
           legend="Take payments due on or before (optional)"
@@ -310,6 +328,19 @@ function Payments({
   const [waiting, setWaiting] = useState({ requests: loaded.requests, totals: loaded.totals });
   const { requests, totals } = waiting;
   const [tasksOn, setTasksOn] = useState<PaymentRequest | null>(null);
+  // The tasks open under the whole list, out of sight in a long one and many Tab stops away.
+  // So focus goes to their heading, which also brings them into view and has them read out.
+  const tasksPanel = useRef<HTMLDivElement>(null);
+  const tasksId = tasksOn?.id ?? null;
+  useEffect(() => {
+    if (tasksId === null) return;
+    const heading = tasksPanel.current?.querySelector('h2');
+    if (heading === null || heading === undefined) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  }, [tasksId]);
+  // A cancelled payment is not paid unless the tool that asked for it asks again, so ask first.
+  const [cancelling, setCancelling] = useState<PaymentRequest | null>(null);
   const canPrepare = useCan('finance.payment_runs.prepare');
   const stepUp = useStepUp();
   const action = useAction(stepUp);
@@ -322,9 +353,11 @@ function Payments({
       sortable: true,
       cell: (request) => (
         <>
-          <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>
+          <span className={nameCell}>
+            <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>
+          </span>
           {request.paysAgain !== null && (
-            <span className="block max-w-80 text-sm whitespace-normal text-muted">
+            <span className="block max-w-72 text-sm whitespace-normal text-muted">
               Came back on {formatDate(request.paysAgain.cameBackOn)}:{' '}
               {returnReasons[request.paysAgain.reason].toLowerCase()}
             </span>
@@ -380,20 +413,10 @@ function Payments({
             header: 'Cancel',
             cell: (request: PaymentRequest) => (
               <Button
-                onClick={() =>
-                  void action.run(
-                    () => cancelRequest(request.id),
-                    (cancelled) => {
-                      setWaiting((now) => ({
-                        ...now,
-                        requests: now.requests.filter(({ id }) => id !== cancelled.id),
-                      }));
-                      // The next payment due moves up into a list cut short, and its figures change.
-                      if (totals !== null) void loadWaiting().then(setWaiting, () => undefined);
-                      return `Payment of ${pounds(request.amountMinor, request.currency)} to ${request.payeeName} cancelled.`;
-                    },
-                  )
-                }
+                variant="dangerOutline"
+                onClick={() => {
+                  setCancelling(request);
+                }}
               >
                 Cancel{' '}
                 <span className="sr-only">
@@ -499,16 +522,64 @@ function Payments({
         {view.pager}
       </Panel>
       {tasksOn !== null && (
-        <RecordTasksPanel
-          key={tasksOn.id}
-          routes={{ list: financeRoutes.listPaymentTasks, add: financeRoutes.addPaymentTask }}
-          params={{ requestId: tasksOn.id }}
-          record="this payment"
-          title={`Tasks on the payment of ${pounds(tasksOn.amountMinor, tasksOn.currency)} to ${tasksOn.payeeName}`}
-        />
+        <div ref={tasksPanel}>
+          <RecordTasksPanel
+            key={tasksOn.id}
+            routes={{ list: financeRoutes.listPaymentTasks, add: financeRoutes.addPaymentTask }}
+            params={{ requestId: tasksOn.id }}
+            record="this payment"
+            title={`Tasks on the payment of ${pounds(tasksOn.amountMinor, tasksOn.currency)} to ${tasksOn.payeeName}`}
+          />
+        </div>
       )}
       {canPrepare && requests.length > 0 && <MakeRun waiting={requests} totals={totals} />}
       <RunsPanel first={loaded.runs} />
+      <Dialog
+        open={cancelling !== null}
+        onOpenChange={(open) => {
+          if (!open) setCancelling(null);
+        }}
+        title={
+          cancelling === null
+            ? 'Cancel this payment?'
+            : `Cancel the payment of ${pounds(cancelling.amountMinor, cancelling.currency)} to ${cancelling.payeeName}?`
+        }
+        description="It leaves the waiting list and will not go into a payment run. To pay it after all, the tool that asked for it has to ask again."
+        actions={
+          <>
+            <Button
+              data-autofocus
+              onClick={() => {
+                setCancelling(null);
+              }}
+            >
+              Keep the payment
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                const request = cancelling;
+                setCancelling(null);
+                if (request === null) return;
+                void action.run(
+                  () => cancelRequest(request.id),
+                  (cancelled) => {
+                    setWaiting((now) => ({
+                      ...now,
+                      requests: now.requests.filter(({ id }) => id !== cancelled.id),
+                    }));
+                    // The next payment due moves up into a list cut short, and its figures change.
+                    if (totals !== null) void loadWaiting().then(setWaiting, () => undefined);
+                    return `Payment of ${pounds(request.amountMinor, request.currency)} to ${request.payeeName} cancelled.`;
+                  },
+                );
+              }}
+            >
+              Cancel the payment
+            </Button>
+          </>
+        }
+      />
       {stepUp.dialog}
     </>
   );

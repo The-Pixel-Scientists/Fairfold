@@ -26,14 +26,34 @@ export const registryWords = {
   ccni: 'CCNI',
 } as const satisfies Record<Registry, string>;
 
+/** The credit each register's licence asks for beside its information, or null where none is asked. */
+export const registryCredit = (registry: Registry, year: string): string | null =>
+  ({
+    charity_commission:
+      'Contains information from the Charity Commission for England and Wales, licensed under the Open Government Licence v3.0.',
+    companies_house: null,
+    oscr: `© Crown Copyright and database right ${year}. Contains information from the Scottish Charity Register supplied by the Office of the Scottish Charity Regulator and licensed under the Open Government Licence v3.0.`,
+    ccni: 'Contains information from the Charity Commission for Northern Ireland, licensed under the Open Government Licence v3.0.',
+  })[registry];
+
 export const statusWords = {
   registered: 'Registered',
   removed: 'Removed',
   active: 'Active',
   dissolved: 'Dissolved',
   in_liquidation: 'In liquidation',
-  other: 'Other',
+  other: 'Other, so check the register',
 } as const;
+
+const unfavourable = new Set(['removed', 'dissolved', 'in_liquidation']);
+
+/** Never green for a status we have no word for, which may be a company in administration. */
+export const statusTone = (status: string | undefined): 'danger' | 'warning' | 'success' =>
+  status !== undefined && unfavourable.has(status)
+    ? 'danger'
+    : status === 'other'
+      ? 'warning'
+      : 'success';
 
 export const officerRoleWords = {
   trustee: 'Trustee',

@@ -99,6 +99,7 @@ type ApplicationTables = {
     released_at: Date | null;
   };
   'grants.decision_feedback': { decision_id: string; feedback: string };
+  'grants.feedback_correction': { decision_id: string; corrected_at: Date };
   'grants.closeout': { application_id: string };
   'grants.eligibility_result': {
     tenant_id: string;

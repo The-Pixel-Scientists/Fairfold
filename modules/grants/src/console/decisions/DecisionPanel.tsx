@@ -9,6 +9,7 @@ import {
   Panel,
   useCan,
   useLoad,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -18,6 +19,7 @@ import { formatMoment } from '../programme/format.ts';
 import { loadConversations } from '../submissions/messages/loaders.ts';
 import { conversationPath } from '../submissions/paths.ts';
 import { AwardAuthority } from './AwardAuthority.tsx';
+import { CorrectFeedback, FeedbackChanges } from './CorrectFeedback.tsx';
 import { DecisionDialog } from './DecisionDialog.tsx';
 import { loadDecisions } from './loaders.ts';
 import { decisionsPath } from './paths.ts';
@@ -37,6 +39,7 @@ function Body({
   const [list, setList] = useState(initial);
   const [recording, setRecording] = useState(false);
   const [notice, setNotice] = useState('');
+  const mayCorrect = useCan('grants.decisions.release');
   const row = list.submissions.find(({ submissionId }) => submissionId === submission.id) ?? null;
   const decision = row?.decision ?? null;
   const releasedAt = decision?.releasedAt ?? null;
@@ -54,9 +57,7 @@ function Body({
 
   return (
     <>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {decision === null ? (
         <p className="text-body text-muted">
           {submission.status === 'withdrawn'
@@ -95,6 +96,9 @@ function Body({
           </p>
         </div>
       )}
+      {decision?.feedbackChangedAt && (
+        <FeedbackChanges submissionId={submission.id} changedAt={decision.feedbackChangedAt} />
+      )}
       {row?.authority && (
         <AwardAuthority
           submissionId={row.submissionId}
@@ -116,6 +120,16 @@ function Body({
           >
             {decision ? 'Change decision' : 'Record decision'}
           </Button>
+        )}
+        {row && decision && releasedAt !== null && mayCorrect && (
+          <CorrectFeedback
+            submissionId={row.submissionId}
+            organisation={row.organisation.name}
+            decision={decision}
+            onCorrected={() => {
+              void refresh('Feedback saved. The applicant sees it in the portal now.');
+            }}
+          />
         )}
         <Link to={decisionsPath(submission.round.id)} className={buttonClassName()}>
           All decisions in this round

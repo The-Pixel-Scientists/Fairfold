@@ -84,6 +84,10 @@ function Choice({
         </Select>
       </FormField>
       <div aria-live="polite">
+        <p className="pb-2 text-body text-ink">
+          <span className="font-medium">{rubric.stage.name}</span> in {rubric.round.title},{' '}
+          {rubric.programme.title}
+        </p>
         <ul role="list" className="flex flex-col divide-y divide-divider border-y border-divider">
           {rubric.criteria.map((criterion) => (
             <li

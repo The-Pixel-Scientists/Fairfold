@@ -23,6 +23,7 @@ import {
   NotFoundPage,
   PageHeading,
   useParams,
+  useRecordTitle,
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -550,6 +551,8 @@ const refusals = {
 } as const;
 
 function Page({ vote, voteId, linkKey }: { vote: PublicVote; voteId: string; linkKey: string }) {
+  // Which vote, in the title of the browser tab.
+  useRecordTitle(vote.title);
   return (
     <PageColumn>
       <div className="flex flex-col gap-4">

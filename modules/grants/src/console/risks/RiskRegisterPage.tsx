@@ -38,7 +38,7 @@ import {
   useRiskCategoryWord,
 } from './words.ts';
 
-const wrap = 'block min-w-32 max-w-64 whitespace-normal';
+const wrap = 'block min-w-32 max-w-64 wrap-anywhere whitespace-normal';
 
 const orgName = (row: RiskRow) =>
   row.submission.organisation.name === ''

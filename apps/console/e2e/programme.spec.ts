@@ -62,7 +62,7 @@ test.describe('setting up a programme', () => {
     await expect(row).toContainText('Autumn 2026');
     await expect(row).toContainText('2 November 2026');
     await expect(row).toContainText('£150,000');
-    await row.getByRole('link', { name: 'Community Spaces Fund' }).click();
+    await row.getByRole('link', { name: 'Community Spaces Fund', exact: true }).click();
     await expect(h1(page, 'Community Spaces Fund')).toBeFocused();
   });
 

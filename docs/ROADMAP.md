@@ -254,6 +254,15 @@ What v1.2 adds to v1.1, beside the fixes:
   go there as tags, for the people who agreed, and unsubscribes and erasures
   cross both ways ([guide](admin/mailing-service.md)).
 
+## Coming after v1.2
+
+- **Figures from your own warehouse.** What a funder's analysts work out in
+  BigQuery or PostgreSQL, such as a risk score or a deprivation decile, comes back
+  onto the organisation or grant it is about, with where it came from and the day
+  it is for. It filters lists, makes segments and goes in reports, and never
+  changes a record, a decision or a payment
+  ([guide](admin/figures-from-your-warehouse.md)).
+
 ## New in v1.1
 
 What v1.1 adds to v1.0, beside the fixes:

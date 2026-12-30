@@ -88,7 +88,7 @@ const columns: readonly Column<Row>[] = [
     sortable: true,
     rowHeader: true,
     cell: (row) => (
-      <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+      <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
         <Link to={programmePath(row.id)}>{row.title}</Link>
         <span className="text-sm font-normal text-muted">{row.summary}</span>
       </span>
@@ -108,7 +108,9 @@ const columns: readonly Column<Row>[] = [
       return round === undefined ? (
         'No rounds yet'
       ) : (
-        <Link to={roundPath(round.id)}>{round.title}</Link>
+        <Link to={roundPath(round.id)}>
+          {round.title} <span className="sr-only">of {row.title}</span>
+        </Link>
       );
     },
   },

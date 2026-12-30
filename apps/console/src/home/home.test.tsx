@@ -101,10 +101,13 @@ describe('the console home', () => {
     expect(titles[1]).toContain('1 progress report to review');
     expect(titles[2]).toContain('2 award decisions not sent');
     expect(titles).toHaveLength(3);
-    expect(waiting.getByRole('link', { name: 'Chase them' }).getAttribute('href')).toBe(
-      '/northfield/progress-reports?step=overdue',
-    );
-    expect(waiting.getByRole('link', { name: 'Release them' }).getAttribute('href')).toBe(
+    // Each link is named with its row's title, so a list of links does not read "Chase them" alone.
+    expect(
+      waiting
+        .getByRole('link', { name: 'Chase them: 3 progress reports are late' })
+        .getAttribute('href'),
+    ).toBe('/northfield/progress-reports?step=overdue');
+    expect(waiting.getByRole('link', { name: /^Release them: / }).getAttribute('href')).toBe(
       '/northfield/grants?status=to_release',
     );
 
@@ -149,7 +152,7 @@ describe('the console home', () => {
     const [item] = waiting.getAllByRole('listitem');
     expect(item?.textContent).toContain('4 changes agents proposed');
     expect(item?.textContent).toContain('and 2 run out within 3 days.');
-    expect(waiting.getByRole('link', { name: 'Decide on them' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Decide on them: / }).getAttribute('href')).toBe(
       '/northfield/integrations/proposals',
     );
   });
@@ -213,11 +216,11 @@ describe('the console home', () => {
     const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
     expect(waiting.getByText('1 form response for you to follow up')).toBeTruthy();
     expect(waiting.getByText('2 places free for people on a waiting list')).toBeTruthy();
-    expect(waiting.getByRole('link', { name: 'Follow them up' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Follow them up: / }).getAttribute('href')).toBe(
       `/northfield/forms/${formId}/responses`,
     );
     expect(waiting.getByText('4 form responses nobody has picked up')).toBeTruthy();
-    expect(waiting.getByRole('link', { name: 'Hand them out' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Hand them out: / }).getAttribute('href')).toBe(
       '/northfield/forms',
     );
   });
@@ -237,7 +240,7 @@ describe('the console home', () => {
     const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
     expect(waiting.getByText('3 conversations with new messages or emails to check')).toBeTruthy();
     expect(waiting.getByText(/2 of them are on what you look after\./)).toBeTruthy();
-    expect(waiting.getByRole('link', { name: 'Open them' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Open them: / }).getAttribute('href')).toBe(
       '/northfield/messages-waiting',
     );
     first.unmount();
@@ -332,7 +335,7 @@ describe('the console home', () => {
     expect(titles[0]).toContain('1 due diligence check has expired');
     expect(titles[1]).toContain('2 due diligence checks expire soon');
     expect(titles).toHaveLength(2);
-    expect(waiting.getByRole('link', { name: 'Check again' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Check again: / }).getAttribute('href')).toBe(
       '/northfield/assure/checks?status=expired',
     );
   });
@@ -367,10 +370,10 @@ describe('the console home', () => {
     expect(titles[2]).toContain('4 awards or projects need their funds put right');
     expect(titles[3]).toContain('2 charges on funds are due');
     expect(titles).toHaveLength(4);
-    expect(waiting.getByRole('link', { name: 'Choose funds' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Choose funds: / }).getAttribute('href')).toBe(
       '/northfield/funds/awards',
     );
-    expect(waiting.getByRole('link', { name: 'Check them' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Check them: / }).getAttribute('href')).toBe(
       '/northfield/funds/charges',
     );
   });
@@ -519,7 +522,7 @@ describe('the console home', () => {
     expect(titles[1]).toContain('1 contract is past its last day');
     expect(titles[2]).toContain('2 projects have a late milestone');
     expect(titles).toHaveLength(3);
-    expect(waiting.getByRole('link', { name: 'Open them' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Open them: / }).getAttribute('href')).toBe(
       '/northfield/activities/contracts?show=over',
     );
 
@@ -825,6 +828,7 @@ describe('the console home', () => {
       name: `Report ${String(n)}`,
       description: n === 2 ? 'Awards by programme.' : null,
       version: 1,
+      charts: ['bar', 'table'],
       archivedAt,
       updatedAt,
     });
@@ -918,7 +922,7 @@ describe('the console home', () => {
     expect(titles[1]).toContain('the first has 20 hours left of its 72');
     expect(titles[2]).toContain('2 rights requests are due this week');
     expect(titles[3]).toContain('1 person is waiting for your reply about their data');
-    expect(waiting.getByRole('link', { name: 'Reply to them' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Reply to them: / }).getAttribute('href')).toBe(
       `/northfield/privacy?view=request&id=${ids.programme}`,
     );
     expect(titles[4]).toContain('2 legal holds are due to be looked at again');
@@ -926,10 +930,10 @@ describe('the console home', () => {
     expect(titles[6]).toContain('2 meetings to finish');
     expect(titles[6]).toContain('The oldest was on 4 November 2026.');
     // One breach opens on itself.
-    expect(waiting.getByRole('link', { name: 'Act on them' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Act on them: / }).getAttribute('href')).toBe(
       `/northfield/privacy?view=breach&id=${ids.round}`,
     );
-    expect(waiting.getByRole('link', { name: 'Finish them' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Finish them: / }).getAttribute('href')).toBe(
       '/northfield/governance',
     );
     // The administrator may not read applications, so the page does not promise grants.
@@ -961,7 +965,7 @@ describe('the console home', () => {
     const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
     expect(titles[0]).toContain('1 document in your profile has run out');
     expect(titles[1]).toContain('1 request for your profile is waiting');
-    expect(waiting.getByRole('link', { name: 'Answer them' }).getAttribute('href')).toBe(
+    expect(waiting.getByRole('link', { name: /^Answer them: / }).getAttribute('href')).toBe(
       `/northfield/organisation-profile/shares/${ids.round}`,
     );
     // No grants and no forms, so nothing to keep a question bank for.
@@ -985,16 +989,16 @@ describe('the console home', () => {
     stubApi(answers('programme_manager'));
     const { unmount } = openConsole('/northfield/');
     const mine = within(await screen.findByRole('region', { name: 'Waiting for you' }));
-    expect(mine.getByText(/2 funding gaps of yours are due another look/)).toBeTruthy();
-    expect(mine.getByRole('link', { name: 'Look again' }).getAttribute('href')).toBe(
-      '/northfield/funding-map/gaps?show=due',
-    );
-    expect(mine.queryByText(/did not load/)).toBeNull();
+    expect(mine.getByText('2 funding gaps of yours are due another look')).toBeTruthy();
+    expect(
+      mine.getByRole('link', { name: /^Look again: 2 funding gaps of yours/ }).getAttribute('href'),
+    ).toBe('/northfield/funding-map/gaps?show=due');
+    expect(mine.queryByText(/did not load$/)).toBeNull();
     unmount();
 
     stubApi(answers('tenant_admin'));
     openConsole('/northfield/');
-    expect(await screen.findByText(/1 source of open grants data did not load/)).toBeTruthy();
+    expect(await screen.findByText('1 source of open grants data did not load')).toBeTruthy();
   });
 
   it('tells whoever writes bids what is late, due and about to close', async () => {

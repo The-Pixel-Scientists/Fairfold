@@ -93,6 +93,8 @@ describe('who can apply to a round', () => {
       screen.getByRole('combobox', { name: /^Referees each applicant names/ }),
       '2',
     );
+    expect(screen.getByText(/Applications already started need them too/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Reference questions' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Save who can apply' }));
 
     expect(await screen.findByText('Saved. Applicants see the change straight away.')).toBeTruthy();
@@ -148,5 +150,32 @@ describe('who can apply to a round', () => {
       organisationId: ORGANISATION,
       note: '',
     });
+  });
+
+  it('asks before withdrawing an invitation', async () => {
+    const [invitation] = invited.invitations;
+    const revoke = `POST /console/rounds/${ids.round}/invitations/${invitation?.id ?? ''}/revoke`;
+    const sent = stubApi({
+      ...manager(),
+      ...reads,
+      [api.entry]: ok(invited),
+      [revoke]: ok({
+        ...invited,
+        invitations: [{ ...invitation, revokedAt: '2026-12-02T10:00:00.000Z' }],
+      }),
+    });
+    const user = await openTab();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: /^Withdraw\s*the invitation to Riverside Lunch Club$/,
+      }),
+    );
+    const asked = await screen.findByRole('dialog', { name: 'Withdraw this invitation?' });
+    // Nothing is withdrawn until the question is answered.
+    expect(sent.map(({ key }) => key)).not.toContain(revoke);
+    await user.click(within(asked).getByRole('button', { name: 'Withdraw invitation' }));
+    expect(await screen.findByText('Invitation withdrawn.')).toBeTruthy();
+    expect(sent.map(({ key }) => key)).toContain(revoke);
   });
 });

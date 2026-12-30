@@ -59,6 +59,7 @@ export const grantsPartyKeys = [
   { table: 'grants.application_message', column: 'audience_person_id', kind: 'person' },
   { table: 'grants.message_address', column: 'person_id', kind: 'person' },
   { table: 'grants.message_email', column: 'person_id', kind: 'person' },
+  { table: 'grants.message_email_party', column: 'person_id', kind: 'person' },
   { table: 'grants.agreement_signature', column: 'person_id', kind: 'person' },
 ] as const satisfies readonly PartyKey[];
 

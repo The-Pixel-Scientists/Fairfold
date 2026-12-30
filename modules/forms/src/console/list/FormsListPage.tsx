@@ -11,9 +11,11 @@ import {
   PageHeader,
   Select,
   Tag,
+  useAnnounce,
   useCan,
   useTenantTimeZone,
   useWording,
+  ClearList,
 } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
@@ -59,7 +61,7 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
     header: 'Form',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={formPath(row.id)}>{row.title}</Link>
       </span>
     ),
@@ -131,8 +133,13 @@ const columnsIn = (zone: string, word: ReturnType<typeof useWording>): readonly 
 
 /** A cell whose words may wrap, so the list fits a laptop screen without scrolling sideways. */
 function Wraps({ children }: { children: ReactNode }) {
-  return <span className="block min-w-24 max-w-40 whitespace-normal">{children}</span>;
+  return (
+    <span className="block min-w-24 max-w-40 wrap-anywhere whitespace-normal">{children}</span>
+  );
 }
+
+/** The first filter, where focus goes when the filters are cleared. */
+const SHOW_ID = 'forms-show';
 
 const responsesLabel = (row: Row) =>
   `${formatNumber(row.responses)} ${row.responses === 1 ? 'response' : 'responses'} to ${row.title}`;
@@ -146,7 +153,16 @@ const create = (
   </>
 );
 
-function FormsTable({ status, kind }: { status: Filter; kind: KindFilter }) {
+function FormsTable({
+  status,
+  kind,
+  onClear,
+}: {
+  status: Filter;
+  kind: KindFilter;
+  /** Takes both filters off, from a list they have emptied. */
+  onClear: () => void;
+}) {
   const { state, retry, more } = usePages(`forms:${status}:${kind}`, (cursor) =>
     readForms(status, kind, cursor),
   );
@@ -174,11 +190,12 @@ function FormsTable({ status, kind }: { status: Filter; kind: KindFilter }) {
         </p>
       </EmptyState>
     ) : (
-      <EmptyState title="No forms match">
+      // The filters are remembered, so the way back to the whole list is here too.
+      <EmptyState title="No forms match" action={<ClearList onClear={onClear} />}>
         <p>
           {status === 'archived' && kind === ''
             ? 'No form has been archived. You can archive one in its settings when you have finished with it.'
-            : 'Choose another status or kind to see more forms.'}
+            : 'Choose another status or kind to see more forms, or clear the filters to see them all.'}
         </p>
       </EmptyState>
     );
@@ -201,6 +218,7 @@ function FormsList() {
   const [status, setStatus] = useRemembered<Filter>('forms:filter', '');
   const [kind, setKind] = useRemembered<KindFilter>('forms:kind', '');
   const word = useWording();
+  const announce = useAnnounce();
   return (
     <FormsPage>
       <PageHeader
@@ -215,7 +233,7 @@ function FormsList() {
         <FormsSections />
       </PageHeader>
       <div className="flex flex-wrap gap-4">
-        <FormField label="Show" className="max-w-56">
+        <FormField label="Show" id={SHOW_ID} className="max-w-56">
           <Select
             value={status}
             onChange={(event) => {
@@ -244,7 +262,18 @@ function FormsList() {
           </Select>
         </FormField>
       </div>
-      <FormsTable key={`${status}:${kind}`} status={status} kind={kind} />
+      <FormsTable
+        key={`${status}:${kind}`}
+        status={status}
+        kind={kind}
+        onClear={() => {
+          setStatus('');
+          setKind('');
+          announce('Filters cleared.');
+          // The button goes with the empty list, so focus moves to the first filter.
+          document.getElementById(SHOW_ID)?.focus();
+        }}
+      />
     </FormsPage>
   );
 }

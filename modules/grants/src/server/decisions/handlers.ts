@@ -13,6 +13,7 @@ import { awardAuthorityHandlers } from './award-authority.ts';
 import { reasonHandlers } from './reasons.ts';
 import { recordHandlers } from './record.ts';
 import { releaseHandlers } from './release.ts';
+import { correctionHandlers } from './correct.ts';
 import { decisionsDb } from './tables.ts';
 
 export function decisionHandlers(deps: DecisionDependencies) {
@@ -66,5 +67,6 @@ export function decisionHandlers(deps: DecisionDependencies) {
     ...recordHandlers(deps),
     ...releaseHandlers(deps),
     ...awardAuthorityHandlers(deps),
+    ...correctionHandlers(deps),
   };
 }

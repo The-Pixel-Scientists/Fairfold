@@ -22,6 +22,7 @@ import {
   useCan,
   useLoad,
   WhenLoaded,
+  SaidNotice,
   useTenantDay,
   useTenantToday,
 } from '@pixel-scientists/ui';
@@ -156,7 +157,8 @@ function ReviewFields({
       <FormField
         id={`${idPrefix}-mitigation`}
         label="What is being done about it"
-        hint="Optional. Who is doing what, and by when."
+        optional
+        hint="Who is doing what, and by when."
       >
         <Textarea
           rows={3}
@@ -167,8 +169,7 @@ function ReviewFields({
         />
       </FormField>
       <DateInput
-        legend="Look at it again on"
-        hint="Optional."
+        legend="Look at it again on (optional)"
         id={`${idPrefix}-review-on`}
         value={draft.reviewOn}
         onChange={(reviewOn) => {
@@ -198,7 +199,8 @@ function OwnerSelect({
     <FormField
       id={id}
       label="Owner"
-      hint="Optional. Anyone at your organisation who can view submissions."
+      optional
+      hint="Anyone at your organisation who can view submissions."
     >
       <Select
         value={value}
@@ -266,7 +268,8 @@ function DetailsFields({
       <FormField
         id={`${idPrefix}-description`}
         label="What could happen"
-        hint="Optional. The cause and what it would mean for the work."
+        optional
+        hint="The cause and what it would mean for the work."
       >
         <Textarea
           rows={3}
@@ -559,7 +562,7 @@ function RiskItem({
           <span className="text-xs font-medium tracking-wide text-muted uppercase">
             {categoryWord(risk.category)}
           </span>
-          <span className="text-body font-medium text-ink">{risk.title}</span>
+          <span className="text-body font-medium wrap-anywhere text-ink">{risk.title}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Tag tone={bandTones[riskBand(current.rating)]}>{ratingText(current.rating)}</Tag>
@@ -670,9 +673,7 @@ function RisksView({ submissionId, initial }: { submissionId: string; initial: R
   };
   return (
     <div className="flex flex-col gap-5">
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {list.risks.length === 0 && !adding && (
         <p className="text-body text-muted">
           No risks are recorded yet. Record one when something could stop the work, waste the money
@@ -702,6 +703,7 @@ function RisksView({ submissionId, initial }: { submissionId: string; initial: R
         <div>
           <Button
             variant="quiet"
+            aria-expanded={showClosed}
             onClick={() => {
               setShowClosed(!showClosed);
             }}

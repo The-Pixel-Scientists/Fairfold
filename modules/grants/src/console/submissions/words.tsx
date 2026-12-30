@@ -5,16 +5,10 @@
 
 import { Tag } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
-import { fieldsOf } from '@pixel-scientists/domain/forms';
 import { dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
 
 import { eligibilityOutcomes, outcomes, submissionStatuses } from '../../contracts/index.ts';
-import type {
-  EligibilityOutcome,
-  Outcome,
-  Submission,
-  SubmissionSummary,
-} from '../../contracts/index.ts';
+import type { EligibilityOutcome, Outcome, SubmissionSummary } from '../../contracts/index.ts';
 import { useOutcomeWord } from '../wording.ts';
 
 const dayFormat = dateFormatOf({
@@ -58,21 +52,13 @@ export function StatusTag({
 /** What to say of a submission whose form asks no eligibility question: there is nothing to check. */
 export const NO_ELIGIBILITY_QUESTIONS = 'No eligibility questions in this round';
 
-/**
- * Whether the form a submission was made on asks any eligibility question.
- * A check is only ever recorded against those questions, so without one a
- * submission never has a check and nobody can make one.
- */
-export const asksEligibility = (definition: Submission['form']['definition']): boolean =>
-  fieldsOf(definition).some((field) => 'eligibility' in field && field.eligibility !== undefined);
-
 export function EligibilityTag({
   outcome,
   asked = true,
 }: {
   outcome: EligibilityOutcome | null;
-  /** Whether the form asks any eligibility question. Only the submission's own page knows. */
-  asked?: boolean;
+  /** Whether the form asks any eligibility question. */
+  asked?: boolean | undefined;
 }) {
   const tone: TagTone = outcome === null ? 'neutral' : eligibilityTones[outcome];
   const unchecked = asked ? 'Not checked' : NO_ELIGIBILITY_QUESTIONS;
@@ -96,15 +82,11 @@ export function nextStep(
     reviewersWanted,
     eligibilityAsked,
   }: Pick<SubmissionSummary, 'status' | 'eligibility'> &
-    Partial<Pick<SubmissionSummary, 'decision' | 'withApplicant'>> & {
+    // `eligibilityAsked` is false where the form asks no eligibility question, so there is
+    // nothing to check and the step after eligibility is the next one.
+    Partial<Pick<SubmissionSummary, 'decision' | 'withApplicant' | 'eligibilityAsked'>> & {
       /** Its stage holds reviews and nobody is assigned yet. Only the submission's own page knows. */
       readonly reviewersWanted?: boolean;
-      /**
-       * False where its form asks no eligibility question, so there is nothing to
-       * check and the step after eligibility is the next one. Only the
-       * submission's own page knows; left out, the form is taken to ask some.
-       */
-      readonly eligibilityAsked?: boolean;
     },
   outcomeWord: (outcome: Outcome) => string = shippedOutcome,
 ): string {

@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 import { applicantSession, problem, signedOut, stubApi } from '../testing/api.ts';
 import type { Reply } from '../testing/api.ts';
-import { openPortal, setUpPortalTests } from '../testing/render.tsx';
+import { expectTitle, openPortal, setUpPortalTests } from '../testing/render.tsx';
 
 setUpPortalTests();
 
@@ -144,6 +144,12 @@ describe('the trustees’ first page', () => {
     expect(screen.getByText('In 24 days')).toBeTruthy();
     expect(screen.getByText('75% of them')).toBeTruthy();
     expect(screen.getByText('Mary Somerville')).toBeTruthy();
+    // A decision's title is a name someone typed: one long unbroken word in it has to break.
+    expect(
+      screen
+        .getByText('Decide: Renew the lease on the hall')
+        .closest('[class*="[overflow-wrap:anywhere]"]'),
+    ).not.toBeNull();
   });
 
   it('says so when nothing is asked of them and nothing is planned', async () => {
@@ -177,6 +183,8 @@ describe('a meeting', () => {
     openPortal(`/northfield/board/meetings/${uuid(4)}`);
 
     expect(await heading('Autumn meeting')).toBeTruthy();
+    // The tab says which meeting, so two open at once can be told apart.
+    await expectTitle('Autumn meeting – Meeting – Fairfold');
     expect(screen.getByRole('link', { name: 'Download the pack (PDF)' }).getAttribute('href')).toBe(
       `/api/portal/board/meetings/${uuid(4)}/pack`,
     );
@@ -312,7 +320,16 @@ describe('something to decide between meetings', () => {
     expect(await heading('Renew the lease on the hall')).toBeTruthy();
     expect(screen.getByText(/^1 of 3 have answered/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Send your answer' }));
-    expect(await screen.findByText('Choose how you vote.')).toBeTruthy();
+    // The problem is said once at the top, where focus goes, and once beside the choices.
+    const summary = await screen.findByRole('alert');
+    expect(within(summary).getByRole('link', { name: 'Choose how you vote.' })).toHaveProperty(
+      'hash',
+      '#choice',
+    );
+    await waitFor(() => {
+      expect(document.activeElement).toBe(summary);
+    });
+    expect(screen.getAllByText('Choose how you vote.')).toHaveLength(2);
     expect(sent.some(({ key }) => key === `PUT ${address}/answer`)).toBe(false);
 
     await user.click(screen.getByRole('radio', { name: 'For' }));
@@ -416,10 +433,21 @@ describe('a policy', () => {
     openPortal(`/northfield/board/policies/${policy.id}`);
 
     expect(await screen.findByText('Gifts are now covered.')).toBeTruthy();
+    await expectTitle(`${policy.title} – Policy – Fairfold`);
     await user.click(screen.getByRole('button', { name: 'I have read this policy' }));
     expect(await screen.findByText('You read this on 22 December 2026')).toBeTruthy();
     expect(sent.at(-1)?.body).toEqual({ versionId: policy.versionId });
     expect(screen.queryByRole('button', { name: 'I have read this policy' })).toBeNull();
+  });
+});
+
+describe('the policies', () => {
+  it('break a long unbroken word in a title, so the page stays inside a phone', async () => {
+    stubApi({ ...session(), 'GET /portal/board/policies': ok({ policies: [policy] }) });
+    openPortal('/northfield/board/policies');
+
+    const link = await screen.findByRole('link', { name: 'Conflicts of interest' });
+    expect(link.className).toContain('[overflow-wrap:anywhere]');
   });
 });
 

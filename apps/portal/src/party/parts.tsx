@@ -9,8 +9,11 @@ import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import { HOME_PATH } from '../paths.ts';
 import type { Read } from './useRead.ts';
 
-/** The first step of every breadcrumb: back to the page that lists what to do. */
-export const homeCrumb: BreadcrumbItem = { label: 'Apply for a grant', to: HOME_PATH };
+/**
+ * The first step of every breadcrumb: back to the page that lists what to do.
+ * PortalBreadcrumbs gives it the name that page has for whoever is looking.
+ */
+export const homeCrumb: BreadcrumbItem = { label: 'Start page', to: HOME_PATH };
 
 export interface ReadPageProps<T> {
   title: string;

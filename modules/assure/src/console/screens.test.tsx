@@ -137,6 +137,32 @@ describe('registry panel', () => {
     expect(screen.queryByRole('button', { name: /officers/ })).toBeNull();
   });
 
+  it('shows a register once when it has a copy on file but is not set up, with no refresh', async () => {
+    stubFetch({
+      [LOOKUPS]: {
+        status: 200,
+        body: {
+          snapshots: [snapshot(new Date().toISOString())],
+          neverLookedUp: [],
+          notSetUp: ['charity_commission', 'oscr'],
+        },
+      },
+    });
+    open(`/assure/organisations/${ORGANISATION}`);
+
+    expect(await screen.findByText(/From the Charity Commission register\. Fetched/)).toBeTruthy();
+    expect(screen.getAllByRole('heading', { name: 'Charity Commission' })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'OSCR' })).toBeTruthy();
+    expect(
+      screen.getByText(/^This register is not set up, so these details cannot be refreshed\./),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Refresh registry details from Charity Commission' }),
+    ).toBeNull();
+    const ids = [...document.querySelectorAll('h3[id^="registry-"]')].map((heading) => heading.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('has the screening too, for somebody who may not open the CRM record', async () => {
     const user = userEvent.setup();
     const SCREENING = `/console/parties/${ORGANISATION}/screening-runs`;
@@ -201,6 +227,8 @@ describe('registry panel', () => {
       await screen.findByText(/From the OSCR register as downloaded on 19 December 2026/),
     ).toBeTruthy();
     expect(screen.getByText(/Not copied from this register/)).toBeTruthy();
+    // The words the regulator asks for beside its register (#985).
+    expect(screen.getByText(/^© Crown Copyright and database right 2026\. Contains/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Look up on the CCNI register' }));
     expect(await screen.findByText(/Lookup started for CCNI/)).toBeTruthy();
     expect(asked).toEqual([{ registry: 'ccni' }]);
@@ -515,6 +543,22 @@ describe('matches queue', () => {
     expect(await screen.findByText('No matches to review')).toBeTruthy();
   });
 
+  it('does not say there is nothing to review when another decision is shown and has none', async () => {
+    const user = userEvent.setup();
+    stubFetch({ [LIST]: { status: 200, body: { matches: [], nextCursor: null } } });
+    open('/assure/matches');
+    await screen.findByText('No matches to review');
+
+    await user.selectOptions(screen.getByLabelText('Show'), 'confirmed');
+    expect(await screen.findByText('No matches with this decision')).toBeTruthy();
+    expect(screen.queryByText('No matches to review')).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Show'), '');
+    expect(await screen.findByText('No matches yet')).toBeTruthy();
+    // The page remembers the choice, so put it back for the tests that follow.
+    await user.selectOptions(screen.getByLabelText('Show'), 'open');
+    expect(await screen.findByText('No matches to review')).toBeTruthy();
+  });
+
   it('shows the not-found page without the permission', async () => {
     const sent = stubFetch({});
     open('/assure/matches', session(['assure.lookup.read']));
@@ -579,7 +623,8 @@ describe('match and decision', () => {
     expect(within(dialog).getByText(/does not reject, block or pay anything/)).toBeTruthy();
     await user.click(within(dialog).getByRole('radio', { name: 'Not a match' }));
     await user.selectOptions(within(dialog).getByLabelText('Reason'), 'different_name');
-    await user.click(within(dialog).getByRole('button', { name: 'Confirm decision' }));
+    // The button that records it carries the same name as the one that opened the form.
+    await user.click(within(dialog).getByRole('button', { name: 'Record decision' }));
 
     const confirm = await screen.findByRole('dialog', { name: 'Confirm it is you' });
     await user.type(within(confirm).getByLabelText('Password'), 'correct horse battery');
@@ -601,7 +646,8 @@ describe('match and decision', () => {
     open(`/assure/matches/${MATCH}`);
 
     await user.click(await screen.findByRole('button', { name: 'Record decision' }));
-    await user.click(await screen.findByRole('button', { name: 'Confirm decision' }));
+    const asked = await screen.findByRole('dialog', { name: 'Record decision' });
+    await user.click(within(asked).getByRole('button', { name: 'Record decision' }));
 
     expect(
       (

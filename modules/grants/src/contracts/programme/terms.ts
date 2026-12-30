@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A programme's standard agreement terms (migration 0575, #736): the words an
+// A programme's standard agreement terms (migration 0592, #736): the words an
 // agreement for one of its awards starts from. Staff change them for each
 // award, so they are nothing the grantee sees until an agreement is offered.
 

@@ -106,6 +106,8 @@ describe('listing submissions', () => {
       submittedAt: expect.stringMatching(/Z$/) as string,
       late: false,
       eligibility: null,
+      // Its form asks one, so a check can still be made (#970).
+      eligibilityAsked: true,
       decision: null,
       submissionRoute: 'portal',
       withApplicant: false,

@@ -145,6 +145,34 @@ describe('references for applicants', { timeout: 60_000 }, () => {
     });
   });
 
+  it('lets the worker say that it reminded somebody, and nothing else about them', async () => {
+    const { tenant, submission } = await applied();
+    const id = await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'grants.reference', askedRow(tenant, submission)),
+    );
+    await asRoleIn('app_worker', tenant.id, async (client) => {
+      const worker = (statement: string) => outcome(client, statement, [id]);
+      const read = 'SELECT name, email, expires_at FROM grants.reference WHERE id = $1';
+      expect(await worker(read)).toBe('ok');
+      for (const column of ['project', 'capacity', 'token_hash']) {
+        const hidden = `SELECT ${column} FROM grants.reference WHERE id = $1`;
+        expect(await worker(hidden)).toBe(DENIED);
+      }
+      const moved = 'UPDATE grants.reference SET expires_at = now() WHERE id = $1';
+      expect(await worker(moved)).toBe(DENIED);
+      expect(await worker('UPDATE grants.reference SET reminded_at = now() WHERE id = $1')).toBe(
+        'ok',
+      );
+    });
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const long = { email: 'long@example.org', project: 'a'.repeat(301) };
+      const row = askedRow(tenant, submission, long);
+      expect(await inserting(client, 'grants.reference', row)).toBe(CHECK);
+      const lines = askedRow(tenant, submission, { ...long, project: 'One\nTwo' });
+      expect(await inserting(client, 'grants.reference', lines)).toBe(CHECK);
+    });
+  });
+
   it('takes the questions an organisation asks, in order, and no more than twenty', async () => {
     const { tenant, submission } = await applied();
     const setting = (questions: readonly (string | null)[]) => ({

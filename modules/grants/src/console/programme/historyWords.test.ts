@@ -153,7 +153,7 @@ describe('a version in a line', () => {
         version(1, [{ path: `stages.${REVIEW}.adjustScores`, from: null, to: true }]),
         new Map([[REVIEW, 'Review']]),
       ),
-    ).toBe('Changed stage “Review”');
+    ).toBe('Turned on adjusted scores for stage “Review”');
   });
 
   it('lists what changed, once each, and counts the rest', () => {

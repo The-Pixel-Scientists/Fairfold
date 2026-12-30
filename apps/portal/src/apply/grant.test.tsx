@@ -218,6 +218,45 @@ describe('the grant page', () => {
     );
   });
 
+  it('asks for a condition that holds back a payment, and says which payment (#890)', async () => {
+    const condition = (n: number, title: string, change: object) => ({
+      id: `00000000-0000-4000-8000-000000000e1${String(n)}`,
+      title,
+      reportId: null,
+      state: 'open',
+      payment: { number: 2, dueOn: '2027-05-01', amountMinor: 425_000 },
+      report: null,
+      ...change,
+    });
+    open(`${home}/grant`, {
+      [`GET ${base}/progress-reports`]: ok({ reports: [] }),
+      [`GET ${base}/agreement`]: ok(
+        agreement({
+          conditions: [
+            condition(1, 'Planning permission', {}),
+            condition(2, 'Bank details', { state: 'met' }),
+            condition(3, 'First figures', {
+              payment: { number: 1, dueOn: '2026-11-01', amountMinor: 425_000 },
+            }),
+            condition(4, 'A signed lease', { payment: null }),
+          ],
+        }),
+      ),
+      [`GET ${base}/spend`]: problem(404, 'Not found.'),
+      [`GET ${base}/figures`]: problem(404, 'Not found.'),
+    });
+    const todo = await screen.findByRole('list', { name: 'What to do next' });
+    // Not the one that is met, nor the one whose payment has been made.
+    expect(
+      within(todo)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Planning permission', 'A signed lease']);
+    expect(within(todo).getByText('Holds back payment 2, £4,250 due 1 May 2027')).toBeTruthy();
+    expect(within(todo).getByText('Holds back every payment')).toBeTruthy();
+    expect(screen.queryByText(/Nothing is waiting for you/)).toBeNull();
+  });
+
   it('leaves out the parts the funder does not use, and says when nothing is waiting', async () => {
     open(`${home}/grant`, {
       [`GET ${base}/progress-reports`]: ok({ reports: [] }),

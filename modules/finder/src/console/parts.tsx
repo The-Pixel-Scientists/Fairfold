@@ -70,7 +70,7 @@ const bidColumns = (withFunder: boolean): readonly Column<BidSummary>[] => [
     header: 'Bid',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-96 min-w-48 whitespace-normal">
+      <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
         <Link to={bidPath(row.id)}>{row.title}</Link>
       </span>
     ),
@@ -81,7 +81,7 @@ const bidColumns = (withFunder: boolean): readonly Column<BidSummary>[] => [
           key: 'funder',
           header: 'Funder',
           cell: (row: BidSummary) => (
-            <span className="flex max-w-72 min-w-40 flex-col whitespace-normal">
+            <span className="flex max-w-72 min-w-40 flex-col wrap-anywhere whitespace-normal">
               <Link to={funderPath(row.funder.id)}>{row.funder.name}</Link>
               {row.fund !== null && <span className="text-sm text-muted">{row.fund.name}</span>}
             </span>
@@ -161,7 +161,7 @@ const fundColumns = (withFunder: boolean): readonly Column<FundSummary>[] => [
     header: 'Fund',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-96 min-w-48 whitespace-normal">
+      <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
         <Link to={fundPath(row.id)}>{row.name}</Link>
       </span>
     ),
@@ -172,7 +172,7 @@ const fundColumns = (withFunder: boolean): readonly Column<FundSummary>[] => [
           key: 'funder',
           header: 'Funder',
           cell: (row: FundSummary) => (
-            <span className="block max-w-72 min-w-40 whitespace-normal">
+            <span className="block max-w-72 min-w-40 wrap-anywhere whitespace-normal">
               <Link to={funderPath(row.funder.id)}>{row.funder.name}</Link>
             </span>
           ),

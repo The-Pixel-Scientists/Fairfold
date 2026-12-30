@@ -103,7 +103,10 @@ describe('bringing in the members there are already', () => {
     await user.selectOptions(screen.getByLabelText(/“Standard” means/), 'Friend');
     await user.click(screen.getByRole('button', { name: 'Check the file' }));
 
-    expect(await screen.findByText('3 members to add')).toBeTruthy();
+    const summary = await screen.findByText('3 members to add');
+    // The button that checked the file has gone, so the keyboard goes to what was found.
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement?.contains(summary)).toBe(true);
     expect(sent.find(({ key }) => key === CHECK)?.body).toEqual({
       kind: 'person',
       rows: [
@@ -114,19 +117,19 @@ describe('bringing in the members there are already', () => {
       ],
     });
     expect(
-      screen.getByText('Line 5: It has no last day, and Practitioner is not for life.'),
+      screen.getByText('Row 5: It has no last day, and Practitioner is not for life.'),
     ).toBeTruthy();
     expect(screen.getByText('A member already')).toBeTruthy();
     // The address in her row is somebody's already, so she cannot be added beside them.
     const choices = (line: string) =>
-      within(screen.getByLabelText(`Line ${line}, add as`))
+      within(screen.getByLabelText(`Row ${line}, add as`))
         .getAllByRole('option')
         .map(({ textContent }) => textContent);
     expect(choices('2')).toEqual(['Ada Morgan', 'Leave this row out']);
     expect(choices('4')).toEqual(['Sam Okoro', 'Add Sam Okoro to CRM', 'Leave this row out']);
     expect(screen.getByText(/1 person will be added to CRM.*1 row matched by name/)).toBeTruthy();
 
-    await user.selectOptions(screen.getByLabelText('Line 4, add as'), 'Leave this row out');
+    await user.selectOptions(screen.getByLabelText('Row 4, add as'), 'Leave this row out');
     await user.click(screen.getByRole('button', { name: 'Add 2 members' }));
     expect(await screen.findByText('3 members added from members.csv')).toBeTruthy();
     expect(sent.find(({ key }) => key === BRING)?.body).toEqual({
@@ -189,7 +192,7 @@ describe('bringing in the members there are already', () => {
       const button = screen.getByRole('button', { name: 'Add 2 members' });
       expect(button.getAttribute('aria-disabled')).toBeNull();
     });
-    await user.selectOptions(screen.getByLabelText('Line 2, add as'), 'new');
+    await user.selectOptions(screen.getByLabelText('Row 2, add as'), 'new');
     await user.click(screen.getByRole('button', { name: 'Add 3 members' }));
     await waitFor(() => {
       expect(new Set(keys()).size).toBe(2);
@@ -210,7 +213,7 @@ describe('bringing in the members there are already', () => {
     expect(
       screen.getByText(/1 person is not in CRM, and you cannot add people there/),
     ).toBeTruthy();
-    expect(screen.queryByLabelText('Line 3, add as')).toBeNull();
+    expect(screen.queryByLabelText('Row 3, add as')).toBeNull();
   });
 
   it('asks for the columns and the grade a file of organisations leaves out', async () => {
@@ -513,6 +516,14 @@ describe('money', () => {
     await waitFor(() => {
       expect(asked().at(-1)?.body).not.toHaveProperty('status');
     });
+  });
+
+  it('names the member in each link to what they were asked for', async () => {
+    stub();
+    openConsole('/northfield/membership/money');
+    const table = await screen.findByRole('table');
+    const links = within(table).getAllByRole('link', { name: / for \S/ });
+    expect(links.length).toBe(within(table).getAllByRole('row').length - 1);
   });
 
   const pay = `POST ${BASE}/charges/${CHARGE}/payments`;

@@ -27,6 +27,7 @@ import {
   useCan,
   useLoad,
   useParams,
+  useRecordTitle,
   useSession,
   useSubmit,
   WhenLoaded,
@@ -111,8 +112,10 @@ const itemColumnsIn = (
     rowHeader: true,
     cell: (item) => (
       <>
-        <span className="flex flex-wrap items-center gap-2">
-          <Link to={payeePath(item.payeePartyId)}>{item.payeeName}</Link>
+        <span className="flex max-w-96 min-w-40 flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal @4xl:max-w-140">
+          <Link to={payeePath(item.payeePartyId)} className="min-w-0 wrap-break-word">
+            {item.payeeName}
+          </Link>
           {item.newAccount && <Tag tone="warning">First payment to this account</Tag>}
           {item.paysAgain?.sameDetails === true && (
             <Tag tone="warning">Same details it came back from</Tag>
@@ -383,15 +386,15 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
         return 'Payment run cancelled. Its payments are waiting again.';
       },
     );
-  // Once the file is saved it may be with the bank, where cancelling here stops nothing: the
-  // payments would wait again and the next run would pay them a second time. So ask first.
+  // Cancelling always asks first, as cancelling one waiting payment does. Once the file is saved
+  // it may be with the bank, where cancelling here stops nothing: the payments would wait again
+  // and the next run would pay them a second time. So that question says so.
   const cancel = canPrepare && run.status !== 'paid' && run.status !== 'cancelled' && (
     <div>
       <Button
-        variant="quiet"
+        variant="dangerOutline"
         onClick={() => {
-          if (run.status === 'released') setAsking(true);
-          else void cancelNow();
+          setAsking(true);
         }}
       >
         Cancel this run
@@ -399,8 +402,18 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
       <Dialog
         open={asking}
         onOpenChange={setAsking}
-        title="Cancel a run whose payment file is saved?"
-        description="Cancelling here does not stop your bank. If the payment file has been uploaded, the bank still pays it, and these payments would wait again and could be paid twice. Cancel only if the file was never uploaded, or your bank has confirmed it stopped the payments."
+        title={
+          run.status === 'released'
+            ? 'Cancel a run whose payment file is saved?'
+            : 'Cancel this payment run?'
+        }
+        description={
+          run.status === 'released'
+            ? 'Cancelling here does not stop your bank. If the payment file has been uploaded, the bank still pays it, and these payments would wait again and could be paid twice. Cancel only if the file was never uploaded, or your bank has confirmed it stopped the payments.'
+            : run.status === 'draft'
+              ? 'Its payments go back to waiting to be paid. You can make another run from them.'
+              : 'Its payments go back to waiting to be paid, and any approval it has is lost. You can make another run from them.'
+        }
         actions={
           <>
             <Button
@@ -430,22 +443,28 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
     return (
       <>
         {canPrepare && run.createdBy === me ? (
-          <div>
-            <Button
-              variant="primary"
-              onClick={() =>
-                void action.run(
-                  () => submitRun(run.id),
-                  (sent) => {
-                    setRun(sent);
-                    return 'Payment run sent for approval.';
-                  },
-                )
-              }
-            >
-              Send for approval
-            </Button>
-          </div>
+          <>
+            <p className="text-body text-ink">
+              Check the payments in this run, then send it for approval. Someone else approves it
+              before its payment file can be released.
+            </p>
+            <div>
+              <Button
+                variant="primary"
+                onClick={() =>
+                  void action.run(
+                    () => submitRun(run.id),
+                    (sent) => {
+                      setRun(sent);
+                      return 'Payment run sent for approval.';
+                    },
+                  )
+                }
+              >
+                Send for approval
+              </Button>
+            </div>
+          </>
         ) : (
           <p className="text-body text-muted">
             The person who made this run sends it for approval.
@@ -612,6 +631,9 @@ function Run({ loaded }: { loaded: PaymentRun }) {
       : null;
 
   const { people } = run;
+  // Runs are told apart by when they were made, as in the list of runs, so the page says which it is.
+  const made = formatTime(run.createdAt);
+  useRecordTitle(made);
   const by = (name: string | null) => (name === null ? '' : ` by ${name}`);
   const facts: SummaryItem[] = [
     { term: 'Made', value: `${formatTime(run.createdAt)}${by(people.madeBy)}` },
@@ -647,7 +669,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
   return (
     <>
       <PageHeader
-        title="Payment run"
+        title={`Payment run made ${made}`}
         eyebrow={<Tag tone={runTones[run.status]}>{paymentRunStatuses[run.status]}</Tag>}
         breadcrumbs={[{ label: 'Payments', to: PAYMENTS_PATH }, { label: 'Payment run' }]}
       />
@@ -700,11 +722,17 @@ function Run({ loaded }: { loaded: PaymentRun }) {
       {open && sameDetails > 0 && (
         <Notice tone="warning" title="Bank details a payment came back from">
           {paymentsCount(sameDetails)} in this run {sameDetails === 1 ? 'goes' : 'go'} to the same
-          bank details the bank sent {sameDetails === 1 ? 'it' : 'them'} back from. Check with the
-          payee before the run goes any further. To pay new details,{' '}
-          {leaveOut === null
-            ? 'cancel the run, change them, then make another.'
-            : 'leave the payment out of this run, change them, then make another run.'}
+          bank details the bank sent {sameDetails === 1 ? 'it' : 'them'} back from.{' '}
+          {run.status === 'released' ? (
+            'The payment file is already saved. If it has not gone to your bank yet, check with the payee before it does.'
+          ) : (
+            <>
+              Check with the payee before the run goes any further. To pay new details,{' '}
+              {leaveOut === null
+                ? 'cancel the run, change them, then make another.'
+                : 'leave the payment out of this run, change them, then make another run.'}
+            </>
+          )}
         </Notice>
       )}
       <Panel title="What happens next">

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { shownModuleIds } from '@pixel-scientists/domain/platform';
-import { Button, FormField, Input, Select, useLoad } from '@pixel-scientists/ui';
+import { Button, FormField, Input, Select, useLoad, ClearList } from '@pixel-scientists/ui';
 import { useId, useState } from 'react';
 import type { ChangeEvent, SyntheticEvent } from 'react';
 
@@ -153,11 +153,7 @@ export function Filters({ filters, onApply, onClear }: FiltersProps) {
         <Button type="submit" variant="primary">
           Apply filters
         </Button>
-        {isFiltered(filters) && (
-          <Button variant="quiet" onClick={onClear}>
-            Clear filters
-          </Button>
-        )}
+        {isFiltered(filters) && <ClearList onClear={onClear} />}
       </div>
     </form>
   );

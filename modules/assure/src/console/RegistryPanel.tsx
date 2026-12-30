@@ -30,6 +30,7 @@ import {
   isStale,
   officersGone,
   officerRoleWords,
+  registryCredit,
   registryWords,
   statusWords,
 } from './words.ts';
@@ -41,6 +42,8 @@ export const POLL_LIMIT = 10;
 const NOT_FOUND_WORDS =
   'The register has no entry for this number. Check the number on the organisation record, then refresh.';
 const NOT_SET_UP_WORDS = 'This register is not set up. Ask whoever runs this service to set it up.';
+const CANNOT_REFRESH_WORDS =
+  'This register is not set up, so these details cannot be refreshed. Ask whoever runs this service to set it up.';
 const NEVER_LOOKED_UP_WORDS =
   'The organisation record has a number for this register, and nobody has looked it up yet.';
 const STILL_WAITING = 'The refresh is taking longer than expected. Check again in a few minutes.';
@@ -280,19 +283,26 @@ function Source({
   snapshot,
   waiting,
   canRefresh,
+  notSetUp,
   onRefresh,
 }: {
   snapshot: LookupSnapshot;
   waiting: boolean;
   canRefresh: boolean;
+  /** The register cannot be reached from this service, so the copy shown cannot be refreshed. */
+  notSetUp: boolean;
   onRefresh: () => void;
 }) {
   const label = registryWords[snapshot.registry];
   const stale = isStale(snapshot.fetchedAt);
+  const credit = registryCredit(
+    snapshot.registry,
+    (snapshot.downloadedOn ?? snapshot.fetchedAt).slice(0, 4),
+  );
   return (
-    <section aria-labelledby={`registry-${snapshot.registry}`} className="flex flex-col gap-3">
+    <section aria-labelledby={`registry-${snapshot.id}`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 id={`registry-${snapshot.registry}`} className="text-body font-semibold">
+        <h3 id={`registry-${snapshot.id}`} className="text-body font-semibold">
           {label}
         </h3>
         {stale && <Tag tone="warning">Out of date</Tag>}
@@ -316,7 +326,9 @@ function Source({
             them back.
           </p>
         )}
-      {canRefresh && (
+      {credit !== null && <p className="text-sm text-muted">{credit}</p>}
+      {notSetUp && <p className="text-muted">{CANNOT_REFRESH_WORDS}</p>}
+      {canRefresh && !notSetUp && (
         <div>
           <Button
             aria-label={`Refresh registry details from ${label}`}
@@ -403,8 +415,12 @@ export function RegistryPanel({ organisationId }: { organisationId: string }) {
       <WhenLoaded state={state} label="Loading registry details" retry={retry}>
         {(first) => {
           const { snapshots, neverLookedUp, notSetUp } = latest ?? first;
+          // A register with a copy on file is shown once, by that copy, not again below it.
+          const notShown = (registry: LookupSnapshot['registry']) =>
+            !snapshots.some((snapshot) => snapshot.registry === registry);
           return (
-            <>
+            // The panel's own text is body size, as the panels beside it are.
+            <div className="flex flex-col gap-4 text-body">
               <p role="status" aria-live="polite" className="text-muted empty:hidden">
                 {said}
               </p>
@@ -427,10 +443,11 @@ export function RegistryPanel({ organisationId }: { organisationId: string }) {
                   snapshot={snapshot}
                   waiting={waiting !== null}
                   canRefresh={canRefresh}
+                  notSetUp={notSetUp.includes(snapshot.registry)}
                   onRefresh={() => void refresh(snapshot)}
                 />
               ))}
-              {neverLookedUp.map((registry) => (
+              {neverLookedUp.filter(notShown).map((registry) => (
                 <section
                   key={registry}
                   aria-labelledby={`registry-${registry}`}
@@ -453,7 +470,7 @@ export function RegistryPanel({ organisationId }: { organisationId: string }) {
                   )}
                 </section>
               ))}
-              {notSetUp.map((registry) => (
+              {notSetUp.filter(notShown).map((registry) => (
                 <section key={registry} aria-labelledby={`registry-${registry}`}>
                   <h3 id={`registry-${registry}`} className="text-body font-semibold">
                     {registryWords[registry]}
@@ -461,7 +478,7 @@ export function RegistryPanel({ organisationId }: { organisationId: string }) {
                   <p className="text-muted">{NOT_SET_UP_WORDS}</p>
                 </section>
               ))}
-            </>
+            </div>
           );
         }}
       </WhenLoaded>

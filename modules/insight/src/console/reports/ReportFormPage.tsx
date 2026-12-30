@@ -24,24 +24,20 @@ import {
 import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
-import {
-  monitoringBreakdowns,
-  reportKinds,
-  timeBuckets,
-  timeColumnTypes,
-} from '../../contracts/index.ts';
+import { monitoringBreakdowns, reportKinds } from '../../contracts/index.ts';
 import type { ReportDefinition } from '../../contracts/index.ts';
 import { createReport, loadMonitoringRounds, loadReport, updateReport } from '../api.ts';
 import {
   breakdownLabels,
-  groupWords,
   measureWords,
   moduleName,
   reportKindLabels,
   tableWords,
 } from '../format.ts';
 import { insightPath } from '../paths.ts';
-import { columnsOf, draftOf, emptyDraft, inputOf } from './reportDraft.ts';
+import { FiltersField } from './FiltersField.tsx';
+import { GroupsField } from './GroupsField.tsx';
+import { canAddUp, columnsOf, draftOf, emptyDraft, inputOf } from './reportDraft.ts';
 import type { Draft } from './reportDraft.ts';
 
 const FIELDS = ['name', 'description', 'kind', 'source', 'measures', 'groupBy', 'filters'] as const;
@@ -140,7 +136,12 @@ function Form({ before }: { before: ReportDefinition | null }) {
               name="source"
               value={draft.source}
               onChange={(event) => {
-                set({ source: event.target.value, measures: ['count'], groupBy: [] });
+                set({
+                  source: event.target.value,
+                  measures: ['count'],
+                  groupBy: [],
+                  filters: [],
+                });
               }}
             >
               {tablesByTool.map(([module, names]) => (
@@ -167,39 +168,33 @@ function Form({ before }: { before: ReportDefinition | null }) {
             options={[
               { value: 'count', label: measureWords('count') },
               ...columns
-                .filter(([, { type }]) => ['integer', 'bigint', 'numeric'].includes(type))
+                .filter(
+                  ([name, { type }]) =>
+                    canAddUp(name, type) || draft.measures.includes(`sum.${name}`),
+                )
                 .map(([name]) => ({
                   value: `sum.${name}`,
                   label: measureWords(`sum.${name}`),
                 })),
             ]}
           />
-          <CheckboxGroup
-            legend="Group by"
-            name="groupBy"
-            id="groupBy"
-            hint="Choose up to 3 columns."
+          <GroupsField
+            columns={columns}
+            groups={draft.groupBy}
             error={form.errorFor('groupBy')}
-            values={draft.groupBy}
-            onValuesChange={(groupBy) => {
+            onChange={(groupBy) => {
               set({ groupBy });
             }}
-            options={columns.flatMap(([name, { type }]) => [
-              { value: name, label: groupWords(name) },
-              // A date or time can also be grouped by month, quarter or year, to show a figure over time.
-              ...(timeColumnTypes.includes(type)
-                ? timeBuckets.map((bucket) => ({
-                    value: `${bucket}.${name}`,
-                    label: groupWords(`${bucket}.${name}`),
-                  }))
-                : []),
-            ])}
           />
-          {before !== null && (
-            <Notice tone="neutral" title="Filters stay as they are">
-              Saving keeps this report's filters unchanged.
-            </Notice>
-          )}
+          <FiltersField
+            source={draft.source}
+            columns={columns.map(([name]) => name).filter((name) => name !== 'id')}
+            filters={draft.filters}
+            error={form.errorFor('filters')}
+            onChange={(filters) => {
+              set({ filters });
+            }}
+          />
         </>
       ) : (
         <>

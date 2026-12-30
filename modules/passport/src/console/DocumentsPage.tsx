@@ -36,12 +36,21 @@ const columns: readonly Column<DocumentSummary>[] = [
     rowHeader: true,
     sortable: true,
     cell: (row) => (
-      <span className="block max-w-96 min-w-48 whitespace-normal">
+      <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
         <Link to={documentPath(row.id)}>{row.title}</Link>
       </span>
     ),
   },
-  { key: 'kind', header: 'Kind', sortable: true, cell: (row) => row.kindName },
+  {
+    key: 'kind',
+    header: 'Kind',
+    sortable: true,
+    cell: (row) => (
+      <span className="block max-w-64 min-w-24 wrap-anywhere whitespace-normal">
+        {row.kindName}
+      </span>
+    ),
+  },
   {
     key: 'state',
     header: 'Status',

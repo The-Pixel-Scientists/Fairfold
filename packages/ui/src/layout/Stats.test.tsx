@@ -52,6 +52,20 @@ describe('Stats', () => {
     );
   });
 
+  it('breaks a long unbroken word in a label or a detail, and never the value', () => {
+    const word = 'Pneumonoultramicroscopicsilicovolcanoconiosis_'.repeat(2);
+    render(
+      <Stats
+        label="Visits"
+        items={[{ label: `Visits to ${word}`, value: '£612,400', detail: `Next: ${word}` }]}
+      />,
+    );
+
+    expect(screen.getByText(`Visits to ${word}`).className).toContain('wrap-anywhere');
+    expect(screen.getByText(`Next: ${word}`).className).toContain('wrap-anywhere');
+    expect(screen.getByText('£612,400').className).not.toContain('wrap-anywhere');
+  });
+
   it('lays the tiles out in a grid that wraps to fit', () => {
     render(<Stats label="Spring 2027 round" items={items} />);
 

@@ -242,6 +242,31 @@ describe('a submission’s budget and payments', () => {
     expect(sent.map(({ key }) => key)).not.toContain(`PUT ${PAYMENTS}`);
   });
 
+  it('asks before a payment goes with no agreement, where several people usually sign (#802)', async () => {
+    const [paid, due] = schedule.payments;
+    const owed = { ...due, basis: 'liability', condition: '' };
+    const waiting = { ...schedule, paymentsOn: true, unsignedBy: 2, payments: [paid, owed] };
+    const sentTo = { ...owed, sent: { status: 'waiting', at: '2027-10-01T09:00:00.000Z' } };
+    const send = `POST ${PAYMENTS}/${uuid(912)}/send?withoutAgreement=yes`;
+    const sent = reads({
+      [`GET ${PAYMENTS}`]: ok(waiting),
+      [send]: ok({ ...waiting, payments: [paid, sentTo] }),
+    });
+    const { user, panel } = await openTab();
+    await user.click(await panel.findByRole('button', { name: /^Send to Payments/ }));
+
+    expect(panel.getByText(/You usually ask 2 people to sign one\.$/)).toBeDefined();
+    expect(panel.queryByText(/This payment depends on/)).toBeNull();
+    expect(sent.map(({ key }) => key)).not.toContain(send);
+    await user.click(
+      panel.getByRole('button', {
+        name: 'Send without an agreement: the payment due 15 October 2027',
+      }),
+    );
+    await panel.findByText('Sent to Payments.');
+    expect(sent.map(({ key }) => key)).toContain(send);
+  });
+
   it('sends a payment to Payments where it is switched on, and keeps its id on a save', async () => {
     const [paid, due] = schedule.payments;
     const sentTo = { ...due, sent: { status: 'waiting', at: '2027-10-01T09:00:00.000Z' } };
@@ -428,8 +453,18 @@ describe('an award after it is made', () => {
       role: 'Trustee',
       signedAt: '2027-01-05T10:00:00.000Z',
       counts,
+      fingerprint: 'cd'.repeat(32),
     });
-    const signing = { maySign: 1, usual: 1, alone: false };
+    const signing = {
+      maySign: 1,
+      usual: 1,
+      alone: false,
+      who: [
+        { name: 'Asha Rowe', signed: true, elsewhere: ['Hill Farm', 'Westmere Trust'] },
+        { name: 'Tom Vale', signed: false, elsewhere: [] },
+      ],
+      invited: ['lee@example.org'],
+    };
     const sent = reads({
       [`PUT ${AWARD}/agreement`]: ok({ ...award, signing, agreement: draft }),
       [`POST ${AWARD}/agreement/offer`]: ok({
@@ -440,6 +475,7 @@ describe('an award after it is made', () => {
           state: 'offered',
           offeredAt: '2027-01-04T10:00:00.000Z',
           signatures: [signature(962, 'Asha Rowe', true), signature(963, 'Tom Vale', false)],
+          earlier: [signature(964, 'Asha Rowe', false)],
           conditionsSigned: [
             {
               title: 'Safeguarding policy seen',
@@ -480,9 +516,49 @@ describe('an award after it is made', () => {
     await user.click(region.getByRole('button', { name: 'Offer to the grantee' }));
     expect(await region.findByText('1 of 2 signatures given.')).toBeTruthy();
     const list = within(region.getByRole('list', { name: 'Signatures' }));
-    expect(list.getByText('Asha Rowe, Trustee, signed 5 January 2027')).toBeTruthy();
+    expect(list.getByText('Asha Rowe, Trustee, signed 5 January 2027 at 10am')).toBeTruthy();
     expect(list.getAllByText('Needs to sign again')).toHaveLength(1);
+    const still = within(region.getByRole('list', { name: 'Who can still sign' }));
+    expect(still.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Tom Vale',
+      'lee@example.org, once they accept their invitation',
+    ]);
+    expect(
+      region.getByText('Asha Rowe also applies to you for Hill Farm and Westmere Trust.'),
+    ).toBeTruthy();
+    expect(region.getByRole('list', { name: 'Earlier signatures' })).toBeTruthy();
+    expect(region.getByText('cd'.repeat(32))).toBeTruthy();
+
+    // Before either change is saved, the page says that it ends a signature (#803).
+    const conditions = within(panel.getByRole('region', { name: 'Conditions' }));
+    await user.click(conditions.getByRole('button', { name: 'Add conditions' }));
+    expect(conditions.getByText('1 person has signed the agreement')).toBeTruthy();
+    const payments = within(panel.getByRole('region', { name: 'Payments' }));
+    await user.click(payments.getByRole('button', { name: 'Change the payments' }));
+    expect(payments.getByText('1 person has signed the agreement')).toBeTruthy();
     expect(region.getByText('It held back payment 2, £4,000 due 1 May 2027.')).toBeTruthy();
+  });
+
+  it('reads the payments again once a condition holds one back (#803)', async () => {
+    let held = false;
+    const [first, ...rest] = schedule.payments;
+    reads({
+      [`GET ${PAYMENTS}`]: () =>
+        ok(
+          held ? { ...schedule, payments: [{ ...first, held: 'conditions' }, ...rest] } : schedule,
+        ),
+      [`PUT ${AWARD}/conditions`]: () => {
+        held = true;
+        return ok({ ...award, conditions: [] });
+      },
+    });
+    const { user, panel } = await openTab();
+    const payments = within(await panel.findByRole('region', { name: 'Payments' }));
+    expect(payments.queryByText('Held until its conditions are met')).toBeNull();
+    const region = within(await panel.findByRole('region', { name: 'Conditions' }));
+    await user.click(region.getByRole('button', { name: 'Add conditions' }));
+    await user.click(region.getByRole('button', { name: 'Save the conditions' }));
+    expect(await payments.findByText('Held until its conditions are met')).toBeTruthy();
   });
 
   it('adds a condition on one payment and marks it met', async () => {

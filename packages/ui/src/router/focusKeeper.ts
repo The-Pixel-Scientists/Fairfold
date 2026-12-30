@@ -16,6 +16,7 @@ const FIELDS =
   'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])';
 const CONTROLS = 'button, a[href], summary, input, select, textarea';
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
+const ROWS = 'tr, li';
 const OVERLAYS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
 
 /**
@@ -55,6 +56,35 @@ function pathTo(element: HTMLElement, container: HTMLElement): HTMLElement[] {
 const invalidIn = (scope: ParentNode) => [
   ...scope.querySelectorAll<HTMLElement>('[aria-invalid="true"]'),
 ];
+
+/** Where a control was in a list: which list, and how many rows were before its own. */
+interface Row {
+  list: HTMLElement;
+  row: HTMLElement;
+  index: number;
+}
+
+/** The rows of a list that are its own, and not those of a list inside one of them. */
+const rowsOf = (list: HTMLElement) =>
+  [...list.children].filter((child): child is HTMLElement => child.matches(ROWS));
+
+function rowAround(element: HTMLElement, container: HTMLElement): Row | null {
+  const row = element.closest<HTMLElement>(ROWS);
+  const list = row?.parentElement;
+  if (!row || !list || !container.contains(list)) return null;
+  return { list, row, index: rowsOf(list).indexOf(row) };
+}
+
+/**
+ * The row that took the place of one that has gone, or the one before it where
+ * it was the last. Null while the row is still there, or once the list has
+ * gone or holds nothing.
+ */
+function rowInPlaceOf({ list, row, index }: Row): HTMLElement | null {
+  if (row.isConnected || !list.isConnected) return null;
+  const left = rowsOf(list);
+  return left[index] ?? left.at(-1) ?? null;
+}
 
 /** A button that was pressed, until it is known whether the form took it. */
 interface Press {
@@ -99,8 +129,10 @@ function headingAround(element: HTMLElement, container: HTMLElement): HTMLElemen
  * 2. the page's `h1`, if it was on the one before
  * 3. the first field of a form that appeared as it went
  * 4. the same control drawn again, or the button a form had replaced
- * 5. the heading of the section it was in
- * 6. the page's `h1`
+ * 5. the row that took the place of the row it was in: the row and not the
+ *    button in it, so a key held down does not do the same to the next
+ * 6. the heading of the section it was in
+ * 7. the page's `h1`
  */
 export function keepFocus(containerOf: () => HTMLElement | null): FocusKeeper {
   /** The element that has, or last had, focus: null once the person has let go of it. */
@@ -108,6 +140,7 @@ export function keepFocus(containerOf: () => HTMLElement | null): FocusKeeper {
   /** The last place in the page to have focus, and what was around it. */
   let place: HTMLElement[] = [];
   let identity: string | null = null;
+  let rowed: Row | null = null;
   let gone: string[] = [];
   let arrived: HTMLElement[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -181,6 +214,12 @@ export function keepFocus(containerOf: () => HTMLElement | null): FocusKeeper {
       ?.focus({ preventScroll: true });
     if (!nothingFocused()) return;
 
+    const next = rowed === null ? null : rowInPlaceOf(rowed);
+    if (next !== null) {
+      focusElement(next);
+      return;
+    }
+
     const survivor = place.find((element) => element.isConnected);
     const heading = survivor === undefined ? null : headingAround(survivor, container);
     if (heading) focusElement(heading, { preventScroll: true });
@@ -227,6 +266,7 @@ export function keepFocus(containerOf: () => HTMLElement | null): FocusKeeper {
     if (container?.contains(focused)) {
       place = pathTo(focused, container);
       identity = identityOf(focused);
+      rowed = rowAround(focused, container);
     } else if (!focused.closest(OVERLAYS)) {
       // The person has gone somewhere else, so the page has no place to keep.
       place = [];

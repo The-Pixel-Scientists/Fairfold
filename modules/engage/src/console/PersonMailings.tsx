@@ -22,7 +22,7 @@ const columns: readonly Column<Row>[] = [
     header: 'Mailing',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={mailingPath(row.mailingId)}>{row.mailingName}</Link>
         {row.subject !== '' && <span className="block text-sm text-muted">{row.subject}</span>}
       </span>

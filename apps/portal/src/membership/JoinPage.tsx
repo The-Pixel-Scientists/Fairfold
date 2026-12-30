@@ -12,7 +12,6 @@ import {
 } from '@pixel-scientists/membership/contracts';
 import type { GradeState, JoinState } from '@pixel-scientists/membership/contracts';
 import {
-  Breadcrumbs,
   Button,
   EmptyState,
   ErrorSummary,
@@ -31,12 +30,14 @@ import { callApi } from '../api.ts';
 import { Paragraphs } from '../apply/parts.tsx';
 import { SubmitButton } from '../auth/fields.tsx';
 import { QuestionsFirst } from '../own/QuestionsFirst.tsx';
-import { OwnScreen, naming, refuseFields, startCrumb } from '../own/parts.tsx';
+import { OwnScreen, naming, refuseFields } from '../own/parts.tsx';
 import { PageColumn } from '../PageColumn.tsx';
 import { savedPath } from '../party/Saved.tsx';
 import { useDraft } from '../party/drafts.ts';
 import { useRead } from '../party/useRead.ts';
 import { MEMBERSHIP_PATH, MY_MEMBERSHIP_PATH, addOrganisationPath } from '../paths.ts';
+import { PortalBreadcrumbs } from '../PortalBreadcrumbs.tsx';
+import { homeCrumb } from '../party/parts.tsx';
 import { MemberPage, priceWords } from './parts.tsx';
 
 const SENT = savedPath(MY_MEMBERSHIP_PATH, 'membership-applied');
@@ -240,8 +241,8 @@ function Join() {
   if (joining !== null && joining.formId !== null && key !== null) {
     return (
       <PageColumn>
-        <Breadcrumbs
-          items={[startCrumb, { label: 'Membership', to: MEMBERSHIP_PATH }, { label: title }]}
+        <PortalBreadcrumbs
+          items={[homeCrumb, { label: 'Membership', to: MEMBERSHIP_PATH }, { label: title }]}
         />
         <QuestionsFirst
           about={joining.grade.name}

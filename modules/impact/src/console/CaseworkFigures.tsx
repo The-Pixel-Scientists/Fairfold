@@ -13,6 +13,7 @@ import {
   FormField,
   Link,
   Panel,
+  SaidNotice,
   Select,
   Textarea,
   useCan,
@@ -253,7 +254,7 @@ const resultColumns: readonly Column<Recorded>[] = [
     header: 'Indicator',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-36 max-w-96 whitespace-normal">
+      <span className="block min-w-36 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={frameworkPath(row.frameworkId)}>{row.indicator}</Link>
       </span>
     ),
@@ -293,9 +294,7 @@ function ServiceFigures({ serviceId }: { serviceId: string }) {
                 </>
               )}
             </p>
-            <p role="status" className="text-sm text-muted empty:hidden">
-              {recorded > 0 && 'The result is recorded.'}
-            </p>
+            <SaidNotice>{recorded > 0 ? 'The result is recorded.' : ''}</SaidNotice>
             {results.length > 0 && (
               <DataTable
                 caption="Results recorded from this service, latest first"

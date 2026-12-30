@@ -39,9 +39,11 @@ const award = (change: Partial<Award> = {}): Award => ({
     acceptedAt: '2027-03-03T09:00:00Z',
     signaturesNeeded: 1,
     signatures: [],
+    earlier: [],
     conditionsSigned: null,
+    conditionsKept: true,
   },
-  signing: { maySign: 1, usual: 1, alone: false },
+  signing: { maySign: 1, usual: 1, alone: false, who: [], invited: [] },
   conditions: [],
   reports: [],
   variations: [],
@@ -67,6 +69,7 @@ const schedule = (payments: Payment[], paymentsOn = true): PaymentSchedule => ({
   awardMinor: 1_000_000,
   paymentsOn,
   changes: 'by_variation',
+  unsignedBy: null,
   payments,
   totals: { scheduledMinor: 1_000_000, paidMinor: 0, unscheduledMinor: 0 },
 });
@@ -192,6 +195,10 @@ describe('what needs doing on a grant', () => {
       'Send the next payment to Payments',
     ]);
     expect(stepsFor(g, TODAY)[0]?.detail).toBe('It was due on 20 April 2027. 1 reminder sent.');
+    const back = grant({ reports: [report(1, { state: 'returned', dueOn: '2027-04-20' })] });
+    expect(stepsFor(back, TODAY)[0]?.detail).toBe(
+      'You sent it back, and it has not come in again. It was due on 20 April 2027. No reminder has been sent.',
+    );
   });
 
   it('asks for the decision to be sent, then for an agreement, before any payment', () => {
@@ -210,7 +217,9 @@ describe('what needs doing on a grant', () => {
         acceptedAt: null,
         signaturesNeeded: 1,
         signatures: [],
+        earlier: [],
         conditionsSigned: null,
+        conditionsKept: true,
       },
     });
     expect(stepsFor(grant({ award: offered }), TODAY)[0]).toMatchObject({

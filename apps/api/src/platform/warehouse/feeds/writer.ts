@@ -28,6 +28,8 @@ export interface FeedWriter {
 /** A send that failed for a reason the funder can act on. */
 export class FeedFailure extends Error {
   readonly problem: FeedProblem;
+  /** The warehouse's own code for it, where there is one. Never its words, which may quote data. */
+  reason?: string;
 
   constructor(problem: FeedProblem) {
     super(`The feed failed: ${problem}.`);

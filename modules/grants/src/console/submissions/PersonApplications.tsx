@@ -55,13 +55,21 @@ export function PersonApplicationsPanel({ personId }: PersonApplicationsProps) {
       header: 'Application',
       rowHeader: true,
       cell: (row) => (
-        <span className="block min-w-40 max-w-72 whitespace-normal">
+        <span className="block min-w-40 max-w-72 wrap-anywhere whitespace-normal">
           <Link to={submissionPath(row.id)}>{row.programme.title}</Link>
           <span className="block text-sm text-muted">{row.round.title}</span>
         </span>
       ),
     },
-    { key: 'organisation', header: 'For', cell: (row) => row.organisation.name },
+    {
+      key: 'organisation',
+      header: 'For',
+      cell: (row) => (
+        <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
+          {row.organisation.name}
+        </span>
+      ),
+    },
     {
       key: 'submitted',
       header: 'Submitted',
@@ -73,7 +81,7 @@ export function PersonApplicationsPanel({ personId }: PersonApplicationsProps) {
       cell: (row) => (
         <span className="flex flex-col items-start gap-1">
           <StatusTag status={row.status} decision={row.decision} />
-          <span className="max-w-56 min-w-32 text-sm whitespace-normal text-muted">
+          <span className="max-w-56 min-w-32 text-sm wrap-anywhere whitespace-normal text-muted">
             {nextStep(row, outcomeWord)}
           </span>
         </span>

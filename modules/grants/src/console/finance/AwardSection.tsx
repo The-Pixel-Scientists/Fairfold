@@ -15,6 +15,7 @@ import {
   FormField,
   Input,
   LongText,
+  Notice,
   Panel,
   RadioGroup,
   rejectionReasonLabels,
@@ -28,10 +29,11 @@ import {
   useSubmit,
   useWording,
   WhenLoaded,
+  SaidNotice,
   useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   agreementInputSchema,
@@ -50,7 +52,7 @@ import type {
   Variation,
   MoneyVariationKind,
 } from '../../contracts/index.ts';
-import { Signatures } from '../agreements/Signatures.tsx';
+import { EndsSignatures, Signatures, signedNow } from '../agreements/Signatures.tsx';
 import { SIGNATURES_BOX, SignaturesBox, signaturesIn } from '../agreements/SignaturesBox.tsx';
 import { formatDate } from '../assessment/words.ts';
 import { useStepUp } from '../decisions/useStepUp.tsx';
@@ -102,9 +104,7 @@ function useOutcome() {
   const [problem, setProblem] = useState('');
   const messages = (
     <>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {problem !== '' && (
         <p role="alert" className="text-body text-danger">
           {problem}
@@ -263,6 +263,9 @@ function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps)
             {award.released
               ? 'No agreement yet. Without one, the payments go ahead as scheduled.'
               : 'No agreement yet. Without one, the payments go ahead as scheduled once the decision is released.'}
+            {!signing.alone &&
+              signing.usual > 1 &&
+              ` You usually ask ${String(signing.usual)} people to sign one, so you are asked before a payment goes.`}
           </p>
           {canChange && !closed && (
             <div>
@@ -301,7 +304,7 @@ function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps)
         <div className="whitespace-pre-line rounded border border-divider p-4 text-body text-ink">
           {agreement.terms}
         </div>
-        <Signatures agreement={agreement} maySign={signing.maySign} currency={award.currency} />
+        <Signatures agreement={agreement} signing={signing} currency={award.currency} />
         {agreement.state === 'offered' && (
           <p className="text-sm text-muted">
             {agreement.signaturesNeeded === 1
@@ -501,6 +504,13 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
       <Panel title={words('award.conditions')}>
         <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
           <ErrorSummary key={form.attempt} errors={form.errors} />
+          <EndsSignatures signed={signedNow(award)} />
+          {award.agreement?.state === 'accepted' && (
+            <Notice title="The grantee has accepted the agreement with these conditions">
+              If you change them, we tell the people on the application, and you both go on seeing
+              what was signed.
+            </Notice>
+          )}
           {drafts.length === 0 ? (
             <p className="text-body text-muted">No conditions. Add one for each.</p>
           ) : (
@@ -1156,15 +1166,27 @@ function CloseoutPanel({
 export function AwardSection({
   submissionId,
   onSchedule,
+  onChanged,
+  onSigned,
 }: {
   submissionId: string;
   onSchedule: () => void;
+  /** Told when anything else about the award changes, since a payment may wait on it. */
+  onChanged: () => void;
+  /** Told how many signatures a change to the grant would end now. */
+  onSigned: (signed: number) => void;
 }) {
   const { state, retry } = useLoad(loadBoth, submissionId);
   return (
     <WhenLoaded state={state} label="Loading the award" retry={retry}>
       {(loaded) => (
-        <AwardPanels submissionId={submissionId} loaded={loaded} onSchedule={onSchedule} />
+        <AwardPanels
+          submissionId={submissionId}
+          loaded={loaded}
+          onSchedule={onSchedule}
+          onChanged={onChanged}
+          onSigned={onSigned}
+        />
       )}
     </WhenLoaded>
   );
@@ -1174,10 +1196,14 @@ function AwardPanels({
   submissionId,
   loaded,
   onSchedule,
+  onChanged,
+  onSigned,
 }: {
   submissionId: string;
   loaded: Loaded;
   onSchedule: () => void;
+  onChanged: () => void;
+  onSigned: (signed: number) => void;
 }) {
   const [award, setShown] = useState(loaded.award);
   const [schedule, setSchedule] = useState(loaded.schedule);
@@ -1185,7 +1211,12 @@ function AwardPanels({
   const setAward = (next: Award) => {
     setShown(next);
     void loadPayments(submissionId).then(setSchedule, () => undefined);
+    onChanged();
   };
+  const signed = signedNow(award);
+  useEffect(() => {
+    onSigned(signed);
+  }, [onSigned, signed]);
   // The payments panel already says there is no award yet.
   if (award.awardMinor === null) return null;
   const props = { submissionId, award, schedule, setAward };

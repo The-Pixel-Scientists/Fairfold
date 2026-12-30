@@ -19,7 +19,7 @@ import {
   matchingDb,
   organisationsOf,
   peopleWith,
-  teamAddresses,
+  teamOf,
   type GrantMatch,
   type PersonInEmail,
 } from './matching.ts';
@@ -78,19 +78,19 @@ export async function readForRecords(
 }> {
   const email = openDropped(bytes);
   const db = matchingDb(tx);
-  const team = await teamAddresses(db);
+  const team = await teamOf(db);
   const roles = addressesIn(email, {
     outside: ({ address }) =>
       address.includes('@') &&
-      !team.has(address) &&
+      !team.addresses.has(address) &&
       (domain === undefined || !address.endsWith(`@${domain}`)),
   });
-  const people = await peopleWith(db, roles);
+  const people = await peopleWith(db, roles, team);
   const organisations = await organisationsOf(
     db,
     people.map(({ id }) => id),
   );
-  const sentByTeam = email.fromInside === true || team.has(email.from.address);
+  const sentByTeam = email.fromInside === true || team.addresses.has(email.from.address);
   // Whoever wrote it, or whom the team wrote to. Somebody copied in, or named in an email quoted
   // under it, is in it and it is not about them.
   const others = people.filter(({ role }) => role === (sentByTeam ? 'to' : 'from'));
@@ -107,7 +107,7 @@ export async function readForRecords(
     about,
     grants: await grantsNamed(db, email, about),
     notInRecords: [...roles.keys()].filter((address) => !known.has(address)).slice(0, 50),
-    store: () => storeAttachments(files, email),
+    store: () => storeAttachments(files, email, bytes.length),
   };
 }
 
@@ -119,22 +119,30 @@ export async function readForConversation(
 ) {
   const email = openDropped(bytes);
   const { from } = email;
-  const team = await teamAddresses(matchingDb(tx));
+  const team = await teamOf(matchingDb(tx));
   const all = wholeText(email.text) ?? (email.attachments.length === 0 ? NO_WORDS : ONLY_FILES);
   // Above Fairfold's own marker where it answers one of ours, or above whatever else it quotes.
   const answer = replyText(email.text);
   const body = (answer === all ? null : answer) ?? newWords(email.text) ?? all;
   const columns = loggedColumns(email, from, new Date());
+  const people = await peopleWith(
+    matchingDb(tx),
+    addressesIn(email, {
+      outside: ({ address }) => address.includes('@') && !team.addresses.has(address),
+    }),
+    team,
+  );
   return {
     headerMessageId: columns.message_id,
     subject: columns.subject,
     sentAt: email.date,
     fromName: columns.from_name,
     fromAddress: columns.from_address,
-    fromTeam: email.fromInside === true || team.has(from.address),
+    fromTeam: email.fromInside === true || team.addresses.has(from.address),
     body,
     whole: body === all ? null : all,
     files: attachedTo(email),
-    store: () => storeAttachments(files, email),
+    people,
+    store: () => storeAttachments(files, email, bytes.length),
   };
 }

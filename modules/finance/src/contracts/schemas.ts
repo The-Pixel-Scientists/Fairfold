@@ -359,6 +359,10 @@ export const paymentRequestSchema = z.object({
   cameBack: cameBackSchema.nullable().default(null),
   /** For a request that pays again one that came back. */
   paysAgain: paysAgainSchema.nullable().default(null),
+  /** The day it left the bank, by the line of the bank's export it is matched to (ADR 0122). */
+  leftBankOn: date.nullable().default(null),
+  /** The number of its record in the accounts package, once there is one. */
+  accountsNumber: z.string().nullable().default(null),
 });
 
 export type PaymentRequest = z.infer<typeof paymentRequestSchema>;
@@ -383,6 +387,11 @@ export const paymentRequestTotalsSchema = z.object({
   dueSoon: z.object({ amounts: requestAmountsSchema, overdue: z.int() }),
   /** Those whose payee has no bank details in use, and how many payees that is. */
   notPayable: z.object({ payments: z.int(), payees: z.int(), amounts: requestAmountsSchema }),
+  /**
+   * Those that pay again a payment the bank sent back and whose payee still
+   * has the same bank details in use.
+   */
+  sameDetails: z.int().optional(),
 });
 
 export type PaymentRequestTotals = z.infer<typeof paymentRequestTotalsSchema>;
@@ -551,14 +560,16 @@ export type PaymentRunQuery = z.infer<typeof paymentRunQuerySchema>;
 export const paymentRunListSchema = z.object({
   /** Newest first, a page at a time. */
   runs: z.array(paymentRunSummarySchema),
-  /** Every run the filter matches, not just this page's: how many, and their totals by currency. */
+  /**
+   * Every run the filter matches, not just this page's: how many, and their
+   * totals by currency, with what of each the bank has since sent back (#960).
+   */
   totals: z.object({
     runs: z.int(),
     amounts: z.array(
       z.object({
         currency: currencySchema,
         totalMinor: z.int(),
-        /** What of it the bank sent back (#285). */
         returnedMinor: z.int().default(0),
       }),
     ),

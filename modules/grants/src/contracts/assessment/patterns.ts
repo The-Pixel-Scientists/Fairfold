@@ -34,6 +34,8 @@ export const applicationPatternSchema = z.object({
   organisation: z.object({ id: idSchema, name: z.string() }),
   assigned: z.int(),
   submitted: z.int(),
+  /** The reviewers with a review of it still to submit. */
+  waitingFor: z.array(idSchema),
   /** Why nothing below is given to this reader. Absent when it is. */
   withheld: withheldSchema.optional(),
   criteria: z.array(criterionPatternSchema),

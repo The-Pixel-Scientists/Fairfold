@@ -4,7 +4,7 @@
 // report are told it: the organisation's own day, not the day in UTC.
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
-import { awardFunding } from '@pixel-scientists/grants/server';
+import { awardFunding, grantsOwed } from '@pixel-scientists/grants/server';
 import { afterAll, expect, it } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
@@ -49,4 +49,9 @@ it('dates an award released just after midnight in summer by the day where the o
     awardFunding(trx, grantsPayments, { id: made.application }),
   );
   expect(award?.awardedOn).toBe('2026-04-01');
+  // Money to be paid back names the grant with the same day.
+  const named = await withTenant(api, trustedTenantId(tenant.id), (trx) =>
+    grantsOwed.named(trx, [made.application]),
+  );
+  expect(named.get(made.application)?.awardedOn).toBe('2026-04-01');
 });

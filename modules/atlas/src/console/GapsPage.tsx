@@ -41,7 +41,7 @@ const columns: readonly Column<GapSummary>[] = [
     header: 'Gap',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-96 min-w-48 whitespace-normal">
+      <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
         <Link to={gapPath(row.id)}>{row.title}</Link>
       </span>
     ),

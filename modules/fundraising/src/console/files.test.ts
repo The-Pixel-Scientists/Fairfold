@@ -125,15 +125,27 @@ describe('the files for HMRC', () => {
     date: '06/05/26',
     amount: '10.05',
   };
-  const schedule = (count: number) =>
-    scheduleFiles({
-      number: 7,
-      charityName: 'Northfield',
-      firstGiftOn: '2026-05-06',
-      totalMinor: 0,
-      adjustmentMinor: 0,
-      lines: Array.from({ length: count }, () => line),
-    });
+  const schedule = (count: number, layout?: 'gift' | 'donor') =>
+    scheduleFiles(
+      {
+        number: 7,
+        charityName: 'Northfield',
+        firstGiftOn: '2026-05-06',
+        totalMinor: 0,
+        adjustmentMinor: 0,
+        lines: Array.from({ length: count }, () => line),
+      },
+      layout,
+    );
+
+  it('are named apart where the lines are one for each donor', () => {
+    expect(schedule(1, 'gift').map(({ name }) => name)).toEqual(['gift-aid-claim-7.csv']);
+    expect(schedule(1, 'donor').map(({ name }) => name)).toEqual(['gift-aid-claim-7-by-donor.csv']);
+    expect(schedule(1001, 'donor').map(({ name }) => name)).toEqual([
+      'gift-aid-claim-7-by-donor-part-1.csv',
+      'gift-aid-claim-7-by-donor-part-2.csv',
+    ]);
+  });
 
   it('hold 1,000 lines each at most', () => {
     expect(schedule(1000).map(({ name }) => name)).toEqual(['gift-aid-claim-7.csv']);

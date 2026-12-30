@@ -17,6 +17,7 @@ import { peopleByUserIds } from '@pixel-scientists/party/server';
 
 import {
   MAX_RUN_ITEMS,
+  bankReferenceOf,
   PAYMENT_RUN_STEP,
   RUNS_PAGE_SIZE,
   PAYMENT_RUN_WORKFLOW,
@@ -49,7 +50,7 @@ import {
   type Tx,
 } from './context.ts';
 import { returnFacts } from './returns.ts';
-import { paymentFile, referenceOf, type PaymentLine } from './payment-file.ts';
+import { paymentFile, type PaymentLine } from './payment-file.ts';
 
 /** The stored statuses each of the list's filters takes in. */
 const groupStatuses: Record<PaymentRunGroup, readonly string[]> = {
@@ -242,7 +243,7 @@ export function runHandlers(deps: FinanceDependencies) {
       accountLast4: row.account_last4,
       amountMinor: Number(row.amount_minor),
       dueOn: row.due_on,
-      reference: referenceOf(row.request_id),
+      reference: bankReferenceOf(row.request_id),
       newAccount: row.new_account,
       source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
       cameBack: returns.cameBack.get(row.request_id) ?? null,
@@ -374,16 +375,14 @@ export function runHandlers(deps: FinanceDependencies) {
     let counted = db
       .selectFrom('finance.payment_run as r')
       .leftJoin('finance.payment_run_item as i', 'i.run_id', 'r.id')
-      .leftJoin('finance.payment_request as back', (join) =>
-        join.onRef('back.id', '=', 'i.request_id').on('back.status', '=', 'returned'),
-      )
+      .leftJoin('finance.payment_request as q', 'q.id', 'i.request_id')
       .select((eb) => [
         'r.currency',
         eb.fn.count<string>('r.id').distinct().as('runs'),
         eb.fn.coalesce(eb.fn.sum<string>('i.amount_minor'), eb.lit(0)).as('total'),
         eb.fn
           .coalesce(
-            eb.fn.sum<string>('i.amount_minor').filterWhere('back.id', 'is not', null),
+            eb.fn.sum<string>('i.amount_minor').filterWhere('q.status', '=', 'returned'),
             eb.lit(0),
           )
           .as('returned'),
@@ -646,7 +645,7 @@ export function runHandlers(deps: FinanceDependencies) {
       return {
         ...details,
         amountMinor: Number(item.amount_minor),
-        reference: referenceOf(item.request_id),
+        reference: bankReferenceOf(item.request_id),
         dueOn: item.due_on,
       };
     });

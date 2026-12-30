@@ -4,7 +4,7 @@
 // date it needs, the words, and the funder's answer once there is one.
 
 import { shippedChangeKinds } from '@pixel-scientists/grants/contracts';
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -167,5 +167,37 @@ describe('changes to a grant', () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Send your ask' })).toBeNull();
+  });
+
+  it('asks before it withdraws an ask, and withdraws only when told to', async () => {
+    const user = userEvent.setup();
+    const withdrawn = {
+      ...waiting,
+      requests: [{ ...waiting.requests[0], state: 'withdrawn' }],
+    };
+    const sent = open(waiting, {
+      [`DELETE ${route}/${String(waiting.requests[0]?.id)}`]: ok(withdrawn),
+    });
+    const button = await screen.findByRole('button', { name: /^Withdraw this ask/ });
+
+    await user.click(button);
+    const dialog = await screen.findByRole('dialog', { name: 'Withdraw this ask?' });
+    expect(within(dialog).getByText(/You cannot undo this, but you can ask again\./)).toBeTruthy();
+    // Nothing is sent until the applicant says they are sure, and they can change their mind.
+    await user.click(within(dialog).getByRole('button', { name: 'Keep my ask' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(sent.filter(({ key }) => key.startsWith('DELETE'))).toEqual([]);
+    expect(screen.getByText('Waiting for the funder')).toBeTruthy();
+
+    await user.click(button);
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Withdraw this ask' }),
+    );
+
+    expect(await screen.findByText('You have withdrawn your ask.')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Withdrawn')).toBeTruthy();
   });
 });

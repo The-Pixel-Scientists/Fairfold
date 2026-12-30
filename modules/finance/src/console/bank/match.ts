@@ -10,11 +10,22 @@
 
 import type { Currency } from '@pixel-scientists/domain/platform';
 
+import { BANK_NEAR_DAYS } from '../../contracts/index.ts';
 import type { Bank, BankLine, BankPayment } from '../../contracts/index.ts';
 import type { ReadLine } from './rows.ts';
 
 /** How long after a payment's day, or before it, its line may be dated. */
-export const NEAR_DAYS = 10;
+export const NEAR_DAYS = BANK_NEAR_DAYS;
+
+/** What a bank's charge or a slip may have moved an amount by, in minor units, where a tenth is less. */
+const NEAR_AMOUNT = 5_000;
+
+/** The most an amount may be out and still be "a little out": never half of a small payment. */
+const mostOut = (amountMinor: number): number =>
+  Math.max(amountMinor / 10, Math.min(NEAR_AMOUNT, amountMinor / 2));
+
+/** How far from a payment's day a line of its payee and amount is still named to a person. */
+const FAR_DAYS = 60;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,6 +48,8 @@ export type Finding =
     }
   /** For a run that has been released and not recorded as paid. */
   | { readonly kind: 'released'; readonly payments: readonly BankPayment[] }
+  /** Names the payee, with an amount a little out, as a bank's charge leaves it, or a day far off. */
+  | { readonly kind: 'close'; readonly payment: BankPayment }
   | { readonly kind: 'none' };
 
 export interface FoundLine {
@@ -108,24 +121,32 @@ export function names(text: string, payee: string): boolean {
   );
 }
 
+/** How many letters from the start of a payee's name a line holds, however the bank has cut it. */
+function lettersOf(text: string, payee: string): number {
+  const joined = (words: string) =>
+    wordsIn(words)
+      .filter((word) => !NOISE.has(word))
+      .join('');
+  const [line, name] = [joined(text), joined(payee)];
+  let length = name.length;
+  while (length > 0 && !line.includes(name.slice(0, length))) length -= 1;
+  // Fewer turn up inside other words: such a line has a surname and initials.
+  return length === name.length || length >= SHORTEST ? length : 0;
+}
+
 /**
- * The payments whose payee a line names most fully. The whole of a name rules
- * out one that only starts the same.
+ * The payments whose payee a line names most fully: the one it holds most of,
+ * from the start of the name. So a whole name rules out one that only starts
+ * the same, and a long name the bank cut short rules out a short one it begins with.
  */
 function fullest<Payment extends Pick<BankPayment, 'payeeName'>>(
   text: string,
   payments: readonly Payment[],
 ): Payment[] {
-  const line = wordsIn(text).join('');
   const lengths = new Map(
     payments
       .filter(({ payeeName }) => names(text, payeeName))
-      .map((payment) => {
-        const whole = wordsIn(payment.payeeName)
-          .filter((word) => !NOISE.has(word))
-          .join('');
-        return [payment, line.includes(whole) ? whole.length : 0];
-      }),
+      .map((payment) => [payment, lettersOf(text, payment.payeeName)]),
   );
   const most = Math.max(0, ...lengths.values());
   return [...lengths].filter(([, length]) => length === most).map(([payment]) => payment);
@@ -329,5 +350,61 @@ export function findPayments(
     }
   }
 
+  // 7. The name, with an amount a little out or a day far off. A person chooses it, or not (#799).
+  const offered = new Set<BankPayment>();
+  for (const line of open()) {
+    const close = payments.filter(
+      (payment) =>
+        free(payment) &&
+        !offered.has(payment) &&
+        (payment.amountMinor === line.amountMinor
+          ? daysApart(line.leftOn, payment.paidOn ?? '') <= FAR_DAYS
+          : Math.abs(payment.amountMinor - line.amountMinor) < mostOut(payment.amountMinor) &&
+            daysApart(line.leftOn, payment.paidOn ?? '') <= NEAR_DAYS) &&
+        mayBeFor(line, payment),
+    );
+    const [payment] = namedOn(line.all, close).sort(
+      (one, other) =>
+        Math.abs(one.amountMinor - line.amountMinor) -
+          Math.abs(other.amountMinor - line.amountMinor) ||
+        daysApart(line.leftOn, one.paidOn ?? '') - daysApart(line.leftOn, other.paidOn ?? ''),
+    );
+    if (payment === undefined) continue;
+    offered.add(payment);
+    found.set(line, { kind: 'close', payment });
+  }
+
   return lines.map((read) => ({ read, finding: found.get(read) ?? { kind: 'none' } }));
+}
+
+/**
+ * Lines matched before, of the days a file covers, that it has no line left
+ * for: one line of a bank may have been matched twice (#741). Where two are of
+ * one day and amount and nothing tells them apart, both are listed.
+ */
+export function notInFile(
+  lines: readonly FoundLine[],
+  kept: readonly BankLine[],
+  days: { readonly first: string; readonly last: string },
+  currency: Currency,
+): BankLine[] {
+  const keyOf = ({ leftOn, amountMinor }: { leftOn: string; amountMinor: number }) =>
+    `${leftOn} ${String(amountMinor)}`;
+  const placed = new Set(
+    lines.flatMap(({ finding }) => (finding.kind === 'before' ? [finding.line.id] : [])),
+  );
+  const alike = Map.groupBy(
+    lines.filter(({ finding }) => finding.kind === 'alike'),
+    ({ read }) => keyOf(read),
+  );
+  const covered = kept.filter(
+    (line) =>
+      line.currency === currency &&
+      line.leftOn >= days.first &&
+      line.leftOn <= days.last &&
+      !placed.has(line.id),
+  );
+  return [...Map.groupBy(covered, keyOf)].flatMap(([key, of]) =>
+    of.length > (alike.get(key)?.length ?? 0) ? of : [],
+  );
 }

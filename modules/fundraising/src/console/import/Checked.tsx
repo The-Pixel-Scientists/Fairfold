@@ -15,7 +15,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { RowsInPages, UnreadRows } from '@pixel-scientists/ui/tool';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { newDonorSchema } from '../../contracts/index.ts';
 import type { GiftImport, GiftImported, ImportChecked } from '../../contracts/index.ts';
@@ -130,7 +130,7 @@ export function Checked({
   const columns: readonly Column<Row>[] = [
     {
       key: 'line',
-      header: 'Line',
+      header: 'Row',
       rowHeader: true,
       cell: (row) => String(row.line),
     },
@@ -145,7 +145,7 @@ export function Checked({
       key: 'who',
       header: 'In the file',
       cell: (row) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {row.name === '' ? <span className="text-muted">No name</span> : row.name}
           {row.email !== '' && (
             <span className="block text-sm break-all text-muted">{row.email}</span>
@@ -162,7 +162,7 @@ export function Checked({
       cell: (row) => (
         <span className="block min-w-56">
           <Select
-            aria-label={`Line ${String(row.line)}, record it as from`}
+            aria-label={`Row ${String(row.line)}, record it as from`}
             value={choiceOf(row)}
             onChange={(event) => {
               const choice = event.currentTarget.value as Choice;
@@ -187,7 +187,7 @@ export function Checked({
       key: 'notes',
       header: 'What we found',
       cell: (row) => (
-        <span className="flex min-w-44 flex-col items-start gap-1 text-sm whitespace-normal">
+        <span className="flex min-w-44 flex-col items-start gap-1 text-sm wrap-anywhere whitespace-normal">
           {row.found.duplicate && <Tag tone="warning">Looks recorded already</Tag>}
           {row.repeated && <Tag tone="warning">Twice in this file</Tag>}
           {row.found.by === 'name' && <Tag tone="warning">Same name only, so check</Tag>}
@@ -212,27 +212,35 @@ export function Checked({
     },
   ];
 
+  // The form that was checked has gone, and its button with it, so the
+  // keyboard goes to what the file holds, which is then read.
+  const summary = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    summary.current?.focus();
+  }, []);
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
-      <Notice
-        tone="info"
-        title={`${count(kept.length, 'gift')} to record, ${money(keptMinor, shared.currency)} in all`}
-      >
-        {[
-          people > 0 ? `${count(people, 'person', 'people')} will be added to CRM.` : '',
-          guesses > 0
-            ? `${count(guesses, 'row')} matched by name alone, so check ${guesses === 1 ? 'it' : 'them'}.`
-            : '',
-          rows.length > kept.length
-            ? `${count(rows.length - kept.length, 'row')} will be left out.`
-            : '',
-          'Nothing is recorded until you say so.',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      </Notice>
-      <UnreadRows rows={file.unread} byHand="record them by hand" />
+      <div ref={summary} tabIndex={-1}>
+        <Notice
+          tone="info"
+          title={`${count(kept.length, 'gift')} to record, ${money(keptMinor, shared.currency)} in all`}
+        >
+          {[
+            people > 0 ? `${count(people, 'person', 'people')} will be added to CRM.` : '',
+            guesses > 0
+              ? `${count(guesses, 'row')} matched by name alone, so check ${guesses === 1 ? 'it' : 'them'}.`
+              : '',
+            rows.length > kept.length
+              ? `${count(rows.length - kept.length, 'row')} will be left out.`
+              : '',
+            'Nothing is recorded until you say so.',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </Notice>
+      </div>
+      <UnreadRows rows={file.unread} byHand="record them by hand" called="Row" />
       <Panel title="Check each row">
         <div className="flex flex-wrap items-end gap-3">
           <FormField id="show" label="Show" className="w-60 max-w-full">

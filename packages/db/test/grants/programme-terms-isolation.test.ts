@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Migration 0575: a programme's standard agreement terms. Each tenant sees and
+// Migration 0592: a programme's standard agreement terms. Each tenant sees and
 // changes only its own, a programme has one set, and they are never deleted.
 
 import { describe, expect, it } from 'vitest';

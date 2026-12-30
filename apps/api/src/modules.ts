@@ -208,6 +208,7 @@ import { warehouseSnapshotHandler } from './platform/warehouse/index.ts';
 import { warehousePersonalRouteList } from './platform/warehouse/personal.ts';
 import { warehouseFeedRouteList } from './platform/warehouse/feeds/routes.ts';
 import { feedKeys } from './platform/warehouse/feeds/seal.ts';
+import { warehouseSourceRouteList } from './platform/warehouse/sources/routes.ts';
 import { assureComposition } from './modules/assure.ts';
 import { financeComposition } from './modules/finance.ts';
 import { finderComposition } from './modules/finder.ts';
@@ -844,6 +845,7 @@ export function composeModules(
         hostingIdentity: deps.settings.warehouse?.hostingIdentity ?? false,
         privateNetwork: deps.settings.warehouse?.privateNetwork ?? false,
       }),
+      ...warehouseSourceRouteList({ jobs: deps.jobs }),
       ...warehousePersonalRouteList({ jobs: deps.jobs }),
       ...listRoutes,
       ...questionBankRoutes,
@@ -1450,6 +1452,8 @@ export function composeModules(
         settingsChange('grants.decision_reason_setting'),
       ),
       route(decisionRoutes.getReasonFigures, grants.getReasonFigures),
+      route(decisionRoutes.correctFeedback, grants.correctFeedback, decisionChange),
+      route(decisionRoutes.listFeedbackCorrections, grants.listFeedbackCorrections),
       route(referenceRoutes.listApplicantReferences, grants.listApplicantReferences),
       route(referenceRoutes.askReferee, grants.askReferee, {
         replay: ({ tx, context, input }) => grants.listApplicantReferences({ tx, context, input }),

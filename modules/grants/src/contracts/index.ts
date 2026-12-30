@@ -310,19 +310,27 @@ export {
   getDecisionReasons,
   getReasonFigures,
   setDecisionReasons,
+  correctFeedback,
+  listFeedbackCorrections,
 } from './decisions/routes.ts';
 export {
   decisionReasonMessages,
   decisionReasonSchema,
   decisionReasonsInputSchema,
+  feedbackCorrectionInputSchema,
+  feedbackCorrectionsSchema,
+  MAX_WHY,
   MAX_FEEDBACK,
   MAX_REASONS,
   MAX_REASONS_LISTED,
+  reasonFiguresQuerySchema,
   reasonFiguresSchema,
   savedDecisionReasonsSchema,
   shippedDecisionReasons,
   type DecisionReason,
   type DecisionReasonsInput,
+  type FeedbackCorrectionInput,
+  type FeedbackCorrections,
   type ReasonFigures,
   type SavedDecisionReasons,
 } from './decisions/reasons.ts';
@@ -640,8 +648,12 @@ export {
 export {
   applicationsUnderWaySchema,
   getApplicationsUnderWay,
+  ENOUGH_TO_COUNT,
   ENOUGH_UNSENT,
   LATELY_DAYS,
+  latelyOf,
+  roughly,
+  type Lately,
   underWaySchema,
   type ApplicationsUnderWay,
   type UnderWay,
@@ -986,6 +998,7 @@ export {
   saveReminderSetting,
 } from './reminders/routes.ts';
 export {
+  asksEligibility,
   consoleHrefSchema,
   currentOrganisationSchema,
   eligibilityCheckSchema,

@@ -2,7 +2,8 @@
 //
 // crm's contribution to erasure (ADR 0016, ADR 0027): the party's interaction
 // summaries, import cells and external ids, and everything written in any
-// email logged against them (ADR 0062), anonymised in place through
+// email logged against them or carrying their address (ADR 0062, ADR 0110),
+// anonymised in place through
 // crm.erase_subject(), the approved function, which refuses until the party
 // is erased in this transaction's tenant. Those emails' attachments are then
 // erased through app.erase_file(), under the running erasure request, or
@@ -11,9 +12,14 @@
 // whether or not crm is switched on.
 
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
-import { fileErasureRequest, partyErasureTarget } from '@pixel-scientists/party/server';
+import {
+  addressToFind,
+  fileErasureRequest,
+  partyErasureTarget,
+} from '@pixel-scientists/party/server';
 
 import type { Tx } from './context.ts';
+import { emailsNaming } from './emails-naming.ts';
 
 const TABLES = [
   'crm.interaction',
@@ -23,7 +29,12 @@ const TABLES = [
 ] as const;
 
 type Tables = {
-  'crm.logged_email_party': { email_id: string; party_id: string };
+  'crm.logged_email_party': {
+    tenant_id: string;
+    email_id: string;
+    party_id: string;
+    role: string;
+  };
   'crm.logged_email_file': { email_id: string; file_id: string | null; position: number };
 };
 
@@ -56,6 +67,29 @@ async function eraseAttachments(tx: Tx, partyIds: readonly string[]): Promise<nu
 
 export const crmErasure: ErasureContribution<'crm', Tx> = {
   module: 'crm',
+  // Somebody added to the records after an email was kept is in it, and has no link to it yet.
+  // Nobody who works for the funder, or did, is linked: the emails are about whom they wrote to.
+  async link(tx, subjects) {
+    const db = tx.$extendTables<Tables>();
+    for (const subject of subjects) {
+      const { partyId } = subject;
+      const address = await addressToFind(tx, subject);
+      if (address === null) continue;
+      const found = await emailsNaming(tx, partyId, address);
+      if (found.length === 0) continue;
+      await db
+        .insertInto('crm.logged_email_party')
+        .values((eb) =>
+          found.map(({ id, role }) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            email_id: id,
+            party_id: partyId,
+            role,
+          })),
+        )
+        .execute();
+    }
+  },
   async erase(tx, subjects) {
     const total: Record<string, number> = Object.fromEntries(TABLES.map((table) => [table, 0]));
     const erased: string[] = [];

@@ -294,7 +294,7 @@ function voterColumns(vote: VoteDetail, remove: (voter: Voter) => void): readonl
       header: 'Voter',
       rowHeader: true,
       cell: (voter) => (
-        <span className="block max-w-96 min-w-36 whitespace-normal">
+        <span className="block max-w-96 min-w-36 wrap-anywhere whitespace-normal">
           <span className="break-words">{who(voter)}</span>
           {voter.name !== '' && (
             <span className="block text-sm font-normal text-muted">{voter.name}</span>

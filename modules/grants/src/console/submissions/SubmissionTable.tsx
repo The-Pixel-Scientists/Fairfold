@@ -20,7 +20,7 @@ export interface SubmissionTableProps {
   onHelp: () => void;
 }
 
-const wrap = 'block min-w-40 max-w-80 whitespace-normal';
+const wrap = 'block min-w-40 max-w-80 wrap-anywhere whitespace-normal';
 
 function columns(
   search: string,
@@ -65,7 +65,9 @@ function columns(
     {
       key: 'eligibility',
       header: 'Eligibility',
-      cell: (submission) => <EligibilityTag outcome={submission.eligibility} />,
+      cell: (submission) => (
+        <EligibilityTag outcome={submission.eligibility} asked={submission.eligibilityAsked} />
+      ),
     },
     {
       key: 'status',
@@ -73,7 +75,7 @@ function columns(
       cell: (submission) => (
         <div className="flex flex-col items-start gap-1">
           <StatusTag status={submission.status} decision={submission.decision} />
-          <span className="max-w-48 min-w-32 text-sm whitespace-normal text-muted">
+          <span className="max-w-48 min-w-32 text-sm wrap-anywhere whitespace-normal text-muted">
             {nextStep(submission, outcomeWord)}
           </span>
         </div>

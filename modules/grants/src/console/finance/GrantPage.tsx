@@ -23,7 +23,6 @@ import {
   useRecordTitle,
   WhenLoaded,
   useTenantDay,
-  useTenantToday,
 } from '@pixel-scientists/ui';
 import { RecordTasksPanel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -601,7 +600,9 @@ function GrantView({
   const setAward = (next: Award) => {
     setCurrent((now) => ({ ...now, award: next }));
   };
-  const today = useTenantToday();
+  // The organisation's own day, as every day on this page is: counted from the browser's,
+  // an offer made today could read "Offered -1 days ago" to someone in a time zone behind.
+  const today = tenantDay(new Date());
   const extensions = useGrantExtensions();
   if (grant.award.awardMinor === null) {
     return (

@@ -239,7 +239,7 @@ test.describe('matches', () => {
     const dialog = page.getByRole('dialog', { name: 'Record decision' });
     await dialog.getByRole('radio', { name: 'Not a match' }).check();
     await dialog.getByLabel('Reason').selectOption('different_name');
-    await dialog.getByRole('button', { name: 'Confirm decision' }).click();
+    await dialog.getByRole('button', { name: 'Record decision' }).click();
 
     const confirm = page.getByRole('dialog', { name: 'Confirm it is you' });
     await confirm.getByLabel('Password').fill('correct horse battery');

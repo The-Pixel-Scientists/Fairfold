@@ -107,6 +107,8 @@ export interface AssessmentOptions {
   inReview?: number;
   /** Whether the first criterion says what each score means. */
   described?: boolean;
+  /** The first criterion was reworded after the reviewer scored it. */
+  reworded?: boolean;
   /** The stages of the score patterns page. None by default. */
   patterns?: readonly StagePatterns[];
 }
@@ -163,7 +165,7 @@ function managerStart(held: readonly SubmissionSummary[]): Held[] {
 
 export async function stubAssessment(
   page: Page,
-  { as, inReview = 6, described = false, patterns = [] }: AssessmentOptions,
+  { as, inReview = 6, described = false, reworded = false, patterns = [] }: AssessmentOptions,
   held: SubmissionSummary[] = crowd(),
 ): Promise<AssessmentStub> {
   held.slice(0, inReview).forEach((item) => {
@@ -427,6 +429,7 @@ export async function stubAssessment(
                 described && index === 0 ? { ...saved, scoreWords } : saved,
               ),
               scores: item.scores,
+              ...(reworded ? { changedSince: criteria.slice(0, 1).map(({ id }) => id) } : {}),
             });
           }
           if (method === 'POST' && one[2] === 'conflict') {

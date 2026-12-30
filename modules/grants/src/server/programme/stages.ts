@@ -14,6 +14,7 @@ import {
   type Criterion,
   type ReviewKindNameInput,
   type ReviewKindNameList,
+  type ReviewQuestion,
   type RubricInput,
   type Stage,
   type StageList,
@@ -88,6 +89,22 @@ const criterionColumns = (
   score_words: scoreWords,
   position,
 });
+
+const questionColumns = (
+  { label, guidance, required }: Pick<ReviewQuestion, 'label' | 'guidance' | 'required'>,
+  position: number,
+) => ({ label, guidance, required, position });
+
+/**
+ * What each item of a list holds now, by id, to leave alone the ones sent as
+ * they are. Those keep their time, by which a reviewer is told that something
+ * they scored or answered has changed since (#965).
+ */
+const heldBy = <T extends { id: string }>(
+  items: readonly T[],
+  columnsOf: (item: T, position: number) => object,
+): ReadonlyMap<string, string> =>
+  new Map(items.map((item, index) => [item.id, JSON.stringify(columnsOf(item, index + 1))]));
 
 export function stageHandlers(deps: GrantsDependencies) {
   async function listStages({ tx, input }: Args<RoundParams>): Promise<StageList> {
@@ -239,6 +256,7 @@ export function stageHandlers(deps: GrantsDependencies) {
       );
     }
 
+    const held = heldBy(before.criteria, criterionColumns);
     for (const [index, criterion] of criteria.entries()) {
       const columns = criterionColumns(criterion, index + 1);
       if (criterion.id === undefined) {
@@ -252,7 +270,7 @@ export function stageHandlers(deps: GrantsDependencies) {
             updated_by: actor,
           }))
           .execute();
-      } else {
+      } else if (held.get(criterion.id) !== JSON.stringify(columns)) {
         await db
           .updateTable('grants.rubric_criterion')
           .set({ ...columns, updated_by: actor })
@@ -297,7 +315,7 @@ export function stageHandlers(deps: GrantsDependencies) {
   async function setQuestions(
     tx: Tx,
     stageId: string,
-    before: readonly { id: string }[],
+    before: readonly ReviewQuestion[],
     questions: NonNullable<RubricInput['questions']>,
     actor: string,
   ): Promise<void> {
@@ -311,8 +329,9 @@ export function stageHandlers(deps: GrantsDependencies) {
         db.deleteFrom('grants.review_question').where('id', 'in', removed).execute(),
       );
     }
-    for (const [index, { id, label, guidance, required }] of questions.entries()) {
-      const columns = { label, guidance, required, position: index + 1 };
+    const held = heldBy(before, questionColumns);
+    for (const [index, { id, ...question }] of questions.entries()) {
+      const columns = questionColumns(question, index + 1);
       if (id === undefined) {
         await db
           .insertInto('grants.review_question')
@@ -324,7 +343,7 @@ export function stageHandlers(deps: GrantsDependencies) {
             updated_by: actor,
           }))
           .execute();
-      } else {
+      } else if (held.get(id) !== JSON.stringify(columns)) {
         await db
           .updateTable('grants.review_question')
           .set({ ...columns, updated_by: actor })

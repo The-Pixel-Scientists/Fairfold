@@ -44,7 +44,7 @@ function UseFunds({ useId }: { useId: string }) {
             No fund has been chosen for this {useNouns[award.use].noun} yet.
           </p>
         ) : (
-          <ul className="flex flex-col gap-1 text-body text-ink">
+          <ul className="flex max-w-full min-w-0 flex-col gap-1 text-body wrap-anywhere text-ink">
             {award.funds.map((share) => (
               <li key={share.fundId}>
                 <Link to={fundPath(share.fundId)}>{share.fundName}</Link>{' '}

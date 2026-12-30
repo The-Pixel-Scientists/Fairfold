@@ -25,7 +25,7 @@ export function Credits({
           <li key={title} className="max-w-prose">
             {credit} Used under the{' '}
             <a href={licenceUrl} target="_blank" rel="noreferrer">
-              {licence}
+              {licence} <span className="sr-only">(opens in a new tab)</span>
             </a>
             . Loaded on {formatDay(loadedAt)}.
           </li>
@@ -40,7 +40,7 @@ export function Credits({
                   licence
                 ) : (
                   <a href={licenceUrl} target="_blank" rel="noreferrer">
-                    {licence}
+                    {licence} <span className="sr-only">(opens in a new tab)</span>
                   </a>
                 )}
               </Fragment>

@@ -8,6 +8,7 @@ import {
   Link,
   LongText,
   Meter,
+  Notice,
   SaveStatus,
   Textarea,
   useLeaveGuard,
@@ -32,7 +33,7 @@ import {
   weightedTotal,
 } from './scoring.ts';
 import { useReviewScores } from './useReviewScores.ts';
-import { formatScore } from './words.ts';
+import { formatInLine } from './words.ts';
 
 type Phase = 'check' | 'scoring' | 'submitted';
 
@@ -59,6 +60,8 @@ export interface ScorePanelProps {
   review: Review;
   /** Called with the server's summary once the review is submitted. */
   onSubmitted: (summary: ReviewSummary) => void;
+  /** Called when the server first holds a score of theirs. */
+  onStarted: () => void;
   onNavigate: (path: string) => void;
 }
 
@@ -69,7 +72,7 @@ export interface ScorePanelProps {
  * previous or next criterion, and a number key gives the focused criterion
  * that score.
  */
-export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps) {
+export function ScorePanel({ review, onSubmitted, onStarted, onNavigate }: ScorePanelProps) {
   const { criteria } = review;
   const questions = useMemo(() => review.questions ?? [], [review.questions]);
   const [phase, setPhase] = useState(phaseOf(review));
@@ -82,7 +85,7 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
   const root = useRef<HTMLElement>(null);
   const confirmation = useRef<HTMLParagraphElement>(null);
   const started = useRef(false);
-  const { entries, save, refused, unsaved, change, saveNow } = useReviewScores(
+  const { entries, save, refused, outOfDate, unsaved, change, saveNow } = useReviewScores(
     review.id,
     criteria,
     startingEntries(criteria, review.scores, questions, review.replies),
@@ -92,11 +95,19 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
 
   useLeaveGuard(unsaved && phase === 'scoring' && !leaving);
 
+  const changedSince = [...criteria, ...questions].filter(({ id }) =>
+    review.changedSince?.includes(id),
+  );
   const missing = unscored(criteria, entries);
   const missingAnswers = unanswered(questions, entries);
   const total = weightedTotal(criteria, entries);
   const scale = scaleOf(criteria);
   const editing = phase === 'scoring';
+
+  const underWay = save.status === 'saved' && missing.length < criteria.length;
+  useEffect(() => {
+    if (underWay) onStarted();
+  }, [underWay, onStarted]);
 
   useEffect(() => {
     // Only a review submitted just now moves focus: one opened already submitted starts at the top of the page.
@@ -308,6 +319,20 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
               </ul>
             </div>
           )}
+          {(changedSince.length > 0 || outOfDate) && (
+            <Notice
+              tone="warning"
+              title={
+                outOfDate
+                  ? 'The wording here has changed since you opened this page'
+                  : 'Some of the wording has changed since you gave your scores'
+              }
+            >
+              {outOfDate
+                ? 'Your scores are saved. Reload the page to read the new wording before you go on.'
+                : `Check that what you gave still fits: ${changedSince.map(({ label }) => label).join(', ')}.`}
+            </Notice>
+          )}
           <div>
             {criteria.map((criterion) => (
               <CriterionScore
@@ -315,6 +340,7 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
                 criterion={criterion}
                 entry={entries[criterion.id] ?? { score: null, comment: '' }}
                 failed={attempts > 0}
+                changed={review.changedSince?.includes(criterion.id) === true}
                 onChange={(entry) => {
                   change(criterion.id, entry);
                 }}
@@ -367,7 +393,7 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
             valueText={
               total === null
                 ? 'Nothing scored yet'
-                : `${formatScore(total)} of ${String(scale.max)}`
+                : `${formatInLine(total)} of ${String(scale.max)}`
             }
           />
         )}
@@ -409,9 +435,12 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
               ))}
             </p>
           ) : (
-            <p className="text-body font-medium text-success">
-              Every criterion has a score. You can submit your review.
-            </p>
+            <div className="flex flex-col gap-1 text-body">
+              <p className="font-medium text-success">
+                Every criterion has a score. You can submit your review.
+              </p>
+              <p className="text-muted">You cannot change it once it is submitted.</p>
+            </div>
           ))}
         {editing && (
           <div className="flex flex-wrap items-center gap-x-3">

@@ -11,6 +11,7 @@ import type { AuditChanges } from '@pixel-scientists/db';
 import type { JsonObject } from '@pixel-scientists/db/generated/insight';
 
 import {
+  chartsFor,
   insightRefusals,
   reportDefinitionDiff,
   type ReportDefinition,
@@ -121,6 +122,7 @@ export function definitionHandlers(deps: InsightDependencies) {
         kind: row.kind as ReportDefinitionInput['kind'],
         name: row.name,
         description: (row.definition as { description: string | null }).description,
+        charts: chartsFor(inputOf(row)),
         version: row.version,
         archivedAt: row.archived_at === null ? null : iso(row.archived_at),
         updatedAt: iso(row.updated_at),

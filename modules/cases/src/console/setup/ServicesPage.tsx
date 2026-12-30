@@ -336,7 +336,7 @@ function Services() {
       header: 'Service',
       rowHeader: true,
       cell: (row) => (
-        <span className="flex min-w-40 flex-wrap items-center gap-2 whitespace-normal">
+        <span className="flex min-w-40 flex-wrap items-center gap-2 wrap-anywhere whitespace-normal">
           {row.name}
           {!row.inUse && <Tag>Put away</Tag>}
           {row.form !== null && (

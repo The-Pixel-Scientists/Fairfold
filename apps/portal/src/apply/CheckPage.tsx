@@ -63,6 +63,9 @@ const screenPath = (application: Application, screen: QuestionScreen): string =>
 
 const { budgetRequired } = financeMessages;
 
+/** After what was not added, where the round lets it be left out, as the list of sections says. */
+const leftOut = ' You can leave this out.';
+
 const countryCount = (count: number): string =>
   `${String(count)} ${count === 1 ? 'country' : 'countries'}`;
 
@@ -208,7 +211,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
           <h2 className="text-xl font-semibold tracking-tight text-ink">Project budget</h2>
           <p className="max-w-prose text-body text-ink">
             {budget.lines === 0
-              ? 'You have not added a budget.'
+              ? `You have not added a budget.${budget.request === 'optional' ? leftOut : ''}`
               : `Your budget has ${String(budget.lines)} ${budget.lines === 1 ? 'line' : 'lines'}.`}
           </p>
           <div>
@@ -225,7 +228,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
           <h2 className="text-xl font-semibold tracking-tight text-ink">Countries</h2>
           <p className="max-w-prose text-body text-ink">
             {countries.work + countries.benefit === 0
-              ? 'You have not added any countries.'
+              ? `You have not added any countries.${countries.request === 'optional' ? leftOut : ''}`
               : `Where the work happens: ${countryCount(countries.work)}. Who benefits: ${countryCount(countries.benefit)}.`}
           </p>
           <div>

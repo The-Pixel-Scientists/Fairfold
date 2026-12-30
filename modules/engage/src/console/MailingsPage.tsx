@@ -44,7 +44,7 @@ const columns: readonly Column<MailingSummary>[] = [
     rowHeader: true,
     sortable: true,
     cell: (row) => (
-      <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+      <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
         <Link to={mailingPath(row.id)}>{row.name}</Link>
         {row.subject !== '' && (
           <span className="text-sm font-normal text-muted">{row.subject}</span>

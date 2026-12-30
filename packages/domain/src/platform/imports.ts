@@ -105,9 +105,26 @@ const SIGNS: Readonly<Record<string, readonly Currency[]>> = {
   $: ['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'TWD', 'MXN', 'ARS', 'CLP', 'COP'],
 };
 
+/** Whether a sign on its own, or after its country as in "US$", can stand for `currency`. */
+export function isSignOf(text: string, currency: Currency): boolean {
+  const [, country = '', sign = ''] = /^([A-Z]{0,2})([£$€¥])$/.exec(text.trim()) ?? [];
+  return (
+    (SIGNS[sign]?.includes(currency) ?? false) &&
+    (country === '' || country === currency.slice(0, 2))
+  );
+}
+
+/** Three letters straight before, and straight after, the figures of an amount. */
+const BEFORE_FIGURE = /^\s*[+-]?\s*([a-z]{3})\s*[+-]?[\d.]/i;
+const AFTER_FIGURE = /\d\s*([a-z]{3})\s*$/i;
+
 /** The currency an amount says it is in where that is not `currency`, as its code, or null. */
 export function otherCurrencyIn(cell: string, currency: Currency): string | null {
-  const code = (cell.match(/[A-Z]{3}/g) ?? []).find((word) => isCurrency(word));
+  const code = [
+    ...(cell.match(/[A-Z]{3}/g) ?? []),
+    // In small letters only beside the figure: "12.50 try" is lira, and "try again" is not.
+    ...[BEFORE_FIGURE, AFTER_FIGURE].map((beside) => beside.exec(cell)?.[1]?.toUpperCase() ?? ''),
+  ].find((word) => isCurrency(word));
   if (code !== undefined) return code === currency ? null : code;
   const meant = SIGNS[/[£$€¥]/.exec(cell)?.[0] ?? ''];
   return meant === undefined || meant.includes(currency) ? null : (meant[0] ?? null);
@@ -117,8 +134,10 @@ export function otherCurrencyIn(cell: string, currency: Currency): string | null
 function minorOf(cell: string, currency: Currency): number | null {
   if (otherCurrencyIn(cell, currency) !== null) return null;
   const trimmed = cell.trim();
-  const after = trimmed.startsWith(currency) ? trimmed.slice(currency.length) : trimmed;
-  const text = (after.endsWith(currency) ? after.slice(0, -currency.length) : after)
+  const isOurs = (code: string) => code.toUpperCase() === currency;
+  const { length } = currency;
+  const after = isOurs(trimmed.slice(0, length)) ? trimmed.slice(length) : trimmed;
+  const text = (isOurs(after.slice(-length)) ? after.slice(0, -length) : after)
     .trim()
     .replace(/^[£$€¥]\s*/, '');
   if (!PLAIN_NUMBER.test(text)) return null;
@@ -132,9 +151,9 @@ function minorOf(cell: string, currency: Currency): number | null {
 
 /**
  * The amount a cell holds in `currency`'s minor units, or null: "£25,000",
- * "25000.50", "EUR 1,200", "1 200,00" is refused (a comma is a thousands
- * separator only), and so is "25.000", which another country reads as
- * twenty-five thousand. Never negative or zero.
+ * "25000.50", and "EUR 1,200" where the currency is EUR. "1 200,00" is refused
+ * (a comma is a thousands separator only), and so is "25.000", which another
+ * country reads as twenty-five thousand. Never negative or zero.
  */
 export function readAmount(cell: string, currency: Currency): number | null {
   const minor = minorOf(cell, currency);

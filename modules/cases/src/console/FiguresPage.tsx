@@ -219,7 +219,9 @@ function Results({ outcomes }: { outcomes: CaseFigures['outcomes'] }) {
       key: 'name',
       header: 'Outcome',
       rowHeader: true,
-      cell: (row) => <span className="block min-w-48 whitespace-normal">{row.name}</span>,
+      cell: (row) => (
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">{row.name}</span>
+      ),
     },
     { key: 'reached', header: 'Reached', align: 'end', cell: (row) => number(row.results.reached) },
     {

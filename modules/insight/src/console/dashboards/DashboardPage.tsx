@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   asProblem,
   Button,
   Dialog,
-  Link,
   Notice,
   PageHeader,
   SummaryList,
@@ -20,7 +20,7 @@ import { deleteDashboard, loadDashboard, loadReport, runWarehouseReport } from '
 import { formatDate } from '../format.ts';
 import { insightPath } from '../paths.ts';
 import { LinkButton } from '../parts.tsx';
-import { barsOf, Chart, LeftOut, WarehouseResult } from '../reports/ReportResult.tsx';
+import { TileCard, TileFigures, Tiles, widthOf } from '../tiles/Tile.tsx';
 import { sharedWith } from './words.ts';
 import { InsightSections } from '../InsightSections.tsx';
 
@@ -32,45 +32,37 @@ type Tile = Dashboard['tiles'][number];
 const runTile = (reportId: string) =>
   Promise.all([loadReport(reportId), runWarehouseReport(reportId)]);
 
-function Figures({ tile }: { tile: Tile }) {
+/** A copy's reports are named after its tool, which its page need not say again on every tile. */
+const titleIn = (dashboard: string, report: string): string =>
+  report.startsWith(`${dashboard}: `) ? report.slice(dashboard.length + 2) : report;
+
+function SavedTile({ tile, dashboard }: { tile: Tile; dashboard: string }) {
   const { state, retry } = useLoad(runTile, tile.reportId);
+  const report = state.status === 'ready' ? state.value[0] : null;
   return (
-    <WhenLoaded state={state} label={`Running ${tile.reportName}`} retry={retry}>
-      {([report, result]) => {
-        const bars = tile.chart === 'bar' ? barsOf(report, result) : null;
-        return bars !== null && bars.length > 0 ? (
-          <div className="flex flex-col gap-4">
-            <Chart report={report} result={result} bars={bars} />
-            <LeftOut result={result} />
-          </div>
-        ) : (
-          <WarehouseResult report={report} result={result} chart={false} captionHidden />
-        );
-      }}
-    </WhenLoaded>
+    <TileCard
+      title={titleIn(dashboard, tile.reportName)}
+      note={report?.description ?? null}
+      width={widthOf(tile.chart, report)}
+      to={insightPath('report', { id: tile.reportId })}
+    >
+      <WhenLoaded state={state} label={`Running ${tile.reportName}`} retry={retry}>
+        {([loaded, result]) => (
+          <TileFigures chart={tile.chart} report={loaded} figures={result} target={tile.target} />
+        )}
+      </WhenLoaded>
+    </TileCard>
   );
 }
 
-function TileCard({ tile }: { tile: Tile }) {
+/** An archived report no longer runs, so it is not asked to. */
+function ArchivedTile({ tile, dashboard }: { tile: Tile; dashboard: string }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-lg border border-divider bg-surface p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold tracking-tight text-ink">{tile.reportName}</h2>
-        <Link
-          to={insightPath('report', { id: tile.reportId })}
-          className="text-sm font-medium underline underline-offset-4"
-        >
-          Open the report<span className="sr-only">: {tile.reportName}</span>
-        </Link>
-      </div>
-      {tile.archived ? (
-        <Notice tone="neutral" title="This report is archived">
-          An archived report no longer runs. Take it off the dashboard, or swap in a new one.
-        </Notice>
-      ) : (
-        <Figures tile={tile} />
-      )}
-    </section>
+    <TileCard title={titleIn(dashboard, tile.reportName)} width={widthOf(tile.chart, null)}>
+      <Notice tone="neutral" title="This report is archived">
+        An archived report no longer runs. Take it off the dashboard, or swap in a new one.
+      </Notice>
+    </TileCard>
   );
 }
 
@@ -91,8 +83,6 @@ function Content({ dashboard }: { dashboard: Dashboard }) {
     }
   }
 
-  const bars = dashboard.tiles.filter(({ chart }) => chart === 'bar').length;
-  const tables = dashboard.tiles.length - bars;
   return (
     <div className="flex flex-col gap-stack">
       <PageHeader
@@ -131,15 +121,7 @@ function Content({ dashboard }: { dashboard: Dashboard }) {
           { term: 'Who sees it', value: sharedWith(dashboard, dashboard.mine) },
           {
             term: 'Reports',
-            value:
-              dashboard.tiles.length === 0
-                ? 'None yet'
-                : [
-                    bars > 0 ? `${String(bars)} ${bars === 1 ? 'bar chart' : 'bar charts'}` : '',
-                    tables > 0 ? `${String(tables)} ${tables === 1 ? 'table' : 'tables'}` : '',
-                  ]
-                    .filter((part) => part !== '')
-                    .join(' and '),
+            value: dashboard.tiles.length === 0 ? 'None yet' : formatNumber(dashboard.tiles.length),
           },
           { term: 'Last changed', value: formatDate(dashboard.updatedAt) },
         ]}
@@ -153,11 +135,18 @@ function Content({ dashboard }: { dashboard: Dashboard }) {
               : 'The person who made it has not added any reports yet.'}
         </Notice>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {dashboard.tiles.map((tile, index) => (
-            <TileCard key={`${tile.reportId}-${String(index)}`} tile={tile} />
-          ))}
-        </div>
+        <Tiles>
+          {dashboard.tiles.map((tile, index) => {
+            const Each = tile.archived ? ArchivedTile : SavedTile;
+            return (
+              <Each
+                key={`${tile.reportId}-${String(index)}`}
+                tile={tile}
+                dashboard={dashboard.name}
+              />
+            );
+          })}
+        </Tiles>
       )}
       <Dialog
         open={removing}

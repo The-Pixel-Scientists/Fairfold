@@ -106,6 +106,8 @@ export const applyRoutes: readonly RouteDefinition[] = [
   {
     path: SECTION_PATH,
     title: 'Your application',
+    // Every section is at this route: say which one, as the browser tab does.
+    announceName: true,
     params: section,
     load: () => import('./SectionPage.tsx'),
   },

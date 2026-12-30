@@ -12,6 +12,7 @@ import {
   accountsHolds,
   accountsPackages,
   financeRefusals,
+  recordBankReference,
   type AccountsDifference,
   type AccountsOverview,
   type AccountsPick,
@@ -237,6 +238,7 @@ export function recordHandlers(
         matches(
           words,
           record.number,
+          recordBankReference(record),
           record.detail,
           record.payerName,
           record.partyId === null ? null : (names.get(record.partyId) ?? null),

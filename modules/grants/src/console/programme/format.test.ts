@@ -45,5 +45,6 @@ describe('formatMoment', () => {
 describe('formatAwards', () => {
   it('writes the range in pounds', () => {
     expect(formatAwards(pounds(500_000), pounds(2_500_000))).toBe('£5,000 to £25,000');
+    expect(formatAwards(pounds(250_000), pounds(250_000))).toBe('£2,500');
   });
 });

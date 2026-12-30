@@ -73,8 +73,15 @@ export const loadPayments = (submissionId: string) =>
 export const savePayments = (submissionId: string, body: PaymentsInput) =>
   call(setPayments, { params: { submissionId }, body });
 
-export const sendToPayments = (submissionId: string, paymentId: string) =>
-  call(sendPayment, { params: { submissionId, paymentId } });
+export const sendToPayments = (
+  submissionId: string,
+  paymentId: string,
+  { withoutAgreement }: { withoutAgreement: boolean },
+) =>
+  call(sendPayment, {
+    params: { submissionId, paymentId },
+    query: withoutAgreement ? { withoutAgreement: 'yes' } : {},
+  });
 
 export const takeBackFromPayments = (submissionId: string, paymentId: string) =>
   call(takeBackPayment, { params: { submissionId, paymentId } });

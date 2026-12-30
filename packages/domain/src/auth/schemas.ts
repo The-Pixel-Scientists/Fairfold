@@ -19,13 +19,18 @@ import { wordingKeySchema } from '../platform/wording.ts';
 /**
  * Trimmed and lower-cased before it is checked, so one address is always one
  * account. The format mark tells the OpenAPI document and the URL rule that
- * this is an email address.
+ * this is an email address. A box left empty is asked for an address, not
+ * told its format is wrong.
  */
 export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email({ error: messages.email }).max(254, { error: messages.emailTooLong }))
+  .pipe(
+    z
+      .email({ error: (issue) => (issue.input === '' ? messages.enterEmail : messages.email) })
+      .max(254, { error: messages.emailTooLong }),
+  )
   .meta({ format: 'email' });
 
 /** Length only; the server also refuses common passwords (ADR 0010). */

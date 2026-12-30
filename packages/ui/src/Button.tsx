@@ -8,7 +8,11 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'dangerOutline'
 
 const base = [
   'inline-flex min-h-control min-w-target items-center justify-center gap-2',
-  'rounded-md border px-control-x text-body font-medium no-underline',
+  'rounded-md border px-control-x text-center text-body font-medium no-underline',
+  // A label too long for one line wraps (a full-width button at 320 wide): its lines stay in the middle, with
+  // space above and below. The space is less than a one-line label already has, so that button is no taller;
+  // and it is written so that a caller's own `py-` always wins, whatever order the stylesheet comes out in.
+  '[:where(&)]:py-1.5',
   'transition-[background-color,border-color,color,box-shadow] duration-(--motion-fast) ease-standard',
   'active:translate-y-px',
   'disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-y-0',

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Breadcrumbs, PageHeading } from '@pixel-scientists/ui';
+import { PageHeading } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
+
+import { PortalBreadcrumbs } from './PortalBreadcrumbs.tsx';
 
 /**
  * One centred column of readable width, with room above and between its
@@ -27,7 +29,7 @@ export interface PageIntroProps {
 export function PageIntro({ title, breadcrumbs, children }: PageIntroProps) {
   return (
     <div data-part="intro" className="flex flex-col gap-4">
-      {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
+      {breadcrumbs && <PortalBreadcrumbs items={breadcrumbs} />}
       <PageHeading className="text-3xl sm:text-4xl">{title}</PageHeading>
       {children ? (
         <div className="flex max-w-prose flex-col gap-4 text-lg text-ink">{children}</div>

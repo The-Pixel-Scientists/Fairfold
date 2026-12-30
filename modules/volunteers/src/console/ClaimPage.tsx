@@ -15,6 +15,7 @@ import {
   PageHeader,
   Panel,
   RecordHistory,
+  SaidNotice,
   SummaryList,
   Tag,
   useCan,
@@ -213,7 +214,7 @@ const columnsIn = (currency: string): readonly Column<ClaimItem>[] => [
     header: 'For',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-80 whitespace-normal">
+      <span className="block max-w-80 min-w-32 wrap-anywhere whitespace-normal">
         {row.kind.name}
         {row.detail !== '' && <span className="block text-sm text-muted">{row.detail}</span>}
       </span>
@@ -357,9 +358,7 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
           </>
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {hint !== undefined && !changing && (
         <Notice title={hint.title}>
           {hint.words}

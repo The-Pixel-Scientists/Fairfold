@@ -232,7 +232,8 @@ export type Bid = z.infer<typeof bidSchema>;
 
 const bidFields = {
   title: line(200, finderMessages.bidTitle),
-  funderId: idSchema,
+  // A form sent with no funder chosen sends an empty id, which is refused in words about the funder.
+  funderId: z.uuid(says(finderMessages.funder)),
   fundId: idSchema.nullable(),
   ownerId: idSchema,
   summary: paragraphs(4000),

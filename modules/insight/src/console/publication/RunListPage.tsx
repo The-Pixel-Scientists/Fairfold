@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DataTable, EmptyState, Link, PageHeader, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import {
+  DataTable,
+  EmptyState,
+  Link,
+  Notice,
+  PageHeader,
+  useLoad,
+  WhenLoaded,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import type { PublicationRun } from '../../contracts/index.ts';
@@ -47,26 +55,36 @@ export default function RunListPage() {
         <InsightSections current="publication" />
       </PageHeader>
       <WhenLoaded state={state} label="Loading publication runs" retry={retry}>
-        {({ runs }) => (
-          <DataTable
-            caption="Publication runs, newest first"
-            captionHidden
-            columns={columns}
-            rows={runs}
-            rowKey={(run) => run.id}
-            empty={
-              <EmptyState
-                title="No runs yet"
-                action={<LinkButton to={insightPath('publication-new')}>Prepare a run</LinkButton>}
-              >
-                <p>
-                  A run gathers the figures for a period into a file to publish, such as your grants
-                  for 360Giving, or a draft for your accounts or annual return. You check it, then
-                  submit it yourself.
-                </p>
-              </EmptyState>
-            }
-          />
+        {({ runs, truncated }) => (
+          <>
+            {truncated === true && (
+              <Notice tone="warning" title="This list is cut short">
+                Only the {runs.length} newest runs are listed. Older runs are kept, and open from
+                their own links.
+              </Notice>
+            )}
+            <DataTable
+              caption="Publication runs, newest first"
+              captionHidden
+              columns={columns}
+              rows={runs}
+              rowKey={(run) => run.id}
+              empty={
+                <EmptyState
+                  title="No runs yet"
+                  action={
+                    <LinkButton to={insightPath('publication-new')}>Prepare a run</LinkButton>
+                  }
+                >
+                  <p>
+                    A run gathers the figures for a period into a file to publish, such as your
+                    grants for 360Giving, or a draft for your accounts or annual return. You check
+                    it, then submit it yourself.
+                  </p>
+                </EmptyState>
+              }
+            />
+          </>
         )}
       </WhenLoaded>
     </div>

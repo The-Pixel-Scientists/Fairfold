@@ -566,7 +566,7 @@ export function registerRoutes(
         request,
         membershipId,
         isRawBody(contract.body) ? contract.body.maxBytes : MAX_FILE_BYTES,
-        isRawBody(contract.body) && 'part' in contract.body,
+        isRawBody(contract.body) && ('part' in contract.body || 'keepsNothing' in contract.body),
       );
       admissions.set(request, admission);
       request.raw.once('close', admission.bodyRead);

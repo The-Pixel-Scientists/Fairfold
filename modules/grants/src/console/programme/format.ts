@@ -33,5 +33,7 @@ export function formatMoment(iso: string, timeZone?: string): string {
 
 /** "£5,000 to £25,000". */
 export function formatAwards(minimum: Money, maximum: Money): string {
-  return `${formatMoney(minimum)} to ${formatMoney(maximum)}`;
+  const smallest = formatMoney(minimum);
+  const largest = formatMoney(maximum);
+  return smallest === largest ? smallest : `${smallest} to ${largest}`;
 }

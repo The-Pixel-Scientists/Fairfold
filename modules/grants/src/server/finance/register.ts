@@ -8,6 +8,7 @@
 // rule: an instalment sent to Payments is paid once Payments says so.
 // Filters and totals run over every grant; only the page is cut.
 
+import { figuresOn } from '@pixel-scientists/db';
 import {
   LANGUAGE,
   currencyOf,
@@ -15,6 +16,7 @@ import {
   shownCustomValues,
   type CustomField,
   type CustomValue,
+  type Permission,
   searchKey,
 } from '@pixel-scientists/domain/platform';
 
@@ -241,6 +243,11 @@ const foundBy = (rating: GrantRating | undefined, check: GrantQuery['check']) =>
   rating?.checks.some(
     (result) => result.check === check && (result.rating === 'red' || result.rating === 'amber'),
   ) ?? false;
+
+/** A caller whose permissions say how much of a row they get. */
+export interface ReadsAs {
+  readonly context: { readonly membership: { readonly permissions: ReadonlySet<Permission> } };
+}
 
 const NOT_RATED = { rating: null, reasons: [], byHand: false };
 
@@ -567,6 +574,9 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
   }: Args<{ query: GrantQuery }>): Promise<GrantRegister> {
     const { query } = input;
     const fields = fieldsFor(await tenantFields(tx), 'grant');
+    const onGrant = await figuresOn(tx, 'grant');
+    const onOrganisation = await figuresOn(tx, 'organisation');
+    const figures = [...onGrant.fields, ...onOrganisation.fields];
     const day = await today(tx);
     const { rules } = await readRules(tx);
     const facts = await readRatingFacts(tx, deps);
@@ -576,10 +586,15 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       ...grant,
       row: {
         ...grant.row,
+        custom: {
+          ...grant.row.custom,
+          ...onGrant.values.get(grant.row.id),
+          ...onOrganisation.values.get(grant.row.organisation.id),
+        },
         rating: shownRating(rated.get(grant.row.id), query, behind.get(grant.row.id)),
       },
     }));
-    const holds = fieldFilter(fields, query);
+    const holds = fieldFilter([...fields, ...figures], query);
     const programmes = [
       ...new Map(grants.map(({ row }) => [row.programme.id, row.programme])).values(),
     ].sort((a, b) => a.title.localeCompare(b.title, LANGUAGE));
@@ -615,6 +630,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       pages,
       programmes,
       fields,
+      figures,
       // Read last: toBase above notes each currency it had no rate for.
       missingRates: [...converter.missing],
     };
@@ -775,13 +791,20 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
   async function getGrantProgress({
     tx,
     input,
-  }: Args<{ query: GrantProgressQuery }>): Promise<GrantProgress> {
+    context,
+  }: Args<{ query: GrantProgressQuery }> & ReadsAs): Promise<GrantProgress> {
     const live = await liveGrants(tx);
     const ids = live.map(({ row }) => row.id);
     const { reports, questions } = await latestReports(tx, ids, input.query.question);
     const day = await today(tx);
     const owed = await owedReports(tx, ids, day);
     const rated = await ratingsOf(tx, deps, day);
+    // A colleague wrote the reason for a rating set by hand for those who can open the grant.
+    const readsReasons = context.membership.permissions.has('grants.applications.read');
+    const ratingOf = (id: string) => {
+      const rating = shownRating(rated.get(id), {}, undefined) ?? NOT_RATED;
+      return rating.byHand && !readsReasons ? { ...rating, reasons: [] } : rating;
+    };
     return {
       today: day,
       questions,
@@ -806,7 +829,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           checks,
           lateReport: owed.get(row.id)?.lateReport ?? null,
           sentBack: owed.get(row.id)?.sentBack ?? null,
-          rating: shownRating(rated.get(row.id), {}, undefined) ?? NOT_RATED,
+          rating: ratingOf(row.id),
           latestReport: reports.get(row.id) ?? null,
         })),
     };

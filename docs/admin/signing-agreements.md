@@ -22,6 +22,12 @@ whether or not the grant has an agreement.
 
 New agreements start with this number. Agreements already written keep theirs.
 
+A grant can still be paid with no agreement at all, as grants from before you used
+Fairfold may need to be. Where the usual number is more than one, whoever sends a
+payment on a grant with no agreement is told so first, and has to choose **Send without
+an agreement**. The [audit log](audit-log.md) records that they did. A grant to one
+person is not asked about.
+
 ## Write a programme's terms once
 
 1. Open the programme and find **Standard agreement terms**.
@@ -59,10 +65,16 @@ kept as it was when they signed, whatever they change it to later.
 
 The applicant can invite a colleague from the application's own page and let
 them submit. That colleague can then sign too. If fewer people can sign than you
-asked for, both you and the grantee are told on the agreement.
+asked for, both you and the grantee are told on the agreement. If a signature is
+still wanted when a colleague is invited, their invitation says so.
 
-The last signature accepts the agreement. You see who signed, their role and the
-day.
+While an agreement waits for signatures, you see who can still sign and who has
+been invited to. If a signer also applies to you for another organisation, the
+agreement names that organisation, so you can decide whether they are the second
+person you had in mind.
+
+The last signature accepts the agreement, and whoever offered it gets an email.
+You see who signed, their role, and the day and time.
 
 ## If something changes before everybody has signed
 
@@ -70,8 +82,12 @@ A signature is for exactly what that person read. If you change the award, its
 dates, its payments or its conditions before the last person signs, the earlier
 signatures stop counting, and those people are marked **Needs to sign again**.
 That includes what a payment depends on, which payment a condition holds back
-and which report meets it.
-Send them a message to say so.
+and the report that meets it, with the day it is due.
+
+You are warned before you save a change to the payments or conditions that ends
+a signature. Once you save, everybody on the application gets a message, by
+email and in the portal, that says the agreement must be signed again. The
+signatures that ended stay listed, so the record shows who signed twice.
 
 Marking a condition as met, or a payment as made, changes nothing about the
 signatures.
@@ -83,12 +99,18 @@ The signatures stand, for the conditions as they were. You and the grantee both
 see that the conditions have changed since, with the ones that were signed and
 the payment each held back. Moving a condition to another payment counts as a
 change, even where its words are the same.
-Tell the grantee before you do it, and get their agreement in writing.
+Everybody on the application gets a message to say that the conditions have
+changed. It does not ask them to agree, so get their agreement in writing first.
+The [audit log](audit-log.md) keeps what each condition said before and after.
+
+An agreement accepted before version 1.2 has no copy of the conditions it was
+signed with, and says so.
 
 ## What a signature here is
 
 Fairfold keeps who signed, the role they gave, when, and a fingerprint of what
-they read. It checks that each signer has their own account, with an email
+they read. The fingerprint is a SHA-256 hash, shown with the signatures to you and
+to the grantee. Signatures with the same one were given to the same words. It checks that each signer has their own account, with an email
 address they have confirmed. The applicant chooses who can sign, so Fairfold does
 not check that somebody is the treasurer because they said so. If that matters
 for a grant, check the names against the organisation's own list of trustees.

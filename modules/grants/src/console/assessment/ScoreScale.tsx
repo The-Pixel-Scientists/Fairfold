@@ -69,6 +69,8 @@ export function ScoreScale({
                 : 'items-baseline gap-3 py-2 ps-3 pe-6',
               'transition-colors duration-(--motion-fast) ease-standard hover:border-ink hover:bg-sunken',
               'peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-checked:hover:bg-accent-hover',
+              // Forced colours paint no backgrounds: the chosen score takes the system's selection colours.
+              'peer-checked:forced-selected',
               'peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus',
             ].join(' ')}
           >
@@ -89,7 +91,7 @@ export function ScoreScale({
           <svg
             aria-hidden="true"
             viewBox="0 0 16 16"
-            className="pointer-events-none absolute top-0.5 right-0.5 hidden size-3 text-on-accent peer-checked:block"
+            className="pointer-events-none absolute top-0.5 right-0.5 hidden size-3 text-on-accent peer-checked:block peer-checked:forced-selected"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"

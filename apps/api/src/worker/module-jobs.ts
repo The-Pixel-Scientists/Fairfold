@@ -4,7 +4,9 @@
 // release email, message notification and reminder jobs send through the mail server the worker is given.
 // The rest come from the module compositions (apps/api/src/modules/).
 
+import { applicationsForFigures } from '@pixel-scientists/grants/server';
 import {
+  organisationsForFigures,
   partyErasureTarget,
   partyMergeSet,
   partyPersonalData,
@@ -14,7 +16,7 @@ import { boardPackJob } from '../board-packs.ts';
 import { csvExportJob } from '../csv-exports.ts';
 import { releaseEmailJob } from '../decision-emails.ts';
 import { messageNotificationJob } from '../message-notifications.ts';
-import { reminderScanJob, reminderSendJob } from '../reminders.ts';
+import { refereeReminderJob, reminderScanJob, reminderSendJob } from '../reminders.ts';
 import { voteLinkJob, voteLinksJob } from '../vote-emails.ts';
 import { accessAlertJobs } from '../platform/break-glass/index.ts';
 import { auditLogExportJob } from '../platform/audit-log/index.ts';
@@ -57,6 +59,7 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         messageNotificationJob(conversationMail),
         reminderScanJob(),
         reminderSendJob(conversationMail),
+        refereeReminderJob(mail),
         voteLinksJob(),
         voteLinkJob(mail),
         erasureJob({
@@ -74,6 +77,10 @@ export function workerModuleJobs(mail: Mail, inputs: ModuleInputs = {}): readonl
         ...warehouseFeedJobs({
           contributions: composed.warehouse,
           personal: partyPersonalData,
+          holders: {
+            organisations: organisationsForFigures,
+            applications: applicationsForFigures,
+          },
           keys: warehouse?.secret === undefined ? undefined : feedKeys(warehouse.secret),
           hostingIdentity: warehouse?.hostingIdentity ?? false,
           privateNetwork: warehouse?.privateNetwork ?? false,

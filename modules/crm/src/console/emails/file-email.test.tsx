@@ -148,7 +148,7 @@ describe('an email dropped on a record', () => {
     await user.click(grant);
     await user.click(within(dialog).getByRole('button', { name: 'File it' }));
 
-    expect(await screen.findByText('Filed:')).toBeTruthy();
+    expect(await screen.findByText('Email filed.')).toBeTruthy();
     await waitFor(() => {
       expect(screen.getAllByRole('link', { name: 'The roof' })).toHaveLength(2);
     });

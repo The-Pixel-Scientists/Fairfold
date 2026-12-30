@@ -37,7 +37,9 @@ type AssessmentTables = {
     scale_min: number;
     scale_max: number;
     position: number;
+    updated_at: Generated<Date>;
   };
+  'grants.review_question': { id: string; updated_at: Generated<Date> };
   'grants.form_version': { id: string; definition: unknown };
   'grants.application': {
     id: string;
@@ -84,6 +86,7 @@ type AssessmentTables = {
     score: number;
     comment: string;
     created_by: string | null;
+    updated_at: Generated<Date>;
     updated_by: string | null;
   };
   'grants.review_answer': {
@@ -94,6 +97,7 @@ type AssessmentTables = {
     question_id: string;
     answer: string;
     created_by: string;
+    updated_at: Generated<Date>;
     updated_by: string;
   };
   'app.membership': { id: string; user_id: string };

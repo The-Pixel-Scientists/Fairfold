@@ -11,6 +11,7 @@ import {
   PageHeader,
   Panel,
   RecordTasksPanel,
+  SaidNotice,
   SummaryList,
   Tag,
   useCan,
@@ -52,7 +53,7 @@ const identifierColumns: readonly Column<Identifier>[] = [
       const ror = rorDisplay(row.identifier);
       return (
         <a href={ror.url} target="_blank" rel="noreferrer">
-          {ror.id}
+          {ror.id} <span className="sr-only">(opens in a new tab)</span>
         </a>
       );
     },
@@ -169,9 +170,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
   };
   return (
     <>
-      <p role="status" className="text-body font-medium text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <WhenLoaded state={state} label="Loading the organisation" retry={retry}>
         {(record) => {
           if (record.state === 'not_found') return <NotFoundPage />;
@@ -320,7 +319,7 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   partyId={organisation.id}
                   kind="organisation"
                   references={record.externalReferences}
-                  onChanged={retry}
+                  onChanged={changing.saved}
                 />
                 <Merges kind="organisation" id={organisation.id} onUndone={changing.saved} />
                 <ValueHistory kind="organisation" id={organisation.id} />

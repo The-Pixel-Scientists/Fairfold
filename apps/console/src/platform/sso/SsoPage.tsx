@@ -23,6 +23,7 @@ import {
   asProblem,
   useLoad,
   useSession,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
@@ -220,9 +221,7 @@ function Providers({ initial }: { initial: Loaded }) {
 
   return (
     <>
-      <p role="status" className="min-h-6 text-body font-medium text-success">
-        {message.text}
-      </p>
+      <SaidNotice>{message.text}</SaidNotice>
       {problem !== null && (
         <p role="alert" className="text-body font-medium text-danger">
           {problem}

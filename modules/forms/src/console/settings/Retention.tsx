@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { asProblem, Button, ErrorSummary, FormField, Input } from '@pixel-scientists/ui';
+import {
+  asProblem,
+  Button,
+  ErrorSummary,
+  FormField,
+  Input,
+  SaidNotice,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { SyntheticEvent } from 'react';
 
@@ -86,13 +93,11 @@ export function Retention({
             }}
           />
         </FormField>
-        <div className="flex flex-wrap items-center gap-3">
+        <SaidNotice>{saved}</SaidNotice>
+        <div>
           <Button type="submit" aria-disabled={busy || undefined}>
             Change retention
           </Button>
-          <p role="status" className="text-body text-muted">
-            {saved}
-          </p>
         </div>
       </form>
       {step.dialog}

@@ -11,6 +11,7 @@ import {
   PageHeader,
   Panel,
   RadioGroup,
+  SaidNotice,
   Select,
   Stats,
   Tag,
@@ -246,11 +247,7 @@ function Form({ dpia }: { dpia: Dpia | null }) {
           <p>Saving changes reopens it as a draft. It needs signing off again.</p>
         </Notice>
       )}
-      {done && (
-        <p role="status" className="font-medium text-success">
-          DPIA saved.
-        </p>
-      )}
+      <SaidNotice>{done ? 'DPIA saved.' : ''}</SaidNotice>
       <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
         <ErrorSummary key={form.attempt} errors={form.errors} />
         <Verdict draft={draft} />

@@ -5,7 +5,13 @@
 
 import { formatMoney, formatNumber } from '@pixel-scientists/domain/platform';
 
-import type { DecisionList, DecisionRow, EmailDelivery, Outcome } from '../../contracts/index.ts';
+import type {
+  DecisionList,
+  DecisionRow,
+  EmailDelivery,
+  Outcome,
+  ReasonFigures,
+} from '../../contracts/index.ts';
 
 export interface Tally extends Record<Outcome, number> {
   /** Submissions with no decision recorded. */
@@ -33,6 +39,29 @@ export function tally(rows: readonly DecisionRow[]): Tally {
     }
   }
   return counts;
+}
+
+/** What the reasons on a round's decisions add up to, most given first, as the server counts them. */
+export function reasonTally({ submissions, reasons = [] }: DecisionList): ReasonFigures {
+  const without = submissions.flatMap(({ decision }) =>
+    decision === null || decision.outcome === 'accepted' ? [] : [decision],
+  );
+  const giving = (key: string, outcome: Outcome) =>
+    without.filter((one) => one.outcome === outcome && one.reasons?.includes(key)).length;
+  return {
+    decided: without.length,
+    withoutReason: without.filter((one) => (one.reasons?.length ?? 0) === 0).length,
+    withFeedback: without.filter(({ feedback }) => Boolean(feedback)).length,
+    reasons: reasons
+      .map(({ key, label }) => ({
+        key,
+        label,
+        declined: giving(key, 'declined'),
+        waitlisted: giving(key, 'waitlisted'),
+      }))
+      .filter(({ declined, waitlisted }) => declined + waitlisted > 0)
+      .sort((a, b) => b.declined + b.waitlisted - (a.declined + a.waitlisted)),
+  };
 }
 
 /** How far over the budget the awards are, in pence; zero or less when they are within it. */

@@ -42,7 +42,13 @@ function List({ choices }: { choices: MemberChoices }) {
   );
   return (
     <div className="flex flex-col gap-4">
-      <SearchForm what="Applications" label="Name" onSearch={setWords}>
+      <SearchForm
+        filters={filters}
+        onFilters={change}
+        what="Applications"
+        label="Name"
+        onSearch={setWords}
+      >
         <FilterSelect
           label="Where it stands"
           all="Every application"

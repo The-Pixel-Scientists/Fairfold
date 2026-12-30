@@ -11,8 +11,10 @@ import {
   FormField,
   Input,
   Link,
+  Notice,
   PageHeader,
   Panel,
+  SaidNotice,
   Select,
   Textarea,
   useCan,
@@ -97,17 +99,21 @@ function CodesField({
 }) {
   const picker = useRef<HTMLInputElement>(null);
   const [said, setSaid] = useState('');
+  /** Why a file was not read. It is not a result, so it does not wear the tick. */
+  const [problem, setProblem] = useState('');
   async function take(file: File | undefined) {
     if (picker.current !== null) picker.current.value = '';
     if (file === undefined) return;
+    setSaid('');
+    setProblem('');
     if (file.size > MAX_BYTES) {
-      setSaid('Choose a file of up to 5 MB.');
+      setProblem('Choose a file of up to 5 MB.');
       return;
     }
     const text = codesFromFile(await fileWords(file));
     const found = readCodes(text).codes.length;
     if (found === 0) {
-      setSaid('No codes were found in that file.');
+      setProblem('No codes were found in that file.');
       return;
     }
     onChange(text);
@@ -140,9 +146,10 @@ function CodesField({
           }}
         />
       </FormField>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
+      <div role="alert" className="empty:hidden">
+        {problem !== '' && <Notice tone="danger" title={problem} />}
+      </div>
     </div>
   );
 }
@@ -236,10 +243,12 @@ function Codes({ overview, choices }: { overview: AccountsOverview; choices: Acc
       <form noValidate onSubmit={form.onSubmit} className="flex max-w-3xl flex-col gap-stack">
         <ErrorSummary key={form.attempt} errors={form.errors} />
         {saved && (
-          <p role="status" className="text-body text-ink">
-            Saved. Next, <Link to={ACCOUNTS_SETTINGS_PATH}>choose where each part goes</Link> and
-            check the <Link to={ACCOUNTS_LAYOUT_PATH}>layout of the file</Link>.
-          </p>
+          <div role="status">
+            <Notice tone="success" title="Saved">
+              Next, <Link to={ACCOUNTS_SETTINGS_PATH}>choose where each part goes</Link> and check
+              the <Link to={ACCOUNTS_LAYOUT_PATH}>layout of the file</Link>.
+            </Notice>
+          </div>
         )}
         <Panel title="Accounts and banks">
           <p className="text-body text-muted">

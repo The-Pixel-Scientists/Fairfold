@@ -108,7 +108,7 @@ describe('an address in a message', () => {
 
     expect((await screen.findByRole('link', { name: here })).getAttribute('href')).toBe(here);
     expect(screen.getByText(/example\.org\/elsewhere/)).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /example/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /elsewhere/ })).toBeNull();
   });
 });
 
@@ -349,8 +349,11 @@ describe('sending a reply', () => {
     open(opened, oneSeen());
     await screen.findByText('Seen already.');
 
+    // The count is in the same words as the count under a form's answer.
+    expect(screen.getByText('You have 10,000 characters left')).toBeTruthy();
     await user.click(box());
     await user.paste('a'.repeat(10_001));
+    expect(screen.getByText('You have 1 character too many')).toBeTruthy();
     await user.click(sendButton());
 
     expect(

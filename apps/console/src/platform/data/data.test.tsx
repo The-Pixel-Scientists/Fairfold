@@ -20,6 +20,8 @@ const EXPORT = 'GET /console/exports/360giving';
 const SNAPSHOT = '/api/console/warehouse/snapshot';
 const FEEDS = 'GET /console/warehouse/feeds';
 const ADD_FEED = 'POST /console/warehouse/feeds';
+const SOURCES = 'GET /console/warehouse/sources';
+const ADD_SOURCE = 'POST /console/warehouse/sources';
 
 const PERSONAL = 'GET /console/warehouse/personal-data';
 const CHOOSE = 'PUT /console/warehouse/personal-data';
@@ -121,6 +123,7 @@ async function openData(roles: Role[] = ['tenant_admin', 'programme_manager'], m
     [PUBLISHER]: ok({ publisher }),
     [PROGRAMMES]: programmes,
     [FEEDS]: noFeeds,
+    [SOURCES]: ok({ sources: [] }),
     [PERSONAL]: ok({ allowed: false, choices: [] }),
     ...more,
   });
@@ -543,6 +546,139 @@ describe('warehouse feeds', () => {
       [FEEDS]: ok({ feeds: [], server: { credentials: false, hostingIdentity: false } }),
     });
     expect(await screen.findByText('Keys and passwords cannot be kept yet')).toBeTruthy();
+  });
+});
+
+const source = {
+  id: ids.programme,
+  feedId: ids.round,
+  name: 'Risk model',
+  record: 'organisation',
+  table: 'organisation_risk',
+  idColumn: 'organisation_id',
+  dateColumn: 'as_of',
+  figures: [
+    {
+      key: 'wh_band',
+      label: 'Risk band',
+      help: '',
+      type: 'select',
+      column: 'band',
+      options: [
+        { key: 'c_high', label: 'High', tone: 'red' },
+        { key: 'c_low', label: 'Low', tone: null },
+      ],
+    },
+  ],
+  schedule: 'daily',
+  archived: false,
+  lastRead: {
+    id: ids.author,
+    reason: 'schedule',
+    status: 'succeeded',
+    requestedAt: '2026-12-28T06:00:00.000Z',
+    finishedAt: '2026-12-28T06:00:04.000Z',
+    found: {
+      rows: 42,
+      records: 38,
+      changed: 3,
+      leftOut: { unknown: 2, person: 0, repeated: 1, dates: 0, values: { wh_band: 4 } },
+    },
+    problem: null,
+  },
+  lastWorked: '2026-12-28T06:00:04.000Z',
+  updatedAt: '2026-12-20T09:00:00.000Z',
+};
+const oneFeed = ok({
+  feeds: [failedFeed],
+  server: { credentials: true, hostingIdentity: false },
+});
+
+describe('figures from the warehouse', () => {
+  it('says what each source brings back, how its last read went and what was left out', async () => {
+    await openData(undefined, { [FEEDS]: oneFeed, [SOURCES]: ok({ sources: [source] }) });
+    await screen.findByRole('heading', { level: 3, name: 'Risk model' });
+    expect(screen.getByText('Organisations, from organisation_risk: Risk band')).toBeTruthy();
+    expect(screen.getByText(/38 organisations have figures, 3 different from before/)).toBeTruthy();
+    expect(
+      screen.getByText('2 rows were left out: no organisation here has that id.'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('4 values of Risk band left empty: not one of its choices.'),
+    ).toBeTruthy();
+    expect(screen.getByText(/^1 organisation had more than one row/)).toBeTruthy();
+  });
+
+  it('is set up through a feed, each figure checked before anything is sent', async () => {
+    const sent = await openData(undefined, {
+      [FEEDS]: oneFeed,
+      [ADD_SOURCE]: { status: 201, body: { ...source, name: 'Need index', lastRead: null } },
+    });
+    const user = userEvent.setup();
+    await user.click(await button('Bring figures back'));
+    const form = within(await screen.findByRole('form', { name: 'Bring figures back' }));
+    await user.type(form.getByLabelText('Name'), 'Need index');
+    await user.click(form.getByRole('radio', { name: /Applications and grants/ }));
+    expect(form.getByLabelText('Id column')).toHaveProperty('value', 'application_id');
+    await user.click(form.getByRole('radio', { name: /Organisations/ }));
+    await user.type(form.getByLabelText('Table or view'), 'need index');
+    await user.type(form.getByLabelText('Column'), 'band');
+    await user.type(form.getByLabelText('Name on the page'), 'Need');
+    await user.selectOptions(form.getByLabelText('Kind of value'), 'select');
+    await user.type(form.getByLabelText('Choice 1'), 'High');
+    await user.selectOptions(form.getByLabelText('Colour of choice 1'), 'red');
+    await user.click(form.getByRole('button', { name: 'Save and read now' }));
+    // The table's name has a space in it and the second choice is empty.
+    expect(await form.findAllByText(/^Enter the name of the table or view/)).toHaveLength(2);
+    expect(form.getByLabelText('Choice 2').getAttribute('aria-invalid')).toBe('true');
+    expect(sent.some(({ key }) => key === ADD_SOURCE)).toBe(false);
+
+    await user.clear(form.getByLabelText('Table or view'));
+    await user.type(form.getByLabelText('Table or view'), 'need_index');
+    await user.type(form.getByLabelText('Choice 2'), 'Low');
+    await user.click(form.getByRole('button', { name: 'Save and read now' }));
+    await screen.findByText(/^Need index saved\. It will be read/);
+    expect(sent.find(({ key }) => key === ADD_SOURCE)?.body).toEqual({
+      name: 'Need index',
+      feedId: ids.round,
+      record: 'organisation',
+      table: 'need_index',
+      idColumn: 'organisation_id',
+      dateColumn: null,
+      schedule: 'daily',
+      figures: [
+        {
+          column: 'band',
+          label: 'Need',
+          help: '',
+          type: 'select',
+          options: [
+            { label: 'High', tone: 'red' },
+            { label: 'Low', tone: null },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('asks for a feed first when there is none', async () => {
+    await openData();
+    const user = userEvent.setup();
+    await user.click(await button('Bring figures back'));
+    expect(await screen.findByText('Set up a feed first')).toBeTruthy();
+  });
+
+  it('shows what is there when a source is changed, and says what archiving does', async () => {
+    await openData(undefined, { [FEEDS]: oneFeed, [SOURCES]: ok({ sources: [source] }) });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /^Change ?Risk model/ }));
+    const form = within(screen.getByRole('form', { name: 'Change Risk model' }));
+    expect(form.getByLabelText('Date column (optional)')).toHaveProperty('value', 'as_of');
+    expect(form.getByLabelText('Colour of choice 1')).toHaveProperty('value', 'red');
+    expect(form.queryByRole('button', { name: /^Remove figure/ })).toBeNull();
+    await user.click(form.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: /^Archive ?Risk model/ }));
+    expect(screen.getByText(/its figures come off every record/)).toBeTruthy();
   });
 });
 

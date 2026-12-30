@@ -748,7 +748,7 @@ function EndDialog({
                 ? ` Disconnect the app in ${accountsPackages[link.package].label} as well.`
                 : ''
             }`
-      } What is already in your accounts stays there, but the list of what was sent no longer shows here. If you link again, start from a later date, or what was sent before will be offered a second time.`}
+      } What is already in your accounts stays there, but the list of what was sent no longer shows here. If you link again, start from a later date, or what was sent before will be offered a second time. A later date leaves out whatever has not been sent by then, so send what is ready first.`}
       submit="End the link"
       tone="danger"
       form={form}

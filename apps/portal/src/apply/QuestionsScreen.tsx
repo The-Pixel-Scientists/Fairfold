@@ -10,7 +10,6 @@ import { checkEligibility, visibleFields } from '@pixel-scientists/domain/forms'
 import { checkApplicationEligibility } from '@pixel-scientists/grants/contracts';
 import type { Application, AttachmentView, Eligibility } from '@pixel-scientists/grants/contracts';
 import {
-  Breadcrumbs,
   Button,
   EligibilityStop,
   FormSection,
@@ -22,10 +21,11 @@ import {
   useLocation,
   useNavigate,
 } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { applicationPath, cameFromCheck, checkPath, sectionPath } from '../paths.ts';
+import { PortalBreadcrumbs } from '../PortalBreadcrumbs.tsx';
 import { useFiles } from './files.ts';
 import {
   ELIGIBILITY_SCREEN,
@@ -79,6 +79,10 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
   );
 
   const ids = new Set(screen.fields.map(({ id }) => id));
+  // Only a question on this screen has a field to go to.
+  const heldBack = heldAnswers(definition, answers, autosave.held).map(({ fieldId, ...answer }) =>
+    ids.has(answer.id) ? { ...answer, fieldId } : answer,
+  );
   const documents = questionsOn(screen, shownIds(definition, answers)).filter(
     ({ type }) => type === 'file',
   );
@@ -88,6 +92,22 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
     problemsOf(definition, answers, mode).filter((problem) => ids.has(questionOf(problem)));
   const result = eligibility ? checkEligibility(definition, answers) : null;
   const stop = result?.status === 'stopped' ? result : refused;
+
+  // An answer that stops the applicant puts the notice below every question,
+  // which on a phone is off the screen. It is brought into view when it
+  // appears, and not as the page opens. Focus stays on the answer.
+  const stopBox = useRef<HTMLDivElement>(null);
+  const stoppedBy = stop?.fieldId ?? null;
+  const stoppedBefore = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const before = stoppedBefore.current;
+    stoppedBefore.current = stoppedBy;
+    if (before === undefined || stoppedBy === null || before === stoppedBy) return;
+    const box = stopBox.current;
+    if (box === null) return;
+    const { top, bottom } = box.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) box.scrollIntoView({ block: 'nearest' });
+  }, [stoppedBy]);
 
   /** Saves, then goes on. Moving on to the next screen also needs answers that can be saved. */
   async function carryOn(to: string, moveOn: boolean) {
@@ -155,7 +175,7 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
         }
       />
       <div className="flex flex-col gap-5">
-        <Breadcrumbs items={crumbs(application, screen.title)} />
+        <PortalBreadcrumbs items={crumbs(application, screen.title)} />
         {step && <SectionProgress current={step.current} total={step.total} />}
         {documents.length > 1 && (
           <Meter
@@ -200,7 +220,11 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
           </p>
         )}
 
-        {stop && <EligibilityStop explanation={stop.explanation} fieldId={stop.fieldId} />}
+        {stop && (
+          <div ref={stopBox}>
+            <EligibilityStop explanation={stop.explanation} fieldId={stop.fieldId} />
+          </div>
+        )}
 
         {autosave.stale && (
           <div
@@ -231,7 +255,7 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
 
         <div className="flex flex-col gap-5 border-t border-divider pt-6">
           <div className="flex flex-col items-start gap-1">
-            <SaveStatus state={autosave.status} />
+            <SaveStatus state={autosave.status} partly={heldBack.length > 0} />
             {autosave.status.status === 'failed' && (
               <Button
                 onClick={() => {
@@ -241,7 +265,7 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
                 Try saving again
               </Button>
             )}
-            <HeldAnswers answers={heldAnswers(definition, answers, autosave.held)} />
+            <HeldAnswers answers={heldBack} />
             <p className="text-sm text-muted">
               We save your answers as you type
               {documents.length > 0 && ', and each file as soon as it uploads'}. You can leave at

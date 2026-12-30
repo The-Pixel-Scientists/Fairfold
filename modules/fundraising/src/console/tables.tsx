@@ -79,7 +79,7 @@ export const giftColumns = (own = false): readonly Column<GiftRow>[] => [
           key: 'donor',
           header: 'From',
           cell: (gift: GiftRow) => (
-            <span className="block min-w-32 whitespace-normal">
+            <span className="block min-w-32 wrap-anywhere whitespace-normal">
               {gift.donor === null && gift.estate !== null ? (
                 <Link to={legacyPath(gift.estate.id)}>{gift.estate.name}</Link>
               ) : (
@@ -108,7 +108,7 @@ export const giftColumns = (own = false): readonly Column<GiftRow>[] => [
       gift.campaign === null && gift.fund === null ? (
         <None words="Nothing in particular" />
       ) : (
-        <span className="block min-w-32 whitespace-normal">
+        <span className="block min-w-32 wrap-anywhere whitespace-normal">
           {gift.campaign !== null && (
             <Link to={campaignPath(gift.campaign.id)}>{gift.campaign.name}</Link>
           )}
@@ -131,7 +131,7 @@ export const promiseColumns = (own = false): readonly Column<PromiseRow>[] => [
     header: 'Promised',
     rowHeader: true,
     cell: (promise) => (
-      <span className="block min-w-40 whitespace-normal">
+      <span className="block min-w-40 wrap-anywhere whitespace-normal">
         <Link to={promisePath(promise.id)}>{promiseName(promise)}</Link>
         <span className="block text-sm font-normal text-muted">
           {promiseKindLabels[promise.kind]}, {promise.method.label.toLowerCase()}
@@ -146,7 +146,7 @@ export const promiseColumns = (own = false): readonly Column<PromiseRow>[] => [
           key: 'donor',
           header: 'By',
           cell: (promise: PromiseRow) => (
-            <span className="block min-w-40 whitespace-normal">
+            <span className="block min-w-40 wrap-anywhere whitespace-normal">
               <SupporterLink supporter={promise.donor} />
             </span>
           ),
@@ -192,7 +192,7 @@ export const askColumns = (own = false): readonly Column<AskRow>[] => [
     header: 'Ask',
     rowHeader: true,
     cell: (ask) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-48 wrap-anywhere whitespace-normal">
         <Link to={askPath(ask.id)}>{ask.name}</Link>
         <span className="block text-sm font-normal text-muted">
           {own ? ask.kind.label : `${supporterWords(ask.party)}, ${ask.kind.label.toLowerCase()}`}
@@ -238,7 +238,7 @@ export const askColumns = (own = false): readonly Column<AskRow>[] => [
       ask.nextStep === '' && ask.nextOn === null ? (
         <None words="None set" />
       ) : (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {ask.nextStep === '' ? 'Not described' : ask.nextStep}
           {ask.nextOn !== null && (
             <span className="block text-sm text-muted">{formatDate(ask.nextOn)}</span>
@@ -265,7 +265,7 @@ export const legacyColumns: readonly Column<LegacyRow>[] = [
     header: 'Estate',
     rowHeader: true,
     cell: (legacy) => (
-      <span className="block min-w-40 whitespace-normal">
+      <span className="block min-w-40 wrap-anywhere whitespace-normal">
         <Link to={legacyPath(legacy.id)}>{legacy.estateName}</Link>
         <span className="block text-sm font-normal text-muted">
           {legacyShareLabels[legacy.share]}
@@ -313,7 +313,7 @@ export const campaignColumns: readonly Column<CampaignRow>[] = [
     header: 'Campaign',
     rowHeader: true,
     cell: (campaign) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-48 wrap-anywhere whitespace-normal">
         <Link to={campaignPath(campaign.id)}>{campaign.name}</Link>
         <span className="block text-sm font-normal text-muted">
           {campaign.kind.label}
@@ -404,7 +404,7 @@ export const letterColumns = (own = false): readonly Column<LetterRow>[] => [
           key: 'donor',
           header: 'To',
           cell: (letter: LetterRow) => (
-            <span className="block min-w-40 whitespace-normal">
+            <span className="block min-w-40 wrap-anywhere whitespace-normal">
               <SupporterLink supporter={letter.donor} />
             </span>
           ),
@@ -422,7 +422,7 @@ export const letterColumns = (own = false): readonly Column<LetterRow>[] => [
       letter.subject === null ? (
         <None words="No letter kept" />
       ) : (
-        <span className="block min-w-40 whitespace-normal">{letter.subject}</span>
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">{letter.subject}</span>
       ),
   },
   { key: 'gifts', header: 'Gifts', align: 'end', cell: (letter) => String(letter.gifts) },

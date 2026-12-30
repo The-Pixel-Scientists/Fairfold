@@ -18,6 +18,7 @@ import {
   LongText,
   Panel,
   RadioGroup,
+  SaidNotice,
   Textarea,
   useCan,
   useLoad,
@@ -246,7 +247,7 @@ function Items({
         const result = item.about?.outcome ?? null;
         const outcome = result === null ? null : outcomeKey(result);
         return (
-          <div className="flex min-w-48 max-w-prose flex-col gap-1 whitespace-normal">
+          <div className="flex min-w-48 max-w-prose flex-col gap-1 wrap-anywhere whitespace-normal">
             {item.about !== null && <span>{item.about.title}</span>}
             {outcome !== null && <span>Outcome: {word(outcome)}</span>}
             {item.summary !== null && (
@@ -322,9 +323,7 @@ export function Timeline({ partyId, active }: { partyId: string; active: boolean
         ) : undefined
       }
     >
-      <p role="status" className="text-body font-medium empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said ?? ''}</SaidNotice>
       {recording && (
         <RecordForm
           partyId={partyId}

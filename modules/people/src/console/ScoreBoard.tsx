@@ -28,7 +28,11 @@ const columnsOf = (board: Board): readonly Column<Row>[] => [
     key: 'who',
     header: 'Candidate',
     rowHeader: true,
-    cell: (row) => <CandidateLink candidate={row} />,
+    cell: (row) => (
+      <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
+        <CandidateLink candidate={row} />
+      </span>
+    ),
   },
   {
     key: 'stage',

@@ -7,6 +7,7 @@
 
 import { instantAt } from '@pixel-scientists/domain/platform';
 import {
+  conditionStates,
   getApplicantAgreement,
   listApplicantReports,
   listApplications,
@@ -30,6 +31,7 @@ import {
 } from '../paths.ts';
 import { dateOf, deadlineOf } from './format.ts';
 import { hasGrant, reportWaiting, toSign } from './grantLink.tsx';
+import { heldWords, toMeet } from './heldPayments.ts';
 import { maybe } from './maybe.ts';
 import { reportDate, reportStanding } from './reportStanding.ts';
 
@@ -120,6 +122,18 @@ async function forAward(
       tag: reportStanding(report),
       first: report.state === 'returned' || report.step === 'overdue' || report.step === 'escalate',
       due: Date.parse(report.dueOn),
+    });
+  }
+  for (const condition of agreement === null ? [] : toMeet(agreement)) {
+    waiting.push({
+      key: condition.id,
+      to: agreementPath(application.id),
+      label: condition.title,
+      about,
+      detail: heldWords(condition, agreement?.currency ?? 'GBP'),
+      tag: { words: conditionStates[condition.state], tone: 'warning' },
+      first: false,
+      due: condition.payment ? Date.parse(condition.payment.dueOn) : 0,
     });
   }
   for (const figure of (figures?.figures ?? []).filter(({ state }) => state === 'queried')) {

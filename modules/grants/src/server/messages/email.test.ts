@@ -39,6 +39,15 @@ describe('messageEmail', () => {
     expect(text).toContain(link);
   });
 
+  it('links to the agreement where the conversation is about it', () => {
+    const { text } = messageEmail({ ...values, aboutAgreement: true });
+
+    expect(text).toContain(
+      `The agreement is here:\n${values.portalBase}/applications/${values.applicationId}/agreement`,
+    );
+    expect(text.endsWith(link)).toBe(true);
+  });
+
   it('says only that a message is waiting where its words were kept out', () => {
     const email = messageEmail({ ...values, words: null, takesReplies: false });
 

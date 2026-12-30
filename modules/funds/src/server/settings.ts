@@ -91,13 +91,20 @@ export function settingsHandlers(deps: FundsDependencies) {
     if (incomeFundId !== null && incomeFundId !== before.incomeFundId) {
       const fund = await db
         .selectFrom('funds.fund')
-        .select(['closed_at', 'gifts_to_capital'])
+        .select((eb) => [
+          'closed_at',
+          'gifts_to_capital',
+          eb.fn<number>('cardinality', ['gifts_to_capital_changed_on']).as('changes'),
+        ])
         .where('id', '=', incomeFundId)
         .executeTakeFirst();
       if (fund === undefined || fund.closed_at !== null) {
         throw field('incomeFundId', fundsMessages.incomeFund);
       }
-      if (fund.gifts_to_capital) throw field('incomeFundId', fundsMessages.incomeFundCapital);
+      // It would take every gift with no fund, from whatever day, so no day's may go to its capital.
+      if (fund.gifts_to_capital || fund.changes > 0) {
+        throw field('incomeFundId', fundsMessages.incomeFundCapital);
+      }
     }
     const values = {
       types: JSON.stringify(types),

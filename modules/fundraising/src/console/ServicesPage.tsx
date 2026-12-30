@@ -41,7 +41,7 @@ const columns: readonly Column<PaymentSource>[] = [
     header: 'Name',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-40 whitespace-normal">
+      <span className="block min-w-40 whitespace-normal wrap-anywhere">
         <Link to={servicePath(row.id)}>{row.name}</Link>
         {row.practice && (
           <span className="block">

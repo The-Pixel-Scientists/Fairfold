@@ -39,7 +39,11 @@ const columnsIn = (timeZone: string): readonly Column<ClaimSummary>[] => [
     key: 'person',
     header: 'Volunteer',
     rowHeader: true,
-    cell: (row) => <Link to={claimPath(row.id)}>{nameOf(row.person)}</Link>,
+    cell: (row) => (
+      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
+        <Link to={claimPath(row.id)}>{nameOf(row.person)}</Link>
+      </span>
+    ),
   },
   {
     key: 'claimed',

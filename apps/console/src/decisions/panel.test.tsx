@@ -15,7 +15,7 @@ import {
 import { SESSION } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
-import { api, decision, list, manager, ok, row, standing } from './fixtures.ts';
+import { api, decision, list, manager, ok, row, standing, uuid } from './fixtures.ts';
 
 setUpConsoleTests();
 
@@ -139,6 +139,72 @@ describe("a submission's decision", () => {
     expect(link.getAttribute('href')).toBe(
       `/northfield/submissions/${one.id}/conversations/${started}`,
     );
+  });
+
+  it('corrects released feedback after a reason and a sign-in, and shows what it said', async () => {
+    const user = userEvent.setup();
+    const releasedAt = '2026-11-25T09:00:00.000Z';
+    const before = decision('declined', { releasedAt, feedback: 'The hal is small.' });
+    const after = {
+      ...before,
+      feedback: 'The hall is small.',
+      feedbackChangedAt: '2026-11-26T09:00:00.000Z',
+    };
+    let held = list([mine({ decision: before })]);
+    let asked = 0;
+    const sent = stubApi(
+      detailReads(held, {
+        [api.list]: () => ok(held),
+        [api.stepUp]: ok(consoleSession()),
+        [api.correct(one.id)]: () => {
+          asked += 1;
+          if (asked === 1) return problem(403, 'Confirm it is you again, then try again.');
+          held = list([mine({ decision: after })]);
+          return ok(after);
+        },
+        [api.corrections(one.id)]: ok({
+          corrections: [
+            {
+              id: uuid(900),
+              correctedAt: after.feedbackChangedAt,
+              correctedBy: 'Hannah Okafor',
+              why: 'A slip.',
+              before: before.feedback,
+            },
+          ],
+        }),
+      }),
+    );
+    openConsole(DETAIL);
+
+    const region = await panel();
+    await user.click(await within(region).findByRole('button', { name: 'Correct the feedback' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Correct the feedback' });
+    const box = within(dialog).getByLabelText(/^Feedback for the applicant/);
+    await user.click(within(dialog).getByRole('button', { name: 'Save the feedback' }));
+    expect(within(dialog).getByRole('link', { name: 'Say why it is changing.' })).toBeTruthy();
+    expect(asked).toBe(0);
+    await user.clear(box);
+    await user.type(box, 'The hall is small.');
+    await user.type(within(dialog).getByLabelText(/^Why it is changing/), 'A slip.');
+    await user.click(within(dialog).getByRole('button', { name: 'Save the feedback' }));
+
+    const confirm = await screen.findByRole('dialog', { name: 'Confirm it is you' });
+    await user.type(within(confirm).getByLabelText('Password'), 'a-made-up-password');
+    await user.type(within(confirm).getByLabelText(/code/i), '123456');
+    await user.click(within(confirm).getByRole('button', { name: /^Confirm/ }));
+
+    expect(
+      await screen.findByText('Feedback saved. The applicant sees it in the portal now.'),
+    ).toBeTruthy();
+    expect(sent.filter(({ key }) => key === api.correct(one.id)).at(-1)?.body).toEqual({
+      feedback: 'The hall is small.',
+      why: 'A slip.',
+    });
+    expect(within(region).getByText(/^Feedback last changed on 26 November 2026/)).toBeTruthy();
+    await user.click(within(region).getByText('What it said before'));
+    expect(await within(region).findByText('The hal is small.')).toBeTruthy();
+    expect(within(region).getByText('Why it changed: A slip.')).toBeTruthy();
   });
 
   it('does not offer a decision for a withdrawn submission', async () => {

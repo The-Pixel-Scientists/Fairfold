@@ -294,7 +294,9 @@ export function BidBudget({
       key: 'what',
       header: 'What for',
       rowHeader: true,
-      cell: (row) => <span className="block max-w-96 min-w-40 whitespace-normal">{row.what}</span>,
+      cell: (row) => (
+        <span className="block max-w-96 min-w-40 wrap-anywhere whitespace-normal">{row.what}</span>
+      ),
     },
     {
       key: 'heading',

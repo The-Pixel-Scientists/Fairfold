@@ -173,8 +173,8 @@ export function returnHandlers(
       if (constraintOf(error) === 'payment_request_returned') throw refuse('returnedBeforePaid');
       throw error;
     }
-    // The same payment, asked for again at the base amount it was paid at and due when it
-    // first was: the payee has been waiting since then (#962).
+    // The same payment, asked for again at the base amount it was paid at. The
+    // payee is still without it, so it is as late as it was before (#962).
     const { id: againId } = await db
       .insertInto('finance.payment_request')
       .values({

@@ -8,7 +8,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { projectedAnswersSchemas } from '@pixel-scientists/domain/api';
-import { fieldIdSchema, formDefinitionSchema } from '@pixel-scientists/domain/forms';
+import { fieldIdSchema, fieldsOf, formDefinitionSchema } from '@pixel-scientists/domain/forms';
 import { organisationSnapshotSchema } from '@pixel-scientists/party/contracts';
 import { z } from 'zod';
 
@@ -18,6 +18,14 @@ import {
   submissionRouteSchema,
   submissionStatusSchema,
 } from '../applications/lists.ts';
+
+/**
+ * Whether the form a submission was made on asks any eligibility question.
+ * A check is only ever recorded against those questions, so without one a
+ * submission never has a check and nobody can make one.
+ */
+export const asksEligibility = (definition: z.infer<typeof formDefinitionSchema>): boolean =>
+  fieldsOf(definition).some((field) => 'eligibility' in field && field.eligibility !== undefined);
 
 /** Opaque to the apps: a page's `nextCursor`, sent back to read the next page. */
 export const submissionCursorSchema = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/);
@@ -47,6 +55,11 @@ export const submissionSummarySchema = z.object({
   submittedAt: z.iso.datetime(),
   late: z.boolean(),
   eligibility: eligibilityOutcomeSchema.nullable(),
+  /**
+   * Whether its form asks any eligibility question, so that a check can be
+   * made at all. Absent from an older server, which reads as asking some.
+   */
+  eligibilityAsked: z.boolean().optional(),
   submissionRoute: submissionRouteSchema.optional(),
   /**
    * The decision recorded on it, if any, and whether it has been sent to the

@@ -9,16 +9,23 @@
 import { randomUUID } from 'node:crypto';
 
 import type { EmailPreview, LoggedEmail } from '@pixel-scientists/crm/contracts';
+import { crmErasure, crmSubjectData } from '@pixel-scientists/crm/server';
+import { withTenant, type Transaction } from '@pixel-scientists/db';
 import type {
   ConversationEmail,
   StaffConversationDetail,
 } from '@pixel-scientists/grants/contracts';
+import { grantsErasure, grantsSubjectData } from '@pixel-scientists/grants/server';
+import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { addErasureRequest } from '../../../packages/db/test/erasure/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, type TestTenant } from '../../../packages/db/test/tenants.ts';
 import { Secret } from '../src/config.ts';
 import { outlookMessage } from '../src/email/inbound/outlook-fixture.ts';
+import { linkSubjects, runErasure } from '../src/platform/erasure/registry.ts';
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { switchModule } from './modules-on.ts';
@@ -68,7 +75,8 @@ interface Email {
   readonly subject?: string;
   readonly body?: string;
   readonly date?: string | null;
-  readonly messageId?: string;
+  /** Null for an email with none, as one pasted in has. */
+  readonly messageId?: string | null;
   readonly attachments?: readonly { readonly name: string; readonly bytes: Buffer }[];
 }
 
@@ -84,7 +92,9 @@ function eml(email: Email): Buffer {
       `To: ${email.to ?? 'grants@funder.example.org'}`,
       `Subject: ${email.subject ?? 'The roof'}`,
       ...(date === null ? [] : [`Date: ${date}`]),
-      `Message-ID: ${email.messageId ?? `<${randomUUID()}@mail.example.org>`}`,
+      ...(email.messageId === null
+        ? []
+        : [`Message-ID: ${email.messageId ?? `<${randomUUID()}@mail.example.org>`}`]),
       'MIME-Version: 1.0',
       ...(attached.length === 0
         ? text
@@ -362,6 +372,25 @@ describe('filing an email', () => {
     ).toHaveLength(2);
   });
 
+  it('knows an email with no Message-ID by who sent it, when, and what it says', async () => {
+    const ada = await person({ given_name: 'Ada' });
+    const from = `synthetic-${randomUUID()}@example.org`;
+    const pasted = (change: Partial<Email> = {}) => eml({ from, messageId: null, ...change });
+    const first = await filed(pasted(), { partyIds: [ada] });
+    expect((await preview(pasted())).filedAs).toBe(first.id);
+    expect((await filed(pasted(), { partyIds: [ada] })).id).toBe(first.id);
+
+    const others = [
+      pasted({ body: 'On Monday.' }),
+      pasted({ date: 'Wed, 07 Oct 2026 09:15:00 +0100' }),
+      pasted({ subject: 'The wall' }),
+      eml({ from }),
+    ];
+    for (const other of others) expect((await preview(other)).filedAs).toBeNull();
+    const undated = await filed(pasted({ date: null, body: 'No date.' }), { partyIds: [ada] });
+    expect((await preview(pasted({ date: null, body: 'No date.' }))).filedAs).toBe(undated.id);
+  });
+
   it('keeps one copy when two people drop it at once, and repeats an answer sent twice', async () => {
     const ada = await person({ given_name: 'Ada' });
     const messageId = `<${randomUUID()}@mail.example.org>`;
@@ -496,6 +525,29 @@ describe('an email dropped on a conversation', () => {
     expect((await answer<ConversationEmail>(readFor(id, file))).alreadyIn).toBe(conversation);
   });
 
+  it('is known the second time with no Message-ID, whichever of its words were kept', async () => {
+    const { id } = await t.submitted();
+    const tom = await t.colleague(id);
+    const { id: conversation } = await t.staffStarted(id);
+    const pasted = (change: Partial<Email>) => eml({ from: tom.email, messageId: null, ...change });
+    const quoted = 'Yes.\n\n-----Original Message-----\nFrom: Mia\nSent: Monday\nTo: Bo\n\nOr not?';
+    for (const [file, words] of [
+      [pasted({ body: 'Synthetic: on Friday' }), 'new'],
+      [pasted({ body: quoted }), 'all'],
+      [pasted({ body: 'Synthetic: no date', date: null }), 'new'],
+    ] as const) {
+      const add = () => addTo(id, conversation, tom.personId, file, t.managerA, words);
+      expect((await answer<ConversationEmail>(readFor(id, file))).alreadyIn).toBeNull();
+      await answer(add(), 201);
+      expect((await add()).statusCode).toBe(409);
+      expect((await answer<ConversationEmail>(readFor(id, file))).alreadyIn).toBe(conversation);
+    }
+    await answer(
+      addTo(id, conversation, tom.personId, pasted({ body: 'Synthetic: on Monday' })),
+      201,
+    );
+  });
+
   it('leaves out the earlier emails under it, unless the member keeps them', async () => {
     const { id } = await t.submitted();
     const tom = await t.colleague(id);
@@ -597,5 +649,228 @@ describe('an email dropped on a conversation', () => {
       await readFor(randomUUID(), file, managerB),
     );
     expect((await t.staffRead(id, everyone.id)).messageCount).toBe(1);
+  });
+});
+
+describe('somebody else in a kept email', () => {
+  const contributions = [partyErasure, crmErasure, grantsErasure];
+
+  const asWorker = <T>(work: (tx: Transaction<unknown>) => Promise<T>) =>
+    withTenant(t.worker, trustedTenantId(t.tenantA.id), work);
+  /** Everything the two tools would export about the person, as text. */
+  const exported = (id: string) =>
+    asWorker(async (tx) =>
+      JSON.stringify([
+        await crmSubjectData.subjectData(tx, id),
+        await grantsSubjectData.subjectData(tx, id),
+      ]),
+    );
+  const erased = async (id: string) => {
+    await asMigratorIn(t.tenantA.id, (client) =>
+      addErasureRequest(client, t.tenantA, t.managerA.membershipId, id),
+    );
+    await asWorker(async (tx) => {
+      const subjects = (await partyErasureTarget(tx, id))?.subjects ?? [];
+      await linkSubjects(tx, contributions, subjects);
+      await runErasure(tx, contributions, subjects);
+    });
+  };
+  const address = () => `synthetic-${randomUUID()}@example.org`;
+  /** Somebody who had a role on the team until they left, by the record that holds their address. */
+  const formerColleague = async (email: string) => {
+    const officer = await addMember(t.tenantA, 'console', 'programme_manager');
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query("UPDATE app.membership SET status = 'removed' WHERE id = $1", [
+        officer.membershipId,
+      ]),
+    );
+    return person({ given_name: 'Left', user_id: officer.userId, email });
+  };
+
+  it('is reached on a record, though they were added to the records after it was kept', async () => {
+    const ada = await person({ given_name: 'Ada' });
+    const [sender, copied] = [address(), address()];
+    const secret = `Synthetic ${randomUUID()}`;
+    const one = await filed(eml({ from: sender, body: secret }), { partyIds: [ada] });
+    const two = await filed(eml({ from: address(), to: copied, body: secret }), {
+      partyIds: [ada],
+    });
+    const wordsOf = (id: string) =>
+      t.rows<{ body: string }>('SELECT body FROM crm.logged_email WHERE id = $1', [id]);
+
+    for (const [email, theirs, id] of [
+      ['from', sender, one.id],
+      ['to', copied, two.id],
+    ] as const) {
+      const later = await person({ given_name: 'Later', email: theirs });
+      expect(await exported(later), email).toContain(secret);
+      await erased(later);
+      expect(await wordsOf(id), email).toEqual([{ body: 'erased' }]);
+    }
+    const stranger = await person({ given_name: 'Stranger', email: address() });
+    expect(await exported(stranger)).not.toContain(secret);
+  });
+
+  it('is left as it was where they worked for the funder and have left', async () => {
+    const ada = await person({ given_name: 'Ada' });
+    const { id } = await t.submitted();
+    const tom = await t.colleague(id);
+    const { id: conversation } = await t.staffStarted(id);
+    const work = address();
+    const words = `Synthetic ${randomUUID()}`;
+    // Kept before anybody had the address, as an email from before the team used Fairfold is.
+    const kept = await Promise.all(
+      [{ from: work }, { from: address(), to: work }].map((ends) =>
+        filed(eml({ ...ends, body: words }), { partyIds: [ada] }),
+      ),
+    );
+    await answer(addTo(id, conversation, tom.personId, eml({ from: work, body: words })), 201);
+
+    const left = await formerColleague(work);
+    // The same colleague, entered a second time as a contact with no account.
+    const again = await person({ given_name: 'Left', email: work });
+
+    for (const former of [again, left]) {
+      expect(await exported(former)).not.toContain(words);
+      await erased(former);
+    }
+    expect(
+      await t.rows('SELECT DISTINCT body, erased_at FROM crm.logged_email WHERE id = ANY ($1)', [
+        kept.map((email) => email.id),
+      ]),
+    ).toEqual([{ body: words, erased_at: null }]);
+    const { messages } = await t.staffRead(id, conversation);
+    expect(messages.at(-1)).toMatchObject({ body: words, fromAddress: work });
+  });
+
+  it('is not a contact where it is kept after they left the funder', async () => {
+    const [work, theirs] = [address(), address()];
+    const words = `Synthetic ${randomUUID()}`;
+    const ada = await person({ given_name: 'Ada', email: theirs });
+    const left = await formerColleague(work);
+    const again = await person({ given_name: 'Left', email: work });
+    const wrote = eml({ from: work, to: theirs, body: words });
+    const received = eml({ from: theirs, to: work, body: words });
+
+    expect(await preview(wrote)).toMatchObject({
+      direction: 'sent',
+      parties: [{ id: ada, role: 'to', about: true }],
+      notInRecords: [],
+    });
+    const kept = [
+      await filed(wrote, { partyIds: [ada] }),
+      await filed(received, { partyIds: [ada] }),
+    ];
+    expect(kept.map(({ direction, parties }) => [direction, parties.map(({ id }) => id)])).toEqual([
+      ['sent', [ada]],
+      ['received', [ada]],
+    ]);
+
+    const { id } = await t.submitted();
+    const tom = await t.colleague(id);
+    const { id: conversation } = await t.staffStarted(id);
+    expect((await addTo(id, conversation, tom.personId, wrote)).statusCode).toBe(409);
+
+    await erased(again);
+    await erased(left);
+    expect(
+      await t.rows('SELECT DISTINCT body FROM crm.logged_email WHERE id = ANY ($1)', [
+        kept.map((email) => email.id),
+      ]),
+    ).toEqual([{ body: words }]);
+  });
+
+  it.each(['speak for an organisation', 'have applied', 'work on an application'])(
+    'is a contact again where they left the funder and now %s',
+    async (now) => {
+      const work = address();
+      await formerColleague(work);
+      const again =
+        now === 'work on an application'
+          ? (await t.colleague((await t.submitted()).id)).personId
+          : await person({ given_name: 'Left', email: work });
+      if (now === 'work on an application') {
+        await asMigratorIn(t.tenantA.id, (client) =>
+          client.query('UPDATE party.person SET email = $2 WHERE id = $1', [again, work]),
+        );
+      } else if (now === 'have applied') {
+        const { id } = await t.submitted();
+        await asMigratorIn(t.tenantA.id, (client) =>
+          client.query('UPDATE grants.application SET applicant_person_id = $2 WHERE id = $1', [
+            id,
+            again,
+          ]),
+        );
+      } else {
+        const trust = await organisation('Synthetic Trust');
+        await asMigratorIn(t.tenantA.id, (client) =>
+          client.query(
+            `INSERT INTO party.relationship
+               (tenant_id, type, subject_id, subject_kind, object_id, object_kind)
+             VALUES ($1, 'contact_for', $2, 'person', $3, 'organisation')`,
+            [t.tenantA.id, again, trust],
+          ),
+        );
+      }
+
+      const read = await preview(eml({ from: work }));
+      expect(read.direction).toBe('received');
+      const people = read.parties.filter(({ kind }) => kind === 'person').map(({ id }) => id);
+      // Their old record on the team is left out, though it has the same address.
+      expect(people).toEqual([again]);
+    },
+  );
+
+  it('is reached in a conversation, whether they were in the records then or came later', async () => {
+    const { id } = await t.submitted();
+    const tom = await t.colleague(id);
+    const { id: conversation } = await t.staffStarted(id);
+    const [mia, later] = [address(), address()];
+    const known = await person({ given_name: 'Mia', email: mia });
+    const own = `Synthetic ${randomUUID()}`;
+    await answer(addTo(id, conversation, tom.personId, eml({ from: tom.email, body: own })), 201);
+    const words = {
+      from: `Synthetic ${randomUUID()}`,
+      quoted: `Synthetic ${randomUUID()}`,
+      cut: `Synthetic ${randomUUID()}`,
+      later: `Synthetic ${randomUUID()}`,
+    };
+    const quoting = (text: string) =>
+      `${text}\n\n-----Original Message-----\nFrom: Mia <${mia}>\nSent: Monday\nTo: Tom\n\nHello.`;
+    const attachments = [{ name: 'Letter.pdf', bytes: pdf('Synthetic letter') }];
+    const add = (file: Buffer, keep = 'new') =>
+      answer(addTo(id, conversation, tom.personId, file, t.managerA, keep), 201);
+    await add(eml({ from: mia, body: words.from, attachments }));
+    await add(eml({ from: tom.email, body: quoting(words.quoted) }), 'all');
+    // Copied in on this one, and nothing kept of it says so.
+    await add(eml({ from: tom.email, to: mia, body: quoting(words.cut) }));
+    await add(eml({ from: later, body: words.later }));
+
+    const about = await exported(known);
+    expect(about).toContain(words.from);
+    expect(about).toContain('Letter.pdf');
+    expect(about).toContain(words.quoted);
+    for (const other of [words.cut, words.later, own]) expect(about).not.toContain(other);
+    const came = await person({ given_name: 'Later', email: later });
+    expect(await exported(came)).toContain(words.later);
+
+    await erased(known);
+    await erased(came);
+    const { messages } = await t.staffRead(id, conversation);
+    expect(messages.slice(1).map(({ body }) => body)).toEqual([
+      own,
+      'erased',
+      'erased',
+      words.cut,
+      'erased',
+    ]);
+    expect(
+      await t.rows(
+        `SELECT f.name, s.erased_at IS NOT NULL AS gone FROM grants.message_email_file f
+           JOIN grants.message_email e ON e.id = f.email_id JOIN app.file s ON s.id = f.file_id
+          WHERE e.thread_id = $1`,
+        [conversation],
+      ),
+    ).toEqual([{ name: 'erased', gone: true }]);
   });
 });

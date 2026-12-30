@@ -225,7 +225,7 @@ describe('a raw upload route behind the gate', () => {
     await Promise.all(apps.splice(0).map((app) => app.close()));
   });
 
-  async function build() {
+  async function build(contract = upload) {
     const auth = testAuth();
     const c = counters();
     const handler = vi.fn(() => Promise.resolve({ ok: true }));
@@ -235,7 +235,7 @@ describe('a raw upload route behind the gate', () => {
       inTenant: (_tenant, work) => work(answering({ id: MEMBER, roles: ['tenant_admin'] })),
       auth: auth.module,
       uploads: uploadGate({ store: c.store, key: KEY }),
-      routes: [route(upload, handler)],
+      routes: [route(contract, handler)],
     });
     apps.push(app);
     const headers = auth.as({ app: 'console', session: testSession({ app: 'console' }) });
@@ -259,6 +259,14 @@ describe('a raw upload route behind the gate', () => {
     expect((await post()).statusCode).toBe(200);
     expect(handler).toHaveBeenCalledOnce();
     expect([...c.counts.values()].sort((a, b) => a - b)).toEqual([1, 1, 8, 8]);
+  });
+
+  it('charges a file that is read and not kept its bytes, and no file', async () => {
+    const { post, c } = await build(
+      defineRoute({ ...upload, body: { ...upload.body, keepsNothing: true } }),
+    );
+    expect((await post()).statusCode).toBe(200);
+    expect([...c.counts.values()]).toEqual([8, 8]);
   });
 
   it('charges nothing to a caller who is signed out', async () => {

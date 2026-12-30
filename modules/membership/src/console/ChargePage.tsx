@@ -12,6 +12,7 @@ import {
   PageHeader,
   Panel,
   RecordHistory,
+  SaidNotice,
   Stats,
   SummaryList,
   Tag,
@@ -72,7 +73,7 @@ function Payments({ charge, onTakeBack }: { charge: Charge; onTakeBack: (p: Paym
         row.method === null && row.reference === '' ? (
           <None words="Not said" />
         ) : (
-          <span className="block max-w-56 whitespace-normal [overflow-wrap:anywhere]">
+          <span className="block max-w-56 min-w-32 wrap-anywhere whitespace-normal">
             {[row.method, row.reference].filter((part) => part !== null && part !== '').join(', ')}
           </span>
         ),
@@ -204,9 +205,7 @@ function ChargeView({ initial, choices }: { initial: Charge; choices: MemberChoi
           )
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <Stats
         label="Where it stands"
         items={[

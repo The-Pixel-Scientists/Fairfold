@@ -10,6 +10,7 @@ import {
   adjustmentWords,
   criterionCells,
   differenceWords,
+  isLevel,
   moveWords,
   placedIn,
   reviewedIn,
@@ -131,7 +132,16 @@ export function ReviewersTable({ stage }: { stage: StagePatterns }) {
       header: 'Reviewer',
       rowHeader: true,
       sortable: true,
-      cell: ({ reviewer }) => nameOf(reviewer.name),
+      cell: ({ reviewer }) => (
+        <span className="flex flex-col whitespace-normal">
+          {nameOf(reviewer.name)}
+          {isLevel(stage, reviewer.membershipId) && (
+            <span className="text-sm font-normal text-muted">
+              Gave every application the same total, which adjusting cannot mend
+            </span>
+          )}
+        </span>
+      ),
     },
     {
       key: 'reviews',
@@ -163,7 +173,7 @@ export function ReviewersTable({ stage }: { stage: StagePatterns }) {
       key: 'adjustment',
       header: 'Adjustment to each total',
       align: 'end',
-      cell: ({ adjustment, shared }) =>
+      cell: ({ adjustment, shared, difference }) =>
         adjustment === null ? (
           <span className="text-muted">
             {stage.tooMany
@@ -173,7 +183,14 @@ export function ReviewersTable({ stage }: { stage: StagePatterns }) {
                 : 'Not enough scores yet'}
           </span>
         ) : (
-          adjustmentWords(adjustment)
+          <span className="flex flex-col items-end">
+            {adjustmentWords(adjustment)}
+            <span className="text-sm text-muted">
+              {adjustment === 0 && difference !== 0
+                ? 'No more than chance would give'
+                : `From ${countOf(shared, 'shared review')}`}
+            </span>
+          </span>
         ),
     },
   ];
@@ -198,10 +215,11 @@ const placeKeys = {
   change: (row: PlacedApplication) => row.place - row.adjustedPlace,
 };
 
-const withPlace = (score: number, place: number) => (
+const withPlace = (score: number, place: number, about?: string) => (
   <span className="flex flex-col items-end">
     <span className="font-semibold">{formatInLine(score)}</span>
     <span className="text-sm text-muted">Place {place}</span>
+    {about !== undefined && <span className="text-sm text-muted">{about}</span>}
   </span>
 );
 
@@ -235,7 +253,12 @@ export function PlacesTable({ stage }: { stage: StagePatterns }) {
       header: 'Adjusted mean',
       align: 'end',
       sortable: true,
-      cell: ({ adjusted, adjustedPlace }) => withPlace(adjusted, adjustedPlace),
+      cell: ({ application, adjusted, adjustedPlace }) =>
+        withPlace(
+          adjusted,
+          adjustedPlace,
+          application.reviews.length === 1 ? 'From one review' : undefined,
+        ),
     },
     {
       key: 'change',

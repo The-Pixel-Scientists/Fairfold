@@ -146,7 +146,7 @@ export const grantRowSchema = z.object({
    * live, unless it is behind that figure.
    */
   rating: rowRatingSchema.nullable().default(null),
-  /** Its values for the funder's own fields, by key. */
+  /** Its values for the funder's own fields and warehouse figures, by key. */
   custom: customValuesSchema,
 });
 
@@ -184,6 +184,11 @@ export const grantRegisterSchema = z.object({
   programmes: z.array(named),
   /** The funder's own fields on grants, in its order. */
   fields: z.array(customFieldSchema),
+  /**
+   * Figures from the funder's own warehouse, in the shape of its own fields:
+   * those about the grant, then those about its organisation (ADR 0130).
+   */
+  figures: z.array(customFieldSchema).default([]),
 });
 
 export type GrantRegister = z.infer<typeof grantRegisterSchema>;

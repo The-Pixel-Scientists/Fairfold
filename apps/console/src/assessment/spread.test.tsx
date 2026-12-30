@@ -145,12 +145,12 @@ describe('the score spread of a round', () => {
     const lines = within(table).getAllByRole('row');
     expect(lines.map((row) => row.textContent)).toEqual([
       expect.stringContaining('Reviewer'),
-      'Priya Shah5444.5',
-      'Tom Okafor2332.4',
+      'Priya Shah5444.50',
+      'Tom Okafor2332.40',
       expect.stringContaining('Gap between highest and lowest'),
     ]);
     expect(lines[3]?.textContent).toContain('Widest gap');
-    expect(lines[3]?.textContent).toContain('2.1');
+    expect(lines[3]?.textContent).toContain('2.10');
     expect(sent.some(({ key }) => key === api.scores(wide.submissionId))).toBe(true);
 
     await user.keyboard('{Escape}');

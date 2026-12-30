@@ -30,7 +30,7 @@ const columns: readonly Column<RoleSummary>[] = [
     rowHeader: true,
     sortable: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-80 whitespace-normal">
+      <span className="block min-w-48 max-w-80 wrap-anywhere whitespace-normal">
         <Link to={rolePath(row.id)}>{row.title}</Link>
         {row.place !== '' && <span className="block text-sm text-muted">{row.place}</span>}
       </span>

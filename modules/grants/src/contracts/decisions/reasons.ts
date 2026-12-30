@@ -7,6 +7,7 @@
 // and one that a decision gives is switched off rather than removed. Reasons
 // are for staff. What the applicant is told is the decision's feedback.
 
+import { idSchema } from '@pixel-scientists/domain';
 import { catalogueParams, inOurWords, LANGUAGE } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
@@ -19,6 +20,9 @@ export const MAX_REASONS_LISTED = 40;
 /** The most characters of feedback on one decision. */
 export const MAX_FEEDBACK = 3000;
 
+/** The most characters of why released feedback was corrected. */
+export const MAX_WHY = 500;
+
 export const decisionReasonMessages = {
   label: 'Give the reason a name.',
   labelTooLong: 'Keep the name to 100 characters or fewer.',
@@ -29,6 +33,8 @@ export const decisionReasonMessages = {
   tooMany: `Keep the list to ${String(MAX_REASONS_LISTED)} reasons or fewer.`,
   chosen: `Choose up to ${String(MAX_REASONS)} reasons.`,
   feedbackTooLong: 'Keep the feedback to 3,000 characters or fewer.',
+  why: 'Say why it is changing.',
+  whyTooLong: 'Keep this to 500 characters or fewer.',
 } as const;
 
 const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
@@ -126,16 +132,52 @@ export const reasonsGivenSchema = z
   .max(MAX_REASONS, inOurWords(decisionReasonMessages.chosen))
   .refine((keys) => new Set(keys).size === keys.length, inOurWords(decisionReasonMessages.chosen));
 
+const prose = (max: number, tooLong: string) =>
+  z
+    .string()
+    .overwrite((value) => value.replace(/\r\n?/g, '\n'))
+    .trim()
+    .refine((value) => value.length <= max, { ...inOurWords(tooLong), abort: true })
+    .refine((value) => !HIDDEN_IN_TEXT.test(value), inOurWords(decisionReasonMessages.hidden));
+
 /** What the applicant is told once the decision is released. Empty means nothing. */
-export const feedbackSchema = z
-  .string()
-  .overwrite((value) => value.replace(/\r\n?/g, '\n'))
-  .trim()
-  .refine((value) => value.length <= MAX_FEEDBACK, {
-    ...inOurWords(decisionReasonMessages.feedbackTooLong),
-    abort: true,
-  })
-  .refine((value) => !HIDDEN_IN_TEXT.test(value), inOurWords(decisionReasonMessages.hidden));
+export const feedbackSchema = prose(MAX_FEEDBACK, decisionReasonMessages.feedbackTooLong);
+
+/** What a released decision's feedback should say, and why it is changing (migration 0587). */
+export const feedbackCorrectionInputSchema = z.strictObject({
+  /** Empty takes it away. */
+  feedback: feedbackSchema,
+  /** For staff: the portal never shows it. */
+  why: prose(MAX_WHY, decisionReasonMessages.whyTooLong).refine(
+    (value) => value !== '',
+    inOurWords(decisionReasonMessages.why),
+  ),
+});
+
+export type FeedbackCorrectionInput = z.infer<typeof feedbackCorrectionInputSchema>;
+
+/** The changes to a decision's feedback since its release, newest first. */
+export const feedbackCorrectionsSchema = z.object({
+  corrections: z.array(
+    z.object({
+      id: idSchema,
+      correctedAt: z.iso.datetime(),
+      /** Null for somebody no longer here. */
+      correctedBy: z.string().nullable(),
+      why: z.string(),
+      /** What it said until then; empty where it said nothing. */
+      before: z.string(),
+    }),
+  ),
+});
+
+export type FeedbackCorrections = z.infer<typeof feedbackCorrectionsSchema>;
+
+/** One programme, one round, or every decision where neither is given. */
+export const reasonFiguresQuerySchema = z.strictObject({
+  programmeId: idSchema.optional(),
+  roundId: idSchema.optional(),
+});
 
 /**
  * What the reasons add up to, over every decision that is not an award, in

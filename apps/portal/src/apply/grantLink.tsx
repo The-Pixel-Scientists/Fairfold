@@ -2,7 +2,7 @@
 //
 // The way to an award's own page, once the award is released, with how many
 // things the funder is waiting for now: progress reports due soon, late or
-// sent back, and an agreement to accept. The count is a courtesy: a page that cannot
+// sent back, an agreement to accept, and conditions that hold back money. The count is a courtesy: a page that cannot
 // read it still shows the link. Its words are the funder's own (Wording).
 
 import { getApplicantAgreement, listApplicantReports } from '@pixel-scientists/grants/contracts';
@@ -18,6 +18,7 @@ import { useCallback } from 'react';
 import { callApi } from '../api.ts';
 import { useRead } from '../party/useRead.ts';
 import { grantPath } from '../paths.ts';
+import { toMeet } from './heldPayments.ts';
 
 /** Whether an application holds a released award, which has a page of its own. */
 export const hasGrant = ({
@@ -60,7 +61,7 @@ export function GrantLink({ applicationId, of, className }: GrantLinkProps) {
         () => 0,
       ),
       callApi(getApplicantAgreement, { params }).then(
-        (answer) => (toSign(answer) ? 1 : 0),
+        (answer) => (toSign(answer) ? 1 : 0) + toMeet(answer).length,
         () => 0,
       ),
     ]);

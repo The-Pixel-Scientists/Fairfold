@@ -2,15 +2,14 @@
 
 import { Link } from '@pixel-scientists/ui';
 
+import { scorecardMeasures } from '../../contracts/index.ts';
 import type { MeasureResult } from '../../contracts/index.ts';
-import { grantsBehind } from './paths.ts';
+import { useGrantsBehind } from './paths.ts';
 import { RatingMark, ratingName } from './RatingTag.tsx';
 
 /** The grants a figure comes from: every rated one, or those with something late, or with spending. */
-export const behind = ({ measure }: MeasureResult, programmeId: string | null): string =>
-  measure === 'on_track'
-    ? grantsBehind({ status: 'live', sort: 'rating' }, programmeId)
-    : grantsBehind({ measure }, programmeId);
+const behind = ({ measure }: MeasureResult) =>
+  measure === 'on_track' ? ({ status: 'live', sort: 'rating' } as const) : { measure };
 
 /** Whether there is a list to open: nothing was late behind a figure of 100%. */
 const opens = ({ measure, value }: MeasureResult) =>
@@ -20,15 +19,20 @@ const opens = ({ measure, value }: MeasureResult) =>
 export function MeasureCell({
   result,
   programmeId,
+  programme,
   large = false,
 }: {
   result: MeasureResult;
   programmeId: string | null;
+  /** Whose figure it is, in the link's name: a figure alone says nothing in a list of links. */
+  programme: string;
   large?: boolean;
 }) {
   const { rating, value, words, before } = result;
+  const grantsBehind = useGrantsBehind();
   if (value === null) return <span className="block text-sm text-muted">{words}</span>;
   const figure = `${String(value)}%`;
+  const to = opens(result) ? grantsBehind(behind(result), programmeId) : null;
   return (
     <span className="flex flex-col">
       <span
@@ -44,7 +48,16 @@ export function MeasureCell({
             <span className="sr-only">{ratingName(rating)}, </span>
           </>
         )}
-        {opens(result) ? <Link to={behind(result, programmeId)}>{figure}</Link> : figure}
+        {to === null ? (
+          figure
+        ) : (
+          <Link to={to}>
+            {figure}
+            <span className="sr-only">
+              , {scorecardMeasures[result.measure].short}, {programme}
+            </span>
+          </Link>
+        )}
       </span>
       <span className="text-sm text-muted">{words}</span>
       {before !== null && (

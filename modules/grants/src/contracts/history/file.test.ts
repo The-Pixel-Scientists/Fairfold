@@ -68,7 +68,28 @@ describe('a history file', () => {
 
   it('takes the NUL characters out of a cell, which no record can hold', () => {
     const page = { headings: ['Ref', 'Org'], rows: [{ row: 1, cells: ['A\u0000-1', '\u0000'] }] };
-    expect(rowsOfPage(page)).toEqual([{ row: 1, cells: { Ref: 'A-1', Org: '' } }]);
+    expect(rowsOfPage(page)).toEqual([{ row: 1, line: null, cells: { Ref: 'A-1', Org: '' } }]);
+  });
+
+  it('sends each row with the row its spreadsheet shows it on', () => {
+    const mapping = guessMapping('applications', file.headings);
+    // Two blank rows above the second row of history: it is on row 5.
+    const gappy: HistoryFile = { ...file, rows: file.rows.slice(0, 2), lines: [2, 5] };
+    const [page] = [...historyPages(gappy, mapping)];
+    expect(page?.rows.map(({ row, line }) => [row, line])).toEqual([
+      [1, 2],
+      [2, 5],
+    ]);
+    expect(rowsOfPage(historyPageSchema.parse(page)).map(({ row, line }) => [row, line])).toEqual([
+      [1, 2],
+      [2, 5],
+    ]);
+    // A browser on an earlier release sends no line, and its page is still taken.
+    const older = { headings: page?.headings ?? [], rows: [{ row: 1, cells: ['A-1'] }] };
+    expect(rowsOfPage(historyPageSchema.parse(older))[0]?.line).toBeNull();
+    expect(
+      historyPageSchema.safeParse({ ...older, rows: [{ row: 1, line: 1, cells: [] }] }).success,
+    ).toBe(false);
   });
 
   it('sends only the mapped columns, in pages the API takes', () => {
@@ -163,6 +184,8 @@ describe('reading cells', () => {
     expect(readAmount('£12,500', 'GBP')).toBe(1_250_000);
     expect(readAmount('12500.5', 'GBP')).toBe(1_250_050);
     expect(readAmount('EUR 1,200.00', 'EUR')).toBe(120_000);
+    expect(readAmount('1,200.00 eur', 'EUR')).toBe(120_000);
+    expect(readAmount('1,200.00 eur', 'GBP')).toBeNull();
     expect(readAmount('1200', 'JPY')).toBe(1200);
     // One in another currency is not read as this one's (#795).
     expect(readAmount('EUR 1,200.00', 'GBP')).toBeNull();

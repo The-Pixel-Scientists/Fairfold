@@ -41,6 +41,7 @@ import {
   type VariationRequestQueue,
 } from '../../contracts/index.ts';
 import type { AwardContext } from '../award/handlers.ts';
+import { tellingSigners } from '../award/signers.ts';
 import { currentAward, isClosed } from '../award/tables.ts';
 import { standingOf } from '../colleagues/standing.ts';
 import { applicationCurrency } from '../currency.ts';
@@ -459,6 +460,7 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
         'r.state',
         'r.logged',
         'e.received_at as emailed_at',
+        'e.decided_at as email_added_at',
         'r.progress_report_id',
         eb.cast<string | null>('r.proposed_due_on', 'text').as('proposed_due_on'),
         eb.cast<string | null>('r.proposed_end_on', 'text').as('proposed_end_on'),
@@ -492,20 +494,29 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
     }
     const made: Made | { variation_id: string | null } =
       accepted && answer.make
-        ? await make(
-            tx,
-            context,
-            application.id,
-            {
-              kind,
-              reportId: request.progress_report_id,
-              dueOn: request.proposed_due_on,
-              endsOn: request.proposed_end_on,
-              awardMinor:
-                request.proposed_award_minor === null ? null : Number(request.proposed_award_minor),
-              moves: (request.moves ?? []) as unknown as BudgetMove[],
-            },
-            await reasonFrom(tx, new Date(request.asked_at), request.emailed_at),
+        ? await tellingSigners(tx, deps, context, application.id, async () =>
+            make(
+              tx,
+              context,
+              application.id,
+              {
+                kind,
+                reportId: request.progress_report_id,
+                dueOn: request.proposed_due_on,
+                endsOn: request.proposed_end_on,
+                awardMinor:
+                  request.proposed_award_minor === null
+                    ? null
+                    : Number(request.proposed_award_minor),
+                moves: (request.moves ?? []) as unknown as BudgetMove[],
+              },
+              await reasonFrom(
+                tx,
+                new Date(request.asked_at),
+                request.emailed_at,
+                request.email_added_at,
+              ),
+            ),
           )
         : { variation_id: variationId };
 
@@ -573,8 +584,14 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
   /**
    * Why a change was made, for the variation or the report's history. It names nobody. An email a
    * member added says when it was sent, which may be long before, and that nobody vouches for it.
+   * One that gave no date of its own is kept with the time it was added as both.
    */
-  async function reasonFrom(tx: Tx, askedAt: Date, emailedAt: Date | null): Promise<string> {
+  async function reasonFrom(
+    tx: Tx,
+    askedAt: Date,
+    emailedAt: Date | null,
+    addedAt: Date | null,
+  ): Promise<string> {
     const { timezone } = await requestDb(tx)
       .selectFrom('app.tenant')
       .select('timezone')
@@ -585,8 +602,9 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
       undefined,
       await funderFormats(tx),
     );
-    return emailedAt === null
-      ? `The grantee asked for this in a message on ${day}.`
+    if (emailedAt === null) return `The grantee asked for this in a message on ${day}.`;
+    return emailedAt.getTime() === addedAt?.getTime()
+      ? `The grantee asked for this in an email with no usable date, which a member of the team added on ${day}.`
       : `The grantee asked for this in an email dated ${day}, which a member of the team added.`;
   }
 

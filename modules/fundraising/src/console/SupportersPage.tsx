@@ -39,7 +39,7 @@ const columns = (currency: string): readonly Column<SupporterRow>[] => [
     header: 'Supporter',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-48 wrap-anywhere whitespace-normal">
         <SupporterLink supporter={row.supporter} />
         <span className="block text-sm font-normal text-muted">
           {row.supporter.kind === 'person' ? 'Person' : 'Organisation'}
@@ -130,6 +130,7 @@ export default function SupportersPage() {
                 {
                   name: 'sort',
                   label: 'Order by',
+                  order: true,
                   options: supporterSorts.map((sort) => ({
                     value: sort,
                     label: supporterSortLabels[sort],

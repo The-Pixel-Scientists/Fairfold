@@ -2,28 +2,23 @@
 
 import { Link, useSession } from '@pixel-scientists/ui';
 
-import { PageTitle } from '../apply/parts.tsx';
 import { WhatNeedsYou } from '../apply/WhatNeedsYou.tsx';
 import { standaloneLink } from '../links.ts';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import { GetReady } from '../party/GetReady.tsx';
 import { SavedNotice } from '../party/Saved.tsx';
 import { visibleSections } from './modules.ts';
+import { useStartPageName } from './startPage.ts';
 
 /** What a signed-in person sees first: what is waiting for them, then a link to each tool the funder has switched on for them. */
 export function FrontDoor() {
   const { state } = useSession();
   const sections = visibleSections(state.status === 'ready' ? state.session : null);
   const shown = new Set<string>(sections.map(({ id }) => id));
-  // Applying for a grant is one of several things to do here where another tool is on, and none
-  // of them where the organisation gives no grants.
-  const more =
-    !shown.has('grants') ||
-    sections.some(({ id }) => !['party', 'grants', 'forms', 'privacy'].includes(id));
+  const name = useStartPageName();
   return (
     <PageColumn>
-      {more && <PageTitle title="Start page" />}
-      <PageIntro title={more ? 'Start page' : 'Apply for a grant'}>
+      <PageIntro title={name}>
         <SavedNotice />
         <p>You are signed in. Choose where you want to go.</p>
       </PageIntro>

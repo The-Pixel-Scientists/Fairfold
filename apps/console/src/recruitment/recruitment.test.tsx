@@ -67,6 +67,14 @@ describe('the overview', () => {
     expect(within(waiting.closest('li') ?? waiting).getByText('1')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Approved and not advertised' })).toBeNull();
   });
+
+  it('says in each figure in the table which job it is about', async () => {
+    stub();
+    openConsole('/northfield/recruitment');
+    const table = await screen.findByRole('table', { name: /^Jobs being advertised/ });
+    expect(within(table).getAllByRole('link', { name: /^\d+ applied, \S/ })).not.toHaveLength(0);
+    expect(within(table).queryByRole('link', { name: /^\d+$/ })).toBeNull();
+  });
 });
 
 describe('the list of candidates', () => {

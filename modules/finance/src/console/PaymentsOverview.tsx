@@ -166,7 +166,9 @@ export function PaymentsOverview({
       currency,
     );
   const ready = requests.filter((request) => readinessOf(request) === 'ready');
-  const again = requests.filter((request) => readinessOf(request) === 'same');
+  // Counted by the server where the list is cut short, so none past the list is missed.
+  const again =
+    totals?.sameDetails ?? requests.filter((request) => readinessOf(request) === 'same').length;
   const notReady = requests.filter((request) => !request.payable);
   const soon = requests.filter((request) => request.dueOn <= shift(today, 30));
   const overdue = requests.filter((request) => request.dueOn < today);
@@ -175,9 +177,6 @@ export function PaymentsOverview({
       amounts.map(({ totalMinor, currency }) => ({ amountMinor: totalMinor, currency })),
       currency,
     );
-  const sentBack = paid.amounts.flatMap(({ returnedMinor, currency }) =>
-    returnedMinor === 0 ? [] : [{ amountMinor: returnedMinor, currency }],
-  );
   // Added up from the list where it is whole; from the server's count of every one where it is not.
   const waiting =
     totals === null
@@ -256,12 +255,12 @@ export function PaymentsOverview({
     });
   }
 
-  if (again.length > 0 && canSeePayees) {
+  if (again > 0 && canSeePayees) {
     steps.push({
       key: 'same-details',
       tone: 'warning',
-      title: `${paymentsCount(again.length)} would go to the same bank details ${again.length === 1 ? 'it' : 'they'} came back from`,
-      detail: `Check with the payee before ${again.length === 1 ? 'it goes' : 'they go'} into a run, and put new details in use if they have changed.`,
+      title: `${paymentsCount(again)} would go to the same bank details ${again === 1 ? 'it' : 'they'} came back from`,
+      detail: `Check with the payee before ${again === 1 ? 'it goes' : 'they go'} into a run, and put new details in use if they have changed.`,
       action: { to: PAYEES_PATH, label: 'Payees and bank details' },
     });
   }
@@ -300,18 +299,22 @@ export function PaymentsOverview({
           },
           {
             label: 'Paid in the last 12 months',
+            // What stayed paid, as everywhere else: money the bank sent back is not counted (#960).
             value: amountsIn(
-              // What reached the payees, as on a payee's own page (#960).
               paid.amounts.map(({ totalMinor, returnedMinor, currency }) => ({
                 amountMinor: totalMinor - returnedMinor,
                 currency,
               })),
               currency,
             ),
-            detail:
-              sentBack.length === 0
-                ? runsCount(paid.runs)
-                : `${runsCount(paid.runs)}, not counting ${amountsIn(sentBack, currency)} that came back from the bank`,
+            detail: paid.amounts.some(({ returnedMinor }) => returnedMinor > 0)
+              ? `${runsCount(paid.runs)}, not counting ${amountsIn(
+                  paid.amounts.flatMap(({ returnedMinor, currency }) =>
+                    returnedMinor === 0 ? [] : [{ amountMinor: returnedMinor, currency }],
+                  ),
+                  currency,
+                )} that came back from the bank`
+              : runsCount(paid.runs),
           },
         ]}
       />
@@ -326,7 +329,13 @@ export function PaymentsOverview({
                 <Notice
                   tone={step.tone}
                   title={step.title}
-                  action={<Link to={step.action.to}>{step.action.label}</Link>}
+                  action={
+                    // "See which" twice in a list of links says nothing, so the link carries its notice's title.
+                    <Link to={step.action.to}>
+                      {step.action.label}
+                      <span className="sr-only">: {step.title}</span>
+                    </Link>
+                  }
                 >
                   {step.detail}
                 </Notice>

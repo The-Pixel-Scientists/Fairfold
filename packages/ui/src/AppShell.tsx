@@ -103,6 +103,28 @@ export function AppShell({
       for (const element of elements) element.removeEventListener('click', fold);
     };
   }, [hasNavigation, hasAccount]);
+  // Escape folds the open menu and goes back to its button, as the account list does:
+  // on a phone, or zoomed in, the menu covers the page and is long to Tab back out of.
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const fold = (event: KeyboardEvent) => {
+      // A control inside that has its own use for Escape, such as a list of suggestions, goes first.
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const at = document.activeElement;
+      const inMenu = [menuButtonRef.current, navigationRef.current, accountRef.current].some(
+        (element) => element !== null && element.contains(at),
+      );
+      // A dialog opened from the menu closes on Escape itself, and hands focus back to what opened it.
+      if (!inMenu || at?.closest('dialog, [role="dialog"]')) return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    document.addEventListener('keydown', fold);
+    return () => {
+      document.removeEventListener('keydown', fold);
+    };
+  }, [menuOpen]);
   // A menu longer than the window opens at the page it is on, not at its top.
   const placed = useRef(false);
   useEffect(() => {
@@ -187,6 +209,7 @@ export function AppShell({
               {actions}
               {hasNavigation && (
                 <button
+                  ref={menuButtonRef}
                   type="button"
                   aria-expanded={menuOpen}
                   aria-controls={foldsAccount ? `${navigationId} ${accountId}` : navigationId}

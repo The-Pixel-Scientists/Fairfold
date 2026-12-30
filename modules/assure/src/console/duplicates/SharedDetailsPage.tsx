@@ -20,6 +20,7 @@ import {
   useCan,
   useListView,
   useLoad,
+  SaidNotice,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -82,7 +83,7 @@ function Pairs({ list }: { list: SharedBankDetailsList }) {
       header: 'Status',
       cell: ({ flag }) =>
         flag.dismissal === null ? (
-          <Tag tone="warning">Open</Tag>
+          <Tag tone="info">Open</Tag>
         ) : (
           <span className="flex flex-col">
             <Tag tone="neutral">Dismissed</Tag>
@@ -198,9 +199,7 @@ function Pairs({ list }: { list: SharedBankDetailsList }) {
         />
         {view.pager}
       </section>
-      <p role="status" className="text-body text-success empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <DismissDialog
         flag={dismissing}
         onClose={() => {

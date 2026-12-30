@@ -91,7 +91,7 @@ import {
   PAYMENTS_PATH,
 } from './paths.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
-import { count, formatDate, linkTones, pounds } from './words.ts';
+import { count, formatDate, linkTones, nameCell, pounds } from './words.ts';
 
 const TITLE = 'Your accounts package';
 
@@ -282,7 +282,9 @@ function Connect({
             {count(before.sent, 'record')} went to accounts you linked before, the last dated{' '}
             {formatDate(before.lastDated)}. A new link does not know about them. If these are the
             same accounts, or you moved those records across, start after that day. An earlier day
-            offers them again, and they could be counted twice.
+            offers them again, and they could be counted twice. Starting after that day also leaves
+            out anything dated up to it that had not been sent, so add those to your accounts
+            yourself.
           </Notice>
         )}
         <DateInput
@@ -379,9 +381,7 @@ const readyColumns = (journals: boolean): readonly Column<ReadyRecord>[] => [
     key: 'party',
     header: 'Who',
     cell: (record) => (
-      <span className="block min-w-40 whitespace-normal">
-        {record.partyName ?? <None words="Unknown" />}
-      </span>
+      <span className={nameCell}>{record.partyName ?? <None words="Unknown" />}</span>
     ),
   },
   { key: 'dated', header: 'Dated', cell: (record) => formatDate(record.dated) },

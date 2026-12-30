@@ -78,6 +78,7 @@ describe('checklist editor', () => {
     await user.type(await screen.findByLabelText('Name'), 'Governance checks');
     await user.type(screen.getByLabelText('Check'), 'Has a constitution');
     await user.click(screen.getByRole('button', { name: 'Review and create' }));
+    expect(await screen.findByText('The checklist has 1 item.')).toBeTruthy();
     await user.click(await screen.findByRole('button', { name: 'Create checklist' }));
 
     expect(await screen.findByText('Version 1 published')).toBeTruthy();

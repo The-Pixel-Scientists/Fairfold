@@ -96,12 +96,14 @@ describe('visit list', () => {
     vi.useRealTimers();
   });
 
-  it('opens the calendar on the month it is where the organisation is (#728)', async () => {
-    // Half past midnight on 1 August in London is still 31 July in UTC.
-    vi.useFakeTimers({ now: new Date('2027-07-31T23:30:00Z'), toFake: ['Date'] });
+  it('opens the calendar on the month it is where the organisation is', async () => {
+    // Half past midnight on 1 July in London, still 30 June in UTC.
+    vi.useFakeTimers({ now: new Date('2026-06-30T23:30:00Z'), toFake: ['Date'] });
     stubFetch({ 'GET /console/visits': { status: 200, body: { visits: [], nextCursor: null } } });
     open('/assure/visits/calendar');
-    expect(await screen.findByRole('heading', { name: 'August 2027' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'July 2026' })).toBeTruthy();
+    const grid = await screen.findByRole('region', { name: 'Visits in July 2026' });
+    expect(grid.querySelector('[aria-current="date"]')?.textContent).toContain('1');
     vi.useRealTimers();
   });
 
@@ -320,7 +322,10 @@ describe('visit form', () => {
     });
     open(`/assure/visits/${VISIT}`);
     await user.click(await screen.findByRole('checkbox', { name: 'Tom Test' }));
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Checklist' }), 'Site visit');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Checklist (optional)' }),
+      'Site visit',
+    );
     await user.click(screen.getByRole('radio', { name: 'Yes' }));
     expect(screen.getByText(/add a file under Evidence/)).toBeTruthy();
     await user.selectOptions(

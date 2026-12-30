@@ -430,6 +430,16 @@ export interface GrantsEmailTemplateVersion {
   version: number;
 }
 
+export interface GrantsFeedbackCorrection {
+  corrected_at: Generated<Timestamp>;
+  corrected_by: string;
+  decision_id: string;
+  feedback_before: Generated<string>;
+  id: Generated<string>;
+  tenant_id: string;
+  why: string;
+}
+
 export interface GrantsFellowship {
   application_id: string;
   cohort: string;
@@ -623,6 +633,7 @@ export interface GrantsHistoryRow {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   import_id: string;
+  line_number: number | null;
   loaded_at: Timestamp | null;
   payment_id: string | null;
   problems: Generated<Json>;
@@ -678,6 +689,13 @@ export interface GrantsMessageEmailFile {
   name: string;
   position: number;
   refusal: string | null;
+  tenant_id: string;
+}
+
+export interface GrantsMessageEmailParty {
+  email_id: string;
+  id: Generated<string>;
+  person_id: string;
   tenant_id: string;
 }
 
@@ -880,6 +898,9 @@ export interface GrantsReference {
   expires_at: Generated<Timestamp>;
   id: Generated<string>;
   name: string;
+  project: Generated<string>;
+  reminded_at: Timestamp | null;
+  reminder_failed: Generated<boolean>;
   status: Generated<string>;
   tenant_id: string;
   token_hash: Buffer | null;
@@ -1419,6 +1440,7 @@ export interface DB {
   'grants.document_link': GrantsDocumentLink;
   'grants.eligibility_result': GrantsEligibilityResult;
   'grants.email_template_version': GrantsEmailTemplateVersion;
+  'grants.feedback_correction': GrantsFeedbackCorrection;
   'grants.fellowship': GrantsFellowship;
   'grants.fellowship_change': GrantsFellowshipChange;
   'grants.fellowship_person': GrantsFellowshipPerson;
@@ -1438,6 +1460,7 @@ export interface DB {
   'grants.message_address': GrantsMessageAddress;
   'grants.message_email': GrantsMessageEmail;
   'grants.message_email_file': GrantsMessageEmailFile;
+  'grants.message_email_party': GrantsMessageEmailParty;
   'grants.message_notification': GrantsMessageNotification;
   'grants.monitoring_response': GrantsMonitoringResponse;
   'grants.named_referee': GrantsNamedReferee;

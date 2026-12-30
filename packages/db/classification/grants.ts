@@ -60,6 +60,22 @@ const special: FieldClassification = {
   retention: { kind: 'tenant_lifetime' },
 };
 
+/**
+ * A referee's details and what they wrote: until a set time after the applicant
+ * is told the decision, a year unless the organisation chose another (migration
+ * 0588). A request nobody answered goes 90 days after its link stopped.
+ */
+const refereeing: FieldClassification = {
+  sensitivity: 'internal',
+  retention: {
+    kind: 'tenant_policy',
+    policy: 'grant_references',
+    minimumDays: 90,
+    defaultDays: 365,
+  },
+};
+const refereeingPersonal: FieldClassification = { ...refereeing, sensitivity: 'personal' };
+
 const keyAndActors = {
   tenant_id: internal,
   id: internal,
@@ -388,6 +404,14 @@ export const grants = {
     name: personal,
     file_id: internal,
     refusal: internal,
+  },
+  // Whoever else in the records an email in a conversation is about, besides
+  // the person it is filed under.
+  'grants.message_email_party': {
+    tenant_id: internal,
+    id: internal,
+    email_id: internal,
+    person_id: internal,
   },
   // An outbox row for telling an applicant about a message, kept as long as a
   // decision email. The recipient is cleared on erasure (ADR 0027).
@@ -842,45 +866,62 @@ export const grants = {
     updated_by: internal,
   },
   'grants.named_referee': {
-    tenant_id: internal,
-    id: internal,
-    application_id: internal,
-    name: personal,
-    email: personal,
-    capacity: personal,
-    ask_first: internal,
-    created_at: internal,
-    created_by: internal,
+    tenant_id: refereeing,
+    id: refereeing,
+    application_id: refereeing,
+    name: refereeingPersonal,
+    email: refereeingPersonal,
+    capacity: refereeingPersonal,
+    ask_first: refereeing,
+    created_at: refereeing,
+    created_by: refereeing,
   },
   'grants.reference': {
-    ...keyAndActors,
-    application_id: internal,
-    name: personal,
-    email: personal,
-    capacity: personal,
-    status: internal,
-    token_hash: internal,
-    asked_at: internal,
-    asks: internal,
-    applicant_told: internal,
-    expires_at: internal,
-    answered_at: internal,
+    tenant_id: refereeing,
+    id: refereeing,
+    created_at: refereeing,
+    created_by: refereeing,
+    updated_at: refereeing,
+    updated_by: refereeing,
+    application_id: refereeing,
+    name: refereeingPersonal,
+    email: refereeingPersonal,
+    capacity: refereeingPersonal,
+    status: refereeing,
+    token_hash: refereeing,
+    asked_at: refereeing,
+    asks: refereeing,
+    applicant_told: refereeing,
+    project: refereeingPersonal,
+    reminded_at: refereeing,
+    reminder_failed: refereeing,
+    expires_at: refereeing,
+    answered_at: refereeing,
   },
   'grants.reference_answer': {
-    tenant_id: internal,
-    id: internal,
-    reference_id: internal,
-    position: internal,
-    question: internal,
-    answer: personal,
-    created_at: internal,
-    updated_at: internal,
+    tenant_id: refereeing,
+    id: refereeing,
+    reference_id: refereeing,
+    position: refereeing,
+    question: refereeing,
+    answer: refereeingPersonal,
+    created_at: refereeing,
+    updated_at: refereeing,
   },
   'grants.decision_feedback': {
     ...keyAndActors,
     decision_id: internal,
     reasons: internal,
     feedback: personal,
+  },
+  'grants.feedback_correction': {
+    tenant_id: internal,
+    id: internal,
+    decision_id: internal,
+    feedback_before: personal,
+    why: personal,
+    corrected_at: internal,
+    corrected_by: internal,
   },
   'grants.spend_report': {
     tenant_id: internal,
@@ -1318,6 +1359,7 @@ export const grants = {
     id: internal,
     import_id: internal,
     row_number: internal,
+    line_number: internal,
     reference: internal,
     state: internal,
     problems: internal,
@@ -1365,6 +1407,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.decision': throughApplication,
   'grants.decision_email': { kind: 'party', column: 'recipient_person_id' },
   'grants.decision_feedback': { kind: 'join', column: 'decision_id', table: 'grants.decision' },
+  'grants.feedback_correction': { kind: 'join', column: 'decision_id', table: 'grants.decision' },
   'grants.named_referee': throughApplication,
   'grants.reference': throughApplication,
   'grants.reference_answer': { kind: 'join', column: 'reference_id', table: 'grants.reference' },
@@ -1382,6 +1425,7 @@ export const grantsSubjects: SubjectPathRegistry = {
     column: 'email_id',
     table: 'grants.message_email',
   },
+  'grants.message_email_party': { kind: 'party', column: 'person_id' },
   'grants.message_notification': { kind: 'party', column: 'recipient_person_id' },
   'grants.application_owner': throughApplication,
   'grants.application_label': throughApplication,
@@ -1547,6 +1591,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.decision': emailedDecision,
   'grants.decision_email': emailedDecision,
   'grants.decision_feedback': application('decisions', 'contract'),
+  'grants.feedback_correction': application('decisions', 'contract'),
   'grants.decision_reason_setting': setUp,
   'grants.reference_setting': setUp,
   'grants.named_referee': aReferee,
@@ -1564,6 +1609,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.reply_inbox': repliedByEmail,
   'grants.message_email': repliedByEmail,
   'grants.message_email_file': repliedByEmail,
+  'grants.message_email_party': repliedByEmail,
   // The notification names the message's thread to the mail provider.
   'grants.message_notification': {
     ...application('grant_applications', 'contract'),

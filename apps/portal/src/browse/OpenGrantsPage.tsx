@@ -66,11 +66,13 @@ export default function OpenGrantsPage() {
       {({ rounds }) => (
         <>
           <PageIntro title={TITLE} breadcrumbs={breadcrumbs}>
-            <p>These grants are taking applications now. Choose one to read about it first.</p>
             {rounds.length > 0 && (
-              <p>
-                <Link to={WHICH_GRANT_PATH}>Check which grants fit you</Link>, without signing in.
-              </p>
+              <>
+                <p>These grants are taking applications now. Choose one to read about it first.</p>
+                <p>
+                  <Link to={WHICH_GRANT_PATH}>Check which grants fit you</Link>, without signing in.
+                </p>
+              </>
             )}
           </PageIntro>
           {rounds.length === 0 ? (

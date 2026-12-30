@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A programme's standard agreement terms (migration 0575, #736), matched with
+// A programme's standard agreement terms (migration 0592, #736), matched with
 // their contracts in apps/api/src/modules.ts. The audit records that they
 // changed, never the words.
 

@@ -130,6 +130,8 @@ export const crm: SchemaCatalogue = {
 export const CRM_WORKER_RIGHTS: readonly string[] = [
   'USAGE on schema crm',
   'EXECUTE on function crm.erase_subject(uuid)',
+  // An email kept before somebody was in the records is linked as they are erased (migration 0586).
+  ...columns('INSERT', 'crm.logged_email_party', ['tenant_id', 'email_id', 'party_id', 'role']),
   ...columns('INSERT', 'crm.interaction', [
     'tenant_id',
     'party_id',

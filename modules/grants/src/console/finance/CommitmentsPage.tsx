@@ -155,7 +155,7 @@ const instalmentColumnsIn = (currency: string): readonly Column<Instalment>[] =>
     header: 'Grantee',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-40 max-w-64 whitespace-normal">
+      <span className="block min-w-40 max-w-64 wrap-anywhere whitespace-normal">
         <Link to={grantPath(row.submissionId)}>
           {row.organisation.name === '' ? 'Unnamed organisation' : row.organisation.name}
         </Link>
@@ -179,7 +179,7 @@ const instalmentColumnsIn = (currency: string): readonly Column<Instalment>[] =>
       row.basis === 'liability' ? (
         'Liability'
       ) : (
-        <span className="block min-w-40 max-w-64 whitespace-normal">
+        <span className="block min-w-40 max-w-64 wrap-anywhere whitespace-normal">
           Contingent
           <span className="block text-sm text-muted">{row.condition}</span>
         </span>

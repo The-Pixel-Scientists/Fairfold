@@ -71,7 +71,8 @@ function strayQuoteRow(file: string): number | null {
       if (char === '\r' && text.charAt(at + 1) === '\n') at += 1;
       row += 1;
       [closed, empty] = [false, true];
-    } else if (closed || (char === '"' && !empty)) return row;
+    } else if (char === ' ') continue;
+    else if (closed || (char === '"' && !empty)) return row;
     else if (char === '"') quoted = true;
     else empty = false;
   }
@@ -102,8 +103,10 @@ export function csvRecords(text: string, separator: CsvSeparator = ','): string[
       } else {
         cell += char;
       }
-    } else if (char === '"' && (cell === '' || closed)) {
+    } else if (char === '"' && (cell.trim() === '' || closed)) {
       // A mark in the middle of a value that no mark opened is the mark itself, as in 5" pipe.
+      // Spaces before the opening mark, as in `GR-1, "Smith, John"`, are not part of the value.
+      if (!closed) cell = '';
       quoted = true;
     } else if (char === separator) {
       record.push(cell);

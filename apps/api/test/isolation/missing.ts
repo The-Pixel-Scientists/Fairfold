@@ -965,7 +965,7 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     token_hash: randomBytes(32),
   });
   await make('app.embed_origin', { origin: 'https://www.example.org', ...by });
-  await make('app.warehouse_feed', {
+  const warehouseFeed = await make('app.warehouse_feed', {
     name: 'Reporting copy',
     kind: 'bigquery',
     target: JSON.stringify({ project: 'probe-project', dataset: 'probe' }),
@@ -974,6 +974,22 @@ async function add(client: Client, tenant: TestTenant, order: Order): Promise<vo
     ...by,
     updated_by: member,
   });
+  // More than one, since one of the routes on a source archives it.
+  for (const table of ['risk', 'need', 'reach']) {
+    await make('app.warehouse_source', {
+      feed_id: warehouseFeed,
+      name: `Probe ${table}`,
+      record: 'organisation',
+      table_name: table,
+      id_column: 'organisation_id',
+      figures: JSON.stringify([
+        { key: `wh_${table}`, label: table, help: '', type: 'number', column: table, options: [] },
+      ]),
+      schedule: 'daily',
+      ...by,
+      updated_by: member,
+    });
+  }
   const requests: Record<string, string> = {};
   /** An export that found nothing, which the Word document is still made from. */
   const nothingHeld = Buffer.from(

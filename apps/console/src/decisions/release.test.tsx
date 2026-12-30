@@ -52,7 +52,7 @@ async function confirmItsYou(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('releasing the decisions of a round', () => {
-  it('has the feedback read before it goes, since it cannot change after', async () => {
+  it('has the feedback read before it goes, since a change after is shown to the applicant', async () => {
     const user = userEvent.setup();
     const said = { reasons: ['other'], feedback: 'Tell us who will use the hall.' };
     const told = row(3, { decision: decision('declined', said) });

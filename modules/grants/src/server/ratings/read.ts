@@ -6,7 +6,7 @@
 // a payment and a grant that is live are what the grants register says they
 // are, so a rating never disagrees with the list it opens.
 
-import { todayIn } from '@pixel-scientists/domain/platform';
+import { funderDays } from '@pixel-scientists/db';
 
 import {
   checksOn,
@@ -87,14 +87,6 @@ function endedEarly(endedAt: Date | null, until: string, dayOf: (instant: Date) 
   return { endedOn: dayOf(endedAt), endedAt: endedAt.toISOString() };
 }
 
-type DayOf = (instant: Date) => string;
-
-/** Which day an instant is where the funder is. */
-async function funderDays(tx: Tx): Promise<DayOf> {
-  const tenant = await ratingDb(tx).selectFrom('app.tenant').select('timezone').executeTakeFirst();
-  return (instant) => todayIn(tenant?.timezone ?? 'Europe/London', instant);
-}
-
 /** Every grant released and agreed at some time, or those of them named. */
 async function agreedGrants(
   tx: Tx,
@@ -125,7 +117,7 @@ async function agreedGrants(
 /** The day a grant went live: released, and its agreement accepted if it has one. */
 function liveFrom(
   grant: { readonly released_at: Date | null; readonly accepted_at: Date | null },
-  dayOf: DayOf,
+  dayOf: (at: Date) => string,
 ): string {
   const released = dayOf(grant.released_at ?? new Date(0));
   const accepted = grant.accepted_at === null ? released : dayOf(grant.accepted_at);

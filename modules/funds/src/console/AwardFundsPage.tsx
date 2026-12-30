@@ -168,7 +168,7 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
       key: 'funds',
       header: 'Paid from',
       cell: (payment) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {payment.funds.length === 0
             ? 'No fund'
             : payment.funds

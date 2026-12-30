@@ -106,6 +106,14 @@ describe('reading the policies', () => {
         defaultDays: 30,
         changed: false,
       },
+      {
+        policyId: 'grant_references',
+        labelKey: 'grant_references',
+        days: 365,
+        minimumDays: 90,
+        defaultDays: 365,
+        changed: false,
+      },
       ...['privacy_breach', 'privacy_rights_request'].map((policyId) => ({
         policyId,
         labelKey: policyId,

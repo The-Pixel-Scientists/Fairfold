@@ -6,6 +6,7 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  Link,
   SummaryList,
   useNavigate,
   useSubmit,
@@ -15,7 +16,7 @@ import type { ChangeEvent } from 'react';
 import { callApi } from '../api.ts';
 import { SubmitButton } from '../auth/fields.tsx';
 import { Screen } from '../auth/Screen.tsx';
-import { HOME_PATH } from '../paths.ts';
+import { ACCOUNT_PATH, HOME_PATH } from '../paths.ts';
 import { useDraft } from './drafts.ts';
 import { EverythingElse, KeptNote, ReadPage, RestoredNotice, homeCrumb } from './parts.tsx';
 import { savedPath } from './Saved.tsx';
@@ -67,6 +68,11 @@ function ProfileForm({ profile }: { profile: Profile }) {
         />
         <p className="text-body text-muted">
           This is the address you sign in with. You cannot change it here.
+        </p>
+        {/* The only way to that page: without it, extra security could not be found. */}
+        <p className="text-body text-muted">
+          <Link to={ACCOUNT_PATH}>Your account</Link> shows how you sign in. You can add extra
+          security there, and choose how numbers and dates are written.
         </p>
       </div>
       {draft.restored && <RestoredNotice />}

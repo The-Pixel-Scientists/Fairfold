@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { Role } from '@pixel-scientists/domain/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { stubApi } from '../testing/api.ts';
+import { consoleSession, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
+import { SESSION } from '../programme/fixtures.ts';
 import { ids, manager, ok, uuid } from './fixtures.ts';
 
 setUpConsoleTests();
@@ -63,6 +65,9 @@ const progress = (answer: object | null = null) => ({
   ],
 });
 
+/** A session with one role alone. */
+const as = (role: Role) => ({ [SESSION]: ok(consoleSession({ roles: [role] })) });
+
 const rows = () =>
   within(screen.getByRole('table', { name: 'Live grants' }))
     .getAllByRole('row')
@@ -80,8 +85,12 @@ describe('how grants are doing', () => {
     );
     expect(rows()).toHaveLength(3);
     expect(rows()[0]?.textContent).toContain(
-      '2 reports late“Mid-year”, 8 days late. 1 reminder sent.High risk open',
+      '2 reports late“Mid-year”, 8 days late. 1 reminder sent. Grantee 1High risk open',
     );
+    // Two grants can be late with the same report, so the link says whose it is.
+    expect(
+      screen.getByRole('link', { name: '“Mid-year”, 8 days late. 1 reminder sent. Grantee 1' }),
+    ).toBeTruthy();
     expect(rows()[0]?.textContent).toContain('Red2 reports are late, by 30 days');
     expect(rows()[0]?.textContent).toContain('40%of £10,000');
     expect(rows()[1]?.textContent).toContain('Nothing2 January 2027Year 1 report');
@@ -114,6 +123,39 @@ describe('how grants are doing', () => {
     expect(
       screen.getByRole('region', { name: 'What grantees last reported' }).textContent,
     ).toContain('1 of 3 grants have answered this.');
+  });
+
+  it('shows an analyst the figures, with nothing to open behind them', async () => {
+    stubApi({ ...as('analyst'), [PROGRESS]: ok(progress()) });
+    openConsole('/northfield/grant-progress');
+
+    await screen.findByRole('table', { name: 'Live grants' });
+    expect(rows()[0]?.textContent).toContain('Grantee 1');
+    expect(rows()[0]?.textContent).toContain('“Mid-year”, 8 days late. 1 reminder sent.');
+    expect(within(screen.getByRole('table')).queryAllByRole('link')).toEqual([]);
+    expect(screen.queryByRole('link', { name: 'Every grant and its amounts' })).toBeNull();
+    // The counts still narrow the list, which stays on this page.
+    expect(screen.getByRole('link', { name: 'Late reports' })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'How grants are doing' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'Submissions' })).toBeNull();
+  });
+
+  it('links a programme manager to each grant and its late report', async () => {
+    stubApi({ ...manager(), [PROGRESS]: ok(progress()) });
+    openConsole('/northfield/grant-progress');
+    expect((await screen.findByRole('link', { name: 'Grantee 1' })).getAttribute('href')).toContain(
+      uuid(501),
+    );
+    expect(screen.getByRole('link', { name: /^“Mid-year”/ }).getAttribute('href')).toContain(
+      '#reports',
+    );
+    expect(screen.getByRole('link', { name: 'Every grant and its amounts' })).toBeTruthy();
+  });
+
+  it('is closed to somebody without the permission', async () => {
+    stubApi(as('reviewer'));
+    openConsole('/northfield/grant-progress');
+    expect(await screen.findByText('You cannot view grants')).toBeTruthy();
   });
 
   it('says so when no grant is live', async () => {

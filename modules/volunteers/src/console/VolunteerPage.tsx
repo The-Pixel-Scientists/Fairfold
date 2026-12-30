@@ -15,6 +15,7 @@ import {
   PageHeader,
   Panel,
   RecordHistory,
+  SaidNotice,
   Stats,
   SummaryList,
   Tabs,
@@ -254,7 +255,7 @@ function EvidenceTab({
       header: 'What',
       rowHeader: true,
       cell: (row) => (
-        <span className="block max-w-72 whitespace-normal">
+        <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
           {row.requirement.name}
           {(row.level !== '' || row.detail !== '') && (
             <span className="block text-sm text-muted">
@@ -560,9 +561,7 @@ function VolunteerView({ initial, choices }: { initial: Volunteer; choices: Choi
           )
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {!person.current && (
         <Notice tone="warning" title="This person is no longer on record">
           Their details were erased or their record was merged. What is left here holds no name.

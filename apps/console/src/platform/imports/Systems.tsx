@@ -17,6 +17,7 @@ import {
   Input,
   Panel,
   useSubmit,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
@@ -183,9 +184,7 @@ export function Systems({
             }}
           />
         )}
-        <p role="status" className="text-body font-medium text-success">
-          {status}
-        </p>
+        <SaidNotice>{status}</SaidNotice>
       </div>
     </Panel>
   );

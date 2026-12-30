@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Axe checks for the progress reports page, with reports in each standing,
-// and for one report's own page, as it opens and when sent empty, at desktop width, at 320 px wide and at 200% zoom
-// (ADR 0006), and at desktop width in the dark scheme, with the API stubbed.
+// and for one report's own page, as it opens, when sent empty, and when older
+// unsaved answers wait beside newer saved ones, at desktop width, at 320 px
+// wide and at 200% zoom (ADR 0006), and at desktop width in the dark scheme,
+// with the API stubbed.
 // In portal-production they run under the production Content Security
 // Policy, which the test fixture holds every page to.
 
@@ -92,6 +94,35 @@ const states = [
       await page.goto(`${path}/${report(3).id}`);
       await page.getByRole('button', { name: /Send report/ }).click();
       await expect(page.getByRole('alert', { name: 'There is a problem' })).toBeVisible();
+    },
+  },
+  {
+    name: 'a progress report saved elsewhere since it was typed in here',
+    open: async (page: Page) => {
+      const own = `**/portal/applications/${APPLICATION_ID}/progress-reports/${report(3).id}`;
+      await page.route(`${own}/draft`, (route) => route.abort());
+      await page.goto(path);
+      await page.getByRole('link', { name: /Year 3 report/ }).click();
+      await page
+        .getByRole('textbox', { name: /How is the work going/ })
+        .fill('The roof is mended.');
+      await expect(page.getByText(/^Not saved/)).toBeVisible();
+      await page.getByRole('link', { name: 'Back to your progress reports' }).click();
+      await page.getByRole('button', { name: 'Leave and lose changes' }).click();
+      await page.route(own, (route) =>
+        route.fulfill({
+          json: {
+            ...report(3, { step: 'overdue' }),
+            definition,
+            answers: { f_report: 'The roof and the windows are mended.' },
+            savedAt: '2027-07-02T09:00:00.000Z',
+          },
+        }),
+      );
+      await page.getByRole('link', { name: /Year 3 report/ }).click();
+      await expect(
+        page.getByRole('heading', { name: 'You have unsaved answers from before' }),
+      ).toBeVisible();
     },
   },
 ];

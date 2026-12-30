@@ -101,8 +101,18 @@ The earlier reader asked for `charity_registration_status` and
 documents, so it refused every answer. Still to be seen from one lookup with
 a real key: how a date is written, what the service answers for a number it
 does not hold, its rate limit, and whether one deployment key may serve many
-funders. The Companies House, OSCR and CCNI rows are still general knowledge
-and are to be checked against their published documents in the same way.)
+funders.)
+
+(Amended 30 December 2026: the other three rows are checked too. The
+Companies House reader was read against the published reference for the
+company profile and the officers list, and its guides on authorisation and
+rate limits (600 requests in five minutes, then 429). No lookup has been made
+with a key. The Scottish and Northern Irish files were each downloaded once
+and read whole by the reader: 25,050 and 8,408 charities, none refused. OSCR
+serves its register at `https://www.oscr.org.uk/download/charity-register`, a
+zip of one CSV. CCNI serves its own, removed charities included, at
+`https://www.charitycommissionni.org.uk/api/charity-search/exportSearchResultsToCsv/?pageNumber=1&include=Linked&include=Removed`,
+a CSV. The lookup screen shows the credit the Open Government Licence asks for.)
 
 ### Keys
 

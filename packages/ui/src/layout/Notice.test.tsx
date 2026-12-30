@@ -52,4 +52,10 @@ describe('Notice', () => {
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it('breaks one long unbroken word in its title, so it cannot push the page sideways (#841)', () => {
+    render(<Notice title={`Decision recorded for ${'Supercalifragilistic'.repeat(4)}`} />);
+
+    expect(screen.getByText(/^Decision recorded for/).className).toContain('wrap-anywhere');
+  });
 });

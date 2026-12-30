@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { asProblem } from '../auth/problems.ts';
@@ -72,14 +72,64 @@ export function WhenLoaded<T>({ state, label, retry, children }: WhenLoadedProps
     return <LoadingState label={label} className="rounded-lg bg-surface" />;
   }
   if (state.status === 'failed') {
-    return (
-      <EmptyState
-        title="We could not load this page"
-        action={<Button onClick={retry}>Try again</Button>}
-      >
-        <p>{state.message}</p>
-      </EmptyState>
-    );
+    return <LoadFailed message={state.message} retry={retry} />;
   }
   return children(state.value);
+}
+
+const FAILED = '[data-load-failed]';
+
+/**
+ * True when this failed load is all the page has to say for itself: the page
+ * has no `h1` of its own, and this is the first failed load on it.
+ */
+function standsForThePage(own: HTMLElement): boolean {
+  const page = own.closest('main') ?? own.ownerDocument.body;
+  const pageHeading = [...page.querySelectorAll('h1')].some(
+    (heading) => heading.closest(FAILED) === null,
+  );
+  return !pageHeading && page.querySelector(FAILED) === own;
+}
+
+/**
+ * Why the load failed, with a way to try again. A record page takes its
+ * heading from the record, so when the record does not come the page has no
+ * `h1` for the router to move focus to. This then carries the page's `h1`. A
+ * list page, whose heading sits outside the loader, keeps its own `h1` and
+ * this stays an `h2` under it.
+ */
+function LoadFailed({ message, retry }: { message: string; retry: () => void }) {
+  const own = useRef<HTMLDivElement>(null);
+  const [mainHeading, setMainHeading] = useState(false);
+
+  // Before the browser paints, so the heading never shows at the wrong level.
+  useLayoutEffect(() => {
+    const element = own.current;
+    if (element === null) return undefined;
+    const check = () => {
+      setMainHeading(standsForThePage(element));
+    };
+    check();
+    // A page heading that arrives or leaves later (another part of the page loading) changes the answer.
+    const observer = new MutationObserver(check);
+    observer.observe(element.closest('main') ?? element.ownerDocument.body, {
+      childList: true,
+      subtree: true,
+    });
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  return (
+    <div ref={own} data-load-failed="">
+      <EmptyState
+        title="We could not load this page"
+        headingLevel={mainHeading ? 'h1' : 'h2'}
+        action={<Button onClick={retry}>Try again</Button>}
+      >
+        <p>{message}</p>
+      </EmptyState>
+    </div>
+  );
 }

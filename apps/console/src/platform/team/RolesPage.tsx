@@ -37,6 +37,7 @@ import {
   useLoad,
   useSubmit,
   WhenLoaded,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { CheckboxOption } from '@pixel-scientists/ui';
 import { useId, useMemo, useState } from 'react';
@@ -165,9 +166,7 @@ function RolesView() {
         {() =>
           answer === null ? null : (
             <>
-              <p role="status" className="min-h-6 text-body font-medium text-success">
-                {message}
-              </p>
+              <SaidNotice>{message}</SaidNotice>
 
               <section aria-labelledby="own-roles" className="flex flex-col gap-3">
                 <h2 id="own-roles" className="text-lg font-semibold tracking-tight text-ink">

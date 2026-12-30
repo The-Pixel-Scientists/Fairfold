@@ -155,7 +155,7 @@ function Month({
 }
 
 function Calendar() {
-  // The month it is where the organisation is, not in UTC (#728).
+  // The month it is where the organisation is: in UTC a new month starts an hour late all summer.
   const tenantDay = useTenantDay();
   const [shown, setShown] = useState(() => {
     const [year = 0, month = 1] = tenantDay(new Date()).split('-').map(Number);

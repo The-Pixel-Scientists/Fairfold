@@ -17,6 +17,7 @@ import {
   fileText,
   financeRefusals,
   MAX_FILE_RECORDS,
+  recordBankReference,
   type AccountsFile,
   type AccountsFileDetail,
   type AccountsFileInput,
@@ -159,6 +160,7 @@ export function fileHandlers(
       what: `${accountsKinds[record.kind]}${record.turn > 1 ? ' changed' : ''}`,
       detail: record.detail,
       payee: record.payerName ?? names.get(record.partyId ?? '') ?? '',
+      bankReference: recordBankReference(record) ?? '',
       payeeReference: references.get(record.partyId ?? '') ?? '',
       currency: record.currency,
       lines: record.lines.map(({ account, name, amountMinor, about, options }) => ({

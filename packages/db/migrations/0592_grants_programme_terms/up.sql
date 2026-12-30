@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Migration 0575, up: the standard terms of a programme's agreements (#736).
+-- Migration 0592, up: the standard terms of a programme's agreements (#736).
 --
 -- grants.programme_terms holds the words an agreement for one of the
 -- programme's awards starts from. Staff change them for each award, and an

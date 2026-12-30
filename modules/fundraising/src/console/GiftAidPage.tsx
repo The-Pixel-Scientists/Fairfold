@@ -54,7 +54,7 @@ const heldColumns: readonly Column<Held>[] = [
     header: 'Why',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-64 whitespace-normal">
+      <span className="block min-w-64 wrap-anywhere whitespace-normal">
         <Link to={withQuery(GIFTS_PATH, { aid: row.standing })}>
           {aidStandingLabels[row.standing]}
         </Link>

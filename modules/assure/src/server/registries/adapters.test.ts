@@ -193,7 +193,7 @@ describe('Companies House', () => {
         status: 'active',
         registeredName: 'INVENTED TRADING LIMITED',
         registeredAddress: {
-          line1: '2 Invented Road',
+          line1: 'Unit 4, 2 Invented Road',
           line2: 'Exampleside',
           town: 'Testtown',
           postcode: 'ZZ2 2ZZ',
@@ -214,6 +214,51 @@ describe('Companies House', () => {
       `https://api.company-information.service.gov.uk/company/${COMPANY}/officers?items_per_page=100&start_index=0`,
     ]);
     expect(JSON.stringify(outcome)).not.toContain('never-followed');
+  });
+
+  const profileWith = async (change: object) => {
+    const profile = json({ ...(fixture('companies-house-profile') as object), ...change });
+    return adaptersWith(companyAnswers({ profile })).adapters.companies_house?.lookUp(COMPANY);
+  };
+
+  // #893: the published reference lists twelve statuses.
+  it.each([
+    ['open', 'active'],
+    ['registered', 'registered'],
+    ['removed', 'removed'],
+    ['liquidation', 'in_liquidation'],
+    ['administration', 'other'],
+    ['receivership', 'other'],
+    ['voluntary-arrangement', 'other'],
+    ['insolvency-proceedings', 'other'],
+    ['converted-closed', 'other'],
+    ['closed', 'other'],
+  ])('reads the status %s as %s', async (given, status) => {
+    expect(await profileWith({ company_status: given })).toMatchObject({ result: { status } });
+  });
+
+  it('takes the end of the last accounts under its newer name, then its older one', async () => {
+    const accounts = (last: object) =>
+      profileWith({ accounts: { overdue: true, last_accounts: last } });
+    expect(await accounts({ period_end_on: '2026-06-30', made_up_to: '2025-06-30' })).toMatchObject(
+      { result: { accountsOverdue: true, accounts: { periodEnd: '2026-06-30' } } },
+    );
+    expect(await accounts({ made_up_to: '2025-06-30' })).toMatchObject({
+      result: { accounts: { periodEnd: '2025-06-30' } },
+    });
+  });
+
+  it.each([
+    [{ premises: '12', address_line_1: 'Mill Road' }, '12 Mill Road'],
+    [{ premises: 'Mill House', address_line_1: 'Mill Road' }, 'Mill House, Mill Road'],
+    [{ premises: '12', address_line_1: '12 Mill Road' }, '12 Mill Road'],
+    [{ address_line_1: 'Mill Road' }, 'Mill Road'],
+    [{ premises: 'Mill House' }, 'Mill House'],
+  ])('writes the first line of the address from %o', async (lines, line1) => {
+    const outcome = await profileWith({
+      registered_office_address: { ...lines, locality: 'Testtown', postal_code: 'ZZ2 2ZZ' },
+    });
+    expect(outcome).toMatchObject({ result: { registeredAddress: { line1 } } });
   });
 
   it('sends the key as the Basic user name with no password', async () => {

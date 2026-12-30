@@ -70,7 +70,7 @@ const states: State[] = [
   {
     name: 'the not found state',
     path: `/northfield/open-grants/${ROUND_ID}`,
-    heading: 'Page not found',
+    heading: 'Open grant',
     handlers: { [ONE]: problem(404, 'Not found.') },
   },
 ];

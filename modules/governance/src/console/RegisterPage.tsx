@@ -55,7 +55,7 @@ const columns: readonly Column<RegisterEntry>[] = [
     cell: (entry) => (
       <Link
         to={entry.meetingId === null ? boardPath(entry.boardId) : meetingPath(entry.meetingId)}
-        className="block min-w-48 max-w-96 whitespace-normal"
+        className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal"
       >
         {entry.title}
       </Link>
@@ -72,7 +72,7 @@ const columns: readonly Column<RegisterEntry>[] = [
     key: 'about',
     header: 'About',
     cell: (entry) => (
-      <span className="block min-w-32 max-w-64 whitespace-normal">
+      <span className="block min-w-32 max-w-64 wrap-anywhere whitespace-normal">
         {subjectsText(entry) || <span className="text-muted">Nothing named</span>}
       </span>
     ),

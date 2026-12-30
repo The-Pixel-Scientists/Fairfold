@@ -31,6 +31,7 @@ import {
   accountsPackages,
   accountsProblems,
   ledgerStatuses,
+  recordBankReference,
 } from '../contracts/index.ts';
 import type { AccountsRecordDetail } from '../contracts/index.ts';
 import { LineTable, statusWords, useWatch } from './accounts-parts.tsx';
@@ -103,6 +104,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
     setRecord(await loadAccountsRecord(id));
   }, [id]);
   const { file } = record;
+  const bankReference = recordBankReference(record);
   useWatch(record.status === 'waiting' && file === null, again);
   const history = useCallback(
     (query: RecordHistoryQuery) => loadAccountsRecordHistory(id, query),
@@ -196,6 +198,9 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
         <SummaryList
           items={[
             { term: 'Number', value: record.number },
+            ...(bankReference === null
+              ? []
+              : [{ term: 'Reference at the bank', value: bankReference }]),
             { term: 'Who', value: record.partyName ?? 'Unknown' },
             {
               term: 'For',

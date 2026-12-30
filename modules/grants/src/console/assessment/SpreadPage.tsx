@@ -28,7 +28,7 @@ import { patternsPath, reviewersPath } from './paths.ts';
 import { RangeBar } from './RangeBar.tsx';
 import { ScoresDialog } from './ScoresDialog.tsx';
 import { barScale, figuresOf } from './spread.ts';
-import { formatScore, isWide, WIDE_SPREAD, withheldWords } from './words.ts';
+import { formatInLine, formatScore, isWide, WIDE_SPREAD, withheldWords } from './words.ts';
 
 type Filter = 'all' | 'wide';
 
@@ -52,7 +52,7 @@ const figure = (value: number | null) =>
       <span className="sr-only">None</span>
     </>
   ) : (
-    formatScore(value)
+    formatInLine(value)
   );
 
 /** What a column sorts by. A submission with no score yet sorts below those with one. */
@@ -189,7 +189,7 @@ function Spread({ rows }: { rows: readonly SpreadRow[] }) {
           },
           {
             label: 'Median range',
-            value: figures.medianRange === null ? 'None yet' : formatScore(figures.medianRange),
+            value: figures.medianRange === null ? 'None yet' : formatInLine(figures.medianRange),
           },
         ]}
       />

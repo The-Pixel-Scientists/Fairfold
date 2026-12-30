@@ -284,6 +284,7 @@ test('keeps the keyboard on what just happened after a change is saved', async (
   });
   await page.goto(`/northfield/fellowships/${SUBMISSION}`);
   await page.getByRole('button', { name: /^Remove Second review/ }).click();
+  await page.getByRole('button', { name: 'Remove the review' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Second review is no longer planned.' }),
   ).toBeFocused();

@@ -108,7 +108,7 @@ export function Receipts({
       header: 'Receipt',
       rowHeader: true,
       cell: (receipt) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           <ReceiptLink claimId={claim.id} receipt={receipt} />
           <span className="block text-sm font-normal text-muted">{size(receipt.bytes)}</span>
         </span>

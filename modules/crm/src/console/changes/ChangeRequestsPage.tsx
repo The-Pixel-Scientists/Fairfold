@@ -4,17 +4,23 @@
 // waiting first, then a click to see every decision. Each opens beside the
 // record as it is, to approve or decline.
 
-import { changeRequestStates, organisationChangeFields } from '@pixel-scientists/party/contracts';
+import {
+  changeRequestStates,
+  MAX_LISTED_CHANGE_REQUESTS,
+  organisationChangeFields,
+} from '@pixel-scientists/party/contracts';
 import type { ChangeRequestSummary } from '@pixel-scientists/party/contracts';
 import {
   DataTable,
   EmptyState,
   Link,
+  Notice,
   PageHeader,
   Select,
   FormField,
   Tag,
   useLoad,
+  useTenantDay,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -36,13 +42,19 @@ const loaders: Record<Shown, () => ReturnType<typeof loadChanges>> = {
 const dateOf = (iso: string) =>
   dateFormatOf({ dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso));
 
+/** The day a change was asked for, where the organisation is. */
+function AskedOn({ at }: { at: string }) {
+  const tenantDay = useTenantDay();
+  return <>{dateOf(tenantDay(at))}</>;
+}
+
 const columns: readonly Column<ChangeRequestSummary>[] = [
   {
     key: 'organisation',
     header: 'Organisation',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-40 max-w-72 whitespace-normal">
+      <span className="block min-w-40 max-w-72 wrap-anywhere whitespace-normal">
         <Link to={changePath(row.id)}>{row.organisation.name || 'Unnamed organisation'}</Link>
         <span className="block text-sm text-muted">
           {row.changedFields.map((field) => organisationChangeFields[field]).join(', ')}
@@ -56,7 +68,9 @@ const columns: readonly Column<ChangeRequestSummary>[] = [
     cell: (row) => (
       <span className="block whitespace-normal">
         {row.requestedBy.name ?? 'A former contact'}
-        <span className="block text-sm text-muted">{dateOf(row.requestedAt)}</span>
+        <span className="block text-sm text-muted">
+          <AskedOn at={row.requestedAt} />
+        </span>
       </span>
     ),
   },
@@ -92,7 +106,7 @@ function Changes() {
         </Select>
       </FormField>
       <WhenLoaded state={state} label="Loading the changes" retry={retry}>
-        {({ requests, pending }) =>
+        {({ requests, pending, truncated }) =>
           requests.length === 0 ? (
             <EmptyState
               title={shown === 'pending' ? 'Nothing waiting' : 'No changes'}
@@ -106,6 +120,14 @@ function Changes() {
           ) : (
             <>
               <p className="text-body text-muted">{pending} waiting for a decision.</p>
+              {truncated === true ? (
+                <Notice tone="warning" title="This list is cut short">
+                  Only the {MAX_LISTED_CHANGE_REQUESTS} newest are listed below.
+                  {shown === 'pending'
+                    ? ' Decide some and the rest appear.'
+                    : ' Open an organisation to see every change asked for it.'}
+                </Notice>
+              ) : null}
               <DataTable
                 caption="Organisation changes"
                 captionHidden

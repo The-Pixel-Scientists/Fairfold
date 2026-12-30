@@ -389,6 +389,18 @@ const states: State[] = [
     },
   },
   {
+    name: 'the question before new wording goes under scores already given',
+    stub: (page) => stubProgrammes(page, used()),
+    open: async (page) => {
+      await page.goto(`/northfield/rounds/${ids.round}/stages/${ids.review}/rubric`);
+      await page.locator('#criterion-0-label').fill('Risk to the applicant');
+      await page.getByRole('button', { name: 'Save rubric' }).click();
+      await expect(
+        page.getByRole('dialog', { name: 'Does each score already given still fit?' }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: 'the dialog for starting from another rubric',
     stub: (page) =>
       stubProgrammes(page, configured(), {

@@ -13,6 +13,7 @@ import {
   Link,
   Router,
   useAnnounce,
+  useAnnounceFound,
   useAnnounceResult,
   useLeaveGuard,
   useLocation,
@@ -880,6 +881,71 @@ describe('Router: the record a page shows', () => {
   });
 });
 
+describe('Router: a page announced by the name it gives', () => {
+  /** A section of a form: its name is known only once it has loaded, `after` milliseconds on. */
+  function sectionRoutes(after: number): RouteDefinition[] {
+    const Section = () => {
+      const { pathname } = useLocation();
+      const [loaded, setLoaded] = useState<string | null>(null);
+      if (loaded !== pathname) {
+        setTimeout(() => {
+          setLoaded(pathname);
+        }, after);
+      }
+      const name = loaded === pathname ? `Section ${pathname.slice(-1)}: Your project` : null;
+      useRecordTitle(name);
+      return (
+        <>
+          <h1>{name ?? 'Your application'}</h1>
+          <Link to="/form/2">Next section</Link>
+        </>
+      );
+    };
+    return [
+      { path: '/', title: 'Start', component: () => <Link to="/form/1">Open the form</Link> },
+      { path: '/form/:section', title: 'Your application', announceName: true, component: Section },
+    ];
+  }
+
+  it('says the name once it is there, once, and says it again for the next page', async () => {
+    renderRouter('/', <Router routes={sectionRoutes(50)} />);
+    const heard = watchLiveRegion();
+
+    await userEvent.click(screen.getByRole('link', { name: 'Open the form' }));
+    await screen.findByRole('heading', { level: 1, name: 'Section 1: Your project' });
+    await waitForQuiet();
+    expect(heard).toEqual(['Navigated to Section 1: Your project – Your application']);
+
+    await userEvent.click(screen.getByRole('link', { name: 'Next section' }));
+    await screen.findByRole('heading', { level: 1, name: 'Section 2: Your project' });
+    await waitForQuiet();
+    expect(heard).toEqual([
+      'Navigated to Section 1: Your project – Your application',
+      'Navigated to Section 2: Your project – Your application',
+    ]);
+  });
+
+  it("says the route's title when no name comes soon, and nothing more when it does come", async () => {
+    renderRouter('/', <Router routes={sectionRoutes(2100)} />);
+    const heard = watchLiveRegion();
+
+    await userEvent.click(screen.getByRole('link', { name: 'Open the form' }));
+    await waitFor(
+      () => {
+        expect(heard).toEqual(['Navigated to Your application']);
+      },
+      { timeout: 2000 },
+    );
+    await screen.findByRole(
+      'heading',
+      { level: 1, name: 'Section 1: Your project' },
+      { timeout: 2000 },
+    );
+    await waitForQuiet();
+    expect(heard).toEqual(['Navigated to Your application']);
+  });
+});
+
 describe('Router: screens at one path', () => {
   function Tool() {
     const { search } = useLocation();
@@ -986,6 +1052,47 @@ describe('Router: what a page has said', () => {
       expect(document.querySelector('[aria-live="polite"] span')).not.toBe(first);
     });
     expect(announcement()).toBe('Moved to Assessment.');
+  });
+
+  it('says what new filters found once it has arrived, and nothing when the same list is read again', async () => {
+    function Found() {
+      const [list, setList] = useState({ filters: '', rows: ['a', 'b'] });
+      const [filters, setFilters] = useState('');
+      useAnnounceFound(list, filters, `${String(list.rows.length)} risks`);
+      const button = (name: string, onClick: () => void) => (
+        <button type="button" onClick={onClick}>
+          {name}
+        </button>
+      );
+      return (
+        <>
+          <h1>Risks</h1>
+          {button('Closed only', () => {
+            setFilters('closed');
+          })}
+          {button('It arrives', () => {
+            setList({ filters, rows: ['c'] });
+          })}
+          {button('Read again', () => {
+            setList({ filters, rows: ['c', 'd', 'e'] });
+          })}
+        </>
+      );
+    }
+    renderRouter(
+      '/risks',
+      <Router routes={[{ path: '/risks', title: 'Risks', component: Found }]} />,
+    );
+    const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+    await click('Closed only');
+    // The last list is still on the page, so its count is not said for the new filters.
+    expect(announcement()).toBe('');
+    await click('It arrives');
+    await waitFor(() => {
+      expect(announcement()).toBe('1 risks');
+    });
+    await click('Read again');
+    expect(announcement()).toBe('1 risks');
   });
 
   it('says the result of a filter, and not what the page opened with', async () => {
