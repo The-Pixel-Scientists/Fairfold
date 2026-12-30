@@ -363,6 +363,9 @@ export function recordHandlers(
       changes: {
         [`${RECORD}.status`]: { before: 'failed', after: 'waiting' },
         [`${RECORD}.amount_minor`]: { before: record.amountMinor, after: entry.amountMinor },
+        ...(record.currency === entry.currency
+          ? {}
+          : { [`${RECORD}.currency`]: { before: record.currency, after: entry.currency } }),
       },
     });
     await sendSoon(tx, context, link.id);

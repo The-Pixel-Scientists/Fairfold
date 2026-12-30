@@ -562,6 +562,18 @@ describe('Xero', () => {
       currency: 'GBP',
       settles: { number: bill?.['InvoiceNumber'] },
     });
+    // The amount is the same, so the audit log says what did change (#1023).
+    const queued = await asMigratorIn(tenantA.id, (client) =>
+      client.query<{ changes: object }>(
+        `SELECT changes FROM app.audit_event
+          WHERE action = 'finance.accounts_record.queued' AND entity_id = $1
+          ORDER BY occurred_at DESC LIMIT 1`,
+        [failed?.id],
+      ),
+    );
+    expect(queued.rows[0]?.changes).toMatchObject({
+      'finance.accounts_record.currency': { before: 'USD', after: 'GBP' },
+    });
     await work('send');
     expect(xero.kept.Payments).toMatchObject([{ Amount: 9000 }]);
 
