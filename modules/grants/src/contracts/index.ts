@@ -1554,3 +1554,4 @@ export * from './references/references.ts';
 export * from './ratings/rating.ts';
 export * from './ratings/rules.ts';
 export * from './ratings/routes.ts';
+export * from './programme/terms.ts';

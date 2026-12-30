@@ -24,6 +24,7 @@ import { inventedIdentifier } from '../../synthetic.ts';
 import type { InventedScheme } from '../../synthetic.ts';
 import type { PartWriter } from '../wave1/write.ts';
 import { backdated } from './desk.ts';
+import { STANDARD_TERMS } from './lifecycle.ts';
 
 /** `days` from today as an ISO date: negative is in the past. */
 function day(days: number): string {
@@ -311,6 +312,20 @@ async function writeProgrammeAreas(writer: PartWriter, programmes: ReadonlyMap<s
   }
 }
 
+/** Each programme's standard terms, which its seeded agreements already use (#736). */
+async function writeProgrammeTerms(writer: PartWriter, programmes: ReadonlyMap<string, string>) {
+  const manager = writer.member('programme_manager');
+  for (const id of programmes.values()) {
+    await writer.insert('grants.programme_terms', {
+      tenant_id: writer.tenantId,
+      programme_id: id,
+      terms: STANDARD_TERMS,
+      created_by: manager,
+      updated_by: manager,
+    });
+  }
+}
+
 const RATINGS = [
   { name: 'Staithes Tidal Energy Club', rating: 'high', signals: ['size'] },
   { name: 'Coldwell Staithes Mission Hall Trust', rating: 'medium', signals: ['reports'] },
@@ -441,6 +456,7 @@ export async function writeWorking(
   await writeChangeRequest(writer);
   await writeProgrammeCases(writer, ids.programme);
   await writeProgrammeAreas(writer, ids.programme);
+  await writeProgrammeTerms(writer, ids.programme);
   await writeRiskRatings(writer, ids.organisation);
   await writeIdentifiers(writer);
 }

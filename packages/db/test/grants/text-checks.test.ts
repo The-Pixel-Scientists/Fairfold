@@ -50,6 +50,7 @@ const TEXT_CHECKS = [
   'programme_case_risks_text',
   'programme_case_strategic_fit_text',
   'programme_description_text',
+  'programme_terms_terms_text',
   'rating_by_hand_explanation_text',
   'reference_answer_text',
   'repayment_note_text',

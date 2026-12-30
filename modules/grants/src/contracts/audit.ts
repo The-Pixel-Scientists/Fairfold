@@ -198,6 +198,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   // A programme's case (#208). Ids, the activity, budget and who sponsors
   // and holds it, never the words of the case.
   'grants.programme.area_changed',
+  'grants.programme.terms_changed',
   'grants.programme.case_saved',
   'grants.programme.case_submitted',
   'grants.programme.case_approved',

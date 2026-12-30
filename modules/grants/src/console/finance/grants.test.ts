@@ -23,6 +23,7 @@ const award = (change: Partial<Award> = {}): Award => ({
   awardMinor: 1_000_000,
   decidedMinor: 1_000_000,
   financeReference: null,
+  standardTerms: '',
   repaidMinor: 0,
   writtenBackMinor: 0,
   stillToPayMinor: 0,

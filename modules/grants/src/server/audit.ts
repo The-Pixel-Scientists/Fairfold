@@ -257,6 +257,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.application.partner_changed': application,
   'grants.application.partner_removed': application,
   'grants.programme.area_changed': configuration,
+  'grants.programme.terms_changed': configuration,
   'grants.programme.case_saved': configuration,
   'grants.programme.case_submitted': configuration,
   'grants.programme.case_approved': configuration,

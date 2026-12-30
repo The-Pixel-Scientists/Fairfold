@@ -111,6 +111,7 @@ import {
   auditSampleRoutes,
   partnerRoutes,
   programmeAreaRoutes,
+  programmeTermsRoutes,
   programmeCaseRoutes,
   roundEntryRoutes,
   documentRoutes,
@@ -330,6 +331,7 @@ describe('composeModules', () => {
       ...Object.values(auditSampleRoutes),
       ...Object.values(partnerRoutes),
       ...Object.values(programmeAreaRoutes),
+      ...Object.values(programmeTermsRoutes),
       ...Object.values(programmeCaseRoutes),
       ...Object.values(roundEntryRoutes),
       ...Object.values(documentRoutes).filter(

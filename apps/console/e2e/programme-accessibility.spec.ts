@@ -231,6 +231,14 @@ const states: State[] = [
     },
   },
   {
+    name: 'a programme’s standard agreement terms',
+    stub: (page) => stubProgrammes(page, configured()),
+    open: async (page) => {
+      await page.goto(`/northfield/programmes/${ids.programme}/terms`);
+      await expect(page.getByLabel('Terms')).toHaveValue(/^Spend the grant/);
+    },
+  },
+  {
     name: 'where a programme funds',
     stub: (page) => stubProgrammes(page, configured()),
     open: async (page) => {

@@ -20,6 +20,7 @@ import {
   rejectionReasonLabels,
   Select,
   Stats,
+  SummaryList,
   Tag,
   Textarea,
   useCan,
@@ -144,7 +145,45 @@ interface PanelProps {
   setAward: (award: Award) => void;
 }
 
-function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
+/** What the award says already, beside the terms being written: the grantee reads these with them. */
+function AgreedAlready({ award, schedule }: Pick<PanelProps, 'award' | 'schedule'>) {
+  const days = schedule.payments.map(({ dueOn }) => dueOn).sort();
+  const [first = '', last = ''] = [days[0], days.at(-1)];
+  return (
+    <SummaryList
+      items={[
+        { term: 'Award', value: pounds(award.awardMinor, award.currency) },
+        {
+          term: 'Payments',
+          value:
+            days.length === 0
+              ? 'None scheduled yet'
+              : days.length === 1
+                ? `1, on ${formatDate(first)}`
+                : `${String(days.length)}, from ${formatDate(first)} to ${formatDate(last)}`,
+        },
+        {
+          term: 'Reports',
+          value:
+            award.reports.length === 0
+              ? 'None due yet'
+              : award.reports
+                  .map(({ title, dueOn }) => `${title}, ${formatDate(dueOn)}`)
+                  .join('; '),
+        },
+        {
+          term: 'Conditions',
+          value:
+            award.conditions.length === 0
+              ? 'None'
+              : award.conditions.map(({ title }) => title).join('; '),
+        },
+      ]}
+    />
+  );
+}
+
+function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps) {
   const words = useWording();
   const canChange = useCan('grants.decisions.record');
   const agreement = award.agreement;
@@ -175,10 +214,15 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
       return (
         <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
           <ErrorSummary key={form.attempt} errors={form.errors} />
+          <AgreedAlready award={award} schedule={schedule} />
           <FormField
             id="agreement-terms"
             label="Terms"
-            hint="Write the terms for this award. The grantee reads them in full before accepting."
+            hint={
+              agreement === null && award.standardTerms !== ''
+                ? 'These are the programme’s standard terms. Change them to suit this award. The grantee reads them in full before accepting.'
+                : 'Write the terms for this award. The grantee reads them in full before accepting.'
+            }
             error={form.errorFor('agreement-terms')}
           >
             <Textarea
@@ -225,6 +269,7 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
               <Button
                 onClick={() => {
                   outcome.clear();
+                  setTerms(award.standardTerms);
                   setSignatures(signers);
                   setEditing(true);
                 }}

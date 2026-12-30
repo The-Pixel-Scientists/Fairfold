@@ -157,8 +157,14 @@ export const repaymentStatuses = { recorded: 'Received', voided: 'Voided' } as c
 
 export type RepaymentStatus = keyof typeof repaymentStatuses;
 
+/** The longest an agreement's terms may be. */
+export const MAX_TERMS = 20_000;
+
+/** A programme's standard terms, which an agreement starts from; empty is none. */
+export const standardTermsText = writing(MAX_TERMS, null, awardMessages.termsTooLong);
+
 export const agreementInputSchema = z.strictObject({
-  terms: writing(20000, awardMessages.terms, awardMessages.termsTooLong),
+  terms: writing(MAX_TERMS, awardMessages.terms, awardMessages.termsTooLong),
   /** Left out, it stays as it is, or is the organisation's own number for a new agreement. */
   signaturesNeeded: signaturesNeededSchema.optional(),
 });
@@ -383,6 +389,8 @@ export const awardSchema = z.object({
   /** The underspend the budget shows, to start a closeout from. */
   budgetUnderspendMinor: z.int(),
   agreement: agreementSchema.nullable(),
+  /** The programme's standard terms, for a new agreement to start from; empty where it has none, or one is written. */
+  standardTerms: z.string().default(''),
   /** Who signs its agreement for the grantee (ADR 0121). */
   signing: z
     .object({

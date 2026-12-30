@@ -73,6 +73,7 @@ of yours is changed.
 | A reviewer, or an owner in a flow or a view | They are found again only in the organisation the file came from. The file holds a reference, not a name |
 | A report question that measures an indicator | The question is kept. The link to the indicator is kept only if you have that indicator |
 | Where the programme funds | The words and the postcodes come across |
+| Standard agreement terms | The words come across |
 | A business case | It is a draft, to be approved again. Its sponsor and budget holder are kept only if they manage programmes in your organisation |
 | A community vote | It is being set up, with the dates it had. Add its ballot, check the dates, then set it |
 | A saved view with a name you use already | It is added with the programme's title after its name |

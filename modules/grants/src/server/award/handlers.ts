@@ -13,6 +13,7 @@
 // for whoever asked to apply it here. One rejected or withdrawn in the inbox
 // is settled the next time this award changes.
 
+import { standardTermsFor } from '../programme/terms.ts';
 import type { Governed } from '@pixel-scientists/domain/workflow';
 import { personIdForUser } from '@pixel-scientists/party/server';
 
@@ -433,6 +434,7 @@ export function awardHandlers(
               signatures: shownSignatures(await signaturesOf(tx, agreement)),
               conditionsSigned: conditionsSigned(agreement.agreed, conditions),
             },
+      standardTerms: agreement === undefined ? await standardTermsFor(tx, applicationId) : '',
       signing: {
         maySign: (await whoMaySign(tx, applicationId)).size,
         usual: alone ? 1 : (await readSigningSetting(tx)).signaturesNeeded,

@@ -152,6 +152,8 @@ export const api = {
   nameReviewKind: 'PUT /console/review-kinds',
   programmeArea: `GET /console/programmes/${ids.programme}/area`,
   saveArea: `PUT /console/programmes/${ids.programme}/area`,
+  programmeTerms: `GET /console/programmes/${ids.programme}/terms`,
+  saveTerms: `PUT /console/programmes/${ids.programme}/terms`,
   programmeCase: `GET /console/programmes/${ids.programme}/case`,
   saveCase: `PUT /console/programmes/${ids.programme}/case`,
   submitCase: `POST /console/programmes/${ids.programme}/case/submit`,
@@ -192,6 +194,7 @@ export const reads = {
   [api.roundHistory]: ok(history),
   [api.reviewKinds]: ok({ kinds: [] }),
   [api.programmeArea]: ok({ words: '', postcodes: [], updatedAt: null }),
+  [api.programmeTerms]: ok({ terms: '', updatedAt: null }),
   [api.programmeCase]: ok(noCase),
 };
 

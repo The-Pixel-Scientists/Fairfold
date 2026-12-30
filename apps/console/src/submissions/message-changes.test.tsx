@@ -151,6 +151,7 @@ const award: Award = {
   awardMinor: 2_500_000,
   decidedMinor: 2_500_000,
   financeReference: null,
+  standardTerms: '',
   released: true,
   paidMinor: 0,
   repaidMinor: 0,

@@ -171,6 +171,7 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
     changes: [{ kind: 'other', summary: 'Synthetic' }],
   }),
   'PUT /console/programmes/:programmeId/area': body({ words: 'Probe', postcodes: ['NE'] }),
+  'PUT /console/programmes/:programmeId/terms': body({ terms: 'Probe' }),
   'PUT /console/decision-reasons': body({ reasons: shippedDecisionReasons }),
   'PUT /console/rating-rules': body(shippedRules),
   'PUT /console/submissions/:submissionId/rating': body({
