@@ -11,7 +11,8 @@
 // (migration 0381), unless both people work on one application. A
 // fellowship's host and the people who support its fellow move (migration
 // 0403), and so do a person's conversations with the funder, their reply
-// addresses and what they emailed (migration 0491). A person's signatures on
+// addresses, what they emailed (migration 0491) and their links to the other
+// emails they are in (migration 0586). A person's signatures on
 // grant agreements move (migration 0540), unless both people signed the same
 // one, which would leave it a signature short. Only the party key moves: nothing here changes a status, outcome, amount or send
 // record (rule 9), nothing is resent, and the organisation details an
@@ -161,6 +162,24 @@ async function repointPerson(
     .where('person_id', '=', loserId)
     .returning('id')
     .execute();
+  // The survivor may be in the same email, and is linked to it once.
+  const named = await db
+    .updateTable('grants.message_email_party')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('grants.message_email_party as kept')
+            .select('kept.id')
+            .where('kept.person_id', '=', survivorId)
+            .whereRef('kept.email_id', '=', 'grants.message_email_party.email_id'),
+        ),
+      ),
+    )
+    .returning('id')
+    .execute();
   const signatures = await db
     .updateTable('grants.agreement_signature')
     .set({ person_id: survivorId })
@@ -180,6 +199,7 @@ async function repointPerson(
       ...moved('grants.application_message', conversations),
       ...moved('grants.message_address', addresses),
       ...moved('grants.message_email', replies),
+      ...moved('grants.message_email_party', named),
       ...moved('grants.agreement_signature', signatures),
     ],
   };
@@ -302,6 +322,7 @@ async function restorePerson(
     'grants.application_message',
     'grants.message_address',
     'grants.message_email',
+    'grants.message_email_party',
     'grants.agreement_signature',
   ] as const);
   if (ids === null) return { ok: false, conflict: 'module_refused' };
@@ -378,6 +399,13 @@ async function restorePerson(
     .where('person_id', '=', survivorId)
     .returning('id')
     .execute();
+  const named = await db
+    .updateTable('grants.message_email_party')
+    .set({ person_id: loserId })
+    .where('id', 'in', some(ids['grants.message_email_party']))
+    .where('person_id', '=', survivorId)
+    .returning('id')
+    .execute();
   const signatures = await db
     .updateTable('grants.agreement_signature')
     .set({ person_id: loserId })
@@ -397,6 +425,7 @@ async function restorePerson(
       conversations.length +
       addresses.length +
       replies.length +
+      named.length +
       signatures.length,
   );
 }

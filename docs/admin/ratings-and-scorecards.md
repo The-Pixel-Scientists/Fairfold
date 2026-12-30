@@ -6,8 +6,9 @@ why.
 
 ## Where to look
 
-- **Scorecard**, in the menu, has every programme side by side. Everyone who can
-  read applications can open it.
+- **Scorecard**, in the menu, has every programme side by side. Programme managers
+  and analysts can open it, and anyone else you give the permission **See how live
+  grants are doing, without opening them**.
 - A programme's own scorecard is on its page, under **Scorecard**.
 - **Grants** has a **Rating** column with the reason under it. Filter by
   **Rating**, or sort by it to put the reddest first.
@@ -15,7 +16,11 @@ why.
   each grant.
 - Each grant's page has a **Rating** panel, with what each check found.
 
-Every figure on the scorecard is a link to the grants behind it.
+Every figure on the scorecard is a link to the grants behind it. An analyst sees
+the same figures. Their counts of grants open **How grants are doing**, and the
+rest open nothing, because those lists lead into applications. The list of grants
+to look at first, a programme's own scorecard and the thresholds also need **View
+applications**.
 
 ## What the colours mean
 
@@ -74,7 +79,7 @@ left.
    to a year away.
 4. Choose **Set the rating**.
 
-Everyone who sees the rating sees the reason, so leave out anything private
+Everyone who can read applications sees the reason, so leave out anything private
 about a person. The page still shows what the checks found.
 
 After the last day the worked-out rating is back. To go back sooner, choose

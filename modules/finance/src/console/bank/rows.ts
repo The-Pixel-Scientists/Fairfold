@@ -10,6 +10,7 @@
 
 import {
   columnsNamed,
+  isSignOf,
   otherCurrencyIn,
   readAmount,
   readDay,
@@ -194,6 +195,14 @@ export function openRows(rows: BankRows): Opened {
     : { rows, headings: true, columns: {}, sign: 'minus' };
 }
 
+/** Whether no column is known yet and no row has a day beside an amount, so it is probably not a bank's. */
+export const looksUnlikeABank = ({ columns, rows }: Pick<Opened, 'columns' | 'rows'>): boolean =>
+  bankFields.every((field) => columns[field] === undefined) &&
+  !rows.slice(0, 2 * PREAMBLE).some(({ cells }) => {
+    const day = cells.findIndex((cell) => readDay(cell) !== null);
+    return day !== -1 && cells.some((cell, index) => index !== day && isAmount(cell));
+  });
+
 /** A minus sign before or after, or brackets: how most banks write money going out. */
 const isMinus = (amount: string) => /^[^\d]*[-\u2212(]|[-\u2212]$/.test(amount);
 /** DR or CR after the amount, with a space or without: a debit goes out whatever the sign. */
@@ -215,6 +224,10 @@ const tidy = (text: string, most: number) =>
     .trim()
     .slice(0, most);
 
+/** What a currency is called, such as US DOLLAR. */
+const nameOf = (currency: Currency) =>
+  (new Intl.DisplayNames('en', { type: 'currency' }).of(currency) ?? currency).toUpperCase();
+
 /**
  * The currency a line is in where that is not the account's, or null: as its
  * amount says, or its own column, or the heading over the amounts.
@@ -225,7 +238,11 @@ function inAnother(
 ): string | null {
   const said = named.toUpperCase();
   const isOurs =
-    said === '' || said.includes(currency) || (currency === 'GBP' && /£|POUND|STERLING/.test(said));
+    said === '' ||
+    said.includes(currency) ||
+    isSignOf(said, currency) ||
+    said.includes(nameOf(currency)) ||
+    (currency === 'GBP' && /POUND|STERLING/.test(said));
   if (!isOurs) return otherCurrencyIn(said, currency) ?? named.slice(0, 60);
   const [over = ''] = /\((?:£|€|\$|[A-Z]{3})\)\s*$/i.exec(heading) ?? [];
   return otherCurrencyIn(amount, currency) ?? otherCurrencyIn(over.toUpperCase(), currency);

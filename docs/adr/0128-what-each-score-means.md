@@ -44,6 +44,11 @@ Option 3 (migration 0547).
   under a reviewer who had already chosen it.
 - A criterion's name, its guidance and the order can still change, for a
   spelling mistake or a clearer sentence.
+- New words go under scores already given, so the rubric page asks first and lists
+  what changes (#965). A reviewer who has not submitted sees which criteria and
+  questions changed since they last scored or answered them. A move up or down the
+  list counts as a change. Which ones is read from the times on the rows, so a
+  criterion or a score saved as it was keeps its time.
 - Until then a rubric can change under somebody who has a review open. A review is
   saved and submitted with a mark of the rubric it was read with. If that has
   changed, the API refuses its first scores, and the submission, and asks the
@@ -55,8 +60,9 @@ Option 3 (migration 0547).
 
 - No score or total that has been given can change through the rubric.
 - A funder who needs different scoring part way through adds another stage.
-- Someone could still reword a criterion's name to mean something else. The
-  configuration history shows who changed it, and from what.
+- Someone could still reword a criterion's name to mean something else, and a
+  review already submitted cannot be changed. The configuration history shows who
+  changed it, and from what.
 - Rounds where scoring has started can't have descriptions added to them.
 - A reviewer who saves one score to try the page out fixes the rubric for everyone.
   The way on is another stage, started from this rubric.

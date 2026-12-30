@@ -3,8 +3,9 @@
 import { parseDefinition } from '@pixel-scientists/domain/forms';
 import { describe, expect, it } from 'vitest';
 
+import { asksEligibility } from '../../contracts/index.ts';
 import { eventText } from './detail/HistoryTab.tsx';
-import { asksEligibility, countOf, formatDay, nextStep } from './words.tsx';
+import { countOf, formatDay, nextStep } from './words.tsx';
 
 /** A form of one section, as the engine stores it. */
 function form(fields: readonly object[]) {

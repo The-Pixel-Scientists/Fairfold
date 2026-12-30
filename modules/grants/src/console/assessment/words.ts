@@ -92,16 +92,10 @@ export const formatDate = (date: string): string => dateFormat.format(new Date(`
 export const shortDate = (date: string): string =>
   formatCalendarDay(date, { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** Today on the browser's calendar, `2027-02-26`. */
-export function today(now = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-/** Whether a review not yet submitted is past the date its stage's reviews were due. */
+/** Whether a review not yet submitted is past the date its stage's reviews were due, on a day. */
 export const isOverdue = (
   review: { readonly status: string; readonly stage: { readonly reviewsDueOn: string | null } },
-  on: string = today(),
+  on: string,
 ): boolean =>
   review.status !== 'submitted' &&
   review.stage.reviewsDueOn !== null &&

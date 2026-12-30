@@ -50,6 +50,7 @@ export const retentionPolicyLabels: Readonly<Record<string, string>> = {
   audit: 'Audit log',
   crm_import_jobs: 'Contact import jobs',
   crm_import_rows: 'Contact import rows',
+  grant_references: 'References for grant applicants',
   privacy_breach: 'Data breaches',
   privacy_rights_request: 'Rights requests and lifted legal holds',
 };

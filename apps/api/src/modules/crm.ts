@@ -60,6 +60,7 @@ import { registerRepoints, type PartyMerges } from '@pixel-scientists/party/cont
 import {
   applicantParties,
   grantLabels,
+  grantsTimelineItems,
   grantsTimelineReads,
   organisationStandings,
 } from '@pixel-scientists/grants/server';
@@ -231,6 +232,7 @@ export const crmComposition: ModuleFactory = ({
       return createHmac('sha256', previewSecret.reveal()).update(text).digest('base64url');
     },
     digest: (text) => createHash('sha256').update(text).digest('hex'),
+    grantItems: grantsTimelineItems,
   };
   const handlers = crmHandlers(handlerDeps);
   const { mailLog } = settings;

@@ -21,6 +21,8 @@ export const insightMessages = {
   groupBy: 'Choose up to 3 columns to group by.',
   timeGroup: 'Group by month, quarter or year only a column that holds a date or a time.',
   filters: 'Choose up to 10 filters.',
+  filterDay: 'Choose a day from the list, for a column that holds a date or a time.',
+  tileTarget: 'Only a headline figure can have a target.',
   oneBreakdown: 'Choose one breakdown at most.',
   oneFilter: 'Choose one filter at most.',
   minimumGroup: 'Enter a minimum group the same as or more than the threshold.',
@@ -45,6 +47,8 @@ export const insightRefusals = {
   archived: 'This report is archived. Make a new report to change or run it.',
   tileReport:
     'Choose warehouse reports that are not archived. Equality monitoring reports run on their own page.',
+  tileChart:
+    'One of the reports cannot be shown that way. A headline figure needs no groups, or one period of time. A heat map needs two groups.',
   notYourTeam: 'Choose a team you are in.',
   scheduleReport:
     'Only a warehouse report that is not archived can be emailed. Equality monitoring reports are run on their own page.',

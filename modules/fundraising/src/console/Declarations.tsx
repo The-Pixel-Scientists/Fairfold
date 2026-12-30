@@ -11,6 +11,7 @@ import {
   Panel,
   Tag,
   useSubmit,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -21,7 +22,7 @@ import { IDENTITY_FIELDS, IdentityFields, identityOf } from './Identity.tsx';
 import type { Identity } from './Identity.tsx';
 import { changeDeclaration, endDeclaration } from './loaders.ts';
 import { NEW_DECLARATION_PATH, withQuery } from './paths.ts';
-import { formatDate, today } from './words.ts';
+import { formatDate } from './words.ts';
 
 const covers = (declaration: Declaration): string => {
   if (declaration.fromOn === null) return 'One gift';
@@ -73,7 +74,8 @@ function ChangeDialog({
 }
 
 function EndDialog({ declaration, onClose, onSaved }: DialogProps) {
-  const [endedOn, setEndedOn] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [endedOn, setEndedOn] = useState<string | null>(today);
   const form = useSubmit(['endedOn'], async () => {
     await endDeclaration(declaration.id, endedOn ?? '');
     onSaved();

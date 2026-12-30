@@ -109,6 +109,35 @@ describe('the question bank in the form builder', () => {
     expect(await within(again).findByText('Already in this form')).toBeTruthy();
   });
 
+  it('finds a question whichever apostrophe it was saved with, and with or without accents (#725)', async () => {
+    const curly = {
+      ...bankQuestion,
+      id: '00000000-0000-4000-8000-0000000000b2',
+      question: { ...venue, id: 'f_cafe', label: 'Does the women’s café open daily?' },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        json({
+          questions: [bankQuestion, curly],
+          topics: ['About your group'],
+          figures: { saved: 2, inUse: 2, retired: 0, forms: 3 },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<Harness onChange={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Add from question bank' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add from the question bank' });
+    await within(dialog).findByRole('button', { name: 'Add Where do you meet?' });
+
+    await user.type(within(dialog).getByRole('searchbox'), "women's cafe");
+    expect(
+      within(dialog).getByRole('button', { name: 'Add Does the women’s café open daily?' }),
+    ).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: 'Add Where do you meet?' })).toBeNull();
+  });
+
   it('saves the selected question to the bank and links it', async () => {
     const fetch = vi.fn((_url: string, init: { body: string }) =>
       json(

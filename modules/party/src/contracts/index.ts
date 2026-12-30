@@ -262,6 +262,7 @@ export {
   getChangeRequest,
   getMyOrganisationChange,
   listChangeRequests,
+  MAX_LISTED_CHANGE_REQUESTS,
   organisationChangeFields,
   organisationDetailsSchema,
   partyChangeRoutes,

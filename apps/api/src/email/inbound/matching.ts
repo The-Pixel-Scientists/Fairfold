@@ -24,7 +24,7 @@ const MAX_GRANTS = 20;
 
 type Tables = Pick<AppTables, 'app.membership'> &
   Pick<PartyTables, 'party.party' | 'party.person' | 'party.relationship'> &
-  Pick<GrantsTables, 'grants.application' | 'grants.decision'>;
+  Pick<GrantsTables, 'grants.application' | 'grants.application_colleague' | 'grants.decision'>;
 
 export type MatchingDb = ReturnType<typeof matchingDb>;
 export const matchingDb = (tx: Transaction<unknown>) => tx.$extendTables<Tables>();
@@ -74,19 +74,84 @@ export async function memberFor(db: MatchingDb, address: string): Promise<string
   return rows.find((row) => holdsConsoleRole(row.roles))?.id ?? null;
 }
 
-/** The lower-case addresses of every member of the team with an account, so they are never matched as contacts. */
-export async function teamAddresses(db: MatchingDb): Promise<Set<string>> {
+/** The people who work for the funder or used to, by address and by record, so they are never matched as contacts. */
+export interface Team {
+  readonly addresses: ReadonlySet<string>;
+  readonly people: ReadonlySet<string>;
+}
+
+/**
+ * Everybody whose account holds a console role, or held one until they left. A colleague's address
+ * is in old emails somebody files after they have gone, and those are about the grantees. Somebody
+ * who has left and now speaks for an organisation, or works on an application, is matched as
+ * anybody else is.
+ */
+export async function teamOf(db: MatchingDb): Promise<Team> {
   const rows = await db
     .selectFrom('party.person as p')
     .innerJoin('app.membership as m', 'm.user_id', 'p.user_id')
-    .select(['p.email', 'm.roles'])
-    .where('m.status', '<>', 'removed')
+    .select(['p.id', 'p.email', 'm.roles', 'm.status'])
+    .where('p.email', 'is not', null)
     .execute();
-  return new Set(
-    rows.flatMap((row) =>
-      row.email !== null && holdsConsoleRole(row.roles) ? [row.email.toLowerCase()] : [],
-    ),
-  );
+  const team = rows
+    .filter(({ roles }) => holdsConsoleRole(roles))
+    .map(({ id, email, status }) => ({
+      id,
+      address: email?.toLowerCase() ?? '',
+      left: status === 'removed',
+    }));
+  const here = new Set(team.flatMap(({ address, left }) => (left ? [] : [address])));
+  const gone = team.flatMap(({ address, left }) => (left && !here.has(address) ? [address] : []));
+  const dealtWith = await contactsAndApplicants(db, gone);
+  const since = new Set(dealtWith.map(({ address }) => address));
+  const themselves = new Set(dealtWith.map(({ id }) => id));
+  return {
+    addresses: new Set([...here, ...gone.filter((address) => !since.has(address))]),
+    people: new Set(team.map(({ id }) => id).filter((id) => !themselves.has(id))),
+  };
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** Those with one of these addresses who speak for an organisation today, or work on an application. */
+async function contactsAndApplicants(db: MatchingDb, addresses: readonly string[]) {
+  if (addresses.length === 0) return [];
+  const rows = await db
+    .selectFrom('party.person as p')
+    .select(['p.id', 'p.email'])
+    .where((eb) => eb(eb.fn('lower', ['p.email']), 'in', addresses))
+    .where((eb) =>
+      eb.or([
+        eb.exists(
+          eb
+            .selectFrom('party.relationship as r')
+            .select('r.object_id')
+            .whereRef('r.subject_id', '=', 'p.id')
+            .where('r.type', '=', 'contact_for')
+            .where((on) =>
+              on.or([
+                on('r.ends_on', 'is', null),
+                on('r.ends_on', '>=', on.cast<Date>(on.val(today()), 'date')),
+              ]),
+            ),
+        ),
+        eb.exists(
+          eb
+            .selectFrom('grants.application as a')
+            .select('a.id')
+            .whereRef('a.applicant_person_id', '=', 'p.id'),
+        ),
+        eb.exists(
+          eb
+            .selectFrom('grants.application_colleague as c')
+            .select('c.person_id')
+            .whereRef('c.person_id', '=', 'p.id')
+            .where('c.ending', 'is', null),
+        ),
+      ]),
+    )
+    .execute();
+  return rows.map(({ id, email }) => ({ id, address: email?.toLowerCase() ?? '' }));
 }
 
 export type AddressRole = 'from' | 'to' | 'cc';
@@ -124,10 +189,11 @@ export interface PersonInEmail {
   readonly role: AddressRole;
 }
 
-/** The people in the records with one of these addresses. */
+/** The people in the records with one of these addresses, less the team. */
 export async function peopleWith(
   db: MatchingDb,
   roles: ReadonlyMap<string, AddressRole>,
+  team: Team,
 ): Promise<PersonInEmail[]> {
   if (roles.size === 0) return [];
   const rows = await db
@@ -137,10 +203,12 @@ export async function peopleWith(
     .where((eb) => eb(eb.fn('lower', ['p.email']), 'in', [...roles.keys()]))
     .where('pp.status', 'in', ['active', 'archived'])
     .execute();
-  return rows.map((row) => {
-    const address = row.email?.toLowerCase() ?? '';
-    return { id: row.id, address, role: roles.get(address) ?? 'cc' };
-  });
+  return rows
+    .map((row) => {
+      const address = row.email?.toLowerCase() ?? '';
+      return { id: row.id, address, role: roles.get(address) ?? ('cc' as const) };
+    })
+    .filter(({ id, address }) => !team.addresses.has(address) && !team.people.has(id));
 }
 
 /** The organisations these people are contacts for today. */
@@ -149,7 +217,6 @@ export async function organisationsOf(
   personIds: readonly string[],
 ): Promise<string[]> {
   if (personIds.length === 0) return [];
-  const today = new Date().toISOString().slice(0, 10);
   const rows = await db
     .selectFrom('party.relationship as r')
     .innerJoin('party.party as o', 'o.id', 'r.object_id')
@@ -160,7 +227,7 @@ export async function organisationsOf(
     .where((eb) =>
       eb.or([
         eb('r.ends_on', 'is', null),
-        eb('r.ends_on', '>=', eb.cast<Date>(eb.val(today), 'date')),
+        eb('r.ends_on', '>=', eb.cast<Date>(eb.val(today()), 'date')),
       ]),
     )
     .where('o.status', 'in', ['active', 'archived'])

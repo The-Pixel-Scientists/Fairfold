@@ -7,6 +7,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { fundsMessages } from '../contracts/index.ts';
 import type { EntryRow, Fund, Left } from '../contracts/index.ts';
 import {
   balance,
@@ -35,7 +36,7 @@ import {
 } from './harness.test.tsx';
 import type { Handler } from './harness.test.tsx';
 import { mayBeLeftOut } from './LeftInFund.tsx';
-import { entryPart, entrySum, ruleWords } from './words.ts';
+import { entryPart, entrySum, giftsWords, ruleWords } from './words.ts';
 
 const page = (value: Fund = fund()): Record<string, Handler> => ({
   [`GET /funds/${COAST}`]: ok(value),
@@ -380,7 +381,12 @@ describe('charges and investments on a fund', () => {
     await userEvent.type(dialog.getByLabelText('What it is for'), 'Legal advice');
     const paidTo = await dialog.findByLabelText(/^Fund it is paid to/);
     expect(within(paidTo).queryByRole('option', { name: 'Coast fund' })).toBeNull();
+    expect(dialog.queryByText(/A newer balance/)).toBeNull();
     await userEvent.selectOptions(paidTo, GENERAL);
+    // The coast fund's own balance is from March, and the other fund's is newer than the charge.
+    const notice = dialog.getByText(/A newer balance/).closest<HTMLElement>('[data-part="notice"]');
+    expect(notice?.textContent).toContain('General fund, balance for 31 October 2026');
+    expect(notice?.textContent).not.toContain('Coast fund');
     await userEvent.click(save);
     expect(await screen.findByText('Entry recorded.')).toBeTruthy();
     expect(sent.to(`POST /funds/${COAST}/entries`)).toEqual([
@@ -625,7 +631,67 @@ describe('setting up a fund held for a donor', () => {
     });
   });
 
-  it('says a change to where gifts go changes past statements, and shows a refusal there', async () => {
+  it('asks which gifts a change covers, and sends its first day', async () => {
+    const sent = stubFetch({
+      ...page(fund({ keepsCapital: true })),
+      ...choices,
+      [`PUT /funds/${COAST}`]: ok(fund()),
+    });
+    open(`/funds/${COAST}/change`, manager);
+    await screen.findByLabelText('Type');
+    const covered = 'Which gifts does this change cover?';
+    expect(screen.queryByRole('group', { name: covered })).toBeNull();
+    await userEvent.click(box(gifts));
+    expect(screen.getByRole('group', { name: covered })).toBeTruthy();
+    const save = screen.getByRole('button', { name: 'Save fund' });
+    await userEvent.click(save);
+    expect(
+      (await screen.findAllByRole('link', { name: fundsMessages.giftsFrom }))[0]?.getAttribute(
+        'href',
+      ),
+    ).toBe('#giftsToCapitalFrom');
+    const day = within(screen.getByRole('group', { name: /^First day the change covers/ }));
+    await userEvent.type(day.getByLabelText('Day'), '1');
+    await userEvent.type(day.getByLabelText('Month'), '6');
+    await userEvent.type(day.getByLabelText('Year'), '2026');
+    await userEvent.click(save);
+    await waitFor(() => {
+      expect(sent.to(`PUT /funds/${COAST}`)).toEqual([
+        expect.objectContaining({ giftsToCapital: true, giftsToCapitalFrom: '2026-06-01' }),
+      ]);
+    });
+  });
+
+  it('puts a wrong first day right in one save, and says what taking capital off forgets', async () => {
+    const sent = stubFetch({
+      ...page(
+        fund({
+          keepsCapital: true,
+          giftsToCapital: true,
+          giftsToCapitalChangedOn: ['2026-06-01'],
+        }),
+      ),
+      ...choices,
+      [`PUT /funds/${COAST}`]: ok(fund()),
+    });
+    open(`/funds/${COAST}/change`, manager);
+    await screen.findByLabelText('Type');
+    await userEvent.click(box(capital));
+    expect(screen.getByText(/forgets the days gifts began or stopped/)).toBeTruthy();
+    await userEvent.click(box(capital));
+    const day = within(screen.getByRole('group', { name: /^First day gifts add to the capital/ }));
+    const month = day.getByLabelText<HTMLInputElement>('Month');
+    await userEvent.clear(month);
+    await userEvent.type(month, '7');
+    await userEvent.click(screen.getByRole('button', { name: 'Save fund' }));
+    await waitFor(() => {
+      expect(sent.to(`PUT /funds/${COAST}`)).toEqual([
+        expect.objectContaining({ giftsToCapital: true, giftsToCapitalFrom: '2026-07-01' }),
+      ]);
+    });
+  });
+
+  it('can cover every gift, which changes past statements, and shows a refusal there', async () => {
     const problem = 'Gifts can go to the capital only in a fund that keeps some.';
     stubFetch({
       ...page(fund({ keepsCapital: true })),
@@ -639,8 +705,10 @@ describe('setting up a fund held for a donor', () => {
     expect(screen.queryByText(/statements for past days/)).toBeNull();
     await userEvent.click(box(gifts));
     expect(
-      screen.getByText(/has had into the capital, so statements for past days change too\.$/),
+      screen.getByText(/into the capital, and statements for past days change too\.$/),
     ).toBeTruthy();
+    await userEvent.click(screen.getByRole('radio', { name: /^Every gift the fund has had/ }));
+    expect(screen.queryByRole('group', { name: /^First day the change covers/ })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Save fund' }));
     const [link] = await screen.findAllByRole('link', { name: problem });
     expect(link?.getAttribute('href')).toBe('#giftsToCapital');
@@ -649,6 +717,16 @@ describe('setting up a fund held for a donor', () => {
 });
 
 describe('the words for a charge and an entry', () => {
+  it('say what gifts do to the capital, and since when', () => {
+    expect([
+      giftsWords({ giftsToCapital: true, giftsToCapitalChangedOn: [] }),
+      giftsWords({ giftsToCapital: false, giftsToCapitalChangedOn: ['2026-06-01'] }),
+    ]).toEqual([
+      'Gifts and Gift Aid add to it',
+      'From 1 June 2026, gifts and Gift Aid may be spent',
+    ]);
+  });
+
   it('say how each kind of charge is worked out', () => {
     const plain = rule({ toFund: null });
     expect([

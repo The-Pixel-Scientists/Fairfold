@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { bucketOf, periodsBetween } from './time-groups.ts';
+import { periodsBetween } from '../contracts/index.ts';
+import { bucketOf } from './time-groups.ts';
 
 describe('a date or time by its period', () => {
   it('counts a time on the funder’s calendar, not UTC’s', () => {

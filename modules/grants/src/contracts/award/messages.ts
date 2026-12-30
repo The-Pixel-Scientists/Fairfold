@@ -41,6 +41,8 @@ export const awardMessages = {
   notOffered: 'The agreement is not waiting for the grantee to accept it.',
   notAccepted:
     'The grantee has not accepted the agreement yet. Payments are held until they accept it, with every signature it needs.',
+  noAgreementWritten:
+    'No agreement is written for this grant, and you usually ask more than one person to sign one. Write the agreement first, or say that the payment goes without one.',
   conditionsOpen:
     'A condition on this payment is not met yet. Mark it met, or waive it, before you send the payment.',
   conditionGone:

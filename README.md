@@ -68,8 +68,9 @@ people as you like, with no licence fee and no charge per seat.
 
 ## Substance is style. People, not programs
 
-Fairfold is made for the people who use it, in the way they want to use it. It
-isn't handed down from on high with a limit on seats. Each organisation
+Fairfold is made for the people who use it, in the way they want to use it.
+There is no charge per person, so everyone who needs it can have it. Each
+organisation
 [sets its own words](docs/admin/settings-and-theme.md#use-your-own-words),
 [makes its own roles](docs/admin/team-and-roles.md#change-what-a-role-can-do-or-make-your-own),
 and shapes its own forms and stages.

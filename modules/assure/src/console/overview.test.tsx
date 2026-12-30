@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { addDays, todayIn } from '@pixel-scientists/domain/platform';
 import type { RouteDefinition } from '@pixel-scientists/ui';
 import { Router, SessionProvider } from '@pixel-scientists/ui';
 import { render, screen, within } from '@testing-library/react';
@@ -7,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { id, session } from './harness.test.tsx';
 import { assureConsoleRoutes } from './index.ts';
-import { dayFromToday } from './loaders.ts';
 import OverviewPage from './OverviewPage.tsx';
 
 const routes: readonly RouteDefinition[] = [
@@ -40,7 +40,7 @@ const match = (n: number) => ({
 
 /** Answers by path and, for visits, by whether the dates asked for are ahead or behind. */
 function stub(permissions: string[]) {
-  const today = dayFromToday(0);
+  const today = todayIn('Europe/London');
   const sent: string[] = [];
   vi.stubGlobal(
     'fetch',
@@ -63,7 +63,7 @@ function stub(permissions: string[]) {
                     status: 'expiring',
                     savedAt: '2026-01-01T00:00:00.000Z',
                     completedAt: '2026-01-02T00:00:00.000Z',
-                    expiresOn: dayFromToday(20),
+                    expiresOn: addDays(todayIn('Europe/London'), 20),
                     rating: null,
                   },
                 ],
@@ -74,12 +74,17 @@ function stub(permissions: string[]) {
               ? (address.searchParams.get('from') ?? '') >= today
                 ? {
                     visits: [
-                      visit(21, dayFromToday(30), 'Later Lunch Club'),
-                      visit(20, dayFromToday(7), 'Riverside Lunch Club'),
+                      visit(21, addDays(todayIn('Europe/London'), 30), 'Later Lunch Club'),
+                      visit(20, addDays(todayIn('Europe/London'), 7), 'Riverside Lunch Club'),
                     ],
                     nextCursor: null,
                   }
-                : { visits: [visit(22, dayFromToday(-5), 'Moorland Men’s Shed')], nextCursor: null }
+                : {
+                    visits: [
+                      visit(22, addDays(todayIn('Europe/London'), -5), 'Moorland Men’s Shed'),
+                    ],
+                    nextCursor: null,
+                  }
               : undefined;
       if (body === undefined) return Promise.reject(new Error(`Unexpected request: ${path}`));
       return Promise.resolve(

@@ -49,6 +49,7 @@ import type {
 } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { PartyPicker } from '../partners/PartyPicker.tsx';
+import { REFERENCE_QUESTIONS_PATH } from '../references/paths.ts';
 import { submissionPath } from '../submissions/paths.ts';
 import { None, Section } from './Page.tsx';
 import { roundPath } from './paths.ts';
@@ -243,6 +244,14 @@ function Rules({
             ))}
           </Select>
         </FormField>
+        {referees !== '0' && (
+          <p className="-mt-3 text-sm text-muted">
+            {Number(referees) > (entry.refereesWanted ?? 0) &&
+              'Applications already started need them too before they are sent. Ones already sent do not. '}
+            What a referee is asked is in{' '}
+            <Link to={REFERENCE_QUESTIONS_PATH}>Reference questions</Link>.
+          </p>
+        )}
         {canManage && (
           <div>
             <Button type="submit" variant="primary">

@@ -108,9 +108,14 @@ export const changeRequestQuerySchema = z.strictObject({
 
 export type ChangeRequestQuery = z.input<typeof changeRequestQuerySchema>;
 
+/** The most change requests one list holds, newest first. */
+export const MAX_LISTED_CHANGE_REQUESTS = 500;
+
 export const changeRequestListSchema = z.object({
   requests: z.array(changeRequestSummarySchema),
   pending: z.int(),
+  /** True when more match than the list holds, so the page can say so. */
+  truncated: z.boolean().optional(),
 });
 
 export type ChangeRequestList = z.infer<typeof changeRequestListSchema>;

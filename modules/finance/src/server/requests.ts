@@ -53,6 +53,8 @@ interface RequestRow {
   readonly returned_on: string | null;
   readonly returned_reason: string | null;
   readonly returned_note: string;
+  readonly left_bank_on?: string | null;
+  readonly accounts_number?: string | null;
 }
 
 /** The requests, each with the run it is in. */
@@ -89,7 +91,7 @@ async function totalsOf(
   // The funder's own today, not UTC's (#239).
   const today = await funderToday(tx);
   const soon = daysOn(today, 30);
-  const [rows, unpaid] = await Promise.all([
+  const [rows, unpaid, again] = await Promise.all([
     standingAt(requestsOf(tx), status)
       .select((eb) => {
         // ISO dates compare as text in the same order as dates.
@@ -119,6 +121,21 @@ async function totalsOf(
       .select((eb) => eb.fn.count<string>('r.payee_party_id').distinct().as('payees'))
       .where((eb) => eb.not(eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id'])))
       .executeTakeFirst(),
+    // Those paying a returned payment again that would go to the bank details it came back from.
+    standingAt(requestsOf(tx), status)
+      .innerJoin('finance.payment_request as back', 'back.id', 'r.again_of')
+      .innerJoin('finance.payment_run_item as sent', 'sent.request_id', 'back.id')
+      .select((eb) => eb.fn.count<string>('r.id').distinct().as('same'))
+      .where('back.status', '=', 'returned')
+      .where((eb) => eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']))
+      .where((eb) =>
+        eb(
+          eb.fn<string | null>('finance.active_bank_account_version', ['back.payee_party_id']),
+          '=',
+          eb.ref('sent.bank_account_version_id'),
+        ),
+      )
+      .executeTakeFirst(),
   ]);
   const count = (pick: (row: (typeof rows)[number]) => string): number =>
     rows.reduce((sum, row) => sum + Number(pick(row)), 0);
@@ -141,6 +158,7 @@ async function totalsOf(
       payees: Number(unpaid?.payees ?? 0),
       amounts: amounts((row) => row.unpayable_minor),
     },
+    sameDetails: Number(again?.same ?? 0),
   };
 }
 
@@ -167,6 +185,21 @@ function select(tx: Tx, requests: Requests = requestsOf(tx)) {
     eb.cast<string | null>('r.returned_on', 'text').as('returned_on'),
     'r.returned_reason',
     'r.returned_note',
+    eb
+      .selectFrom('finance.bank_line_payment as p')
+      .innerJoin('finance.bank_line as l', 'l.id', 'p.line_id')
+      .whereRef('p.payment_request_id', '=', 'r.id')
+      .select((of) => of.cast<string>('l.left_on', 'text').as('left_on'))
+      .as('left_bank_on'),
+    eb
+      .selectFrom('finance.accounts_record as ar')
+      .whereRef('ar.source_id', '=', 'r.id')
+      .where('ar.kind', '=', 'payment')
+      .where('ar.status', '<>', 'left_out')
+      .select('ar.number')
+      .orderBy('ar.created_at', 'desc')
+      .limit(1)
+      .as('accounts_number'),
   ]);
 }
 
@@ -219,6 +252,8 @@ const toRequest = (
   requestedAt: iso(row.requested_at),
   cameBack: returns.cameBack.get(row.id) ?? null,
   paysAgain: returns.paysAgain.get(row.id) ?? null,
+  leftBankOn: row.left_bank_on ?? null,
+  accountsNumber: row.accounts_number ?? null,
 });
 
 export function requestHandlers(deps: FinanceDependencies) {

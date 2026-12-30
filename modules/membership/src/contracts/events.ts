@@ -131,6 +131,19 @@ export const memberEventInputSchema = z
     ...says(membershipMessages.eventEnds),
     path: ['endsOn'],
   })
+  .refine((input) => input.endsTime === null || input.startsTime !== null, {
+    ...says(membershipMessages.eventStartsTime),
+    path: ['startsTime'],
+  })
+  // On one day an event ends after it starts (#729); over several, the last day says so.
+  .refine(
+    (input) =>
+      input.startsTime === null ||
+      input.endsTime === null ||
+      (input.endsOn !== null && input.endsOn > input.startsOn) ||
+      input.endsTime > input.startsTime,
+    { ...says(membershipMessages.eventEndsTime), path: ['endsTime'] },
+  )
   .refine(
     (input) => input.closesOn === null || input.closesOn <= (input.endsOn ?? input.startsOn),
     {

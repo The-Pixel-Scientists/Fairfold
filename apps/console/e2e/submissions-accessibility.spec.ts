@@ -74,6 +74,8 @@ const references = {
       askedAt: '2026-12-28T10:00:00.000Z',
       askedBy: 'Ada Reed',
       asks: 1,
+      project: 'A weekly lunch club in the village hall.',
+      remindedAt: '2027-01-11T10:00:00.000Z',
       linkEndsAt: '2027-01-18T10:00:00.000Z',
       answeredAt: null,
       answers: [],
@@ -86,6 +88,13 @@ const references = {
       email: 'desmond@example.org',
       capacity: 'Chair of a group we work with',
       askFirst: true,
+    },
+    {
+      id: '00000000-0000-4000-8000-000000009504',
+      name: 'Tegan Gill',
+      email: 'tegan@example.org',
+      capacity: 'Runs the hall they meet in',
+      askFirst: false,
     },
   ],
   questions: ['How do you know them, and for how long?', 'What have you seen them do well?'],
@@ -292,6 +301,16 @@ const states: State[] = [
       await openReferences(page);
       await page.getByRole('button', { name: /^Ask for a reference from Desmond/ }).click();
       await expect(page.getByRole('dialog', { name: 'Ask for a reference' })).toBeVisible();
+    },
+  },
+  {
+    name: 'asking everyone the applicant named',
+    open: async (page) => {
+      await openReferences(page);
+      await page.getByRole('button', { name: 'Ask everyone they named' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Ask everyone they named' });
+      await dialog.getByRole('button', { name: 'Send the emails' }).click();
+      await expect(dialog.getByRole('alert')).toContainText('Tell the applicant');
     },
   },
   {

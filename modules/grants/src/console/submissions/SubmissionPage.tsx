@@ -15,7 +15,11 @@ import {
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { applicationTaskRoutes, submissionQuerySchema } from '../../contracts/index.ts';
+import {
+  applicationTaskRoutes,
+  asksEligibility,
+  submissionQuerySchema,
+} from '../../contracts/index.ts';
 import type { Stage, Submission, SubmissionQuery } from '../../contracts/index.ts';
 import { AssignmentsPanel } from '../assessment/AssignmentsPanel.tsx';
 import { useSubmissionExtensions } from '../extensions.tsx';
@@ -46,7 +50,7 @@ import { searchOf } from './query.ts';
 import { ReadPage } from './ReadPage.tsx';
 import { RevisionsPanel } from './revisions/RevisionsPanel.tsx';
 import { ColleaguesPanel } from '../colleagues/ColleaguesPanel.tsx';
-import { asksEligibility, EligibilityTag, StatusTag } from './words.tsx';
+import { EligibilityTag, StatusTag } from './words.tsx';
 
 const NO_QUERY: SubmissionQuery = {};
 

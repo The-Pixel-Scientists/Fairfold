@@ -17,6 +17,14 @@ export interface ScoreWordsProps {
   onChange: (words: Item['words']) => void;
 }
 
+/** How long a description is, once it nears the most a box takes. */
+const lengthWords = (words: string): string | undefined =>
+  words.length < MAX_SCORE_WORDS * 0.8
+    ? undefined
+    : words.length < MAX_SCORE_WORDS
+      ? `${String(words.length)} of ${String(MAX_SCORE_WORDS)} characters`
+      : `${String(MAX_SCORE_WORDS)} characters, the most this takes`;
+
 /** What each score on a criterion's scale means, one box for each, closed until somebody wants it. */
 export function ScoreWords({ item, index, name, locked, error, onChange }: ScoreWordsProps) {
   const scores = scoresOf(item);
@@ -56,7 +64,8 @@ export function ScoreWords({ item, index, name, locked, error, onChange }: Score
           <>
             <p className="max-w-prose text-sm text-muted">
               Reviewers see these beside the scores as they choose. Say what they would see in an
-              application that earns each one, so that a 3 means the same to everybody.
+              application that earns each one, so that a 3 means the same to everybody. Up to{' '}
+              {MAX_SCORE_WORDS} characters each.
             </p>
             {error !== undefined && <p className="text-sm font-medium text-danger">{error}</p>}
             <div className="grid gap-3 lg:grid-cols-2">
@@ -79,6 +88,7 @@ export function ScoreWords({ item, index, name, locked, error, onChange }: Score
                       <span className="sr-only"> for {name}</span>
                     </>
                   }
+                  hint={lengthWords(item.words[score] ?? '')}
                 >
                   <Textarea
                     rows={2}

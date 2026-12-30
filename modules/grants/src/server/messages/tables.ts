@@ -41,6 +41,7 @@ type Tables = PlatformTables &
     | 'grants.message_address'
     | 'grants.message_email'
     | 'grants.message_email_file'
+    | 'grants.message_email_party'
     | 'grants.message_notification'
     | 'grants.programme'
     | 'grants.reply_inbox'

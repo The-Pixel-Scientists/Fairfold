@@ -6,7 +6,15 @@
 // the count and totals of the runs paid in the last year, which the server
 // adds up so the figure holds however many runs there are (#276).
 
-import { Link, Notice, Stats, useBaseCurrency, useCan, useSession } from '@pixel-scientists/ui';
+import {
+  Link,
+  Notice,
+  Stats,
+  useBaseCurrency,
+  useCan,
+  useSession,
+  useTenantToday,
+} from '@pixel-scientists/ui';
 import type { NoticeTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
 import { formatNumber } from '@pixel-scientists/domain/platform';
@@ -20,7 +28,7 @@ import type {
   PaymentRunSummary,
 } from '../contracts/index.ts';
 import { ACCOUNTS_PATH, OWED_PATH, PAYEES_PATH, runPath } from './paths.ts';
-import { count, paymentsCount, pounds, readinessOf, today as todayOnCalendar } from './words.ts';
+import { count, paymentsCount, pounds, readinessOf } from './words.ts';
 
 const DAY = 86_400_000;
 
@@ -127,7 +135,6 @@ export function PaymentsOverview({
   paid,
   owed = null,
   accounts = null,
-  now = new Date(),
 }: {
   /** The payments waiting, or the ones due soonest where there are more than a list holds. */
   requests: readonly PaymentRequest[];
@@ -141,7 +148,6 @@ export function PaymentsOverview({
   owed?: OwedOverview | null;
   /** The link to the accounts package, where it could be read. */
   accounts?: AccountsOverview | null;
-  now?: Date;
 }) {
   const canApprove = useCan('finance.payment_runs.approve');
   const canRelease = useCan('finance.payment_runs.release');
@@ -151,7 +157,7 @@ export function PaymentsOverview({
   const canSend = useCan('finance.accounts.send');
   const { state } = useSession();
   const me = state.status === 'ready' ? state.session.activeMembership?.id : undefined;
-  const today = todayOnCalendar(now);
+  const today = useTenantToday();
   const currency = useBaseCurrency();
 
   const base = (list: readonly PaymentRequest[]) =>
@@ -160,7 +166,9 @@ export function PaymentsOverview({
       currency,
     );
   const ready = requests.filter((request) => readinessOf(request) === 'ready');
-  const again = requests.filter((request) => readinessOf(request) === 'same');
+  // Counted by the server where the list is cut short, so none past the list is missed.
+  const again =
+    totals?.sameDetails ?? requests.filter((request) => readinessOf(request) === 'same').length;
   const notReady = requests.filter((request) => !request.payable);
   const soon = requests.filter((request) => request.dueOn <= shift(today, 30));
   const overdue = requests.filter((request) => request.dueOn < today);
@@ -247,12 +255,12 @@ export function PaymentsOverview({
     });
   }
 
-  if (again.length > 0 && canSeePayees) {
+  if (again > 0 && canSeePayees) {
     steps.push({
       key: 'same-details',
       tone: 'warning',
-      title: `${paymentsCount(again.length)} would go to the same bank details ${again.length === 1 ? 'it' : 'they'} came back from`,
-      detail: `Check with the payee before ${again.length === 1 ? 'it goes' : 'they go'} into a run, and put new details in use if they have changed.`,
+      title: `${paymentsCount(again)} would go to the same bank details ${again === 1 ? 'it' : 'they'} came back from`,
+      detail: `Check with the payee before ${again === 1 ? 'it goes' : 'they go'} into a run, and put new details in use if they have changed.`,
       action: { to: PAYEES_PATH, label: 'Payees and bank details' },
     });
   }
@@ -291,14 +299,22 @@ export function PaymentsOverview({
           },
           {
             label: 'Paid in the last 12 months',
+            // What stayed paid, as everywhere else: money the bank sent back is not counted (#960).
             value: amountsIn(
-              paid.amounts.map(({ totalMinor, currency }) => ({
-                amountMinor: totalMinor,
+              paid.amounts.map(({ totalMinor, returnedMinor, currency }) => ({
+                amountMinor: totalMinor - returnedMinor,
                 currency,
               })),
               currency,
             ),
-            detail: runsCount(paid.runs),
+            detail: paid.amounts.some(({ returnedMinor }) => returnedMinor > 0)
+              ? `${runsCount(paid.runs)}, not counting ${amountsIn(
+                  paid.amounts.flatMap(({ returnedMinor, currency }) =>
+                    returnedMinor === 0 ? [] : [{ amountMinor: returnedMinor, currency }],
+                  ),
+                  currency,
+                )} that came back from the bank`
+              : runsCount(paid.runs),
           },
         ]}
       />

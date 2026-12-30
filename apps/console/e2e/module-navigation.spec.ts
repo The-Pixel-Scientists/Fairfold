@@ -20,7 +20,7 @@ const landings: Record<string, string> = {
   'Due Diligence': 'Due diligence',
   Forms: 'Forms',
   'Data Protection': 'Data protection overview',
-  Reporting: 'Reports',
+  Reporting: 'Dashboards',
 };
 const permissions = [
   'grants.programmes.manage',
@@ -70,6 +70,8 @@ async function openAs(page: Page, modules: string[], held = permissions) {
       },
     },
     'GET /console/reports': { status: 200, body: { reports: [] } },
+    'GET /console/dashboards': { status: 200, body: { dashboards: [] } },
+    'GET /console/ready-made-dashboards': { status: 200, body: { dashboards: [] } },
   });
 }
 

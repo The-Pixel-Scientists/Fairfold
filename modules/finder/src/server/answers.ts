@@ -180,8 +180,8 @@ export function answerHandlers(deps: FinderDependencies) {
             ? []
             : [
                 eb.or([
-                  eb('a.title', 'ilike', containing(search)),
-                  eb('newest.body', 'ilike', containing(search)),
+                  eb('a.title', '~*', containing(search)),
+                  eb('newest.body', '~*', containing(search)),
                 ]),
               ]),
         ]),
@@ -290,9 +290,9 @@ export function answerHandlers(deps: FinderDependencies) {
       if (search !== '') {
         found = found.where((eb) =>
           eb.or([
-            eb('a.title', 'ilike', containing(search)),
-            eb('t.name', 'ilike', containing(search)),
-            eb('newest.body', 'ilike', containing(search)),
+            eb('a.title', '~*', containing(search)),
+            eb('t.name', '~*', containing(search)),
+            eb('newest.body', '~*', containing(search)),
           ]),
         );
       }

@@ -59,6 +59,10 @@ export const publicationRunSchema = z.object({
 export type PublicationRun = z.infer<typeof publicationRunSchema>;
 
 /** Newest first. */
-export const publicationRunListSchema = z.object({ runs: z.array(publicationRunSchema) });
+export const publicationRunListSchema = z.object({
+  runs: z.array(publicationRunSchema),
+  /** True when there are more than the list holds, so the page can say so. */
+  truncated: z.boolean().optional(),
+});
 
 export type PublicationRunList = z.infer<typeof publicationRunListSchema>;

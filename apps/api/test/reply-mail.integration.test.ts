@@ -15,6 +15,7 @@ import type { StaffConversationDetail } from '@pixel-scientists/grants/contracts
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
+import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { Secret } from '../src/config.ts';
 import { mailLogJob } from '../src/email/inbound/job.ts';
@@ -22,6 +23,7 @@ import { replyMailJob } from '../src/email/inbound/replies.ts';
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
 import { MESSAGE, startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
+import { addMember } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -32,6 +34,18 @@ const files = createFileService(loadFileSettings(process.env));
 const { handler } = replyMailJob({ files, authservId: RELAY });
 
 let t: MessagesApi;
+
+/** Somebody on the team, or who was until they left, by the record that holds their address. */
+async function colleagueOnTheTeam(email: string, status: 'active' | 'removed') {
+  const officer = await addMember(t.tenantA, 'console', 'programme_manager');
+  return asMigratorIn(t.tenantA.id, async (client) => {
+    await client.query('UPDATE app.membership SET status = $2 WHERE id = $1', [
+      officer.membershipId,
+      status,
+    ]);
+    return addPerson(client, t.tenantA, { user_id: officer.userId, email });
+  });
+}
 
 const clearJobs = () =>
   t.rows(
@@ -257,6 +271,32 @@ describe('a reply from somebody in the conversation', () => {
     expect((await inbox(conversation)).map(({ status }) => status)).toEqual(['read', 'repeated']);
   });
 
+  it('is kept beside a copy somebody dropped before it came, which nobody vouched for', async () => {
+    const { id, conversation, ada, addressOf } = await emailed();
+    const reply = { from: ada, to: addressOf(ada), messageId: `<${randomUUID()}@example.org>` };
+    const [sender] = await t.rows<{ id: string }>('SELECT id FROM party.person WHERE email = $1', [
+      ada,
+    ]);
+    await answer(
+      t.upload(
+        t.managerA,
+        t.staffPath(id, `/${conversation}/email-files?personId=${sender?.id ?? ''}&words=new`),
+        'Email.eml',
+        emailOf({ ...reply, body: 'Synthetic: not what Ada wrote' }),
+      ),
+      201,
+    );
+    await arrives({ ...reply, body: 'Synthetic: what Ada wrote' });
+    await arrives(reply);
+
+    const { messages } = await read(id, conversation);
+    expect(messages.slice(1).map(({ body, dropped }) => [body, dropped !== null])).toEqual([
+      ['Synthetic: not what Ada wrote', true],
+      ['Synthetic: what Ada wrote', false],
+    ]);
+    expect((await inbox(conversation)).map(({ status }) => status)).toEqual(['read', 'repeated']);
+  });
+
   it('stays between them and staff in a conversation with one person', async () => {
     const { id, conversation, ada, tom, addressOf } = await emailed({ withTomAlone: true });
     await arrives({ from: tom.email, to: addressOf(tom.email) });
@@ -303,6 +343,31 @@ describe('an email staff must look at first', () => {
     await arrives({ from: tom.email, to });
 
     expect((await read(id, conversation)).held).toMatchObject([{ reason: 'other_sender' }]);
+  });
+
+  it('is linked to whoever in the records sent it, and never to the team', async () => {
+    const { conversation, ada, addressOf } = await emailed();
+    const from = (who: string) => `${who}-${randomUUID()}@example.org`;
+    const [known, here, gone] = [from('known'), from('here'), from('gone')];
+    const outside = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { email: known }),
+    );
+    await colleagueOnTheTeam(here, 'active');
+    await colleagueOnTheTeam(gone, 'removed');
+    for (const sender of [known, here, gone]) await arrives({ from: sender, to: addressOf(ada) });
+
+    expect(
+      await t.rows(
+        `SELECT e.from_address, p.person_id FROM grants.message_email e
+           LEFT JOIN grants.message_email_party p ON p.email_id = e.id
+          WHERE e.thread_id = $1 ORDER BY e.received_at, e.id`,
+        [conversation],
+      ),
+    ).toEqual([
+      { from_address: known, person_id: outside },
+      { from_address: here, person_id: null },
+      { from_address: gone, person_id: null },
+    ]);
   });
 
   const decide = (detail: StaffConversationDetail, id: string, decision: 'add' | 'discard') =>
@@ -433,6 +498,9 @@ describe('an email staff copy to the mail log (ADR 0062)', () => {
       .toString('hex')
       .replace(/[0189]/g, 'z');
     const messageId = `<${randomUUID()}@mail.example.org>`;
+    // Copied in on it, and since gone from the team.
+    const gone = `synthetic-${randomUUID()}@funder.example.org`;
+    const left = await colleagueOnTheTeam(gone, 'removed');
     await asMigratorIn(t.tenantA.id, async (client) => {
       const { membershipId } = t.managerA;
       const { rowCount } = await client.query(
@@ -474,7 +542,7 @@ describe('an email staff copy to the mail log (ADR 0062)', () => {
       `records+${token}@log.example.org`,
       emailOf({
         from: staff,
-        to: ada,
+        to: `${ada}, ${gone}`,
         messageId,
         attachments: [{ name: 'letter.pdf', bytes: pdf('Synthetic letter') }],
       }),
@@ -502,5 +570,11 @@ describe('an email staff copy to the mail log (ADR 0062)', () => {
     ).toEqual([
       { status: 'logged', problem: null, name: 'letter.pdf', refusal: null, linked: true },
     ]);
+    const parties = await t.rows<{ party_id: string; role: string }>(
+      `SELECT p.party_id, p.role FROM crm.logged_email_party p
+         JOIN crm.mail_inbox i ON i.logged_email_id = p.email_id`,
+    );
+    expect(parties.map(({ role }) => role)).toContain('to');
+    expect(parties.map(({ party_id: id }) => id)).not.toContain(left);
   });
 });

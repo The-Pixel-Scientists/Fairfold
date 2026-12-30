@@ -7,6 +7,7 @@
 // Audit events name field ids only, never a value.
 
 import {
+  MAX_LISTED_CHANGE_REQUESTS,
   changeRequestMessages,
   type ChangeRequest,
   type ChangeRequestList,
@@ -348,17 +349,23 @@ export function changeRequestHandlers({ notFound, refuse }: ChangeRequestDepende
       .select(columns)
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')
-      .limit(500);
+      // One more than the list holds, to tell whether it is cut short.
+      .limit(MAX_LISTED_CHANGE_REQUESTS + 1);
     if (state === 'pending') query = query.where('state', '=', 'pending');
     if (state === 'decided') query = query.where('state', '<>', 'pending');
     if (organisation !== undefined) query = query.where('organisation_id', '=', organisation);
-    const rows = await query.execute();
+    const found = await query.execute();
+    const rows = found.slice(0, MAX_LISTED_CHANGE_REQUESTS);
     const pending = await db
       .selectFrom('party.organisation_change_request')
       .select((eb) => eb.fn.countAll<string>().as('count'))
       .where('state', '=', 'pending')
       .executeTakeFirstOrThrow();
-    return { requests: await summaries(tx, rows), pending: Number(pending.count) };
+    return {
+      requests: await summaries(tx, rows),
+      pending: Number(pending.count),
+      ...(found.length > rows.length ? { truncated: true } : {}),
+    };
   }
 
   async function getChangeRequest({ tx, context, input }: Args<One>): Promise<ChangeRequest> {

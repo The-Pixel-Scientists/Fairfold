@@ -24,6 +24,7 @@ import {
   useCan,
   useLoad,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -47,7 +48,7 @@ import { saveText } from './download.ts';
 import { exportTheLedger, loadLedgerLayout, saveLedgerLayout } from './loaders.ts';
 import { PAYMENTS_PATH } from './paths.ts';
 import { ReferenceEditor } from './Reference.tsx';
-import { formatDate, pounds, today } from './words.ts';
+import { formatDate, pounds } from './words.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
 
 /** The rows the page shows; the file holds them all. */
@@ -97,10 +98,11 @@ function quarterBefore(day: string): string {
 }
 
 function ExportPanel() {
+  const today = useTenantToday();
   const currency = useBaseCurrency();
   const [what, setWhat] = useState<'payments' | 'commitments'>('payments');
-  const [from, setFrom] = useState<unknown>(quarterBefore(today()));
-  const [to, setTo] = useState<unknown>(today());
+  const [from, setFrom] = useState<unknown>(quarterBefore(today));
+  const [to, setTo] = useState<unknown>(today);
   const [problem, setProblem] = useState<string | null>(null);
   const [made, setMade] = useState<LedgerExport | null>(null);
   const [pending, setPending] = useState(false);

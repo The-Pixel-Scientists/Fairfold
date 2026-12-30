@@ -64,7 +64,7 @@ export function refereeEmail(facts: {
       greeting(referee),
       `Someone who has applied for a job with ${organisation} gave your name as a person who can give them a reference. Open this link to see who it is and what you are asked. You do not need an account.`,
       address,
-      `The link is for you alone. It works once, until ${lastDay}. If you cannot give a reference, you can say so on the same page. If you were not expecting this email, ignore it.`,
+      `The link is for you alone. It works once, until ${lastDay}. If you cannot give a reference, you can say so on the same page. If you are not sure this email is real, ask ${organisation} before you open the link, using contact details you already have or find yourself.`,
     ].join('\n\n'),
   };
 }

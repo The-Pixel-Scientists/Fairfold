@@ -15,7 +15,10 @@ import { useState } from 'react';
 import type { DecisionList, Submission } from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
 import { formatMoment } from '../programme/format.ts';
+import { loadConversations } from '../submissions/messages/loaders.ts';
+import { conversationPath } from '../submissions/paths.ts';
 import { AwardAuthority } from './AwardAuthority.tsx';
+import { CorrectFeedback, FeedbackChanges } from './CorrectFeedback.tsx';
 import { DecisionDialog } from './DecisionDialog.tsx';
 import { loadDecisions } from './loaders.ts';
 import { decisionsPath } from './paths.ts';
@@ -35,6 +38,7 @@ function Body({
   const [list, setList] = useState(initial);
   const [recording, setRecording] = useState(false);
   const [notice, setNotice] = useState('');
+  const mayCorrect = useCan('grants.decisions.release');
   const row = list.submissions.find(({ submissionId }) => submissionId === submission.id) ?? null;
   const decision = row?.decision ?? null;
   const releasedAt = decision?.releasedAt ?? null;
@@ -72,6 +76,7 @@ function Body({
               ? 'Private: the applicant sees nothing until decisions are released.'
               : `Released on ${formatMoment(releasedAt)}.`}
           </p>
+          {releasedAt !== null && <DecisionConversation submissionId={submission.id} />}
         </div>
       )}
       {reasons.length > 0 && (
@@ -91,6 +96,9 @@ function Body({
             {decision.feedback}
           </p>
         </div>
+      )}
+      {decision?.feedbackChangedAt && (
+        <FeedbackChanges submissionId={submission.id} changedAt={decision.feedbackChangedAt} />
       )}
       {row?.authority && (
         <AwardAuthority
@@ -113,6 +121,16 @@ function Body({
           >
             {decision ? 'Change decision' : 'Record decision'}
           </Button>
+        )}
+        {row && decision && releasedAt !== null && mayCorrect && (
+          <CorrectFeedback
+            submissionId={row.submissionId}
+            organisation={row.organisation.name}
+            decision={decision}
+            onCorrected={() => {
+              void refresh('Feedback saved. The applicant sees it in the portal now.');
+            }}
+          />
         )}
         <Link to={decisionsPath(submission.round.id)} className={buttonClassName()}>
           All decisions in this round
@@ -150,6 +168,22 @@ function Decision({ submission, lastStage }: { submission: Placed; lastStage: bo
         <Body submission={submission} initial={state.value} lastStage={lastStage} />
       )}
     </Panel>
+  );
+}
+
+/**
+ * A link to the conversation the release started with the applicant, where
+ * the decision's email and any answer to it are kept. Nothing shows until
+ * that email has gone, or where the conversations cannot be read.
+ */
+function DecisionConversation({ submissionId }: { submissionId: string }) {
+  const { state } = useLoad(loadConversations, submissionId);
+  if (state.status !== 'ready') return null;
+  const started = state.value.conversations.find(({ about }) => about === 'decision');
+  return started === undefined ? null : (
+    <Link to={conversationPath(submissionId, started.id)}>
+      Read the conversation about this decision
+    </Link>
   );
 }
 

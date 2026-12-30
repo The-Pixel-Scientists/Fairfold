@@ -73,6 +73,11 @@ function Status({ request }: { request: JobRequest }) {
             first. The other file holds every id and code as well.
           </p>
           <p>
+            Neither file holds references given about the person, reviewers&apos; scores and
+            comments, staff notes on an application or anything in Case Management. Look at those as
+            well, and add what the person should have.
+          </p>
+          <p>
             You can download it until {formatWhen(request.expiresAt, timeZone)}{' '}
             {zoneWords(timeZone)}, then it is deleted. It may hold sensitive and special category
             data, so keep it secure. Only you can download it.

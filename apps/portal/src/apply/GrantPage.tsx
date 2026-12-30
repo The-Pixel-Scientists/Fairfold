@@ -59,6 +59,8 @@ import {
   spendPath,
 } from '../paths.ts';
 import { reportWaiting, toSign } from './grantLink.tsx';
+import { heldPayment, heldWords, toMeet } from './heldPayments.ts';
+import type { AwardCondition } from './heldPayments.ts';
 import { reportStanding } from './reportStanding.ts';
 import { maybe } from './maybe.ts';
 import { MessagesLink } from './messagesLink.tsx';
@@ -132,7 +134,12 @@ interface Task {
 }
 
 /** What the funder is waiting for from the grantee, most pressing first. */
-function tasksOf({ application, reports, agreement, figures }: Loaded, word: Word): Task[] {
+function tasksOf(
+  { application, reports, agreement, figures }: Loaded,
+  word: Word,
+  /** The day of a moment where the funder is. */
+  dayOf: (moment: string) => string,
+): Task[] {
   const tasks: Task[] = [];
   if (agreement?.agreement && toSign(agreement)) {
     const several = agreement.agreement.signaturesNeeded > 1;
@@ -140,7 +147,7 @@ function tasksOf({ application, reports, agreement, figures }: Loaded, word: Wor
       key: 'agreement',
       words: `${several ? 'Sign' : 'Accept'} your ${word('award.agreement').toLowerCase()}`,
       detail: agreement.agreement.offeredAt
-        ? `Offered ${dateWords(agreement.agreement.offeredAt)}`
+        ? `Offered ${dateWords(dayOf(agreement.agreement.offeredAt))}`
         : 'Offered',
       to: agreementPath(application.id),
       tone: 'warning',
@@ -157,6 +164,16 @@ function tasksOf({ application, reports, agreement, figures }: Loaded, word: Wor
       to: reportPath(application.id, report.id),
       tone,
       tag: words,
+    });
+  }
+  for (const condition of agreement === null ? [] : toMeet(agreement)) {
+    tasks.push({
+      key: `condition-${condition.id}`,
+      words: condition.title,
+      detail: heldWords(condition, agreement?.currency ?? 'GBP'),
+      to: agreementPath(application.id),
+      tone: 'warning',
+      tag: conditionStates[condition.state],
     });
   }
   for (const figure of figures?.figures ?? []) {
@@ -344,11 +361,14 @@ function Payments({
 }) {
   const tenantDay = useTenantDay();
   const terms = agreement.agreement;
-  const waitsFor = (reportId: string | null) => {
-    const report = reportId === null ? undefined : reports.find(({ id }) => id === reportId);
-    return report === undefined
-      ? 'Must be met before the payment it is for is made'
-      : `Met when the funder accepts your “${report.title}”`;
+  const waitsFor = ({ reportId, payment }: AwardCondition) => {
+    const report = reports.find(({ id }) => id === reportId);
+    const metBy =
+      report === undefined ? null : `Met when the funder accepts your “${report.title}”`;
+    // An older server does not say which payment it is.
+    if (payment === undefined) return metBy ?? 'Must be met before the payment it is for is made';
+    const held = `Holds back ${heldPayment(payment, agreement.currency)}`;
+    return metBy === null ? held : `${held}. ${metBy}`;
   };
   return (
     <Block title="Payments">
@@ -398,7 +418,7 @@ function Payments({
               <Row
                 key={condition.id}
                 title={condition.title}
-                detail={waitsFor(condition.reportId)}
+                detail={waitsFor(condition)}
                 tag={
                   <Tag
                     tone={
@@ -549,7 +569,12 @@ function Changes({
   );
 }
 
-function grantView(loaded: Loaded, word: Word, retry: () => void): View {
+function grantView(
+  loaded: Loaded,
+  word: Word,
+  retry: () => void,
+  dayOf: (moment: string) => string,
+): View {
   const { application, reports, agreement, spend, figures, changes, fellowship } = loaded;
   const title = word('award.overview');
   const stats = headline(loaded);
@@ -572,7 +597,7 @@ function grantView(loaded: Loaded, word: Word, retry: () => void): View {
       <>
         {stats.length > 0 && <Stats label="Your grant in figures" items={stats} />}
         <Block title="What to do next">
-          <ToDo tasks={tasksOf(loaded, word)} unsure={loaded.unsure} retry={retry} />
+          <ToDo tasks={tasksOf(loaded, word, dayOf)} unsure={loaded.unsure} retry={retry} />
         </Block>
         {fellowship !== null && <Fellowship fellowship={fellowship} word={word} />}
         {reports !== null && reports.length > 0 && (
@@ -664,7 +689,11 @@ function Grant() {
     return { application, reports, agreement, spend, figures, changes, fellowship, unsure };
   }, [applicationId]);
   const { read: loaded, retry } = useRead(read);
-  const view = useCallback((data: Loaded) => grantView(data, word, retry), [word, retry]);
+  const tenantDay = useTenantDay();
+  const view = useCallback(
+    (data: Loaded) => grantView(data, word, retry, tenantDay),
+    [word, retry, tenantDay],
+  );
   return (
     <ApplyPage
       read={loaded}

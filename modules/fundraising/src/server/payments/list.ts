@@ -184,10 +184,10 @@ export function paymentListHandlers(deps: FundraisingDependencies) {
       const donors = present(await deps.search(tx, query.q));
       found = found.where((eb) =>
         eb.or([
-          eb('p.payer_name', 'ilike', words),
-          eb('p.payer_email', 'ilike', words),
-          eb('p.detail', 'ilike', words),
-          eb('p.external_id', 'ilike', words),
+          eb('p.payer_name', '~*', words),
+          eb('p.payer_email', '~*', words),
+          eb('p.detail', '~*', words),
+          eb('p.external_id', '~*', words),
           ...(donors.length === 0
             ? []
             : [

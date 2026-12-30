@@ -38,6 +38,8 @@ waiting the page says so.
 
 Anyone who reads applications sees the funder's grants as a whole: live
 grants, awarded, paid, still to pay and late reports, in your base currency.
+Where part of what you awarded has not been released to its applicants yet,
+the amount is written under **Awarded**. Reports leave those awards out.
 A case officer also sees how many live grants they look after and how many
 have a late report, each a link to that list.
 

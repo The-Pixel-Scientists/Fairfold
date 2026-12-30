@@ -109,9 +109,26 @@ export function differenceOf(
     : null;
 }
 
+/** What was asked for beside what the bank took, or null where they are the same. */
+export function askedWords(
+  tookMinor: number,
+  payments: readonly Pick<BankPayment, 'amountMinor' | 'currency'>[],
+  currency: Currency,
+): string | null {
+  const [first] = payments;
+  if (first === undefined) return null;
+  const asked = payments.reduce((sum, { amountMinor }) => sum + amountMinor, 0);
+  if (payments.some((payment) => payment.currency !== first.currency)) return null;
+  if (first.currency !== currency) return `${pounds(asked, first.currency)} asked for`;
+  const over = tookMinor - asked;
+  return over === 0
+    ? null
+    : `${pounds(Math.abs(over), currency)} ${over > 0 ? 'more' : 'less'} than the ${pounds(asked, currency)} asked for`;
+}
+
 /** Whether the bank took it on a day so far from the one recorded that somebody should look. */
 export const isFarApart = (line: ReadLine, { payments }: Choice): boolean =>
-  daysApart(line.leftOn, payments[0]?.paidOn ?? line.leftOn) > NEAR_DAYS;
+  payments.some(({ paidOn }) => daysApart(line.leftOn, paidOn ?? line.leftOn) > NEAR_DAYS);
 
 /** Two lines matched to the same payment, or none. */
 export function chosenTwice(

@@ -3,6 +3,7 @@
 // What each page reads from the API. A record the member may not see reads
 // the same as one that is not there, so the page cannot say which it is.
 
+import { addDays } from '@pixel-scientists/domain/platform';
 import { apiBasePath, call, ProblemError, upload } from '@pixel-scientists/domain/api';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 import { keepingOthers } from '@pixel-scientists/ui/tool';
@@ -229,32 +230,30 @@ export async function loadOrganisationRecord(
   }
 }
 
-/** The local date `days` from today, as `YYYY-MM-DD`. */
-export function dayFromToday(days: number, now: Date = new Date()): string {
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${String(day.getFullYear())}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
-}
-
 /** How far ahead the overview looks for visits, and how far back for visits still to write up. */
 export const VISITS_AHEAD = 90;
 
-/** What waits across screening, checks and visits (#243), each part only for a member who may see it. */
-export async function loadOverview(can: {
-  screening: boolean;
-  checks: boolean;
-  visits: boolean;
-  duplicates: boolean;
-}) {
-  const today = dayFromToday(0);
+/**
+ * What waits across screening, checks and visits (#243) on `today`, the
+ * organisation's day, each part only for a member who may see it.
+ */
+export async function loadOverview(
+  can: {
+    screening: boolean;
+    checks: boolean;
+    visits: boolean;
+    duplicates: boolean;
+  },
+  today: string,
+) {
   const [matches, checks, ahead, behind, shared] = await Promise.all([
     can.screening ? call(listScreeningMatches, { query: { status: 'open' } }) : null,
     can.checks ? call(listChecks, { query: { status: 'expiring' } }) : null,
     can.visits
-      ? call(listVisits, { query: { from: today, to: dayFromToday(VISITS_AHEAD) } })
+      ? call(listVisits, { query: { from: today, to: addDays(today, VISITS_AHEAD) } })
       : null,
     can.visits
-      ? call(listVisits, { query: { from: dayFromToday(-VISITS_AHEAD), to: dayFromToday(-1) } })
+      ? call(listVisits, { query: { from: addDays(today, -VISITS_AHEAD), to: addDays(today, -1) } })
       : null,
     can.duplicates ? loadSharedDetails() : null,
   ]);

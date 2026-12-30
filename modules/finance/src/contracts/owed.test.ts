@@ -47,3 +47,14 @@ describe('a reminder for money that is not late yet', () => {
     expect(withoutLate('{{late}} is late')).toBe('{{late}} is late');
   });
 });
+
+describe('the reminders that ship', () => {
+  it('never ask the payer to reply to the email, which has no address a reply reaches', () => {
+    for (const { key, body } of shippedOwedTemplates) {
+      expect(body, key).not.toMatch(/reply to this (email|message)/i);
+    }
+    expect(shippedOwedTemplates.filter(({ body }) => body.includes('get in touch'))).toHaveLength(
+      3,
+    );
+  });
+});

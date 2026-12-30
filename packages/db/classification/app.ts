@@ -109,6 +109,9 @@ export const notKept: ReadonlySet<string> = new Set([
   'app.warehouse_version.row_hash',
   'app.warehouse_version.row_values',
   'app.warehouse_feed.target',
+  'app.warehouse_source.figures',
+  'app.warehouse_read.left_out',
+  'app.warehouse_figure.figures',
   'app.warehouse_feed.sealed_credential',
 ]);
 
@@ -674,6 +677,52 @@ export const app = {
     // A digest of every row sent at once, which gives nobody's details back.
     personal_digest: internal,
   },
+  // Figures that come back from the funder's warehouse (ADR 0130): the table
+  // each comes from, how each read went, and the figures themselves, which
+  // are about organisations and what they applied for, never about a person.
+  'app.warehouse_source': {
+    tenant_id: internal,
+    id: internal,
+    feed_id: internal,
+    name: internal,
+    record: internal,
+    table_name: internal,
+    id_column: internal,
+    date_column: internal,
+    figures: internal,
+    schedule: internal,
+    archived_at: internal,
+    archived_by: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'app.warehouse_read': {
+    tenant_id: internal,
+    id: internal,
+    source_id: internal,
+    reason: internal,
+    requested_by: internal,
+    requested_at: internal,
+    status: internal,
+    finished_at: internal,
+    row_count: internal,
+    record_count: internal,
+    changed_count: internal,
+    left_out: internal,
+    problem: internal,
+  },
+  'app.warehouse_figure': {
+    tenant_id: internal,
+    id: internal,
+    source_id: internal,
+    organisation_id: internal,
+    application_id: internal,
+    figures: internal,
+    as_of: internal,
+    read_at: internal,
+  },
   // Whether the funder sends personal data to its own warehouse, and who chose so (#368).
   'app.warehouse_personal_choice': {
     tenant_id: internal,
@@ -883,6 +932,14 @@ const setUp: ProcessingEntry = {
   dataSubjects: [],
   dataCategories: [],
 };
+/** A figure about an organisation or its application, from the funder's own warehouse. */
+const organisationFigure: ProcessingEntry = {
+  purpose: 'party_records',
+  legalBasis: 'legitimate_interests',
+  processors: stored,
+  dataSubjects: [],
+  dataCategories: [],
+};
 /** A note, message or thread's working data, under the application it joins. */
 const noteRecord: ProcessingEntry = {
   purpose: 'grant_applications',
@@ -1059,6 +1116,9 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
   'app.warehouse_feed': setUp,
   'app.warehouse_run': setUp,
   'app.warehouse_personal_choice': setUp,
+  'app.warehouse_source': setUp,
+  'app.warehouse_read': setUp,
+  'app.warehouse_figure': organisationFigure,
   'app.team': setUp,
   'app.team_member': setUp,
   'app.break_glass': accessRecord,

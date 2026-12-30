@@ -60,10 +60,6 @@ export function majorText(amountMinor: number, currency: Currency): string {
   return `${String(whole)}.${String(amountMinor % scale).padStart(digits, '0')}`;
 }
 
-/** A reference a bank statement can carry: 12 characters from the request's id. */
-export const referenceOf = (requestId: string): string =>
-  `FF${requestId.replaceAll('-', '').slice(0, 10).toUpperCase()}`;
-
 /** The file's text, which the platform hashes. A run pays one currency. */
 export function paymentFile(lines: readonly PaymentLine[], currency: Currency = 'GBP'): string {
   const rows = lines.map((line) =>

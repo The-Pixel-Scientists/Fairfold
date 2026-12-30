@@ -4,7 +4,8 @@
 // caller's transaction, which carries the tenant, whether or not the tenant
 // has the module switched on, since a module keeps its data when it is off.
 // A contribution changes data only through its module's approved functions.
-// Party runs first, because grants' and the file functions refuse until the
+// The caller has each link what is about the subjects first, which nothing
+// may do once they are erased. Party runs first, because grants' and the file functions refuse until the
 // party is erased; the rest follow in registration order. A contribution
 // that throws, or answers anything but counts by table, fails the whole
 // erasure and the caller rolls it back.
@@ -29,6 +30,15 @@ export const heldBy =
     for (const hold of holds) held = (await hold(tx, partyIds)) || held;
     return held;
   };
+
+/** Has every module link its rows about the subjects to them, before anything erases them. */
+export async function linkSubjects(
+  tx: Transaction<unknown>,
+  contributions: readonly Contribution[],
+  subjects: readonly ErasureSubject[],
+): Promise<void> {
+  for (const { link } of contributions) await link?.(tx, subjects);
+}
 
 /** Rows changed in each table by all the contributions together. */
 export async function runErasure(

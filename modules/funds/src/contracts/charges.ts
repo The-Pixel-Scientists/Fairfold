@@ -133,7 +133,13 @@ export type ChargeRule = z.infer<typeof chargeRuleSchema>;
 export const chargeRuleListSchema = z.object({
   rules: z.array(chargeRuleSchema),
   /** The open funds a charge can be paid to. */
-  funds: z.array(named.extend({ currency: currencySchema })),
+  funds: z.array(
+    named.extend({
+      currency: currencySchema,
+      /** The latest day it has a figure from its accounts for. Null for none. */
+      latestFigure: dateSchema.nullable(),
+    }),
+  ),
   currencies: z.array(currencySchema),
 });
 
@@ -308,6 +314,8 @@ export const dueChargeSchema = z.object({
   givenBack: z.object({ giftsMinor: z.int(), chargeMinor: z.int() }).nullable(),
   /** The latest day the fund has a figure from its accounts for. Null for none. */
   latestFigure: dateSchema.nullable(),
+  /** The same for the fund the charge is paid to. Null where it is paid to none, too. */
+  latestFigurePaidTo: dateSchema.nullable(),
 });
 
 export type DueCharge = z.infer<typeof dueChargeSchema>;

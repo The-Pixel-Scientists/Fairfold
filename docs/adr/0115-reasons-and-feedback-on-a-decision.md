@@ -56,6 +56,17 @@ Option 3 (migration 0530).
 - Whoever releases can read all of it first. Anyone who can read the application
   can read it after, as can an agent connected with the same rights.
 
+### Correcting feedback that has been released
+
+- Somebody who may release decisions can correct it, write it for the first time
+  or take it away, after confirming it is them and saying why (migration 0587).
+- What it said before is kept, with who changed it, when and why. The database
+  takes those words itself and refuses a change with no such record.
+- The applicant reads the new words at once, with when they changed, or that the
+  feedback was taken back. They are not told what it said before, and not
+  emailed.
+- The outcome, the amount and the reasons stay as they were released.
+
 ### Both
 
 - Withdrawing an application takes both out of a decision that was never
@@ -65,8 +76,8 @@ Option 3 (migration 0530).
   once, so nobody's words are replaced unseen ([ADR 0089](0089-telling-someone-a-record-has-changed.md)).
 - The same goes for several recorded at once, naming whose has changed, and for
   a release: one is refused when a decision has changed since the person read it.
-- Both can change until the decision is released, and neither can after. The
-  database refuses it.
+- Both can change until the decision is released. After that the reasons cannot,
+  and the feedback only by a correction. The database refuses anything else.
 - Changing them does not touch the outcome or the amount, so an award that is
   waiting for approval stays where it was.
 - The audit log says which reasons changed, by the names they had that day, and
@@ -75,7 +86,8 @@ Option 3 (migration 0530).
 ### Personal data
 
 - Feedback is about the applicant. It is in a subject access export with the
-  released decision, and is taken away when the applicant is erased.
+  released decision, and is taken away when the applicant is erased. What it said
+  before a correction, and why it was corrected, go the same way.
 - The reasons are in the export too, by name (migration 0533). "For staff" is what the portal shows. It
   does not take away a person's right to ask.
 

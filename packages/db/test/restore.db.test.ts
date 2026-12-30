@@ -149,6 +149,8 @@ describe('restoring a backup beside the live database', { timeout: 120_000 }, ()
       );
       await client.query('SET session_replication_role = replica');
       for (const { name } of tables) await client.query(`DELETE FROM ${name}`);
+      // A session names its tenant in a column of another name.
+      await client.query('DELETE FROM auth.session');
       await client.query('DELETE FROM app.tenant');
       await client.query('DELETE FROM pgboss.job');
     });
@@ -219,7 +221,7 @@ describe('restoring a backup beside the live database', { timeout: 120_000 }, ()
     await prepareRestore(env, live, true);
     inContainer(
       `pg_restore --list "$2" | grep -v -E ' (SCHEMA - ext|EXTENSION - pg_trgm|COMMENT - EXTENSION pg_trgm) ' > "$2.list"
-       pg_restore -U "$POSTGRES_USER" --exit-on-error --use-list="$2.list" -d "$1" "$2"; rm "$2.list"`,
+       pg_restore -U "$POSTGRES_USER" --exit-on-error --use-list="$2.list" -d "$1" "$2" && rm "$2.list"`,
       restored,
       dump,
     );

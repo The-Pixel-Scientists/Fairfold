@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { todayIn } from '@pixel-scientists/domain/platform';
 import { currentFormats, organisationFormats } from '@pixel-scientists/domain/platform';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FormatsForm } from './formats.tsx';
-import { SessionProvider, useCan, useSession, useTenantDay } from './SessionProvider.tsx';
+import {
+  SessionProvider,
+  useCan,
+  useSession,
+  useTenantDay,
+  useTenantToday,
+} from './SessionProvider.tsx';
 import type { SessionProviderProps } from './SessionProvider.tsx';
 import type { SessionData } from './types.ts';
 
@@ -420,5 +427,30 @@ describe('the day a moment fell on where the funder is', () => {
 
   it('gives nothing for a moment that cannot be read', async () => {
     expect(await dayOf('not a moment')).toBe('');
+  });
+});
+
+describe('today where the funder is', () => {
+  function Today() {
+    return <p data-testid="today">{useTenantToday()}</p>;
+  }
+
+  it('is the funder’s day, wherever the member signed in is (#924)', async () => {
+    // The farthest zones ahead and behind never share a day, so whichever
+    // zone this machine is in, one of them is not its own.
+    for (const timeZone of ['Pacific/Kiritimati', 'Etc/GMT+12']) {
+      render(
+        <SessionProvider
+          load={() => Promise.resolve(sessionEndingIn(30, { timeZone }))}
+          signOut={() => Promise.resolve()}
+        >
+          <Today />
+        </SessionProvider>,
+      );
+      await flush();
+      expect(screen.getByTestId('today').textContent).toBe(todayIn(timeZone));
+      cleanup();
+    }
+    expect(todayIn('Pacific/Kiritimati')).not.toBe(todayIn('Etc/GMT+12'));
   });
 });

@@ -67,6 +67,8 @@ const { database: settings } = loadConfig({
 const logger = createLogger({ level: 'silent' });
 const database = openDatabase(settings, logger);
 const auth = testAuth();
+// Changing a grant's conditions once it is agreed queues an email; no worker runs here.
+const jobs = await database.startJobs(() => undefined);
 const api = await buildApp({
   logger,
   checkDatabase: () => database.check(),
@@ -75,6 +77,7 @@ const api = await buildApp({
   workflow: createWorkflowService(approvalKinds, () => Promise.resolve()),
   ...composeModules({
     publicTenants: database.publicTenants,
+    jobs,
     settings: {
       crm: undefined,
       marketing: undefined,
@@ -646,6 +649,8 @@ describe('payment runs', () => {
     await refused(match(matching({}, { amountMinor: 249_000 })), 'bankAmountDiffers');
     await refused(match(matching({ currency: 'EUR' })), 'bankAmountDiffers');
     await refused(match(matching({}, { leftOn: '2099-01-01' })), 'bankLeftLater');
+    // A day months from the payment's needs the same look as an amount that differs (#799).
+    await refused(match(matching({}, { leftOn: '2020-03-02' })), 'bankFarApart');
     expect((await match(matching({}, { requestIds: [randomUUID()] }))).status).toBe(404);
     expect((await match(matching({}, { requestIds: [asked, asked] }))).status).toBe(400);
     expect((await match(matching({}, { leftOn: '1999-01-01' }))).status).toBe(400);
@@ -708,10 +713,18 @@ describe('payment runs', () => {
     const [other] = (await ok<Bank>(call(clerk, 'GET', `/bank?from=${today}&to=${today}`))).lines;
     await ok(call(clerk, 'POST', `/bank/lines/${other?.id ?? ''}/undo`));
     // One matched just now is listed, to be undone, however long ago the money left.
-    await ok(match(matching({}, { leftOn: '2020-03-02' })));
+    await ok(match(matching({}, { leftOn: '2020-03-02', farApart: true })));
+    const inLedger = async () =>
+      (
+        await ok<{ payments: { id: string; leftBankOn: string | null }[] }>(
+          call(releaser, 'GET', '/ledger'),
+        )
+      ).payments.find((payment) => payment.id === asked)?.leftBankOn;
+    expect(await inLedger()).toBe('2020-03-02');
     const [old] = (await ok<Bank>(call(clerk, 'GET', '/bank'))).lines;
     expect(old?.leftOn).toBe('2020-03-02');
     await ok(call(clerk, 'POST', `/bank/lines/${old?.id ?? ''}/undo`));
+    expect(await inLedger()).toBeNull();
     expect((await call(clerk, 'GET', '/bank?from=2026-01-01&to=2028-01-01')).status).toBe(400);
     expect((await ok<Bank>(call(clerk, 'GET', '/bank?from=2001-01-01'))).payments).toEqual([]);
   });
@@ -735,7 +748,10 @@ describe('payment runs', () => {
   it('list a page at a time, by where they stand, with totals over every match (#276)', async () => {
     interface RunList {
       runs: { id: string; status: string; totalMinor: number; currency: string }[];
-      totals: { runs: number; amounts: { currency: string; totalMinor: number }[] };
+      totals: {
+        runs: number;
+        amounts: { currency: string; totalMinor: number; returnedMinor: number }[];
+      };
       nextCursor: string | null;
     }
     const every = await ok<RunList>(call(clerk, 'GET', '/runs'));
@@ -749,6 +765,7 @@ describe('payment runs', () => {
       {
         currency: 'GBP',
         totalMinor: paid.runs.reduce((sum, { totalMinor }) => sum + totalMinor, 0),
+        returnedMinor: 0,
       },
     ]);
     const open = await ok<RunList>(call(clerk, 'GET', '/runs?status=open'));
@@ -770,6 +787,49 @@ describe('payment runs', () => {
       (await call(clerk, 'GET', `/runs?cursor=${Buffer.from(randomUUID()).toString('base64url')}`))
         .status,
     ).toBe(400);
+  });
+
+  it('let one payment be left out of a draft, to wait for another run (#731)', async () => {
+    const member = { id: clerk.id, token: clerk.token };
+    const queried = await addRequest(tenantA, trust, member, { amount_minor: 2_200 });
+    const sound = await addRequest(tenantA, trust, member, { amount_minor: 5_000 });
+    const draft = await ok<Run>(
+      call(clerk, 'POST', '/runs', { requestIds: [queried, sound] }),
+      201,
+    );
+    expect(draft).toMatchObject({ status: 'draft', itemCount: 2, totalMinor: 7_200 });
+    const leaveOut = <T = Record<string, unknown>>(as: Actor, runId: string, requestId: string) =>
+      call<T>(as, 'POST', `/runs/${runId}/payments/${requestId}/leave-out`);
+
+    // For whoever prepares runs, in their own organisation, and for a payment that is in the run.
+    expect((await leaveOut(releaser, draft.id, queried)).status).toBe(403);
+    expect((await leaveOut(clerkB, draft.id, queried)).status).toBe(404);
+    expect((await leaveOut(clerk, draft.id, asked)).status).toBe(404);
+
+    const left = await ok<Run>(leaveOut<Run>(clerk, draft.id, queried));
+    expect(left).toMatchObject({ status: 'draft', itemCount: 1, totalMinor: 5_000 });
+    expect(left.items.map(({ requestId }) => requestId)).toEqual([sound]);
+    // It waits again, in no run, and the run's record says which payment left.
+    const { requests } = await ok<{ requests: { id: string; status: string }[] }>(
+      call(releaser, 'GET', '/requests?status=waiting'),
+    );
+    expect(requests.find(({ id }) => id === queried)).toMatchObject({ status: 'waiting' });
+    const logged = await events(tenantA, 'finance.payment_run.payment_left_out');
+    expect(logged.filter((event) => event.entity_id === draft.id)).toHaveLength(1);
+
+    // The last payment stays, and nothing leaves a run once it is sent for approval.
+    await refused(leaveOut(clerk, draft.id, sound), 'runLastPayment');
+    expect((await leaveOut(clerk, draft.id, queried)).status).toBe(404);
+    const second = await ok<Run>(call(clerk, 'POST', '/runs', { requestIds: [queried] }), 201);
+    await ok(call(clerk, 'POST', `/runs/${second.id}/submit`));
+    await refused(leaveOut(clerk, second.id, queried), 'runNotDraft');
+
+    // Put away, so the tests that follow find nothing of this one waiting.
+    await ok(call(clerk, 'POST', `/runs/${second.id}/cancel`));
+    await ok(call(clerk, 'POST', `/runs/${draft.id}/cancel`));
+    await refused(leaveOut(clerk, draft.id, sound), 'runClosed');
+    await ok(call(clerk, 'POST', `/requests/${queried}/cancel`));
+    await ok(call(clerk, 'POST', `/requests/${sound}/cancel`));
   });
 
   it("are never another organisation's to read", async () => {
@@ -1020,6 +1080,67 @@ describe('an instalment of an award', () => {
     expect(months.at(-1)?.contingentMinor).toBe(250_000);
   });
 
+  it('checks an instalment again when it is sent after Payments cancelled its request', async () => {
+    const id = await awarded(tenantA, trust);
+    const made = await ok(
+      schedule(lead, 'PUT', '', { payments: [fresh('2027-06-01', 120_000)] }, id),
+    );
+    const [only] = made.payments;
+    if (only === undefined) throw new Error('The schedule was not saved.');
+    await ok(schedule(lead, 'POST', `/${only.id}/send`, undefined, id));
+    const cancelInPayments = async () => {
+      const { requests } = await ok<Requests>(call(clerk, 'GET', '/requests?status=waiting'));
+      const asked = requests.find(({ source }) => source.id === only.id);
+      await ok(call(clerk, 'POST', `/requests/${asked?.id ?? ''}/cancel`));
+    };
+    await cancelInPayments();
+
+    // An agreement offered since then holds it, as it would one never sent.
+    await asMigratorIn(tenantA.id, async (client) => {
+      await client.query(
+        `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by)
+         VALUES ($1, $2, 'Synthetic terms.', $3, $3)`,
+        [tenantA.id, id, lead.id],
+      );
+      await client.query(
+        `UPDATE grants.agreement SET state = 'offered', offered_at = now(), offered_by = $2
+          WHERE application_id = $1`,
+        [id, lead.id],
+      );
+    });
+    await says(
+      schedule(lead, 'POST', `/${only.id}/send`, undefined, id),
+      awardMessages.notAccepted,
+    );
+    const waiting = await ok<Requests>(call(clerk, 'GET', '/requests?status=waiting'));
+    expect(waiting.requests.filter(({ source }) => source.id === only.id)).toEqual([]);
+
+    // Accepted, it goes afresh, against whoever sends it now.
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `UPDATE grants.agreement SET state = 'accepted', accepted_at = now() WHERE application_id = $1`,
+        [id],
+      ),
+    );
+    const other = await addActor(tenantA, ['programme_manager']);
+    const again = await ok(schedule(other, 'POST', `/${only.id}/send`, undefined, id));
+    expect(again.payments[0]?.sent).toMatchObject({ status: 'waiting' });
+    expect(
+      (await events(tenantA, 'grants.application.payment_sent'))
+        .filter((event) => event.entity_id === id)
+        .map((event) => event.actor_id),
+    ).toEqual([lead.id, other.id]);
+    // Sent again while Payments holds it, nothing more is recorded.
+    await ok(schedule(other, 'POST', `/${only.id}/send`, undefined, id));
+    expect(
+      (await events(tenantA, 'grants.application.payment_sent')).filter(
+        (event) => event.entity_id === id,
+      ),
+    ).toHaveLength(2);
+    // Left cancelled, so the tests that follow find nothing of this one waiting.
+    await cancelInPayments();
+  });
+
   it('shows a request that Payments cancelled, to be taken back', async () => {
     await ok(schedule(lead, 'POST', `/${second.id}/send`));
     const { requests } = await ok<Requests>(call(clerk, 'GET', '/requests?status=waiting'));
@@ -1161,6 +1282,50 @@ describe('an instalment of an award', () => {
     expect((await ok(send())).payments[0]).toMatchObject({ held: null, sent: {} });
   });
 
+  it('goes without an agreement only once somebody says so, where several usually sign (#802)', async () => {
+    const usually = (needed: number) =>
+      asMigratorIn(tenantA.id, (client) =>
+        client.query(
+          `INSERT INTO grants.agreement_setting (tenant_id, signatures_needed, updated_by)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (tenant_id) DO UPDATE SET signatures_needed = $2`,
+          [tenantA.id, needed, lead.id],
+        ),
+      );
+    const id = await awarded(tenantA);
+    const saved = await ok(
+      schedule(
+        lead,
+        'PUT',
+        '',
+        { payments: [fresh('2027-05-01', 500_000), fresh('2027-06-01', 500_000)] },
+        id,
+      ),
+    );
+    const send = (at: number, query = '') =>
+      schedule(lead, 'POST', `/${saved.payments[at]?.id ?? ''}/send${query}`, undefined, id);
+    try {
+      await usually(2);
+      expect(await ok(schedule(lead, 'GET', '', undefined, id))).toMatchObject({ unsignedBy: 2 });
+      await says(send(0), awardMessages.noAgreementWritten);
+      await ok(send(0, '?withoutAgreement=yes'));
+      const sent = await events(tenantA, 'grants.application.payment_sent');
+      expect(sent.map(({ changes }) => changes)).toContainEqual({
+        'grants.payment.id': { after: saved.payments[0]?.id },
+        'grants.agreement.state': { after: 'none' },
+      });
+      // One already sent is asked for again without a word.
+      await ok(send(0));
+      await usually(1);
+      expect(await ok(schedule(lead, 'GET', '', undefined, id))).toMatchObject({
+        unsignedBy: null,
+      });
+      await ok(send(1));
+    } finally {
+      await usually(1);
+    }
+  });
+
   it('stays with grants where Payments is switched off', async () => {
     const saved = await ok(
       schedule(leadOff, 'PUT', '', { payments: [fresh('2027-05-01', 500_000)] }, submissionOff),
@@ -1175,6 +1340,7 @@ describe('an instalment of an award', () => {
   it('comes back from the bank, waits to be paid again, and can be undone (#285)', async () => {
     interface Returned {
       id: string;
+      dueOn: string;
       status: string;
       paidOn: string | null;
       cameBack: { on: string; reason: string; note: string; againId: string | null } | null;
@@ -1186,7 +1352,8 @@ describe('an instalment of an award', () => {
     }
     const today = new Date().toISOString().slice(0, 10);
     const id = await awarded(tenantA, trust);
-    const saved = await ok(schedule(lead, 'PUT', '', { payments: [fresh(today, 7_500)] }, id));
+    const due = '2026-01-15';
+    const saved = await ok(schedule(lead, 'PUT', '', { payments: [fresh(due, 7_500)] }, id));
     const instalment = saved.payments[0]?.id ?? '';
     await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
     const ofInstalment = async (status: string) =>
@@ -1242,9 +1409,41 @@ describe('an instalment of an award', () => {
     expect(recorded.again).toMatchObject({
       status: 'waiting',
       paidOn: null,
+      // As late as it was before, because the payee is still without it (#962).
+      dueOn: due,
       // The payee's details in use are those the money came back from.
       paysAgain: { requestId, cameBackOn: today, sameDetails: true },
     });
+    // With 500 payments due sooner the list stops before this one, and the
+    // count of those going back to the same details still includes it (#761).
+    await committedAs(tenantA.id, { id: clerk.id, token: clerk.token }, (client) =>
+      client.query(
+        `INSERT INTO finance.payment_request
+           (tenant_id, payee_party_id, amount_minor, currency, due_on,
+            source_module, source_kind, source_id, requested_by)
+         SELECT $1, r.payee_party_id, 761, 'GBP', r.due_on - 501 + n,
+                'grants', 'award_payment', gen_random_uuid(), $3
+           FROM finance.payment_request r, generate_series(1, 500) AS n
+          WHERE r.id = $2`,
+        [tenantA.id, requestId, clerk.id],
+      ),
+    );
+    const cut = await ok<{
+      requests: { id: string }[];
+      truncated?: boolean;
+      totals?: { payments: number; sameDetails?: number };
+    }>(call(clerk, 'GET', '/requests?status=waiting'));
+    expect(cut.truncated).toBe(true);
+    expect(cut.requests.map((request) => request.id)).not.toContain(recorded.again.id);
+    expect(cut.totals?.sameDetails).toBeGreaterThanOrEqual(1);
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `DELETE FROM finance.payment_request
+          WHERE amount_minor = 761 AND due_on < $2 AND requested_by = $1`,
+        [clerk.id, due],
+      ),
+    );
+
     await refused(call(releaser, 'POST', `/requests/${requestId}/return`, back), 'notPaid');
     expect(await events(tenantA, 'finance.payment_request.returned')).toMatchObject([
       { entity_id: requestId, actor_id: releaser.id },
@@ -1257,6 +1456,17 @@ describe('an instalment of an award', () => {
       sent: { status: 'waiting', cameBackOn: today },
     });
     expect(seen.totals.paidMinor).toBe(0);
+
+    // The runs paid add up what went out, and say how much of it came back (#960).
+    const { totals } = await ok<{
+      totals: { amounts: { currency: string; returnedMinor: number }[] };
+    }>(call(clerk, 'GET', '/runs?status=paid'));
+    const ledgerNow = await ok<{ totals: { returnedMinor: number } }>(
+      call(clerk, 'GET', '/ledger'),
+    );
+    expect(totals.amounts).toMatchObject([
+      { currency: 'GBP', returnedMinor: ledgerNow.totals.returnedMinor },
+    ]);
 
     // The run shows it, and the ledger has it going out and coming back.
     const shown = await ok<{ items: { requestId: string; cameBack: { on: string } | null }[] }>(
@@ -1377,6 +1587,14 @@ describe('an instalment of an award', () => {
         `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by)
          VALUES ($1, $2, 'Synthetic terms.', $3, $3)`,
         [tenantA.id, id, lead.id],
+      );
+      // Every programme has its emails from the day it is made, and messages are sent through them.
+      await client.query(
+        `INSERT INTO grants.email_template_version (tenant_id, programme_id, outcome, version, subject, body)
+         SELECT $1, r.programme_id, 'accepted', 1, 'Synthetic subject', 'Synthetic body.'
+           FROM grants.application AS a JOIN grants.round AS r ON r.id = a.round_id
+          WHERE a.id = $2`,
+        [tenantA.id, id],
       );
       await client.query(
         `UPDATE grants.agreement SET state = 'offered', offered_at = now(), offered_by = $2
@@ -1620,102 +1838,124 @@ describe('an instalment of an award', () => {
     ]);
   });
 
-  it('changes as a message asked once somebody else approves it, and says which message', async () => {
-    const id = await awarded(tenantA, trust);
-    const at = <T>(method: 'GET' | 'POST' | 'PUT', path: string, payload?: object, actor = lead) =>
-      call<T & { detail?: string }>(
-        actor,
-        method,
-        `/submissions/${id}${path}`,
-        payload,
-        false,
-        '/api/console',
-      );
-    await ok(schedule(lead, 'PUT', '', { payments: [fresh('2027-05-01', 750_000)] }, id));
-    const dates = { startsOn: '2026-01-01', endsOn: '2026-12-31', startedOn: null, endedOn: null };
-    await ok(at('PUT', '/dates', dates));
-    const askedIn = await asMigratorIn(tenantA.id, async (client) => {
-      await client.query(
-        `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by,
+  it.each([
+    [
+      'dated',
+      '2026-03-03T12:00:00Z',
+      /in an email dated 3 March 2026, which a member of the team added\.$/,
+    ],
+    [
+      'undated',
+      null,
+      /in an email with no usable date, which a member of the team added on .+ 20\d\d\.$/,
+    ],
+  ])(
+    'changes as a message asked once somebody else approves it, and says which message, beside a %s email',
+    async (_, emailedAt, reason) => {
+      const id = await awarded(tenantA, trust);
+      const at = <T>(
+        method: 'GET' | 'POST' | 'PUT',
+        path: string,
+        payload?: object,
+        actor = lead,
+      ) =>
+        call<T & { detail?: string }>(
+          actor,
+          method,
+          `/submissions/${id}${path}`,
+          payload,
+          false,
+          '/api/console',
+        );
+      await ok(schedule(lead, 'PUT', '', { payments: [fresh('2027-05-01', 750_000)] }, id));
+      const dates = {
+        startsOn: '2026-01-01',
+        endsOn: '2026-12-31',
+        startedOn: null,
+        endedOn: null,
+      };
+      await ok(at('PUT', '/dates', dates));
+      const askedIn = await asMigratorIn(tenantA.id, async (client) => {
+        await client.query(
+          `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by,
                                        state, offered_at, offered_by, accepted_at)
          VALUES ($1, $2, 'Synthetic terms.', $3, $3, 'accepted', now(), $3, now())`,
-        [tenantA.id, id, lead.id],
-      );
-      const conversationId = await insertRow(client, 'app.message_thread', {
-        tenant_id: tenantA.id,
-        subject: 'Synthetic subject',
+          [tenantA.id, id, lead.id],
+        );
+        const conversationId = await insertRow(client, 'app.message_thread', {
+          tenant_id: tenantA.id,
+          subject: 'Synthetic subject',
+        });
+        await insertRow(client, 'grants.application_message', {
+          tenant_id: tenantA.id,
+          application_id: id,
+          thread_id: conversationId,
+        });
+        const {
+          rows: [application],
+        } = await client.query<{ applicant: string | null }>(
+          'SELECT applicant_person_id AS applicant FROM grants.application WHERE id = $1',
+          [id],
+        );
+        const applicant = application?.applicant ?? (await addPerson(client, tenantA));
+        const messageId = await insertRow(client, 'app.message', {
+          tenant_id: tenantA.id,
+          thread_id: conversationId,
+          side: 'applicant',
+          body: 'Synthetic ask.',
+          author_person_id: applicant,
+        });
+        return { conversationId, messageId };
       });
-      await insertRow(client, 'grants.application_message', {
-        tenant_id: tenantA.id,
-        application_id: id,
-        thread_id: conversationId,
-      });
-      const {
-        rows: [application],
-      } = await client.query<{ applicant: string | null }>(
-        'SELECT applicant_person_id AS applicant FROM grants.application WHERE id = $1',
-        [id],
-      );
-      const applicant = application?.applicant ?? (await addPerson(client, tenantA));
-      const messageId = await insertRow(client, 'app.message', {
-        tenant_id: tenantA.id,
-        thread_id: conversationId,
-        side: 'applicant',
-        body: 'Synthetic ask.',
-        author_person_id: applicant,
-      });
-      return { conversationId, messageId };
-    });
 
-    const logged = await ok(
-      at<VariationRequestList>('POST', `/messages/${askedIn.messageId}/changes`, {
-        changes: [
-          { kind: 'time', endsOn: '2027-06-30' },
-          { kind: 'amount', awardMinor: 9_000_000 },
-        ],
-      }),
-    );
-    const [first, later] = logged.requests;
-    const agree = (requestId = '') =>
-      ok(at('POST', `/variation-requests/${requestId}`, { outcome: 'accepted', make: true }));
-    await agree(first?.id);
-    // The same words, had a member added them from an email the grantee sent long before.
-    await asMigratorIn(tenantA.id, (client) =>
-      client.query(
-        `INSERT INTO grants.message_email
+      const logged = await ok(
+        at<VariationRequestList>('POST', `/messages/${askedIn.messageId}/changes`, {
+          changes: [
+            { kind: 'time', endsOn: '2027-06-30' },
+            { kind: 'amount', awardMinor: 9_000_000 },
+          ],
+        }),
+      );
+      const [first, later] = logged.requests;
+      const agree = (requestId = '') =>
+        ok(at('POST', `/variation-requests/${requestId}`, { outcome: 'accepted', make: true }));
+      await agree(first?.id);
+      // The same words, had a member added them from an email the grantee sent long before.
+      await asMigratorIn(tenantA.id, (client) =>
+        client.query(
+          `INSERT INTO grants.message_email
            (tenant_id, thread_id, message_id, person_id, from_address, state, held_for,
             received_at, decided_by, decided_at)
          SELECT tenant_id, thread_id, id, author_person_id, 'sender@example.test', 'added',
-                'dropped', '2026-03-03T12:00:00Z', $2, now()
+                'dropped', coalesce($3, now()), $2, now()
            FROM app.message WHERE id = $1`,
-        [askedIn.messageId, lead.id],
-      ),
-    );
-    await agree(later?.id);
-    const changes = async () =>
-      (await ok(at<VariationRequestList>('GET', '/variation-requests'))).requests.map(
-        ({ change }) => change,
+          [askedIn.messageId, lead.id, emailedAt],
+        ),
       );
-    expect(await changes()).toEqual([
-      { kind: 'variation', state: 'waiting' },
-      { kind: 'variation', state: 'waiting' },
-    ]);
+      await agree(later?.id);
+      const changes = async () =>
+        (await ok(at<VariationRequestList>('GET', '/variation-requests'))).requests.map(
+          ({ change }) => change,
+        );
+      expect(await changes()).toEqual([
+        { kind: 'variation', state: 'waiting' },
+        { kind: 'variation', state: 'waiting' },
+      ]);
 
-    const second = await addActor(tenantA, ['programme_manager']);
-    const { variations } = await ok(at<Award>('GET', '/award'));
-    expect(variations.map((variation) => variation.askedIn)).toEqual([askedIn, askedIn]);
-    const reasons = variations.map(({ reason }) => reason).sort();
-    expect(reasons[1]).toMatch(
-      /^The grantee asked for this in an email dated 3 March 2026, which a member of the team added\.$/,
-    );
-    expect(reasons[0]).toMatch(/^The grantee asked for this in a message on /);
-    for (const variation of variations) {
-      await ok(at('POST', `/variations/${variation.id}/approve`, undefined, second));
-    }
-    expect((await ok(at<Award>('GET', '/award'))).awardMinor).toBe(9_000_000);
-    expect((await ok(at<Terms>('GET', '/terms'))).dates.endsOn.agreed).toBe('2027-06-30');
-    expect((await changes()).map((change) => change?.state)).toEqual(['made', 'made']);
-  });
+      const second = await addActor(tenantA, ['programme_manager']);
+      const { variations } = await ok(at<Award>('GET', '/award'));
+      expect(variations.map((variation) => variation.askedIn)).toEqual([askedIn, askedIn]);
+      const reasons = variations.map(({ reason }) => reason).sort();
+      expect(reasons[1]).toMatch(reason);
+      expect(reasons[0]).toMatch(/^The grantee asked for this in a message on /);
+      for (const variation of variations) {
+        await ok(at('POST', `/variations/${variation.id}/approve`, undefined, second));
+      }
+      expect((await ok(at<Award>('GET', '/award'))).awardMinor).toBe(9_000_000);
+      expect((await ok(at<Terms>('GET', '/terms'))).dates.endsOn.agreed).toBe('2027-06-30');
+      expect((await changes()).map((change) => change?.state)).toEqual(['made', 'made']);
+    },
+  );
 });
 
 describe('more payments waiting than a list holds', () => {
@@ -1784,6 +2024,25 @@ describe('more payments waiting than a list holds', () => {
       { currency: 'GBP', totalMinor: (1000 * upTo * (upTo + 1)) / 2 },
     ]);
   });
+
+  it('says so where more bank lines are matched than the bank list holds', async () => {
+    type Lines = { lines: unknown[]; payments: unknown[]; truncated: boolean };
+    expect(await ok<Lines>(call(reader, 'GET', '/bank'))).toMatchObject({
+      lines: [],
+      truncated: false,
+    });
+    await committedAs(tenant.id, { id: reader.id, token: reader.token }, (client) =>
+      client.query(
+        `INSERT INTO finance.bank_line (tenant_id, left_on, amount_minor, currency, matched_by)
+         SELECT $1, current_date, n, 'GBP', $2 FROM generate_series(1, 5001) AS n`,
+        [tenant.id, reader.id],
+      ),
+    );
+    const cut = await ok<Lines>(call(reader, 'GET', '/bank'));
+    expect(cut.lines).toHaveLength(5000);
+    expect(cut.payments).toEqual([]);
+    expect(cut.truncated).toBe(true);
+  }, 60_000);
 
   it('adds nothing to a list that is whole', async () => {
     const paid = await ok<Waiting>(call(reader, 'GET', '/requests?status=paid'));

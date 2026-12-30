@@ -48,7 +48,8 @@ const tones: Record<MonthSeries['tone'], string> = {
   info: 'bg-info',
   warning: 'bg-warning',
   muted: 'bg-edge',
-  red: 'bg-(--rating-red)',
+  // Striped, so red is told from amber without its colour.
+  red: 'bg-(--rating-red) bg-[repeating-linear-gradient(135deg,transparent_0_3px,var(--color-surface)_3px_4.5px)]',
   amber: 'bg-(--rating-amber)',
 };
 
@@ -122,7 +123,7 @@ export function MonthColumns({
               <span
                 aria-hidden="true"
                 className={cx(
-                  'inline-block size-2.5 rounded-sm print:[print-color-adjust:exact]',
+                  'inline-block size-3 rounded-sm print:[print-color-adjust:exact]',
                   tones[part.tone],
                 )}
               />

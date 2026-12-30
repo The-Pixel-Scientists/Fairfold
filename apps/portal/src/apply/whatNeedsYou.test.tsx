@@ -130,6 +130,35 @@ describe('what needs the applicant', () => {
     expect(screen.getByText('Offered 20 October 2026')).toBeTruthy();
   });
 
+  it('puts a condition that holds back a payment in it (#890)', async () => {
+    open({
+      'GET /portal/applications': applicationList(awarded),
+      [`GET ${award}/agreement`]: ok({
+        currency: 'GBP',
+        awardMinor: 1_000_000,
+        agreement: null,
+        conditions: [
+          {
+            id: '00000000-0000-4000-8000-000000000e01',
+            title: 'Planning permission',
+            reportId: null,
+            state: 'open',
+            payment: { number: 1, dueOn: '2027-05-01', amountMinor: 500_000 },
+          },
+        ],
+        payments: [{ dueOn: '2027-05-01', amountMinor: 500_000, paid: false }],
+        closed: false,
+      }),
+      [`GET ${award}/progress-reports`]: ok({ reports: [] }),
+      [`GET ${award}/figures`]: problem(404, 'Not found.'),
+    });
+
+    const link = await within(await section()).findByRole('link', { name: /^Planning permission/ });
+    expect(link.getAttribute('href')).toBe(`/northfield/applications/${AWARD_ID}/agreement`);
+    expect(screen.getByText('Holds back payment 1, £5,000 due 1 May 2027')).toBeTruthy();
+    expect(screen.getByText('Not met yet')).toBeTruthy();
+  });
+
   it('shows five at most, and a way to the rest', async () => {
     open({
       'GET /portal/applications': applicationList(

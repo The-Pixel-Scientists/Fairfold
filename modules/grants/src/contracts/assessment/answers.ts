@@ -56,6 +56,7 @@ export const assignmentSchema = z.object({
   stage: z.object({ id: idSchema, name: z.string() }),
   reviewer: reviewerRefSchema,
   status: assignmentStatusSchema,
+  /** Whether the reviewer has saved a score or an answer in words, so the assignment stays. */
   scored: z.boolean(),
   assignedAt: z.iso.datetime(),
   submittedAt: z.iso.datetime().nullable(),

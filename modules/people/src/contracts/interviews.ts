@@ -77,6 +77,8 @@ export const slotListSchema = z.object({
       stageId: idSchema,
     }),
   ),
+  /** True when there are more times or more candidates waiting than the list holds. */
+  truncated: z.boolean().optional(),
 });
 
 export type SlotList = z.infer<typeof slotListSchema>;

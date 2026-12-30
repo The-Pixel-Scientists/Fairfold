@@ -3,12 +3,21 @@
 // Who has signed an agreement for the grantee, and who is still to sign
 // (ADR 0121).
 
-import { Tag, useTenantDay } from '@pixel-scientists/ui';
+import { LANGUAGE } from '@pixel-scientists/domain/platform';
+import { Notice, Tag, useTenantTimeZone } from '@pixel-scientists/ui';
 
 import { signaturesToCome } from '../../contracts/index.ts';
-import type { Agreement, SignedCondition } from '../../contracts/index.ts';
+import type {
+  Agreement,
+  AgreementSignature,
+  Award,
+  SignedCondition,
+} from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { pounds } from '../finance/drafts.ts';
+import { formatMoment } from '../programme/format.ts';
+
+const inWords = new Intl.ListFormat(LANGUAGE, { type: 'conjunction' });
 
 const people = (count: number) => (count === 1 ? '1 person' : `${String(count)} people`);
 
@@ -23,21 +32,94 @@ function terms({ payment, report, reportDueOn }: SignedCondition, currency: stri
     : `${held}, until ${report}${reportDueOn === null ? '' : `, due ${formatDate(reportDueOn)},`} was accepted.`;
 }
 
+/** How many signatures a change to what the agreement covers would end now. */
+export const signedNow = ({ agreement }: Award): number =>
+  agreement?.state === 'offered' ? agreement.signatures.filter(({ counts }) => counts).length : 0;
+
+/** Says, before somebody saves a change, that it ends signatures already given. */
+export function EndsSignatures({ signed }: { signed: number }) {
+  if (signed === 0) return null;
+  return (
+    <Notice
+      tone="warning"
+      title={
+        signed === 1
+          ? '1 person has signed the agreement'
+          : `${people(signed)} have signed the agreement`
+      }
+    >
+      If you save a change here, {signed === 1 ? 'they' : 'they all'} must read it and sign again.
+      We send the people on the application a message to say so.
+    </Notice>
+  );
+}
+
+const ERASED = 'Somebody whose record has been erased';
+
+/** Says who signed, in what role and when, to the minute. */
+function Signed({ name, role, signedAt }: AgreementSignature) {
+  const timeZone = useTenantTimeZone();
+  return (
+    <span>
+      {name ?? ERASED}
+      {role === '' ? '' : `, ${role}`}, signed {formatMoment(signedAt, timeZone)}
+    </span>
+  );
+}
+
+/** Who could still sign, who has been invited to, and whoever speaks for another organisation too. */
+function WhoCan({ signing, toCome }: { signing: Award['signing']; toCome: number }) {
+  const { who, invited } = signing;
+  const still = who.filter(({ signed }) => !signed);
+  const elsewhere = who.filter((one) => one.elsewhere.length > 0);
+  return (
+    <>
+      {toCome > 0 && still.length + invited.length > 0 && (
+        <div className="text-body text-ink">
+          <p>Who can still sign:</p>
+          <ul aria-label="Who can still sign" className="list-disc pl-5">
+            {still.map(({ name }, index) => (
+              <li key={`${String(index)} ${name ?? ''}`}>{name ?? ERASED}</li>
+            ))}
+            {invited.map((address) => (
+              <li key={address}>{address}, once they accept their invitation</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {elsewhere.map(({ name, elsewhere: organisations }, index) => (
+        <p key={`${String(index)} ${name ?? ''}`} className="text-sm text-muted">
+          {name ?? ERASED} also applies to you for {inWords.format(organisations)}.
+        </p>
+      ))}
+    </>
+  );
+}
+
 export function Signatures({
   agreement,
-  maySign,
+  signing,
   currency,
 }: {
   agreement: Agreement;
-  maySign: number;
+  signing: Award['signing'];
   currency: string;
 }) {
-  const tenantDay = useTenantDay();
-  const { signaturesNeeded, signatures, state, conditionsSigned } = agreement;
+  const { maySign } = signing;
+  const { signaturesNeeded, signatures, state, conditionsSigned, earlier, conditionsKept } =
+    agreement;
+  const fingerprint = signatures.find(({ counts }) => counts)?.fingerprint ?? '';
   const toCome = signaturesToCome(agreement);
   const lapsed = signatures.filter(({ counts }) => !counts).length;
   // One signature, asked of whoever answers, needs no list until it is there.
-  if (signaturesNeeded === 1 && signatures.length === 0 && conditionsSigned === null) return null;
+  if (
+    signaturesNeeded === 1 &&
+    signatures.length + earlier.length === 0 &&
+    conditionsSigned === null &&
+    conditionsKept
+  ) {
+    return null;
+  }
   return (
     <>
       {signaturesNeeded > 1 && state !== 'accepted' && (
@@ -55,21 +137,49 @@ export function Signatures({
       )}
       {signatures.length > 0 && (
         <ul aria-label="Signatures" className="flex flex-col gap-2">
-          {signatures.map(({ id, name, role, signedAt, counts }) => (
-            <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink">
-              <span>
-                {name ?? 'Somebody whose record has been erased'}
-                {role === '' ? '' : `, ${role}`}, signed {formatDate(tenantDay(signedAt))}
-              </span>
-              {!counts && <Tag tone="warning">Needs to sign again</Tag>}
+          {signatures.map((signature) => (
+            <li
+              key={signature.id}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink"
+            >
+              <Signed {...signature} />
+              {!signature.counts && <Tag tone="warning">Needs to sign again</Tag>}
             </li>
           ))}
         </ul>
       )}
+      {signaturesNeeded > 1 && state !== 'accepted' && (
+        <WhoCan signing={signing} toCome={state === 'draft' ? 0 : toCome} />
+      )}
+      {earlier.length > 0 && (
+        <div className="text-sm text-muted">
+          <p>Signatures ended by a change, or by taking back the offer:</p>
+          <ul aria-label="Earlier signatures" className="list-disc pl-5">
+            {earlier.map((signature) => (
+              <li key={signature.id}>
+                <Signed {...signature} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {fingerprint !== '' && (
+        <p className="text-sm text-muted">
+          Fingerprint of what was signed (SHA-256):{' '}
+          <span className="font-mono break-all">{fingerprint}</span>
+        </p>
+      )}
       {lapsed > 0 && (
         <p className="text-sm text-muted">
           The award, its dates, payments or conditions changed after {people(lapsed)} signed. They
-          need to read it and sign again. Send them a message to say so.
+          need to read it and sign again. We have sent the people on the application a message to
+          say so.
+        </p>
+      )}
+      {!conditionsKept && (
+        <p className="text-sm text-muted">
+          It was accepted before Fairfold kept the conditions with each signature, so any change to
+          them since does not show here. The audit log says when they changed.
         </p>
       )}
       {conditionsSigned !== null && (

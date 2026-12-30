@@ -5,6 +5,7 @@ import {
   BulkActionBar,
   Button,
   buttonClassName,
+  Disclosure,
   EmptyState,
   Link,
   Meter,
@@ -32,8 +33,17 @@ import { DecisionsTable } from './DecisionsTable.tsx';
 import { EmailDialog } from './EmailDialog.tsx';
 import { loadDecisionPage, loadDecisions } from './loaders.ts';
 import { Gate } from './Page.tsx';
-import { releasePath } from './paths.ts';
-import { budgetWords, countOf, deliveryWords, onTheWay, overBudget, tally } from './totals.ts';
+import { releasePath, roundReasonsPath } from './paths.ts';
+import { ReasonTotals } from './ReasonTotals.tsx';
+import {
+  budgetWords,
+  countOf,
+  deliveryWords,
+  onTheWay,
+  overBudget,
+  reasonTally,
+  tally,
+} from './totals.ts';
 import { UnsentEmails } from './UnsentEmails.tsx';
 
 type Filter = 'all' | 'undecided' | 'accepted' | 'waitlisted' | 'declined';
@@ -104,6 +114,7 @@ function Decisions({
   const [announced, setAnnounced] = useState(0);
   const status = useRef<HTMLDivElement>(null);
   const canSeePatterns = useCan('grants.reviews.assign');
+  const canSetUp = useCan('grants.programmes.manage');
   const counts = tally(list.submissions);
   const over = overBudget(list);
   const total = list.submissions.length;
@@ -217,6 +228,18 @@ function Decisions({
           <Notice tone="warning" title="The awards are over the round's budget">
             You can still record and release them. Check the amounts before you release.
           </Notice>
+        )}
+        {counts.declined + counts.waitlisted > 0 && (
+          <Disclosure label="Why there was no award">
+            <div className="flex flex-col items-start gap-4">
+              <ReasonTotals figures={reasonTally(list)} />
+              {canSetUp && (
+                <Link to={roundReasonsPath(roundId)}>
+                  Compare with other rounds, or change the list
+                </Link>
+              )}
+            </div>
+          </Disclosure>
         )}
       </div>
       <div className="flex flex-col gap-3">

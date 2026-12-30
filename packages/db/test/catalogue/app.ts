@@ -251,6 +251,7 @@ export const app: SchemaCatalogue = {
           'USAGE on schema finance',
           'USAGE on schema forms',
           'USAGE on schema fundraising',
+          'USAGE on schema grants',
           'USAGE on schema party',
           'USAGE on schema privacy',
           'USAGE on schema volunteers',
@@ -277,6 +278,35 @@ export const app: SchemaCatalogue = {
           }).flatMap(([table, read]) => [
             ...columns('SELECT', `assure.${table}`, read),
             `DELETE on assure.${table}`,
+          ]),
+          'EXECUTE on function grants.clear_due_references(integer)',
+          'EXECUTE on function grants.application_over(uuid,uuid,timestamp with time zone)',
+          'EXECUTE on function grants.applicant_on_hold(uuid,uuid)',
+          ...columns('SELECT', 'grants.application', [
+            'tenant_id',
+            'id',
+            'applicant_person_id',
+            'round_id',
+            'status',
+            'withdrawn_at',
+          ]),
+          ...columns('SELECT', 'grants.decision', ['tenant_id', 'application_id', 'released_at']),
+          ...columns('SELECT', 'grants.round', ['tenant_id', 'id', 'closes_at']),
+          ...Object.entries({
+            reference: [
+              'tenant_id',
+              'id',
+              'application_id',
+              'email',
+              'status',
+              'asked_at',
+              'expires_at',
+            ],
+            reference_answer: ['tenant_id', 'id', 'reference_id', 'created_at'],
+            named_referee: ['tenant_id', 'id', 'application_id', 'email', 'created_at'],
+          }).flatMap(([table, read]) => [
+            ...columns('SELECT', `grants.${table}`, read),
+            `DELETE on grants.${table}`,
           ]),
           'EXECUTE on function finance.clear_due_details(integer)',
           'EXECUTE on function finance.details_due(uuid,uuid)',
@@ -516,6 +546,9 @@ export const app: SchemaCatalogue = {
             'organisation_income',
             'organisation_rating',
           ].map((table) => `assure.${table} policy retention_delete`),
+          ...['reference', 'reference_answer', 'named_referee'].map(
+            (table) => `grants.${table} policy retention_delete`,
+          ),
           'finance.bank_account_version policy retention_clear',
           'fundraising.claim_line policy retention_empty',
           'fundraising.declaration policy retention_empty',
@@ -758,6 +791,10 @@ export const app: SchemaCatalogue = {
           ...['tenant_id', 'id', 'thread_id', 'person_id'].map(
             (column) => `SELECT on column grants.message_email.${column}`,
           ),
+          // Whoever else is in that reply (migration 0586).
+          ...['tenant_id', 'email_id', 'person_id'].map(
+            (column) => `SELECT on column grants.message_email_party.${column}`,
+          ),
           ...['tenant_id', 'thread_id', 'application_id', 'audience_person_id'].map(
             (column) => `SELECT on column grants.application_message.${column}`,
           ),
@@ -790,7 +827,7 @@ export const app: SchemaCatalogue = {
           ),
           ...['tenant_id', 'id', 'body'].map((column) => `SELECT on column app.note.${column}`),
           'UPDATE on column app.note.body',
-          ...['tenant_id', 'thread_id', 'body', 'author_person_id'].map(
+          ...['tenant_id', 'id', 'thread_id', 'body', 'author_person_id'].map(
             (column) => `SELECT on column app.message.${column}`,
           ),
           'UPDATE on column app.message.body',
@@ -813,11 +850,16 @@ export const app: SchemaCatalogue = {
             'id',
             'thread_id',
             'person_id',
+            'message_id',
             'header_message_id',
             'from_name',
             'from_address',
             'body',
           ].map((column) => `SELECT on column grants.message_email.${column}`),
+          // The emails somebody is in that are filed under another (migration 0586).
+          ...['tenant_id', 'email_id', 'person_id'].map(
+            (column) => `SELECT on column grants.message_email_party.${column}`,
+          ),
           ...['header_message_id', 'from_name', 'from_address', 'body'].map(
             (column) => `UPDATE on column grants.message_email.${column}`,
           ),

@@ -17,7 +17,8 @@
 // they wrote as a colleague on somebody else's (ADR 0096), are cleared
 // through app.erase_subject_notes(), which keeps their ids, sides and times,
 // and the notifications to the person are failed and lose their recipient.
-// The files emailed to those conversations are erased as the others are.
+// The files emailed to those conversations are erased as the others are, and
+// so is any email in somebody else's that the person is in (ADR 0110).
 // Reminders to the person, whether as applicant or as reviewer, lose their
 // recipient through grants.erase_reminders(). The personal, special category and unknown answers of their progress reports go
 // too, classed by the form each report asks (migration 0231): the database
@@ -25,7 +26,8 @@
 // equality monitoring answers are deleted last, after the steps that refuse
 // until the applicant is erased, and only the count is returned (ADR 0032).
 // Staff's notes on a fellow's progress reviews go too (migration 0403), and
-// the feedback they wrote on a decision (migration 0530), and why they set a
+// the feedback they wrote on a decision (migration 0530), with what it said
+// before any correction and why (migration 0587), and why they set a
 // grant's rating by hand (migration 0544). The people they named to speak for
 // them, and what those people wrote, are deleted (migration 0532). Their name
 // and role go from the grant agreements they signed, and the signature stays
@@ -36,15 +38,23 @@ import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/grants';
 import type { Answers } from '@pixel-scientists/domain/forms';
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
-import { fileErasureRequest, partyErasureTarget } from '@pixel-scientists/party/server';
+import {
+  addressToFind,
+  fileErasureRequest,
+  partyErasureTarget,
+} from '@pixel-scientists/party/server';
 
 import { defaultReportForm, storedReportForm } from '../contracts/index.ts';
 import { eraseMonitoringAnswers } from './monitoring/erase.ts';
+import { emailsFrom } from './messages/emails-from.ts';
 import type { Tx } from './programme/tables.ts';
 
 type Tables = Record<string, Record<string, unknown>>;
 type EmailTable =
-  'grants.application_message' | 'grants.message_email' | 'grants.message_email_file';
+  | 'grants.application_message'
+  | 'grants.message_email'
+  | 'grants.message_email_file'
+  | 'grants.message_email_party';
 
 /** Whether an answer of this class goes at erasure: all but public and internal ones. */
 const erasable = (classification: string) =>
@@ -154,6 +164,23 @@ async function eraseFeedback(tx: Tx, applicationIds: readonly string[]): Promise
   return cleared.length;
 }
 
+/** Takes out what the feedback said before it was corrected, and why it was; that it was, and when, stays. */
+async function eraseCorrections(tx: Tx, applicationIds: readonly string[]): Promise<number> {
+  const db = tx.$extendTables<Tables>();
+  const cleared = await db
+    .updateTable('grants.feedback_correction')
+    .set({ feedback_before: '', why: '' })
+    .where(
+      'decision_id',
+      'in',
+      db.selectFrom('grants.decision').select('id').where('application_id', 'in', applicationIds),
+    )
+    .where('why', '<>', '')
+    .returning('id')
+    .execute();
+  return cleared.length;
+}
+
 /** Deletes the references for these applications, what they say and who was named to give one. */
 async function eraseReferences(
   tx: Tx,
@@ -212,7 +239,7 @@ async function eraseFiles(
   return files;
 }
 
-/** The files emailed to a conversation about the person: on their applications, with them alone, or from them. */
+/** The files emailed to a conversation about the person: on their applications, with them alone, from them, or in an email they are in. */
 async function emailedFiles(
   tx: Tx,
   partyId: string,
@@ -228,6 +255,13 @@ async function emailedFiles(
       eb.or([
         eb('e.person_id', '=', partyId),
         eb('l.audience_person_id', '=', partyId),
+        eb.exists(
+          eb
+            .selectFrom('grants.message_email_party as p')
+            .select('p.id')
+            .whereRef('p.email_id', '=', 'e.id')
+            .where('p.person_id', '=', partyId),
+        ),
         ...(applicationIds.length === 0 ? [] : [eb('l.application_id', 'in', applicationIds)]),
       ]),
     )
@@ -238,6 +272,28 @@ async function emailedFiles(
 
 export const grantsErasure: ErasureContribution<'grants', Tx> = {
   module: 'grants',
+  // An email kept before they were in the records is from their address, and not linked to them.
+  // Nobody who works for the funder, or did, is linked, as crm's step says.
+  async link(tx, subjects) {
+    for (const subject of subjects) {
+      const { partyId } = subject;
+      const address = await addressToFind(tx, subject);
+      if (address === null) continue;
+      const found = await emailsFrom(tx, partyId, address);
+      if (found.length === 0) continue;
+      await tx
+        .$extendTables<Pick<DB, EmailTable>>()
+        .insertInto('grants.message_email_party')
+        .values((eb) =>
+          found.map((id) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            email_id: id,
+            person_id: partyId,
+          })),
+        )
+        .execute();
+    }
+  },
   async erase(tx, subjects) {
     const reminders = await eraseReminders(
       tx,
@@ -287,6 +343,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
         'grants.progress_report': 0,
         'grants.fellowship_review': 0,
         'grants.decision_feedback': 0,
+        'grants.feedback_correction': 0,
         'grants.reference_answer': 0,
         'grants.reference': 0,
         'grants.named_referee': 0,
@@ -330,6 +387,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
     const reports = await eraseReportAnswers(tx, ids);
     const fellowshipNotes = await eraseFellowshipNotes(tx, ids);
     const feedback = await eraseFeedback(tx, ids);
+    const corrections = await eraseCorrections(tx, ids);
     const references = await eraseReferences(tx, ids);
     const ratingReasons = await eraseRatingReasons(tx, ids);
     const monitoring = await eraseMonitoringAnswers(tx, ids);
@@ -340,6 +398,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       'grants.progress_report': reports,
       'grants.fellowship_review': fellowshipNotes,
       'grants.decision_feedback': feedback,
+      'grants.feedback_correction': corrections,
       ...references,
       ...signatures,
       'grants.rating_by_hand': ratingReasons,

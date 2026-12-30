@@ -9,7 +9,9 @@ export const sharingLabels: Record<DashboardSharing, string> = {
 };
 
 export const chartLabels: Record<DashboardChart, string> = {
-  bar: 'Bar chart',
+  figure: 'Headline figure',
+  bar: 'Chart',
+  heat: 'Heat map',
   table: 'Table',
 };
 

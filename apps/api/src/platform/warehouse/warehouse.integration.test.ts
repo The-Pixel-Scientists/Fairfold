@@ -19,7 +19,8 @@ import type { DecisionsApi } from '../../../test/decisions-api.ts';
 import { startFreshPostgres, type FreshPostgres } from '../../../test/psql.ts';
 import { answer, programmeBody } from '../../../test/programme-api.ts';
 import { addMember, events, type Member } from '../../../test/settings-api.ts';
-import { asMigratorIn } from '../../../../../packages/db/test/tenants.ts';
+import { aVariationRequest } from '../../../../../packages/db/test/grants/variation-fixtures.ts';
+import { asMigratorIn, insertRow } from '../../../../../packages/db/test/tenants.ts';
 import { smtpTestSettings, tenantId } from '../../../test/support.ts';
 import { loadConfig } from '../../config.ts';
 import { openDatabase } from '../../database.ts';
@@ -699,5 +700,37 @@ describe('the classification map', () => {
     expect(withoutAmount).not.toMatch(/^CREATE TABLE "fct_commitment" \([^;]*"amount_minor"/m);
     expect(withoutAmount).not.toContain('1500000');
     expect(table(withoutAmount, 'fct_commitment')[0]).toHaveProperty('currency', 'GBP');
+  });
+});
+
+// Last, since it changes the award the tests above read.
+describe('an award that changed', () => {
+  it('keeps the award as released and gives the award as it stands beside it (#737)', async () => {
+    const approval = await aVariationRequest(t.tenantA);
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      const variation = await insertRow(client, 'grants.variation', {
+        tenant_id: t.tenantA.id,
+        application_id: seeded.a,
+        reason: 'The project grew.',
+        award_before_minor: 1_500_000,
+        award_after_minor: 1_750_050,
+        payments: JSON.stringify([]),
+        approval_request_id: approval,
+        created_by: t.adminA.membershipId,
+      });
+      await client.query(
+        "UPDATE grants.variation SET status = 'applied', settled_by = $2 WHERE id = $1",
+        [variation, t.adminA.membershipId],
+      );
+    });
+
+    const [commitment] = table(await script(), 'fct_commitment').filter(
+      (row) => row['is_current'] === 't',
+    );
+    expect(commitment).toMatchObject({
+      commitment_id: seeded.decisionId,
+      amount_minor: '1500000',
+      current_amount_minor: '1750050',
+    });
   });
 });

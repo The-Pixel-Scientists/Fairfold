@@ -13,6 +13,7 @@ import type { MeterTone, TagTone } from '@pixel-scientists/ui';
 
 import { entryKindLabels, rateWords } from '../contracts/index.ts';
 import type {
+  Fund,
   ChargeRule,
   EntryRow,
   Figures,
@@ -197,3 +198,15 @@ export const entryWords = (
   currency: string,
 ): string =>
   `${entry.charge?.name ?? entryLabel(entry.kind)}, ${entrySum(entry, currency)} on ${formatDate(entry.on)}`;
+
+/** What gifts do to the capital of a fund that keeps some, and since when. */
+export function giftsWords({
+  giftsToCapital,
+  giftsToCapitalChangedOn,
+}: Pick<Fund, 'giftsToCapital' | 'giftsToCapitalChangedOn'>): string {
+  const since = giftsToCapitalChangedOn.at(-1);
+  const what = giftsToCapital ? 'add to it' : 'may be spent';
+  return since === undefined
+    ? `Gifts and Gift Aid ${what}`
+    : `From ${formatDate(since)}, gifts and Gift Aid ${what}`;
+}

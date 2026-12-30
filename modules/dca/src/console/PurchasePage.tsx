@@ -31,6 +31,7 @@ import {
   useStepUp,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, FoundParty } from '@pixel-scientists/ui';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
@@ -65,7 +66,7 @@ import {
   projectPath,
 } from './paths.ts';
 import { ruleWords } from './PurchaseFormPage.tsx';
-import { approvalTones, count, formatDate, money, purchaseTones, today } from './words.ts';
+import { approvalTones, count, formatDate, money, purchaseTones } from './words.ts';
 
 interface DialogProps {
   purchase: Purchase;
@@ -84,9 +85,10 @@ function Warnings({ warnings }: { warnings: readonly PurchaseWarning[] }) {
 }
 
 function QuoteDialog({ purchase, onClose, onSaved }: DialogProps) {
+  const today = useTenantToday();
   const [supplier, setSupplier] = useState<FoundParty | null>(null);
   const [amount, setAmount] = useState<unknown>(null);
-  const [receivedOn, setReceivedOn] = useState<string | null>(today());
+  const [receivedOn, setReceivedOn] = useState<string | null>(today);
   const [validUntil, setValidUntil] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const form = useSubmit(

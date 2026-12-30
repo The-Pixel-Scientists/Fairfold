@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { dateFormatOf, formatClock } from '@pixel-scientists/domain/platform';
 
 import { cx } from '../cx.ts';
+import { goToField, labelledProblem } from '../ErrorSummary.tsx';
 
 export type SaveState =
   | { readonly status: 'idle' }
@@ -15,6 +16,8 @@ export interface SaveStatusProps {
   state: SaveState;
   /** Name the day too when it saved before today, for a draft kept for days ("Saved on 10 December at 2:14pm"). */
   dated?: boolean;
+  /** Some answers are held back (`HeldAnswers`), so what was saved is the others. */
+  partly?: boolean;
   className?: string;
 }
 
@@ -30,7 +33,7 @@ function dayOf(time: Date, now: Date): string {
   }).format(time);
 }
 
-function textOf(state: SaveState, dated: boolean): string {
+function textOf(state: SaveState, dated: boolean, partly: boolean): string {
   switch (state.status) {
     case 'idle':
       return '';
@@ -38,9 +41,10 @@ function textOf(state: SaveState, dated: boolean): string {
       return 'Saving…';
     case 'saved': {
       const now = new Date();
+      const saved = partly ? 'Your other answers were saved' : 'Saved';
       return dated && state.at.toDateString() !== now.toDateString()
-        ? `Saved on ${dayOf(state.at, now)} at ${clockTime(state.at)}`
-        : `Saved at ${clockTime(state.at)}`;
+        ? `${saved} on ${dayOf(state.at, now)} at ${clockTime(state.at)}`
+        : `${saved} at ${clockTime(state.at)}`;
     }
     case 'failed':
       return 'Not saved. Check your connection and try again';
@@ -54,8 +58,8 @@ function textOf(state: SaveState, dated: boolean): string {
  * is shown before the first save. What it says as the page opens, such as when
  * a draft was last saved, is there to read but is not announced.
  */
-export function SaveStatus({ state, dated = false, className }: SaveStatusProps) {
-  const text = textOf(state, dated);
+export function SaveStatus({ state, dated = false, partly = false, className }: SaveStatusProps) {
+  const text = textOf(state, dated, partly);
   const [arrival] = useState(text);
   return (
     <p
@@ -74,22 +78,52 @@ export function SaveStatus({ state, dated = false, className }: SaveStatusProps)
 
 export interface HeldAnswersProps {
   /** Each question whose answer cannot be saved as it stands, and what is wrong with it. */
-  answers: readonly { readonly id: string; readonly question: string; readonly problem: string }[];
+  answers: readonly {
+    readonly id: string;
+    readonly question: string;
+    readonly problem: string;
+    /** The id of its field, where the field is on this screen: the line then links to it. */
+    readonly fieldId?: string | undefined;
+  }[];
 }
 
-/** Says which answers a form is holding back until they are put right. Nothing when there are none. */
+/**
+ * Says which answers a form is holding back until they are put right. The
+ * sentence is a live region that is on the page from the start, so a screen
+ * reader says it once, when the first answer is held back. The list under it
+ * is there to read, and is not said again at each key pressed.
+ */
 export function HeldAnswers({ answers }: HeldAnswersProps) {
-  if (answers.length === 0) return null;
+  const held = answers.length > 0;
   return (
     <div className="text-body text-danger">
-      <p className="font-medium">Some answers are not saved yet. Fix them to save them.</p>
-      <ul className="mt-1 list-disc pl-5">
-        {answers.map(({ id, question, problem }) => (
-          <li key={id}>
-            {question}: {problem}
-          </li>
-        ))}
-      </ul>
+      <p role="status" className="font-medium">
+        {held && 'Some answers are not saved yet. Fix them to save them.'}
+      </p>
+      {held && (
+        <ul className="mt-1 list-disc pl-5">
+          {answers.map(({ id, question, problem, fieldId }) => {
+            const line = labelledProblem(question, problem);
+            return (
+              <li key={id}>
+                {fieldId === undefined ? (
+                  line
+                ) : (
+                  <a
+                    href={`#${fieldId}`}
+                    onClick={(event) => {
+                      goToField(event, fieldId);
+                    }}
+                    className="block min-h-target text-danger underline hover:text-danger-hover"
+                  >
+                    {line}
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

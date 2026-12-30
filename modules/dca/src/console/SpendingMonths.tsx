@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ChartPanel, DataTable, MonthColumns, Nothing, Panel } from '@pixel-scientists/ui';
+import {
+  ChartPanel,
+  DataTable,
+  MonthColumns,
+  Nothing,
+  Panel,
+  useTenantToday,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import type { ProjectMonth } from '../contracts/index.ts';
-import { money, monthName, monthsTakeaway, monthTick, today } from './words.ts';
+import { money, monthName, monthsTakeaway, monthTick } from './words.ts';
 
 const columns = (currency: string): readonly Column<ProjectMonth>[] => [
   { key: 'month', header: 'Month', rowHeader: true, cell: (row) => monthName(row.month) },
@@ -36,6 +43,7 @@ export function SpendingMonths({
   /** Which months these are, where they are not all of them. */
   span?: string;
 }) {
+  const today = useTenantToday();
   const takeaway = monthsTakeaway(months, currency);
   if (takeaway === null) {
     return (
@@ -72,7 +80,7 @@ export function SpendingMonths({
         format={(minor) => money(minor, currency)}
         formatMonth={monthTick}
         nameMonth={monthName}
-        now={today().slice(0, 7)}
+        now={today.slice(0, 7)}
       />
     </ChartPanel>
   );

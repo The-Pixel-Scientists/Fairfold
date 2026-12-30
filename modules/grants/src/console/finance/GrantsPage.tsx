@@ -392,36 +392,48 @@ function Filters({ query, register }: { query: GrantQuery; register: GrantRegist
           <option value="none">Not rated</option>
         </Select>
       </FormField>
-      {filterable(register.fields).length > 0 && (
-        <FormField id="grants-field" label="Your own fields" className="w-56">
-          <Select
-            value={
-              query.field !== undefined && query.value !== undefined
-                ? `${query.field}=${query.value}`
-                : ''
-            }
-            onChange={(event) => {
-              const [field, value] = event.currentTarget.value.split('=');
-              go(
-                field === undefined || field === '' || value === undefined
-                  ? { field: undefined, value: undefined }
-                  : { field, value },
-              );
-            }}
-          >
-            <option value="">Any value</option>
-            {filterable(register.fields).map(({ field, choices }) => (
-              <optgroup key={field.key} label={field.label}>
-                {choices.map((choice) => (
-                  <option key={choice.key} value={`${field.key}=${choice.key}`}>
-                    {field.label}: {choice.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Select>
-        </FormField>
-      )}
+      {[
+        { id: 'grants-field', label: 'Your own fields', fields: filterable(register.fields) },
+        {
+          id: 'grants-figure',
+          label: 'Figures from your warehouse',
+          fields: filterable(register.figures),
+        },
+      ].map(({ id, label, fields }) => {
+        if (fields.length === 0) return null;
+        // One filter in the address, so choosing in one list clears the other.
+        const chosen = fields.some(({ field }) => field.key === query.field);
+        return (
+          <FormField key={id} id={id} label={label} className="w-56">
+            <Select
+              value={
+                chosen && query.field !== undefined && query.value !== undefined
+                  ? `${query.field}=${query.value}`
+                  : ''
+              }
+              onChange={(event) => {
+                const [field, value] = event.currentTarget.value.split('=');
+                go(
+                  field === undefined || field === '' || value === undefined
+                    ? { field: undefined, value: undefined }
+                    : { field, value },
+                );
+              }}
+            >
+              <option value="">Any value</option>
+              {fields.map(({ field, choices }) => (
+                <optgroup key={field.key} label={field.label}>
+                  {choices.map((choice) => (
+                    <option key={choice.key} value={`${field.key}=${choice.key}`}>
+                      {field.label}: {choice.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
+          </FormField>
+        );
+      })}
       <div className="flex min-h-control flex-wrap items-center gap-x-5 gap-y-2">
         <Checkbox
           label="Only mine"
@@ -510,7 +522,14 @@ function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) 
             value: String(totals.grants),
             detail: `${String(totals.live)} live`,
           },
-          { label: 'Awarded', value: pounds(totals.awardedMinor, register.currency) },
+          {
+            label: 'Awarded',
+            value: pounds(totals.awardedMinor, register.currency),
+            detail:
+              totals.unreleasedMinor === 0
+                ? undefined
+                : `Including ${pounds(totals.unreleasedMinor, register.currency)} not yet released`,
+          },
           {
             label: 'Paid',
             value: pounds(totals.paidMinor, register.currency),

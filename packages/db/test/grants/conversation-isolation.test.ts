@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { expectCrossTenantDenial } from '../cross-tenant.ts';
 import { addLinkedThread, staffMessage } from '../notes/fixtures.ts';
+import { addPerson } from '../party/fixtures.ts';
 import {
   addMember,
   asMigratorIn,
@@ -98,6 +99,13 @@ describe('the tables of conversations by email', { timeout: 60_000 }, () => {
         file_id: await addFile(client, owner, member),
       };
     }));
+
+  it("keeps who is in each tenant's emails from every other tenant", () =>
+    expectCrossTenantDenial('grants.message_email_party', async (client, owner) => ({
+      tenant_id: owner.id,
+      email_id: (await addHeldEmail(client, owner)).email,
+      person_id: await addPerson(client, owner),
+    })));
 });
 
 describe('a held email', { timeout: 60_000 }, () => {

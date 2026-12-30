@@ -26,11 +26,19 @@ export interface CriterionScoreProps {
   entry: Entry;
   /** Whether the reviewer has tried to submit without scoring every criterion. */
   failed: boolean;
+  /** Whether it was edited after the reviewer scored it. */
+  changed?: boolean;
   onChange: (entry: Entry) => void;
 }
 
 /** One criterion: its guidance, its scale, and an optional comment. */
-export function CriterionScore({ criterion, entry, failed, onChange }: CriterionScoreProps) {
+export function CriterionScore({
+  criterion,
+  entry,
+  failed,
+  changed = false,
+  onChange,
+}: CriterionScoreProps) {
   const { words, tone } = stateOf(entry, failed);
   const nameId = `${criterion.id}-name`;
   const guidanceId = `${criterion.id}-guidance`;
@@ -50,7 +58,10 @@ export function CriterionScore({ criterion, entry, failed, onChange }: Criterion
             <span className="sr-only">, </span>Weight {criterion.weight}
           </span>
         </h3>
-        <Tag tone={tone}>{words}</Tag>
+        <span className="flex flex-wrap gap-2">
+          {changed && <Tag tone="warning">Changed since you scored it</Tag>}
+          <Tag tone={tone}>{words}</Tag>
+        </span>
       </div>
       <p id={guidanceId} className="text-sm text-muted">
         {criterion.guidance === '' ? '' : `${criterion.guidance} `}

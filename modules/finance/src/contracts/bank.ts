@@ -28,6 +28,13 @@ export const MAX_BANK_PAYMENTS = 5000;
 /** The longest span read: a year's file, with two months on each side of it. */
 export const MAX_BANK_DAYS = 500;
 
+/** How many days a bank line may be dated from its payment's day before somebody must look at it. */
+export const BANK_NEAR_DAYS = 10;
+
+/** The reference a payment has on a bank statement: 12 characters from its request's id. */
+export const bankReferenceOf = (requestId: string): string =>
+  `FF${requestId.replaceAll('-', '').slice(0, 10).toUpperCase()}`;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const date = z.iso.date();
 const time = z.iso.datetime();
@@ -108,7 +115,7 @@ export const bankSchema = z.object({
    * no days asked for, those matched in the last 90 days, whenever the money left.
    */
   lines: z.array(bankLineSchema),
-  /** Whether there were more payments than are listed. */
+  /** Whether there were more payments, or more matched lines, than are listed. */
   truncated: z.boolean(),
 });
 
@@ -125,6 +132,8 @@ export const bankMatchesSchema = z
           requestIds: z.array(idSchema).min(1, says(financeMessages.bankMatches)),
           /** The member has seen that the bank's amount is not the payments' amount. */
           differs: z.boolean(),
+          /** The member has seen that the bank's day is more than ten days from a payment's. */
+          farApart: z.boolean().default(false),
         }),
       )
       .min(1, says(financeMessages.bankMatches))
@@ -142,7 +151,7 @@ export const bankMatchesSchema = z
     { ...says(financeMessages.bankTwice), path: ['lines'] },
   );
 
-export type BankMatches = z.infer<typeof bankMatchesSchema>;
+export type BankMatches = z.input<typeof bankMatchesSchema>;
 
 /** What was matched or undone. */
 export const bankDoneSchema = z.object({

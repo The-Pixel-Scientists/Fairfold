@@ -93,20 +93,28 @@ export function FileColumns<Field extends string>({
   );
 }
 
-const unreadRow = ({ line, why }: { readonly line: number; readonly why: string }) => (
-  <li key={line}>
-    Line {String(line)}: {why}
-  </li>
-);
+/** How a place in the file is named: a statement has lines, a spreadsheet of records has rows. */
+type PlaceWord = 'Line' | 'Row';
+
+const unreadRow =
+  (called: PlaceWord) =>
+  ({ line, why }: { readonly line: number; readonly why: string }) => (
+    <li key={line}>
+      {called} {String(line)}: {why}
+    </li>
+  );
 
 /** The rows of a file that are left out because they could not be read, and why. */
 export function UnreadRows({
   rows,
   byHand,
+  called = 'Line',
 }: {
   rows: readonly { readonly line: number; readonly why: string }[];
   /** What to do about them besides putting the file right, such as "record them by hand". */
   byHand: string;
+  /** The word before each number: "Row" where the page's own table says row. */
+  called?: PlaceWord;
 }) {
   if (rows.length === 0) return null;
   return (
@@ -115,13 +123,13 @@ export function UnreadRows({
         These are left out. Put them right in the file and choose it again, or {byHand}.
       </p>
       <ul className="flex flex-col gap-1 text-body">
-        {rows.slice(0, UNREAD_SHOWN).map(unreadRow)}
+        {rows.slice(0, UNREAD_SHOWN).map(unreadRow(called))}
       </ul>
       {/* Every row is named, so each can be put right: the rest open when asked for. */}
       {rows.length > UNREAD_SHOWN && (
         <Disclosure label={`and ${count(rows.length - UNREAD_SHOWN)} more`}>
           <ul className="flex flex-col gap-1 text-body">
-            {rows.slice(UNREAD_SHOWN).map(unreadRow)}
+            {rows.slice(UNREAD_SHOWN).map(unreadRow(called))}
           </ul>
         </Disclosure>
       )}

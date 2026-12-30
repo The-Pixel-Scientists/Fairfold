@@ -51,6 +51,9 @@ const looked: ReadonlySet<string> = new Set([
 /** Tools that write another's records: CRM adds and changes people and organisations. */
 const alsoWrites: Readonly<Partial<Record<ModuleId, readonly ModuleId[]>>> = { crm: ['party'] };
 
+/** The tools whose rows hold figures from the funder's own warehouse (ADR 0130). */
+const holdFigures: readonly ModuleId[] = ['party', 'grants'];
+
 /** The tools whose rows events with these codes may have changed, or `every`. */
 export function toolsTouched(
   actions: Iterable<string>,
@@ -60,6 +63,10 @@ export function toolsTouched(
   for (const action of actions) {
     if (touchesEverything.some((start) => action.startsWith(start))) return 'every';
     if (looked.has(action.slice(action.lastIndexOf('.') + 1))) continue;
+    if (action.startsWith('platform.warehouse_source.')) {
+      for (const holder of holdFigures) wrote.add(holder);
+      continue;
+    }
     const module = action.slice(0, action.indexOf('.'));
     wrote.add(module);
     for (const other of alsoWrites[module as ModuleId] ?? []) wrote.add(other);

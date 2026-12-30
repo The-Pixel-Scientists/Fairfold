@@ -42,6 +42,7 @@ export const subjectTables = {
     'closed_at',
     'keeps_capital',
     'gifts_to_capital',
+    'gifts_to_capital_changed_on',
     'ask_donor',
     'created_at',
     'created_by',
@@ -67,6 +68,9 @@ export const subjectTables = {
 
 const DATES: readonly string[] = ['spend_from', 'spend_by', 'given_on'];
 
+/** A list of dates. */
+const DATE_LISTS: readonly string[] = ['gifts_to_capital_changed_on'];
+
 /** The cell for a stored value; a timestamp is its ISO text, and a list its entries. */
 const cellValue = (value: unknown): Cell['value'] => {
   if (value instanceof Date) return value.toISOString();
@@ -87,7 +91,11 @@ async function rowsOf(
     .select((eb) =>
       columns.map(([name]) =>
         // A date is read as text so no time zone touches it.
-        DATES.includes(name) ? eb.cast<string>(name, 'text').as(name) : eb.ref(name).as(name),
+        DATES.includes(name)
+          ? eb.cast<string>(name, 'text').as(name)
+          : DATE_LISTS.includes(name)
+            ? eb.fn<string[]>('to_json', [name]).as(name)
+            : eb.ref(name).as(name),
       ),
     )
     .where('donor_party_id', '=', donor)
