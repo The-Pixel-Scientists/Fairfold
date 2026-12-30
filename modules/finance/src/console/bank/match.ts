@@ -108,24 +108,32 @@ export function names(text: string, payee: string): boolean {
   );
 }
 
+/** How many letters from the start of a payee's name a line holds, however the bank has cut it. */
+function lettersOf(text: string, payee: string): number {
+  const joined = (words: string) =>
+    wordsIn(words)
+      .filter((word) => !NOISE.has(word))
+      .join('');
+  const [line, name] = [joined(text), joined(payee)];
+  let length = name.length;
+  while (length > 0 && !line.includes(name.slice(0, length))) length -= 1;
+  // Fewer turn up inside other words: such a line has a surname and initials.
+  return length === name.length || length >= SHORTEST ? length : 0;
+}
+
 /**
- * The payments whose payee a line names most fully. The whole of a name rules
- * out one that only starts the same.
+ * The payments whose payee a line names most fully: the one it holds most of,
+ * from the start of the name. So a whole name rules out one that only starts
+ * the same, and a long name the bank cut short rules out a short one it begins with.
  */
 function fullest<Payment extends Pick<BankPayment, 'payeeName'>>(
   text: string,
   payments: readonly Payment[],
 ): Payment[] {
-  const line = wordsIn(text).join('');
   const lengths = new Map(
     payments
       .filter(({ payeeName }) => names(text, payeeName))
-      .map((payment) => {
-        const whole = wordsIn(payment.payeeName)
-          .filter((word) => !NOISE.has(word))
-          .join('');
-        return [payment, line.includes(whole) ? whole.length : 0];
-      }),
+      .map((payment) => [payment, lettersOf(text, payment.payeeName)]),
   );
   const most = Math.max(0, ...lengths.values());
   return [...lengths].filter(([, length]) => length === most).map(([payment]) => payment);
