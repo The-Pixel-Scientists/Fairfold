@@ -29,6 +29,7 @@ import { Button } from '../../Button.tsx';
 import { FormField, Input, Select } from '../../FormField.tsx';
 import { useLocation, useNavigate } from '../../router/context.ts';
 import { useCan, useTenantTimeZone } from '../../session/SessionProvider.tsx';
+import { ClearList } from '../../working/ClearList.tsx';
 import type { SortState } from '../DataTable.tsx';
 
 type SortValue = string | number;
@@ -207,7 +208,7 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
   const summary =
     ordered.length <= pageSize
       ? narrowed
-        ? `${count(ordered.length, noun)} of ${formatNumber(rows.length)} match`
+        ? `${formatNumber(ordered.length)} of ${count(rows.length, noun)} ${ordered.length === 1 || rows.length === 1 ? 'matches' : 'match'}`
         : count(ordered.length, noun)
       : `${formatNumber(from)} to ${formatNumber(to)} of ${count(ordered.length, noun)}${narrowed ? ' that match' : ''}`;
 
@@ -316,6 +317,12 @@ function Toolbar<Row>({
 }: ToolbarProps<Row>) {
   const id = useId();
   const [words, setWords] = useState(q);
+  // The words follow the address, so a search cleared from elsewhere on the page empties the box too.
+  const [searched, setSearched] = useState(q);
+  if (searched !== q) {
+    setSearched(q);
+    setWords(q);
+  }
   return (
     <div className="flex flex-col gap-3">
       {(search !== undefined || filters.length > 0) && (
@@ -371,9 +378,8 @@ function Toolbar<Row>({
           {summary}
         </p>
         {narrowed && (
-          <Button variant="quiet" onClick={clear}>
-            Clear search and filters
-          </Button>
+          // The same control as the paged toolbar, with only what this list has.
+          <ClearList search={search !== undefined} filters={filters.length > 0} onClear={clear} />
         )}
         <div className="sm:ml-auto">{download}</div>
       </div>

@@ -49,12 +49,6 @@ export const monthTick = (month: string): string => {
   return month.endsWith('-01') ? `${name} ${month.slice(2, 4)}` : name;
 };
 
-/** Today on the browser's calendar, `2027-02-26`. */
-export function today(now = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 /** "1 project", "1,204 projects". */
 export const count = (n: number, one: string, other = `${one}s`): string =>
   `${formatNumber(n)} ${n === 1 ? one : other}`;

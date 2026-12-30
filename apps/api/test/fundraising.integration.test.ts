@@ -467,6 +467,25 @@ describe('a gift', () => {
     await answer(slip({ receivedOn: inDays(-9) }), 201);
   });
 
+  it('is asked about where neither has a donor or a reference, as loose cash often has not (#967)', async () => {
+    const campaign = await aCampaign();
+    const cash = (change: Partial<GiftInput> = {}) =>
+      call(
+        fundraiser,
+        'POST',
+        '/gifts',
+        giftBody(null, { amountMinor: 4_321, methodKey: 'cash', thanksWanted: false, ...change }),
+      );
+    await answer(cash(), 201);
+    await refused(cash(), fundraisingMessages.giftAlike, 400);
+    await answer(cash({ another: true }), 201);
+    // Something tells each of these from it.
+    await answer(cash({ methodKey: 'cheque' }), 201);
+    await answer(cash({ campaignId: campaign.id }), 201);
+    await answer(cash({ reference: 'Bucket 2' }), 201);
+    await answer(cash({ receivedOn: inDays(-9) }), 201);
+  });
+
   it('needs a day that has come, a way to give in use and one source', async () => {
     const donor = await aPerson();
     for (const [change, message] of [
@@ -995,6 +1014,13 @@ describe('a file of gifts', () => {
       ],
     });
     expect(mixed.rows.map(({ duplicate }) => duplicate)).toEqual([true, true, true, false]);
+
+    // One gift from nobody beside a row not seen before may be another gift of that sum (#983).
+    const lone = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [bare(6_377), row({ name: '', email: '', note: 'Cake stall', amountMinor: 1_200 })],
+    });
+    expect(lone.rows.map(({ duplicate }) => duplicate)).toEqual([false, false]);
   });
 
   it('takes a thousand gifts at once', async () => {
@@ -1502,6 +1528,39 @@ describe('a supporter', () => {
 });
 
 describe('the landing page', () => {
+  it('keeps a gift given back in a later year in the year it came in (#969)', async () => {
+    const read = () => get<FundraisingOverview>('/fundraising-overview', reader);
+    const before = await read();
+    // By the same day a year ago, and so in the year before.
+    const lastYear = monthsAfter(before.today, -12);
+    const donor = await aPerson();
+    const gift = await aGift(donor.id, { amountMinor: 12_300, receivedOn: lastYear });
+    const given = await read();
+    expect(given.lastYearToDateMinor - before.lastYearToDateMinor).toBe(12_300);
+    expect(given.raisedMinor).toBe(before.raisedMinor);
+
+    await post<Gift>(`/gifts/${gift.id}/void`, { reason: 'refunded', givenBackOn: before.today });
+    const back = await read();
+    expect(back.lastYearToDateMinor).toBe(given.lastYearToDateMinor);
+    expect(back.raisedMinor).toBe(given.raisedMinor - 12_300);
+    expect(back.gifts).toBe(before.gifts);
+    const month = (of: FundraisingOverview) =>
+      of.months.find((each) => each.month === before.today.slice(0, 7));
+    expect(month(back)).toEqual({
+      month: before.today.slice(0, 7),
+      amountMinor: (month(before)?.amountMinor ?? 0) - 12_300,
+      yearBeforeMinor: (month(before)?.yearBeforeMinor ?? 0) + 12_300,
+    });
+
+    // One recorded by mistake was never money, so it leaves every year.
+    const wrong = await aGift(donor.id, { amountMinor: 4_500, receivedOn: lastYear });
+    await post<Gift>(`/gifts/${wrong.id}/void`, { reason: 'mistake' });
+    expect(await read()).toMatchObject({
+      raisedMinor: back.raisedMinor,
+      lastYearToDateMinor: back.lastYearToDateMinor,
+    });
+  });
+
   it('adds up the year and counts what needs doing, each as its list does', async () => {
     const overview = await get<FundraisingOverview>('/fundraising-overview', reader);
     expect(overview.raisedMinor).toBeGreaterThan(0);

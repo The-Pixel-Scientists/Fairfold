@@ -50,6 +50,13 @@ describe('Meter', () => {
     expect(fill().style.width).toBe('75%');
   });
 
+  it('keeps its track and its fill in forced colours, where backgrounds and rings are not painted', () => {
+    render(<Meter label="Paid so far" value={1} max={2} valueText="£1 of £2" />);
+
+    expect(screen.getByRole('meter').className.split(' ')).toContain('forced-outline');
+    expect(fill().className.split(' ')).toContain('forced-mark');
+  });
+
   it('measures from the minimum when you set one', () => {
     render(<Meter label="Rating" value={4} min={2} max={6} valueText="4 out of 6, from 2" />);
 

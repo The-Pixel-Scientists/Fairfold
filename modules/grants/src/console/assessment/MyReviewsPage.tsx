@@ -14,6 +14,7 @@ import {
   useLocation,
   useNavigate,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, ShortcutGroup } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -73,6 +74,10 @@ function StageAndKind({
   );
 }
 
+function OverdueTag({ review }: { review: ReviewSummary }) {
+  return isOverdue(review, useTenantToday()) ? <Tag tone="danger">Overdue</Tag> : null;
+}
+
 const columns: readonly Column<ReviewSummary>[] = [
   {
     key: 'application',
@@ -88,7 +93,7 @@ const columns: readonly Column<ReviewSummary>[] = [
     key: 'round',
     header: 'Round',
     cell: (review) => (
-      <span className="flex max-w-64 min-w-32 flex-col whitespace-normal">
+      <span className="flex max-w-64 min-w-32 flex-col wrap-anywhere whitespace-normal">
         {review.round.title}
         <span className="text-sm text-muted">{review.programme.title}</span>
       </span>
@@ -114,7 +119,7 @@ const columns: readonly Column<ReviewSummary>[] = [
       ) : (
         <span className="flex flex-col items-start gap-1">
           {formatDate(review.stage.reviewsDueOn)}
-          {isOverdue(review) && <Tag tone="danger">Overdue</Tag>}
+          <OverdueTag review={review} />
         </span>
       ),
   },
@@ -126,7 +131,7 @@ const columns: readonly Column<ReviewSummary>[] = [
       return (
         <div className="flex flex-col items-start gap-1">
           <Tag tone={reviewStateTones[state]}>{reviewStateWords[state]}</Tag>
-          <span className="max-w-56 min-w-32 text-sm whitespace-normal text-muted">
+          <span className="max-w-56 min-w-32 text-sm wrap-anywhere whitespace-normal text-muted">
             {state === 'submitted' && review.submittedAt !== null
               ? `Submitted on ${formatDay(review.submittedAt)}`
               : `${String(review.progress.scored)} of ${countOf(review.progress.total, 'criterion', 'criteria')} scored`}

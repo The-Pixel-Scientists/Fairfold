@@ -17,6 +17,7 @@ import { peopleByUserIds } from '@pixel-scientists/party/server';
 
 import {
   MAX_RUN_ITEMS,
+  bankReferenceOf,
   PAYMENT_RUN_STEP,
   RUNS_PAGE_SIZE,
   PAYMENT_RUN_WORKFLOW,
@@ -49,7 +50,7 @@ import {
   type Tx,
 } from './context.ts';
 import { returnFacts } from './returns.ts';
-import { paymentFile, referenceOf, type PaymentLine } from './payment-file.ts';
+import { paymentFile, type PaymentLine } from './payment-file.ts';
 
 /** The stored statuses each of the list's filters takes in. */
 const groupStatuses: Record<PaymentRunGroup, readonly string[]> = {
@@ -242,7 +243,7 @@ export function runHandlers(deps: FinanceDependencies) {
       accountLast4: row.account_last4,
       amountMinor: Number(row.amount_minor),
       dueOn: row.due_on,
-      reference: referenceOf(row.request_id),
+      reference: bankReferenceOf(row.request_id),
       newAccount: row.new_account,
       source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
       cameBack: returns.cameBack.get(row.request_id) ?? null,
@@ -374,10 +375,17 @@ export function runHandlers(deps: FinanceDependencies) {
     let counted = db
       .selectFrom('finance.payment_run as r')
       .leftJoin('finance.payment_run_item as i', 'i.run_id', 'r.id')
+      .leftJoin('finance.payment_request as q', 'q.id', 'i.request_id')
       .select((eb) => [
         'r.currency',
         eb.fn.count<string>('r.id').distinct().as('runs'),
         eb.fn.coalesce(eb.fn.sum<string>('i.amount_minor'), eb.lit(0)).as('total'),
+        eb.fn
+          .coalesce(
+            eb.fn.sum<string>('i.amount_minor').filterWhere('q.status', '=', 'returned'),
+            eb.lit(0),
+          )
+          .as('returned'),
       ])
       .groupBy('r.currency');
     if (status !== undefined) {
@@ -411,6 +419,7 @@ export function runHandlers(deps: FinanceDependencies) {
         amounts: totals.map((row) => ({
           currency: currencyOf(row.currency),
           totalMinor: Number(row.total),
+          returnedMinor: Number(row.returned),
         })),
       },
       nextCursor:
@@ -636,7 +645,7 @@ export function runHandlers(deps: FinanceDependencies) {
       return {
         ...details,
         amountMinor: Number(item.amount_minor),
-        reference: referenceOf(item.request_id),
+        reference: bankReferenceOf(item.request_id),
         dueOn: item.due_on,
       };
     });
@@ -726,6 +735,43 @@ export function runHandlers(deps: FinanceDependencies) {
     return view(tx, context, row.id);
   }
 
+  /**
+   * Takes one payment out of a draft run (#731), so a payment somebody has
+   * queried need not hold up the rest. It waits again for another run. The
+   * run's last payment stays: a run with nothing in it is cancelled instead.
+   */
+  async function leaveOutOfPaymentRun({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { runId: string; requestId: string } }>): Promise<PaymentRun> {
+    const { runId, requestId } = input.params;
+    const row = await lockRun(tx, runId);
+    if (row.status === 'paid' || row.status === 'cancelled') throw refuse('runClosed');
+    if (row.status !== 'draft') throw refuse('runNotDraft');
+    const db = financeDb(tx);
+    const items = await db
+      .selectFrom('finance.payment_run_item')
+      .select('request_id')
+      .where('run_id', '=', runId)
+      .execute();
+    if (!items.some((item) => item.request_id === requestId)) throw deps.notFound();
+    if (items.length === 1) throw refuse('runLastPayment');
+    await checked(() =>
+      db
+        .deleteFrom('finance.payment_run_item')
+        .where('run_id', '=', runId)
+        .where('request_id', '=', requestId)
+        .execute(),
+    );
+    await context.audit.record({
+      action: 'finance.payment_run.payment_left_out',
+      entityId: runId,
+      changes: { 'finance.payment_run_item.request_id': { before: requestId } },
+    });
+    return view(tx, context, runId);
+  }
+
   return {
     listPaymentRuns,
     getPaymentRun,
@@ -736,5 +782,6 @@ export function runHandlers(deps: FinanceDependencies) {
     releasePaymentRun,
     markPaymentRunPaid,
     cancelPaymentRun,
+    leaveOutOfPaymentRun,
   };
 }

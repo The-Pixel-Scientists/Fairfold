@@ -274,8 +274,8 @@ export function fundHandlers(deps: FinderDependencies) {
             ? []
             : [
                 eb.or([
-                  eb('f.name', 'ilike', containing(search)),
-                  eb('r.name', 'ilike', containing(search)),
+                  eb('f.name', '~*', containing(search)),
+                  eb('r.name', '~*', containing(search)),
                 ]),
               ]),
         ]);

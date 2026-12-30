@@ -157,6 +157,9 @@ function RoundDetails({ round }: { round: Round }) {
             },
           ]}
         />
+        <p className="text-sm text-muted">
+          Who can apply, and how many referees each applicant names, are on the Who can apply tab.
+        </p>
       </section>
     </div>
   );
@@ -415,6 +418,7 @@ function RoundOverview({ roundId }: { roundId: string }) {
                       names={namesOf(stages)}
                       timeZone={round.timeZone}
                       currency={round.budget.currency}
+                      elsewhere="Changes on the other tabs, such as who can apply, are in the audit log."
                     />
                   </div>
                 ),

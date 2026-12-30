@@ -150,6 +150,11 @@ const crmApi: Record<string, Handler> = {
         summary: null,
         recordedBy: null,
         loggedEmailId: null,
+        about: {
+          applicationId: uuid(11),
+          title: 'Community Spaces Fund, Autumn 2026',
+          outcome: null,
+        },
       },
     ],
     nextCursor: null,

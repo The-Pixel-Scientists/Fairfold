@@ -22,6 +22,7 @@ import {
 import {
   accountsPackages,
   isAccountsProblem,
+  recordBankReference,
   type AccountsKind,
   type AccountsProblem,
   type ArriveAs,
@@ -355,6 +356,7 @@ async function send(
     .select((eb) => [
       'r.id',
       'r.kind',
+      'r.source_id',
       'r.number',
       'r.party_id',
       'r.payer_name',
@@ -423,6 +425,7 @@ async function send(
     try {
       const partyName =
         row.payer_name ?? (row.party_id === null ? '' : (names.get(row.party_id) ?? ''));
+      const bank = recordBankReference({ kind, sourceId: row.source_id });
       const outgoing: Omit<OutgoingRecord, 'contactId'> = {
         id: row.id,
         attempt: row.attempts,
@@ -433,9 +436,12 @@ async function send(
         amountMinor: Number(row.amount_minor),
         currency: row.currency,
         down: row.down,
-        detail: row.detail,
+        detail: bank === null ? row.detail : `${bank} ${row.detail}`,
         partyName,
-        lines: codedLinesSchema.parse(row.lines),
+        lines: codedLinesSchema.parse(row.lines).map((line) =>
+          // The words of a line are all that some records in a package can hold.
+          bank === null ? line : { ...line, about: `${bank} ${line.about || row.number}` },
+        ),
         settles: row.settles,
         arriveAs,
         journalId,

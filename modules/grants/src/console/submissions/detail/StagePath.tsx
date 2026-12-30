@@ -2,9 +2,10 @@
 
 import { cx } from '@pixel-scientists/ui';
 
+import { asksEligibility } from '../../../contracts/index.ts';
 import type { Stage, Submission } from '../../../contracts/index.ts';
 import { useOutcomeWord } from '../../wording.ts';
-import { asksEligibility, nextStep } from '../words.tsx';
+import { nextStep } from '../words.tsx';
 
 type StageState = 'done' | 'current' | 'upcoming';
 

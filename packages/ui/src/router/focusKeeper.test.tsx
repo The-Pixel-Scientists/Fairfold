@@ -109,7 +109,7 @@ describe('focus: when the control that had it goes', () => {
     await focusLandsOn('button', 'Record a risk');
   });
 
-  it('goes to the heading of the section when a row is taken off its list', async () => {
+  it('goes to the next row when one is taken off its list, and to the section when none is left', async () => {
     function Tasks() {
       const [tasks, setTasks] = useState(['Call the trust', 'Check the budget']);
       return (
@@ -135,6 +135,12 @@ describe('focus: when the control that had it goes', () => {
     }
     show(Tasks);
     await press('Mark Call the trust as done');
+    // The row and not its button, so a key held down does not mark the next task as done too.
+    await waitFor(() => {
+      expect(document.activeElement?.tagName).toBe('LI');
+    });
+    expect(document.activeElement?.textContent).toBe('Mark Check the budget as done');
+    await press('Mark Check the budget as done');
     await focusLandsOn('heading', 'To do');
   });
 

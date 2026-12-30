@@ -6,7 +6,7 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/insight';
-import type { Wording } from '@pixel-scientists/domain/platform';
+import type { ModuleId, Permission, Wording } from '@pixel-scientists/domain/platform';
 import type { WarehouseTableName } from '@pixel-scientists/domain/warehouse';
 
 import type { InsightAuditAction, ReportDefinitionChange } from '../contracts/index.ts';
@@ -28,6 +28,12 @@ export interface DisclosureChange {
   readonly field: 'threshold' | 'minimumGroup';
   readonly from: number;
   readonly to: number;
+}
+
+/** The member who asks: what their role opens decides which tables a report reads for them. */
+export interface Reader {
+  readonly id: string;
+  readonly permissions: ReadonlySet<Permission>;
 }
 
 /** What a handler reads from the request context. */
@@ -52,7 +58,7 @@ export interface InsightContext {
       diff: DisclosureChange[],
     ): Promise<void>;
   };
-  readonly membership: { readonly id: string };
+  readonly membership: Reader;
   /** The request's id, which a job sent from it carries for log correlation. */
   readonly requestId: string;
   /**
@@ -118,6 +124,8 @@ export type WarehouseRow = Readonly<Record<string, string | number | boolean | n
 export type WarehouseRead =
   | { readonly status: 'off' }
   | { readonly status: 'unavailable' }
+  /** The reader's role does not open these records in their own tool. */
+  | { readonly status: 'closed' }
   | {
       readonly status: 'rows';
       readonly columns: readonly string[];
@@ -146,8 +154,10 @@ export interface InsightDependencies {
   readonly warehouseRows: (
     tx: Tx,
     table: WarehouseTableName,
-    membershipId: string,
+    reader: Reader,
   ) => Promise<WarehouseRead>;
+  /** The tools the organisation has on, those that cannot be switched off included. */
+  readonly toolsOn: (tx: Tx) => Promise<ReadonlySet<ModuleId>>;
 }
 
 export interface Args<I> {

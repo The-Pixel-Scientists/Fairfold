@@ -6,8 +6,8 @@ private decisions, release and export. Read what it does in the
 
 ## Personal data it holds
 
-From the records of processing, at v1.2.0: 97 `grants` tables, of which 4 can
-hold special category data, 15 personal data and the rest internal. The special
+From the records of processing, at v1.2.1: 99 `grants` tables, of which 4 can
+hold special category data, 16 personal data and the rest internal. The special
 category tables are:
 
 | Table group | Data | Proposed condition |
@@ -30,6 +30,7 @@ files. New in v1.2, and also about a person:
   ([ADR 0117](../../adr/0117-references-for-applicants.md)).
 - **Signatures** on an agreement: the signer's name as it was that day, their role
   and when they signed ([guide](../../admin/signing-agreements.md)).
+- **Feedback corrected after a decision**: what it said before, and who changed it.
 - **Ratings set by hand**: the reason somebody wrote, which everyone who sees the
   rating can read. It is cleared when the grantee is erased
   ([guide](../../admin/ratings-and-scorecards.md)).

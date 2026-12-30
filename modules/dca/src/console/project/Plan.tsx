@@ -11,13 +11,14 @@ import {
   Tag,
   TextField,
   useSubmit,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import type { Milestone, Project } from '../../contracts/index.ts';
 import { removeMilestone, saveMilestone } from '../loaders.ts';
-import { formatDate, today } from '../words.ts';
+import { formatDate } from '../words.ts';
 import type { PartProps } from './shared.ts';
 
 function MilestoneDialog({
@@ -78,6 +79,7 @@ function MilestoneDialog({
 
 /** A project's milestones, with what is late. */
 export function Plan({ project, editable, onSaved }: PartProps) {
+  const today = useTenantToday();
   const [open, setOpen] = useState<Milestone | 'new' | null>(null);
   const reached = project.milestones.filter((milestone) => milestone.doneOn !== null).length;
   const columns: readonly Column<Milestone>[] = [
@@ -86,7 +88,7 @@ export function Plan({ project, editable, onSaved }: PartProps) {
       header: 'Milestone',
       rowHeader: true,
       cell: (milestone) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {milestone.name}
           {milestone.note !== '' && (
             <span className="block text-sm font-normal text-muted">{milestone.note}</span>
@@ -121,14 +123,14 @@ export function Plan({ project, editable, onSaved }: PartProps) {
                     label="Reached"
                     about={milestone.name}
                     title="Reached today?"
-                    detail={`${milestone.name} is recorded as reached on ${formatDate(today())}. For another day, choose Change instead.`}
+                    detail={`${milestone.name} is recorded as reached on ${formatDate(today)}. For another day, choose Change instead.`}
                     submit="Record as reached"
                     tone="primary"
                     action={() =>
                       saveMilestone(project.id, milestone.id, {
                         name: milestone.name,
                         dueOn: milestone.dueOn,
-                        doneOn: today(),
+                        doneOn: today,
                         note: milestone.note,
                       })
                     }

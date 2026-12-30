@@ -5,13 +5,15 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  asProblem,
   Button,
   ErrorSummary,
   FormField,
   Input,
+  Notice,
   Panel,
+  SaidNotice,
   Textarea,
-  asProblem,
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
@@ -146,13 +148,11 @@ function TestSend({ outcome, versionId, changed }: TestSendProps) {
           ? 'It goes to your own address with a made-up applicant. No applicant gets it.'
           : 'Save the emails first. A test is always of the saved words.'}
       </p>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said?.ok === true && said.text}
-      </p>
+      <SaidNotice>{said?.ok === true ? said.text : ''}</SaidNotice>
       {said?.ok === false && (
-        <p role="alert" className="font-medium text-danger">
-          {said.text}
-        </p>
+        <div role="alert">
+          <Notice tone="danger" title={said.text} />
+        </div>
       )}
     </div>
   );

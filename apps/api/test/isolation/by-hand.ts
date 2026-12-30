@@ -79,6 +79,17 @@ const feed = body({
   target: { project: 'probe-project', dataset: 'probe' },
   credential: { kind: 'hosting' },
 });
+const figureSource = {
+  name: 'Probe',
+  table: 'probe',
+  idColumn: 'organisation_id',
+  dateColumn: null,
+  figures: [{ column: 'probe', label: 'Probe', help: '', type: 'number', options: [] }],
+  schedule: 'daily',
+};
+const newSource: ByHand = (idFor) => ({
+  body: { ...figureSource, record: 'organisation', feedId: idFor('feedId') },
+});
 const payment = (idFor: (name: string) => string) => ({
   id: idFor('paymentId'),
   dueOn: '2030-01-15',
@@ -126,6 +137,8 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'GET /console/forms/:formId/preview': () => ({ query: { audience: 'staff' } }),
   'POST /console/sso/providers/:providerId/domains': body({ domain: 'probe.example.org' }),
   'POST /console/warehouse/feeds': feed,
+  'POST /console/warehouse/sources': newSource,
+  'PUT /console/warehouse/sources/:sourceId': body(figureSource),
   'POST /console/field-packets': (idFor) => ({
     body: { kind: 'assure.visit', recordId: idFor('visitId') },
   }),
@@ -343,6 +356,9 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
       ],
     },
   }),
+  // An event on one day ends after it starts (#729).
+  'POST /console/membership/events': body({ startsTime: '09:00', endsTime: '10:00' }),
+  'PUT /console/membership/events/:eventId': body({ startsTime: '09:00', endsTime: '10:00' }),
   'POST /console/membership/member-imports': (idFor) => ({
     body: {
       kind: 'person',

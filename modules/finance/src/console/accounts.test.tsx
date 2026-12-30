@@ -4,6 +4,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { bankReferenceOf } from '../contracts/index.ts';
 import { id, open, session, stubFetch } from './harness.test.tsx';
 import * as leave from './leave.ts';
 
@@ -261,6 +262,10 @@ describe('the accounts package', () => {
     open('/payments/accounts', manager);
     expect(await screen.findByText('Some of this is in your accounts already')).toBeTruthy();
     expect(screen.getByText(/380 records went to accounts you linked before/)).toBeTruthy();
+    // A later start drops what the earlier link had not sent, and the page says so.
+    expect(
+      screen.getByText(/leaves out anything dated up to it that had not been sent/),
+    ).toBeTruthy();
     const start = screen.getByRole('group', { name: 'Start from' });
     expect(within(start).getByLabelText<HTMLInputElement>('Day').value).toBe('1');
     expect(within(start).getByLabelText<HTMLInputElement>('Month').value).toBe('12');
@@ -298,6 +303,8 @@ describe('the accounts package', () => {
     });
     open(`/payments/accounts/records/${RECORD}`, sender);
     expect(await screen.findByText('It said: Account 840 is archived.')).toBeTruthy();
+    // The reference the bank shows, so its line on a statement finds this record (#961).
+    expect(screen.getByText(bankReferenceOf(id(412)))).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/On its way again/)).toBeTruthy();
     expect(sent.some(({ key }) => key === `POST /accounts-link/records/${RECORD}/retry`)).toBe(
@@ -589,7 +596,11 @@ describe('a file for the accounts package', () => {
     await userEvent.click(screen.getByLabelText('Options of Department'));
     await userEvent.paste('10, Arts');
     await userEvent.click(screen.getByRole('button', { name: 'Save the codes' }));
-    expect(await screen.findByText(/^Saved\. Next,/)).toBeTruthy();
+    // The result is a notice, with what to do next inside it.
+    const saved = await screen.findByText('Saved');
+    expect(saved.closest('[role="status"]')?.textContent).toContain(
+      'Next, choose where each part goes',
+    );
     expect(bodyOf(sent, 'PUT')).toEqual({
       currency: 'GBP',
       accounts: [{ code: '4000', name: 'Grants' }],
@@ -606,6 +617,8 @@ describe('a file for the accounts package', () => {
     });
     open('/payments/accounts/layout', manager);
     await userEvent.click(await screen.findByRole('button', { name: /^Down\s*Date$/ }));
+    // Where it moved to is a quiet line: nothing is saved yet, so it does not wear the tick.
+    expect(screen.getByText(/^Moved to 2 of \d+\.$/).tagName).toBe('P');
     await userEvent.click(screen.getByRole('button', { name: 'Add a column' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.selectOptions(within(dialog).getByLabelText('What it holds'), 'payee');
@@ -624,6 +637,7 @@ describe('a file for the accounts package', () => {
     expect(screen.getAllByRole('cell', { name: 'T9' }).length).toBeGreaterThan(1);
     await userEvent.click(screen.getByRole('button', { name: 'Save the layout' }));
     expect(await screen.findByText(/^Layout saved/)).toBeTruthy();
+    expect(screen.queryByText(/^Moved to/)).toBeNull();
     expect(bodyOf(sent, 'PUT')).toMatchObject({
       columns: [
         { heading: 'Account' },

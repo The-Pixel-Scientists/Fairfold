@@ -390,6 +390,33 @@ describe('timeline', () => {
     expect(JSON.stringify(events)).not.toContain(SUMMARY);
   });
 
+  it('asks what an item is about only for a member who may read applications (#732)', async () => {
+    const organisation = await asMigratorIn(a.id, (client) => addOrganisation(client, a));
+    const entity = randomUUID();
+    await asMigratorIn(a.id, (client) =>
+      insertRow(client, 'crm.interaction', eventRow(a, organisation, { source_entity_id: entity })),
+    );
+    const about = { applicationId: entity, title: 'A fund, a round', outcome: null };
+    const grantItems = vi.fn(() => Promise.resolve(new Map([[entity, about]])));
+    const told = timelineHandlers({ ...crmDeps, grantItems });
+    const read = (permissions?: ReadonlySet<string>) =>
+      asA(({ tx, context }) =>
+        told.getTimeline({
+          tx,
+          context: { ...context, membership: { ...context.membership, permissions } },
+          input: { params: { partyId: organisation }, query: {} },
+        }),
+      );
+
+    expect((await read(new Set(['crm.records.read']))).interactions[0]?.about).toBeNull();
+    expect((await read()).interactions[0]?.about).toBeNull();
+    expect(grantItems).not.toHaveBeenCalled();
+
+    const page = await read(new Set(['crm.records.read', 'grants.applications.read']));
+    expect(page.interactions[0]?.about).toEqual(about);
+    expect(grantItems).toHaveBeenCalledTimes(1);
+  });
+
   it('pages without repeating an item', async () => {
     const person = await asMigratorIn(a.id, (client) => addPerson(client, a));
     await asMigratorIn(a.id, async (client) => {

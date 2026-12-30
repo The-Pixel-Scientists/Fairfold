@@ -42,8 +42,8 @@ export interface AnswerStore {
   answers: Answers;
   /** Called with a question's id and its new answer, or null when the person clears it. */
   change: (fieldId: string, value: unknown) => void;
-  /** Says whether the answers are safe. */
-  status: ReactNode;
+  /** Says whether the answers are safe, linking only to questions that are `onScreen`. */
+  status: (onScreen: ReadonlySet<string>) => ReactNode;
   /** One sentence under the status on every screen. */
   note: string;
   /** Answers that would be lost if the person left now. */
@@ -82,7 +82,7 @@ type Step =
   | { name: 'sent'; receipt: Receipt };
 
 /** The id of the control a problem is about, as FormSection names it. */
-function controlId(field: string): string {
+export function controlId(field: string): string {
   const [id = field, ...parts] = field.split('.');
   return parts.length === 0 || parts[0] === 'line1' ? id : `${id}-${parts.join('-')}`;
 }
@@ -197,9 +197,12 @@ export function FormRunner({
     }
   }
 
+  const onScreen = new Set(
+    step.name === 'section' ? sections[step.index]?.fields.map(({ id }) => id) : [],
+  );
   const save = (
     <div className="flex flex-col items-start gap-1">
-      {store.status}
+      {store.status(onScreen)}
       <p className="text-sm text-muted">{store.note}</p>
     </div>
   );
@@ -312,25 +315,32 @@ export function FormRunner({
               }
             >
               <ul role="list" className="mt-2 flex flex-col gap-3">
-                {reviewProblems.map((item) => (
-                  <li key={item.field} className="flex flex-col items-start gap-1">
-                    <span className="text-body text-ink">
-                      {labelOf(questionOf(item.field))}
-                      {item.message}
-                    </span>
-                    <Button
-                      onClick={() => {
-                        goTo.current = controlId(item.field);
-                        setStep({
-                          name: 'section',
-                          index: Math.max(sectionOf(questionOf(item.field)), 0),
-                        });
-                      }}
-                    >
-                      Go to this question
-                    </Button>
-                  </li>
-                ))}
+                {reviewProblems.map((item) => {
+                  const asked = labelOf(questionOf(item.field));
+                  return (
+                    <li key={item.field} className="flex flex-col items-start gap-1">
+                      <span className="text-body text-ink">
+                        {asked}
+                        {item.message}
+                      </span>
+                      <Button
+                        onClick={() => {
+                          goTo.current = controlId(item.field);
+                          setStep({
+                            name: 'section',
+                            index: Math.max(sectionOf(questionOf(item.field)), 0),
+                          });
+                        }}
+                      >
+                        Go to this question
+                        {/* Several buttons with one name tell a screen reader nothing, so each names its question. */}
+                        {asked !== '' && (
+                          <span className="sr-only">{`: ${asked.replace(/: $/, '')}`}</span>
+                        )}
+                      </Button>
+                    </li>
+                  );
+                })}
               </ul>
             </Notice>
           </div>

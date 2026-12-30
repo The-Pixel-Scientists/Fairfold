@@ -241,12 +241,14 @@ export function Combobox({
                     className={cx(
                       'flex min-h-target cursor-pointer flex-col border-l-4 border-transparent px-3 py-1 text-body text-ink',
                       'hover:bg-sunken aria-selected:border-accent aria-selected:bg-accent-soft aria-selected:font-medium',
+                      // Forced colours paint no backgrounds and draw every bar, so the active option takes the system's selection colours.
+                      'aria-selected:forced-selected',
                     )}
                     data-index={position}
                   >
                     <span className="[overflow-wrap:anywhere]">{option.label}</span>
                     {option.secondary && (
-                      <span className="text-muted [overflow-wrap:anywhere]">
+                      <span className="text-muted [overflow-wrap:anywhere] forced-colors:text-inherit">
                         {option.secondary}
                       </span>
                     )}

@@ -105,6 +105,19 @@ async function withBea(id: string, maySubmit: boolean) {
   );
 }
 
+/** Gives a member the record that accepting an invitation makes, and answers its address. */
+async function knownToParty(member: Member): Promise<string> {
+  const address = `member-${randomUUID()}@example.org`;
+  await t.rows(
+    `WITH made AS (
+       INSERT INTO party.party (tenant_id, kind) VALUES ($1, 'person') RETURNING id, tenant_id
+     ) INSERT INTO party.person (tenant_id, id, email, user_id)
+       SELECT tenant_id, id, $2, $3 FROM made`,
+    [t.tenantA.id, address, member.userId],
+  );
+  return address;
+}
+
 /** Bea fills in her own details. */
 const nameBea = () =>
   answer(t.send(bea, 'PUT', '/portal/profile', { givenName: 'Bea', familyName: 'Holt' }));
@@ -112,6 +125,9 @@ const nameBea = () =>
 describe('an agreement two people sign', () => {
   it('is accepted by the second of them, each signing once as themselves', async () => {
     const { id, award } = await offered(2);
+    const address = await knownToParty(t.managerA);
+    const emails = t.sent.length;
+    const told = () => t.sent.slice(emails).filter(({ to }) => to === address);
     expect(award.agreement).toMatchObject({ signaturesNeeded: 2, signatures: [] });
     expect(award.signing).toMatchObject({ maySign: 1, alone: false });
     expect((await t.applicantMessages(id)).at(-1)?.body).toContain(
@@ -164,8 +180,13 @@ describe('an agreement two people sign', () => {
       awardMessages.signerName,
     );
     await nameBea();
+    expect(told()).toEqual([]);
     const done = await signAsShown(bea, id, 'Treasurer');
     expect(done.agreement?.state).toBe('accepted');
+    // Whoever offered it hears that it can be paid (#801).
+    expect(told()).toMatchObject([
+      { subject: expect.stringContaining('has accepted its grant agreement') as string },
+    ]);
     expect(done.agreement?.signatures.map(({ role, counts }) => [role, counts])).toEqual([
       ['Chair of trustees', true],
       ['Treasurer', true],
@@ -191,6 +212,15 @@ describe('an agreement two people sign', () => {
     // Both sides see that the conditions are not the ones that were signed: there were none.
     expect(agreement?.conditionsSigned).toEqual([]);
     expect((await agreementFor(t.ann, id)).agreement?.conditionsSigned).toEqual([]);
+    const messages = (await t.applicantMessages(id)).map(({ body }) => body);
+    expect(messages.at(-1)).toContain('changed the conditions of your grant since you accepted');
+    // Saved again with nothing different, nobody is written to.
+    await answer(
+      t.send(t.managerA, 'PUT', staff(id, '/conditions'), {
+        conditions: [{ title: 'Bank details checked', paymentId: null, reportId: null }],
+      }),
+    );
+    expect(await t.applicantMessages(id)).toHaveLength(messages.length);
 
     const events = await t.rows<{ action: string; changes: unknown }>(
       `SELECT action, changes FROM app.audit_event
@@ -224,13 +254,46 @@ describe('an agreement two people sign', () => {
       sign(bea, id, { role: 'Treasurer', reads: shown.reads }),
       awardMessages.agreementChanged,
     );
+    const about = async () =>
+      (await t.applicantMessages(id)).filter(({ body }) =>
+        body.startsWith('Your grant agreement has changed since one of you signed it.'),
+      );
+    expect(await about()).toHaveLength(1);
+    const conditions = async (titles: readonly string[]) =>
+      answer<Award>(
+        t.send(t.managerA, 'PUT', staff(id, '/conditions'), {
+          conditions: titles.map((title) => ({ title, paymentId: null, reportId: null })),
+        }),
+      );
+    // Changed again before anybody signs, it is not said twice.
+    await conditions(['Bank details checked', 'Accounts seen']);
+    await conditions(['Bank details checked']);
+    expect(await about()).toHaveLength(1);
+    const changes = await t.rows<{ changes: Record<string, unknown> }>(
+      `SELECT changes FROM app.audit_event
+        WHERE entity_id = $1 AND action = 'grants.application.conditions_changed'
+        ORDER BY occurred_at DESC LIMIT 1`,
+      [id],
+    );
+    // The log says what they were, not only how many (#747).
+    expect(changes[0]?.changes).toMatchObject({
+      'grants.award_condition.title': {
+        before: ['Bank details checked', 'Accounts seen'],
+        after: ['Bank details checked'],
+      },
+    });
     const lapsed = await agreementFor(t.ann, id);
-    expect(lapsed.you.signed).toBe(false);
+    expect(lapsed.you).toMatchObject({ signed: false, applicant: true });
     expect(lapsed.agreement?.signatures).toMatchObject([{ role: 'Chair', counts: false }]);
     expect((await signAsShown(bea, id, 'Treasurer')).agreement?.state).toBe('offered');
     const again = await signAsShown(t.ann, id, 'Chair');
     expect(again.agreement?.state).toBe('accepted');
     expect(again.agreement?.signatures).toHaveLength(2);
+    // That one of them signed twice stays on the record, each with what it was given to (#803).
+    expect(again.agreement?.earlier).toMatchObject([{ role: 'Chair', counts: false }]);
+    const [counted] = again.agreement?.signatures ?? [];
+    expect(counted?.fingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(again.agreement?.earlier[0]?.fingerprint).not.toBe(counted?.fingerprint);
     await answer(t.send(t.managerA, 'PUT', staff(id, '/conditions'), { conditions: [] }));
     expect((await agreementFor(t.ann, id)).agreement?.conditionsSigned).toEqual([
       { title: 'Bank details checked', payment: null, report: null, reportDueOn: null },
@@ -239,7 +302,11 @@ describe('an agreement two people sign', () => {
     const other = await offered(2);
     await signAsShown(t.ann, other.id, 'Chair');
     const back = await answer<Award>(post(other.id, '/agreement/take-back'));
-    expect(back.agreement).toMatchObject({ state: 'draft', signatures: [] });
+    expect(back.agreement).toMatchObject({
+      state: 'draft',
+      signatures: [],
+      earlier: [{ role: 'Chair' }],
+    });
     const anew = await answer<Award>(post(other.id, '/agreement/offer'));
     expect(anew.agreement?.signatures).toEqual([]);
   });
@@ -358,6 +425,21 @@ describe('an agreement two people sign', () => {
       { report: 'Progress report', reportDueOn: '2027-12-31' },
     ]);
 
+    // Moving the report's day ends the signature again, and says so.
+    await signAsShown(t.ann, id, 'Chair');
+    await answer(
+      t.send(t.managerA, 'PUT', staff(id, `/progress-reports/${december.id}/due-date`), {
+        dueOn: '2027-12-30',
+        reason: 'The office is closed.',
+      }),
+    );
+    expect((await agreementFor(t.ann, id)).agreement?.signatures).toMatchObject([
+      { counts: false },
+    ]);
+    expect((await t.applicantMessages(id)).at(-1)?.body).toContain(
+      'Your grant agreement has changed since one of you signed it.',
+    );
+
     await signAsShown(t.ann, id, 'Chair');
     expect((await signAsShown(bea, id, 'Treasurer')).agreement?.state).toBe('accepted');
     // Another day for the same report changes no condition. The other report does.
@@ -373,9 +455,37 @@ describe('an agreement two people sign', () => {
         title: 'The report is accepted',
         payment: null,
         report: 'Progress report',
-        reportDueOn: '2027-12-31',
+        reportDueOn: '2027-12-30',
       },
     ]);
+  });
+
+  it('says who can sign, who is invited to, and who applies for somebody else too', async () => {
+    const { id } = await offered(2);
+    const emails = t.sent.length;
+    const carol = `carol-${randomUUID()}@example.org`;
+    const invite = (email: string, maySubmit: boolean) =>
+      answer(t.send(t.ann, 'POST', mine(id, '/colleagues'), { email, maySubmit }));
+    await invite(carol, true);
+    await invite(`dan-${randomUUID()}@example.org`, false);
+    // The one who may sign is told that a signature is wanted (#801).
+    const wanted = 'Its grant agreement is waiting for signatures';
+    expect(t.sent.slice(emails).map(({ text }) => text.includes(wanted))).toEqual([true, false]);
+
+    const { signing } = await answer<Award>(t.send(t.managerA, 'GET', staff(id, '/award')));
+    expect(signing).toMatchObject({ maySign: 1, invited: [carol] });
+    expect(signing.who).toMatchObject([{ signed: false, elsewhere: [] }]);
+
+    const other = await t.submitted();
+    await t.rows(
+      `UPDATE party.organisation SET name = 'Hill Farm'
+        WHERE id = (SELECT organisation_id FROM grants.application WHERE id = $1)`,
+      [other.id],
+    );
+    const again = await answer<Award>(t.send(t.managerA, 'GET', staff(id, '/award')));
+    expect(again.signing.who).toMatchObject([{ elsewhere: ['Hill Farm'] }]);
+    // Said to staff alone.
+    expect(JSON.stringify(await agreementFor(t.ann, id))).not.toContain('Hill Farm');
   });
 
   it('is not signed by another applicant or from another funder', async () => {

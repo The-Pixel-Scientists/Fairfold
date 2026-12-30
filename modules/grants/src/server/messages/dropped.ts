@@ -43,6 +43,8 @@ export interface DroppedMessage {
   /** Everything it says, where that is more. */
   readonly whole: string | null;
   readonly files: readonly { readonly name: string; readonly bytes: number }[];
+  /** The people in the records it is from, to or copied to, or whose emails it quotes. */
+  readonly people: readonly { readonly id: string; readonly address: string }[];
   /** Checks and stores what came attached, in the request's transaction. */
   store(): Promise<
     readonly {
@@ -76,6 +78,10 @@ type InConversation = {
   readonly params: { readonly submissionId: string; readonly conversationId: string };
 };
 
+/** When the email says it was sent, or null where it does not say or says a time still to come. */
+const usableDate = ({ sentAt }: DroppedMessage, now: Date): Date | null =>
+  sentAt === null || sentAt > now ? null : sentAt;
+
 export function droppedEmailHandlers(deps: DroppedEmailDependencies) {
   /** Locked when it is written to, so two members dropping one email do not add it twice. */
   async function application(tx: Tx, submissionId: string, lock = false): Promise<string> {
@@ -95,20 +101,40 @@ export function droppedEmailHandlers(deps: DroppedEmailDependencies) {
     return ids.find((id) => accounts.get(id)?.email?.toLowerCase() === email.fromAddress) ?? null;
   }
 
-  /** The conversation on the application that has the email already, by its Message-ID. */
+  /**
+   * The conversation on the application that has the email already: by its Message-ID or, for one
+   * with none, as an email pasted in has, by who sent it, when, and what it says.
+   */
   async function alreadyIn(
     tx: Tx,
     applicationId: string,
-    { headerMessageId }: DroppedMessage,
+    email: DroppedMessage,
     conversationId?: string,
   ): Promise<string | null> {
-    if (headerMessageId === null) return null;
+    const { headerMessageId, body, whole } = email;
+    const sentAt = usableDate(email, new Date());
     let query = messageDb(tx)
       .selectFrom('grants.message_email as e')
       .innerJoin('grants.application_message as l', 'l.thread_id', 'e.thread_id')
       .select('e.thread_id')
       .where('l.application_id', '=', applicationId)
-      .where('e.header_message_id', '=', headerMessageId);
+      .where((eb) =>
+        headerMessageId === null
+          ? eb.and([
+              eb('e.header_message_id', 'is', null),
+              eb('e.held_for', '=', 'dropped'),
+              eb('e.from_address', '=', email.fromAddress),
+              eb('e.received_at', '=', sentAt ?? eb.ref('e.decided_at')),
+              eb.exists(
+                eb
+                  .selectFrom('app.message as m')
+                  .select('m.id')
+                  .whereRef('m.id', '=', 'e.message_id')
+                  .where('m.body', 'in', whole === null ? [body] : [body, whole]),
+              ),
+            ])
+          : eb('e.header_message_id', '=', headerMessageId),
+      );
     if (conversationId !== undefined) query = query.where('e.thread_id', '=', conversationId);
     return (await query.limit(1).executeTakeFirst())?.thread_id ?? null;
   }
@@ -159,14 +185,14 @@ export function droppedEmailHandlers(deps: DroppedEmailDependencies) {
     { personId, words }: AddEmailQuery,
     email: DroppedMessage,
   ): Promise<void> {
+    const body = words === 'all' ? (email.whole ?? email.body) : email.body;
     const messageId = await deps.notes.addMessage(tx, {
       threadId: conversationId,
       side: 'applicant',
-      body: words === 'all' ? (email.whole ?? email.body) : email.body,
+      body,
       authorId: personId,
     });
     const now = new Date();
-    const sentAt = email.sentAt === null || email.sentAt > now ? now : email.sentAt;
     const { id: emailId } = await messageDb(tx)
       .insertInto('grants.message_email')
       .values((eb) => ({
@@ -179,12 +205,30 @@ export function droppedEmailHandlers(deps: DroppedEmailDependencies) {
         from_address: email.fromAddress,
         state: 'added',
         held_for: 'dropped',
-        received_at: sentAt,
+        // With no date to go by, both are the time it was added, which is how it is told apart.
+        received_at: usableDate(email, now) ?? now,
         decided_by: context.membership.id,
         decided_at: now,
       }))
       .returning('id')
       .executeTakeFirstOrThrow();
+    // Whoever else what is kept is about, so erasure and subject access find it for them too.
+    const others = email.people.filter(
+      ({ id, address }) =>
+        id !== personId && (address === email.fromAddress || body.toLowerCase().includes(address)),
+    );
+    if (others.length > 0) {
+      await messageDb(tx)
+        .insertInto('grants.message_email_party')
+        .values((eb) =>
+          others.map(({ id }) => ({
+            tenant_id: eb.fn<string>('app.current_tenant_id', []),
+            email_id: emailId,
+            person_id: id,
+          })),
+        )
+        .execute();
+    }
     const files = await email.store();
     if (files.length > 0) {
       await messageDb(tx)
@@ -205,6 +249,7 @@ export function droppedEmailHandlers(deps: DroppedEmailDependencies) {
         'grants.message_email.id': { after: emailId },
         'grants.message_email.held_for': { after: 'dropped' },
         'app.message.id': { after: messageId },
+        'grants.message_email_party.person_id': { after: others.map(({ id }) => id) },
       },
     });
   }

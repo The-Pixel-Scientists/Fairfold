@@ -57,7 +57,7 @@ export function DecisionsTable({
       rowHeader: true,
       sortable: true,
       cell: (row) => (
-        <span className="flex min-w-40 max-w-80 flex-col whitespace-normal">
+        <span className="flex min-w-40 max-w-80 flex-col wrap-anywhere whitespace-normal">
           <Link to={submissionPath(row.submissionId)}>{row.organisation.name}</Link>
           <span className="text-sm font-normal text-muted">{row.stage.name}</span>
         </span>
@@ -91,7 +91,10 @@ export function DecisionsTable({
               row.withheld || (row.adjustedScore ?? null) === null ? (
                 <Missing>{row.withheld ? 'Hidden' : 'None'}</Missing>
               ) : (
-                <span className="font-semibold">{twoPlaces(row.adjustedScore ?? 0)}</span>
+                <span className="flex flex-col items-end">
+                  <span className="font-semibold">{twoPlaces(row.adjustedScore ?? 0)}</span>
+                  {row.reviews === 1 && <span className="text-sm text-muted">From one review</span>}
+                </span>
               ),
           } as const,
         ]

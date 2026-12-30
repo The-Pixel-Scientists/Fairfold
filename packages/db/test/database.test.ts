@@ -36,6 +36,7 @@ describe('poolConfig', () => {
       application_name: 'tps-tests',
       max: 10,
       connectionTimeoutMillis: 10_000,
+      idleTimeoutMillis: 10_000,
       query_timeout: 35_000,
       keepAlive: true,
       keepAliveInitialDelayMillis: 10_000,
@@ -55,6 +56,7 @@ describe('poolConfig', () => {
       ...settings,
       maxConnections: 3,
       connectionTimeoutMillis: 2_000,
+      idleTimeoutMillis: 90_000,
       statementTimeoutMillis: 1_234,
       idleInTransactionTimeoutMillis: 5_678,
       queryTimeoutMillis: 4_000,
@@ -63,6 +65,7 @@ describe('poolConfig', () => {
     expect(config).toMatchObject({
       max: 3,
       connectionTimeoutMillis: 2_000,
+      idleTimeoutMillis: 90_000,
       query_timeout: 4_000,
       keepAliveInitialDelayMillis: 3_000,
       options:

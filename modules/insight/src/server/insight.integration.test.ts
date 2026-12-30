@@ -9,7 +9,15 @@
 import { randomUUID } from 'node:crypto';
 
 import { configDiffSchemas } from '@pixel-scientists/domain/platform/settings';
-import { isAuditAction, roles } from '@pixel-scientists/domain/platform';
+import {
+  addDays,
+  isAuditAction,
+  permissionsFor,
+  roles,
+  todayIn,
+  type ModuleId,
+  type Role,
+} from '@pixel-scientists/domain/platform';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createDatabase } from '../../../../packages/db/src/database.ts';
@@ -27,6 +35,10 @@ import {
   insightAuditActions,
   insightRoutes,
   monitoringReportSchema,
+  readyMadeDashboardSchema,
+  type ColumnValues,
+  type Dashboard,
+  type ReadyMadeList,
   type ReportDefinitionInput,
 } from '../contracts/index.ts';
 import type {
@@ -71,7 +83,11 @@ const handlers = insightHandlers({
     tablesAsked.push(table);
     return Promise.resolve(otherTables[table] ?? warehouse);
   },
+  toolsOn: () => Promise.resolve(toolsOn),
 });
+
+/** What the stand-in for the platform says is on. */
+const toolsOn: ReadonlySet<ModuleId> = new Set(['party', 'grants', 'governance', 'passport']);
 
 /** What the stand-in for grants lists as the rounds with a monitoring form. */
 let roundList: MonitoringRoundList = { status: 'grants_off' };
@@ -79,6 +95,8 @@ let roundList: MonitoringRoundList = { status: 'grants_off' };
 interface Staff {
   readonly tenant: TestTenant;
   readonly member: string;
+  /** Every tool's records unless a test says otherwise. */
+  readonly roles?: readonly Role[];
 }
 
 let db: ReturnType<typeof createDatabase<unknown>>;
@@ -120,7 +138,12 @@ function request(who: Staff) {
         return Promise.resolve();
       },
     },
-    membership: { id: who.member },
+    membership: {
+      id: who.member,
+      permissions: new Set(
+        permissionsFor([...(who.roles ?? ['tenant_admin', 'programme_manager'])], 'console'),
+      ),
+    },
     requestId: randomUUID(),
     afterCommit: (work) => {
       after.push(work);
@@ -820,6 +843,56 @@ describe('a warehouse run', () => {
     ]);
   });
 
+  it('compares a day with the funder’s own today, worked out as it runs', async () => {
+    const t = await staff();
+    const today = todayIn('Europe/London');
+    // Late yesterday evening in London is before today, whatever day it is in UTC.
+    const midnight = new Date(`${today}T00:00:00.000Z`).getTime();
+    warehouse = rowsOf(
+      { due_on: addDays(today, -1), sent_at: new Date(midnight - 12 * 3_600_000).toISOString() },
+      { due_on: today, sent_at: new Date(midnight + 12 * 3_600_000).toISOString() },
+      { due_on: addDays(today, 40), sent_at: null },
+      { due_on: null, sent_at: null },
+    );
+    const counting = async (field: string, operator: string, value: string) => {
+      const { result } = await run(t, {
+        source: 'grants_payment',
+        filters: { [randomUUID()]: { field, operator, value } },
+      });
+      return (await result()).rows;
+    };
+    expect(await counting('due_on', 'lt', 'day:today')).toEqual([[1]]);
+    expect(await counting('due_on', 'gte', 'day:today')).toEqual([[2]]);
+    expect(await counting('due_on', 'lte', 'day:in_30_days')).toEqual([[2]]);
+    expect(await counting('sent_at', 'eq', 'day:today')).toEqual([[1]]);
+    expect(await counting('sent_at', 'lt', today)).toEqual([[1]]);
+  });
+
+  it('keeps a month with no money in it, for each currency (#874)', async () => {
+    const t = await staff();
+    warehouse = rowsOf(
+      { amount_minor: 100, currency: 'GBP', committed_on: '2026-01-31' },
+      { amount_minor: 250, currency: 'EUR', committed_on: '2026-02-01' },
+      { amount_minor: 400, currency: 'GBP', committed_on: '2026-03-15' },
+    );
+    const { result } = await run(t, {
+      source: 'commitment',
+      groupBy: {
+        '00000000-0000-4000-8000-000000000001': 'month.committed_on',
+        '00000000-0000-4000-8000-000000000002': 'currency',
+      },
+      measures: { '00000000-0000-4000-8000-000000000003': 'sum.amount_minor' },
+    });
+    expect((await result()).rows).toEqual([
+      ['2026-01', 'EUR', 0],
+      ['2026-01', 'GBP', 100],
+      ['2026-02', 'EUR', 250],
+      ['2026-02', 'GBP', 0],
+      ['2026-03', 'EUR', 0],
+      ['2026-03', 'GBP', 400],
+    ]);
+  });
+
   it('names the programmes and organisations it groups by, and leaves an unknown id unnamed', async () => {
     const t = await staff();
     const [fund, gone, trust] = [randomUUID(), randomUUID(), randomUUID()];
@@ -861,6 +934,7 @@ describe('a warehouse run', () => {
         { status: 'unavailable' } as const,
         serverRefusals.sourceUnavailable,
       ],
+      [unknownColumn.report.id, { status: 'closed' } as const, serverRefusals.sourceClosed],
     ] as const) {
       warehouse = state;
       const attempt = call(t, 'runReport', { params: { reportId: report } });
@@ -900,6 +974,224 @@ describe('a warehouse run', () => {
     tablesAsked.length = 0;
     await expect(outside.run()).rejects.toMatchObject({ status: 404 });
     expect(tablesAsked).toEqual([]);
+  });
+});
+
+describe('dashboards', () => {
+  const report = async (who: Staff, groupBy: object = {}) => {
+    const body = { ...warehouseBody(), groupBy } as ReportDefinitionInput;
+    return (await made(who, body)).report.id;
+  };
+  const save = (who: Staff, tiles: object[], dashboardId?: string) => {
+    const body = { name: 'Board', description: null, sharedWith: 'owner', teamId: null, tiles };
+    return dashboardId === undefined
+      ? (call(who, 'createDashboard', { body }).run() as Promise<Dashboard>)
+      : (call(who, 'updateDashboard', {
+          params: { dashboardId },
+          body,
+        }).run() as Promise<Dashboard>);
+  };
+
+  it('keep a headline figure’s target to the penny, and refuse a report drawn as it cannot be', async () => {
+    const t = await staff();
+    const [total, byStatus] = [
+      await report(t),
+      await report(t, { [randomUUID()]: 'status', [randomUUID()]: 'outcome' }),
+    ];
+    const target = { value: 1250.55, better: 'higher', within: 10 };
+    const saved = await save(t, [
+      { reportId: total, chart: 'figure', target },
+      { reportId: byStatus, chart: 'heat', target: null },
+    ]);
+    expect(saved.tiles).toMatchObject([
+      { chart: 'figure', target },
+      { chart: 'heat', target: null },
+    ]);
+
+    const wrong = { status: 400, message: insightRefusals.tileChart };
+    await expect(save(t, [{ reportId: total, chart: 'bar', target: null }])).rejects.toMatchObject(
+      wrong,
+    );
+    await expect(
+      save(t, [{ reportId: byStatus, chart: 'figure', target: null }]),
+    ).rejects.toMatchObject(wrong);
+
+    // Once its report's groups change, a tile already there may stay, but may not be put there anew.
+    const before = (await call(t, 'getReportDefinition', {
+      params: { reportId: total },
+    }).run()) as {
+      name: string;
+    };
+    await call(t, 'updateReportDefinition', {
+      params: { reportId: total },
+      body: {
+        ...warehouseBody(),
+        name: before.name,
+        groupBy: { [randomUUID()]: 'status', [randomUUID()]: 'outcome' },
+      },
+    }).run();
+    const kept = await save(
+      t,
+      [
+        { reportId: total, chart: 'figure', target: null },
+        { reportId: byStatus, chart: 'table', target: null },
+      ],
+      saved.id,
+    );
+    expect(kept.tiles).toMatchObject([{ chart: 'figure', target: null }, { chart: 'table' }]);
+    await expect(
+      save(t, [{ reportId: total, chart: 'figure', target: null }]),
+    ).rejects.toMatchObject(wrong);
+  });
+});
+
+describe('ready-made dashboards', () => {
+  const open = (who: Staff, tool: ModuleId) =>
+    call(who, 'openReadyMadeDashboard', { body: { tool } });
+
+  it('are listed for the tools that are on, and open with every figure and an audit event', async () => {
+    const t = await staff();
+    const list = (await call(t, 'listReadyMadeDashboards').run()) as ReadyMadeList;
+    expect(list.dashboards.map(({ tool }) => tool)).toEqual([
+      'grants',
+      'party',
+      'governance',
+      'passport',
+    ]);
+
+    const today = todayIn('Europe/London');
+    warehouse = { status: 'unavailable' };
+    otherTables = {
+      governance_risk: rowsOf(
+        { likelihood: 2, impact: 5, category: 'People', closed_on: null, next_review_on: today },
+        {
+          likelihood: 4,
+          impact: 3,
+          category: 'Money',
+          closed_on: null,
+          next_review_on: addDays(today, -1),
+        },
+        { likelihood: 1, impact: 1, category: 'Money', closed_on: today, next_review_on: null },
+      ),
+    };
+    tablesAsked.length = 0;
+    const { run, wrote } = open(t, 'governance');
+    const opened = readyMadeDashboardSchema.parse(await run());
+    otherTables = {};
+    const rowsNamed = (name: string) =>
+      opened.tiles.find(({ report }) => report.name === name)?.figures?.rows;
+    expect(rowsNamed('Open risks')).toEqual([[2]]);
+    expect(rowsNamed('Risk reviews past their date')).toEqual([[1]]);
+    expect(rowsNamed('Open risks, likelihood against impact')).toEqual([
+      [2, 5, 1],
+      [4, 3, 1],
+    ]);
+    // A table that cannot be read leaves its own tiles empty and the rest as they are.
+    expect(
+      opened.tiles.find(({ report }) => report.name === 'Policies to review')?.figures,
+    ).toBeNull();
+    // Each table is read once, however many tiles ask for it.
+    expect(tablesAsked.filter((table) => table === 'governance_risk')).toHaveLength(1);
+    expect(wrote.audit).toEqual([{ action: 'insight.ready_made.opened', entityId: t.member }]);
+  });
+
+  it('are missing for a tool that is off, and for one with nothing to report', async () => {
+    const t = await staff();
+    for (const tool of ['fundraising', 'insight'] as const) {
+      await expect(open(t, tool).run()).rejects.toMatchObject({ status: 404 });
+      await expect(
+        call(t, 'copyReadyMadeDashboard', { body: { tool } }).run(),
+      ).rejects.toMatchObject({ status: 404 });
+    }
+  });
+
+  it('show each reader the tiles their own role opens', async () => {
+    const t = await staff();
+    const analyst: Staff = { ...t, roles: ['analyst'] };
+    const list = (await call(analyst, 'listReadyMadeDashboards').run()) as ReadyMadeList;
+    // An analyst has no way into organisations and people unless an administrator gives them one.
+    expect(list.dashboards.map(({ tool }) => tool)).toEqual(['grants', 'governance']);
+    await expect(open(analyst, 'party').run()).rejects.toMatchObject({ status: 404 });
+    await expect(
+      call(analyst, 'copyReadyMadeDashboard', { body: { tool: 'party' } }).run(),
+    ).rejects.toMatchObject({ status: 404 });
+
+    // One who only asks organisations for their profiles sees the tiles about asking, and no others.
+    warehouse = { status: 'unavailable' };
+    const officer: Staff = { ...t, roles: ['due_diligence_officer'] };
+    const tiles = async (who: Staff) =>
+      readyMadeDashboardSchema
+        .parse(await open(who, 'passport').run())
+        .tiles.map(({ report }) => report.source);
+    expect(new Set(await tiles(officer))).toEqual(new Set(['passport_request']));
+    expect((await tiles(t)).length).toBeGreaterThan((await tiles(officer)).length);
+  });
+
+  it('are copied into reports and a dashboard the member owns, and again under free names', async () => {
+    const t = await staff();
+    const copy = async () => {
+      const { run, wrote } = call(t, 'copyReadyMadeDashboard', { body: { tool: 'party' } });
+      return { copied: (await run()) as Dashboard, wrote };
+    };
+    const { copied, wrote } = await copy();
+    expect(copied).toMatchObject({
+      name: 'Organisations and people',
+      sharedWith: 'owner',
+      mine: true,
+    });
+    expect(copied.tiles.map(({ reportName, chart }) => [reportName, chart])).toEqual([
+      ['Organisations and people: Active organisations', 'figure'],
+      ['Organisations and people: Organisations added', 'figure'],
+      ['Organisations and people: Register numbers not checked', 'figure'],
+      ['Organisations and people: Organisations added each month', 'bar'],
+      ['Organisations and people: Active organisations by legal form', 'bar'],
+    ]);
+    expect(wrote.audit.map(({ action }) => action)).toEqual([
+      ...copied.tiles.map(() => 'insight.report_definition.created'),
+      'insight.dashboard.created',
+    ]);
+    const again = await copy();
+    expect(again.copied.tiles[0]?.reportName).toBe(
+      'Organisations and people: Active organisations (2)',
+    );
+  });
+});
+
+describe('the values a filter can choose from', () => {
+  const values = (source: string, column: string) =>
+    call(a, 'listColumnValues', { query: { source, column } }).run() as Promise<ColumnValues>;
+
+  it('are what the column holds, or the names of the records, once each and in order', async () => {
+    const [arts, sport, gone] = [randomUUID(), randomUUID(), randomUUID()];
+    warehouse = rowsOf(
+      { currency: 'GBP', programme_id: sport },
+      { currency: 'EUR', programme_id: arts },
+      { currency: 'GBP', programme_id: gone },
+      { currency: null, programme_id: null },
+    );
+    otherTables = {
+      programme: rowsOf({ id: arts, title: 'Arts' }, { id: sport, title: 'Sport' }),
+    };
+    expect(await values('commitment', 'currency')).toEqual({
+      values: [
+        { value: 'EUR', label: null },
+        { value: 'GBP', label: null },
+      ],
+      more: false,
+    });
+    expect((await values('commitment', 'programme_id')).values).toEqual([
+      { value: arts, label: 'Arts' },
+      { value: sport, label: 'Sport' },
+    ]);
+    otherTables = {};
+  });
+
+  it('are refused for an amount, a date, an id with no name and a column that is not there', async () => {
+    for (const column of ['amount_minor', 'committed_on', 'id', 'missing', '__proto__']) {
+      await expect(values('commitment', column)).rejects.toMatchObject({ status: 404 });
+    }
+    warehouse = { status: 'off' };
+    await expect(values('commitment', 'currency')).rejects.toMatchObject({ status: 409 });
   });
 });
 

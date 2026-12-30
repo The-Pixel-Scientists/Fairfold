@@ -83,9 +83,12 @@ function Share({ count, of }: { count: number; of: number }) {
         <span className="font-medium text-ink">{percent(count, of)}</span>{' '}
         <span className="text-sm text-muted">({formatNumber(count)})</span>
       </span>
-      <span aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-divider">
+      <span
+        aria-hidden="true"
+        className="forced-outline h-1.5 w-full overflow-hidden rounded-full bg-divider"
+      >
         <span
-          className="block h-full rounded-full bg-accent"
+          className="forced-mark block h-full rounded-full bg-accent"
           style={{ width: `${String(width)}%` }}
         />
       </span>

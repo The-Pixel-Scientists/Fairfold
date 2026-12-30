@@ -31,6 +31,7 @@ import {
   useStepUp,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, FoundParty } from '@pixel-scientists/ui';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
@@ -65,7 +66,7 @@ import {
   projectPath,
 } from './paths.ts';
 import { ruleWords } from './PurchaseFormPage.tsx';
-import { approvalTones, count, formatDate, money, purchaseTones, today } from './words.ts';
+import { approvalTones, count, formatDate, money, purchaseTones } from './words.ts';
 
 interface DialogProps {
   purchase: Purchase;
@@ -84,9 +85,10 @@ function Warnings({ warnings }: { warnings: readonly PurchaseWarning[] }) {
 }
 
 function QuoteDialog({ purchase, onClose, onSaved }: DialogProps) {
+  const today = useTenantToday();
   const [supplier, setSupplier] = useState<FoundParty | null>(null);
   const [amount, setAmount] = useState<unknown>(null);
-  const [receivedOn, setReceivedOn] = useState<string | null>(today());
+  const [receivedOn, setReceivedOn] = useState<string | null>(today);
   const [validUntil, setValidUntil] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const form = useSubmit(
@@ -250,7 +252,7 @@ function Quotes({
       header: 'Supplier',
       rowHeader: true,
       cell: (quote) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {quote.supplier.name}{' '}
           {purchase.quoteList.length > 1 && quote.amountMinor === lowest && (
             <Tag tone="success">Lowest</Tag>
@@ -385,7 +387,7 @@ const approvalColumns = (purchase: Purchase): readonly Column<PurchaseApproval>[
     header: 'Supplier',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-56 whitespace-normal">
+      <span className="block min-w-56 wrap-anywhere whitespace-normal">
         {row.supplier.name}, {money(row.amountMinor, purchase.currency)}
         <span className="block text-sm font-normal text-muted">{row.reason}</span>
         {row.warnings.length > 0 && (
@@ -468,19 +470,19 @@ function PurchaseRecord({ loaded }: { loaded: Purchase }) {
               </LinkButton>
             )}
             {waiting?.canWithdraw === true && (
-              <Button
-                onClick={() =>
-                  void action.run(
-                    () => withdrawPurchase(purchase.id, waiting.id),
-                    (settled) => {
-                      setPurchase(settled);
-                      return 'Withdrawn. You can put a supplier forward again.';
-                    },
-                  )
-                }
-              >
-                Withdraw
-              </Button>
+              // Once withdrawn nobody can approve it: a supplier has to be put forward again.
+              <ConfirmButton
+                label="Withdraw from approval"
+                title="Withdraw this purchase from approval?"
+                detail="Nobody will be asked to approve the supplier. To go ahead after all, you would have to put a supplier forward again."
+                submit="Withdraw from approval"
+                action={() => withdrawPurchase(purchase.id, waiting.id)}
+                stepUp={stepUp}
+                onDone={(settled) => {
+                  setPurchase(settled);
+                  action.say('Withdrawn. You can put a supplier forward again.');
+                }}
+              />
             )}
             {waiting?.canDecide === true && (
               <>

@@ -15,8 +15,10 @@ import type {
   SubjectDataContribution,
   SubjectDataRow,
 } from '@pixel-scientists/domain/platform/subject-access';
+import { addressInEmails } from '@pixel-scientists/party/server';
 
 import type { Tx } from './context.ts';
+import { emailsNaming } from './emails-naming.ts';
 
 type Cell = SubjectDataRow[string];
 type Sensitivity = Cell['sensitivity'];
@@ -161,7 +163,8 @@ export const subjectTables: Readonly<
 
 /**
  * The emails logged against the subject (ADR 0062), reached through
- * crm.logged_email_party: what was written in each is about everyone in it.
+ * crm.logged_email_party, or by their address in one kept before they were in the records: what was
+ * written in each is about everyone in it.
  */
 export const loggedEmailColumns: readonly (readonly [string, Sensitivity])[] = [
   ...internal(
@@ -227,7 +230,13 @@ export const crmSubjectData: SubjectDataContribution<'crm', Tx> = {
       .select('email_id')
       .where('party_id', '=', subjectPartyId)
       .execute();
-    const emailIds = links.map((link) => String(link['email_id']));
+    // Those kept before the person was in the records have no link, only their address.
+    const address = await addressInEmails(tx, subjectPartyId);
+    const unlinked = address === null ? [] : await emailsNaming(tx, subjectPartyId, address);
+    const emailIds = [
+      ...links.map((link) => String(link['email_id'])),
+      ...unlinked.map(({ id }) => id),
+    ];
     for (const [table, key, columns] of [
       ['crm.logged_email', 'id', loggedEmailColumns],
       ['crm.logged_email_file', 'email_id', loggedEmailFileColumns],

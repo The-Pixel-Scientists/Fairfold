@@ -31,7 +31,10 @@ From the first score a reviewer saves, the weights, the scales and what each
 score means are fixed, and no criterion can be added or removed. A review saves
 as the reviewer works, so this can be well before anyone submits. That way no
 score already given can change. You can still correct a criterion's name, its
-guidance and the order. To score on something different, add another stage.
+guidance and the order. Keep the meaning the same: the scores already given stay
+as they are, under the new words. The page asks you to check that before it saves,
+and a reviewer who has not submitted sees which criteria changed since they
+scored them. To score on something different, add another stage.
 
 Settle the descriptions before you assign the first review: they can't be added
 once scoring has started. If the rubric changes while somebody has a review open,
@@ -88,8 +91,12 @@ Things to know:
 - It works for panels of up to 150 reviewers at a stage.
 - Choose before reviews come in where you can, so nobody can say you chose it to
   suit a result.
-- It cannot tell who is right. A reviewer who spotted a problem the others missed
-  looks the same as a strict one. Read the reviews.
+- It is an estimate, and it cannot tell who is right. A reviewer who spotted a
+  problem the others missed looks the same as a strict one. Read the reviews.
+- An adjusted score marked **From one review** rests on one person's scores and
+  one adjustment. Treat it with most care.
+- It cannot help with a reviewer who gives every application the same total. The
+  page points them out.
 - If the same people score every application, it changes nobody's place.
 - Exports and reports give the scores as reviewers gave them. A report on
   scores leaves out the ones hidden from you, and says so.

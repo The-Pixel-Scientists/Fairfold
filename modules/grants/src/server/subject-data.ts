@@ -25,8 +25,10 @@ import type {
   SubjectDataContribution,
   SubjectDataRow,
 } from '@pixel-scientists/domain/platform/subject-access';
+import { addressInEmails } from '@pixel-scientists/party/server';
 
 import { namesOf, readReasons } from './decisions/reasons.ts';
+import { emailsFrom } from './messages/emails-from.ts';
 import type { Tx } from './programme/tables.ts';
 
 type Cell = SubjectDataRow[string];
@@ -224,6 +226,11 @@ export const subjectTables: Readonly<
         'ended_by',
       ),
     ],
+  },
+  // The emails filed under somebody else that the person is in (ADR 0110).
+  'grants.message_email_party': {
+    column: 'person_id',
+    columns: internal('tenant_id', 'id', 'email_id', 'person_id'),
   },
   // The grant agreements they signed for an organisation (migration 0540), whoever applied.
   'grants.agreement_signature': {
@@ -480,6 +487,15 @@ export const subjectTables: Readonly<
       ['feedback', 'personal'],
     ],
   },
+  'grants.feedback_correction': {
+    column: 'decision_id',
+    parent: 'grants.decision',
+    columns: [
+      ...internal('tenant_id', 'id', 'decision_id', 'corrected_at', 'corrected_by'),
+      ['feedback_before', 'personal'],
+      ['why', 'personal'],
+    ],
+  },
 };
 
 /**
@@ -731,6 +747,32 @@ function withReportAnswers(columns: Columns, row: StoredRow): SubjectDataRow {
   return { ...made, [REPORT_ANSWERS]: { ...cell, shown } };
 }
 
+/**
+ * The emails filed under somebody else that the person is in, and the messages they became, by
+ * table: those linked to them, and those from their address that were kept before they were in the
+ * records.
+ */
+async function emailsPersonIsIn(
+  tx: Tx,
+  personId: string,
+  linked: readonly string[],
+): Promise<Readonly<Record<string, string[]>>> {
+  const address = await addressInEmails(tx, personId);
+  const emails = [...linked, ...(address === null ? [] : await emailsFrom(tx, personId, address))];
+  if (emails.length === 0) return {};
+  const rows = await tx
+    .$extendTables<Tables>()
+    .selectFrom('grants.message_email')
+    .select('message_id')
+    .where('id', 'in', emails)
+    .where('message_id', 'is not', null)
+    .execute();
+  return {
+    'grants.message_email': emails,
+    'app.message': rows.map((row) => String(row['message_id'])),
+  };
+}
+
 const FEEDBACK = 'grants.decision_feedback';
 const REASONS = 'grants.decision_feedback.reasons';
 
@@ -780,6 +822,11 @@ export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
                 table === REPORT ? withReportAnswers(columns, row) : toRow(table, columns, row),
               );
     }
+    const alsoIn = await emailsPersonIsIn(
+      tx,
+      subjectPartyId,
+      (read['grants.message_email_party'] ?? []).map((row) => String(row['email_id'])),
+    );
     for (const [table, { through, from, column, own, columns }] of Object.entries(linkedTables)) {
       const found = await rowsOf(
         tx,
@@ -788,10 +835,11 @@ export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
         columns,
         (read[through] ?? []).map((row) => String(row[from])),
       );
-      const rows =
+      const theirs =
         own === undefined
           ? found
           : together(found, await rowsOf(tx, table, own, columns, [subjectPartyId]));
+      const rows = together(theirs, await rowsOf(tx, table, 'id', columns, alsoIn[table] ?? []));
       read[table] = rows;
       data[table] = rows.map((row) => toRow(table, columns, row));
     }

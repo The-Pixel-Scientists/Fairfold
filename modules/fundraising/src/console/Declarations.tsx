@@ -11,6 +11,7 @@ import {
   Panel,
   Tag,
   useSubmit,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -21,7 +22,7 @@ import { IDENTITY_FIELDS, IdentityFields, identityOf } from './Identity.tsx';
 import type { Identity } from './Identity.tsx';
 import { changeDeclaration, endDeclaration } from './loaders.ts';
 import { NEW_DECLARATION_PATH, withQuery } from './paths.ts';
-import { formatDate, today } from './words.ts';
+import { formatDate } from './words.ts';
 
 const covers = (declaration: Declaration): string => {
   if (declaration.fromOn === null) return 'One gift';
@@ -73,7 +74,8 @@ function ChangeDialog({
 }
 
 function EndDialog({ declaration, onClose, onSaved }: DialogProps) {
-  const [endedOn, setEndedOn] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [endedOn, setEndedOn] = useState<string | null>(today);
   const form = useSubmit(['endedOn'], async () => {
     await endDeclaration(declaration.id, endedOn ?? '');
     onSaved();
@@ -131,7 +133,7 @@ export function Declarations({
       key: 'covers',
       header: 'Covers',
       cell: (row) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {covers(row)}
           {row.keepUntil !== null && (
             <span className="block text-sm text-muted">
@@ -158,7 +160,7 @@ export function Declarations({
         person === null ? (
           <span className="text-muted">Removed when its time was up</span>
         ) : (
-          <span className="block min-w-40 whitespace-normal">
+          <span className="block min-w-40 wrap-anywhere whitespace-normal">
             {[person.title, person.firstName, person.lastName].filter(Boolean).join(' ')}
             <span className="block text-sm text-muted">
               {[person.house, person.address, person.postcode].filter(Boolean).join(', ')}
@@ -171,7 +173,7 @@ export function Declarations({
       key: 'wording',
       header: 'What they agreed to',
       cell: (row) => (
-        <span className="block max-w-prose min-w-48 text-sm whitespace-normal">
+        <span className="block max-w-prose min-w-48 text-sm wrap-anywhere whitespace-normal">
           <LongText label="what they agreed to">{row.wording}</LongText>
         </span>
       ),

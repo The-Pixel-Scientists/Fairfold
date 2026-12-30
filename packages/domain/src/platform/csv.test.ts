@@ -34,6 +34,16 @@ describe('csvRecords', () => {
     expect(csvRecords('')).toEqual([]);
   });
 
+  // #866: a file written by hand or by another program can put a space after each comma.
+  it('reads a quoted value whole when a space comes before its opening mark', () => {
+    expect(csvRecords('GR-1, "Smith, John", 12\nGR-2,  "A ""B"", C" ,x\n')).toEqual([
+      ['GR-1', 'Smith, John', ' 12'],
+      ['GR-2', 'A "B", C ', 'x'],
+    ]);
+    expect(commaFileProblem('Ref,Name,Sum\nGR-1, "Smith, John" , 12\n')).toBeNull();
+    expect(commaFileProblem('Ref,Name\nGR-1, Imp 5" Pipe Club\n')).toMatch(/^Row 2 /);
+  });
+
   it('reads a quotation mark in the middle of a value as the mark itself', () => {
     expect(csvRecords('Imp 5" Pipe Club,Brantmoor\nNext,Row\n"A ""b""" c,"d"e\n')).toEqual([
       ['Imp 5" Pipe Club', 'Brantmoor'],

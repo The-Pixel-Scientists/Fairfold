@@ -13,15 +13,16 @@ import { Paragraphs } from '../apply/parts.tsx';
 import { PublicRead } from '../browse/parts.tsx';
 import { useFunderName } from '../funder.tsx';
 import { standaloneLink } from '../links.ts';
-import { Card, Facts, startCrumb } from '../own/parts.tsx';
+import { Card, Facts } from '../own/parts.tsx';
 import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { MY_MEMBERSHIP_PATH, PUBLIC_DIRECTORY_PATH, membershipJoinPath } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
+import { homeCrumb } from '../party/parts.tsx';
 import { priceWords } from './parts.tsx';
 
 const TITLE = 'Membership';
-const breadcrumbs = [startCrumb, { label: TITLE }];
+const breadcrumbs = [homeCrumb, { label: TITLE }];
 
 const whoWords: Readonly<Record<PublicGrade['who'], string>> = {
   person: 'People',

@@ -19,6 +19,8 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -57,7 +59,7 @@ const columns = (settings: RegisterSettings): readonly Column<IncidentRow>[] => 
     header: 'Incident',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={incidentPath(row.id)}>{row.title}</Link>
         <span className="block text-sm font-normal text-muted">{row.kind}</span>
       </span>
@@ -168,6 +170,7 @@ function Charts({ list }: { list: IncidentList }) {
 }
 
 function Register({ list, query }: { list: IncidentList; query: IncidentQuery }) {
+  const navigate = useNavigate();
   const { figures, settings } = list;
   const href = (change: IncidentQuery) => addressOf(INCIDENTS_PATH, change);
   return (
@@ -258,9 +261,12 @@ function Register({ list, query }: { list: IncidentList; query: IncidentQuery })
         />
         {list.incidents.length === 0 ? (
           <EmptyState title="No incidents match" headingLevel="h3">
-            <p>
-              <Link to={INCIDENTS_PATH}>Clear the search and filters</Link>
-            </p>
+            <ClearList
+              search
+              onClear={() => {
+                navigate(INCIDENTS_PATH);
+              }}
+            />
           </EmptyState>
         ) : (
           <>
@@ -284,6 +290,13 @@ function Incidents() {
   const search = useSearch(incidentQuerySchema);
   const query = search.success ? search.data : {};
   const { state, retry } = useLoad(loadIncidents, new URLSearchParams(query).toString());
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify({ ...query, page: undefined }),
+    found &&
+      (found.incidents.length === 0 ? 'No incidents match' : plural(found.total, 'incident')),
+  );
   const manage = useCan('governance.incidents.manage');
   const navigate = useNavigate();
   const [adding, setAdding] = useState<RegisterChoices | null>(null);

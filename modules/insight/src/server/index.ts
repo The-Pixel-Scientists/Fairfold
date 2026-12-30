@@ -12,12 +12,14 @@ import { dashboardHandlers } from './dashboards.ts';
 import { definitionHandlers } from './definitions.ts';
 import { disclosureHandlers } from './disclosure.ts';
 import { monitoringHandlers } from './monitoring.ts';
+import { readyMadeHandlers } from './ready-made.ts';
 import { reportHandlers } from './reports.ts';
 import { scheduleHandlers } from './schedules.ts';
 
 export type {
   InsightContext,
   InsightDependencies,
+  Reader,
   MonitoringCounts,
   MonitoringRoundList,
   WarehouseRead,
@@ -44,12 +46,15 @@ export {
 } from './regulatory/index.ts';
 
 export function insightHandlers(deps: InsightDependencies) {
+  const definitions = definitionHandlers(deps);
+  const dashboards = dashboardHandlers(deps);
   return {
-    ...definitionHandlers(deps),
+    ...definitions,
     ...disclosureHandlers(deps),
     ...monitoringHandlers(deps),
     ...reportHandlers(deps),
-    ...dashboardHandlers(deps),
+    ...dashboards,
+    ...readyMadeHandlers(deps, { ...definitions, ...dashboards }),
     ...scheduleHandlers(deps),
     // The registry holds no tenant data.
     listDataContracts: () => Promise.resolve(dataContractList()),

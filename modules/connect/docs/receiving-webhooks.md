@@ -96,7 +96,8 @@ library, or do what it does:
    They have a space between them, and each starts with `v1,`. Use a comparison
    that takes the same time whatever it is given.
 5. Refuse a message whose `webhook-timestamp` is more than five minutes from your
-   own clock.
+   own clock. It is the time the message was sent, in whole seconds since the
+   start of 1970 in UTC, and each attempt has a new one.
 
 ## Answer quickly
 

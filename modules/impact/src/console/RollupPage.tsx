@@ -60,9 +60,16 @@ function Progress({ percent }: { percent: number | null }) {
   if (percent === null) return <None />;
   return (
     <span className="flex items-center justify-end gap-2">
-      <span aria-hidden="true" className="h-2 w-20 overflow-hidden rounded-full bg-divider">
+      <span
+        aria-hidden="true"
+        className="forced-outline h-2 w-20 overflow-hidden rounded-full bg-divider"
+      >
         <span
-          className={percent >= 100 ? 'block h-full bg-success' : 'block h-full bg-accent'}
+          className={
+            percent >= 100
+              ? 'forced-mark block h-full bg-success'
+              : 'forced-mark block h-full bg-accent'
+          }
           style={{ width: `${String(Math.min(percent, 100))}%` }}
         />
       </span>
@@ -121,7 +128,9 @@ function OutcomePanel({
       header: 'Indicator',
       rowHeader: true,
       cell: (row) => (
-        <span className="block min-w-48 max-w-96 whitespace-normal">{row.indicator.name}</span>
+        <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
+          {row.indicator.name}
+        </span>
       ),
     },
     {

@@ -247,6 +247,37 @@ describe('the map', () => {
       shared: true,
     });
   });
+
+  it('asks before it removes a saved view, with the way back first', async () => {
+    const user = userEvent.setup();
+    const view = {
+      id: VIEW,
+      name: 'North',
+      filters: {},
+      shared: true,
+      isMine: true,
+      canRemove: true,
+      by: null,
+    };
+    const sent = stubApi({
+      ...session(),
+      ...mapReads,
+      [`GET ${API}/views`]: ok({ views: [view] }),
+      [`DELETE ${API}/views/${VIEW}`]: { status: 204 },
+    });
+    openConsole(`${AT}/map`);
+    await user.click(await screen.findByRole('button', { name: 'Remove North' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Remove North?' }));
+    expect(dialog.getByText(/everyone who uses the Funding Map here/)).toBeTruthy();
+    expect(sent.some(({ key }) => key.startsWith('DELETE'))).toBe(false);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Go back' }));
+    });
+    await user.click(dialog.getByRole('button', { name: 'Remove view' }));
+    const said = await screen.findByText('North removed.');
+    expect(said.closest('[role="status"]')).not.toBeNull();
+    expect(sent.some(({ key }) => key === `DELETE ${API}/views/${VIEW}`)).toBe(true);
+  });
 });
 
 describe('gaps', () => {

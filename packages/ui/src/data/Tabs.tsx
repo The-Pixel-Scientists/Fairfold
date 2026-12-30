@@ -51,7 +51,7 @@ export function Tabs({ label, tabs, defaultTab, aside }: TabsProps) {
             className={cx(
               tabLook,
               'aria-selected:font-semibold aria-selected:text-ink',
-              'aria-selected:after:bg-accent',
+              'aria-selected:after:bg-accent aria-selected:after:forced-mark',
             )}
           >
             {tab.label}

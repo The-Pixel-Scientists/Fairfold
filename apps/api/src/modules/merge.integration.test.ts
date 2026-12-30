@@ -350,6 +350,7 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
           'grants.fellowship_person': 1,
           'grants.message_address': 1,
           'grants.message_email': 1,
+          'grants.message_email_party': 1,
           'grants.message_notification': 1,
           'grants.reminder_email': 1,
         },

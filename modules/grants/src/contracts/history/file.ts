@@ -17,6 +17,7 @@ import {
   HISTORY_PAGE,
   HISTORY_PAGE_BYTES,
   historyOutcomes,
+  MAX_HISTORY_LINE,
   type HistoryKind,
   type HistoryMapping,
   type HistoryOutcome,
@@ -31,7 +32,8 @@ export interface HistoryFile {
    * The row a spreadsheet shows each of them on, the headings being row 1 and
    * blank lines counted. Rows are sent and kept by their place among the rows
    * with something in them, which an import begun earlier relies on, so this
-   * is only for showing a person where to look.
+   * is only for showing a person where to look. It is sent with each row and
+   * kept, so the page can show it later without the file.
    */
   readonly lines: readonly number[];
 }
@@ -106,7 +108,12 @@ export function* historyPages(
       rows = [];
       size = 0;
     }
-    rows.push({ row: index + 1, cells });
+    const line = file.lines[index];
+    rows.push(
+      line !== undefined && line >= 2 && line <= MAX_HISTORY_LINE
+        ? { row: index + 1, line, cells }
+        : { row: index + 1, cells },
+    );
     size += bytes;
   }
   if (rows.length > 0) yield { headings, rows };

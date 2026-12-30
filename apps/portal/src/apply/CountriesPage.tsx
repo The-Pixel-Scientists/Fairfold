@@ -202,6 +202,8 @@ function Editor({ application, countries }: Loaded) {
   function remove(role: Role, code: string) {
     setLists({ ...lists, [role]: lists[role].filter((each) => each !== code) });
     setAnnouncement(`${nameOf(code)} removed`);
+    // The button that was pressed goes with its country: focus stays in the same list, on its box.
+    document.getElementById(`countries-${role}`)?.focus();
   }
 
   return (

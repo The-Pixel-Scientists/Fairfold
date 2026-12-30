@@ -13,7 +13,13 @@ import {
   meetingEntry,
 } from '@pixel-scientists/governance/contracts';
 import type { TrusteeMeeting } from '@pixel-scientists/governance/contracts';
-import { AddToCalendar, buttonLook, useParams, useTenantTimeZone } from '@pixel-scientists/ui';
+import {
+  AddToCalendar,
+  buttonLook,
+  useParams,
+  useRecordTitle,
+  useTenantTimeZone,
+} from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -107,6 +113,8 @@ function LoadedMeeting({ meetingId }: { meetingId: string }) {
   );
   const { read: state, retry } = useRead(read);
   const meeting = state.status === 'ready' ? state.data : null;
+  // Which meeting, in the title of the browser tab.
+  useRecordTitle(meeting?.title);
   return (
     <ReadPage
       title={meeting?.title ?? 'Meeting'}

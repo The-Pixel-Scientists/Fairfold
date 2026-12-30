@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 export const partyMessages = {
   organisationName: 'Enter the name of the organisation.',
+  legalForm: 'Choose the type of organisation.',
   givenName: 'Enter your first name.',
   familyName: 'Enter your last name.',
   hiddenCharacters: 'Remove line breaks and hidden characters.',

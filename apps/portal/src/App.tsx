@@ -2,7 +2,7 @@
 
 import { NotFoundPage, Router, SessionProvider, useSession } from '@pixel-scientists/ui';
 import type { PageDefinition, RouteDefinition } from '@pixel-scientists/ui';
-import { Suspense, lazy, useMemo } from 'react';
+import { Suspense, lazy, useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import { PREFERENCES_PATH, PreferencesPage } from '@pixel-scientists/party/portal';
@@ -97,6 +97,8 @@ import OpenRolePage from './volunteering/OpenRolePage.tsx';
 import OpenRolesPage from './volunteering/OpenRolesPage.tsx';
 import { volunteeringRoutes } from './volunteering/routes.ts';
 import { VoteRouter, isVotePath } from './votes/VoteRouter.tsx';
+import { StartPageNameContext } from './PortalBreadcrumbs.tsx';
+import { useStartPageName } from './shell/startPage.ts';
 
 /**
  * Pages outside any funder's address. The first segment of each path must be
@@ -177,9 +179,10 @@ const ownRoutes: readonly RouteDefinition[] = [
 ];
 
 function PreferencesRoute() {
+  const label = useContext(StartPageNameContext);
   return (
     <Screen kind="applicant">
-      <PreferencesPage breadcrumbs={[homeCrumb, { label: 'How we contact you' }]} />
+      <PreferencesPage breadcrumbs={[{ ...homeCrumb, label }, { label: 'How we contact you' }]} />
     </Screen>
   );
 }
@@ -237,11 +240,21 @@ const sharedProps = (slug: string) => ({
 /** The funder's pages, less those of any tool the session does not show. */
 function TenantRouter({ slug }: { slug: string }) {
   const { state } = useSession();
-  const routes = useMemo(() => routesFor(state, ownRoutes, tools), [state]);
+  const startPage = useStartPageName();
+  const routes = useMemo(
+    () =>
+      routesFor(state, ownRoutes, tools).map((route) =>
+        // Said on arriving, and shown in the browser's tab, so it is the page's own name.
+        route.path === HOME_PATH ? { ...route, title: startPage } : route,
+      ),
+    [state, startPage],
+  );
   return (
-    <FitDraftProvider>
-      <Router routes={routes} notFound={tenantNotFound} {...sharedProps(slug)} />
-    </FitDraftProvider>
+    <StartPageNameContext value={startPage}>
+      <FitDraftProvider>
+        <Router routes={routes} notFound={tenantNotFound} {...sharedProps(slug)} />
+      </FitDraftProvider>
+    </StartPageNameContext>
   );
 }
 

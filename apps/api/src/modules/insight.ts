@@ -34,15 +34,19 @@ import {
   scanReportSchedules,
   sendReportEmail,
   type InsightDependencies,
+  type Reader,
   type WarehouseRead,
   type WarehouseRow,
 } from '@pixel-scientists/insight/server';
 import {
   funderRolesFrom,
+  moduleIds,
   permissionsFor,
   switchableModuleIds,
+  type ModuleId,
 } from '@pixel-scientists/domain/platform';
 import {
+  opensTable,
   warehouseColumns,
   warehouseTables,
   type WarehouseTableName,
@@ -146,11 +150,11 @@ type OpenTo = (
 
 const openTo: Partial<Record<WarehouseTableName, OpenTo>> = { grants_score: scoresOpenTo };
 
-/** A warehouse table's rows that a member may read, with the columns its data contract lets through, for a tenant that has its tool on. */
+/** A warehouse table's rows that a member's role opens, with the columns its data contract lets through, for a tenant that has its tool on. */
 async function warehouseRows(
   tx: TenantTransaction,
   table: WarehouseTableName,
-  membershipId: string,
+  reader: Reader,
 ): Promise<WarehouseRead> {
   const { module } = warehouseTables[table];
   const read = reportContributions.find(
@@ -167,6 +171,7 @@ async function warehouseRows(
       .executeTakeFirst();
     if (switched?.enabled !== true) return { status: 'off' };
   }
+  if (!opensTable(table, reader.permissions)) return { status: 'closed' };
   const tenant = await db
     .selectFrom('app.tenant')
     .select(['timezone', 'fiscal_year_start_month'])
@@ -176,7 +181,7 @@ async function warehouseRows(
     timezone: tenant.timezone,
     fiscalYearStartMonth: tenant.fiscal_year_start_month,
   });
-  const rows = (await openTo[table]?.(tx, membershipId, all)) ?? all;
+  const rows = (await openTo[table]?.(tx, reader.id, all)) ?? all;
   return {
     status: 'rows',
     columns,
@@ -223,6 +228,19 @@ async function toolOn(tx: TenantTransaction, module: 'insight' | 'people'): Prom
   return row?.enabled === true;
 }
 
+/** Every tool on for the tenant, with those that cannot be switched off. */
+async function toolsOn(tx: TenantTransaction): Promise<ReadonlySet<ModuleId>> {
+  const rows = await tx
+    .$extendTables<Members>()
+    .selectFrom('app.tenant_module')
+    .select('module')
+    .where('enabled', '=', true)
+    .execute();
+  const on = new Set(rows.map(({ module }) => module));
+  const switchable: readonly string[] = switchableModuleIds;
+  return new Set(moduleIds.filter((id) => !switchable.includes(id) || on.has(id)));
+}
+
 /**
  * Equality counts for a report: a round's from Grants, or a year of
  * recruitment's from Recruitment (ADR 0077). A report counts one or the
@@ -264,6 +282,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       return (await tenantWording(tx, id)).wording;
     },
     warehouseRows,
+    toolsOn,
   });
   const publications = regulatoryHandlers({
     notFound: platform.notFound,
@@ -406,6 +425,17 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       }),
       route(routes.updateDashboard, insight.updateDashboard),
       route(routes.removeDashboard, insight.removeDashboard),
+      route(routes.listReadyMadeDashboards, insight.listReadyMadeDashboards),
+      route(routes.openReadyMadeDashboard, insight.openReadyMadeDashboard),
+      route(routes.copyReadyMadeDashboard, insight.copyReadyMadeDashboard, {
+        replay: ({ tx, context, id }) =>
+          insight.getDashboard({
+            tx,
+            context,
+            input: { params: { dashboardId: platform.created(id) } },
+          }),
+      }),
+      route(routes.listColumnValues, insight.listColumnValues),
       route(routes.getReportSchedule, insight.getReportSchedule),
       route(routes.saveReportSchedule, insight.saveReportSchedule),
       route(routes.removeReportSchedule, insight.removeReportSchedule),

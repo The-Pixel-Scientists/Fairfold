@@ -49,6 +49,27 @@ describe('open roles', () => {
     );
   });
 
+  it('finds a role whichever apostrophe or accent its words were written with (#725)', async () => {
+    const user = userEvent.setup();
+    const listed = answers['GET /public/tenants/northfield/volunteering'];
+    const [first] = listed.roles;
+    if (first === undefined) throw new Error('The fixture has no roles.');
+    const roles = Array.from({ length: 9 }, (_, n) => ({
+      ...first,
+      id: uuid(200 + n),
+      title: n === 0 ? 'Women’s café helper' : `Helper ${String(n)}`,
+    }));
+    stub({
+      'GET /auth/session': signedOut,
+      'GET /public/tenants/northfield/volunteering': ok({ ...listed, roles }),
+    });
+    openPortal('/northfield/volunteer');
+
+    await user.type(await screen.findByRole('searchbox', { name: /Find a role/ }), "women's cafe");
+    expect(await screen.findByText('1 of 9 roles')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Women’s café helper/ })).toBeTruthy();
+  });
+
   it('says so when nothing is open, and not that the page is missing', async () => {
     stub({
       'GET /auth/session': signedOut,
@@ -59,10 +80,17 @@ describe('open roles', () => {
     expect(screen.queryByText('Page not found')).toBeNull();
   });
 
-  it('shows the not found page for a role that has closed', async () => {
+  it('says a role that is not there may have closed, and leads to the open ones', async () => {
     stub({ 'GET /auth/session': signedOut, [PUBLIC_ROLE]: problem(404, 'Not found.') });
     openPortal(`/northfield/volunteer/${ROLE}`);
-    expect(await heading('Page not found')).toBeTruthy();
+    expect(await heading('Volunteering role')).toBeTruthy();
+    expect(
+      screen.getByText('This volunteering role is not open now. It may have closed.'),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'See the volunteer roles open now' }).getAttribute('href'),
+    ).toBe('/northfield/volunteer');
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull();
   });
 });
 

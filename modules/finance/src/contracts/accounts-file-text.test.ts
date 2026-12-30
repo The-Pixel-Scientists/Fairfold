@@ -28,6 +28,7 @@ const journal: Journal = {
   detail: 'Warm Rooms',
   payee: 'Mill Lane Arts, Ltd',
   payeeReference: 'SUP-12',
+  bankReference: 'FFE202783647',
   currency: 'GBP',
   lines: [
     {

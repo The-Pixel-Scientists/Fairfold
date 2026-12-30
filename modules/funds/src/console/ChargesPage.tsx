@@ -67,7 +67,8 @@ import {
   loadDueCharges,
   takeDueCharges,
 } from './loaders.ts';
-import { FundSections, FundsScreen, None } from './parts.tsx';
+import { FundSections, FundsScreen, InBalance, None } from './parts.tsx';
+import type { MovedFund } from './parts.tsx';
 import { fundPath, FUNDS_PATH } from './paths.ts';
 import { count, daysWords, formatDate, money, ruleWords } from './words.ts';
 
@@ -173,33 +174,12 @@ function TakeDialog({
   );
 }
 
-/** Charges dated in a balance's own days are taken to be in it already, so the page says which. */
-function InBalance({ charges, on }: { charges: readonly DueCharge[]; on: string }) {
-  const funds = new Map(
-    charges
-      .filter(({ latestFigure }) => latestFigure !== null && on <= latestFigure)
-      .map((charge) => [charge.fund.id, charge]),
-  );
-  if (funds.size === 0) return null;
-  return (
-    <Notice tone="warning" title="A newer balance will be taken to have these charges in it">
-      <p>
-        These funds have a balance from your accounts for the day you chose or later. That balance
-        is taken to have the charge in it already, so what is left will not go down. If your
-        accounts did not have the charge yet, take the balance out on the fund's page after this.
-        Then add it again and tick the charge as one it does not have.
-      </p>
-      <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
-        {[...funds.values()].map(({ fund, latestFigure }) => (
-          <li key={fund.id}>
-            <Link to={fundPath(fund.id)}>{fund.name}</Link>
-            {latestFigure !== null && `, balance for ${formatDate(latestFigure)}`}
-          </li>
-        ))}
-      </ul>
-    </Notice>
-  );
-}
+/** Every fund the charges move, those they are paid to as well, with the day of its latest balance. */
+const movedBy = (charges: readonly DueCharge[]): MovedFund[] =>
+  charges.flatMap(({ fund, latestFigure, latestFigurePaidTo, rule: { toFund } }) => [
+    { ...fund, latestFigure },
+    ...(toFund === null ? [] : [{ ...toFund, latestFigure: latestFigurePaidTo }]),
+  ]);
 
 function DueNow({ loaded, action }: { loaded: DueChargeList; action: Action }) {
   const canManage = useCan('funds.funds.manage');
@@ -323,7 +303,7 @@ function DueNow({ loaded, action }: { loaded: DueChargeList; action: Action }) {
       header: 'Fund',
       rowHeader: true,
       cell: ({ fund, rule }) => (
-        <span className="block min-w-36 whitespace-normal">
+        <span className="block min-w-36 whitespace-normal wrap-anywhere">
           <Link to={fundPath(fund.id)}>{fund.name}</Link>
           <span className="block text-sm font-normal text-muted">{rule.name}</span>
         </span>
@@ -333,14 +313,14 @@ function DueNow({ loaded, action }: { loaded: DueChargeList; action: Action }) {
       key: 'days',
       header: 'For the days',
       cell: (charge) => (
-        <span className="block min-w-32 whitespace-normal">{daysWords(charge)}</span>
+        <span className="block min-w-32 whitespace-normal wrap-anywhere">{daysWords(charge)}</span>
       ),
     },
     {
       key: 'worked',
       header: 'How it is worked out',
       cell: (charge) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 whitespace-normal wrap-anywhere">
           {isWorked(charge) ? (
             <>
               {workedWords(charge)}
@@ -390,7 +370,7 @@ function DueNow({ loaded, action }: { loaded: DueChargeList; action: Action }) {
           </span>
         );
         return (
-          <div className="flex w-56 flex-col gap-2 whitespace-normal">
+          <div className="flex w-56 min-w-56 flex-col gap-2 whitespace-normal wrap-anywhere">
             <FormField
               id={amountId(key)}
               label={<>Amount{about}</>}
@@ -461,7 +441,7 @@ function DueNow({ loaded, action }: { loaded: DueChargeList; action: Action }) {
                 onChange={setOn}
               />
             </div>
-            {on !== null && <InBalance charges={ticked} on={on} />}
+            {on !== null && <InBalance what="charges" funds={movedBy(ticked)} on={on} />}
             <p role="status" className="text-body font-medium text-ink">
               {ticked.length === 0
                 ? 'No charges ticked.'
@@ -710,7 +690,7 @@ function Rules({ loaded, action }: { loaded: ChargeRuleList; action: Action }) {
       header: 'Charge',
       rowHeader: true,
       cell: (rule) => (
-        <span className="block min-w-36 whitespace-normal">
+        <span className="block min-w-36 whitespace-normal wrap-anywhere">
           {rule.name} {rule.archived && <Tag tone="neutral">Archived</Tag>}
         </span>
       ),
@@ -718,7 +698,9 @@ function Rules({ loaded, action }: { loaded: ChargeRuleList; action: Action }) {
     {
       key: 'works',
       header: 'How it works',
-      cell: (rule) => <span className="block min-w-60 whitespace-normal">{ruleWords(rule)}</span>,
+      cell: (rule) => (
+        <span className="block min-w-60 whitespace-normal wrap-anywhere">{ruleWords(rule)}</span>
+      ),
     },
     { key: 'funds', header: 'Charged on', cell: (rule) => count(rule.funds, 'fund') },
     ...(canManage

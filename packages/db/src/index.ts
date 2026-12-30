@@ -60,6 +60,7 @@ export { recordNames, type IdsByField, type NamesByField } from './record-names.
 export { recordsByPurpose, recordsOfProcessing } from './records-of-processing.ts';
 export { attempt } from './savepoint.ts';
 export { moveRows, type PartyColumn } from './move-rows.ts';
+export { figureGroups, figuresOn, type RecordFigures } from './figures.ts';
 export { funderDays, funderFormats, funderToday } from './funder-day.ts';
 export { drawSample, randomSeed, rankOf } from './sample.ts';
 export { sessionContext, touchSession, type SessionContextRow } from './sessions.ts';

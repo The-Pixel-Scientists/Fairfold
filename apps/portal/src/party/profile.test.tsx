@@ -37,6 +37,11 @@ describe('your details', () => {
     expect(
       within(main).getByText('This is the address you sign in with. You cannot change it here.'),
     ).toBeTruthy();
+    // Nothing else leads to the account page, where extra security is set up.
+    expect(within(main).getByRole('link', { name: 'Your account' })).toHaveProperty(
+      'pathname',
+      '/northfield/account',
+    );
     expect(within(main).queryByRole('textbox', { name: /email/i })).toBeNull();
     expect(screen.getByRole('link', { name: 'Apply for a grant' }).getAttribute('href')).toBe(
       '/northfield/',

@@ -72,4 +72,17 @@ describe('Breadcrumbs', () => {
 
     expect(screen.getByRole('list').className).toContain('flex-wrap');
   });
+
+  it('breaks a long name with no spaces rather than widening the page', () => {
+    const word = 'Pneumonoultramicroscopicsilicovolcanoconiosis_'.repeat(2);
+    renderPage(
+      <Breadcrumbs items={[{ label: `${word}programme`, to: '/programmes' }, { label: word }]} />,
+    );
+
+    expect(screen.getByRole('link', { name: `${word}programme` }).className).toContain(
+      'wrap-anywhere',
+    );
+    expect(screen.getByText(word).className).toContain('wrap-anywhere');
+    for (const item of screen.getAllByRole('listitem')) expect(item.className).toContain('min-w-0');
+  });
 });

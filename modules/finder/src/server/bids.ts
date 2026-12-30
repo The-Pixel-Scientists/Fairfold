@@ -247,9 +247,9 @@ export function bidHandlers(deps: FinderDependencies) {
             ? []
             : [
                 eb.or([
-                  eb('b.title', 'ilike', containing(search)),
-                  eb('r.name', 'ilike', containing(search)),
-                  eb('f.name', 'ilike', containing(search)),
+                  eb('b.title', '~*', containing(search)),
+                  eb('r.name', '~*', containing(search)),
+                  eb('f.name', '~*', containing(search)),
                 ]),
               ]),
         ]),

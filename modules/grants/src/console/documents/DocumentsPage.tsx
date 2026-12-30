@@ -15,6 +15,7 @@ import {
   Input,
   Link,
   Meter,
+  Notice,
   PageHeader,
   Panel,
   RadioGroup,
@@ -31,6 +32,7 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
   MAX_DOCUMENT_HOSTS,
+  MAX_LISTED_HISTORIC_IMPORTS,
   setDocumentHosts,
   startHistoricImport,
 } from '../../contracts/index.ts';
@@ -282,6 +284,12 @@ function Documents() {
         }
       />
       <div className="flex flex-col gap-6">
+        {imports.state.status === 'ready' && imports.state.value.truncated === true && (
+          <Notice tone="warning" title="The list of imports is cut short">
+            Only the {count(MAX_LISTED_HISTORIC_IMPORTS)} newest imports are listed, and the figures
+            here count only those.
+          </Notice>
+        )}
         {totals !== null && totals.rows > 0 && (
           <Stats
             label="Historic files"

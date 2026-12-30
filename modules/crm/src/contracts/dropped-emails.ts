@@ -99,6 +99,7 @@ const manage = {
 
 export const readDroppedEmail = defineRoute({
   ...manage,
+  body: { ...manage.body, keepsNothing: true },
   path: '/console/crm/read-email-files',
   summary: 'Read an email from a file, and suggest the records it is about, keeping nothing',
   responses: { 200: emailPreviewSchema },

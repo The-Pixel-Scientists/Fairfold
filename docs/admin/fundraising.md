@@ -62,8 +62,9 @@ nobody you can name.
 
 If a gift like it is recorded already, Fairfold asks before it saves another. That
 is one of the same amount on the same day, with the same donor or the same
-reference. If yours really is another one, tick **This is another gift, so record it
-as well** and save it again.
+reference. Where neither gift has a donor or a reference, as with loose cash, it is
+one given the same way, for the same campaign and fund. If yours really is another
+one, tick **This is another gift, so record it as well** and save it again.
 
 A gift recorded by mistake, paid back or bounced is **taken out**, never
 deleted. It stays in the list, marked, and counts for nothing. Unless it was a
@@ -153,7 +154,8 @@ connection's page if you cannot wait.
 If a service refuses the key or stops answering, the first page of Fundraising
 says so, and the connection's page says why. **New key** replaces the key and
 keeps everything read before. **Disconnect** deletes the key and keeps the
-payments and gifts. Delete the key in the service too.
+payments and gifts. Delete the key in the service too. Wait for the last payout to be
+read first if you can, so that Fairfold knows which day that money reached your bank.
 
 A test account's payments are marked as practice. No money has moved, so mark
 them as not gifts.

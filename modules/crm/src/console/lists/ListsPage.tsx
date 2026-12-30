@@ -81,7 +81,7 @@ function NameDialog({
         {create && (
           <FormField
             label="Description"
-            hint="Optional."
+            optional
             error={form.errorFor('description')}
             id="description"
           >
@@ -145,7 +145,11 @@ function Lists() {
       key: 'name',
       header: 'Name',
       rowHeader: true,
-      cell: (list) => <Link to={listPath(list.id)}>{list.name}</Link>,
+      cell: (list) => (
+        <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
+          <Link to={listPath(list.id)}>{list.name}</Link>
+        </span>
+      ),
     },
     { key: 'members', header: 'Members', align: 'end', cell: (list) => String(list.members) },
     {

@@ -19,6 +19,8 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -50,7 +52,7 @@ const columns = (closed: boolean): readonly Column<RiskRow>[] => [
     header: 'Risk',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={riskPath(row.id)}>{row.title}</Link>
         <span className="block text-sm font-normal text-muted">{row.category}</span>
       </span>
@@ -143,6 +145,7 @@ function Picture({ list }: { list: RiskList }) {
 }
 
 function Register({ list, query }: { list: RiskList; query: RiskQuery }) {
+  const navigate = useNavigate();
   const { figures } = list;
   const closed = query.state === 'closed';
   const href = (change: RiskQuery) => addressOf(RISKS_PATH, change);
@@ -243,9 +246,12 @@ function Register({ list, query }: { list: RiskList; query: RiskQuery }) {
         />
         {list.risks.length === 0 ? (
           <EmptyState title="No risks match" headingLevel="h3">
-            <p>
-              <Link to={RISKS_PATH}>Clear the search and filters</Link>
-            </p>
+            <ClearList
+              search
+              onClear={() => {
+                navigate(RISKS_PATH);
+              }}
+            />
           </EmptyState>
         ) : (
           <>
@@ -269,6 +275,12 @@ function Risks() {
   const search = useSearch(riskQuerySchema);
   const query = search.success ? search.data : {};
   const { state, retry } = useLoad(loadRisks, new URLSearchParams(query).toString());
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify({ ...query, page: undefined }),
+    found && (found.risks.length === 0 ? 'No risks match' : plural(found.total, 'risk')),
+  );
   const manage = useCan('governance.risks.manage');
   const navigate = useNavigate();
   const [adding, setAdding] = useState<RegisterChoices | null>(null);

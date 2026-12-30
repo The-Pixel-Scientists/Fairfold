@@ -102,15 +102,18 @@ export async function writeReplies(
       })),
     )
     .onConflict((conflict) =>
-      conflict.columns(['tenant_id', 'assignment_id', 'question_id']).doUpdateSet((eb) => ({
-        answer: eb.ref('excluded.answer'),
-        updated_by: actor,
-      })),
+      conflict
+        .columns(['tenant_id', 'assignment_id', 'question_id'])
+        .doUpdateSet((eb) => ({ answer: eb.ref('excluded.answer'), updated_by: actor }))
+        .where((eb) => eb('grants.review_answer.answer', '<>', eb.ref('excluded.answer'))),
     )
     .execute();
 }
 
-/** Makes the assignment's saved scores exactly `scores`. */
+/**
+ * Makes the assignment's saved scores exactly `scores`. One sent again as it
+ * was is left alone, so its time says when the reviewer last gave it.
+ */
 export async function writeScores(
   tx: Tx,
   assignment: { readonly id: string; readonly stage_id: string },
@@ -140,11 +143,19 @@ export async function writeScores(
       })),
     )
     .onConflict((conflict) =>
-      conflict.columns(['tenant_id', 'assignment_id', 'criterion_id']).doUpdateSet((eb) => ({
-        score: eb.ref('excluded.score'),
-        comment: eb.ref('excluded.comment'),
-        updated_by: actor,
-      })),
+      conflict
+        .columns(['tenant_id', 'assignment_id', 'criterion_id'])
+        .doUpdateSet((eb) => ({
+          score: eb.ref('excluded.score'),
+          comment: eb.ref('excluded.comment'),
+          updated_by: actor,
+        }))
+        .where((eb) =>
+          eb.or([
+            eb('grants.score.score', '<>', eb.ref('excluded.score')),
+            eb('grants.score.comment', '<>', eb.ref('excluded.comment')),
+          ]),
+        ),
     )
     .execute();
 }

@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { paymentFile, pounds, referenceOf } from './payment-file.ts';
+import { bankReferenceOf } from '../contracts/index.ts';
+import { paymentFile, pounds } from './payment-file.ts';
 
 const line = {
   kind: 'uk' as const,
@@ -86,8 +87,8 @@ describe('pounds', () => {
   });
 });
 
-describe('referenceOf', () => {
+describe('bankReferenceOf', () => {
   it('is 12 characters a bank statement can carry', () => {
-    expect(referenceOf('0d0f6f0e-1a2b-4111-8111-000000000001')).toBe('FF0D0F6F0E1A');
+    expect(bankReferenceOf('0d0f6f0e-1a2b-4111-8111-000000000001')).toBe('FF0D0F6F0E1A');
   });
 });

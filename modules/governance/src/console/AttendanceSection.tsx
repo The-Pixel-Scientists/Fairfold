@@ -5,7 +5,7 @@
 // quorum. Members who run meetings record it until the minutes are approved.
 
 import { call } from '@pixel-scientists/domain/api';
-import { asProblem, Button, DataTable, Select, Tag } from '@pixel-scientists/ui';
+import { asProblem, Button, DataTable, Notice, Select, Tag } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -129,13 +129,13 @@ export function AttendanceSection({
         )
       }
     >
-      <p role="status" className="text-body text-success empty:hidden">
-        {status}
-      </p>
+      <div role="status" className="empty:hidden">
+        {status !== '' && <Notice tone="success" title={status} />}
+      </div>
       {problem !== '' && (
-        <p role="alert" className="text-body text-danger">
-          {problem}
-        </p>
+        <div role="alert">
+          <Notice tone="danger" title={problem} />
+        </div>
       )}
       {people.length === 0 ? (
         <p className="text-body text-muted">

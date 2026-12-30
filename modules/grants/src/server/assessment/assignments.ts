@@ -30,7 +30,7 @@ export const assignmentRefusals = {
   scored:
     'This reviewer has started or submitted their scores, so the assignment cannot be removed.',
   ownReview:
-    'Someone else has already reviewed this, so you cannot take yourself off it: you would see their scores. Submit your review, declare a conflict, or ask a colleague to remove you.',
+    'Someone else has already reviewed this, so you cannot take yourself off it: you would see their scores. Submit your review, or ask a colleague who assigns reviewers to remove you.',
 } as const;
 
 const column = (name: string) => `grants.assignment.${name}`;
@@ -106,12 +106,20 @@ export function assignmentHandlers(deps: AssessmentDependencies) {
       ])
       .select((eb) =>
         eb
-          .exists(
-            eb
-              .selectFrom('grants.score as c')
-              .select('c.id')
-              .whereRef('c.assignment_id', '=', 'a.id'),
-          )
+          .or([
+            eb.exists(
+              eb
+                .selectFrom('grants.score as c')
+                .select('c.id')
+                .whereRef('c.assignment_id', '=', 'a.id'),
+            ),
+            eb.exists(
+              eb
+                .selectFrom('grants.review_answer as w')
+                .select('w.id')
+                .whereRef('w.assignment_id', '=', 'a.id'),
+            ),
+          ])
           .as('scored'),
       )
       .where('a.application_id', '=', submissionId)

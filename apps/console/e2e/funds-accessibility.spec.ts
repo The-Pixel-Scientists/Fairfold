@@ -265,7 +265,7 @@ const chargeRules = {
     { ...setRule, funds: 0 },
     { ...rule, id: uuid(72), name: 'Old administration', rate: 100, archived: true, funds: 1 },
   ],
-  funds: funds.map((fund) => ({ ...named(fund), currency: 'GBP' })),
+  funds: funds.map((fund) => ({ ...named(fund), currency: 'GBP', latestFigure: '2026-12-31' })),
   currencies: ['GBP', 'EUR'],
 };
 const quarter = { from: '2026-04-01', to: '2026-06-30' };
@@ -302,6 +302,7 @@ const due = {
   workedMinor: 3_469,
   givenBack: null,
   latestFigure: '2026-03-31',
+  latestFigurePaidTo: '2026-12-31',
 };
 const dueCharges = {
   today: '2026-12-22',
@@ -460,6 +461,7 @@ async function openCoast(page: Page, under = ''): Promise<void> {
       spendFrom: null,
       keepsCapital: true,
       giftsToCapital: false,
+      giftsToCapitalChangedOn: ['2026-06-01'],
       askDonor: true,
       createdAt: '2025-04-01T09:00:00.000Z',
       updatedAt: '2026-04-01T09:00:00.000Z',

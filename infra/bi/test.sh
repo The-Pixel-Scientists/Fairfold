@@ -99,7 +99,9 @@ docker run --detach --name "$run-client" --network "$run-bi" --env PGHOST=bi-pos
   "$postgres_image" sleep infinity > /dev/null
 ship secrets bi | docker cp - "$run-client:/"
 for _ in $(seq 60); do
-  docker exec "$run-postgres" pg_isready --quiet --username postgres && break
+  # Over the network: while the image sets itself up, its server answers on
+  # its own socket only, then restarts.
+  docker exec "$run-client" pg_isready --quiet --username postgres && break
   sleep 1
 done
 
@@ -140,8 +142,8 @@ load() {
 echo '--- Load the snapshots'
 load a "$tenant_a" a.sql > /dev/null
 load b "$tenant_b" b.sql > /dev/null
-[ "$(sql_as a reader warehouse --command 'SELECT count(*) FROM organisation')" = 12 ] || fail 'tenant a has the wrong rows'
-[ "$(sql_as b reader warehouse --command 'SELECT count(*) FROM organisation')" = 8 ] || fail 'tenant b has the wrong rows'
+[ "$(sql_as a reader warehouse --command 'SELECT count(*) FROM dim_organisation_current')" = 12 ] || fail 'tenant a has the wrong rows'
+[ "$(sql_as b reader warehouse --command 'SELECT count(*) FROM dim_organisation_current')" = 8 ] || fail 'tenant b has the wrong rows'
 if load a "$tenant_a" b.sql > /dev/null 2>&1; then fail "tenant b's snapshot loaded into tenant a"; fi
 sed 's/^BEGIN;$/BEGIN;\n\\! echo hostile/' "$work/bi/a.sql" > "$work/bi/a-hostile.sql"
 if load a "$tenant_a" a-hostile.sql > /dev/null 2>&1; then fail 'a snapshot with a psql command loaded'; fi
@@ -169,25 +171,25 @@ sed '$d' "$work/bi/a.sql" | sed '$d' > "$work/bi/a-cut.sql"
 if load a "$tenant_a" a-cut.sql > /dev/null 2>&1; then fail 'a snapshot cut short loaded'; fi
 sed '3s/.*/-- Created: 2026-01-01T09:00:00.000Z/' "$work/bi/a.sql" > "$work/bi/a-old.sql"
 if load a "$tenant_a" a-old.sql > /dev/null 2>&1; then fail 'a snapshot over 30 days old loaded'; fi
-[ "$(sql_as a reader warehouse --command 'SELECT count(*) FROM organisation')" = 12 ] \
+[ "$(sql_as a reader warehouse --command 'SELECT count(*) FROM dim_organisation_current')" = 12 ] \
   || fail 'a refused load changed the warehouse'
 
 echo '--- A reload replaces every row'
-erased=$(sql_as a reader warehouse --command "SELECT id FROM organisation WHERE name = 'Synthetic organisation 12'")
+erased=$(sql_as a reader warehouse --command "SELECT organisation_id FROM dim_organisation_current WHERE name = 'Synthetic organisation 12'")
 load a "$tenant_a" a-erased.sql > /dev/null
-[ "$(sql_as a reader warehouse --command "SELECT count(*) FROM organisation WHERE id = '$erased'")" = 0 ] \
+[ "$(sql_as a reader warehouse --command "SELECT count(*) FROM dim_organisation WHERE organisation_id = '$erased'")" = 0 ] \
   || fail 'the erased organisation survived the reload'
 
 echo '--- The read-only role reads the warehouse and nothing else'
-sql_as a reader warehouse --command 'SELECT count(*) FROM grants_application, _snapshot' > /dev/null
+sql_as a reader warehouse --command 'SELECT count(*) FROM fct_application_current, _snapshot' > /dev/null
 # Each check first turns off the read-only default, so the privileges alone refuse it.
 writable=(--command 'SET default_transaction_read_only = off')
 refused a reader warehouse "${writable[@]}" --command 'CREATE TABLE warehouse.x (y int)'
 refused a reader warehouse "${writable[@]}" --command 'CREATE TABLE public.x (y int)'
 refused a reader warehouse "${writable[@]}" --command 'CREATE TEMP TABLE x (y int)'
 refused a reader warehouse "${writable[@]}" --command 'CREATE SCHEMA x'
-refused a reader warehouse "${writable[@]}" --command 'DELETE FROM organisation'
-refused a reader warehouse "${writable[@]}" --command "INSERT INTO person VALUES (gen_random_uuid(), 'active', now())"
+refused a reader warehouse "${writable[@]}" --command 'DELETE FROM dim_organisation'
+refused a reader warehouse "${writable[@]}" --command "INSERT INTO dim_person (person_sk, person_id, valid_from, is_current) VALUES (99, gen_random_uuid(), now(), true)"
 refused a reader warehouse "${writable[@]}" --command 'CREATE EXTENSION dblink'
 refused a reader warehouse --command "SELECT pg_read_file('/etc/passwd')"
 refused a reader warehouse --command 'SELECT count(*) FROM pg_catalog.pg_authid'
@@ -221,7 +223,7 @@ refused a reader warehouse --dbname tps_bi_a_metadata --command 'SELECT 1'
 
 echo '--- Every starter dataset reads published tables and columns only'
 sql_as a reader warehouse --file /bi/explain.sql > /dev/null
-refused a reader warehouse --command 'EXPLAIN SELECT o.region FROM warehouse.organisation AS o'
+refused a reader warehouse --command 'EXPLAIN SELECT o.region FROM warehouse.dim_organisation_current AS o'
 
 echo '--- From the BI network'
 app=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$run-app")
@@ -265,7 +267,7 @@ import_once() {
   imported
 }
 first=$(import_once)
-[ "$(sql_as a superset metadata --command 'SELECT count(*) FROM dashboards')" = 3 ] || fail 'the dashboards were not imported'
+[ "$(sql_as a superset metadata --command 'SELECT count(*) FROM dashboards')" = 4 ] || fail 'the dashboards were not imported'
 second=$(import_once)
 [ "$second" = "$first" ] || fail 'the second import changed something'
 [ "$(sql_as a superset metadata --command "SELECT count(*) FROM ab_user

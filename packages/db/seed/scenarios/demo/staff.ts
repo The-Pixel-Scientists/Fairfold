@@ -78,6 +78,17 @@ export async function writeOwnRoles(writer: PartWriter): Promise<void> {
     updated_by: admin,
   });
   await giveRole(writer, 'Nadia', 'Forster', 'custom_outcomes_recorder');
+  // The analyst's dashboards count organisations and how the team keeps in touch.
+  await writer.insert('app.tenant_role', {
+    tenant_id: writer.tenantId,
+    key: 'custom_contacts_reader',
+    name: 'Contacts reader',
+    description: 'Reads organisations, people and contact with them. Cannot change anything.',
+    permissions: ['party.records.read', 'crm.records.read'],
+    created_by: admin,
+    updated_by: admin,
+  });
+  await giveRole(writer, 'Imogen', 'Shaw', 'custom_contacts_reader');
   await writer.insert('grants.review_kind', {
     tenant_id: writer.tenantId,
     key: 'community_panel',

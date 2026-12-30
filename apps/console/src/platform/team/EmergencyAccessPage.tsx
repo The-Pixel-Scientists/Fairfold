@@ -27,6 +27,7 @@ import {
   useCan,
   useLoad,
   ErrorSummary,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useId, useState } from 'react';
@@ -196,9 +197,7 @@ function Unreachable() {
   ];
   return (
     <Section title="Records nobody can open">
-      <p role="status" className={said === '' ? 'sr-only' : 'text-body text-ink'}>
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <WhenLoaded state={state} label="Loading records nobody can open" retry={retry}>
         {({ records, members }) =>
           records.length === 0 ? (

@@ -15,7 +15,7 @@ import {
   programmes,
   summary,
 } from '../submissions/fixtures.ts';
-import { problem, stubApi } from '../testing/api.ts';
+import { northfield, problem, stubApi } from '../testing/api.ts';
 import { joined } from '../testing/names.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { api, assignment, ids, manager, ok, people } from './fixtures.ts';
@@ -129,6 +129,11 @@ describe("a submission's reviewers", () => {
     expect(within(dialog).getByText(/Choose who reviews this submission at Review/)).toBeTruthy();
     const priya = await within(dialog).findByRole('checkbox', { name: /Priya Shah/ });
     expect(priya.closest('div')?.textContent).toContain('2 open reviews');
+    // Pressed with no one ticked, it says what to choose and goes to the list.
+    await user.click(within(dialog).getByRole('button', { name: 'Assign reviewers' }));
+    expect(within(dialog).getByText('Choose at least one reviewer.')).toBeTruthy();
+    expect(document.activeElement?.getAttribute('name')).toBe('reviewers');
+    expect(screen.queryByText('1 review assigned.')).toBeNull();
     await user.click(await within(dialog).findByRole('checkbox', { name: /Tom Okafor/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Assign 1 reviewer' }));
 
@@ -218,6 +223,23 @@ describe("a submission's reviewers", () => {
     });
   });
 
+  it('says who can remove the reader once somebody else has reviewed it (#968)', async () => {
+    const me = { membershipId: northfield.id, name: 'Ada Marsh' };
+    stubApi(
+      detailReads([
+        assignment(1, { reviewer: me }),
+        assignment(2, { reviewer: people.tom, status: 'submitted', scored: true }),
+      ]),
+    );
+    openConsole(DETAIL);
+
+    const panel = await screen.findByRole('region', { name: 'Reviewers' });
+    expect(
+      await within(panel).findByText(/A colleague who assigns reviewers can remove you/),
+    ).toBeTruthy();
+    expect(within(panel).queryByRole('button', { name: /^Remove/ })).toBeNull();
+  });
+
   it('removes an assignment that has not been scored, after asking', async () => {
     const user = userEvent.setup();
     let removed = false;
@@ -276,7 +298,8 @@ describe('assigning from the list', () => {
     );
 
     const status = await screen.findByText('4 reviews assigned.');
-    expect(document.activeElement).toBe(status);
+    expect(document.activeElement?.contains(status)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
     expect(sent.find(({ key }) => key === api.assign())?.body).toEqual({
       submissionIds: [listed[0]?.id, listed[1]?.id],
       membershipIds: [people.priya.membershipId, people.tom.membershipId],

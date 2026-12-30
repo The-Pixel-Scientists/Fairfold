@@ -18,9 +18,10 @@ import {
   useLoad,
   useSubmit,
   WhenLoaded,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import {
@@ -30,6 +31,7 @@ import {
   sentStatuses,
 } from '../../contracts/index.ts';
 import type { Payment, PaymentSchedule } from '../../contracts/index.ts';
+import { EndsSignatures } from '../agreements/Signatures.tsx';
 import { formatDate } from '../assessment/words.ts';
 import { naming } from '../programme/problems.ts';
 import {
@@ -67,7 +69,7 @@ const columnsIn = (currency: string): readonly Column<Payment>[] => [
           {paymentBases[payment.basis]}
         </Tag>
         {payment.condition !== '' && (
-          <span className="text-sm text-muted">{payment.condition}</span>
+          <span className="min-w-32 text-sm whitespace-normal text-muted">{payment.condition}</span>
         )}
       </span>
     ),
@@ -301,20 +303,39 @@ export function ScheduleEditor({
 function PaymentsView({
   submissionId,
   loaded,
+  reads,
+  signed,
   onChanged,
 }: {
   submissionId: string;
   loaded: PaymentSchedule;
+  reads: number;
+  signed: number;
   onChanged: (() => void) | undefined;
 }) {
   const [schedule, setSchedule] = useState(loaded);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
-  /** The contingent payment whose condition the member is being asked about. */
+  /** The payment the member is being asked about: its condition, or a grant with no agreement. */
   const [confirming, setConfirming] = useState<string | null>(null);
   const canChange = useCan('grants.decisions.record');
   const canSend = useCan('grants.payments.request') && schedule.paymentsOn;
+
+  // Reads them again once something else on the page may have moved what holds each one.
+  useEffect(() => {
+    if (reads === 0) return undefined;
+    let current = true;
+    void loadPayments(submissionId).then(
+      (next) => {
+        if (current) setSchedule(next);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [reads, submissionId]);
 
   async function run(action: () => Promise<PaymentSchedule>, done: string) {
     try {
@@ -337,25 +358,42 @@ function PaymentsView({
       </span>
     ),
   });
+  const { unsignedBy } = schedule;
   const paymentsAction = (payment: Payment) => {
     const due = `the payment due ${formatDate(payment.dueOn)}`;
     const send = () =>
-      void run(() => sendToPayments(submissionId, payment.id), 'Sent to Payments.').then(() => {
+      void run(
+        () => sendToPayments(submissionId, payment.id, { withoutAgreement: unsignedBy !== null }),
+        'Sent to Payments.',
+      ).then(() => {
         setConfirming(null);
       });
+    const contingent = payment.basis === 'contingent';
     if (payment.sent === null) {
       if (payment.paidOn !== null || payment.held !== null || schedule.changes === 'never') {
         return null;
       }
       if (confirming === payment.id) {
         return (
-          <span className="flex flex-col items-start gap-2">
-            <span className="text-sm text-ink">
-              This payment depends on: {payment.condition}. Send it only if that has happened.
-            </span>
+          <span className="flex w-52 flex-col items-start gap-2 whitespace-normal">
+            {unsignedBy !== null && (
+              <span className="text-sm text-ink">
+                No agreement is written for this grant. You usually ask {unsignedBy} people to sign
+                one.
+              </span>
+            )}
+            {contingent && (
+              <span className="text-sm text-ink">
+                This payment depends on: {payment.condition}. Send it only if that has happened.
+              </span>
+            )}
             <span className="flex flex-wrap gap-2">
               <Button variant="primary" onClick={send}>
-                Condition met, send<span className="sr-only">: {due}</span>
+                {[
+                  contingent ? 'Condition met, send' : 'Send',
+                  unsignedBy === null ? '' : ' without an agreement',
+                ].join('')}
+                <span className="sr-only">: {due}</span>
               </Button>
               <Button
                 onClick={() => {
@@ -371,7 +409,7 @@ function PaymentsView({
       return (
         <Button
           onClick={
-            payment.basis === 'contingent'
+            contingent || unsignedBy !== null
               ? () => {
                   setConfirming(payment.id);
                 }
@@ -398,19 +436,22 @@ function PaymentsView({
 
   if (editing) {
     return (
-      <ScheduleEditor
-        schedule={schedule}
-        submit="Save payments"
-        save={async (drafts) => {
-          setSchedule(await savePayments(submissionId, paymentsBody(drafts)));
-          setNotice('Payments saved.');
-          setEditing(false);
-          onChanged?.();
-        }}
-        onCancel={() => {
-          setEditing(false);
-        }}
-      />
+      <div className="flex flex-col gap-4">
+        <EndsSignatures signed={signed} />
+        <ScheduleEditor
+          schedule={schedule}
+          submit="Save payments"
+          save={async (drafts) => {
+            setSchedule(await savePayments(submissionId, paymentsBody(drafts)));
+            setNotice('Payments saved.');
+            setEditing(false);
+            onChanged?.();
+          }}
+          onCancel={() => {
+            setEditing(false);
+          }}
+        />
+      </div>
     );
   }
   if (schedule.awardMinor === null && schedule.payments.length === 0) {
@@ -422,9 +463,7 @@ function PaymentsView({
   }
   return (
     <div className="flex flex-col gap-4">
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {problem !== '' && (
         <p role="alert" className="text-body text-danger">
           {problem}
@@ -484,9 +523,15 @@ function PaymentsView({
 /** A submission's payment schedule, against its award: liabilities and contingent payments. */
 export function PaymentsSection({
   submissionId,
+  reads = 0,
+  signed = 0,
   onChanged,
 }: {
   submissionId: string;
+  /** Goes up when the payments should be read again. */
+  reads?: number;
+  /** How many signatures on the agreement a change to the payments would end. */
+  signed?: number;
   /** Told when the schedule is saved, so what reads it can read it again. */
   onChanged?: () => void;
 }) {
@@ -500,7 +545,13 @@ export function PaymentsSection({
       </p>
       <WhenLoaded state={state} label="Loading the payments" retry={retry}>
         {(schedule) => (
-          <PaymentsView submissionId={submissionId} loaded={schedule} onChanged={onChanged} />
+          <PaymentsView
+            submissionId={submissionId}
+            loaded={schedule}
+            reads={reads}
+            signed={signed}
+            onChanged={onChanged}
+          />
         )}
       </WhenLoaded>
     </Panel>

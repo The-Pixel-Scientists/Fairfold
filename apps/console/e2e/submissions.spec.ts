@@ -240,7 +240,7 @@ test.describe('working through submissions', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: 'No submissions match these filters' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Clear filters' }).last().click();
+    await page.getByRole('button', { name: 'Clear the search and filters' }).last().click();
     await expect(submissionRows(page)).toHaveCount(3);
     await expect(page).toHaveURL(/\/submissions$/);
   });

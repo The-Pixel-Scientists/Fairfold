@@ -3,7 +3,7 @@
 Reporting turns what the other tools hold into reports, dashboards, equality
 monitoring totals and files for regulators. See the
 [Reporting guides](../../../modules/insight/docs/README.md). This page describes
-v1.2.0.
+v1.2.1.
 
 ## Personal data it holds
 

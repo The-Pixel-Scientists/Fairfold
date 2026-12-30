@@ -237,6 +237,16 @@ export const permissions = {
     scopes: ['tenant'],
     client: true,
   },
+  /**
+   * The figures on How grants are doing and the Scorecard, and never the way
+   * into an application, a report or a grant's own page: those need
+   * `grants.applications.read` (issue 569).
+   */
+  'grants.progress.read': {
+    app: 'console',
+    label: 'See how live grants are doing, without opening them',
+    scopes: ['tenant'],
+  },
   'grants.applications.triage': {
     app: 'console',
     label: 'Move applications between stages',

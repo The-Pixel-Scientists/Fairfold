@@ -24,6 +24,8 @@ export interface ReviewScores {
   save: SaveState;
   /** Why the server will not take them until the page is read again, in its words. Null while it will. */
   refused: string | null;
+  /** Whether the server's rubric has changed since the page was read. Everything typed is still saved. */
+  outOfDate: boolean;
   /** Whether what is on the page differs from what the server holds. */
   unsaved: boolean;
   change: (criterionId: string, entry: Entry) => void;
@@ -46,6 +48,7 @@ export function useReviewScores(
   const [entries, setEntries] = useState(initial);
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
   const [refused, setRefused] = useState<string | null>(null);
+  const [outOfDate, setOutOfDate] = useState(false);
   const [held, setHeld] = useState(() => bodyOf(initial));
   const latest = useRef(entries);
   const heldBody = useRef(held);
@@ -60,10 +63,11 @@ export function useReviewScores(
       if (body === heldBody.current) return true;
       setSave({ status: 'saving' });
       try {
-        await saveScores(assignmentId, {
+        const now = await saveScores(assignmentId, {
           ...toInput(criteria, latest.current, questions),
           ...(rubric === undefined ? {} : { rubric }),
         });
+        setOutOfDate(now.rubric !== undefined && rubric !== undefined && now.rubric !== rubric);
       } catch (error) {
         const problem = asProblem(error);
         setRefused(problem?.status === 409 ? problem.detail : null);
@@ -101,5 +105,5 @@ export function useReviewScores(
     [],
   );
 
-  return { entries, save, refused, unsaved: bodyOf(entries) !== held, change, saveNow };
+  return { entries, save, refused, outOfDate, unsaved: bodyOf(entries) !== held, change, saveNow };
 }

@@ -6,7 +6,7 @@ import { useId } from 'react';
 import type { SpreadRow, SubmissionScores } from '../../contracts/index.ts';
 import { loadScores } from './loaders.ts';
 import { gapOf } from './spread.ts';
-import { formatScore, nameOf } from './words.ts';
+import { formatInLine, nameOf } from './words.ts';
 
 const cell = 'px-3 py-2 whitespace-nowrap';
 const head = 'px-3 py-2 text-sm font-medium whitespace-nowrap text-muted';
@@ -68,7 +68,7 @@ function ScoresTable({ stage, organisation }: { stage: Stage; organisation: stri
                 </td>
               ))}
               <td className={cx(cell, 'text-end font-semibold tabular-nums')}>
-                {formatScore(review.weightedTotal)}
+                {formatInLine(review.weightedTotal)}
               </td>
             </tr>
           ))}
@@ -99,7 +99,7 @@ function ScoresTable({ stage, organisation }: { stage: Stage; organisation: stri
               </td>
             ))}
             <td className={cx(cell, 'text-end font-semibold tabular-nums')}>
-              {totalGap === null ? '–' : formatScore(totalGap)}
+              {totalGap === null ? '–' : formatInLine(totalGap)}
             </td>
           </tr>
         </tfoot>

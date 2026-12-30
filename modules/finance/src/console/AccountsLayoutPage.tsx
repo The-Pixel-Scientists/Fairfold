@@ -17,6 +17,7 @@ import {
   PageHeader,
   Panel,
   RadioGroup,
+  SaidNotice,
   Select,
   TextField,
   useCan,
@@ -99,6 +100,7 @@ function madeUp(choices: AccountsChoices, currency: string): Journal[] {
       dueOn: null,
       what: 'Payment',
       detail: 'Warm Rooms',
+      bankReference: 'FFE202783647',
       lines: [line(grants, '4000', 1_250_00, options), line(bank, '1200', -1_250_00)],
     },
     {
@@ -108,6 +110,7 @@ function madeUp(choices: AccountsChoices, currency: string): Journal[] {
       dueOn: '2027-04-30',
       what: 'Money owed',
       detail: 'Warm Rooms',
+      bankReference: '',
       lines: [line(payable ?? grants, '1100', 320_50), line(grants, '4000', -320_50, options)],
     },
   ];
@@ -299,7 +302,10 @@ function Layout({
   const stepUp = useStepUp();
   const [layout, setLayout] = useState(saved);
   const [dirty, setDirty] = useState(false);
+  /** What saving did: a notice with a tick. */
   const [said, setSaid] = useState('');
+  /** What the last change to the layout did, before it is saved: a quiet line, so it is not taken for saved. */
+  const [note, setNote] = useState('');
   /** Which column is being changed, or how many there are for a new one. */
   const [open, setOpen] = useState<number | null>(null);
   useLeaveGuard(dirty);
@@ -309,12 +315,13 @@ function Layout({
     setLayout((now) => ({ ...now, ...next }));
     setDirty(true);
     setSaid('');
+    setNote('');
   };
   const move = (from: number, by: -1 | 1) => {
     const next = [...columns];
     next.splice(from + by, 0, ...next.splice(from, 1));
     change({ columns: next });
-    setSaid(`Moved to ${String(from + by + 1)} of ${String(columns.length)}.`);
+    setNote(`Moved to ${String(from + by + 1)} of ${String(columns.length)}.`);
   };
   const form = useSubmit(['columns', 'debitWord', 'creditWord'], async () => {
     const checked = fileLayoutSchema.safeParse(layout);
@@ -325,6 +332,7 @@ function Layout({
     if ((await stepUp.run(() => saveAccountsLayout(checked.data))) === null) return;
     setLayout(checked.data);
     setDirty(false);
+    setNote('');
     setSaid(
       'Layout saved. Every file is laid out this way from now on, including those made already.',
     );
@@ -350,8 +358,9 @@ function Layout({
   return (
     <div className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
+      <SaidNotice>{said}</SaidNotice>
+      <p role="status" className="text-body text-muted empty:hidden">
+        {note}
       </p>
       <Panel
         title="Columns"
@@ -437,7 +446,7 @@ function Layout({
                         variant="quiet"
                         onClick={() => {
                           change({ columns: columns.filter((_, each) => each !== at) });
-                          setSaid(`${name} removed.`);
+                          setNote(`${name} removed. Save the layout to keep the change.`);
                         }}
                       >
                         Remove<span className="sr-only"> {name}</span>
@@ -511,7 +520,7 @@ function Layout({
               categories={categories}
               onChosen={(next) => {
                 change(next);
-                setSaid('Laid out again. Check it below, then save it.');
+                setNote('Laid out again. Check it below, then save it.');
               }}
             />
           </div>

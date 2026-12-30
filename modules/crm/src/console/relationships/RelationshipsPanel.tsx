@@ -9,6 +9,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  asProblem,
   Button,
   DataTable,
   Dialog,
@@ -17,9 +18,9 @@ import {
   Link,
   LoadingState,
   Panel,
+  SaidNotice,
   Select,
   Tag,
-  asProblem,
   useCan,
   useLoad,
   useTenantDay,
@@ -175,14 +176,24 @@ function AddForm({
   const [startsOn, setStartsOn] = useState('');
   const [endsOn, setEndsOn] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  /** The form was sent with no kind chosen: the field says so. */
+  const [noKind, setNoKind] = useState(false);
   const [pending, setPending] = useState(false);
   const key = useRef(crypto.randomUUID());
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    if (kind === '' || other === null) {
-      setProblem(kind === '' ? 'Choose a kind of relationship.' : 'Choose the organisation.');
+    const form = event.currentTarget;
+    if (kind === '') {
+      setProblem(null);
+      setNoKind(true);
+      form.querySelector<HTMLElement>('#relationshipKind')?.focus();
+      return;
+    }
+    if (other === null) {
+      setProblem('Choose the organisation.');
+      form.querySelector<HTMLElement>('#relationshipSearch')?.focus();
       return;
     }
     setPending(true);
@@ -223,11 +234,16 @@ function AddForm({
           {problem}
         </p>
       )}
-      <FormField id="relationshipKind" label="Kind of relationship">
+      <FormField
+        id="relationshipKind"
+        label="Kind of relationship"
+        error={noKind ? 'Choose a kind of relationship.' : undefined}
+      >
         <Select
           value={kind}
           onChange={(event) => {
             setKind(event.currentTarget.value);
+            setNoKind(false);
           }}
         >
           <option value="">Choose a kind</option>
@@ -240,7 +256,7 @@ function AddForm({
       </FormField>
       <ChooseOrganisation except={partyId} onChoose={setOther} />
       <div className="flex flex-wrap gap-4">
-        <FormField id="relationshipStarts" label="Started" hint="Optional.">
+        <FormField id="relationshipStarts" label="Started" optional>
           <Input
             type="date"
             value={startsOn}
@@ -249,7 +265,7 @@ function AddForm({
             }}
           />
         </FormField>
-        <FormField id="relationshipEnds" label="Ended" hint="Optional. Leave empty if it goes on.">
+        <FormField id="relationshipEnds" label="Ended" optional hint="Leave empty if it goes on.">
           <Input
             type="date"
             value={endsOn}
@@ -626,9 +642,7 @@ function Body({
 
   return (
     <>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {problem !== null && (
         <p role="alert" className="font-medium text-danger">
           {problem}

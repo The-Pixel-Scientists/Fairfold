@@ -52,7 +52,7 @@ describe("an organisation's page in CRM", () => {
       'Also published as Riverside Community Trust.',
       'Contains made-up data.',
       'Loaded on 3 November 2026',
-      'Some funders publish their own grants under Open Government Licence v3.0.',
+      'Some funders publish their own grants under Open Government Licence v3.0 (opens in a new tab).',
     ]) {
       expect(region.textContent).toContain(words);
     }

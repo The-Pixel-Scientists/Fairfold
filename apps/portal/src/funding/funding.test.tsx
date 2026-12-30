@@ -178,13 +178,20 @@ describe('a story', () => {
     expect(screen.getByRole('link', { name: 'Where our money goes' })).toBeTruthy();
   });
 
-  it('is not found once it has been taken down', async () => {
+  it('says a story that is not there may have been taken down, and leads to the others', async () => {
     stubApi({
       'GET /auth/session': signedOut,
       [ONE]: problem(404, 'We could not find what you asked for.'),
     });
     openPortal(`/northfield/what-we-fund/stories/${STORY}`);
-    expect(await screen.findByRole('heading', { level: 1, name: /not found/i })).toBeTruthy();
+    expect(await heading('Story')).toBeTruthy();
+    expect(
+      screen.getByText('This story is not on this site now. It may have been taken down.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See the stories' }).getAttribute('href')).toBe(
+      '/northfield/what-we-fund/stories',
+    );
+    expect(screen.queryByRole('heading', { name: /not found/i })).toBeNull();
   });
 
   it('starts on a list with whole words', () => {

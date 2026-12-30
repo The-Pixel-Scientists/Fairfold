@@ -23,6 +23,7 @@ import {
   useLocation,
   useNavigate,
   WhenLoaded,
+  useCan,
   useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -42,15 +43,18 @@ import { grantPath, GRANT_PROGRESS_PATH, GRANTS_PATH } from './paths.ts';
 import {
   answerOrder,
   answerText,
-  checkTones,
   lateReportWords,
   loadProgress,
   needsOf,
   tallyOf,
 } from './progress.ts';
 
-const wrap = 'block min-w-32 max-w-44 whitespace-normal';
-const narrow = 'block min-w-32 max-w-44 whitespace-normal';
+const wrap = 'block min-w-32 max-w-44 whitespace-normal wrap-anywhere';
+const narrow = 'block min-w-32 max-w-44 whitespace-normal wrap-anywhere';
+const lateWords = 'mt-0.5 block max-w-56 text-sm whitespace-normal wrap-anywhere';
+
+/** Whether the grants themselves open for this person, or only their figures show. */
+const useOpensGrants = () => useCan('grants.applications.read');
 
 const nameOf = (row: GrantProgressRow) =>
   row.organisation.name === '' ? 'Unnamed organisation' : row.organisation.name;
@@ -171,6 +175,7 @@ function Reported({ progress, question }: { progress: GrantProgress; question: s
 
 function useColumns(question: string, today: string): readonly Column<GrantProgressRow>[] {
   const officer = useCaseOfficerWord();
+  const opens = useOpensGrants();
   return useMemo(
     () => [
       {
@@ -180,7 +185,7 @@ function useColumns(question: string, today: string): readonly Column<GrantProgr
         sortable: true,
         cell: (row) => (
           <span className={wrap}>
-            <Link to={grantPath(row.id)}>{nameOf(row)}</Link>
+            {opens ? <Link to={grantPath(row.id)}>{nameOf(row)}</Link> : nameOf(row)}
             <span className="block text-sm text-muted">
               {row.programme.title}, {row.round.title}
             </span>
@@ -192,7 +197,7 @@ function useColumns(question: string, today: string): readonly Column<GrantProgr
         header: 'Rating',
         sortable: true,
         cell: ({ rating }) => (
-          <span className="block max-w-44 min-w-28 whitespace-normal">
+          <span className="block max-w-44 min-w-28 whitespace-normal wrap-anywhere">
             <RatingTag rating={rating.rating} byHand={rating.byHand} />
             {rating.reasons.length > 0 && rating.rating !== 'green' && (
               <span className="mt-0.5 block text-sm text-muted">
@@ -218,15 +223,17 @@ function useColumns(question: string, today: string): readonly Column<GrantProgr
             <ul role="list" className="flex min-w-32 flex-col items-start gap-1">
               {needs.map(({ key, text }) => (
                 <li key={key}>
-                  <Tag tone={checkTones[key]}>{text}</Tag>
-                  {key === 'reports_late' && row.lateReport !== null && (
-                    <Link
-                      to={`${submissionPath(row.id)}#reports`}
-                      className="mt-0.5 block max-w-56 text-sm whitespace-normal"
-                    >
-                      {lateReportWords(row.lateReport, today)}
-                    </Link>
-                  )}
+                  <Tag>{text}</Tag>
+                  {key === 'reports_late' &&
+                    row.lateReport !== null &&
+                    (opens ? (
+                      <Link to={`${submissionPath(row.id)}#reports`} className={lateWords}>
+                        {lateReportWords(row.lateReport, today)}{' '}
+                        <span className="sr-only">{nameOf(row)}</span>
+                      </Link>
+                    ) : (
+                      <span className={lateWords}>{lateReportWords(row.lateReport, today)}</span>
+                    ))}
                 </li>
               ))}
             </ul>
@@ -320,11 +327,13 @@ function useColumns(question: string, today: string): readonly Column<GrantProgr
           officerOf(row) === '' ? (
             <span className="text-muted">Nobody yet</span>
           ) : (
-            <span className="block min-w-20 max-w-24 whitespace-normal">{officerOf(row)}</span>
+            <span className="block min-w-20 max-w-24 whitespace-normal wrap-anywhere">
+              {officerOf(row)}
+            </span>
           ),
       },
     ],
-    [officer, question, today],
+    [officer, opens, question, today],
   );
 }
 
@@ -421,6 +430,8 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
         value: ({ rating: { rating } }) =>
           rating === null ? 'Not rated' : ratingWords[rating].name,
       },
+      // The screen says "set by hand" beside such a rating.
+      { header: 'Rating set by hand', value: ({ rating }) => (rating.byHand ? 'Yes' : '') },
       { header: 'Reasons for the rating', value: ({ rating }) => rating.reasons.join('; ') },
       ...grantCheckKeys.map((key) => ({
         header: grantChecks[key],
@@ -429,6 +440,11 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
       { header: 'Longest late report', value: (row) => row.lateReport?.title ?? '' },
       { header: 'Longest late report due', value: (row) => row.lateReport?.dueOn ?? '' },
       { header: 'Reminders sent about it', value: (row) => row.lateReport?.reminders ?? '' },
+      { header: 'Report sent back', value: (row) => row.sentBack?.title ?? '' },
+      {
+        header: 'Sent back on',
+        value: (row) => (row.sentBack === null ? '' : tenantDay(row.sentBack.at)),
+      },
       { header: 'Latest report', value: (row) => row.latestReport?.title ?? '' },
       {
         header: 'Latest report sent',
@@ -496,9 +512,8 @@ function ProgressView({ progress, question }: { progress: GrantProgress; questio
       ) : (
         <>
           <p className="max-w-prose text-sm text-muted">
-            The rating follows the limits your organisation set. Under Needs attention, red means
-            something is late or a risk is high, and amber means there is something to check or
-            decide.
+            The rating follows the limits your organisation set. Needs attention lists everything
+            late, waiting or high risk, so a grant can be green and still have something to do.
           </p>
           <DataTable
             caption="Live grants"
@@ -520,15 +535,18 @@ function Progress() {
   const { search } = useLocation();
   const question = new URLSearchParams(search).get('question') ?? '';
   const { state, retry } = useLoad(loadProgress, question);
+  const opens = useOpensGrants();
   return (
     <>
       <PageHeader
         title="How grants are doing"
-        description="Every live grant on one page: what is late, what is waiting for you, and what each grantee last reported."
+        description="Every live grant on one page: what is late, what is waiting for your organisation, and what each grantee last reported."
         actions={
-          <Link to={GRANTS_PATH} className={buttonClassName()}>
-            Every grant and its amounts
-          </Link>
+          opens && (
+            <Link to={GRANTS_PATH} className={buttonClassName()}>
+              Every grant and its amounts
+            </Link>
+          )
         }
       />
       <WhenLoaded state={state} label="Loading how grants are doing" retry={retry}>
@@ -538,10 +556,10 @@ function Progress() {
   );
 }
 
-/** How every live grant is doing, for anyone who can read submissions. */
+/** How every live grant is doing, for anyone who may see the figures. Only those who read submissions get links into them. */
 export default function GrantProgressPage() {
   return (
-    <ReadPage title="How grants are doing" what="grants">
+    <ReadPage title="How grants are doing" what="grants" permission="grants.progress.read">
       <Progress />
     </ReadPage>
   );

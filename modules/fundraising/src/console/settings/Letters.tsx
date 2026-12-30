@@ -114,7 +114,9 @@ export function Letters({ settings, canManage, action, onSaved }: SettingsPartPr
     {
       key: 'subject',
       header: 'Subject',
-      cell: (letter) => <span className="block min-w-40 whitespace-normal">{letter.subject}</span>,
+      cell: (letter) => (
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">{letter.subject}</span>
+      ),
     },
     ...(canManage
       ? [

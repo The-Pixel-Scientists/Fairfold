@@ -11,7 +11,14 @@ import {
   type ImportKind,
   type ImportMatching,
 } from '@pixel-scientists/domain/platform';
-import { asProblem, Button, DataTable, Panel, useTenantTimeZone } from '@pixel-scientists/ui';
+import {
+  asProblem,
+  Button,
+  DataTable,
+  Panel,
+  useTenantTimeZone,
+  SaidNotice,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -106,9 +113,7 @@ export function Matchings({
             {failed}
           </p>
         )}
-        <p role="status" className="text-body font-medium text-success">
-          {status}
-        </p>
+        <SaidNotice>{status}</SaidNotice>
       </div>
     </Panel>
   );

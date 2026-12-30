@@ -7,15 +7,13 @@
 // (architecture rule 8). Paid follows the payment schedule's own rule: an
 // instalment sent to Payments is paid once Payments says so.
 
-import { todayIn } from '@pixel-scientists/domain/platform';
-
 import type { PaymentBasis } from '../../contracts/index.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
+import { funderDays } from '../programme/days.ts';
 import type { Tx } from '../programme/tables.ts';
 import { applicantNames } from '../applicants.ts';
 
 type FundingTables = {
-  'app.tenant': { id: string; timezone: string };
   'grants.decision': {
     application_id: string;
     outcome: string;
@@ -80,7 +78,7 @@ export interface AwardFunding {
   readonly payeeId: string;
   /** The grantee is a person. */
   readonly individual: boolean;
-  /** The day the applicant was told, in UTC. */
+  /** The day the applicant was told, where the funder is. */
   readonly awardedOn: string;
   readonly programme: { readonly id: string; readonly title: string };
   readonly currency: string;
@@ -134,9 +132,7 @@ export async function awardFunding(
   if (awards.length === 0) return [];
   const ids = awards.map((row) => row.id);
   // The day an award was made is the organisation's own day, not the day in UTC.
-  const zone =
-    (await db.selectFrom('app.tenant').select('timezone').executeTakeFirst())?.timezone ??
-    'Europe/London';
+  const dayOf = await funderDays(tx);
 
   const variations = await db
     .selectFrom('grants.variation')
@@ -239,7 +235,7 @@ export async function awardFunding(
       name: names.get(award.payee_id) ?? '',
       payeeId: award.payee_id,
       individual: award.organisation_id === null,
-      awardedOn: award.released_at === null ? '' : todayIn(zone, award.released_at),
+      awardedOn: award.released_at === null ? '' : dayOf(award.released_at),
       programme: { id: award.programme_id, title: award.programme_title },
       currency,
       amountMinor: isClosed ? sum(paid) : awardMinor,

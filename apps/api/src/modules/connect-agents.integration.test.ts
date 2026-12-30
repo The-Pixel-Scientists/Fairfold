@@ -284,6 +284,25 @@ describe('finding out how to be authorised', () => {
     }
   });
 
+  it('answers at the address an agent asks first, where the balancer sent it as it is (#722)', async () => {
+    for (const document of [
+      'oauth-protected-resource',
+      'openid-configuration',
+      'oauth-authorization-server',
+    ]) {
+      const own = await t.api.inject({
+        method: 'GET',
+        url: `/api/mcp/${a.slug}/.well-known/${document}`,
+      });
+      const first = await t.api.inject({
+        method: 'GET',
+        url: `/.well-known/${document}/api/mcp/${a.slug}`,
+      });
+      expect(first.statusCode, document).toBe(200);
+      expect(first.body, document).toBe(own.body);
+    }
+  });
+
   it('says the same of a funder that does not exist, and nothing of an address that names none', async () => {
     const path = '.well-known/oauth-protected-resource';
     const real = await t.api.inject({ method: 'GET', url: `/api/mcp/${a.slug}/${path}` });

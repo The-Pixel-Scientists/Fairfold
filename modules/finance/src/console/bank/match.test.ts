@@ -221,6 +221,24 @@ describe('the amount and the name', () => {
     expect(find([line(1000, 'FRIENDS OF HACKNEY')], friends)).toEqual([['none']]);
   });
 
+  // #983: a bank that keeps 18 characters cuts the long name, and the short one is whole.
+  it('knows a payee whose cut name begins with another payee’s whole name', () => {
+    const short = payment(1, { amountMinor: 1000, payeeName: 'Harbour' });
+    const long = payment(2, { amountMinor: 1000, payeeName: 'Harbour Housing Aid Trust' });
+    const cut = () => line(1000, 'HARBOUR HOUSING AI');
+    expect(find([cut()], [{ ...short, amountMinor: 700 }, long])).toEqual([['name', 2]]);
+    expect(find([cut()], [short, long])).toEqual([['name', 2]]);
+    expect(find([line(1000, 'HARBOUR')], [short, long])).toEqual([['name', 1]]);
+    const matched = { ...long, lineId: uuid(401) };
+    expect(find([cut()], [short, matched], [kept(1, [matched])])).toEqual([['before']]);
+    expect(
+      find(
+        [line(1000, 'HARBOUR HOUSING AI', '2027-03-08')],
+        [{ ...short, amountMinor: 700 }, matched],
+      ),
+    ).toEqual([['double', 2]]);
+  });
+
   it('does not take a line that names one payee in full for another, matched before, whose name starts the same', () => {
     const [library, parks] = ['Library', 'Parks'].map((of, index) =>
       payment(index + 1, { amountMinor: 1000, payeeName: `Friends of Hackney ${of}` }),
@@ -276,6 +294,20 @@ describe('the amount and the name', () => {
     ]);
   });
 
+  it('does not name a payment for a line that names another payee more fully, or that is far out', () => {
+    const [library, parks] = ['Library', 'Parks'].map((of, index) =>
+      payment(index + 1, { amountMinor: 1000, payeeName: `Friends of Hackney ${of}` }),
+    );
+    if (library === undefined || parks === undefined) throw new Error('two payments');
+    // £1 more than the library's payment, with the other payee's whole name on it.
+    const more = line(1100, 'FRIENDS OF HACKNEY PARKS');
+    expect(find([more], [library, { ...parks, amountMinor: 900_000 }])).toEqual([['none']]);
+    expect(find([more], [library, parks])).toEqual([['close']]);
+    // £4 more than a payment of £10 is a little out, and £6 more is not.
+    expect(find([line(1400, 'FRIENDS OF HACKNEY PARKS')], [parks])).toEqual([['close']]);
+    expect(find([line(1600, 'FRIENDS OF HACKNEY PARKS')], [parks])).toEqual([['none']]);
+  });
+
   it('finds a payment by the amount alone only where nothing else has it', () => {
     expect(find([line(1000, 'TRANSFER')], [payment(1)])).toEqual([['amount', 1]]);
     expect(find([line(1000, 'TRANSFER')], [payment(1), payment(2, { amountMinor: 1000 })])).toEqual(
@@ -284,9 +316,25 @@ describe('the amount and the name', () => {
     expect(find([line(1000, 'A'), line(1000, 'B')], [payment(1)])).toEqual([['none'], ['none']]);
   });
 
-  it('finds nothing at another amount, or another time', () => {
-    expect(find([line(1001, 'PAYEE BTOWN TRUST')], [payment(1)])).toEqual([['none']]);
-    expect(find([line(1000, 'PAYEE BTOWN TRUST', '2027-03-15')], [payment(1)])).toEqual([['none']]);
+  it('finds nothing at quite another amount, or another time', () => {
+    expect(find([line(9001, 'PAYEE BTOWN TRUST')], [payment(1)])).toEqual([['none']]);
+    expect(find([line(1000, 'PAYEE BTOWN TRUST', '2027-06-15')], [payment(1)])).toEqual([['none']]);
+  });
+
+  it('names a payment of nearly the amount to the payee, once, and never without the name (#799)', () => {
+    expect(find([line(1001, 'PAYEE BTOWN TRUST')], [payment(1)])).toEqual([['close']]);
+    expect(
+      find([line(1001, 'PAYEE BTOWN TRUST'), line(1002, 'PAYEE BTOWN TRUST')], [payment(1)]),
+    ).toEqual([['close'], ['none']]);
+    expect(find([line(1001, 'OFFICE RENT')], [payment(1)])).toEqual([['none']]);
+  });
+
+  it('names a payment of the right payee and amount on a day far off, up to 60 days (#799)', () => {
+    expect(find([line(1000, 'PAYEE BTOWN TRUST', '2027-03-25')], [payment(1)])).toEqual([
+      ['close'],
+    ]);
+    expect(find([line(1000, 'PAYEE BTOWN TRUST', '2027-06-25')], [payment(1)])).toEqual([['none']]);
+    expect(find([line(1000, 'OFFICE RENT', '2027-03-25')], [payment(1)])).toEqual([['none']]);
   });
 
   it('flags the same amount to the same payee a second time', () => {

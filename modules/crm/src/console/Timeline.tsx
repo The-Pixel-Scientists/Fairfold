@@ -18,11 +18,13 @@ import {
   LongText,
   Panel,
   RadioGroup,
+  SaidNotice,
   Textarea,
   useCan,
   useLoad,
   useSession,
   useTenantTimeZone,
+  useWording,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -39,11 +41,12 @@ import {
 import { emailPath } from './emails/api.ts';
 import { toolsOn } from './Gate.tsx';
 import { loadTimeline } from './loaders.ts';
-import { formatMoment, interactionWords, moduleWords } from './words.ts';
+import { formatMoment, interactionWords, moduleWords, outcomeKey } from './words.ts';
 
 /**
- * The page of the record an item names, when its tool is on and the member
- * may open it. Everything else shows its kind and time with no link.
+ * The page of the application an item is about, when its tool is on and the
+ * member may open it: an application's own item and a decision's alike.
+ * Everything else shows its kind and time with no link.
  */
 export function sourcePath(
   item: Interaction,
@@ -53,9 +56,8 @@ export function sourcePath(
   if (source === null || !moduleOn(source.module, toolsOn(session).includes(source.module))) {
     return null;
   }
-  return source.entityType === 'grants.application' &&
-    hasPermission(session, 'grants.applications.read')
-    ? `/submissions/${source.entityId}`
+  return item.about !== null && hasPermission(session, 'grants.applications.read')
+    ? `/submissions/${item.about.applicationId}`
     : null;
 }
 
@@ -205,6 +207,7 @@ function Items({
   recorded: readonly Interaction[];
 }) {
   const { state } = useSession();
+  const word = useWording();
   const [older, setItems] = useState(first.interactions);
   const shown = new Set(recorded.map(({ id }) => id));
   const items = [...recorded, ...older.filter(({ id }) => !shown.has(id))];
@@ -241,8 +244,12 @@ function Items({
       header: 'Details',
       cell: (item) => {
         const path = state.status === 'ready' ? sourcePath(item, state.session) : null;
+        const result = item.about?.outcome ?? null;
+        const outcome = result === null ? null : outcomeKey(result);
         return (
-          <div className="flex min-w-48 max-w-prose flex-col gap-1 whitespace-normal">
+          <div className="flex min-w-48 max-w-prose flex-col gap-1 wrap-anywhere whitespace-normal">
+            {item.about !== null && <span>{item.about.title}</span>}
+            {outcome !== null && <span>Outcome: {word(outcome)}</span>}
             {item.summary !== null && (
               <LongText as="span" lines={3} label="this entry">
                 {item.summary}
@@ -290,8 +297,8 @@ function Items({
 }
 
 /**
- * What has happened with a record, newest first. Another tool's items hold
- * only what the timeline carries. A member who may change records can add
+ * What has happened with a record, newest first. Another tool's item says
+ * what it is about only to a member who may read that tool's records. A member who may change records can add
  * a note, call, meeting or email while the record is active.
  */
 export function Timeline({ partyId, active }: { partyId: string; active: boolean }) {
@@ -316,9 +323,7 @@ export function Timeline({ partyId, active }: { partyId: string; active: boolean
         ) : undefined
       }
     >
-      <p role="status" className="text-body font-medium empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said ?? ''}</SaidNotice>
       {recording && (
         <RecordForm
           partyId={partyId}

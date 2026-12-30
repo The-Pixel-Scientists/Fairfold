@@ -28,6 +28,7 @@ export const programmeManager = [
   'grants.programmes.manage',
   'grants.applications.read',
   'grants.applications.triage',
+  'grants.progress.read',
   'grants.reviews.assign',
   'grants.decisions.record',
   'grants.decisions.release',

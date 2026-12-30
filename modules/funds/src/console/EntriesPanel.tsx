@@ -27,7 +27,7 @@ import { useState } from 'react';
 import { entryKinds, fundsMessages } from '../contracts/index.ts';
 import type { EntryKind, EntryList, EntryRow, Fund } from '../contracts/index.ts';
 import { addEntry, loadChargeRules, loadEntries, removeEntry } from './loaders.ts';
-import { None } from './parts.tsx';
+import { InBalance, None } from './parts.tsx';
 import { CHARGES_PATH, fundPath } from './paths.ts';
 import { again, useKept } from './useKept.ts';
 import {
@@ -72,6 +72,8 @@ function EntryDialog({
   const movesCapital = kind === 'release' || kind === 'keep';
   const hasPart = fund.keepsCapital && kind !== '' && !movesCapital;
   // What is invested is most often the capital, so a change in its value starts there.
+  const paidTo =
+    charge && state.status === 'ready' ? state.value.funds.filter(({ id }) => id === toFundId) : [];
   const chosenPart = part ?? (kind === 'gain' || kind === 'loss' ? 'capital' : 'spend');
   const form = useSubmit(
     ['kind', 'on', 'amountMinor', 'onCapital', 'toFundId', 'note'],
@@ -174,6 +176,16 @@ function EntryDialog({
         value={note}
         onChange={setNote}
       />
+      {on !== null && (
+        <InBalance
+          what="entry"
+          funds={[
+            { id: fund.id, name: fund.name, latestFigure: fund.left?.asAt ?? null },
+            ...paidTo,
+          ]}
+          on={on}
+        />
+      )}
     </FormDialog>
   );
 }
@@ -182,7 +194,7 @@ function EntryDialog({
 function What({ entry, currency }: { entry: EntryRow; currency: string }) {
   const { charge, otherFund } = entry;
   return (
-    <span className="block min-w-56 whitespace-normal">
+    <span className="block min-w-56 whitespace-normal wrap-anywhere">
       {entryLabel(entry.kind)}
       {entry.leftOut && (
         <>

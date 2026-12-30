@@ -45,13 +45,14 @@ export const fundraisingOverviewSchema = z.object({
   currency: currencySchema,
   today: dateSchema,
   year: yearSchema,
+  /** What came in this financial year, less what was given back in it. */
   raisedMinor: z.int(),
   /** Raised by the same day of the financial year before. */
   lastYearToDateMinor: z.int(),
   gifts: z.int(),
   donors: z.int(),
   newDonors: z.int(),
-  /** Each month of this financial year, with the same month of the year before. */
+  /** The same sum for each month of this financial year, with the same month of the year before. */
   months: z.array(z.object({ month: z.string(), amountMinor: z.int(), yearBeforeMinor: z.int() })),
   methods: z.array(z.object({ method: keyedSchema, amountMinor: z.int(), gifts: z.int() })),
   regular: z.object({ givers: z.int(), yearlyMinor: z.int() }),

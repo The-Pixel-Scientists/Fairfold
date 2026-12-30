@@ -56,7 +56,7 @@ export function RiskGrid({
             <tr key={likelihood}>
               <th
                 scope="row"
-                className="max-w-28 pr-2 text-right text-xs font-medium whitespace-normal text-muted"
+                className="max-w-28 pr-2 text-right text-xs font-medium wrap-anywhere whitespace-normal text-muted"
               >
                 {settings.likelihoodWords[likelihood - 1]}
               </th>

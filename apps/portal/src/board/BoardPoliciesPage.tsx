@@ -2,7 +2,7 @@
 
 import { getTrusteePolicies } from '@pixel-scientists/governance/contracts';
 import type { LibraryPolicy } from '@pixel-scientists/governance/contracts';
-import { Link, Tag } from '@pixel-scientists/ui';
+import { Link, Tag, useTenantDay } from '@pixel-scientists/ui';
 
 import { callApi } from '../api.ts';
 import { Block } from '../apply/parts.tsx';
@@ -14,12 +14,21 @@ import { BOARD_PATH, boardPolicyPath } from './paths.ts';
 
 const read = () => callApi(getTrusteePolicies, {});
 
+/** The day a policy was read, where the organisation is. */
+function ReadOn({ at }: { at: string }) {
+  const tenantDay = useTenantDay();
+  return <>{dayOf(tenantDay(at))}</>;
+}
+
 const PolicyCards = ({ policies }: { policies: readonly LibraryPolicy[] }) => (
   <ul role="list" className="flex flex-col gap-4">
     {policies.map((policy) => (
       <li key={policy.id} className={card}>
         <h3 className="text-lg font-semibold">
-          <Link to={boardPolicyPath(policy.id)} className={standaloneLink}>
+          <Link
+            to={boardPolicyPath(policy.id)}
+            className={`${standaloneLink} [overflow-wrap:anywhere]`}
+          >
             {policy.title}
           </Link>
         </h3>
@@ -28,7 +37,11 @@ const PolicyCards = ({ policies }: { policies: readonly LibraryPolicy[] }) => (
         )}
         <p className="flex flex-wrap items-center gap-2 text-body text-muted">
           <span>In force from {dayOf(policy.effectiveOn)}</span>
-          {policy.readAt !== null && <Tag tone="success">Read {dayOf(policy.readAt)}</Tag>}
+          {policy.readAt !== null && (
+            <Tag tone="success">
+              Read <ReadOn at={policy.readAt} />
+            </Tag>
+          )}
         </p>
       </li>
     ))}

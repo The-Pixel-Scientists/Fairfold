@@ -14,6 +14,7 @@ import {
   WhenLoaded,
   wholeOf,
   wordChoices,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { FoundParty } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -21,7 +22,7 @@ import { useState } from 'react';
 import { dcaMessages } from '../contracts/index.ts';
 import type { Support } from '../contracts/index.ts';
 import { loadGranteeGrants, loadSupportForm, saveSupport } from './loaders.ts';
-import { personName, today } from './words.ts';
+import { personName } from './words.ts';
 
 const FIELDS = [
   'granteeId',
@@ -49,6 +50,7 @@ function Fields({
   onClose,
   onSaved,
 }: SupportDialogProps & { loaded: Awaited<ReturnType<typeof loadSupportForm>> }) {
+  const today = useTenantToday();
   const kinds = wordChoices(words.supportKinds, support?.kind);
   const { state: session } = useSession();
   const me = session.status === 'ready' ? (session.session.activeMembership?.id ?? '') : '';
@@ -65,7 +67,7 @@ function Fields({
   const [grantId, setGrantId] = useState(support?.grant?.id ?? about?.grantId ?? '');
   const [projectId, setProjectId] = useState(support?.project?.id ?? '');
   const [kindKey, setKindKey] = useState(support?.kind.key ?? kinds[0]?.value ?? '');
-  const [givenOn, setGivenOn] = useState<string | null>(support?.givenOn ?? today());
+  const [givenOn, setGivenOn] = useState<string | null>(support?.givenOn ?? today);
   const [givenById, setGivenById] = useState(
     support?.givenBy.membershipId ?? (people.some((each) => each.membershipId === me) ? me : ''),
   );

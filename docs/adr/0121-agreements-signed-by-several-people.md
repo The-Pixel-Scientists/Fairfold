@@ -47,7 +47,11 @@ Option 3.
   changes in between, the signatures already given stop counting and those people
   are asked again. The portal sends back the hash of the page it showed, so
   nobody signs a version they have not seen.
-- Taking an offer back ends the signatures given to it.
+- Taking an offer back ends the signatures given to it. Signatures that ended,
+  either way, stay on the record and are shown apart from the ones that count.
+- **People are told.** A change that ends signatures sends everybody on the
+  application one message, as does a change to the conditions after acceptance.
+  Whoever offered the agreement is emailed when it is accepted.
 - **What was signed is kept.** The signature holds the signer's name as it was that
   day, because people can change their name later. When the last person signs, the
   agreement keeps what the hash was made from. Staff can still change a condition

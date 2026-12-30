@@ -6,7 +6,7 @@
 import { sessionSchema } from '@pixel-scientists/domain/auth';
 import type { ApplicantReferenceList } from '@pixel-scientists/grants/contracts';
 import { referenceRefusals, shippedReferenceQuestions } from '@pixel-scientists/grants/contracts';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -107,6 +107,7 @@ describe('an application’s references', () => {
       name: 'Desmond Achterberg',
       email: 'desmond@example.org',
       capacity: 'Chair of a group we work with',
+      project: '',
       namedRefereeId: uuid(952),
       applicantTold: true,
     });
@@ -142,6 +143,113 @@ describe('an application’s references', () => {
     await user.type(within(dialog).getByRole('textbox', { name: /know/i }), 'A neighbour');
     await user.click(within(dialog).getByRole('button', { name: 'Send the email' }));
     expect(await within(dialog).findByRole('link', { name: told })).toBeTruthy();
+  });
+
+  describe('asking everyone named', () => {
+    const [wary] = list.named;
+    const second = {
+      id: uuid(953),
+      name: 'Tegan Gill',
+      email: 'tegan@example.org',
+      capacity: 'A neighbour',
+      askFirst: false,
+    };
+    const both = {
+      ...list,
+      references: [{ ...given, project: 'A lunch club.' }],
+      named: [second, ...(wary === undefined ? [] : [wary])],
+    };
+    const open = async (more: Handlers) => {
+      const opened = await openTab({ [`GET ${at}`]: ok(both), ...more });
+      const button = { name: 'Ask everyone they named' };
+      await opened.user.click(await screen.findByRole('button', button));
+      return { ...opened, dialog: await screen.findByRole('dialog', button) };
+    };
+    const left = (body: unknown) => ({
+      ...both,
+      named: both.named.filter(({ email }) => email !== (body as { email: string }).email),
+    });
+
+    it('emails each their own link once the applicant knows, with the same words', async () => {
+      const { user, sent, dialog } = await open({
+        [`POST ${at}`]: (body) => ({ status: 201, body: { ...left(body), named: [] } }),
+      });
+      const box = within(dialog).getByRole<HTMLInputElement>('textbox', { name: /project/ });
+      expect(box.value).toBe('A lunch club.');
+      const send = within(dialog).getByRole('button', { name: 'Send the emails' });
+      await user.click(send);
+      expect(await within(dialog).findByRole('link', { name: /^Tell the applicant/ })).toBeTruthy();
+      expect(sent.some(({ key }) => key === `POST ${at}`)).toBe(false);
+
+      await user.click(within(dialog).getByRole('checkbox', { name: /I have told/ }));
+      await user.click(send);
+      expect(
+        await screen.findByText('We have emailed Tegan Gill and Desmond Achterberg a link each.'),
+      ).toBeTruthy();
+      const { capacity, id, name, email } = second;
+      expect(sent.filter(({ key }) => key === `POST ${at}`).map(({ body }) => body)).toMatchObject([
+        { name, email, capacity, project: 'A lunch club.', namedRefereeId: id },
+        { name: 'Desmond Achterberg', project: 'A lunch club.', applicantTold: true },
+      ]);
+    });
+
+    it('says who was asked when one of them could not be, and asks only the rest again', async () => {
+      const { user, sent, dialog } = await open({
+        [`POST ${at}`]: (body) =>
+          (body as { email: string }).email === second.email
+            ? { status: 201, body: left(body) }
+            : problem(400, referenceRefusals.applying, [
+                { field: 'body.email', message: referenceRefusals.applying },
+              ]),
+      });
+      await user.click(within(dialog).getByRole('checkbox', { name: /I have told/ }));
+      await user.click(within(dialog).getByRole('button', { name: 'Send the emails' }));
+      expect(
+        await within(dialog).findByText(
+          /We have asked Tegan Gill\. We could not ask Desmond Achterberg\. This is the address/,
+        ),
+      ).toBeTruthy();
+      expect(within(dialog).queryByText(/tegan@example\.org/)).toBeNull();
+      await user.click(within(dialog).getByRole('button', { name: 'Send the emails' }));
+      await waitFor(() => {
+        const asked = sent.filter(({ key }) => key === `POST ${at}`);
+        expect(asked.map(({ body }) => (body as { name: string }).name)).toEqual([
+          'Tegan Gill',
+          'Desmond Achterberg',
+          'Desmond Achterberg',
+        ]);
+      });
+    });
+  });
+
+  it('shows what they read about the project and when they were reminded', async () => {
+    const waiting = {
+      ...given,
+      state: 'asked' as const,
+      project: 'A lunch club.',
+      remindedAt: '2027-01-12T10:00:00.000Z',
+      linkEndsAt: '2027-01-19T10:00:00.000Z',
+      answeredAt: null,
+      answers: [],
+    };
+    await openTab({ [`GET ${at}`]: ok({ ...list, references: [waiting] }) });
+    expect(await screen.findByText('A lunch club.')).toBeTruthy();
+    expect(screen.getByText('Reminded')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ask everyone they named' })).toBeNull();
+  });
+
+  it('says when a reminder could not be delivered', async () => {
+    const waiting = {
+      ...given,
+      state: 'asked' as const,
+      remindedAt: '2027-01-12T10:00:00.000Z',
+      reminderFailed: true,
+      linkEndsAt: '2027-01-19T10:00:00.000Z',
+      answeredAt: null,
+      answers: [],
+    };
+    await openTab({ [`GET ${at}`]: ok({ ...list, references: [waiting] }) });
+    expect(await screen.findByText(/could not be delivered\. Check the address/)).toBeTruthy();
   });
 
   it('says a link still out is not needed once the application is over', async () => {

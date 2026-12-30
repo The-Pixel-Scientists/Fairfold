@@ -50,6 +50,7 @@ describe('sending a profile with an application', () => {
     });
 
     expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+    expect(screen.getByText(/You still need to finish this application\.$/)).toBeTruthy();
     expect(screen.getByText('Trustees and people')).toBeTruthy();
     expect(screen.getByText('Letter from a partner, if you have it')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Get a code' }));
@@ -79,5 +80,20 @@ describe('sending a profile with an application', () => {
     expect(await screen.findByText("We have your organisation's profile")).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Get a code for a newer profile' }));
     expect(await screen.findByText(refusal)).toBeTruthy();
+  });
+
+  it('does not say the application is still to finish once it has been sent', async () => {
+    stubApi({
+      ...signedIn,
+      ...applicationServer(
+        application({ status: 'submitted', submittedAt: '2026-12-20T10:00:00.000Z' }),
+      ).handlers,
+      [`GET ${route}`]: ok(share()),
+    });
+    openPortal(`${home}/submitted`);
+
+    expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+    expect(screen.getByText(/nothing is sent until somebody there approves it\.$/)).toBeTruthy();
+    expect(screen.queryByText(/You still need to finish this application/)).toBeNull();
   });
 });

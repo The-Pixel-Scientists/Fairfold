@@ -194,7 +194,7 @@ function Raised({ overview, today }: { overview: FundraisingOverview; today: str
     plan.push({ date: last, value: before });
     if (`${month}-01` > today) continue;
     soFar += amountMinor;
-    points.push({ date: last > today ? today : last, value: soFar });
+    points.push({ date: last > today ? today : last, value: Math.max(0, soFar) });
   }
   const columns: readonly Column<Month>[] = [
     { key: 'month', header: 'Month', rowHeader: true, cell: ({ month }) => monthName(month) },
@@ -217,7 +217,7 @@ function Raised({ overview, today }: { overview: FundraisingOverview; today: str
     <ChartPanel
       title="Raised this year"
       takeaway={`${money(raisedMinor, currency)} since ${formatDate(overview.year.startsOn)}. ${beside ?? 'Nothing was recorded by this day last year'}.`}
-      footnote={`Gifts in ${currency}, by the day they came in. The dashed line is the whole of last year, month by month.`}
+      footnote={`Gifts in ${currency}, by the day they came in, less anything given back, on the day it went. The dashed line is the whole of last year, month by month.`}
       numbers={
         <DataTable
           caption="What came in each month, this year and the year before"
@@ -310,7 +310,7 @@ const comingColumns: readonly Column<Coming>[] = [
     header: 'What',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-48 wrap-anywhere whitespace-normal">
         <Link to={recordPaths[row.kind](row.recordId)}>{row.title}</Link>
         {row.about !== '' && (
           <span className="block text-sm font-normal text-muted">{row.about}</span>
@@ -351,7 +351,7 @@ function Campaigns({ overview: { campaigns } }: { overview: FundraisingOverview 
         <ul className="grid gap-5 md:grid-cols-2">
           {campaigns.map((campaign) => (
             <li key={campaign.id} className="flex min-w-0 flex-col gap-1">
-              <Link to={campaignPath(campaign.id)} className="font-semibold">
+              <Link to={campaignPath(campaign.id)} className="font-semibold wrap-anywhere">
                 {campaign.name}
               </Link>
               {campaign.targetMinor === null ? (

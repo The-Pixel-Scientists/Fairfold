@@ -3,7 +3,7 @@
 // The jobs an organisation is advertising, for anyone, before signing in:
 // `/jobs`.
 
-import { LANGUAGE } from '@pixel-scientists/domain/platform';
+import { holdsWords } from '@pixel-scientists/domain/platform';
 import { listPublicJobs } from '@pixel-scientists/people/contracts';
 import type { PublicJob, PublicJobList } from '@pixel-scientists/people/contracts';
 import { EmptyState, FormField, Input, Link, buttonLook } from '@pixel-scientists/ui';
@@ -13,25 +13,25 @@ import { callApi } from '../api.ts';
 import { Paragraphs } from '../apply/parts.tsx';
 import { PublicRead } from '../browse/parts.tsx';
 import { useFunderName } from '../funder.tsx';
-import { Card, Facts, startCrumb } from '../own/parts.tsx';
+import { Card, Facts } from '../own/parts.tsx';
 import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { jobPath } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
+import { homeCrumb } from '../party/parts.tsx';
 import { factsOf } from './parts.tsx';
 
 const TITLE = 'Jobs';
-const breadcrumbs = [startCrumb, { label: TITLE }];
+const breadcrumbs = [homeCrumb, { label: TITLE }];
 
 const NONE: PublicJobList = { intro: '', timeZone: 'Europe/London', jobs: [] };
 
 /** Enough jobs that looking through them all takes a while. */
 const MANY = 8;
 
+/** Matched as every search box matches (#725): either apostrophe or dash, with or without accents. */
 const matches = (job: PublicJob, wanted: string): boolean =>
-  [job.title, job.reference, job.summary, job.place, job.hours, job.contract].some((text) =>
-    text.toLocaleLowerCase(LANGUAGE).includes(wanted),
-  );
+  holdsWords(wanted, job.title, job.reference, job.summary, job.place, job.hours, job.contract);
 
 function Job({ job, timeZone }: { job: PublicJob; timeZone: string }) {
   return (
@@ -57,7 +57,7 @@ function Job({ job, timeZone }: { job: PublicJob; timeZone: string }) {
 
 function Jobs({ jobs, timeZone }: Pick<PublicJobList, 'jobs' | 'timeZone'>) {
   const [search, setSearch] = useState('');
-  const wanted = search.trim().toLocaleLowerCase(LANGUAGE);
+  const wanted = search.trim();
   const shown = wanted === '' ? jobs : jobs.filter((job) => matches(job, wanted));
   if (jobs.length === 0) {
     return (

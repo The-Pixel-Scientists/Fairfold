@@ -5,7 +5,8 @@
 // every answer in the tenant. Nothing here writes. crm's `PartyReads` is this
 // shape, and the platform passes this in; crm never queries a party table.
 
-import { likeContaining } from '@pixel-scientists/domain/platform';
+import { figuresOn } from '@pixel-scientists/db';
+import { searchPattern } from '@pixel-scientists/domain/platform';
 import {
   fieldsFor,
   readCustomFields,
@@ -60,6 +61,7 @@ interface Scan {
 
 type Tables = {
   'app.tenant': { id: string; custom_fields: unknown };
+  'app.warehouse_figure': { id: string; organisation_id: string | null; figures: unknown };
   'party.party': {
     id: string;
     kind: 'organisation' | 'person';
@@ -122,7 +124,8 @@ const filterableTypes: readonly CustomFieldType[] = ['choice', 'select', 'multi_
  */
 async function filterableOwnFields(tx: Tx): Promise<CustomField[]> {
   const row = await db(tx).selectFrom('app.tenant').select('custom_fields').executeTakeFirst();
-  return fieldsFor(readCustomFields(row?.custom_fields), 'organisation').filter(
+  const { fields: figures } = await figuresOn(tx, 'organisation', []);
+  return [...fieldsFor(readCustomFields(row?.custom_fields), 'organisation'), ...figures].filter(
     (field) => filterableTypes.includes(field.type) && field.classification !== 'personal',
   );
 }
@@ -180,7 +183,7 @@ async function findOrganisations(tx: Tx, q: Query) {
     .$if(q.among !== undefined, (qb) => qb.where('o.id', 'in', [...(q.among ?? [])]))
     .where((eb) =>
       eb.or([
-        eb(eb.ref('o.name'), 'ilike', likeContaining(q.term)),
+        eb(eb.ref('o.name'), '~*', searchPattern(q.term)),
         eb(
           eb.fn<number>('ext.similarity', [eb.ref('o.name'), eb.val(q.term)]),
           '>=',
@@ -249,7 +252,7 @@ async function findPeople(tx: Tx, q: Query) {
         eb.ref('o.family_name'),
       ]);
       return eb.or([
-        eb(name, 'ilike', likeContaining(q.term)),
+        eb(name, '~*', searchPattern(q.term)),
         eb(eb.fn<number>('ext.similarity', [name, eb.val(q.term)]), '>=', NAME_SIMILARITY),
         eb(
           eb.fn<number>('strpos', [
@@ -483,19 +486,37 @@ export const partyReadsForCrm = {
                 // An organisation whose stored values hold the choice; "is not" keeps
                 // every other organisation, and a person never has the funder's
                 // organisation fields.
-                const holds = eb.exists(
-                  eb
-                    .selectFrom('party.organisation as o')
-                    .select('o.id')
-                    .whereRef('o.id', '=', 'p.id')
-                    .where((inner) =>
-                      inner.or(
-                        ownFieldValues(ownFields, value).map((json) =>
-                          inner('o.custom', '@>', inner.cast(inner.val(json), 'jsonb')),
+                const wanted = ownFieldValues(ownFields, value);
+                // A key is one of the funder's own fields or one of its warehouse's
+                // figures (ADR 0130), never both, so either place may hold it.
+                const holds = eb.or([
+                  eb.exists(
+                    eb
+                      .selectFrom('party.organisation as o')
+                      .select('o.id')
+                      .whereRef('o.id', '=', 'p.id')
+                      .where((inner) =>
+                        inner.or(
+                          wanted.map((json) =>
+                            inner('o.custom', '@>', inner.cast(inner.val(json), 'jsonb')),
+                          ),
                         ),
                       ),
-                    ),
-                );
+                  ),
+                  eb.exists(
+                    eb
+                      .selectFrom('app.warehouse_figure as f')
+                      .select('f.id')
+                      .whereRef('f.organisation_id', '=', 'p.id')
+                      .where((inner) =>
+                        inner.or(
+                          wanted.map((json) =>
+                            inner('f.figures', '@>', inner.cast(inner.val(json), 'jsonb')),
+                          ),
+                        ),
+                      ),
+                  ),
+                ]);
                 return operator === 'eq'
                   ? holds
                   : eb.and([eb('p.kind', '=', 'organisation'), eb.not(holds)]);

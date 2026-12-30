@@ -56,6 +56,7 @@ import {
   Free,
   FundsScreen,
   LinkButton,
+  None,
   useParam,
 } from './parts.tsx';
 import {
@@ -70,6 +71,7 @@ import {
 import {
   daysLeftWords,
   formatDate,
+  giftsWords,
   money,
   monthName,
   monthTick,
@@ -271,9 +273,11 @@ function Budgets({
       header: 'Moved in or out',
       align: 'end',
       cell: (row) =>
-        row.movedMinor === 0
-          ? 'None'
-          : `${money(Math.abs(row.movedMinor), fund.currency)} ${row.movedMinor > 0 ? 'in' : 'out'}`,
+        row.movedMinor === 0 ? (
+          <None />
+        ) : (
+          `${money(Math.abs(row.movedMinor), fund.currency)} ${row.movedMinor > 0 ? 'in' : 'out'}`
+        ),
     },
     {
       key: 'budget',
@@ -371,7 +375,7 @@ function Uses({ fund }: { fund: Fund }) {
       header: 'Paid to',
       rowHeader: true,
       cell: (use) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           <Link to={awardFundsPath(use.id)}>{use.name}</Link>
           {use.programme !== null && (
             <span className="block text-sm font-normal text-muted">{use.programme.title}</span>
@@ -404,7 +408,13 @@ function Uses({ fund }: { fund: Fund }) {
       align: 'end',
       cell: (use) => money(use.promisedMinor, fund.currency),
     },
-    { key: 'closed', header: 'State', cell: (use) => (use.closed ? 'Closed' : 'Open') },
+    {
+      key: 'closed',
+      header: 'State',
+      cell: (use) => (
+        <Tag tone={use.closed ? 'neutral' : 'info'}>{use.closed ? 'Closed' : 'Open'}</Tag>
+      ),
+    },
   ];
   return (
     <Panel
@@ -476,7 +486,7 @@ function Details({ fund }: { fund: Fund }) {
             term: 'Capital',
             value: !fund.keepsCapital
               ? 'None is kept apart'
-              : `Kept apart from what may be spent. Gifts and Gift Aid ${fund.giftsToCapital ? 'add to it' : 'may be spent'}`,
+              : `Kept apart from what may be spent. ${giftsWords(fund)}`,
           },
           {
             term: "Donor's say",

@@ -4,6 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { bankReferenceOf } from '../contracts/index.ts';
 import { id, open, PAYEE, request, session, stubFetch } from './harness.test.tsx';
 import { rowKeys, totalWords } from './LedgerExportPage.tsx';
 import { spans } from './LedgerPage.tsx';
@@ -63,8 +64,8 @@ describe('the payments ledger', () => {
         .slice(1)
         .map((row) => row.textContent),
     ).toEqual([
-      '2 December 2026Riverside TrustGrant award26 February 2027£2,500',
-      '20 November 2026Mill Lane ArtsGrant award26 February 2027£2,500',
+      '2 December 2026Riverside TrustGrant award26 February 2027£2,500Not matched',
+      '20 November 2026Mill Lane ArtsGrant award26 February 2027£2,500Not matched',
     ]);
     expect(screen.getByRole('group', { name: 'Paid in this span' }).textContent).toContain(
       'Paid£5,000',
@@ -75,6 +76,23 @@ describe('the payments ledger', () => {
     );
     expect(await screen.findByText('1 November 2026 to 30 November 2026')).toBeTruthy();
     expect(sent.at(-1)?.key).toBe('GET /ledger?from=2026-11-01&to=2026-11-30');
+  });
+
+  it('heads it with what stayed paid, beside what went out and what came back (#960)', async () => {
+    stubFetch({
+      'GET /ledger': {
+        status: 200,
+        body: ledger([paid(10, '2026-12-02'), paid(11, '2026-11-20')], {
+          totals: { payments: 2, paidMinor: 500_000, returned: 1, returnedMinor: 250_000 },
+        }),
+      },
+    });
+    open('/payments/ledger', reader);
+    const figures = await screen.findByRole('group', { name: 'Paid in this span' });
+    expect(figures.textContent).toContain('Paid£2,500');
+    expect(
+      within(figures).getByText('£5,000 went out and £2,500 came back from the bank (1 payment)'),
+    ).toBeTruthy();
   });
 
   it('shows each payment in its own currency, and the total in the funder’s base currency', async () => {
@@ -109,6 +127,7 @@ describe('the payments ledger', () => {
         body: ledger([
           paid(10, '2026-12-02', {
             cameBack: { on: '2026-12-05', reason: 'account_closed', note: '', againId: null },
+            accountsNumber: 'FF-ABCDEFGHJK',
           }),
         ]),
       },
@@ -130,9 +149,11 @@ describe('the payments ledger', () => {
       expect(saved).toHaveLength(1);
     });
     const [heading, row] = ((await saved[0]?.text()) ?? '').replace(/^\uFEFF/u, '').split('\r\n');
-    expect(heading).toBe('Paid on,Payee,For,Due,Amount,Currency,Came back on,Payment id');
+    expect(heading).toBe(
+      'Paid on,Payee,For,Due,Amount,Currency,Came back on,Left the bank on,Bank reference,Number in your accounts,Payment id',
+    );
     expect(row).toBe(
-      `2026-12-02,Riverside Trust,Grant award,2027-02-26,2500.00,GBP,2026-12-05,${id(10)}`,
+      `2026-12-02,Riverside Trust,Grant award,2027-02-26,2500.00,GBP,2026-12-05,,${bankReferenceOf(id(10))},FF-ABCDEFGHJK,${id(10)}`,
     );
   });
 

@@ -7,7 +7,8 @@
 // - not a readable email: refused, `unreadable`;
 // - the applicant, or whoever the address was given to, has been erased:
 //   refused, `erased`;
-// - a Message-ID the conversation already has: `repeated`;
+// - a Message-ID the relay has brought the conversation before: `repeated`. A
+//   copy a member dropped (ADR 0110) is no reason: nobody vouched for that one;
 // - otherwise it is read, and kept in the conversation.
 // It becomes a message from whoever it is from when the relay vouches for
 // the sender, the address is that of somebody the conversation is with now, a
@@ -32,6 +33,7 @@ import { ApiError } from '../../problems.ts';
 import { jobActor } from '../../worker/job-actor.ts';
 import type { ModuleJob } from '../../worker/registry.ts';
 import { jobFiles, plainLine, storeAttachments } from './attachments.ts';
+import { matchingDb, peopleWith, teamOf } from './matching.ts';
 import { parseMessage, UnreadableMessage, type ParsedMessage } from './mime.ts';
 import { replyMailQueue, vouchedFor } from './receive.ts';
 import { isAutomaticReply, NO_WORDS, ONLY_FILES, replyText, wholeText } from './reply-text.ts';
@@ -49,6 +51,7 @@ type Tables = Pick<AppTables, 'app.membership' | 'app.tenant_module'> &
     | 'grants.message_address'
     | 'grants.message_email'
     | 'grants.message_email_file'
+    | 'grants.message_email_party'
     | 'grants.reply_inbox'
   >;
 
@@ -197,6 +200,7 @@ async function readOne(
       .select('id')
       .where('thread_id', '=', conversation.thread_id)
       .where('header_message_id', '=', headerId)
+      .where('held_for', 'is distinct from', 'dropped')
       .executeTakeFirst();
     if (first !== undefined) return { status: 'repeated' };
   }
@@ -244,6 +248,26 @@ async function readOne(
     })
     .returning('id')
     .executeTakeFirstOrThrow();
+
+  // Kept under whoever the address was given to, it may be from somebody else in the records, whose
+  // erasure and subject access reach it by this. Not from the team, as everywhere else.
+  const under = sender?.personId ?? conversation.person_id;
+  const records = matchingDb(trx);
+  const others = (
+    await peopleWith(records, new Map([[from.address, 'from' as const]]), await teamOf(records))
+  ).filter(({ id }) => id !== under);
+  if (others.length > 0) {
+    await db
+      .insertInto('grants.message_email_party')
+      .values(
+        others.map(({ id }) => ({
+          tenant_id: conversation.tenant_id,
+          email_id: emailId,
+          person_id: id,
+        })),
+      )
+      .execute();
+  }
 
   // A file counts as its sender's upload, or, for somebody with no account, as that of whoever
   // opened the application.

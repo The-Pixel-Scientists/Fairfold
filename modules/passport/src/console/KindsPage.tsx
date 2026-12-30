@@ -160,7 +160,7 @@ function Page() {
       header: 'Kind',
       rowHeader: true,
       cell: (row) => (
-        <span className="flex max-w-96 min-w-48 flex-col gap-1 whitespace-normal">
+        <span className="flex max-w-96 min-w-48 flex-col gap-1 wrap-anywhere whitespace-normal">
           <span className="flex flex-wrap items-center gap-2">
             {row.name}
             {row.archived && <Tag>No longer in use</Tag>}

@@ -15,6 +15,8 @@ import {
   useLoad,
   useNavigate,
   useSearch,
+  ClearList,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { ShortcutGroup, SortState } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -114,7 +116,7 @@ function Results({
   const [notice, setNotice] = useState('');
   const summary = useRef<HTMLParagraphElement>(null);
   const table = useRef<HTMLDivElement>(null);
-  const status = useRef<HTMLParagraphElement>(null);
+  const status = useRef<HTMLElement>(null);
   const search = searchOf(query);
   const first = searchOf(withCursor(query, undefined));
   const next = searchOf(withCursor(query, page.nextCursor ?? undefined));
@@ -199,14 +201,7 @@ function Results({
         </BulkActionBar>
       )}
       {canChoose && boardPack.progress}
-      <p
-        ref={status}
-        role="status"
-        tabIndex={-1}
-        className="rounded-md border border-divider bg-success-soft px-3 py-2 text-body text-ink empty:hidden"
-      >
-        {notice}
-      </p>
+      <SaidNotice ref={status}>{notice}</SaidNotice>
       <div ref={table}>
         <SubmissionTable
           submissions={page.submissions}
@@ -418,7 +413,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
           action={
             <div className="flex flex-wrap gap-2">
               <Button onClick={reload}>Try again</Button>
-              {filtered && <Button onClick={clear}>Clear filters</Button>}
+              {filtered && <ClearList search onClear={clear} />}
             </div>
           }
         >
@@ -431,7 +426,7 @@ function Submissions({ query }: { query: SubmissionQuery }) {
             title={filtered ? NO_MATCHES : 'No submissions yet'}
             action={
               filtered ? (
-                <Button onClick={clear}>Clear filters</Button>
+                <ClearList search onClear={clear} />
               ) : (
                 <Link to={PROGRAMMES_PATH} className={buttonClassName()}>
                   Go to programmes

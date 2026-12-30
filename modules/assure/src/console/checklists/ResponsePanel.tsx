@@ -6,6 +6,7 @@ import {
   ErrorSummary,
   FormField,
   Panel,
+  SaidNotice,
   Select,
   Tag,
   WhenLoaded,
@@ -161,11 +162,7 @@ function Answers({ applicationId, first }: { applicationId: string; first: Check
           </fieldset>
         );
       })}
-      {saved && (
-        <p role="status" className="font-medium text-success">
-          Answers saved.
-        </p>
-      )}
+      <SaidNotice>{saved ? 'Answers saved.' : ''}</SaidNotice>
       <div>
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           Save answers

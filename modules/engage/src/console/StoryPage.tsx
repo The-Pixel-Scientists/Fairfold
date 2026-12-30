@@ -20,6 +20,7 @@ import {
   useNavigate,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { PersonField } from '@pixel-scientists/ui/tool';
@@ -57,9 +58,6 @@ function refuse(problems: readonly FieldProblem[]): void {
   if (problems.length > 0) throw new ProblemError(400, messages.fixFields, { errors: problems });
 }
 
-/** Today in the member's own time zone, as YYYY-MM-DD, for a date box's first value. */
-const today = () => new Date().toLocaleDateString('en-CA');
-
 function consentStatus(consent: StoryConsent) {
   if (consent.withdrawnOn !== null) {
     return <Tag tone="warning">Withdrawn {formatDay(consent.withdrawnOn)}</Tag>;
@@ -78,6 +76,7 @@ function AddConsent({
   onClose: () => void;
 }) {
   const [person, setPerson] = useState<FoundPerson | null>(null);
+  const today = useTenantToday();
   const [givenOn, setGivenOn] = useState(today);
   const [givenHow, setGivenHow] = useState('');
   const [coversPictures, setCoversPictures] = useState(false);
@@ -156,6 +155,7 @@ function WithdrawConsent({
   onSaved: (story: Story) => void;
   onClose: () => void;
 }) {
+  const today = useTenantToday();
   const [withdrawnOn, setWithdrawnOn] = useState(today);
   const [reason, setReason] = useState('');
   const form = useSubmit(

@@ -187,6 +187,11 @@ export interface RawUploadBody {
   readonly maxBytes: number;
   /** One part of a larger file (ADR 0065): its bytes count towards the upload limits, but it is not a file. */
   readonly part?: true;
+  /**
+   * The route reads the file and keeps nothing, so that the caller can send it again to a route that
+   * does (ADR 0110): its bytes count towards the upload limits, but it is not a file.
+   */
+  readonly keepsNothing?: true;
 }
 
 export type RequestBody = z.ZodType | RawUploadBody;
@@ -225,7 +230,9 @@ export function rawBodyProblems(
 export function rawUploadProblems(body: RawUploadBody): string[] {
   const { raw, maxBytes, ...rest } = body as { raw: unknown; maxBytes: unknown };
   const valid =
-    Object.entries(rest).every(([key, value]) => key === 'part' && value === true) &&
+    Object.entries(rest).every(
+      ([key, value]) => ['part', 'keepsNothing'].includes(key) && value === true,
+    ) &&
     isListOnce(raw, [rawUploadContentType]) &&
     Number.isSafeInteger(maxBytes) &&
     (maxBytes as number) >= 1 &&
@@ -233,7 +240,7 @@ export function rawUploadProblems(body: RawUploadBody): string[] {
   return valid
     ? []
     : [
-        `A raw upload body is { raw: ['${rawUploadContentType}'], maxBytes } with maxBytes from 1 to ${MAX_FILE_BYTES}, and part: true for one part of a larger file.`,
+        `A raw upload body is { raw: ['${rawUploadContentType}'], maxBytes } with maxBytes from 1 to ${MAX_FILE_BYTES}, part: true for one part of a larger file, and keepsNothing: true for a file that is only read.`,
       ];
 }
 

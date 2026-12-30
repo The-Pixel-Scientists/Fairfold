@@ -12,13 +12,14 @@ import {
   useListView,
   useLoad,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { LANGUAGE, formatNumber } from '@pixel-scientists/domain/platform';
 
 import { eventKinds } from '../contracts/index.ts';
 import type { EventList, EventSummary } from '../contracts/index.ts';
-import { cameCount, eventDays, eventStage, todayIso, useEventKindWord } from './eventWords.ts';
+import { cameCount, eventDays, eventStage, useEventKindWord } from './eventWords.ts';
 import { loadEvents } from './loaders.ts';
 import { Gate, LinkButton, None, Section, EngageSections } from './Page.tsx';
 import { ENGAGE_PATH, eventPath, NEW_EVENT_PATH } from './paths.ts';
@@ -32,6 +33,7 @@ function placesText(row: EventSummary): string {
 }
 
 function useColumns(): readonly Column<EventSummary>[] {
+  const today = useTenantToday();
   const kindWord = useEventKindWord();
   return [
     {
@@ -40,7 +42,7 @@ function useColumns(): readonly Column<EventSummary>[] {
       rowHeader: true,
       sortable: true,
       cell: (row) => (
-        <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+        <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
           <Link to={eventPath(row.id)}>{row.title}</Link>
           {row.programme !== null && (
             <span className="text-sm text-muted">{row.programme.title}</span>
@@ -62,7 +64,9 @@ function useColumns(): readonly Column<EventSummary>[] {
         row.place === '' ? (
           <None words="Not set" />
         ) : (
-          <span className="block max-w-56 whitespace-normal break-words">{row.place}</span>
+          <span className="block max-w-56 wrap-anywhere whitespace-normal break-words">
+            {row.place}
+          </span>
         ),
     },
     { key: 'booked', header: 'Booked', align: 'end', cell: placesText },
@@ -71,7 +75,7 @@ function useColumns(): readonly Column<EventSummary>[] {
       header: 'Came',
       align: 'end',
       cell: (row) =>
-        eventStage(row).label === 'Coming up' ? (
+        eventStage(row, today).label === 'Coming up' ? (
           <None words="Not held yet" />
         ) : (
           count(cameCount(row.counts))
@@ -81,7 +85,7 @@ function useColumns(): readonly Column<EventSummary>[] {
       key: 'stage',
       header: 'Status',
       cell: (row) => {
-        const stage = eventStage(row);
+        const stage = eventStage(row, today);
         return <Tag tone={stage.tone}>{stage.label}</Tag>;
       },
     },
@@ -174,6 +178,7 @@ function Figures({ figures }: { figures: EventList['figures'] }) {
 }
 
 function Events() {
+  const today = useTenantToday();
   const { state, retry } = useLoad(loadEvents);
   const manage = useCan('engage.events.manage');
   return (
@@ -208,7 +213,6 @@ function Events() {
               </EmptyState>
             );
           }
-          const today = todayIso();
           const coming = events
             .filter(
               (event) => event.cancelledAt === null && (event.endsOn ?? event.startsOn) >= today,

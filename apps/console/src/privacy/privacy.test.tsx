@@ -115,6 +115,10 @@ describe('the privacy screens', () => {
     expect(screen.getByText('Due 12 January 2027 (8 days left)')).toBeTruthy();
     expect(screen.getByText(/the due date is not known until it restarts/)).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Data protection requests');
+    // Rows of one kind are told apart in a list of links by the day each came.
+    expect(
+      screen.getAllByRole('link', { name: /^Erasure\s*request received 12 December 2026$/ }),
+    ).toHaveLength(3);
   });
 
   it('lands on the overview: requests by days left, breaches by step, consent by month, and the next thing to do', async () => {
@@ -193,7 +197,11 @@ describe('the privacy screens', () => {
     expect(screen.getByRole('group', { name: 'Open requests by days left' }).textContent).toContain(
       'Overdue1',
     );
-    expect(screen.getByRole('link', { name: 'Erasure request' })).toBeTruthy();
+    // Each link carries its date, so two requests of one kind are not two links with one name.
+    expect(screen.getByRole('link', { name: 'Erasure request, due 1 January 2027' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Access request, due 8 January 2027' })).toBeTruthy();
+    // The date shows once, and is not read a second time.
+    expect(screen.getAllByText('due 1 January 2027')).toHaveLength(1);
     expect(screen.getByText('3 days overdue')).toBeTruthy();
     expect(
       screen.getByRole('group', { name: 'Breaches by the step they wait for' }).textContent,
@@ -261,7 +269,7 @@ describe('the privacy screens', () => {
       await screen.findByRole('heading', { level: 1, name: 'Data protection overview' }),
     ).toBeTruthy();
     expect(await screen.findByText('Erasure request')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Erasure request' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Erasure request/ })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Every request' })).toBeNull();
     expect(screen.queryByText(/^Next:/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Requests' })).toBeNull();

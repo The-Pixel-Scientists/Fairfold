@@ -57,7 +57,7 @@ const documentColumns = (receivedId: string): readonly Column<ReceivedDocument>[
     key: 'got',
     header: 'They sent',
     cell: (row) => (
-      <span className="block max-w-96 min-w-40 whitespace-normal">
+      <span className="block max-w-96 min-w-40 wrap-anywhere whitespace-normal">
         {row.title === null ? (
           row.notHeld ? (
             'They do not have one'

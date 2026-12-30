@@ -18,6 +18,16 @@ Change who has what under [Team and roles](team-and-roles.md).
 Reports are shared across your organisation: anyone who can run reports can
 open any saved report. Dashboards are not. Each one says who sees it.
 
+A report shows a tool's records to people whose role opens them in that tool,
+so somebody with no way into **Payments** gets no payment figures here either.
+Opening such a report says so, and **Table to read** lists only the tables your
+role opens. An analyst starts with grants, outcomes, governance, funds,
+activities, fundraising, communications and the funding map. To let them report
+on more, give them a role that opens the tool, under
+[Team and roles](team-and-roles.md). Two kinds of record ask for more than the
+tool itself: **Grants score** is for people who assign reviewers or record
+decisions, and incidents are for people who can view incidents.
+
 ## Create a report
 
 1. Under **Reports**, choose **Create report**.
@@ -29,12 +39,17 @@ open any saved report. Dashboards are not. Each one says who sees it.
 5. In **Count or add up**, choose from 1 to 10 figures. **How many** counts
    rows. **Sum of amount** and the other sums add up a column. Money is
    stored in pence and shown in pounds.
-6. In **Group by**, choose up to 3 columns to break the figures down. A
-   column that holds a date or a time can also be grouped by month, quarter,
-   year or financial year, such as **Committed on, by quarter**. A financial
-   year starts in the month your organisation's year starts, April unless it
-   is set otherwise, and reads as "April 2025 to March 2026".
-7. Save it. The report page shows the figures as a table and a bar chart.
+6. Under **Group by**, choose a column in **First by** to break the figures
+   down, then up to two more. **Nothing** takes one out. A column that holds a
+   date asks for its period too: month, quarter, year, financial year, or day
+   where it holds no time. A financial year starts in the month your
+   organisation's year starts, April unless it is set otherwise, and reads as
+   "April 2025 to March 2026". Amounts, and ids that name nothing, are not in
+   the list.
+7. Under **Only count rows where**, add a filter if you want some of the
+   rows and not all of them. [Count some rows and not others](#count-some-rows-and-not-others)
+   says how.
+8. Save it. The report page shows the figures as a table and a bar chart.
    Where a report both counts and adds up money, the chart draws the money
    and the table keeps both. Where every row is in one currency, the chart
    shows its figures in that currency and leaves the currency out of each
@@ -56,6 +71,27 @@ every period from the first to the latest, including the ones where nothing
 happened. Months and years are counted in your funder's time zone.
 A report over time can also be grouped by **Currency**, as long as every
 row it reads is in the same currency.
+
+The period that has not finished yet is marked "so far", so a short last
+column is not mistaken for a fall.
+
+### Count some rows and not others
+
+Each filter is a sentence you finish, such as **Due on**, **is before**,
+**Today**. A row counts only when every filter is true, and a report can have
+up to 10.
+
+- For a **date**, choose a day that Fairfold works out each time the report
+  runs, such as **Today**, **12 months ago** or **The start of this financial
+  year**, or enter a date that stays put. Days follow your organisation's
+  time zone.
+- For a **status, a kind or a named record**, choose from the values your
+  records hold now.
+- For **money**, enter pounds, not pence.
+- Any column can also be **is set** or **is not set**, such as **Settled on**
+  **is not set** for instalments still to pay.
+
+The report page says which rows it counts, under **Only rows where**.
 
 ### Money paid to grantees
 
@@ -126,8 +162,28 @@ explains what is hidden and why.
 
 ## Dashboards
 
-A dashboard puts several saved reports on one page, so the figures you check
-every week are in one place.
+A dashboard puts several figures on one page. **Reporting** opens on the
+dashboard shared with everyone, or on the list of dashboards where there is
+none.
+
+### Ready-made dashboards
+
+Every tool that is switched on has a ready-made dashboard, listed under
+**Ready-made, one for each tool**. Nobody has to set one up. Each opens on a
+few headline figures, then charts of how things are going, and all of it is
+worked out when the page opens.
+
+Anyone who can run reports can open the ones for the tools their role opens.
+They count records and never name a
+person, and Case Management's keep back any number too small to show.
+
+A ready-made dashboard cannot be changed. To make one your own, open it and
+choose **Make your own copy**. You get a dashboard only you can see, and an
+ordinary report for each of its tiles. Change any of them, set targets, and
+share it when it is ready. A copy stays as you leave it when a later version
+of Fairfold improves the original.
+
+### Build your own
 
 1. Under **Dashboards**, choose **Create dashboard**.
 2. Name it and choose **Who sees it**:
@@ -135,12 +191,42 @@ every week are in one place.
    - **A team I am in**: the team as it stands, so people who join later see
      it too.
    - **Everyone who reads reports**
-3. Under **Reports**, choose a report for each tile, and whether it shows as a
-   **Bar chart** or a **Table**. Put the tiles in the order you want.
+3. Under **Reports**, choose a report for each tile, and how it shows. Put the
+   tiles in the order you want.
 4. Choose **Create dashboard**.
 
+| Shows as            | What it is for                                                                                                                                                           | Needs a report grouped by                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| **Headline figure** | One number, such as reports overdue. Over time, it is the latest month that has finished, how that moved from the month before, and a small chart of the months up to it | Nothing, or a month, quarter or year alone |
+| **Chart**           | Comparing groups, largest first, or months in order                                                                                                                      | One column or more                         |
+| **Heat map**        | Where two things meet, such as reason by month. The darker the square, the larger the number, and the number is in it                                                    | Two columns                                |
+| **Table**           | Every figure                                                                                                                                                             | Anything                                   |
+
+A report that also groups by **Currency** counts as if it did not, since that
+only keeps money apart. The form offers only the ways that fit each report.
+
 Each tile runs its report when the dashboard opens, so the figures are always
-current. Choose **Open the report** on a tile to see the whole report.
+current. Choose a tile's title to open the whole report.
+
+### Set a target
+
+A headline figure can have a target. Choose **Set a target** beside it when
+you change the dashboard, then say:
+
+- whether the figure should reach the target or stay at it or less. More is
+  better for money raised, and less is better for reports overdue.
+- the target itself. Enter money in pounds.
+- how close still counts as close, as a percentage of the target.
+
+The tile then says **On target** (green), **Close to target** (amber) or
+**Off target** (red), with the target beside it. The word and a shape say it
+as well as the colour, so it reads the same in print and to someone who does
+not see the colours. A figure in more than one currency is not rated.
+
+Fairfold sets no targets of its own, because what is good enough is for you
+to say. Ratings for each grant and programme are on the
+[Scorecard](ratings-and-scorecards.md), which works by checks and not by
+targets.
 
 ## Email a report on a schedule
 
@@ -167,4 +253,5 @@ See [self-hosting](../self-hosting/README.md).
 ## What is recorded
 
 Running a report, and creating, changing or removing a report, a dashboard or
-a scheduled email, is recorded in the [audit log](audit-log.md).
+a scheduled email, is recorded in the [audit log](audit-log.md). So is opening
+or copying a ready-made dashboard.

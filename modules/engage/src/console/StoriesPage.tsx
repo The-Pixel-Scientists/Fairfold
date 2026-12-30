@@ -29,7 +29,7 @@ const columns: readonly Column<StorySummary>[] = [
     rowHeader: true,
     sortable: true,
     cell: (row) => (
-      <span className="flex min-w-48 max-w-96 whitespace-normal">
+      <span className="flex min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={storyPath(row.id)}>{row.title}</Link>
       </span>
     ),

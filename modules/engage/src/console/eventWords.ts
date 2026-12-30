@@ -49,13 +49,10 @@ export function eventDays(event: Pick<EventSummary, 'startsOn' | 'endsOn'>): str
   return `${formatDay(event.startsOn)} to ${formatDay(event.endsOn)}`;
 }
 
-/** Today in the member's own time zone, as YYYY-MM-DD. */
-export const todayIso = () => new Date().toLocaleDateString('en-CA');
-
-/** Where an event stands: cancelled, coming up, on now or held. */
+/** Where an event stands `today`, the organisation's day: cancelled, coming up, on now or held. */
 export function eventStage(
   event: Pick<EventSummary, 'startsOn' | 'endsOn' | 'cancelledAt'>,
-  today = todayIso(),
+  today: string,
 ): { label: string; tone: TagTone } {
   if (event.cancelledAt !== null) return { label: 'Cancelled', tone: 'warning' };
   const last = event.endsOn ?? event.startsOn;

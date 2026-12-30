@@ -169,6 +169,7 @@ describe('historic files', () => {
     // Sent again, as a browser carrying on after a dropped connection would: nothing changes.
     const again = await answer<HistoricImport>(t.send(t.managerA, 'POST', path, rows));
     expect(again.rows).toBe(3);
+    expect(again.counts).toEqual(added.counts);
 
     const listed = await answer<HistoricRows>(t.send(t.managerA, 'GET', `${path}?state=waiting`));
     expect(listed.rows.map((row) => row.row)).toEqual([1, 3]);
@@ -208,5 +209,91 @@ describe('historic files', () => {
     await answer(t.send(t.managerB, 'GET', `/console/documents/files/${waiting.id}`), 404);
     await answer(t.send(t.managerB, 'GET', path), 404);
     expect(await events(t.tenantA, 'grants.historic_file.stored')).toHaveLength(1);
+
+    // The manifest put right and sent again: the row that matched no record is
+    // read again and now waits for its file. A row that had its record, and the
+    // one whose file is stored, stay as they were whatever the file now says.
+    const putRight = {
+      rows: [
+        { ...rows.rows[0], reference: 'GB-CHC-9999999', label: 'Changed' },
+        { ...rows.rows[1], reference: 'GB-CHC-1234567', label: 'Deed of 2018' },
+        { ...rows.rows[2], reference: 'GB-CHC-9999999' },
+      ],
+    };
+    const corrected = await answer<HistoricImport>(t.send(t.managerA, 'POST', path, putRight));
+    expect(corrected.rows).toBe(3);
+    expect(corrected.counts).toEqual({ unmatched: 0, waiting: 2, stored: 1, refused: 0 });
+    const kept = await t.rows<{
+      row_number: number;
+      reference: string;
+      label: string | null;
+      state: string;
+      organisation_id: string | null;
+    }>(
+      `SELECT row_number, reference, label, state, organisation_id
+         FROM grants.historic_file WHERE import_id = $1 ORDER BY row_number`,
+      [started.id],
+    );
+    // The organisation the made-up charity number belongs to, as row 3 found it.
+    const charity = kept[2]?.organisation_id;
+    expect(charity).toEqual(expect.any(String));
+    expect(kept).toEqual([
+      {
+        row_number: 1,
+        reference: organisation,
+        label: 'Annual report 2019',
+        state: 'stored',
+        organisation_id: organisation,
+      },
+      {
+        row_number: 2,
+        reference: 'GB-CHC-1234567',
+        label: 'Deed of 2018',
+        state: 'waiting',
+        organisation_id: charity,
+      },
+      {
+        row_number: 3,
+        reference: 'gb-chc-1234567',
+        label: null,
+        state: 'waiting',
+        organisation_id: charity,
+      },
+    ]);
+    // Its file can now be sent, which it could not be while no record matched.
+    const other = await answer<HistoricRows>(t.send(t.managerA, 'GET', `${path}?state=waiting`));
+    const otherRow = other.rows.find((row) => row.row === 2) as HistoricRow;
+    const otherStored = await answer<HistoricRow>(
+      t.upload(t.managerA, `/console/historic-files/${otherRow.id}`, 'other.pdf', pdf()),
+    );
+    expect(otherStored.state).toBe('stored');
+  });
+
+  it('reads an unmatched row again once the grant it names is loaded', async () => {
+    const submission = await aSubmission();
+    const started = await answer<HistoricImport>(
+      t.send(t.managerA, 'POST', '/console/historic-imports', {
+        title: 'Award letters',
+        matchOn: 'application',
+      }),
+      201,
+    );
+    const path = `/console/historic-imports/${started.id}/rows`;
+    const rows = {
+      rows: [{ row: 7, fileName: 'award.pdf', reference: 'OLD-7', label: null, documentOn: null }],
+    };
+    const first = await answer<HistoricImport>(t.send(t.managerA, 'POST', path, rows));
+    expect(first.counts).toEqual({ unmatched: 1, waiting: 0, stored: 0, refused: 0 });
+
+    // The grant arrives afterwards (as a history import would load it), and the
+    // same manifest is sent again.
+    await t.rows(`UPDATE grants.application SET external_reference = 'OLD-7' WHERE id = $1`, [
+      submission,
+    ]);
+    const second = await answer<HistoricImport>(t.send(t.managerA, 'POST', path, rows));
+    expect(second.rows).toBe(1);
+    expect(second.counts).toEqual({ unmatched: 0, waiting: 1, stored: 0, refused: 0 });
+    const listed = await answer<HistoricRows>(t.send(t.managerA, 'GET', `${path}?state=waiting`));
+    expect(listed.rows[0]?.record).toMatchObject({ kind: 'application', id: submission });
   });
 });

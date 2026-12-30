@@ -2,7 +2,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { countryName } from '@pixel-scientists/domain/platform';
-import { Button, DataTable, EmptyState, PageHeader, Panel } from '@pixel-scientists/ui';
+import { Button, DataTable, EmptyState, PageHeader, Panel, SaidNotice } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
@@ -70,9 +70,7 @@ export function ProcessingPage() {
       >
         <PrivacySections current="processing" />
       </PageHeader>
-      <p role="status" className="font-medium text-success empty:hidden">
-        {saved}
-      </p>
+      <SaidNotice>{saved}</SaidNotice>
       {problem !== '' && (
         <p role="alert" className="text-body text-danger">
           {problem}
@@ -120,7 +118,7 @@ export function ProcessingPage() {
                     header: 'Special category condition',
                     // The long cells wrap, so Edit stays on the page.
                     cell: (row) => (
-                      <span className="block max-w-64 min-w-32 whitespace-normal">
+                      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
                         {row.specialCategoryCondition === null
                           ? 'None'
                           : conditionWords[row.specialCategoryCondition]}
@@ -131,7 +129,7 @@ export function ProcessingPage() {
                     key: 'people',
                     header: 'Whose data',
                     cell: (row) => (
-                      <span className="block max-w-64 min-w-32 whitespace-normal">
+                      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
                         {words(row.subjectCategories, subjectWords) || 'Not set'}
                       </span>
                     ),

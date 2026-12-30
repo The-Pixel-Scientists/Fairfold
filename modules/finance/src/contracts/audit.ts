@@ -29,6 +29,8 @@ export const financeAuditActions = defineAuditActions('finance', [
   'finance.payment_run.released',
   'finance.payment_run.paid',
   'finance.payment_run.cancelled',
+  // One payment taken out of a draft run, to wait for another (#731).
+  'finance.payment_run.payment_left_out',
   // Payments matched to a line of the bank's export, and a match undone (ADR 0122).
   'finance.bank_line.matched',
   'finance.bank_line.unmatched',

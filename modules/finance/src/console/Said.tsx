@@ -1,23 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { Button, ErrorSummary, FormField, formText, Select, useSubmit } from '@pixel-scientists/ui';
+import {
+  Button,
+  ErrorSummary,
+  FormField,
+  formText,
+  Notice,
+  SaidNotice,
+  Select,
+  useBroughtIntoView,
+  useSubmit,
+} from '@pixel-scientists/ui';
 import type { ButtonVariant } from '@pixel-scientists/ui';
 import { useId } from 'react';
 
 import type { Action } from './useAction.ts';
 
-/** What the last action did, read out politely, and what went wrong, read out at once. */
+/**
+ * What the last action did, as a notice with a tick, read out politely, and
+ * what went wrong, read out at once. The live region is always on the page,
+ * so a screen reader hears the words that arrive in it.
+ */
 export function Said({ action }: { action: Action }) {
+  // Either is brought into view when it arrives off screen: the button may be far down a long list.
+  const problemBox = useBroughtIntoView<HTMLDivElement>(action.problem);
   return (
     <>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {action.notice}
-      </p>
+      <SaidNotice>{action.notice}</SaidNotice>
       {action.problem !== '' && (
-        <p role="alert" className="text-body font-medium text-danger">
-          {action.problem}
-        </p>
+        <div ref={problemBox} role="alert" className="scroll-my-4">
+          <Notice tone="danger" title={action.problem} />
+        </div>
       )}
     </>
   );

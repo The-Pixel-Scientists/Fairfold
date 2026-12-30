@@ -4,7 +4,17 @@
 
 Choose **How grants are doing** in the menu. Every live grant is on one page: a
 grant joins it once the decision is sent and any agreement is accepted, and
-leaves it when you close the grant. Anyone who can read submissions can see it.
+leaves it when you close the grant.
+
+You need the permission **See how live grants are doing, without opening them**.
+Programme managers and analysts have it. An analyst sees the same figures, the
+same answers and the same download, and nothing on the page opens for them: a
+grant, its reports and its application still need **View applications**. Where a
+colleague set a rating by hand, an analyst sees that they did, and not the
+reason they gave.
+
+If you changed what your **Analyst** role can do, it stays as you left it. To add
+the page, tick the permission under [**Roles**](team-and-roles.md).
 
 **What needs attention** counts the grants with each of these. Choose one to see
 only those grants.
@@ -44,9 +54,12 @@ last seven days, and those sent. The round closing soonest comes first, so you
 can see where a reminder would help.
 
 You see how many there are, and never what is in one or who is writing it. An
-application belongs to the applicant until they send it. So a round with fewer
-than five being written shows no figures for the week, which could give away who
-is behind.
+application belongs to the applicant until they send it. The figures for the week
+could give away who is behind in a small round, so:
+
+- with fewer than 20 being written, each one is a word: **Few or none**, **Some**
+  or **Most or all**
+- with fewer than five, there are none
 
 ## How long decisions take
 

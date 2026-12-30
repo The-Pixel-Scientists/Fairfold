@@ -57,8 +57,9 @@ describe('applications under way', () => {
     for (let more = 2; more < ENOUGH_UNSENT; more += 1) await t.aDraft(t.ann, round.id);
     expect((await read()).rounds.find(({ id }) => id === round.id)).toMatchObject({
       unsent: 5,
-      startedLately: 4,
-      changedLately: 5,
+      // A word, so that five of five never says that nobody has stalled, nor none that all have.
+      startedLately: 'most',
+      changedLately: 'most',
     });
 
     const other = await read(t.managerB);

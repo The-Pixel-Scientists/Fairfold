@@ -13,6 +13,7 @@ import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { addDays, addMonths, todayIn } from '@pixel-scientists/domain/platform';
 import { sharedEvents } from '@pixel-scientists/engage/server';
 import {
+  membershipMessages,
   membershipRefusals,
   suggestedSettings,
   type Application,
@@ -1825,6 +1826,23 @@ describe('renewing, lapsing and leaving', () => {
 });
 
 describe('events for members', () => {
+  it('are refused where they end before they start on the one day (#729)', async () => {
+    const early = await send('POST', '/events', eventInput({ endsTime: '17:00' }));
+    expect(early.statusCode, early.body).toBe(400);
+    expect(early.json<Problem>().errors).toEqual([
+      { field: 'body.endsTime', message: membershipMessages.eventEndsTime },
+    ]);
+    // Past midnight, the last day says so.
+    await answer(
+      send(
+        'POST',
+        '/events',
+        eventInput({ endsOn: day(21), startsTime: '21:00', endsTime: '01:00' }),
+      ),
+      201,
+    );
+  });
+
   it('are booked at their grade’s price until full, and shown in Communications’ own record', async () => {
     const event = await answer<MemberEvent>(
       send('POST', '/events', eventInput({ capacity: 2 })),

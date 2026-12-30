@@ -141,7 +141,7 @@ const columns: readonly Column<FundRow>[] = [
     header: 'Fund',
     rowHeader: true,
     cell: (fund) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-48 wrap-anywhere whitespace-normal">
         <Link to={fundPath(fund.id)}>{fund.name}</Link>
         {(fund.code !== null || fund.closedAt !== null) && (
           <span className="block text-sm font-normal text-muted">

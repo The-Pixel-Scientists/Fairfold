@@ -10,6 +10,7 @@ export type { RouteAnnouncerProps } from './RouteAnnouncer.tsx';
 export { DEFAULT_LEAVE_MESSAGE, useLeaveGuard } from './useLeaveGuard.ts';
 export {
   useAnnounce,
+  useAnnounceFound,
   useAnnounceResult,
   useLocation,
   useNavigate,

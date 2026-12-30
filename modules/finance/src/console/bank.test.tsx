@@ -111,7 +111,14 @@ describe('matching payments to the bank', () => {
 
     expect(await screen.findByText('1 line to match, £2,500 together')).toBeTruthy();
     expect(screen.getByText(/1 line may be a payment made twice/)).toBeTruthy();
-    // The rent and the line for £510 were not found, so they are not listed at first.
+    // A payee named beside nearly its amount is offered, and is not chosen (#799).
+    expect(
+      rowOf(4).getByText(
+        `It names Hilltop Youth Club, and is £10 more than we asked for in ${reference(2)}. If it is for that, choose the payment.`,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Line 4, paid for')).toHaveProperty('value', '');
+    // The rent was not found, so it is not listed at first.
     expect(rowOf(2).getByText('Matched already')).toBeTruthy();
     expect(rowOf(3).getByText('It shows our reference.')).toBeTruthy();
     expect(rowOf(7).getByText('May have been paid twice')).toBeTruthy();
@@ -138,15 +145,96 @@ describe('matching payments to the bank', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Match 2 lines' }));
 
     expect(await screen.findByText('2 bank lines matched to 2 payments')).toBeTruthy();
+    // The difference somebody accepted is said again once it is matched (#797).
+    expect(
+      screen.getByText('They come to £3,010, £10 more than the £3,000 asked for.'),
+    ).toBeTruthy();
     expect(sent.find(({ key }) => key === 'POST /bank/matches')?.body).toEqual({
       currency: 'GBP',
       lines: [
-        { leftOn: '2026-03-04', amountMinor: 250_000, requestIds: [id(1)], differs: false },
-        { leftOn: '2026-03-04', amountMinor: 51_000, requestIds: [id(2)], differs: true },
+        {
+          leftOn: '2026-03-04',
+          amountMinor: 250_000,
+          requestIds: [id(1)],
+          differs: false,
+          farApart: false,
+        },
+        {
+          leftOn: '2026-03-04',
+          amountMinor: 51_000,
+          requestIds: [id(2)],
+          differs: true,
+          farApart: false,
+        },
       ],
     });
     // Nothing else on the statement was sent, in any request.
     expect(JSON.stringify(sent)).not.toMatch(/RENT|RIVERSIDE|120000/);
+  });
+
+  it('asks somebody to look at a line dated far from its payment (#799)', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const sent = stubFetch({
+      'GET /bank': { status: 200, body: bank() },
+      'GET /bank?from=2025-10-03&to=2026-01-31': {
+        status: 200,
+        body: bank({ payments: [payment(1, 'Riverside Trust', 250_000)] }),
+      },
+      'POST /bank/matches': { status: 200, body: { lines: 1, payments: 1 } },
+    });
+    open('/payments/bank', clerk);
+    await chooseFile(`Date,Description,Paid out\n02/12/2025,RIVERSIDE ${reference(1)},2500.00`);
+    expect(await screen.findByText('92 days before we recorded it as paid')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Match 1 line' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The day on line 2 is not what it is matched to.',
+    );
+    await userEvent.click(rowOf(2).getByLabelText('I have checked the days'));
+    await userEvent.click(screen.getByRole('button', { name: 'Match 1 line' }));
+    await screen.findByText('1 bank line matched to 1 payment');
+    expect(sent.find(({ key }) => key === 'POST /bank/matches')?.body).toMatchObject({
+      lines: [{ differs: false, farApart: true }],
+    });
+  });
+
+  it('names every line that somebody still has to look at', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    stubFetch({
+      'GET /bank': { status: 200, body: bank() },
+      'GET /bank?from=2025-10-03&to=2026-01-31': {
+        status: 200,
+        body: bank({
+          payments: [
+            payment(1, 'Riverside Trust', 250_000),
+            payment(2, 'Hilltop Youth Club', 50_000),
+          ],
+        }),
+      },
+    });
+    open('/payments/bank', clerk);
+    await chooseFile(
+      `Date,Description,Paid out\n02/12/2025,RIVERSIDE ${reference(1)},2500.00\n02/12/2025,HILLTOP ${reference(2)},510.00`,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Match 2 lines' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The amount or day on lines 2 and 3 is not what they are matched to.',
+    );
+  });
+
+  it('lists a match of these days that the file has no line for (#741)', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    stubFetch({
+      'GET /bank': { status: 200, body: bank() },
+      'GET /bank?from=2026-01-01&to=2026-05-01': {
+        status: 200,
+        body: { ...found, lines: [matched, { ...matched, id: id(701) }] },
+      },
+    });
+    open('/payments/bank', clerk);
+    await chooseFile('Date,Description,Paid out\n02/03/2026,MILL LANE ARTS,900.00');
+    expect(await screen.findByText('Matched already')).toBeTruthy();
+    const strays = screen.getByRole('table', { name: 'Matches with no line in this file' });
+    expect(within(strays).getAllByRole('rowheader')).toHaveLength(1);
   });
 
   it('names a payment with only the amount in common, and does not choose it', async () => {
@@ -244,6 +332,13 @@ describe('matching payments to the bank', () => {
         'Choose the column that says the day.',
       );
     });
+    // One that is not a bank's says so, and not only that it has no day (#799).
+    await chooseFile('Name,Email\nAda,ada@example.org');
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain(
+        'This does not look like a bank’s export.',
+      );
+    });
     await chooseFile('Date,Description,Amount\n04/03/2026,X,1.00');
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toContain('No money went out in this file.');
@@ -297,6 +392,72 @@ describe('matching payments to the bank', () => {
     );
     expect(await screen.findByText('The match for £900 on 2 March 2026 is undone.')).toBeTruthy();
     expect(await screen.findByText('Nothing matched yet')).toBeTruthy();
+  });
+
+  it('does not call a list that was cut short every payment', async () => {
+    stubFetch({ 'GET /bank': { status: 200, body: { ...found, truncated: true } } });
+    open('/payments/bank', clerk);
+    expect(
+      await screen.findByText(
+        'More than 5,000 payments or matched lines fall in the last 90 days, so the oldest are left out here. 3 of the latest 4 payments recorded as paid are not matched to the bank.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/of the 4 payments recorded as paid in the last 90 days/)).toBeNull();
+  });
+
+  it('says the latest are matched, not all, where the list was cut short', async () => {
+    const all = found.payments.map((one: object) => ({ ...one, lineId: id(700) }));
+    stubFetch({ 'GET /bank': { status: 200, body: { ...found, payments: all, truncated: true } } });
+    open('/payments/bank', clerk);
+    expect(
+      await screen.findByText(
+        'More than 5,000 payments or matched lines fall in the last 90 days, so the oldest are left out here. The latest 4 payments recorded as paid are matched to the bank.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/^All 4 payments/)).toBeNull();
+  });
+
+  it('lists the payments not matched, both amounts of one that differs, and older matches', async () => {
+    const [paid] = matched.payments;
+    const old = {
+      ...matched,
+      leftOn: '2025-02-03',
+      amountMinor: 91_000,
+      payments: [{ ...paid, paidOn: '2025-02-03' }],
+    };
+    const sent = stubFetch({
+      'GET /bank': { status: 200, body: found },
+      'GET /bank?from=2025-01-01&to=2025-03-31': {
+        status: 200,
+        body: bank({ from: '2025-01-01', to: '2025-03-31', lines: [old] }),
+      },
+    });
+    open('/payments/bank', clerk);
+    await userEvent.click(await screen.findByText('Show the 3 payments not matched'));
+    const left = screen.getByRole('table', {
+      name: 'Payments recorded as paid that are not matched to the bank',
+    });
+    expect(left.textContent).toContain('Harbour Food Bank');
+
+    await userEvent.click(screen.getByText('Find an older match'));
+    for (const [name, day] of [
+      ['First day', ['1', '1', '2025']],
+      ['Last day', ['31', '3', '2025']],
+    ] as const) {
+      const boxes = within(screen.getByRole('group', { name }));
+      for (const [index, label] of ['Day', 'Month', 'Year'].entries()) {
+        await userEvent.type(boxes.getByLabelText(label), day[index] ?? '');
+      }
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Show these matches' }));
+    expect(await screen.findByText('£10 more than the £900 asked for')).toBeTruthy();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Money that left from 1 January 2025 to 31 March 2025',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Undo the match for Mill Lane Arts/ })).toBeTruthy();
+    expect(sent.filter(({ key }) => key.startsWith('GET /bank?from'))).toHaveLength(1);
   });
 
   it('shows the matches to somebody who only reads payments, with no way to change them', async () => {

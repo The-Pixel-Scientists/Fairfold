@@ -7,8 +7,10 @@ import {
   formatDay as writeDay,
   momentWords,
   modules,
+  wordingKeySchema,
+  type WordingKey,
 } from '@pixel-scientists/domain/platform';
-import { legalForms, schemeLabel } from '@pixel-scientists/party/contracts';
+import { legalForms, partyMessages, schemeLabel } from '@pixel-scientists/party/contracts';
 import type { IdentifierScheme, ValueHistoryField } from '@pixel-scientists/party/contracts';
 
 import type {
@@ -89,6 +91,22 @@ export function formatMoment(iso: string): string {
   return `${day} at ${time}`;
 }
 
+/**
+ * The portal asks a person for "your first name". Here a member of staff is
+ * writing somebody else's, so the same problem is said about that person.
+ */
+const aboutThePerson: Record<string, string> = {
+  [partyMessages.givenName]: "Enter the person's first name.",
+  [partyMessages.familyName]: "Enter the person's last name.",
+};
+
+/** A problem with a person's details, in words for the member of staff who is entering them. */
+export function forStaff(message: string): string;
+export function forStaff(message: string | undefined): string | undefined;
+export function forStaff(message: string | undefined): string | undefined {
+  return message === undefined ? undefined : (aboutThePerson[message] ?? message);
+}
+
 /** A person's name, or their email address until they have one. */
 export function personName(person: {
   givenName: string | null;
@@ -97,4 +115,10 @@ export function personName(person: {
 }): string {
   const name = [person.givenName, person.familyName].filter(Boolean).join(' ');
   return name === '' ? (person.email ?? 'No name') : name;
+}
+
+/** The key of the organisation's own word for a decision's outcome; null for one this screen has no word for. */
+export function outcomeKey(outcome: string): WordingKey | null {
+  const key = wordingKeySchema.safeParse(`outcome.${outcome}`);
+  return key.success ? key.data : null;
 }

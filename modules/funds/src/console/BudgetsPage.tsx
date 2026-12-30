@@ -111,7 +111,7 @@ function Grid({
       rowHeader: true,
       sortable: true,
       cell: ({ fund }) => (
-        <span className="block min-w-36 sm:min-w-48 whitespace-normal">
+        <span className="block min-w-36 sm:min-w-48 wrap-anywhere whitespace-normal">
           <Link to={fundPath(fund.id)}>{fund.name}</Link>
           <span className="mt-1 block font-normal">
             <Tag tone={treatmentTones[fund.type.treatment]}>{fund.type.label}</Tag>

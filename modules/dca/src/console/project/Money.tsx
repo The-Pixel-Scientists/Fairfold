@@ -23,6 +23,7 @@ import {
   useSubmit,
   WhenLoaded,
   wordChoices,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -32,7 +33,7 @@ import type { CategoryFigures, Cost, Project } from '../../contracts/index.ts';
 import type { FormChoices } from '../loaders.ts';
 import { addCost, loadCosts, setBudget, voidCost } from '../loaders.ts';
 import { Amount, BudgetBar, Left } from '../parts.tsx';
-import { count, formatDate, money, today } from '../words.ts';
+import { count, formatDate, money } from '../words.ts';
 import type { PartProps } from './shared.ts';
 
 interface Line {
@@ -185,7 +186,7 @@ const categoryColumns = (project: Project): readonly Column<CategoryFigures>[] =
           (line) => line.category.key === category.key && line.description !== '',
         );
         return (
-          <span className="block min-w-48 whitespace-normal">
+          <span className="block min-w-48 wrap-anywhere whitespace-normal">
             {category.label}
             {lines.length > 0 && (
               <span className="block text-sm font-normal text-muted">
@@ -280,11 +281,12 @@ function CostDialog({
   onClose: () => void;
   onSaved: (project: Project) => void;
 }) {
+  const today = useTenantToday();
   const categories = wordChoices(offered.settings.words.costCategories);
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState<unknown>(null);
   const [categoryKey, setCategoryKey] = useState('');
-  const [spentOn, setSpentOn] = useState<string | null>(today());
+  const [spentOn, setSpentOn] = useState<string | null>(today);
   const [reference, setReference] = useState('');
   const form = useSubmit(
     ['description', 'amountMinor', 'categoryKey', 'spentOn', 'reference'],
@@ -364,7 +366,7 @@ export function Costs({ project, offered, editable, onSaved }: PartProps) {
       header: 'Cost',
       rowHeader: true,
       cell: (cost) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {cost.description} {cost.voided && <Tag tone="neutral">Taken out</Tag>}
           <span className="block text-sm font-normal text-muted">
             {[cost.reference, `Recorded by ${cost.recordedBy ?? 'someone who has left'}`]

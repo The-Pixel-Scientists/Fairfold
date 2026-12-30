@@ -18,12 +18,13 @@ import {
   useLocation,
   useTenantTimeZone,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
 import { riskBand, riskBands, riskScales, riskStatuses } from '../../contracts/index.ts';
 import type { RiskRegister, RiskRow, RiskStatus } from '../../contracts/index.ts';
-import { formatDate, today } from '../assessment/words.ts';
+import { formatDate } from '../assessment/words.ts';
 import { ReadPage } from '../submissions/ReadPage.tsx';
 import { placeOf, RiskMatrix } from './RiskMatrix.tsx';
 import {
@@ -37,7 +38,7 @@ import {
   useRiskCategoryWord,
 } from './words.ts';
 
-const wrap = 'block min-w-32 max-w-64 whitespace-normal';
+const wrap = 'block min-w-32 max-w-64 wrap-anywhere whitespace-normal';
 
 const orgName = (row: RiskRow) =>
   row.submission.organisation.name === ''
@@ -54,7 +55,7 @@ function RegisterView({ register }: { register: RiskRegister }) {
   const categoryWord = useRiskCategoryWord();
   const location = useLocation();
   const params = new URLSearchParams(location.search);
-  const now = today();
+  const now = useTenantToday();
   const live = register.risks.filter((row) => row.status !== 'closed');
   // The grid's occupied cells, most serious first, for the filter the grid's cells set (#317).
   const places = [...new Set(live.map((row) => placeOf(row.likelihood, row.impact)))]

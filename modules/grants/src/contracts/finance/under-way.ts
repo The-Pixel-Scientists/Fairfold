@@ -22,16 +22,48 @@ export const LATELY_DAYS = 7;
  */
 export const ENOUGH_UNSENT = 5;
 
+/**
+ * The fewest unsent applications whose recent activity is given as a number.
+ * Below it a word stands in: with five being written, "none changed" would say
+ * that all five have stalled, and one more or fewer the next day would say who
+ * (issue 744). Each word covers at least two numbers, so none says all or none.
+ */
+export const ENOUGH_TO_COUNT = 20;
+
+/** Roughly how much of a round a figure is, a third at a time. */
+export const roughly = {
+  few: 'Few or none',
+  some: 'Some',
+  most: 'Most or all',
+} as const;
+
+export type Roughly = keyof typeof roughly;
+
+const roughlySchema = z.enum(Object.keys(roughly) as [Roughly, ...Roughly[]]);
+
+/** One of this week's figures: a number, a word where few are being written, or null where too few are. */
+const latelySchema = z.union([count, roughlySchema]).nullable();
+
+export type Lately = z.infer<typeof latelySchema>;
+
+/** What may be said of `figure` out of `unsent` applications being written. */
+export function latelyOf(figure: number, unsent: number): Lately {
+  if (unsent === 0 || unsent >= ENOUGH_TO_COUNT) return figure;
+  if (unsent < ENOUGH_UNSENT) return null;
+  if (figure * 3 < unsent) return 'few';
+  return figure * 3 > unsent * 2 ? 'most' : 'some';
+}
+
 export const underWaySchema = z.object({
   /** Started and not sent. */
   unsent: count,
-  /** Of those, started in the last seven days, or null where too few are unsent to say. */
-  startedLately: count.nullable(),
+  /** Of those, started in the last seven days. */
+  startedLately: latelySchema,
   /**
-   * Of those, changed in the last seven days, or null as above. Mostly saves by
+   * Of those, changed in the last seven days. Mostly saves by
    * the applicant, though joining two CRM records that are one person counts too.
    */
-  changedLately: count.nullable(),
+  changedLately: latelySchema,
   /** Sent, those since withdrawn included. */
   sent: count,
   sentLately: count,

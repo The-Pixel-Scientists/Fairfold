@@ -14,7 +14,7 @@
 #   release     the release registry and the release workflow's sign-in
 #   network     the VPC, subnet and private services access; NAT only while the
 #               scanner is on
-#   database    Cloud SQL db-f1-micro, zonal, no backups, you its operator
+#   database    Cloud SQL db-g1-small, zonal, no backups, you its operator
 #   images      the digests of a release tag's images (TPS_DEMO_TAG, v0.2.0)
 #   follow      after the release workflow promoted a tag to the demo, the
 #               images it rolled out, so the next apply keeps them
@@ -209,12 +209,13 @@ case $step in
     apply network
     ;;
   database)
-    # db-f1-micro allows 25 connections; the two APIs and the worker can
-    # open more between them. v1.0.0's reset drops everything at once, which
-    # takes more locks than the default allows 60 connections.
+    # The two APIs and the worker can open 63 connections between them, more
+    # than a shared-core tier allows by default. db-f1-micro was too slow to
+    # accept new ones (#1019). v1.0.0's reset drops everything at once, which
+    # takes more locks than the default allows.
     TF_VAR_operators_group=$(gcloud config get-value account 2>/dev/null) \
-      TF_VAR_operators_kind=user TF_VAR_availability_type=ZONAL TF_VAR_tier=db-f1-micro \
-      TF_VAR_backups=false TF_VAR_max_connections=60 \
+      TF_VAR_operators_kind=user TF_VAR_availability_type=ZONAL TF_VAR_tier=db-g1-small \
+      TF_VAR_backups=false TF_VAR_max_connections=100 \
       TF_VAR_max_locks_per_transaction=512 apply database
     ;;
   images)

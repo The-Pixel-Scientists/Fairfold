@@ -29,6 +29,8 @@ export interface PartyFieldProps {
   /** The field's id, which an error summary links to. */
   id: string;
   label: string;
+  /** Adds "(optional)" to the question. */
+  optional?: boolean;
   hint?: string;
   error?: string | undefined;
   /** Who may be chosen. Defaults to people and organisations. */
@@ -54,6 +56,7 @@ const kindLabels: Record<PartyKind, string> = {
 export function PartyField({
   id,
   label,
+  optional = false,
   hint = 'Search the shared record, then choose from the results.',
   error,
   kinds = EITHER,
@@ -97,7 +100,7 @@ export function PartyField({
         <NeedsSharedRecord label={label} />
       ) : party === null ? (
         <Combobox
-          label={label}
+          label={optional ? `${label} (optional)` : label}
           hint={hint}
           value={value}
           onValueChange={setValue}

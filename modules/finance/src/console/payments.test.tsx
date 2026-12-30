@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { todayIn } from '@pixel-scientists/domain/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +19,9 @@ import {
   version,
 } from './harness.test.tsx';
 import { shift } from './PaymentsOverview.tsx';
-import { today } from './words.ts';
+
+/** Today where the organisation is, which a session in these tests puts in the UK. */
+const today = () => todayIn('Europe/London');
 
 const preparer = session(['finance.payment_runs.prepare']);
 const approver = session(['finance.payment_runs.approve']);
@@ -117,9 +120,37 @@ describe('the payments page', () => {
     const approve = screen.getAllByText(/^Approve the payment run made/);
     expect(approve).toHaveLength(1);
     expect(screen.getByText('One payee has no bank details in use')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open the run' }).getAttribute('href')).toContain(
-      `/payments/runs/${RUN}`,
-    );
+    // The link is named with its notice's title, so a list of links does not read "Open the run" alone.
+    expect(
+      screen
+        .getByRole('link', { name: /^Open the run: Approve the payment run made/ })
+        .getAttribute('href'),
+    ).toContain(`/payments/runs/${RUN}`);
+  });
+
+  it('counts as paid what stayed paid, and says what came back (#960)', async () => {
+    const api = listApi([]);
+    const paidRuns = `GET /runs?status=paid&paidFrom=${shift(today(), -365)}`;
+    const body = runsPage([]).body;
+    stubFetch({
+      ...api,
+      [paidRuns]: {
+        status: 200,
+        body: {
+          ...body,
+          totals: {
+            runs: 12,
+            amounts: [{ currency: 'GBP', totalMinor: 900_000, returnedMinor: 312_500 }],
+          },
+        },
+      },
+    });
+    open('/payments', reader);
+    const figures = await screen.findByRole('group', { name: 'Payment figures' });
+    expect(within(figures).getByText('£5,875')).toBeTruthy();
+    expect(
+      within(figures).getByText('12 runs, not counting £3,125 that came back from the bank'),
+    ).toBeTruthy();
   });
 
   it('does not call a payment ready that would go back to the details it came back from', async () => {
@@ -137,7 +168,11 @@ describe('the payments page', () => {
       screen.getByText('1 payment would go to the same bank details it came back from'),
     ).toBeTruthy();
     // It can still go into a run, so the form says so rather than leaving it out.
-    expect(screen.getByText(/2 of 2 now\..* 1 of those goes to the same details/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /2 of 2 now\. That is 1 ready to pay and 1 that would go to the same details it came back from\./,
+      ),
+    ).toBeTruthy();
 
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: 'Bank details' }),
@@ -181,6 +216,17 @@ describe('the payments page', () => {
     expect(await screen.findByText('No runs match.')).toBeTruthy();
   });
 
+  it('says a cancelled run was not paid, and an open one not yet', async () => {
+    const cancelled = summary(run({ id: id(32), status: 'cancelled' }));
+    const open_ = summary(run({ id: id(33), status: 'submitted' }));
+    stubFetch(listApi([request(10)], [cancelled, open_]));
+    open('/payments', reader);
+    const runs = await screen.findByRole('table', { name: 'Payment runs, newest first' });
+    const [, first, second] = within(runs).getAllByRole('row');
+    expect(first && within(first).getByText('Not paid')).toBeTruthy();
+    expect(second && within(second).getByText('Not yet')).toBeTruthy();
+  });
+
   it('takes its figures from the count of every payment where the list is cut short', async () => {
     stubFetch({
       ...listApi([request(10), request(11, { payeeName: 'Mill Lane Arts' })]),
@@ -199,6 +245,8 @@ describe('the payments page', () => {
               payees: 4,
               amounts: [{ currency: 'GBP', totalMinor: 3_000_000 }],
             },
+            // Neither row listed pays a returned payment again: these are past the list.
+            sameDetails: 3,
           },
         },
       },
@@ -218,6 +266,14 @@ describe('the payments page', () => {
     expect(screen.getByText(/^12 payments \(£30,000\) cannot go into a run/)).toBeTruthy();
     expect(screen.getByText('Only the payments due soonest are listed')).toBeTruthy();
     expect(screen.getByText(/^520 payments are waiting\./)).toBeTruthy();
+    expect(
+      screen.getByText('3 payments would go to the same bank details they came back from'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /That is 505 ready to pay and 3 that would go to the same details they came back from\./,
+      ),
+    ).toBeTruthy();
   });
 
   it('says nothing about a list that is whole', async () => {
@@ -236,15 +292,48 @@ describe('the payments page', () => {
       },
     });
     open('/payments', preparer);
+    const cancel = await screen.findByRole('button', {
+      name: 'Cancel the payment of £2,500 to Riverside Trust',
+    });
+    // It asks first, and keeping the payment sends nothing.
+    await userEvent.click(cancel);
+    const question = await screen.findByRole('dialog', {
+      name: 'Cancel the payment of £2,500 to Riverside Trust?',
+    });
+    expect(within(question).getByText(/has to ask again\.$/)).toBeTruthy();
+    await userEvent.click(within(question).getByRole('button', { name: 'Keep the payment' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
+    expect(sent.some(({ key }) => key.startsWith('POST '))).toBe(false);
+
+    await userEvent.click(cancel);
     await userEvent.click(
-      await screen.findByRole('button', {
-        name: 'Cancel the payment of £2,500 to Riverside Trust',
-      }),
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel the payment' }),
     );
     expect(await screen.findByText('Payment of £2,500 to Riverside Trust cancelled.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Riverside Trust' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Mill Lane Arts' })).toBeTruthy();
     expect(sent.at(-1)?.key).toBe(`POST /requests/${id(10)}/cancel`);
+  });
+
+  it("moves to a payment's tasks when they open, under the whole list", async () => {
+    stubFetch({
+      ...listApi([request(10), request(11, { payeeName: 'Mill Lane Arts' })]),
+      [`GET /requests/${id(10)}/tasks`]: { status: 200, body: { tasks: [], assignable: [] } },
+    });
+    open('/payments', preparer);
+    await screen.findByRole('link', { name: 'Riverside Trust' });
+    const tasks = screen
+      .getAllByRole('button')
+      .find((button) => button.textContent === 'Tasks on the payment to Riverside Trust');
+    expect(tasks).toBeTruthy();
+    if (tasks) await userEvent.click(tasks);
+    const heading = await screen.findByRole('heading', {
+      name: 'Tasks on the payment of £2,500 to Riverside Trust',
+    });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(heading);
+    });
   });
 
   it('makes a run of everything waiting and opens it', async () => {
@@ -255,9 +344,60 @@ describe('the payments page', () => {
     });
     open('/payments', preparer);
     await userEvent.click(await screen.findByRole('button', { name: 'Make a payment run' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Payment run' })).toBeTruthy();
+    // The heading says which run it is, by when it was made, as the list of runs does.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^Payment run made \d+ \w+ \d{4}, / }),
+    ).toBeTruthy();
     expect(sent.find(({ key }) => key === 'POST /runs')?.body).toEqual({});
     expect(window.location.pathname).toBe(`/payments/runs/${RUN}`);
+  });
+
+  it('leaves the payments ticked out of the run it makes (#731)', async () => {
+    const sent = stubFetch({
+      ...listApi([
+        request(10),
+        request(11, { payeeName: 'Hilltop Club', amountMinor: 220_000, dueOn: '2027-01-05' }),
+        request(12, { payeeName: 'No Details Yet', payable: false }),
+      ]),
+      'POST /runs': { status: 201, body: { ...run(), skipped: [] } },
+      [`GET /runs/${RUN}`]: { status: 200, body: run() },
+    });
+    open('/payments', preparer);
+    const user = userEvent.setup();
+    await user.click(await screen.findByText('Leave payments out of this run'));
+    const group = screen.getByRole('group', { name: /Payments to leave out/ });
+    // Only what a run would take is offered, soonest first.
+    expect(
+      within(group)
+        .getAllByRole('checkbox')
+        .map((box) => box.parentElement?.textContent),
+    ).toEqual([
+      'Hilltop Club, £2,200, due 5 January 2027',
+      'Riverside Trust, £2,500, due 26 February 2027',
+    ]);
+
+    // Every one ticked leaves nothing to pay, which the form says before it asks.
+    await user.click(within(group).getByRole('checkbox', { name: /Hilltop Club/ }));
+    await user.click(within(group).getByRole('checkbox', { name: /Riverside Trust/ }));
+    await user.click(screen.getByRole('button', { name: 'Make a payment run' }));
+    expect(await screen.findAllByText('Leave at least one payment in the run.')).not.toHaveLength(
+      0,
+    );
+    expect(sent.some(({ key }) => key === 'POST /runs')).toBe(false);
+
+    await user.click(within(group).getByRole('checkbox', { name: /Riverside Trust/ }));
+    await user.click(screen.getByRole('button', { name: 'Make a payment run' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^Payment run made/ }),
+    ).toBeTruthy();
+    expect(sent.find(({ key }) => key === 'POST /runs')?.body).toEqual({ requestIds: [id(10)] });
+  });
+
+  it('offers nothing to leave out where one payment waits, or the list is cut short', async () => {
+    stubFetch(listApi([request(10)]));
+    open('/payments', preparer);
+    expect(await screen.findByRole('button', { name: 'Make a payment run' })).toBeTruthy();
+    expect(screen.queryByText('Leave payments out of this run')).toBeNull();
   });
 });
 
@@ -289,6 +429,42 @@ describe('a payment run', () => {
     expect(
       screen.getByText('Pays again what came back on 15 December 2026: the account is closed.'),
     ).toBeTruthy();
+    expect(screen.getByText(/Check with the payee before the run goes any further\./)).toBeTruthy();
+  });
+
+  it('does not tell someone to stop a run going further once its file is released', async () => {
+    const released = run({
+      status: 'released',
+      releasedAt: '2026-12-02T09:00:00.000Z',
+      releaseCount: 1,
+      items: run().items.map((item) => ({
+        ...item,
+        newAccount: false,
+        paysAgain: { ...paysAgain, sameDetails: true },
+      })),
+    });
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: released } });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByText('Bank details a payment came back from')).toBeTruthy();
+    expect(screen.queryByText(/before the run goes any further/)).toBeNull();
+    expect(
+      screen.getByText(/If it has not gone to your bank yet, check with the payee/),
+    ).toBeTruthy();
+  });
+
+  it('wraps a long payee name, so the account and amount beside it stay in view', async () => {
+    const long = 'Brantmoorwomensnetworkforcommunityresilienceandwellbeinglearningpartnership';
+    stubFetch({
+      [`GET /runs/${RUN}`]: {
+        status: 200,
+        body: run({ items: run().items.map((item) => ({ ...item, payeeName: long })) }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, approver);
+    const [name] = await screen.findAllByRole('link', { name: long });
+    expect(name?.className).toContain('wrap-break-word');
+    expect(name?.parentElement?.className).toContain('whitespace-normal');
+    expect(name?.parentElement?.className).toContain('max-w-96');
   });
 
   it('says the file is out, not that it waits for release, to someone who cannot release', async () => {
@@ -321,11 +497,66 @@ describe('a payment run', () => {
     });
     open(`/payments/runs/${RUN}`, preparer);
     expect(await screen.findByText('First payment to this account')).toBeTruthy();
+    expect(
+      screen.getByText(/^Check the payments in this run, then send it for approval\./),
+    ).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Send for approval' }));
-    expect(await screen.findByText('Payment run sent for approval.')).toBeTruthy();
+    // What the action did shows as a notice with a tick, inside the live region that reads it out.
+    const said = await screen.findByText('Payment run sent for approval.');
+    expect(said.closest('[data-part="notice"]')?.getAttribute('data-tone')).toBe('success');
+    expect(said.closest('[role="status"]')).toBeTruthy();
     expect(screen.getByText('0 of 2')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Send for approval' })).toBeNull();
     expect(sent.at(-1)?.key).toBe(`POST /runs/${RUN}/submit`);
+  });
+
+  it('leaves one payment out of a draft, and keeps the last one in (#731)', async () => {
+    const second = {
+      ...run().items[0],
+      requestId: id(11),
+      payeeName: 'Hilltop Club',
+      amountMinor: 220_000,
+      newAccount: false,
+    };
+    const two = run({ itemCount: 2, totalMinor: 470_000, items: [...run().items, second] });
+    const sent = stubFetch({
+      [`GET /runs/${RUN}`]: { status: 200, body: two },
+      [`POST /runs/${RUN}/payments/${id(11)}/leave-out`]: { status: 200, body: run() },
+    });
+    open(`/payments/runs/${RUN}`, preparer);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Leave out the payment of £2,200 to Hilltop Club',
+      }),
+    );
+    expect(
+      await screen.findByText(
+        'The payment of £2,200 to Hilltop Club is left out of this run. It is waiting for another run.',
+      ),
+    ).toBeTruthy();
+    expect(sent.at(-1)?.key).toBe(`POST /runs/${RUN}/payments/${id(11)}/leave-out`);
+    // One payment is left, and a run with nothing in it is cancelled instead.
+    expect(screen.queryByRole('button', { name: /^Leave out/ })).toBeNull();
+  });
+
+  it('offers to leave a payment out only to a preparer, and only while the run is a draft', async () => {
+    const items = [...run().items, { ...run().items[0], requestId: id(11) }];
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: run({ itemCount: 2, items }) } });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByRole('table', { name: 'What this run pays' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Leave out/ })).toBeNull();
+
+    vi.unstubAllGlobals();
+    stubFetch({
+      [`GET /runs/${RUN}`]: {
+        status: 200,
+        body: run({ status: 'submitted', itemCount: 2, items, approval: approval() }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, preparer);
+    expect(await screen.findByText('0 of 2')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Leave out/ })).toBeNull();
   });
 
   it('tells another preparer that its maker sends it', async () => {
@@ -518,6 +749,24 @@ describe('a payment run', () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Record a payment that came back' })).toBeTruthy();
+  });
+
+  it('asks before cancelling a draft run, and says its payments go back to waiting', async () => {
+    const sent = stubFetch({
+      [`GET /runs/${RUN}`]: { status: 200, body: run() },
+      [`POST /runs/${RUN}/cancel`]: { status: 200, body: run({ status: 'cancelled' }) },
+    });
+    open(`/payments/runs/${RUN}`, preparer);
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel this run' }));
+    const asked = await screen.findByRole('dialog', { name: 'Cancel this payment run?' });
+    expect(asked.textContent).toContain('Its payments go back to waiting to be paid.');
+    // Nothing is cancelled until the question is answered.
+    expect(sent.map(({ key }) => key)).not.toContain(`POST /runs/${RUN}/cancel`);
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel the run' }));
+    expect(
+      await screen.findByText('Payment run cancelled. Its payments are waiting again.'),
+    ).toBeTruthy();
+    expect(sent.at(-1)?.key).toBe(`POST /runs/${RUN}/cancel`);
   });
 
   it('asks before cancelling a run whose payment file is saved, and keeps it on second thoughts', async () => {

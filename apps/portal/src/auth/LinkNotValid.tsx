@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Link, buttonLook } from '@pixel-scientists/ui';
+import { Link, buttonLook, useRecordTitle } from '@pixel-scientists/ui';
 
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 
@@ -11,11 +11,15 @@ export interface LinkNotValidProps {
   lasts: string;
 }
 
+const TITLE = 'This link does not work';
+
 /** What an emailed-link page says when it has no usable token. It changes nothing and asks for nothing. */
 export function LinkNotValid({ askAgainTo, lasts }: LinkNotValidProps) {
+  // The browser tab would otherwise name the form this page stands in for, such as "Choose a new password".
+  useRecordTitle(TITLE);
   return (
     <PageColumn>
-      <PageIntro title="This link does not work">
+      <PageIntro title={TITLE}>
         <p>
           A link works once and lasts {lasts}. This one may have been used already, or it may be too
           old.

@@ -21,6 +21,7 @@ import {
   useRecordTitle,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import { useCallback, useState } from 'react';
@@ -54,15 +55,7 @@ import {
   THANKS_PATH,
   withQuery,
 } from './paths.ts';
-import {
-  formatDate,
-  isOnRecord,
-  letterTones,
-  money,
-  personName,
-  supporterWords,
-  today,
-} from './words.ts';
+import { formatDate, isOnRecord, letterTones, money, personName, supporterWords } from './words.ts';
 
 const sourcePaths: Record<GiftSource['kind'], (id: string) => string> = {
   promise: promisePath,
@@ -226,6 +219,7 @@ function GiftAidPanel({ gift }: { gift: Gift }) {
 }
 
 function GiftRecord({ loaded }: { loaded: Gift }) {
+  const today = useTenantToday();
   const [gift, setGift] = useState(loaded);
   const [taking, setTaking] = useState(false);
   const action = useAction();
@@ -257,7 +251,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
                   setTaking(true);
                 }}
               >
-                Take out
+                Take out gift
               </Button>
               <LinkButton to={changeGiftPath(gift.id)} variant="primary">
                 Change gift
@@ -389,7 +383,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
       {taking && (
         <VoidDialog
           gift={gift}
-          today={today()}
+          today={today}
           onClose={() => {
             setTaking(false);
           }}

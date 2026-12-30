@@ -29,6 +29,13 @@ end.
   register lookup that found them. Lookups, sanctions screening, the decisions
   on possible matches, risk ratings and entered incomes are kept for 6 years.
   Anything about somebody on a legal hold stays until it is lifted.
+- **References for grant applicants** are deleted a year after the applicant is
+  told the decision, with the referee's name and address and everyone the
+  applicant named. The year runs from the day they withdrew if they did, or from
+  the day the round closed if they never sent the application. You can change
+  that period. A request nobody answered goes 90 days after its link stopped
+  working. References stay while the applicant is on a legal hold, and while an
+  application has no decision they have been told.
 - **Emergency access** to a restricted case is kept as long as the audit log
   is: who opened it, why, and what the person who checked it said.
 - A few kinds of data have a period you can change.
@@ -48,7 +55,8 @@ end.
 
 The page says the period is saved. The kinds with a changeable period are the
 audit log (minimum 365 days), contact import rows (minimum 30 days), contact
-import jobs (minimum 90 days), rights requests and lifted legal holds, and data
+import jobs (minimum 90 days), references for grant applicants (kept for 365
+days, with a minimum of 90), rights requests and lifted legal holds, and data
 breaches (both kept for 2,190 days, six years, with a minimum of 365). You can make a period longer or shorter, but
 never shorter than its platform minimum. The longest you can enter is 36,500
 days.
@@ -85,11 +93,30 @@ data. You decide what to send.
    document**.
 8. Read it before you send it, and take out what the person should not have.
    It may name other people.
-9. Keep a record of what you sent and when.
+9. Look at what the export leaves out (below), and add what the person should
+   have.
+10. Keep a record of what you sent and when.
 
-The export holds everything your funder stores about the person in every tool,
-including tools that are switched off. The Word document sets it out tool by
-tool, with each question the person was asked beside what they answered.
+The export holds what your funder stores about the person in every tool,
+including tools that are switched off, except for the list below. The Word
+document sets it out tool by tool, with each question the person was asked
+beside what they answered.
+
+The export leaves these out, because each needs a person to read it first.
+Nothing in the export says whether any exist, so look each time:
+
+- References other people gave about the person. Read them on the application,
+  under its references, and decide whether to add them.
+- Reviewers' scores and comments, and staff notes on an application.
+- Anything in Case Management. The people working on each case are asked to
+  release a copy or withhold it, and tell you which.
+- Equality monitoring answers, which the data protection lead provides
+  separately. The document says so.
+- For a grant made to an organisation: its agreement, payment schedule,
+  conditions and budget, which are about the organisation. For a grant made to
+  a person in their own name these are about the person, and the export does
+  not hold them yet, so add them from the grant's page.
+
 **Download for a computer (JSON)** is the same data for another system to read,
 which is what a portability request asks for. Bank details in
 Payments are sealed, so the export shows the last four digits of the account

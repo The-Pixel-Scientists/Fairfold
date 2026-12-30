@@ -48,6 +48,7 @@ export {
   type StarSource,
   type StarTable,
 } from './star.ts';
+export { opensTable, warehouseReaders } from './readers.ts';
 export { getWarehouseSnapshot, MAX_SNAPSHOT_BYTES, warehouseRoutes } from './routes.ts';
 export {
   archiveWarehouseFeed,
@@ -84,6 +85,37 @@ export {
   type WarehouseFeed,
   type WarehouseFeeds,
 } from './feeds.ts';
+export {
+  archiveWarehouseSource,
+  changeSourceSchema,
+  changeWarehouseSource,
+  createSourceSchema,
+  createWarehouseSource,
+  figureInputSchema,
+  leftOutSchema,
+  listWarehouseSourceReads,
+  listWarehouseSources,
+  MAX_FIGURE_CHOICES,
+  MAX_FIGURES,
+  MAX_SOURCE_ROWS,
+  MAX_SOURCES,
+  readWarehouseSource,
+  sourceMessages,
+  sourceProblemMessages,
+  sourceProblems,
+  sourceReadSchema,
+  sourceSchedules,
+  warehouseSourceRoutes,
+  warehouseSourceSchema,
+  type ChangeSource,
+  type CreateSource,
+  type FigureInput,
+  type LeftOut,
+  type SourceProblem,
+  type SourceRead,
+  type SourceSchedule,
+  type WarehouseSource,
+} from './sources.ts';
 export {
   chooseWarehousePersonalData,
   getWarehousePersonalData,

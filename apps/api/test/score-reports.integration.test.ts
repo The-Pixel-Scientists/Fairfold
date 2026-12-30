@@ -21,11 +21,13 @@ const [average, sum, highest, many] = [randomUUID(), randomUUID(), randomUUID(),
 
 let t: AssessmentApi;
 let analyst: Member;
+let colleague: Member;
 
 beforeAll(async () => {
   t = await startAssessmentApi('41093');
   await switchModule(t.tenantA, 'insight');
   analyst = await addMember(t.tenantA, 'console', 'analyst');
+  colleague = await addMember(t.tenantA, 'console', 'programme_manager');
 }, 60_000);
 
 afterAll(async () => {
@@ -150,7 +152,7 @@ describe('a report on scores', () => {
     );
     expect((await run(byReview)).rows).toHaveLength(4);
     // A colleague with nothing to review gets every score from the same report.
-    expect(await run(total, analyst)).toEqual({ leftOut: false, rows: [everything] });
+    expect(await run(total, colleague)).toEqual({ leftOut: false, rows: [everything] });
 
     await setStatus(assignment, 'submitted');
     expect(await run(total)).toMatchObject({ rows: [everything] });
@@ -175,6 +177,14 @@ describe('a report on scores', () => {
     for (const score of [5, 1]) {
       expect(await run(await saved(round, { where: ['score', score] }))).toEqual(nothing);
     }
+  });
+
+  it('runs for those whose role opens the scores in Grants', async () => {
+    const { round } = await scored();
+    const total = await saved(round);
+    const refused = await t.send(analyst, 'POST', `/console/reports/${total}/runs`);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.body).toContain('Your role does not open the records this report reads.');
   });
 
   it('says nothing of it in a report on another table', async () => {

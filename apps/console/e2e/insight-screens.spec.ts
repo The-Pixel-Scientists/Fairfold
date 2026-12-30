@@ -50,6 +50,7 @@ const definition = {
 const shown = (count: number) => ({ suppressed: false, count });
 
 const WAREHOUSE = '66666666-6666-4666-8666-666666666666';
+const AWARDS = '88888888-8888-4888-8888-888888888888';
 const DASHBOARD = '77777777-7777-4777-8777-777777777777';
 const item = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -61,6 +62,7 @@ const warehouse = {
   source: 'grants_application',
   measures: { [item(2)]: 'count' },
   groupBy: { [item(3)]: 'programme_title' },
+  charts: ['bar', 'table'],
   version: 1,
 };
 
@@ -88,6 +90,17 @@ const warehouseRun = {
   names: {},
 };
 
+/** A tile's report as a ready-made dashboard gives it, with none of a saved one's fields. */
+const copyable = {
+  kind: 'warehouse',
+  name: 'Awards by programme',
+  description: null,
+  source: 'grants_application',
+  measures: { [item(2)]: 'count' },
+  groupBy: { [item(3)]: 'status' },
+  filters: {},
+};
+
 const dashboard = {
   id: DASHBOARD,
   name: 'Board pack figures',
@@ -98,8 +111,101 @@ const dashboard = {
   mine: true,
   updatedAt: now,
   tiles: [
-    { reportId: WAREHOUSE, reportName: 'Awards by programme', chart: 'bar', archived: false },
-    { reportId: WAREHOUSE, reportName: 'Awards by programme', chart: 'table', archived: false },
+    {
+      reportId: AWARDS,
+      reportName: 'Awards made',
+      chart: 'figure',
+      target: { value: 60, better: 'higher', within: 20 },
+      archived: false,
+    },
+    {
+      reportId: WAREHOUSE,
+      reportName: 'Awards by programme',
+      chart: 'bar',
+      target: null,
+      archived: false,
+    },
+    {
+      reportId: WAREHOUSE,
+      reportName: 'Awards by programme',
+      chart: 'table',
+      target: null,
+      archived: false,
+    },
+  ],
+};
+
+/** Every award, so its tile is one number: 49, close to the 60 it should reach. */
+const awards = {
+  ...warehouse,
+  id: AWARDS,
+  name: 'Awards made',
+  groupBy: {},
+  filters: { [item(4)]: { field: 'submitted_at', operator: 'gte', value: 'day:12_months_ago' } },
+  charts: ['figure', 'table'],
+};
+
+const awardsRun = {
+  ...warehouseRun,
+  run: { ...warehouseRun.run, reportId: AWARDS },
+  columns: [{ itemId: item(2), role: 'measure' }],
+  rows: [[49]],
+};
+
+const month = item(6);
+const status = item(7);
+
+/** The Grants dashboard cut down to one tile of each kind. */
+const readyMade = {
+  tool: 'grants',
+  description: 'What has come in, what was decided and what has been paid.',
+  tiles: [
+    {
+      chart: 'figure',
+      report: {
+        kind: 'warehouse',
+        name: 'Applications received',
+        description: 'In the last 12 months.',
+        source: 'grants_application',
+        measures: { [item(2)]: 'count' },
+        groupBy: {},
+        filters: {},
+      },
+      figures: {
+        columns: [{ itemId: item(2), role: 'measure' }],
+        rows: [[128]],
+        truncated: false,
+        names: {},
+      },
+    },
+    {
+      chart: 'heat',
+      report: {
+        kind: 'warehouse',
+        name: 'Where applications are',
+        description: null,
+        source: 'grants_application',
+        measures: { [item(2)]: 'count' },
+        groupBy: { [month]: 'month.submitted_at', [status]: 'status' },
+        filters: {},
+      },
+      figures: {
+        columns: [
+          { itemId: month, role: 'group' },
+          { itemId: status, role: 'group' },
+          { itemId: item(2), role: 'measure' },
+        ],
+        rows: [
+          ['2026-10', 'draft', 4],
+          ['2026-10', 'submitted', 30],
+          ['2026-11', 'submitted', 41],
+          ['2026-12', 'draft', 9],
+        ],
+        truncated: false,
+        names: {},
+      },
+    },
+    { chart: 'bar', report: { ...copyable, name: 'Applications by status' }, figures: null },
   ],
 };
 
@@ -210,13 +316,21 @@ async function stub(page: Page, more: Record<string, Handler> = {}): Promise<Stu
     {
       'GET /console/reports': ok({
         reports: [
-          { ...definition, kind: 'monitoring', archivedAt: null, updatedAt: now },
+          { ...definition, kind: 'monitoring', charts: [], archivedAt: null, updatedAt: now },
           warehouse,
+          awards,
         ],
       }),
       [`GET /console/reports/${WAREHOUSE}`]: ok(warehouse),
       [`POST /console/reports/${WAREHOUSE}/runs`]: ok(warehouseRun),
-      'GET /console/dashboards': ok({ dashboards: [{ ...dashboard, tiles: 2 }] }),
+      [`GET /console/reports/${AWARDS}`]: ok(awards),
+      [`POST /console/reports/${AWARDS}/runs`]: ok(awardsRun),
+      'GET /console/ready-made-dashboards': ok({
+        dashboards: [{ tool: 'grants', description: readyMade.description, tiles: 3 }],
+      }),
+      'POST /console/ready-made-runs': ok(readyMade),
+      'POST /console/ready-made-copies': { status: 201, body: dashboard },
+      'GET /console/dashboards': ok({ dashboards: [{ ...dashboard, tiles: 3 }] }),
       [`GET /console/dashboards/${DASHBOARD}`]: ok(dashboard),
       'GET /console/dashboard-teams': ok({ teams: [{ id: item(5), name: 'Programmes' }] }),
       [`GET /console/reports/${WAREHOUSE}/schedule`]: ok({
@@ -443,6 +557,30 @@ test.describe('opening Reporting from the menu (#243)', () => {
   });
 });
 
+test.describe('ready-made dashboards (#872)', () => {
+  test('opens the one for a tool, and a copy opens as a dashboard of your own', async ({
+    page,
+  }) => {
+    const { sent } = await stub(page);
+    await open(page, '?view=dashboards');
+    await page.getByRole('link', { name: 'Grants', exact: true }).click();
+    await h1(page, 'Grants').waitFor();
+    await expect(page.getByText('128', { exact: true })).toBeVisible();
+    await expect(page.getByText('These figures are not available here')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Make your own copy' }).dblclick();
+    await h1(page, 'Board pack figures').waitFor();
+    expect(sent.filter(({ key }) => key.endsWith('ready-made-copies'))).toHaveLength(1);
+  });
+
+  test('says in words how a headline figure stands against its target', async ({ page }) => {
+    await stub(page);
+    await open(page, `?view=dashboard&id=${DASHBOARD}`);
+    await expect(page.getByText('Close to target')).toBeVisible();
+    await expect(page.getByText('Target: 60 or more')).toBeVisible();
+  });
+});
+
 test.describe('insight switched off', () => {
   test('shows the not-found page and makes no insight request', async ({ page }) => {
     const sent = await stubSignedIn(
@@ -476,6 +614,29 @@ const screens: { name: string; search: string; ready: (page: Page) => Promise<vo
     search: `?view=dashboard&id=${DASHBOARD}`,
     ready: async (page) => {
       await expect(page.getByRole('table', { name: 'Awards by programme: figures' })).toBeVisible();
+    },
+  },
+  {
+    name: 'a ready-made dashboard',
+    search: '?view=ready-made&module=grants',
+    ready: async (page) => {
+      await expect(page.getByRole('table', { name: /^Where applications are/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'the dashboard list with the ready-made ones',
+    search: '?view=dashboards',
+    ready: async (page) => {
+      await expect(page.getByRole('link', { name: 'Grants', exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: 'the report form with a filter and a date to group by',
+    search: `?view=report-edit&id=${AWARDS}`,
+    ready: async (page) => {
+      await page.getByLabel('First by').selectOption('submitted_at');
+      await expect(page.getByLabel('Submitted at, by')).toHaveValue('month');
+      await expect(page.getByRole('list', { name: 'Filters' })).toBeVisible();
     },
   },
   {

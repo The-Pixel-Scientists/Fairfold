@@ -70,7 +70,15 @@ function BoardForm({
       </div>
     );
   }
-  const choices = state.value.boardDecisions;
+  const { boardDecisions: choices, cameInOn } = state.value;
+  const since = choices.filter((choice) => choice.decidedOn >= cameInOn);
+  const earlier = choices.filter((choice) => choice.decidedOn < cameInOn);
+  const options = (list: typeof choices) =>
+    list.map((choice) => (
+      <option key={choice.id} value={choice.id}>
+        {`${choice.board}: ${choice.title} (${choice.outcome}, ${formatDate(choice.decidedOn)})`}
+      </option>
+    ));
   if (choices.length === 0) {
     return (
       <EmptyState
@@ -97,7 +105,7 @@ function BoardForm({
       <FormField
         id={SELECT_ID}
         label="The board’s decision"
-        hint="Only decisions of the boards that decide awards of this size are listed."
+        hint={`Only decisions of the boards that decide awards of this size are listed. Those made since this application came in, on ${formatDate(cameInOn)}, come first.`}
         error={
           unchosen && chosen === '' ? 'Choose the decision that approves this award.' : undefined
         }
@@ -110,13 +118,24 @@ function BoardForm({
           }}
         >
           <option value="">Choose a decision</option>
-          {choices.map((choice) => (
-            <option key={choice.id} value={choice.id}>
-              {`${choice.board}: ${choice.title} (${choice.outcome}, ${formatDate(choice.decidedOn)})`}
-            </option>
-          ))}
+          {earlier.length === 0 ? (
+            options(since)
+          ) : (
+            <>
+              {since.length > 0 && (
+                <optgroup label="Made since the application came in">{options(since)}</optgroup>
+              )}
+              <optgroup label="Made before the application came in">{options(earlier)}</optgroup>
+            </>
+          )}
         </Select>
       </FormField>
+      {earlier.some(({ id }) => id === chosen) && (
+        <p role="status" className="text-sm text-ink">
+          This decision was made before the application came in. Name it only if it is the one that
+          approved this award.
+        </p>
+      )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="primary" aria-disabled={pending || undefined}>

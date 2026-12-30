@@ -77,6 +77,7 @@ export {
   meaningOf,
   meaningOfBlank,
   groupedByFullStop,
+  isSignOf,
   otherCurrencyIn,
   readAmount,
   readDate,
@@ -207,7 +208,13 @@ export {
   LATEST_DAY,
   restatedDay,
 } from './entered-day.ts';
-export { holdsWords, likeContaining, searchKey, visibleWords } from './search-words.ts';
+export {
+  holdsWords,
+  likeContaining,
+  searchKey,
+  searchPattern,
+  visibleWords,
+} from './search-words.ts';
 export { greeting, GREETED_NAME_MAX, holdsAddress } from './typed-names.ts';
 export { instantAt, localAt } from './clock.ts';
 export {
@@ -270,7 +277,6 @@ export {
   customFieldSchema,
   customFieldsSchema,
   customFieldTypes,
-  customFieldValuesSchema,
   customValueProblem,
   customValuesChangeSchema,
   customValueSchema,
@@ -294,10 +300,30 @@ export {
   type CustomFieldRecord,
   type CustomFields,
   type CustomFieldType,
-  type CustomFieldValues,
   type CustomValue,
   type CustomValues,
 } from './fields.ts';
+export {
+  choiceKey,
+  customFieldValuesSchema,
+  figureField,
+  figureGroupSchema,
+  figureKey,
+  figureRecords,
+  figureSchema,
+  figureTones,
+  figureTypes,
+  figureValue,
+  readFigures,
+  shownFigures,
+  warehouseDay,
+  type CustomFieldValues,
+  type Figure,
+  type FigureGroup,
+  type FigureRecord,
+  type FigureTone,
+  type FigureType,
+} from './figures.ts';
 export {
   consentPurposeDefinitionSchema,
   consentPurposeKeySchema,

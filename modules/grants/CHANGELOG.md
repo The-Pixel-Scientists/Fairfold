@@ -4,6 +4,39 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.1
+
+### Added
+
+- What each reviewer wrote, and what the budget comes to, beside a decision as it
+  is recorded.
+- Feedback that can be corrected after a decision is out, with what it said before
+  kept (migration 0587).
+- References asked for all at once, one reminder a week before a link stops, and a
+  period after which references are deleted (migrations 0588 and 0589).
+- How grants are doing and the Scorecard, for somebody who cannot open an
+  application (migration 0585).
+- An agreement shows the time of each signature, a fingerprint of what was signed,
+  signatures that a change ended, who can still sign, and any other organisation a
+  signer applies for.
+- Emails when a change means signing again, when conditions change after
+  acceptance, and to whoever offered an agreement once it is accepted. An
+  invitation says when a signature is wanted, and an email about an agreement
+  links to it.
+
+### Fixed
+
+- Lists of submissions no longer say **Check eligibility** where the form asks no
+  eligibility question.
+- The portal asks a grantee for each condition that holds back a payment, and says
+  which payment and how much.
+- Changing the payments or conditions warns first that signatures will end.
+- The payments of a grant are read again when its agreement or conditions change.
+- The audit log keeps what each condition said before and after a change.
+- A payment on a grant with no agreement asks first, where the organisation usually
+  asks more than one person to sign.
+- An import reads a currency code in small letters.
+
 ## v1.2.0
 
 ### Added

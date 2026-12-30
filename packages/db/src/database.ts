@@ -49,6 +49,8 @@ export interface DatabaseSettings {
   readonly maxConnections?: number;
   /** How long to wait for a connection, from the pool or the server. Defaults to 10 seconds. */
   readonly connectionTimeoutMillis?: number;
+  /** How long the pool keeps a connection nobody is using. Defaults to 10 seconds. */
+  readonly idleTimeoutMillis?: number;
   /** The server cancels any statement that runs longer. Defaults to 30 seconds. */
   readonly statementTimeoutMillis?: number;
   /** The server ends a session left idle inside a transaction this long. Defaults to 60 seconds. */
@@ -194,7 +196,8 @@ export function poolConfig(settings: DatabaseSettings): pg.PoolConfig {
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new Error('The database port must be a whole number from 1 to 65535.');
   }
-  const timeouts = [statementTimeout, idleTimeout, queryTimeout, keepAliveDelay];
+  const poolIdleTimeout = settings.idleTimeoutMillis ?? 10_000;
+  const timeouts = [statementTimeout, idleTimeout, queryTimeout, keepAliveDelay, poolIdleTimeout];
   if (!timeouts.every((value) => Number.isInteger(value) && value >= 0)) {
     throw new Error('The database timeouts must be whole numbers of milliseconds.');
   }
@@ -207,6 +210,7 @@ export function poolConfig(settings: DatabaseSettings): pg.PoolConfig {
     application_name: settings.applicationName,
     max: settings.maxConnections ?? 10,
     connectionTimeoutMillis: settings.connectionTimeoutMillis ?? 10_000,
+    idleTimeoutMillis: poolIdleTimeout,
     query_timeout: queryTimeout,
     keepAlive: true,
     keepAliveInitialDelayMillis: keepAliveDelay,

@@ -35,10 +35,15 @@ run "only_named_hosts_reach_a_backend" {
     condition = alltrue([
       for matcher in google_compute_url_map.https.path_matcher :
       length(matcher.path_rule) == 1 &&
-      toset(matcher.path_rule[0].paths) == toset(["/api/*"]) &&
+      toset(matcher.path_rule[0].paths) == toset([
+        "/api/*",
+        "/.well-known/oauth-authorization-server/api/mcp/*",
+        "/.well-known/oauth-protected-resource/api/mcp/*",
+        "/.well-known/openid-configuration/api/mcp/*",
+      ]) &&
       matcher.path_rule[0].service == google_compute_backend_service.workload["api"].id
     ])
-    error_message = "Under each host, /api/ must go to the API and nothing else may route elsewhere."
+    error_message = "Under each host, /api/ and an agent's sign-in documents must go to the API and nothing else may route elsewhere."
   }
 }
 

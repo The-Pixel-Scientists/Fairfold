@@ -68,6 +68,15 @@ describe('Combobox', () => {
     expect(screen.queryByRole('option', { name: /First tool/ })).toBeNull();
   });
 
+  it('marks the highlighted option in forced colours, where its tint is not painted', async () => {
+    render(<Example />);
+    await userEvent.type(box(), 'al');
+
+    for (const option of screen.getAllByRole('option')) {
+      expect(option.className).toContain('aria-selected:forced-selected');
+    }
+  });
+
   it('moves the highlight across groups with the arrows and keeps focus in the input', async () => {
     render(<Example />);
     await userEvent.type(box(), 'al');

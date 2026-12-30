@@ -13,6 +13,7 @@ import {
   useLoad,
   useRecordTitle,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import { FilterSelect, Section, useFilters, useParam } from '@pixel-scientists/ui/tool';
 
@@ -114,7 +115,7 @@ function YearView({ member, development }: { member: Member; development: Develo
   const name = nameOf(member.party);
   useRecordTitle(`${name}: professional development`);
   // The years offered run from this one, whichever is showing.
-  const now = new Date().getFullYear();
+  const now = Number(useTenantToday().slice(0, 4));
   const showing = Number(startsOn.slice(0, 4));
   const newest = `${String(Math.max(now, showing))}${startsOn.slice(4)}`;
   return (

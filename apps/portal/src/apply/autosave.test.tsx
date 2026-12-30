@@ -8,7 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { problem, stubApi } from '../testing/api.ts';
+import { applicantSession, problem, signedOut, stubApi } from '../testing/api.ts';
 import type { Reply } from '../testing/api.ts';
 import { APPLICATION_ID, application, applicationServer } from '../testing/apply.ts';
 import { signedIn } from '../testing/party.ts';
@@ -259,5 +259,33 @@ describe('autosave', () => {
     await waitFor(() => {
       expect(server.current.answers).toMatchObject({ f_name: 'Eastmere' });
     }, enough);
+  });
+
+  it('sends the applicant to sign in again when a save finds the session has ended', async () => {
+    const user = userEvent.setup();
+    const server = applicationServer(eligible);
+    let ended = false;
+    stubApi({
+      ...server.handlers,
+      'GET /auth/session': () => (ended ? signedOut : { status: 200, body: applicantSession() }),
+      [PUT]: (body) =>
+        ended ? signedOut : (server.handlers[PUT]?.(body) ?? problem(500, 'No stand-in.')),
+    });
+    openPortal(about);
+    await h1('About your organisation');
+    const box = await screen.findByRole('textbox', { name: /^Organisation name/ });
+
+    // Signed out in another window, say: the page has no way to know until it saves.
+    ended = true;
+    await user.type(box, 'Eastmere');
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/northfield/sign-in');
+    }, enough);
+    const search = new URLSearchParams(window.location.search);
+    expect(search.get('next')).toBe(`/applications/${APPLICATION_ID}/sections/s_about`);
+    expect(search.get('notice')).toBe('timeout');
+    expect(await screen.findByText(/^You were signed out because/)).toBeTruthy();
+    expect(server.saved).toEqual([]);
   });
 });

@@ -232,8 +232,8 @@ export function ReportedSection({
           </FormField>
           <p className="text-body text-muted" role="status">
             {figures === null || figures.length >= total
-              ? `${figuresCount(total)}. Of all of them, ${countWords(counts)}.`
-              : `The latest ${String(figures.length)} of ${figuresCount(total)}. Of all of them, ${countWords(counts)}.`}
+              ? `${figuresCount(total)} shown. Of every figure, ${countWords(counts)}.`
+              : `The latest ${String(figures.length)} of ${figuresCount(total)} shown. Of every figure, ${countWords(counts)}.`}
           </p>
         </div>
       )}

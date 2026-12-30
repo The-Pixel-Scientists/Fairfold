@@ -12,13 +12,14 @@ import {
   useLeaveGuard,
   useNavigate,
   useSubmit,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import { createEvent, eventKinds, MAX_EVENT_DESCRIPTION, updateEvent } from '../contracts/index.ts';
 import type { Event, EventChoices, EventKind } from '../contracts/index.ts';
-import { todayIso, useEventKindWord } from './eventWords.ts';
+import { useEventKindWord } from './eventWords.ts';
 import { LinkButton } from './Page.tsx';
 import { EVENTS_PATH, eventPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
@@ -48,10 +49,10 @@ interface Draft {
   description: string;
 }
 
-const draftOf = (event: Event | undefined): Draft => ({
+const draftOf = (event: Event | undefined, today: string): Draft => ({
   title: event?.title ?? '',
   kind: event?.kind ?? '',
-  startsOn: event?.startsOn ?? todayIso(),
+  startsOn: event?.startsOn ?? today,
   endsOn: event?.endsOn ?? '',
   place: event?.place ?? '',
   capacity: event?.capacity === null || event === undefined ? '' : String(event.capacity),
@@ -64,7 +65,8 @@ const draftOf = (event: Event | undefined): Draft => ({
 export function EventForm({ event, choices }: { event?: Event; choices: EventChoices }) {
   const navigate = useNavigate();
   const kindWord = useEventKindWord();
-  const [initial] = useState(() => draftOf(event));
+  const today = useTenantToday();
+  const [initial] = useState(() => draftOf(event, today));
   const [draft, setDraft] = useState(initial);
   const [savedId, setSavedId] = useState<string | null>(null);
   useLeaveGuard(savedId === null && JSON.stringify(draft) !== JSON.stringify(initial));

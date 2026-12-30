@@ -4,7 +4,7 @@ import { offlineTransaction } from '@pixel-scientists/db';
 import type { ModuleId } from '@pixel-scientists/domain/platform';
 import { describe, expect, it } from 'vitest';
 
-import { runErasure, type Contribution } from './registry.ts';
+import { linkSubjects, runErasure, type Contribution } from './registry.ts';
 import { countsAsChanges, countsFromChanges } from './status.ts';
 
 const tx = await offlineTransaction();
@@ -73,6 +73,27 @@ describe('runErasure', () => {
     await expect(
       runErasure(tx, [contribution('party', {}), contribution('party', {})], subjects),
     ).rejects.toThrow('A module has more than one erasure contribution.');
+  });
+});
+
+describe('linkSubjects', () => {
+  it('has each module that links rows do so, with the values as they stand', async () => {
+    const seen: unknown[] = [];
+    await linkSubjects(
+      tx,
+      [
+        contribution('party', {}),
+        {
+          ...contribution('crm', {}),
+          link: (_, given) => {
+            seen.push(given);
+            return Promise.resolve();
+          },
+        },
+      ],
+      subjects,
+    );
+    expect(seen).toEqual([subjects]);
   });
 });
 

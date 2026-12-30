@@ -514,7 +514,7 @@ describe('a framework', () => {
     // Accepted, it leaves the figures waiting on someone.
     expect(
       await within(section).findByText(
-        '1 figure. Of all of them, 1 waiting for you, 0 asked the grantee and 1 accepted.',
+        '1 figure shown. Of every figure, 1 waiting for you, 0 asked the grantee and 1 accepted.',
       ),
     ).toBeTruthy();
     expect(within(section).getAllByText('Harbour Walkers, Spring 2026')).toHaveLength(1);
@@ -535,7 +535,7 @@ describe('a framework', () => {
     await user.selectOptions(within(section).getByRole('combobox', { name: 'Show' }), 'all');
     expect(
       await within(section).findByText(
-        'The latest 1 of 2 figures. Of all of them, 0 waiting for you, 1 asked the grantee and 1 accepted.',
+        'The latest 1 of 2 figures shown. Of every figure, 0 waiting for you, 1 asked the grantee and 1 accepted.',
       ),
     ).toBeTruthy();
     await user.click(within(section).getByRole('button', { name: 'Show more figures' }));

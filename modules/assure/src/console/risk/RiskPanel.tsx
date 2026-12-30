@@ -22,6 +22,7 @@ import {
   useLoad,
   useSubmit,
   useWording,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useMemo, useState } from 'react';
 
@@ -252,9 +253,7 @@ function IncomeForm({
 function Feedback({ said, problem }: { said: string; problem: string }) {
   return (
     <>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {problem !== '' && <p className="text-body text-danger">{problem}</p>}
     </>
   );

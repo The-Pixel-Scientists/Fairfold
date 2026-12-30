@@ -5,6 +5,7 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  SaidNotice,
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
@@ -80,13 +81,11 @@ export function PublisherForm({ saved, onSaved }: PublisherFormProps) {
       >
         <Input {...field('identifierPrefix')} autoComplete="off" spellCheck={false} />
       </FormField>
-      <div className="flex flex-wrap items-center gap-3">
+      <SaidNotice>{done ? 'Publisher details saved.' : ''}</SaidNotice>
+      <div>
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           Save publisher details
         </Button>
-        <p role="status" className="text-body font-medium text-success">
-          {done && 'Publisher details saved.'}
-        </p>
       </div>
     </form>
   );

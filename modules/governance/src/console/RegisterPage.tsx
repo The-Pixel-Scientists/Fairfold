@@ -16,6 +16,7 @@ import {
   useListView,
   useLoad,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
@@ -54,7 +55,7 @@ const columns: readonly Column<RegisterEntry>[] = [
     cell: (entry) => (
       <Link
         to={entry.meetingId === null ? boardPath(entry.boardId) : meetingPath(entry.meetingId)}
-        className="block min-w-48 max-w-96 whitespace-normal"
+        className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal"
       >
         {entry.title}
       </Link>
@@ -71,7 +72,7 @@ const columns: readonly Column<RegisterEntry>[] = [
     key: 'about',
     header: 'About',
     cell: (entry) => (
-      <span className="block min-w-32 max-w-64 whitespace-normal">
+      <span className="block min-w-32 max-w-64 wrap-anywhere whitespace-normal">
         {subjectsText(entry) || <span className="text-muted">Nothing named</span>}
       </span>
     ),
@@ -136,8 +137,8 @@ function Register({ register }: { register: DecisionRegister }) {
       { header: 'Votes', value: votesText },
     ],
   });
-  const year = new Date().getFullYear();
-  const thisYear = decisions.filter((entry) => entry.decidedOn.startsWith(String(year))).length;
+  const year = useTenantToday().slice(0, 4);
+  const thisYear = decisions.filter((entry) => entry.decidedOn.startsWith(year)).length;
   const groups = new Set(decisions.map((entry) => entry.boardId)).size;
 
   return (
@@ -146,7 +147,7 @@ function Register({ register }: { register: DecisionRegister }) {
         label="Decisions on record"
         items={[
           { label: 'Decisions', value: String(decisions.length) },
-          { label: `Made in ${String(year)}`, value: String(thisYear) },
+          { label: `Made in ${year}`, value: String(thisYear) },
           { label: 'Groups that decided', value: String(groups) },
         ]}
       />

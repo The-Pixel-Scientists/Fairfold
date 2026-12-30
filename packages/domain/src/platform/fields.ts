@@ -25,7 +25,7 @@
 
 import { z } from 'zod';
 
-import { currencySchema, formatMoney, type Currency } from './money.ts';
+import { formatMoney, type Currency } from './money.ts';
 
 /** The kinds of value a field holds, with the words the settings page shows. */
 export const customFieldTypes = {
@@ -382,16 +382,6 @@ export function customValueWords(
   if (field.type === 'multi_choice' && Array.isArray(value)) return value.map(label).join(', ');
   return String(value);
 }
-
-/** A record's fields with their values, as a record's page reads and changes them. */
-export const customFieldValuesSchema = z.object({
-  fields: z.array(customFieldSchema),
-  values: customValuesSchema,
-  /** The funder's base currency, which money fields are in (#238). */
-  currency: currencySchema,
-});
-
-export type CustomFieldValues = z.infer<typeof customFieldValuesSchema>;
 
 /** A change to a record's values: a value for each field changed, null to clear it. */
 export const customValuesChangeSchema = z.strictObject({ values: customValuesSchema });

@@ -12,6 +12,7 @@ import {
   PageHeader,
   Panel,
   RecordHistory,
+  SaidNotice,
   SummaryList,
   Tabs,
   Tag,
@@ -438,9 +439,7 @@ function CandidateView({ initial, settings }: { initial: Candidate; settings: Se
           </>
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {cleared && (
         <Notice title="Their record has been deleted">
           They asked for it, or your settings did, some time after the application ended. The

@@ -7,8 +7,8 @@
 import { call } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
-  asProblem,
   Button,
+  ConfirmButton,
   buttonClassName,
   DataTable,
   EmptyState,
@@ -28,6 +28,8 @@ import {
   useWording,
   WhenLoaded,
   useTenantDay,
+  SaidNotice,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -47,7 +49,7 @@ import type {
   FellowshipReview,
   FellowshipView,
 } from '../../contracts/index.ts';
-import { formatDate, nameOf, today as todayOnCalendar } from '../assessment/words.ts';
+import { formatDate, nameOf } from '../assessment/words.ts';
 import { pounds } from '../finance/drafts.ts';
 import { grantPath } from '../finance/paths.ts';
 import { useParam } from '../programme/Page.tsx';
@@ -88,7 +90,6 @@ interface PartProps {
   canChange: boolean;
   today: string;
   /** Runs a change that has no form of its own. */
-  run: (request: Promise<FellowshipView>, said: string) => void;
 }
 
 const personName = (person: FellowshipPerson) => person.person.name || 'Name gone';
@@ -196,7 +197,7 @@ function Figures({ view, fellowship }: PartProps) {
   );
 }
 
-function ReviewsPanel({ fellowship, open, setOpen, form, canChange, today, run }: PartProps) {
+function ReviewsPanel({ fellowship, open, setOpen, form, canChange, today }: PartProps) {
   const word = useFellowshipWord();
   return (
     <Panel
@@ -255,21 +256,25 @@ function ReviewsPanel({ fellowship, open, setOpen, form, canChange, today, run }
                       >
                         Record<span className="sr-only"> {review.title}</span>
                       </Button>
-                      <Button
-                        onClick={() => {
-                          run(
-                            call(removeFellowshipReview, {
-                              params: {
-                                submissionId: form.submissionId,
-                                fellowshipReviewId: review.id,
-                              },
-                            }),
-                            `${review.title} is no longer planned.`,
-                          );
+                      <ConfirmButton
+                        label="Remove"
+                        about={review.title}
+                        variant="secondary"
+                        title={`Remove ${review.title}?`}
+                        detail="It is no longer planned, and the date it was due is not kept here."
+                        submit="Remove the review"
+                        action={() =>
+                          call(removeFellowshipReview, {
+                            params: {
+                              submissionId: form.submissionId,
+                              fellowshipReviewId: review.id,
+                            },
+                          })
+                        }
+                        onDone={(saved) => {
+                          form.onSaved(saved, `${review.title} is no longer planned.`);
                         }}
-                      >
-                        Remove<span className="sr-only"> {review.title}</span>
-                      </Button>
+                      />
                     </span>
                   ))}
               </li>
@@ -281,7 +286,7 @@ function ReviewsPanel({ fellowship, open, setOpen, form, canChange, today, run }
   );
 }
 
-function PeoplePanel({ fellowship, open, setOpen, form, canChange, run }: PartProps) {
+function PeoplePanel({ fellowship, open, setOpen, form, canChange }: PartProps) {
   const word = useFellowshipWord();
   return (
     <Panel
@@ -330,21 +335,25 @@ function PeoplePanel({ fellowship, open, setOpen, form, canChange, run }: PartPr
                       >
                         Change<span className="sr-only"> {personName(person)}</span>
                       </Button>
-                      <Button
-                        onClick={() => {
-                          run(
-                            call(removeFellowshipPerson, {
-                              params: {
-                                submissionId: form.submissionId,
-                                fellowshipPersonId: person.id,
-                              },
-                            }),
-                            `${personName(person)} is removed.`,
-                          );
+                      <ConfirmButton
+                        label="Remove"
+                        about={personName(person)}
+                        variant="secondary"
+                        title={`Remove ${personName(person)} from this fellowship?`}
+                        detail="Do this only for somebody added by mistake. For somebody who has left, change them and give the day they left."
+                        submit="Remove them"
+                        action={() =>
+                          call(removeFellowshipPerson, {
+                            params: {
+                              submissionId: form.submissionId,
+                              fellowshipPersonId: person.id,
+                            },
+                          })
+                        }
+                        onDone={(saved) => {
+                          form.onSaved(saved, `${personName(person)} is removed.`);
                         }}
-                      >
-                        Remove<span className="sr-only"> {personName(person)}</span>
-                      </Button>
+                      />
                     </span>
                   ))}
               </li>
@@ -571,14 +580,17 @@ function History({ submissionId }: { submissionId: string }) {
 }
 
 function Whole({ submissionId, loaded }: { submissionId: string; loaded: FellowshipView }) {
-  const canChange = useCan('grants.applications.triage');
+  const may = useCan('grants.applications.triage');
   const [view, setView] = useState(loaded);
+  // A closed award's payments can never change, and the API refuses every
+  // change to its fellowship, so the page does not offer one.
+  const closed = view.stipend.changes === 'never';
+  const canChange = may && !closed;
   const [open, setOpen] = useState<Open>(null);
   const [said, setSaid] = useState('');
   const [saves, setSaves] = useState(0);
-  const status = useRef<HTMLParagraphElement>(null);
-  const [problem, setProblem] = useState('');
-  const today = todayOnCalendar();
+  const status = useRef<HTMLElement>(null);
+  const today = useTenantToday();
   // The form and the button that saved it are gone, so the keyboard goes to
   // the line that says what happened.
   useEffect(() => {
@@ -587,21 +599,8 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
   const onSaved = (saved: FellowshipView, words: string) => {
     setView(saved);
     setOpen(null);
-    setProblem('');
     setSaves((count) => count + 1);
     setSaid(words);
-  };
-  const run = (request: Promise<FellowshipView>, words: string) => {
-    setSaid('');
-    setProblem('');
-    request.then(
-      (saved) => {
-        onSaved(saved, words);
-      },
-      (error: unknown) => {
-        setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
-      },
-    );
   };
   const form: FormProps = {
     submissionId,
@@ -611,18 +610,7 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
     },
   };
   const { fellowship } = view;
-  const messages = (
-    <>
-      <p ref={status} tabIndex={-1} role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
-      {problem !== '' && (
-        <p role="alert" className="text-body text-danger">
-          {problem}
-        </p>
-      )}
-    </>
-  );
+  const messages = <SaidNotice ref={status}>{said}</SaidNotice>;
   if (!view.applies || view.stipend.awardMinor === null) {
     return (
       <EmptyState
@@ -667,16 +655,26 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
           )
         ) : (
           <EmptyState title="This fellowship is not set up yet" headingLevel="h2">
-            <p>Someone who can triage submissions sets it up.</p>
+            <p>
+              {may
+                ? 'This award is closed, so a fellowship can no longer be set up for it.'
+                : 'Someone who can triage submissions sets it up.'}
+            </p>
           </EmptyState>
         )}
       </div>
     );
   }
-  const props: PartProps = { view, fellowship, open, setOpen, form, canChange, today, run };
+  const props: PartProps = { view, fellowship, open, setOpen, form, canChange, today };
   return (
     <div className="flex flex-col gap-6">
       {messages}
+      {may && closed && (
+        <Notice
+          tone="neutral"
+          title="This award is closed, so its fellowship takes no more changes."
+        />
+      )}
       <Figures {...props} />
       <Warnings {...props} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

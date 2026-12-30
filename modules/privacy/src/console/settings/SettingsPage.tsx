@@ -8,6 +8,7 @@ import {
   FormField,
   PageHeader,
   Panel,
+  SaidNotice,
   Textarea,
   useLeaveGuard,
   useSubmit,
@@ -94,13 +95,11 @@ function Setting({ initial }: { initial: PortalSetting }) {
           </FormField>
         </div>
       </Panel>
-      <div className="flex flex-wrap items-center gap-3">
+      <SaidNotice>{done && !dirty ? 'Settings saved.' : ''}</SaidNotice>
+      <div>
         <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
           Save settings
         </Button>
-        <p role="status" className="text-body text-muted">
-          {done && !dirty ? 'Saved.' : ''}
-        </p>
       </div>
     </form>
   );

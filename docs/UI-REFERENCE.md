@@ -227,8 +227,8 @@ The test checks that both control heights are at least 24px.
 | Token | Value |
 | --- | --- |
 | `ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` |
-| `--motion-fast` | `100ms` |
-| `--motion-normal` | `180ms` |
+| `--motion-fast` | `120ms` |
+| `--motion-normal` | `200ms` |
 | `--focus-ring-width` | `3px` |
 | `--focus-ring-offset` | `2px` |
 
@@ -239,3 +239,22 @@ off smooth scrolling. The test checks that the ring is at least 2px thick.
 Links, buttons, inputs, selects, text areas, `summary` elements and anything
 with a `tabindex` get one ring, in the `focus` colour, when they take focus
 from the keyboard.
+
+### Forced colours
+
+Windows High Contrast (`forced-colors: active`) paints every background in
+the page's colour and drops every shadow, so a mark made of a background or
+a ring alone is lost. A border, an outline, text and an SVG fill are kept.
+`styles.css` has three utilities that put such a mark back in the person's
+own colours and do nothing otherwise:
+
+| Utility | Use it on | In forced colours |
+| --- | --- | --- |
+| `forced-mark` | a fill or a marker: a bar's fill, the line under the open tab, the bar beside the current page | the text colour |
+| `forced-outline` | a shape with nothing inside: a bar's track, a tag | a line round it |
+| `forced-selected` | the chosen one of a set that is filled when chosen: a score, the highlighted suggestion | the system's selection colours |
+
+They take variants, as in `aria-selected:after:forced-mark` and
+`peer-checked:forced-selected`. A new bar, tag, tab or chosen state drawn
+with a background needs one of them; a chart drawn as SVG does not.
+

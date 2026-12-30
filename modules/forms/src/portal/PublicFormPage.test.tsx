@@ -93,6 +93,15 @@ describe('the public form page', () => {
     expect(sent.every(({ options }) => options?.anonymous === true)).toBe(true);
   });
 
+  it('names the form in the title of the browser tab', async () => {
+    setUp();
+
+    await screen.findByRole('heading', { level: 1, name: 'Funder A feedback' });
+    await waitFor(() => {
+      expect(document.title).toMatch(/^Funder A feedback – Answer a form/);
+    });
+  });
+
   it('keeps answers on this device only, and restores them with the notice', async () => {
     const user = userEvent.setup();
     const sent = setUp();
@@ -368,7 +377,8 @@ describe('sending the answers', () => {
     await user.click(await screen.findByRole('button', { name: 'Send my answers' }));
 
     expect(await screen.findByText('One question needs your attention')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Go to this question' }));
+    // The button names its question, so several of them can be told apart by a screen reader.
+    await user.click(screen.getByRole('button', { name: 'Go to this question: Your name' }));
     await waitFor(() => {
       expect(document.activeElement?.id).toBe('f_name');
     });

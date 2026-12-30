@@ -9,6 +9,8 @@ import {
   Tag,
   useCan,
   useLoad,
+  SaidNotice,
+  useSession,
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
@@ -32,6 +34,9 @@ interface Lead {
   onWanted?: (wanted: boolean) => void;
 }
 
+/** Whether nothing has been given on it yet, so that removing it loses nothing. */
+const removable = ({ status, scored }: Assignment) => status === 'assigned' && !scored;
+
 function Body({
   submission,
   initial,
@@ -53,7 +58,14 @@ function Body({
   // A conflicted reviewer cannot be assigned again, and an assigned one already is.
   const taken = new Set(assignments.map(({ reviewer }) => reviewer.membershipId));
 
-  const status = useRef<HTMLParagraphElement>(null);
+  const session = useSession().state;
+  const me = session.status === 'ready' ? session.session.activeMembership?.id : undefined;
+  /** Whether it is the reader's own and somebody else's review of it is in, so removing it would show them the scores. */
+  const heldBack = ({ reviewer, stage }: Assignment) =>
+    reviewer.membershipId === me &&
+    assignments.some((other) => other.stage.id === stage.id && other.status === 'submitted');
+
+  const status = useRef<HTMLElement>(null);
 
   // A removed row takes its button, and the focus, with it. The status line is a stable place to land.
   useEffect(() => {
@@ -85,9 +97,7 @@ function Body({
 
   return (
     <>
-      <p ref={status} role="status" tabIndex={-1} className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice ref={status}>{notice}</SaidNotice>
       {assignments.length === 0 ? (
         <p className="text-body text-muted">
           {open
@@ -104,12 +114,18 @@ function Body({
               <span className="flex min-w-0 flex-col">
                 <span className="font-medium text-ink">{nameOf(assignment.reviewer.name)}</span>
                 <span className="text-sm text-muted">{assignment.stage.name}</span>
+                {removable(assignment) && heldBack(assignment) && (
+                  <span className="text-sm text-muted">
+                    Someone else has reviewed this, and their scores are hidden until you submit
+                    yours. A colleague who assigns reviewers can remove you.
+                  </span>
+                )}
               </span>
               <span className="flex items-center gap-2">
                 <Tag tone={assignmentTones[assignment.status]}>
                   {assignmentWords(assignment.status)}
                 </Tag>
-                {assignment.status === 'assigned' && !assignment.scored && (
+                {removable(assignment) && !heldBack(assignment) && (
                   <Button
                     onClick={() => {
                       setFailure([]);
@@ -157,7 +173,7 @@ function Body({
       <ConfirmDialog
         open={removing !== null}
         title={`Remove ${nameOf(removing?.reviewer.name ?? null)} from this submission?`}
-        description="They have not scored it, so nothing is lost. You can assign them again later."
+        description="They have not scored it or answered a question on it. You can assign them again later."
         confirm="Remove reviewer"
         cancel="Keep reviewer"
         problems={failure}

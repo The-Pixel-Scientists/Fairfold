@@ -4,6 +4,11 @@
 
 import type { ColumnType } from 'kysely';
 
+export type ArrayType<T> = ArrayTypeImpl<T> extends (infer U)[] ? U[] : ArrayTypeImpl<T>;
+
+export type ArrayTypeImpl<T> =
+  T extends ColumnType<infer S, infer I, infer U> ? ColumnType<S[], I[], U[]> : T[];
+
 export type Generated<T> =
   T extends ColumnType<infer S, infer I, infer U>
     ? ColumnType<S, I | undefined, U>
@@ -168,6 +173,7 @@ export interface FundsFund {
   description: Generated<string>;
   donor_party_id: string | null;
   gifts_to_capital: Generated<boolean>;
+  gifts_to_capital_changed_on: Generated<ArrayType<Timestamp>>;
   id: Generated<string>;
   keeps_capital: Generated<boolean>;
   name: string;

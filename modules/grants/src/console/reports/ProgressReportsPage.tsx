@@ -7,7 +7,9 @@ import {
   DataTable,
   EmptyState,
   Link,
+  Notice,
   PageHeader,
+  SaidNotice,
   Stats,
   Tag,
   useListView,
@@ -32,8 +34,8 @@ import { lateness, remindersWords, stepTones } from './words.ts';
 const SHOWN: readonly LadderStep[] = ['escalate', 'overdue', 'due_soon', 'to_review', 'upcoming'];
 
 /** Cells do not wrap unless told to: these do, so the action stays on the page. */
-const wrap = 'block min-w-32 max-w-56 whitespace-normal';
-const narrow = 'block min-w-24 max-w-48 whitespace-normal';
+const wrap = 'block min-w-32 max-w-56 wrap-anywhere whitespace-normal';
+const narrow = 'block min-w-24 max-w-48 wrap-anywhere whitespace-normal';
 
 function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<LadderEntry>[] {
   return [
@@ -80,7 +82,10 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
       cell: (entry) =>
         entry.state === 'submitted' ? (
           <Link to={submissionPath(entry.submissionId)}>
-            Review<span className="sr-only"> {entry.title}</span>
+            Review{' '}
+            <span className="sr-only">
+              {entry.title} from {named(entry)}
+            </span>
           </Link>
         ) : (
           <Button
@@ -91,7 +96,7 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
             Send a reminder
             <span className="sr-only">
               {' '}
-              about {entry.title} for {entry.organisation.name}
+              about {entry.title} for {named(entry)}
             </span>
           </Button>
         ),
@@ -105,6 +110,8 @@ const named = (entry: LadderEntry) =>
 function LadderView({ ladder }: { ladder: Ladder }) {
   const [reports, setReports] = useState(ladder.reports);
   const [notice, setNotice] = useState('');
+  /** Why the last action failed. It is not a result, so it does not wear the tick. */
+  const [problem, setProblem] = useState('');
   const [shape, setShape] = useState<'list' | 'month'>('list');
   const timeZone = useTenantTimeZone();
   const view = useListView({
@@ -143,6 +150,7 @@ function LadderView({ ladder }: { ladder: Ladder }) {
   });
 
   function onRemind(entry: LadderEntry) {
+    setProblem('');
     setNotice('');
     remind(entry.submissionId, entry.id).then(
       (report) => {
@@ -153,19 +161,24 @@ function LadderView({ ladder }: { ladder: Ladder }) {
               : other,
           ),
         );
+        setProblem('');
         setNotice(`Reminder about ${entry.title} sent to ${entry.organisation.name}.`);
       },
       (error: unknown) => {
-        setNotice(asProblem(error)?.detail ?? 'The reminder was not sent. Try again.');
+        setNotice('');
+        setProblem(asProblem(error)?.detail ?? 'The reminder was not sent. Try again.');
       },
     );
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
+      {problem !== '' && (
+        <div role="alert">
+          <Notice tone="danger" title={problem} />
+        </div>
+      )}
       <Stats
         label="Reports by step"
         items={SHOWN.map((shown) => ({

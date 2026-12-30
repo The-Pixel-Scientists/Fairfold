@@ -11,6 +11,11 @@ Each item says how many, a line on what it means and one link that does it.
 The most urgent come first: red, then amber, then blue. When nothing is
 waiting the page says so.
 
+A list longer than ten items starts with its eight most urgent, and always
+with everything that is late or over a limit. The page says how many there
+are in all, and **Show all** opens the rest in the same order. Once opened,
+the list stays open until you close the browser tab.
+
 | What it says                                                                                           | Who sees it                                                   | The link                           |
 | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ---------------------------------- |
 | Reviews to score                                                                                       | Anyone who scores applications                                | Their reviews                      |
@@ -38,6 +43,8 @@ waiting the page says so.
 
 Anyone who reads applications sees the funder's grants as a whole: live
 grants, awarded, paid, still to pay and late reports, in your base currency.
+Where part of what you awarded has not been released to its applicants yet,
+the amount is written under **Awarded**. Reports leave those awards out.
 A case officer also sees how many live grants they look after and how many
 have a late report, each a link to that list.
 

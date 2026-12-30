@@ -15,8 +15,8 @@ it, and you check each line before it is matched.
 | Match lines and undo a match | Make payment runs | Prepare payments |
 
 Each match and each undo is in the [audit log](audit-log.md) with the day, the
-amount and the payments. For a line that paid more than 20 payments, the log names
-the payment runs they were in.
+amount and the payments. A line that paid more than 20 payments has an entry for
+each 20.
 
 ## What happens to the file
 
@@ -41,7 +41,7 @@ the bank's description.
 
 If you use more than one currency, say which one the account is in. A line in
 another currency is left out, and listed with the lines that could not be read.
-Fairfold knows it from the amount, such as "EUR 50.00" or "€50.00", from the
+Fairfold knows it from the amount, such as "EUR 50.00", "50.00 eur" or "€50.00", from the
 heading over the amounts, or from a column that gives each line's currency.
 
 ## How it finds a payment
@@ -55,6 +55,11 @@ heading over the amounts, or from a column that gives each line's currency.
 - **Same amount only.** Nothing on the line names the payee, but only one payment
   has that amount around that day. Fairfold says which, and leaves you to choose
   it.
+- **Names the payee, not the amount.** The line names a payee, and the amount is
+  a little out, as it is when a bank takes a charge. Fairfold says by how much, and
+  leaves you to choose it.
+- **Same payee and amount, not the day.** The line is from 11 to 60 days from the day
+  recorded. Fairfold says which payment it may be, and leaves you to choose it.
 
 ## What to look into
 
@@ -65,16 +70,25 @@ heading over the amounts, or from a column that gives each line's currency.
 | May have been paid twice | Another line, here or matched before, already paid this payment. Ask your bank. |
 | Not recorded as paid | The line is for a run that was released, and nobody has recorded that the bank paid it. Whoever releases runs does that first. |
 | More, or less, than we asked for | The amounts differ, perhaps by a bank charge. Tick that you have checked it, or choose another payment. |
-| Days apart | The bank took it more than 10 days from the day recorded. |
+| Days before, or after, we recorded it as paid | The bank's day is more than 10 days from the day recorded. Tick that you have checked it, or choose another payment. |
+| Matched before, and not in this file | You matched a payment to a line of these days, and this file has no line left for it. It may be from another account. If not, one line was matched twice, so undo the wrong one. |
 | Payments not in this file | You recorded these as paid in the days the file covers, and no line is matched to them. They may have left a day or two later, or from another account. |
+
+## See what is still to match
+
+**Matched in the last 90 days** says how many payments recorded as paid are not
+matched yet. Choose **Show the payments not matched** to list them. The payments
+ledger has a **Left the bank** column too, a filter for payments not matched, and
+the day in its CSV file.
+
+Where the bank took more or less than you asked for, the list of matches gives
+both amounts.
 
 ## Undo a match
 
 **Matched in the last 90 days** lists each line with an **Undo** button. For one
-matched longer ago, choose the bank's file again, find the line and choose
-**Undo the match**. That is offered only where the line shows our reference or
-names the payee, because otherwise it could be another line. Undoing a match leaves the payment as it was and lets you
-match it again.
+matched longer ago, choose **Find an older match** and give the days the money
+left. Undoing a match leaves the payment as it was and lets you match it again.
 
 Matching never changes a payment, a payment run, the date you recorded or a
 fund. If the date recorded for a run was wrong, the match still shows the day

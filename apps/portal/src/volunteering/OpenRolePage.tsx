@@ -20,9 +20,9 @@ import {
   volunteerRolePath,
 } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
-import { startCrumb } from '../own/parts.tsx';
+import { homeCrumb } from '../party/parts.tsx';
 
-const crumbs = [startCrumb, { label: 'Volunteer', to: VOLUNTEER_ROLES_PATH }];
+const crumbs = [homeCrumb, { label: 'Volunteer', to: VOLUNTEER_ROLES_PATH }];
 
 /** Apply, or sign in first and come back to apply. */
 function Actions({ roleId }: { roleId: string }) {
@@ -63,7 +63,17 @@ export default function OpenRolePage() {
   );
   const { read, retry } = useRead(readRole);
   return (
-    <PublicRead title="Volunteering role" breadcrumbs={crumbs} read={read} retry={retry}>
+    <PublicRead
+      title="Volunteering role"
+      breadcrumbs={crumbs}
+      read={read}
+      retry={retry}
+      gone={{
+        text: 'This volunteering role is not open now. It may have closed.',
+        to: VOLUNTEER_ROLES_PATH,
+        link: 'See the volunteer roles open now',
+      }}
+    >
       {(role) => {
         const facts = [
           { term: 'Where', words: role.place },

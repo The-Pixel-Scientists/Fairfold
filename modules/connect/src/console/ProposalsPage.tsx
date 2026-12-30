@@ -8,7 +8,6 @@
 import { call } from '@pixel-scientists/domain/api';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
-  Button,
   ChartPanel,
   DataTable,
   EmptyState,
@@ -26,6 +25,7 @@ import {
   useSearch,
   useTenantTimeZone,
   WhenLoaded,
+  ClearList,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useMemo } from 'react';
@@ -71,7 +71,7 @@ function columnsFor(zone: string, settled: boolean): readonly Column<Proposal>[]
       header: 'Change',
       rowHeader: true,
       cell: (row) => (
-        <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+        <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
           <Link to={proposalPath(row.id)}>{row.label}</Link>
           <span className="text-sm font-normal text-muted">{row.title}</span>
         </span>
@@ -81,7 +81,9 @@ function columnsFor(zone: string, settled: boolean): readonly Column<Proposal>[]
       key: 'why',
       header: "Why, in the agent's words",
       cell: (row) => (
-        <span className="line-clamp-3 min-w-48 max-w-96 whitespace-normal">{row.reason}</span>
+        <span className="line-clamp-3 min-w-48 max-w-96 wrap-anywhere whitespace-normal">
+          {row.reason}
+        </span>
       ),
     },
     {
@@ -272,13 +274,11 @@ function List({ filters }: { filters: ProposalFilters }) {
                 }
               >
                 {narrowed ? (
-                  <Button
-                    onClick={() => {
+                  <ClearList
+                    onClear={() => {
                       navigate(addressOf(settled ? { view: 'settled' } : {}));
                     }}
-                  >
-                    Clear the filters
-                  </Button>
+                  />
                 ) : (
                   <p>
                     {settled

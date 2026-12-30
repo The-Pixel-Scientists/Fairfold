@@ -23,6 +23,7 @@ import {
   useWording,
   WhenLoaded,
   useBaseCurrency,
+  SaidNotice,
   useTenantDay,
 } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
@@ -236,9 +237,7 @@ function CaseBody({
               </Button>
             </div>
           )}
-          <p role="status" className="text-body text-ink empty:hidden">
-            {notice}
-          </p>
+          <SaidNotice>{notice}</SaidNotice>
           {problem !== '' && (
             <p role="alert" className="text-body text-danger">
               {problem}

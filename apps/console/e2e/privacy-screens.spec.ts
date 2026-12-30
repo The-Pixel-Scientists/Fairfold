@@ -886,7 +886,7 @@ test.describe('requests from the portal', () => {
     await page.goto(`${HOME}?view=settings`);
     await page.getByLabel('Check who they are ourselves as well').check(slow);
     await page.getByRole('button', { name: 'Save settings' }).click();
-    await expect(page.getByText('Saved.')).toBeVisible();
+    await expect(page.getByText('Settings saved.')).toBeVisible();
     expect(sentWith(stub, `PUT ${path}`)?.body).toEqual({ ...setting, staffCheck: true });
   });
 });

@@ -85,7 +85,9 @@ Option 3 (migration 0500).
   the fees kept, on that same day and from the fund that has gifts with no fund.
   **What came in** for a period still goes by the day a gift was received and is
   never less a fee. A gift that a payment service has yet to pay out counts as
-  come in since the last figure. A gift that is on no paying-in and in no payout
+  come in since the last figure, unless its connection has ended: nothing reads
+  that payout then, so it goes by the day the service took it, its fee and
+  anything that went back with it. A gift that is on no paying-in and in no payout
   keeps the day it was received, because nothing tells one recorded before
   payments were kept from one still waiting to be paid in. A gift recorded by
   mistake is in no period; only money paid back is taken off, on the day it left

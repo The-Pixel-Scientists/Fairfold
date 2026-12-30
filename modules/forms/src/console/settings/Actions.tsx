@@ -10,6 +10,7 @@ import {
   Dialog,
   FormField,
   Input,
+  SaidNotice,
   useNavigate,
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
@@ -130,9 +131,7 @@ export function Actions({ form, onChanged }: { form: Form; onChanged: (form: For
       <h2 id="actions-heading" className="text-lg font-semibold tracking-tight text-ink">
         {form.archivedAt === null ? 'Copy, close or archive' : 'Copy'}
       </h2>
-      <p role="status" className="text-body text-muted empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <ul role="list" className="flex flex-col gap-4">
         <li className="flex flex-col items-start gap-2">
           <p className="text-body text-ink">

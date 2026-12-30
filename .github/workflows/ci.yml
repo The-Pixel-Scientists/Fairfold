@@ -176,6 +176,9 @@ jobs:
         run: pnpm db:migrate && pnpm db:types --check
       - name: Run the roles, schema lint, tenant and round-trip tests
         run: pnpm test:db
+      # Without the BI image, so without the steps that start Superset.
+      - name: Run the BI service's warehouse tests
+        run: TPS_BI_DATABASE_ONLY=1 bash infra/bi/test.sh
       # A test sees only a 500 when a statement passes its time limit. The
       # server's log names the statement, and what it was waiting for.
       - name: Show the statements PostgreSQL stopped or kept waiting

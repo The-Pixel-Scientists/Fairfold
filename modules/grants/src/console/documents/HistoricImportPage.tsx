@@ -53,6 +53,7 @@ import type {
 import { grantPath } from '../finance/paths.ts';
 import { useParam } from '../programme/Page.tsx';
 import { DocumentsGuard } from './Guard.tsx';
+import { namedAs, rowsByFileName } from './pairing.ts';
 import {
   DOCUMENTS_PATH,
   historicStateTones,
@@ -68,7 +69,7 @@ const PROBLEMS_SHOWN = 10;
 
 const problemLine = (item: ManifestProblem) => (
   <li key={item.line}>
-    Line {item.line}: {item.message}
+    Row {item.line}: {item.message}
   </li>
 );
 
@@ -128,7 +129,7 @@ function ManifestStep({
           {summary.matchOn === 'application' ? 'grant' : 'organisation'} it belongs to), and
           optionally <strong>Label</strong> and <strong>Date</strong>. Any number of rows.
           {summary.rows > 0 &&
-            ` ${count(summary.rows)} rows are in already; sending the same file again adds only rows that are new.`}
+            ` ${count(summary.rows)} rows are in already. Sending the file again adds rows that are new, and reads again each row that matched no record; the others stay as they are.`}
         </p>
         {problem !== '' && (
           <p role="alert" className="text-body text-danger">
@@ -205,22 +206,19 @@ function ManifestStep({
   );
 }
 
-/** Every row still waiting for its file (or refused, to try again), by file name. */
-async function rowsAwaitingFiles(importId: string): Promise<Map<string, HistoricRow[]>> {
-  const byName = new Map<string, HistoricRow[]>();
+/** Every row still waiting for its file (or refused, to try again), found by a file's name. */
+async function rowsAwaitingFiles(importId: string) {
+  const rows: HistoricRow[] = [];
   for (const state of ['waiting', 'refused'] as const) {
     let after: number | undefined;
     for (;;) {
       const page = await loadHistoricRows(importId, state, after);
-      for (const row of page.rows) {
-        const name = row.fileName.normalize('NFC');
-        byName.set(name, [...(byName.get(name) ?? []), row]);
-      }
+      rows.push(...page.rows);
       if (page.next === null) break;
       after = page.next;
     }
   }
-  return byName;
+  return rowsByFileName(rows);
 }
 
 /** Step 2: choose the files and send each to the rows that name it. */
@@ -236,18 +234,19 @@ function FilesStep({ summary, onSent }: { summary: HistoricImport; onSent: () =>
     stop.current = controller;
     setFailures([]);
     setProgress({ done: 0, total: 0, refused: 0, note: 'Matching the files to the manifest' });
-    let byName: Map<string, HistoricRow[]>;
+    let rowsFor: Awaited<ReturnType<typeof rowsAwaitingFiles>>;
     try {
-      byName = await rowsAwaitingFiles(summary.id);
+      rowsFor = await rowsAwaitingFiles(summary.id);
     } catch (error: unknown) {
       setProgress(null);
       setFailures([{ name: '', why: asProblem(error)?.detail ?? 'The rows could not be read.' }]);
       return;
     }
+    // A file is sent under the name its row gives it, which may differ in its capitals.
     const jobs = files.flatMap((file) =>
-      (byName.get(file.name.normalize('NFC')) ?? []).map((row) => ({ file, row })),
+      rowsFor(file.name).map((row) => ({ file: namedAs(file, row.fileName), row })),
     );
-    const unknown = files.filter((file) => !byName.has(file.name.normalize('NFC'))).length;
+    const unknown = files.filter((file) => rowsFor(file.name).length === 0).length;
     const note =
       unknown === 0
         ? ''

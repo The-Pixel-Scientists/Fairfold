@@ -11,6 +11,7 @@ import {
   useTenantTimeZone,
   useLoad,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { csvDay } from '@pixel-scientists/domain/platform';
@@ -26,6 +27,12 @@ import { formatDay } from './words.ts';
 
 type Row = FrameworkList['frameworks'][number];
 
+/** The day a framework last changed, where the organisation is. */
+function ChangedOn({ at }: { at: string }) {
+  const tenantDay = useTenantDay();
+  return <>{formatDay(tenantDay(at))}</>;
+}
+
 const columns: readonly Column<Row>[] = [
   {
     key: 'name',
@@ -33,7 +40,7 @@ const columns: readonly Column<Row>[] = [
     rowHeader: true,
     sortable: true,
     cell: (row) => (
-      <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+      <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
         <Link to={frameworkPath(row.id)}>{row.name}</Link>
         {row.description !== '' && (
           <span className="text-sm font-normal text-muted">{row.description}</span>
@@ -53,7 +60,7 @@ const columns: readonly Column<Row>[] = [
     key: 'updated',
     header: 'Last changed',
     sortable: true,
-    cell: (row) => formatDay(row.updatedAt),
+    cell: (row) => <ChangedOn at={row.updatedAt} />,
   },
 ];
 
@@ -131,7 +138,7 @@ function Lead({ frameworkId }: { frameworkId: string }) {
     <WhenLoaded state={state} label="Loading progress" retry={retry}>
       {({ framework, summary: first }) => (
         <div className="flex flex-col gap-stack">
-          <p className="text-body text-muted">
+          <p className="text-body wrap-anywhere text-muted">
             Progress on <Link to={frameworkPath(framework.id)}>{framework.name}</Link>, the
             framework changed most recently.
           </p>

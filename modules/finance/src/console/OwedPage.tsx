@@ -31,7 +31,7 @@ import type { Step } from './owed-parts.tsx';
 import { NEW_OWED_PATH, OWED_PATH, OWED_SETTINGS_PATH, owedPath, PAYMENTS_PATH } from './paths.ts';
 import { amountsIn } from './PaymentsOverview.tsx';
 import { PaymentsSections } from './PaymentsSections.tsx';
-import { count, formatDate, monthName, monthTick, owedTones, pounds } from './words.ts';
+import { count, formatDate, monthName, monthTick, nameCell, owedTones, pounds } from './words.ts';
 
 const TITLE = 'Money owed to you';
 
@@ -68,7 +68,7 @@ const columns: readonly Column<OwedSummary>[] = [
     header: 'Owed by',
     rowHeader: true,
     cell: (owed) => (
-      <span className="block min-w-40 whitespace-normal">
+      <span className={nameCell}>
         <Link to={owedPath(owed.id)}>{owed.payer.name}</Link>
         <span className="block text-sm font-normal text-muted">
           {owed.reference}, {owed.kind.label}

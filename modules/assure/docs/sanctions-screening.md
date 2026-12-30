@@ -77,7 +77,7 @@ You need "Decide possible sanctions matches".
 1. On the match, choose **Record decision**.
 2. Under **Your decision**, choose one outcome.
 3. Choose a **Reason** that fits. The list changes with the outcome.
-4. Choose **Confirm decision**.
+4. Choose **Record decision** at the foot of the form.
 5. If the software asks you to confirm it is you, enter your password or code.
    You must have signed in within the last 5 minutes. Your decision is then
    saved. If you cancel, nothing is saved.

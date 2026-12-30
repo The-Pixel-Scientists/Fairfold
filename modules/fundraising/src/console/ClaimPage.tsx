@@ -35,6 +35,7 @@ import {
   useStepUp,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, StepUp } from '@pixel-scientists/ui';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
@@ -67,7 +68,7 @@ import {
   SMALL_DONATIONS_PATH,
   supporterPath,
 } from './paths.ts';
-import { claimTones, count, formatDate, money, taxYearName, today } from './words.ts';
+import { claimTones, count, formatDate, money, taxYearName } from './words.ts';
 
 const HMRC_SCHEDULE =
   'https://www.gov.uk/guidance/schedule-spreadsheet-to-claim-back-tax-on-gift-aid-donations';
@@ -82,7 +83,8 @@ interface DialogProps {
 }
 
 function SentDialog({ claim, step, onClose, onDone }: DialogProps) {
-  const [sentOn, setSentOn] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [sentOn, setSentOn] = useState<string | null>(today);
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const form = useSubmit(['sentOn', 'hmrcReference', 'note'], async () => {
@@ -125,7 +127,8 @@ function SentDialog({ claim, step, onClose, onDone }: DialogProps) {
 }
 
 function SettledDialog({ claim, step, onClose, onDone }: DialogProps) {
-  const [settledOn, setSettledOn] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [settledOn, setSettledOn] = useState<string | null>(today);
   const [received, setReceived] = useState<unknown>(amountOf(claim.taxMinor, GIFT_AID_CURRENCY));
   const [note, setNote] = useState(claim.note);
   const form = useSubmit(['settledOn', 'receivedMinor', 'note'], async () => {
@@ -292,7 +295,7 @@ function Download({ claim, step }: { claim: Claim; step: StepUp }) {
             void action.run(
               () => loadSchedule(claim.id, layout),
               (schedule) => {
-                const files = scheduleFiles(schedule);
+                const files = scheduleFiles(schedule, layout);
                 const [only] = files;
                 if (files.length === 1 && only !== undefined) {
                   save(only);
@@ -376,7 +379,7 @@ function ClaimRecord({ claim, onChanged }: { claim: Claim; onChanged: () => void
       header: 'Donor',
       rowHeader: true,
       cell: (line) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {line.donor === null ? (
             <span className="text-muted">Name removed when its time was up</span>
           ) : (
@@ -389,7 +392,16 @@ function ClaimRecord({ claim, onChanged }: { claim: Claim; onChanged: () => void
     {
       key: 'on',
       header: 'Gift',
-      cell: (line) => <Link to={giftPath(line.giftId)}>{formatDate(line.givenOn)}</Link>,
+      // The date alone, many times over, tells a list of links nothing: say whose gift it is.
+      cell: (line) => (
+        <Link to={giftPath(line.giftId)}>
+          <span className="sr-only">Gift of </span>
+          {formatDate(line.givenOn)}
+          <span className="sr-only">
+            {` from ${line.donor ?? 'a donor whose name was removed'}`}
+          </span>
+        </Link>
+      ),
     },
     { key: 'amount', header: 'Given', align: 'end', cell: (line) => pounds(line.donationMinor) },
     {

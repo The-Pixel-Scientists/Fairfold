@@ -125,6 +125,8 @@ yourself, that is whoever looks after your server.
     each organisation, how they are linked, and who you have never funded.
 47. [Your mailing service](mailing-service.md): send the people who agreed to
     Mailchimp, and bring back who unsubscribes.
+48. [Figures from your own warehouse](figures-from-your-warehouse.md): show what
+    your analysts work out, such as a risk score, on the record it is about.
 
 ## What is not available yet
 
