@@ -1,6 +1,6 @@
 # Volunteers
 
-**First version, new in v1.0.** It has been tested on synthetic data only.
+**First version, new in v1.0.**
 
 Finding, checking, scheduling and thanking volunteers.
 

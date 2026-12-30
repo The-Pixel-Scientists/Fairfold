@@ -1,6 +1,6 @@
 # Fund Accounting
 
-**First version, new in v1.0.** It has been tested on synthetic data only.
+**First version, new in v1.0.**
 
 What came in for each restricted, designated and general fund, what is spent and
 promised from it, and what is left, before the money goes out rather than after
