@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Saved dashboards (issue 192): a named, ordered set of warehouse reports,
-// each drawn as a bar chart or a table. A dashboard keeps no figure: the
+// each drawn as a headline figure, a chart, a heat map or a table. A dashboard keeps no figure: the
 // console runs each report when the dashboard opens, as running one does
 // (ADR 0032). Its owner sees it; so do the members of a team it is shared
 // with, or everyone who reads reports. Only a team the owner is in can be
@@ -12,6 +12,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { insightMessages, says } from './messages.ts';
+import { dashboardCharts, targetSchema } from './tiles.ts';
 
 const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 /** As HIDDEN, but a description may break lines. */
@@ -20,19 +21,22 @@ const HIDDEN_TEXT = /(?!\n)\p{Cc}|[\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 /** The most reports one dashboard holds. */
 export const MAX_DASHBOARD_TILES = 20;
 
-export const dashboardCharts = ['bar', 'table'] as const;
-
-export type DashboardChart = (typeof dashboardCharts)[number];
-
 /** The owner alone, one team, or everyone who reads reports. */
 export const dashboardSharing = ['owner', 'team', 'everyone'] as const;
 
 export type DashboardSharing = (typeof dashboardSharing)[number];
 
-const tileInputSchema = z.strictObject({
-  reportId: idSchema,
-  chart: z.enum(dashboardCharts),
-});
+const tileInputSchema = z
+  .strictObject({
+    reportId: idSchema,
+    chart: z.enum(dashboardCharts),
+    /** What the figure is rated against. Only a headline figure has one. */
+    target: targetSchema.nullable().default(null),
+  })
+  .refine(({ chart, target }) => target === null || chart === 'figure', {
+    ...says(insightMessages.tileTarget),
+    path: ['target'],
+  });
 
 export const dashboardInputSchema = z
   .strictObject({
@@ -57,13 +61,15 @@ export const dashboardInputSchema = z
     path: ['teamId'],
   });
 
-export type DashboardInput = z.infer<typeof dashboardInputSchema>;
+/** What a caller sends: a tile's target may be left out. */
+export type DashboardInput = z.input<typeof dashboardInputSchema>;
 
 export const dashboardTileSchema = z.object({
   reportId: idSchema,
   /** The report's name now. */
   reportName: z.string(),
   chart: z.enum(dashboardCharts),
+  target: targetSchema.nullable(),
   /** An archived report can no longer run, so its tile says so. */
   archived: z.boolean(),
 });

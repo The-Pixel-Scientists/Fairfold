@@ -483444,6 +483444,13 @@
                           "kind": { "type": "string", "enum": ["warehouse", "monitoring"] },
                           "name": { "type": "string" },
                           "description": { "type": ["string", "null"] },
+                          "charts": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": ["figure", "bar", "heat", "table"]
+                            }
+                          },
                           "version": {
                             "type": "integer",
                             "minimum": 1,
@@ -483470,6 +483477,7 @@
                           "kind",
                           "name",
                           "description",
+                          "charts",
                           "version",
                           "archivedAt",
                           "updatedAt"
@@ -491113,7 +491121,28 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
-                        "chart": { "type": "string", "enum": ["bar", "table"] }
+                        "chart": { "type": "string", "enum": ["figure", "bar", "heat", "table"] },
+                        "target": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000000000000,
+                                  "multipleOf": 0.01
+                                },
+                                "better": { "type": "string", "enum": ["higher", "lower"] },
+                                "within": { "type": "integer", "minimum": 0, "maximum": 100 }
+                              },
+                              "required": ["value", "better", "within"],
+                              "additionalProperties": false
+                            },
+                            { "type": "null" }
+                          ]
+                        }
                       },
                       "required": ["reportId", "chart"],
                       "additionalProperties": false
@@ -491182,10 +491211,30 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "reportName": { "type": "string" },
-                          "chart": { "type": "string", "enum": ["bar", "table"] },
+                          "chart": { "type": "string", "enum": ["figure", "bar", "heat", "table"] },
+                          "target": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000000,
+                                    "multipleOf": 0.01
+                                  },
+                                  "better": { "type": "string", "enum": ["higher", "lower"] },
+                                  "within": { "type": "integer", "minimum": 0, "maximum": 100 }
+                                },
+                                "required": ["value", "better", "within"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "archived": { "type": "boolean" }
                         },
-                        "required": ["reportId", "reportName", "chart", "archived"],
+                        "required": ["reportId", "reportName", "chart", "target", "archived"],
                         "additionalProperties": false
                       }
                     }
@@ -491739,10 +491788,30 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "reportName": { "type": "string" },
-                          "chart": { "type": "string", "enum": ["bar", "table"] },
+                          "chart": { "type": "string", "enum": ["figure", "bar", "heat", "table"] },
+                          "target": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000000,
+                                    "multipleOf": 0.01
+                                  },
+                                  "better": { "type": "string", "enum": ["higher", "lower"] },
+                                  "within": { "type": "integer", "minimum": 0, "maximum": 100 }
+                                },
+                                "required": ["value", "better", "within"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "archived": { "type": "boolean" }
                         },
-                        "required": ["reportId", "reportName", "chart", "archived"],
+                        "required": ["reportId", "reportName", "chart", "target", "archived"],
                         "additionalProperties": false
                       }
                     }
@@ -491993,7 +492062,28 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
-                        "chart": { "type": "string", "enum": ["bar", "table"] }
+                        "chart": { "type": "string", "enum": ["figure", "bar", "heat", "table"] },
+                        "target": {
+                          "default": null,
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000000000000,
+                                  "multipleOf": 0.01
+                                },
+                                "better": { "type": "string", "enum": ["higher", "lower"] },
+                                "within": { "type": "integer", "minimum": 0, "maximum": 100 }
+                              },
+                              "required": ["value", "better", "within"],
+                              "additionalProperties": false
+                            },
+                            { "type": "null" }
+                          ]
+                        }
                       },
                       "required": ["reportId", "chart"],
                       "additionalProperties": false
@@ -492062,10 +492152,30 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "reportName": { "type": "string" },
-                          "chart": { "type": "string", "enum": ["bar", "table"] },
+                          "chart": { "type": "string", "enum": ["figure", "bar", "heat", "table"] },
+                          "target": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000000,
+                                    "multipleOf": 0.01
+                                  },
+                                  "better": { "type": "string", "enum": ["higher", "lower"] },
+                                  "within": { "type": "integer", "minimum": 0, "maximum": 100 }
+                                },
+                                "required": ["value", "better", "within"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "archived": { "type": "boolean" }
                         },
-                        "required": ["reportId", "reportName", "chart", "archived"],
+                        "required": ["reportId", "reportName", "chart", "target", "archived"],
                         "additionalProperties": false
                       }
                     }
@@ -492297,6 +492407,1689 @@
         ],
         "responses": {
           "204": { "description": "No content." },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/ready-made-dashboards": {
+      "get": {
+        "summary": "List the ready-made dashboards of the tools that are on",
+        "tags": ["Reporting"],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dashboards": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "tool": {
+                            "type": "string",
+                            "enum": [
+                              "platform",
+                              "party",
+                              "grants",
+                              "crm",
+                              "assure",
+                              "forms",
+                              "privacy",
+                              "insight",
+                              "impact",
+                              "finance",
+                              "governance",
+                              "engage",
+                              "connect",
+                              "dca",
+                              "funds",
+                              "people",
+                              "volunteers",
+                              "field",
+                              "finder",
+                              "fundraising",
+                              "cases",
+                              "membership",
+                              "assist",
+                              "atlas",
+                              "passport"
+                            ]
+                          },
+                          "description": { "type": "string" },
+                          "tiles": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                        },
+                        "required": ["tool", "description", "tiles"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["dashboards"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/ready-made-runs": {
+      "post": {
+        "summary": "Work out a ready-made dashboard's figures and answer them once",
+        "tags": ["Reporting"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "enum": [
+                      "platform",
+                      "party",
+                      "grants",
+                      "crm",
+                      "assure",
+                      "forms",
+                      "privacy",
+                      "insight",
+                      "impact",
+                      "finance",
+                      "governance",
+                      "engage",
+                      "connect",
+                      "dca",
+                      "funds",
+                      "people",
+                      "volunteers",
+                      "field",
+                      "finder",
+                      "fundraising",
+                      "cases",
+                      "membership",
+                      "assist",
+                      "atlas",
+                      "passport"
+                    ]
+                  }
+                },
+                "required": ["tool"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "type": "string",
+                      "enum": [
+                        "platform",
+                        "party",
+                        "grants",
+                        "crm",
+                        "assure",
+                        "forms",
+                        "privacy",
+                        "insight",
+                        "impact",
+                        "finance",
+                        "governance",
+                        "engage",
+                        "connect",
+                        "dca",
+                        "funds",
+                        "people",
+                        "volunteers",
+                        "field",
+                        "finder",
+                        "fundraising",
+                        "cases",
+                        "membership",
+                        "assist",
+                        "atlas",
+                        "passport"
+                      ]
+                    },
+                    "description": { "type": "string" },
+                    "tiles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "chart": { "type": "string", "enum": ["figure", "bar", "heat", "table"] },
+                          "report": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["warehouse"] },
+                                  "name": { "type": "string", "maxLength": 200 },
+                                  "description": {
+                                    "anyOf": [
+                                      { "type": "string", "maxLength": 2000 },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "organisation",
+                                      "organisation_identifier",
+                                      "organisation_field",
+                                      "person",
+                                      "programme",
+                                      "commitment",
+                                      "date",
+                                      "commitment_month",
+                                      "grants_round",
+                                      "grants_application",
+                                      "grants_score",
+                                      "grants_application_country",
+                                      "grants_application_field",
+                                      "grants_budget_line",
+                                      "grants_payment",
+                                      "grants_agreement",
+                                      "grants_award_condition",
+                                      "grants_variation",
+                                      "grants_closeout",
+                                      "grants_fellowship",
+                                      "grants_vote",
+                                      "forms_form",
+                                      "forms_response",
+                                      "forms_answer",
+                                      "impact_framework",
+                                      "impact_outcome",
+                                      "impact_indicator",
+                                      "impact_target",
+                                      "impact_result",
+                                      "finance_payment",
+                                      "finance_payment_run",
+                                      "finance_payment_run_item",
+                                      "finance_owed",
+                                      "finance_owed_due",
+                                      "finance_owed_receipt",
+                                      "governance_board",
+                                      "governance_seat",
+                                      "governance_meeting",
+                                      "governance_attendance",
+                                      "governance_decision",
+                                      "governance_vote",
+                                      "governance_decision_organisation",
+                                      "governance_delegation_rule",
+                                      "governance_risk",
+                                      "governance_risk_rating",
+                                      "governance_policy",
+                                      "governance_incident",
+                                      "crm_list",
+                                      "crm_list_member",
+                                      "crm_interaction",
+                                      "crm_relationship",
+                                      "crm_merge",
+                                      "assure_register_check",
+                                      "assure_screening",
+                                      "assure_screening_match",
+                                      "assure_checklist",
+                                      "assure_checklist_response",
+                                      "assure_visit",
+                                      "assure_rating",
+                                      "assure_income",
+                                      "privacy_rights_request",
+                                      "privacy_breach",
+                                      "privacy_dpia",
+                                      "privacy_activity",
+                                      "privacy_processor",
+                                      "engage_mailing",
+                                      "engage_delivery",
+                                      "engage_story",
+                                      "engage_event",
+                                      "engage_event_attendee",
+                                      "funds_period",
+                                      "funds_fund",
+                                      "funds_budget",
+                                      "funds_accounts_figure",
+                                      "funds_allocation",
+                                      "funds_budget_move",
+                                      "volunteer_role",
+                                      "volunteer",
+                                      "volunteer_involvement",
+                                      "volunteer_shift",
+                                      "volunteer_booking",
+                                      "volunteer_hours",
+                                      "volunteer_expense",
+                                      "field_submission",
+                                      "passport_document",
+                                      "passport_year",
+                                      "passport_share",
+                                      "passport_request",
+                                      "vacancy",
+                                      "job_application",
+                                      "job_application_move",
+                                      "job_interview",
+                                      "job_offer",
+                                      "member_grade",
+                                      "member",
+                                      "member_application",
+                                      "member_term",
+                                      "member_charge",
+                                      "member_payment",
+                                      "member_booking",
+                                      "member_activity",
+                                      "member_review",
+                                      "case_service",
+                                      "case_month",
+                                      "atlas_gap",
+                                      "agent_proposal",
+                                      "finder_opportunity",
+                                      "finder_bid",
+                                      "finder_report",
+                                      "dca_project",
+                                      "dca_milestone",
+                                      "dca_partner",
+                                      "dca_budget_line",
+                                      "dca_cost",
+                                      "dca_purchase",
+                                      "dca_quote",
+                                      "dca_contract",
+                                      "dca_contract_payment",
+                                      "dca_support",
+                                      "fundraising_campaign",
+                                      "fundraising_ask",
+                                      "fundraising_promise",
+                                      "fundraising_legacy",
+                                      "fundraising_gift",
+                                      "fundraising_claim"
+                                    ]
+                                  },
+                                  "measures": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "pattern": "^(?:count|(?:sum|min|max|average)\\.[a-z][a-z0-9_]{0,62})$"
+                                    }
+                                  },
+                                  "groupBy": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "pattern": "^(?:(?:month|quarter|year|financial_year)\\.)?[a-z][a-z0-9_]{0,62}$"
+                                    }
+                                  },
+                                  "filters": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "properties": {
+                                        "field": {
+                                          "type": "string",
+                                          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                                        },
+                                        "operator": {
+                                          "type": "string",
+                                          "enum": [
+                                            "eq",
+                                            "ne",
+                                            "lt",
+                                            "lte",
+                                            "gt",
+                                            "gte",
+                                            "is_null",
+                                            "not_null"
+                                          ]
+                                        },
+                                        "value": {
+                                          "anyOf": [
+                                            { "type": "string", "maxLength": 200 },
+                                            { "type": "number" },
+                                            { "type": "boolean" },
+                                            { "type": "null" }
+                                          ]
+                                        }
+                                      },
+                                      "required": ["field", "operator", "value"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "name",
+                                  "description",
+                                  "source",
+                                  "measures",
+                                  "groupBy",
+                                  "filters"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["monitoring"] },
+                                  "name": { "type": "string", "maxLength": 200 },
+                                  "description": {
+                                    "anyOf": [
+                                      { "type": "string", "maxLength": 2000 },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                                  },
+                                  "groupBy": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "string",
+                                      "enum": ["outcome", "stage_reached"]
+                                    }
+                                  },
+                                  "filters": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                                    },
+                                    "additionalProperties": {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "field": { "type": "string", "enum": ["programme"] },
+                                            "operator": { "type": "string", "enum": ["eq"] },
+                                            "value": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            }
+                                          },
+                                          "required": ["field", "operator", "value"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "field": { "type": "string", "enum": ["round"] },
+                                            "operator": { "type": "string", "enum": ["eq"] },
+                                            "value": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            }
+                                          },
+                                          "required": ["field", "operator", "value"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "field": {
+                                              "type": "string",
+                                              "enum": ["financial_year"]
+                                            },
+                                            "operator": { "type": "string", "enum": ["eq"] },
+                                            "value": {
+                                              "type": "integer",
+                                              "minimum": 2000,
+                                              "maximum": 2100
+                                            }
+                                          },
+                                          "required": ["field", "operator", "value"],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "name",
+                                  "description",
+                                  "source",
+                                  "groupBy",
+                                  "filters"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "figures": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "columns": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "itemId": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "role": { "type": "string", "enum": ["group", "measure"] }
+                                      },
+                                      "required": ["itemId", "role"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "rows": {
+                                    "maxItems": 1000,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "items": { "type": ["string", "number", "boolean", "null"] }
+                                    }
+                                  },
+                                  "truncated": { "type": "boolean" },
+                                  "leftOut": { "type": "boolean" },
+                                  "names": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "additionalProperties": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "additionalProperties": { "type": "string", "maxLength": 300 }
+                                    }
+                                  }
+                                },
+                                "required": ["columns", "rows", "truncated", "names"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          }
+                        },
+                        "required": ["chart", "report", "figures"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["tool", "description", "tiles"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/ready-made-copies": {
+      "post": {
+        "summary": "Copy a ready-made dashboard into reports and a dashboard the member can change",
+        "tags": ["Reporting"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "enum": [
+                      "platform",
+                      "party",
+                      "grants",
+                      "crm",
+                      "assure",
+                      "forms",
+                      "privacy",
+                      "insight",
+                      "impact",
+                      "finance",
+                      "governance",
+                      "engage",
+                      "connect",
+                      "dca",
+                      "funds",
+                      "people",
+                      "volunteers",
+                      "field",
+                      "finder",
+                      "fundraising",
+                      "cases",
+                      "membership",
+                      "assist",
+                      "atlas",
+                      "passport"
+                    ]
+                  }
+                },
+                "required": ["tool"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[47][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+            },
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": { "type": "string" },
+                    "description": { "type": ["string", "null"] },
+                    "sharedWith": { "type": "string", "enum": ["owner", "team", "everyone"] },
+                    "teamId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "teamName": { "type": ["string", "null"] },
+                    "mine": { "type": "boolean" },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "tiles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "reportId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "reportName": { "type": "string" },
+                          "chart": { "type": "string", "enum": ["figure", "bar", "heat", "table"] },
+                          "target": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000000,
+                                    "multipleOf": 0.01
+                                  },
+                                  "better": { "type": "string", "enum": ["higher", "lower"] },
+                                  "within": { "type": "integer", "minimum": 0, "maximum": 100 }
+                                },
+                                "required": ["value", "better", "within"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "archived": { "type": "boolean" }
+                        },
+                        "required": ["reportId", "reportName", "chart", "target", "archived"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "sharedWith",
+                    "teamId",
+                    "teamName",
+                    "mine",
+                    "updatedAt",
+                    "tiles"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/report-values": {
+      "get": {
+        "summary": "List what a column holds now, for a report to filter by",
+        "tags": ["Reporting"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "organisation",
+                "organisation_identifier",
+                "organisation_field",
+                "person",
+                "programme",
+                "commitment",
+                "date",
+                "commitment_month",
+                "grants_round",
+                "grants_application",
+                "grants_score",
+                "grants_application_country",
+                "grants_application_field",
+                "grants_budget_line",
+                "grants_payment",
+                "grants_agreement",
+                "grants_award_condition",
+                "grants_variation",
+                "grants_closeout",
+                "grants_fellowship",
+                "grants_vote",
+                "forms_form",
+                "forms_response",
+                "forms_answer",
+                "impact_framework",
+                "impact_outcome",
+                "impact_indicator",
+                "impact_target",
+                "impact_result",
+                "finance_payment",
+                "finance_payment_run",
+                "finance_payment_run_item",
+                "finance_owed",
+                "finance_owed_due",
+                "finance_owed_receipt",
+                "governance_board",
+                "governance_seat",
+                "governance_meeting",
+                "governance_attendance",
+                "governance_decision",
+                "governance_vote",
+                "governance_decision_organisation",
+                "governance_delegation_rule",
+                "governance_risk",
+                "governance_risk_rating",
+                "governance_policy",
+                "governance_incident",
+                "crm_list",
+                "crm_list_member",
+                "crm_interaction",
+                "crm_relationship",
+                "crm_merge",
+                "assure_register_check",
+                "assure_screening",
+                "assure_screening_match",
+                "assure_checklist",
+                "assure_checklist_response",
+                "assure_visit",
+                "assure_rating",
+                "assure_income",
+                "privacy_rights_request",
+                "privacy_breach",
+                "privacy_dpia",
+                "privacy_activity",
+                "privacy_processor",
+                "engage_mailing",
+                "engage_delivery",
+                "engage_story",
+                "engage_event",
+                "engage_event_attendee",
+                "funds_period",
+                "funds_fund",
+                "funds_budget",
+                "funds_accounts_figure",
+                "funds_allocation",
+                "funds_budget_move",
+                "volunteer_role",
+                "volunteer",
+                "volunteer_involvement",
+                "volunteer_shift",
+                "volunteer_booking",
+                "volunteer_hours",
+                "volunteer_expense",
+                "field_submission",
+                "passport_document",
+                "passport_year",
+                "passport_share",
+                "passport_request",
+                "vacancy",
+                "job_application",
+                "job_application_move",
+                "job_interview",
+                "job_offer",
+                "member_grade",
+                "member",
+                "member_application",
+                "member_term",
+                "member_charge",
+                "member_payment",
+                "member_booking",
+                "member_activity",
+                "member_review",
+                "case_service",
+                "case_month",
+                "atlas_gap",
+                "agent_proposal",
+                "finder_opportunity",
+                "finder_bid",
+                "finder_report",
+                "dca_project",
+                "dca_milestone",
+                "dca_partner",
+                "dca_budget_line",
+                "dca_cost",
+                "dca_purchase",
+                "dca_quote",
+                "dca_contract",
+                "dca_contract_payment",
+                "dca_support",
+                "fundraising_campaign",
+                "fundraising_ask",
+                "fundraising_promise",
+                "fundraising_legacy",
+                "fundraising_gift",
+                "fundraising_claim"
+              ]
+            },
+            "in": "query",
+            "name": "source",
+            "required": true
+          },
+          {
+            "schema": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,62}$" },
+            "in": "query",
+            "name": "column",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": { "type": "string" },
+                          "label": { "type": ["string", "null"] }
+                        },
+                        "required": ["value", "label"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "more": { "type": "boolean" }
+                  },
+                  "required": ["values", "more"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "400": {
             "description": "Problem details (RFC 9457).",
             "content": {

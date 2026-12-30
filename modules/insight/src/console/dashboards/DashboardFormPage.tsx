@@ -5,6 +5,7 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  Link,
   Notice,
   PageHeader,
   RadioGroup,
@@ -19,7 +20,7 @@ import {
 } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
 
-import { dashboardCharts, dashboardSharing, MAX_DASHBOARD_TILES } from '../../contracts/index.ts';
+import { dashboardSharing, MAX_DASHBOARD_TILES } from '../../contracts/index.ts';
 import type {
   Dashboard,
   DashboardChart,
@@ -35,6 +36,8 @@ import {
   makeDashboard,
 } from '../api.ts';
 import { insightPath } from '../paths.ts';
+import { draftTargetOf, NO_TARGET, targetOf, TargetFields } from './TargetFields.tsx';
+import type { DraftTarget } from './TargetFields.tsx';
 import { chartLabels, sharingLabels } from './words.ts';
 
 const FIELDS = ['name', 'description', 'sharedWith', 'teamId', 'tiles'] as const;
@@ -46,6 +49,7 @@ interface DraftTile {
   reportId: string;
   reportName: string;
   chart: DashboardChart;
+  target: DraftTarget;
 }
 
 interface Draft {
@@ -64,12 +68,17 @@ const draftOf = (dashboard: Dashboard | null): Draft =>
         description: dashboard.description ?? '',
         sharedWith: dashboard.sharedWith,
         teamId: dashboard.teamId ?? '',
-        tiles: dashboard.tiles.map(({ reportId, reportName, chart }) => ({
+        tiles: dashboard.tiles.map(({ reportId, reportName, chart, target }) => ({
           reportId,
           reportName,
           chart,
+          target: draftTargetOf(target),
         })),
       };
+
+/** What a report is first shown as: a chart where it compares groups, a headline where it is one number. */
+const firstChart = ({ charts }: Report): DashboardChart =>
+  (['heat', 'bar', 'figure'] as const).find((chart) => charts.includes(chart)) ?? 'table';
 
 /** Moves the tile at `from` by `step` places, keeping the rest in order. */
 function moved(tiles: readonly DraftTile[], from: number, step: number): DraftTile[] {
@@ -83,9 +92,11 @@ function moved(tiles: readonly DraftTile[], from: number, step: number): DraftTi
 
 function TileList({
   tiles,
+  reports,
   onChange,
 }: {
   tiles: readonly DraftTile[];
+  reports: readonly Report[];
   onChange: (tiles: DraftTile[]) => void;
 }) {
   if (tiles.length === 0) {
@@ -95,55 +106,72 @@ function TileList({
     <ol aria-label="Reports on the dashboard" className="flex flex-col gap-2">
       {tiles.map((tile, index) => {
         const place = `${tile.reportName}, place ${String(index + 1)}`;
+        const offered = reports.find(({ id }) => id === tile.reportId)?.charts ?? [];
+        // A chart its report no longer fits stays until somebody picks another.
+        const charts = offered.includes(tile.chart) ? offered : [tile.chart, ...offered];
+        const change = (part: Partial<DraftTile>) => {
+          onChange(tiles.map((each, at) => (at === index ? { ...each, ...part } : each)));
+        };
         return (
           <li
             key={`${tile.reportId}-${String(index)}`}
-            className="flex flex-wrap items-center gap-3 rounded-lg border border-divider bg-surface p-3"
+            className="flex flex-col gap-3 rounded-lg border border-divider bg-surface p-3"
           >
-            <span className="min-w-40 flex-1 font-medium text-ink">{tile.reportName}</span>
-            <div className="w-36">
-              <Select
-                aria-label={`Show ${tile.reportName} as`}
-                value={tile.chart}
-                onChange={(event) => {
-                  const chart = dashboardCharts.find((value) => value === event.target.value);
-                  if (chart === undefined) return;
-                  onChange(tiles.map((each, at) => (at === index ? { ...each, chart } : each)));
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="min-w-40 flex-1 font-medium text-ink">{tile.reportName}</span>
+              <div className="w-44">
+                <Select
+                  aria-label={`Show ${tile.reportName} as`}
+                  value={tile.chart}
+                  onChange={(event) => {
+                    const chart = charts.find((value) => value === event.target.value);
+                    if (chart !== undefined) change({ chart });
+                  }}
+                >
+                  {charts.map((chart) => (
+                    <option key={chart} value={chart}>
+                      {chartLabels[chart]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button
+                aria-disabled={index === 0 || undefined}
+                aria-label={`Move up: ${place}`}
+                onClick={() => {
+                  onChange(moved(tiles, index, -1));
                 }}
               >
-                {dashboardCharts.map((chart) => (
-                  <option key={chart} value={chart}>
-                    {chartLabels[chart]}
-                  </option>
-                ))}
-              </Select>
+                Move up
+              </Button>
+              <Button
+                aria-disabled={index === tiles.length - 1 || undefined}
+                aria-label={`Move down: ${place}`}
+                onClick={() => {
+                  onChange(moved(tiles, index, 1));
+                }}
+              >
+                Move down
+              </Button>
+              <Button
+                aria-label={`Take off: ${place}`}
+                onClick={() => {
+                  onChange(tiles.filter((_, at) => at !== index));
+                }}
+              >
+                Take off
+              </Button>
             </div>
-            <Button
-              aria-disabled={index === 0 || undefined}
-              aria-label={`Move up: ${place}`}
-              onClick={() => {
-                onChange(moved(tiles, index, -1));
-              }}
-            >
-              Move up
-            </Button>
-            <Button
-              aria-disabled={index === tiles.length - 1 || undefined}
-              aria-label={`Move down: ${place}`}
-              onClick={() => {
-                onChange(moved(tiles, index, 1));
-              }}
-            >
-              Move down
-            </Button>
-            <Button
-              aria-label={`Take off: ${place}`}
-              onClick={() => {
-                onChange(tiles.filter((_, at) => at !== index));
-              }}
-            >
-              Take off
-            </Button>
+            {tile.chart === 'figure' && (
+              <TargetFields
+                index={index}
+                name={tile.reportName}
+                target={tile.target}
+                onChange={(target) => {
+                  change({ target });
+                }}
+              />
+            )}
           </li>
         );
       })}
@@ -179,7 +207,11 @@ function Form({
       description: draft.description.trim() === '' ? null : draft.description,
       sharedWith: draft.sharedWith,
       teamId: draft.sharedWith === 'team' && draft.teamId !== '' ? draft.teamId : null,
-      tiles: draft.tiles.map(({ reportId, chart }) => ({ reportId, chart })),
+      tiles: draft.tiles.map(({ reportId, chart, target }, index) => ({
+        reportId,
+        chart,
+        target: chart === 'figure' ? targetOf(target, index) : null,
+      })),
     };
     const saved =
       before === null ? await makeDashboard(body) : await changeDashboard(before.id, body);
@@ -197,7 +229,15 @@ function Form({
     const report = choices.find(({ id }) => id === adding);
     if (report === undefined || full) return;
     set({
-      tiles: [...draft.tiles, { reportId: report.id, reportName: report.name, chart: 'bar' }],
+      tiles: [
+        ...draft.tiles,
+        {
+          reportId: report.id,
+          reportName: report.name,
+          chart: firstChart(report),
+          target: NO_TARGET,
+        },
+      ],
     });
     setAdding('');
   }
@@ -260,13 +300,14 @@ function Form({
       <fieldset id="tiles" className="flex flex-col gap-3">
         <legend className="mb-2 text-lg font-semibold tracking-tight text-ink">Reports</legend>
         <p className="text-body text-muted">
-          {`They show in this order, up to ${String(MAX_DASHBOARD_TILES)}. A bar chart compares the first figure across the groups; a table shows every figure.`}
+          {`They show in this order, up to ${String(MAX_DASHBOARD_TILES)}. What a report can be shown as depends on what it is grouped by: a headline figure takes no groups or one period of time, a chart one or more groups, and a heat map two.`}
         </p>
         {form.errorFor('tiles') !== undefined && (
           <p className="text-body font-medium text-danger">{form.errorFor('tiles')}</p>
         )}
         <TileList
           tiles={draft.tiles}
+          reports={reports}
           onChange={(tiles) => {
             set({ tiles });
           }}
@@ -349,7 +390,9 @@ function Editing({ dashboardId }: { dashboardId: string }) {
           <Form before={dashboard} reports={reports} teams={teams} />
         ) : (
           <Notice tone="neutral" title="Only the person who made this dashboard can change it">
-            You can still open it and see its figures.
+            You can still{' '}
+            <Link to={insightPath('dashboard', { id: dashboard.id })}>open the dashboard</Link> and
+            see its figures.
           </Notice>
         )
       }

@@ -34,8 +34,7 @@ export type ReportRun = z.infer<typeof reportRunSchema>;
 export const MAX_REPORT_ROWS = 1000;
 
 /** A warehouse report's figures: a column for each group, then each measure, by item id. */
-export const reportResultSchema = z.object({
-  run: reportRunSchema,
+const figuresShape = {
   columns: z.array(z.object({ itemId: idSchema, role: z.enum(['group', 'measure']) })),
   rows: z
     .array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()])))
@@ -52,6 +51,13 @@ export const reportResultSchema = z.object({
    * reads in words. Only records whose names are not personal data.
    */
   names: z.record(idSchema, z.record(idSchema, z.string().max(300))),
-});
+};
+
+/** The figures alone, for a tile that is not a saved report. */
+export const reportFiguresSchema = z.object(figuresShape);
+
+export type ReportFigures = z.infer<typeof reportFiguresSchema>;
+
+export const reportResultSchema = z.object({ run: reportRunSchema, ...figuresShape });
 
 export type ReportResult = z.infer<typeof reportResultSchema>;

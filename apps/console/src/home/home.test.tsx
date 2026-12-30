@@ -825,6 +825,7 @@ describe('the console home', () => {
       name: `Report ${String(n)}`,
       description: n === 2 ? 'Awards by programme.' : null,
       version: 1,
+      charts: ['bar', 'table'],
       archivedAt,
       updatedAt,
     });

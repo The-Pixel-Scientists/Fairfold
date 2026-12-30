@@ -39,8 +39,10 @@ import {
 } from '@pixel-scientists/insight/server';
 import {
   funderRolesFrom,
+  moduleIds,
   permissionsFor,
   switchableModuleIds,
+  type ModuleId,
 } from '@pixel-scientists/domain/platform';
 import {
   warehouseColumns,
@@ -223,6 +225,19 @@ async function toolOn(tx: TenantTransaction, module: 'insight' | 'people'): Prom
   return row?.enabled === true;
 }
 
+/** Every tool on for the tenant, with those that cannot be switched off. */
+async function toolsOn(tx: TenantTransaction): Promise<ReadonlySet<ModuleId>> {
+  const rows = await tx
+    .$extendTables<Members>()
+    .selectFrom('app.tenant_module')
+    .select('module')
+    .where('enabled', '=', true)
+    .execute();
+  const on = new Set(rows.map(({ module }) => module));
+  const switchable: readonly string[] = switchableModuleIds;
+  return new Set(moduleIds.filter((id) => !switchable.includes(id) || on.has(id)));
+}
+
 /**
  * Equality counts for a report: a round's from Grants, or a year of
  * recruitment's from Recruitment (ADR 0077). A report counts one or the
@@ -264,6 +279,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       return (await tenantWording(tx, id)).wording;
     },
     warehouseRows,
+    toolsOn,
   });
   const publications = regulatoryHandlers({
     notFound: platform.notFound,
@@ -406,6 +422,17 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       }),
       route(routes.updateDashboard, insight.updateDashboard),
       route(routes.removeDashboard, insight.removeDashboard),
+      route(routes.listReadyMadeDashboards, insight.listReadyMadeDashboards),
+      route(routes.openReadyMadeDashboard, insight.openReadyMadeDashboard),
+      route(routes.copyReadyMadeDashboard, insight.copyReadyMadeDashboard, {
+        replay: ({ tx, context, id }) =>
+          insight.getDashboard({
+            tx,
+            context,
+            input: { params: { dashboardId: platform.created(id) } },
+          }),
+      }),
+      route(routes.listColumnValues, insight.listColumnValues),
       route(routes.getReportSchedule, insight.getReportSchedule),
       route(routes.saveReportSchedule, insight.saveReportSchedule),
       route(routes.removeReportSchedule, insight.removeReportSchedule),

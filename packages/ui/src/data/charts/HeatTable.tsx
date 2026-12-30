@@ -62,6 +62,8 @@ export interface HeatTableProps {
   words: { readonly low: string; readonly high: string; readonly middle?: string };
   /** What a ringed cell means. Needed when any cell is marked. */
   marked?: string;
+  /** Narrower columns, for a run of months or other short headings, so more of them fit. */
+  compact?: boolean;
 }
 
 const STEPS = 7;
@@ -174,6 +176,7 @@ export function HeatTable({
   scale,
   words,
   marked,
+  compact = false,
 }: HeatTableProps) {
   const steps = scale.kind === 'one' ? one : two;
   const [page, setPage] = useState(1);
@@ -203,7 +206,10 @@ export function HeatTable({
                 <th
                   key={column.key}
                   scope="col"
-                  className="sticky top-0 z-10 max-w-40 min-w-20 border-b border-divider bg-surface px-2 py-2 text-center align-bottom text-sm font-medium text-ink"
+                  className={cx(
+                    'sticky top-0 z-10 max-w-40 border-b border-divider bg-surface py-2 text-center align-bottom text-sm font-medium text-ink',
+                    compact ? 'min-w-14 px-1' : 'min-w-20 px-2',
+                  )}
                 >
                   {column.label}
                   {column.detail !== undefined && (
@@ -232,7 +238,8 @@ export function HeatTable({
                     <td
                       key={column?.key ?? index}
                       className={cx(
-                        'border-e-2 border-b-2 border-surface px-2 py-2 text-center tabular-nums print:[print-color-adjust:exact]',
+                        'border-e-2 border-b-2 border-surface py-2 text-center tabular-nums print:[print-color-adjust:exact]',
+                        compact ? 'px-1' : 'px-2',
                         coloured
                           ? cx('font-semibold', steps[heatStep(cell.value ?? 0, scale)])
                           : column?.plain === true && cell.value !== null
