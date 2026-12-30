@@ -4,6 +4,15 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.1
+
+### Fixed
+
+- A payment the bank sent back keeps its first due date when it waits to be paid
+  again, so it still counts as late.
+- **Paid in the last 12 months** and the total over the payments ledger leave out
+  money that came back from the bank, and say how much that was.
+
 ## v1.2.0
 
 ### Added

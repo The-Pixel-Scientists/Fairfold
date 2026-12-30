@@ -374,10 +374,17 @@ export function runHandlers(deps: FinanceDependencies) {
     let counted = db
       .selectFrom('finance.payment_run as r')
       .leftJoin('finance.payment_run_item as i', 'i.run_id', 'r.id')
+      .leftJoin('finance.payment_request as q', 'q.id', 'i.request_id')
       .select((eb) => [
         'r.currency',
         eb.fn.count<string>('r.id').distinct().as('runs'),
         eb.fn.coalesce(eb.fn.sum<string>('i.amount_minor'), eb.lit(0)).as('total'),
+        eb.fn
+          .coalesce(
+            eb.fn.sum<string>('i.amount_minor').filterWhere('q.status', '=', 'returned'),
+            eb.lit(0),
+          )
+          .as('returned'),
       ])
       .groupBy('r.currency');
     if (status !== undefined) {
@@ -411,6 +418,7 @@ export function runHandlers(deps: FinanceDependencies) {
         amounts: totals.map((row) => ({
           currency: currencyOf(row.currency),
           totalMinor: Number(row.total),
+          returnedMinor: Number(row.returned),
         })),
       },
       nextCursor:

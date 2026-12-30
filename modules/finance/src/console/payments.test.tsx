@@ -122,6 +122,31 @@ describe('the payments page', () => {
     );
   });
 
+  it('counts as paid what stayed paid, and says what came back (#960)', async () => {
+    const api = listApi([]);
+    const paidRuns = `GET /runs?status=paid&paidFrom=${shift(today(), -365)}`;
+    const body = runsPage([]).body;
+    stubFetch({
+      ...api,
+      [paidRuns]: {
+        status: 200,
+        body: {
+          ...body,
+          totals: {
+            runs: 12,
+            amounts: [{ currency: 'GBP', totalMinor: 900_000, returnedMinor: 312_500 }],
+          },
+        },
+      },
+    });
+    open('/payments', reader);
+    const figures = await screen.findByRole('group', { name: 'Payment figures' });
+    expect(within(figures).getByText('£5,875')).toBeTruthy();
+    expect(
+      within(figures).getByText('12 runs, not counting £3,125 that came back from the bank'),
+    ).toBeTruthy();
+  });
+
   it('does not call a payment ready that would go back to the details it came back from', async () => {
     const paysAgain = {
       requestId: id(12),

@@ -291,14 +291,22 @@ export function PaymentsOverview({
           },
           {
             label: 'Paid in the last 12 months',
+            // What stayed paid, as everywhere else: money the bank sent back is not counted (#960).
             value: amountsIn(
-              paid.amounts.map(({ totalMinor, currency }) => ({
-                amountMinor: totalMinor,
+              paid.amounts.map(({ totalMinor, returnedMinor, currency }) => ({
+                amountMinor: totalMinor - returnedMinor,
                 currency,
               })),
               currency,
             ),
-            detail: runsCount(paid.runs),
+            detail: paid.amounts.some(({ returnedMinor }) => returnedMinor > 0)
+              ? `${runsCount(paid.runs)}, not counting ${amountsIn(
+                  paid.amounts.flatMap(({ returnedMinor, currency }) =>
+                    returnedMinor === 0 ? [] : [{ amountMinor: returnedMinor, currency }],
+                  ),
+                  currency,
+                )} that came back from the bank`
+              : runsCount(paid.runs),
           },
         ]}
       />

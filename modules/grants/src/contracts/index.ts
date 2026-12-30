@@ -986,6 +986,7 @@ export {
   saveReminderSetting,
 } from './reminders/routes.ts';
 export {
+  asksEligibility,
   consoleHrefSchema,
   currentOrganisationSchema,
   eligibilityCheckSchema,

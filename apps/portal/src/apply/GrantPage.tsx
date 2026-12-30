@@ -59,6 +59,8 @@ import {
   spendPath,
 } from '../paths.ts';
 import { reportWaiting, toSign } from './grantLink.tsx';
+import { heldPayment, heldWords, toMeet } from './heldPayments.ts';
+import type { AwardCondition } from './heldPayments.ts';
 import { reportStanding } from './reportStanding.ts';
 import { maybe } from './maybe.ts';
 import { MessagesLink } from './messagesLink.tsx';
@@ -157,6 +159,16 @@ function tasksOf({ application, reports, agreement, figures }: Loaded, word: Wor
       to: reportPath(application.id, report.id),
       tone,
       tag: words,
+    });
+  }
+  for (const condition of agreement === null ? [] : toMeet(agreement)) {
+    tasks.push({
+      key: `condition-${condition.id}`,
+      words: condition.title,
+      detail: heldWords(condition, agreement?.currency ?? 'GBP'),
+      to: agreementPath(application.id),
+      tone: 'warning',
+      tag: conditionStates[condition.state],
     });
   }
   for (const figure of figures?.figures ?? []) {
@@ -344,11 +356,14 @@ function Payments({
 }) {
   const tenantDay = useTenantDay();
   const terms = agreement.agreement;
-  const waitsFor = (reportId: string | null) => {
-    const report = reportId === null ? undefined : reports.find(({ id }) => id === reportId);
-    return report === undefined
-      ? 'Must be met before the payment it is for is made'
-      : `Met when the funder accepts your “${report.title}”`;
+  const waitsFor = ({ reportId, payment }: AwardCondition) => {
+    const report = reports.find(({ id }) => id === reportId);
+    const metBy =
+      report === undefined ? null : `Met when the funder accepts your “${report.title}”`;
+    // An older server does not say which payment it is.
+    if (payment === undefined) return metBy ?? 'Must be met before the payment it is for is made';
+    const held = `Holds back ${heldPayment(payment, agreement.currency)}`;
+    return metBy === null ? held : `${held}. ${metBy}`;
   };
   return (
     <Block title="Payments">
@@ -398,7 +413,7 @@ function Payments({
               <Row
                 key={condition.id}
                 title={condition.title}
-                detail={waitsFor(condition.reportId)}
+                detail={waitsFor(condition)}
                 tag={
                   <Tag
                     tone={

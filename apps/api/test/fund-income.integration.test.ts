@@ -682,19 +682,22 @@ describe('what the bank had by the day of a balance', () => {
     amountMinor: gift.amountMinor,
   });
 
-  beforeAll(async () => {
-    service = await asMigratorIn(t.tenantA.id, async (client) => {
+  const aService = (name: string) =>
+    asMigratorIn(t.tenantA.id, async (client) => {
       const made = await client.query<{ id: string }>(
         `INSERT INTO fundraising.payment_source
            (tenant_id, kind, name, sealed_secret, key_version, start_on, method_key,
             created_by, updated_by)
-         VALUES ($1, 'stripe', 'Synthetic card payments', decode(repeat('00', 32), 'hex'), 1,
+         VALUES ($1, 'stripe', $3, decode(repeat('00', 32), 'hex'), 1,
                  DATE '2026-01-01', 'card', $2, $2)
          RETURNING id`,
-        [t.tenantA.id, fundraiser.id],
+        [t.tenantA.id, fundraiser.id, name],
       );
       return made.rows[0]?.id ?? '';
     });
+
+  beforeAll(async () => {
+    service = await aService('Synthetic card payments');
     const period = (name: string, startsOn: string, endsOn: string) =>
       answer<Period>(call(funds, 'POST', '/fund-periods', { name, startsOn, endsOn }), 201);
     lastYear = await period('2025 to 2026', '2025-04-01', '2026-03-31');
@@ -1139,5 +1142,54 @@ describe('what the bank had by the day of a balance', () => {
       const first = await statement(reef, '2026-04-01', '2026-04-01');
       expect([first.lines, first.closing.totalMinor]).toEqual([[], 1_000_000]);
     });
+  });
+
+  it('goes by the day the service took a payment once nothing will read its payout (#976)', async () => {
+    const [dock, connected] = [await aFund('Dock fund'), service];
+    service = await aService('Connection ended early');
+    const [kept, wentBack] = [await byCard(dock, 40_000), await byCard(dock, 10_000, '2026-04-03')];
+    await taken([{ ...paid(kept), feeMinor: 333 }, paid(wentBack)], null);
+    await answer(
+      call(fundraiser, 'POST', `/gifts/${wentBack.id}/void`, {
+        reason: 'refunded',
+        givenBackOn: '2026-04-06',
+      }),
+    );
+    await taken(
+      [{ kind: 'refund', gift: wentBack, takenOn: '2026-04-06', amountMinor: -10_000 }],
+      null,
+    );
+    const banked = async () =>
+      (await rows(dock)).map(({ state, bankedOn }) => [state, bankedOn]).toSorted();
+    const feesTaken = async () =>
+      (await withTenant(worker, trustedTenantId(t.tenantA.id), (trx) => fundIncome(trx))).filter(
+        ({ kind, amountMinor }) => kind === 'fee' && amountMinor === 333,
+      );
+    expect(await banked()).toEqual([
+      ['given_back', null],
+      ['received', null],
+      ['received', null],
+    ]);
+    expect(await feesTaken()).toEqual([]);
+
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        `UPDATE fundraising.payment_source
+            SET status = 'ended', ended_at = now(), ended_by = $2, updated_by = $2,
+                sealed_secret = NULL, key_version = NULL
+          WHERE id = $1`,
+        [service, fundraiser.id],
+      ),
+    );
+    service = connected;
+    expect(await banked()).toEqual([
+      ['given_back', '2026-04-06'],
+      ['received', RECEIVED],
+      ['received', '2026-04-03'],
+    ]);
+    expect(await feesTaken()).toMatchObject([{ on: RECEIVED, bankedOn: RECEIVED }]);
+    // The balance has the first gift, and what came in since went back again.
+    await balance(dock, BALANCE);
+    expect(await since(dock)).toBe(0);
   });
 });

@@ -4,6 +4,17 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.1
+
+### Fixed
+
+- Two gifts with no donor and no reference are asked about as well, where the day,
+  amount, way of giving, campaign and fund are the same.
+- What is left of a gift after a payment service took part of it back reaches the
+  accounts package when it is then given back by hand.
+- Money a payment service had yet to pay out when it was disconnected counts in a
+  fund from the day the service took it, not as still to come for good.
+
 ## v1.2.0
 
 ### Added

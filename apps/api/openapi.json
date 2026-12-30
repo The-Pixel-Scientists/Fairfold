@@ -132877,6 +132877,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "eligibilityAsked": { "type": "boolean" },
                           "submissionRoute": {
                             "type": "string",
                             "enum": ["portal", "assisted", "imported"]
@@ -133237,6 +133238,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "eligibilityAsked": { "type": "boolean" },
                     "submissionRoute": {
                       "type": "string",
                       "enum": ["portal", "assisted", "imported"]
@@ -147628,6 +147630,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "eligibilityAsked": { "type": "boolean" },
                     "submissionRoute": {
                       "type": "string",
                       "enum": ["portal", "assisted", "imported"]
@@ -498992,9 +498995,15 @@
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
+                              },
+                              "returnedMinor": {
+                                "default": 0,
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
                               }
                             },
-                            "required": ["currency", "totalMinor"],
+                            "required": ["currency", "totalMinor", "returnedMinor"],
                             "additionalProperties": false
                           }
                         }

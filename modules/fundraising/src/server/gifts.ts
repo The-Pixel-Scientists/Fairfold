@@ -626,22 +626,42 @@ export function giftHandlers(deps: FundraisingDependencies) {
   /**
    * Whether a gift like this one is recorded already: the same amount on the
    * same day, from the same donor or with the same reference, and nothing
-   * else about the two that tells them apart.
+   * else about the two that tells them apart. Cash and loose cheques often
+   * have neither, so there it is one given the same way for the same campaign
+   * and fund (#967).
    */
   async function isAlike(
     tx: Tx,
-    { donorId, reference, receivedOn, amountMinor, currency }: GiftInput,
+    {
+      donorId,
+      reference,
+      receivedOn,
+      amountMinor,
+      currency,
+      methodKey,
+      campaignId,
+      fundId,
+    }: GiftInput,
   ): Promise<boolean> {
-    if (donorId === null && reference === null) return false;
+    const unnamed = donorId === null && reference === null;
     const gifts = await fundraisingDb(tx)
       .selectFrom('fundraising.gift')
-      .select(['donor_party_id', 'reference'])
+      .select(['donor_party_id', 'reference', 'method_key', 'campaign_id', 'fund_id'])
       .where('status', '=', 'recorded')
       .where('received_on', '=', receivedOn)
       .where('amount_minor', '=', String(amountMinor))
       .where('currency', '=', currency)
       .execute();
     return gifts.some((gift) => {
+      if (unnamed) {
+        return (
+          gift.donor_party_id === null &&
+          gift.reference === null &&
+          gift.method_key === methodKey &&
+          gift.campaign_id === campaignId &&
+          gift.fund_id === fundId
+        );
+      }
       const both = [
         [donorId, gift.donor_party_id],
         [reference?.toLowerCase() ?? null, gift.reference?.toLowerCase() ?? null],

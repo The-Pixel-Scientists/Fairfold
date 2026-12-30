@@ -210,11 +210,12 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
           { label: 'Payments', value: String(ledger.totals.payments) },
           {
             label: 'Paid',
-            value: pounds(ledger.totals.paidMinor, ledger.currency),
+            // What stayed paid, as everywhere else (#960); the rows below have both ways.
+            value: pounds(ledger.totals.paidMinor - ledger.totals.returnedMinor, ledger.currency),
             ...(ledger.totals.returned === 0
               ? {}
               : {
-                  detail: `${pounds(ledger.totals.returnedMinor, ledger.currency)} came back from the bank (${paymentsCount(ledger.totals.returned)})`,
+                  detail: `${pounds(ledger.totals.paidMinor, ledger.currency)} went out and ${pounds(ledger.totals.returnedMinor, ledger.currency)} came back from the bank (${paymentsCount(ledger.totals.returned)})`,
                 }),
           },
           { label: 'From', value: formatDate(ledger.from) },

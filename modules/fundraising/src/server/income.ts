@@ -135,9 +135,43 @@ export interface Reached {
   readonly paidInOn: string | null;
   /** Whether a payout brings it, because a payment service took it. */
   readonly paidOut: boolean;
-  /** The day that payout reached the bank. Null until it has. */
+  /** The day that payout reached the bank, as far as anybody can tell. Null until it has. */
   readonly payoutOn: string | null;
 }
+
+/**
+ * Every payment tied to a service or a payout, with the day its money reached
+ * the bank or left it: the day its payout arrived. Nothing reads the payouts
+ * of a connection that has ended, so a payment still waiting for one then
+ * goes by the day the service took it, or it would wait for good (#976).
+ */
+const settling = (tx: Tx) =>
+  fundraisingDb(tx)
+    .selectFrom('fundraising.payment as p')
+    .leftJoin('fundraising.deposit as d', (join) =>
+      join.onRef('d.id', '=', 'p.deposit_id').on('d.status', '=', 'arrived'),
+    )
+    .leftJoin('fundraising.payment_source as s', 's.id', 'p.source_id')
+    .where((eb) => eb.or([eb('p.source_id', 'is not', null), eb('p.deposit_id', 'is not', null)]))
+    .select((eb) => [
+      'p.id',
+      'p.gift_id',
+      'p.kind',
+      'p.taken_on',
+      'p.currency',
+      'p.amount_minor',
+      'p.fee_minor',
+      's.practice',
+      eb
+        .cast<string | null>(
+          eb.fn.coalesce(
+            'd.arrived_on',
+            eb.case().when('s.status', '=', 'ended').then(eb.ref('p.taken_on')).end(),
+          ),
+          'text',
+        )
+        .as('settled_on'),
+    ]);
 
 /** How each gift reaches the bank: on its own paying-in slip, or in the payout of the payment it was. */
 const reaching = (tx: Tx) =>
@@ -145,20 +179,14 @@ const reaching = (tx: Tx) =>
     .selectFrom('fundraising.gift as g')
     .leftJoin('fundraising.deposit as slip', 'slip.id', 'g.deposit_id')
     // One payment is one gift, so no gift is here twice.
-    .leftJoin('fundraising.payment as p', (join) =>
-      join
-        .onRef('p.gift_id', '=', 'g.id')
-        .on('p.kind', 'in', [...incomingKinds])
-        .on((eb) => eb.or([eb('p.source_id', 'is not', null), eb('p.deposit_id', 'is not', null)])),
-    )
-    .leftJoin('fundraising.deposit as payout', (join) =>
-      join.onRef('payout.id', '=', 'p.deposit_id').on('payout.status', '=', 'arrived'),
+    .leftJoin(settling(tx).as('p'), (join) =>
+      join.onRef('p.gift_id', '=', 'g.id').on('p.kind', 'in', [...incomingKinds]),
     )
     .select((eb) => [
       'g.id as gift_id',
       eb.cast<string | null>('slip.arrived_on', 'text').as('paid_in_on'),
       eb('p.id', 'is not', null).as('paid_out'),
-      eb.cast<string | null>('payout.arrived_on', 'text').as('payout_on'),
+      'p.settled_on as payout_on',
     ]);
 
 const reachedOf = (row: {
@@ -477,20 +505,16 @@ async function readSiteAid(tx: Tx) {
  * gift. Null where it has not yet. A gift that is not here went back by hand.
  */
 async function readTakenBack(tx: Tx): Promise<ReadonlyMap<string, string | null>> {
-  const rows = await fundraisingDb(tx)
-    .selectFrom('fundraising.payment as p')
-    .leftJoin('fundraising.deposit as d', (join) =>
-      join.onRef('d.id', '=', 'p.deposit_id').on('d.status', '=', 'arrived'),
-    )
-    .select((eb) => ['p.gift_id', eb.cast<string | null>('d.arrived_on', 'text').as('on')])
+  const rows = await settling(tx)
     .where('p.gift_id', 'is not', null)
     .where('p.kind', 'in', [...returnedKinds])
-    .where((eb) => eb.or([eb('p.source_id', 'is not', null), eb('p.deposit_id', 'is not', null)]))
     // Latest first, so that of several the earliest is the one kept.
     .orderBy('p.taken_on', 'desc')
     .orderBy('p.id', 'desc')
     .execute();
-  return new Map(rows.flatMap((row) => (row.gift_id === null ? [] : [[row.gift_id, row.on]])));
+  return new Map(
+    rows.flatMap((row) => (row.gift_id === null ? [] : [[row.gift_id, row.settled_on]])),
+  );
 }
 
 /**
@@ -545,49 +569,38 @@ export function feeRows(sums: readonly FeeSum[]): FundIncome[] {
 
 /**
  * What payment services and the bank kept, by the day it left the bank: the
- * fee on each payment in a payout that has arrived, fees a service lists by
+ * fee on each payment whose money has settled, fees a service lists by
  * themselves, and what was taken off gifts paid in together. A fee a
  * service gave back is below zero.
  */
 async function readFees(tx: Tx): Promise<FeeSum[]> {
   const db = fundraisingDb(tx);
-  const inPayouts = () =>
+  const settled = () =>
     db
-      .selectFrom('fundraising.payment as p')
-      .innerJoin('fundraising.deposit as d', 'd.id', 'p.deposit_id')
-      .where('d.status', '=', 'arrived')
+      .selectFrom(settling(tx).as('p'))
+      .where('p.settled_on', 'is not', null)
       // Nothing reached the bank from a service's practice mode.
-      .where((eb) =>
-        eb.not(
-          eb.exists(
-            eb
-              .selectFrom('fundraising.payment_source as s')
-              .select('s.id')
-              .whereRef('s.id', '=', 'd.source_id')
-              .where('s.practice', '=', true),
-          ),
-        ),
-      );
-  const onPayments = await inPayouts()
+      .where((eb) => eb.or([eb('p.practice', 'is', null), eb('p.practice', '=', false)]));
+  const onPayments = await settled()
     .select((eb) => [
-      eb.cast<string>('d.arrived_on', 'text').as('on'),
+      eb.ref('p.settled_on').$notNull().as('on'),
       'p.currency',
       eb.fn.sum<string>('p.fee_minor').as('amount'),
       eb.fn.countAll<string>().as('count'),
     ])
     .where('p.fee_minor', '<>', '0')
-    .groupBy((eb) => ['d.arrived_on', 'p.currency', eb.fn<number>('sign', ['p.fee_minor'])])
+    .groupBy((eb) => ['p.settled_on', 'p.currency', eb.fn<number>('sign', ['p.fee_minor'])])
     .execute();
   // Money out is below zero, so a fee listed by itself is, and one given back is above.
-  const bySelf = await inPayouts()
+  const bySelf = await settled()
     .select((eb) => [
-      eb.cast<string>('d.arrived_on', 'text').as('on'),
+      eb.ref('p.settled_on').$notNull().as('on'),
       'p.currency',
       eb.fn.sum<string>('p.amount_minor').as('amount'),
       eb.fn.countAll<string>().as('count'),
     ])
     .where('p.kind', '=', 'fee')
-    .groupBy((eb) => ['d.arrived_on', 'p.currency', eb.fn<number>('sign', ['p.amount_minor'])])
+    .groupBy((eb) => ['p.settled_on', 'p.currency', eb.fn<number>('sign', ['p.amount_minor'])])
     .execute();
   const onSlips = await db
     .selectFrom('fundraising.deposit')
@@ -962,23 +975,26 @@ export async function moneyIn(tx: Tx, from: string): Promise<MoneyIn[]> {
 
   const moved = await readMoved(tx, zone);
   const firstOf = firstAmong(moved);
-  const serviced = new Set(
+  const tied =
     moved.length === 0
       ? []
-      : (
-          await service
-            .where(
-              'gift_id',
-              'in',
-              moved.map(({ id }) => id),
-            )
-            .execute()
-        ).map((row) => row.gift_id),
-  );
+      : await service
+          .select('kind')
+          .where(
+            'gift_id',
+            'in',
+            moved.map(({ id }) => id),
+          )
+          .execute();
+  const incoming: ReadonlySet<string> = new Set(incomingKinds);
+  // What a service brought in it also takes back, the rest of the gift included.
+  const brought = new Set(tied.flatMap((row) => (incoming.has(row.kind) ? [row.gift_id] : [])));
+  // It takes back only the part it says it did of a gift that came in by itself.
+  const serviced = new Set(tied.map((row) => row.gift_id));
   const back = wentBack(moved).flatMap(({ gift, on, amountMinor }): MoneyIn[] => {
     const first = firstOf(gift);
     const arrived = first.depositId !== null || alone.has(first.methodKey);
-    if (!arrived || amountMinor === 0 || serviced.has(first.id) || serviced.has(gift.id)) return [];
+    if (!arrived || amountMinor === 0 || brought.has(first.id) || serviced.has(gift.id)) return [];
     return [
       {
         id: gift.id,
