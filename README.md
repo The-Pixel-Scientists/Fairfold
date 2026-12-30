@@ -16,10 +16,8 @@ So an organisation that uses more than one tool enters each fact once.
 **Grants** is the first tool. It runs a funding round from start to
 finish: setting up a programme, an applicant portal, eligibility checks,
 assessment, private decisions, releasing outcomes, and exporting data,
-including to the 360Giving Data Standard. A complete round on synthetic data
-has run since the end of October 2026
-([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/tree/v0.1.0)),
-and the [demo guide](docs/demo/mvp1-demo.md) walks through it.
+including to the 360Giving Data Standard. The [demo guide](docs/demo/mvp1-demo.md)
+walks through a complete round.
 
 **Try it:** [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) is a live
 demo at an invented funder, the Hollinsea Community Foundation. Sign in with

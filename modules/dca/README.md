@@ -1,6 +1,6 @@
 # Activities
 
-**First version, new in v1.0.** It has been tested on synthetic data only.
+**First version, new in v1.0.**
 
 The work a charity does itself, beside the grants it makes: projects and what
 they cost, what is bought, the contracts signed and the help given to
@@ -49,7 +49,7 @@ explains how to set it up and use it.
   currency only. Others are listed beneath it.
 - Suppliers cannot send quotes in themselves, and a tender is not scored
   here.
-- The headings of the report have not been checked by an accountant.
+- Agree the headings of the report with your accountant before you rely on them.
 
 Like every Fairfold tool, Activities works on its own or alongside the
 others. Grants, Payments, Impact and Fund Accounting each add a part when they

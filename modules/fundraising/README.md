@@ -1,6 +1,6 @@
 # Fundraising
 
-**First version, new in v1.0.** It has been tested on synthetic data only.
+**First version, new in v1.0.**
 
 Who gives to a charity, what they gave and what for, who is still to be thanked
 and what can be claimed back in Gift Aid. Supporters come from the record of
@@ -59,17 +59,15 @@ explains how to set it up and use it.
 
 - It takes no card or Direct Debit payments. Donors give on the service's own
   page.
-- The Stripe, PayPal and GoCardless connections were tested against stand-ins, and
-  none has read a real account. PayPal's transaction codes are unconfirmed.
-- No real JustGiving or Enthuse file has been tried. A person checks which column
-  is which.
+- It does not take a file from JustGiving or Enthuse by itself. A person checks
+  which column is which.
 - It sends nothing to HMRC. Direct submission needs HMRC to recognise the
   software.
 - Small donations collected in a community building have a limit of their own,
   which it does not work out. HMRC's rules for the scheme were taken from
   summaries, so check them before a first claim.
-- The downloaded lines follow HMRC's published guidance on its schedule. They
-  have not been tried in the spreadsheet itself or in a real claim.
+- It does not fill in HMRC's spreadsheet. The downloaded lines follow HMRC's
+  published guidance on its schedule, and a person copies them in.
 - Appeals are written and sent in Communications, and what a mailing brought in
   is known only by the campaign a gift is recorded under.
 

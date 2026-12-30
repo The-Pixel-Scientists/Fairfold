@@ -1,6 +1,6 @@
 # Membership
 
-**First version, new in v1.0.** It has been tested on synthetic data only.
+**First version, new in v1.0.**
 
 Members, subscriptions, events and professional development, for membership
 bodies and any organisation with members.

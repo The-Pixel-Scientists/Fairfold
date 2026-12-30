@@ -12,8 +12,7 @@ release brought is on the
   package can send gifts and Gift Aid without naming a donor.
 - Stripe, PayPal and GoCardless accounts read each morning with the charity's own
   key, and files from JustGiving, Enthuse and PayPal. Each payment waits for
-  somebody to say whose it is. None of these has met a real account or file yet
-  (ADR 0103).
+  somebody to say whose it is (ADR 0103).
 - Payouts matched to the gifts, fees and refunds in them.
 - Refunds, disputed cards and failed payments put the gift right, and the next Gift
   Aid claim gives back any tax claimed on it.

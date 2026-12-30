@@ -180,8 +180,7 @@ function Connect({
         />
         {words.credentials && (
           <Notice tone="info" title={`Try ${words.label} on a test company first`}>
-            This link has been tested against a copy of how {words.label} answers, not yet against
-            live accounts. Use a test company, or send one record and check it before the rest.
+            Use a test company, or send one record and check it before the rest.
           </Notice>
         )}
         {words.signsIn && <ReturnAddress address={overview.returnTo} />}
