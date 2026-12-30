@@ -542,11 +542,18 @@ describe('Xero', () => {
     const [failed] = await records('?show=failed');
     expect(failed).toMatchObject({ kind: 'payment', problem: 'waits_for_approval' });
     Object.assign(bill ?? {}, { Status: 'AUTHORISED' });
+    // As it stands where the payment's currency was put right after the package refused it (#740).
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query("UPDATE finance.accounts_record SET currency = 'USD' WHERE id = $1", [
+        failed?.id,
+      ]),
+    );
     const again = await ok<AccountsRecordDetail>(
       call(clerk, 'POST', `${LINK}/records/${failed?.id ?? ''}/retry`),
     );
     expect(again).toMatchObject({
       status: 'waiting',
+      currency: 'GBP',
       settles: { number: bill?.['InvoiceNumber'] },
     });
     await work('send');

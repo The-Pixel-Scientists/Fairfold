@@ -346,6 +346,7 @@ export function recordHandlers(
         dated: entry.dated,
         due_on: entry.dueOn,
         amount_minor: entry.amountMinor,
+        currency: entry.currency,
         down: entry.down,
         detail: entry.detail,
         payer_name: entry.payerName,
