@@ -56,6 +56,22 @@ export const giftsToCapitalOn = (
     ? giftsToCapital
     : !giftsToCapital;
 
+/** The days the answer changed, once the last of them is put right. A fund that never changed it keeps none. */
+export const giftsMovedTo = (
+  { giftsToCapital, giftsToCapitalChangedOn }: Omit<CapitalRules, 'keepsCapital'>,
+  from: string,
+): string[] =>
+  giftsToCapitalChangedOn.length === 0
+    ? []
+    : giftsChangedFrom(
+        {
+          giftsToCapital: !giftsToCapital,
+          giftsToCapitalChangedOn: giftsToCapitalChangedOn.slice(0, -1),
+        },
+        giftsToCapital,
+        from,
+      );
+
 /**
  * The days the answer changed, once it is `next` from the day `from`. Gifts
  * before that day keep the answer they had, and any change after it is

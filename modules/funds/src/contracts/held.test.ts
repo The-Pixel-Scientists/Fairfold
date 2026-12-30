@@ -37,6 +37,7 @@ import {
   entryInputSchema,
   entryMovement,
   giftsChangedFrom,
+  giftsMovedTo,
   giftsToCapitalOn,
   incomeMovement,
   mostToMove,
@@ -380,6 +381,17 @@ describe('a change to whether gifts add to the capital', () => {
     expect(change(on, false, '2026-03-01')).toEqual(never);
     const off = change(on, false, '2026-09-01');
     expect(change(off, true, '2026-07-01').giftsToCapitalChangedOn).toEqual(['2026-06-01']);
+  });
+
+  it('can have its first day put right', () => {
+    const on = change(never, true, '2026-06-01');
+    expect(giftsMovedTo(on, '2026-07-01')).toEqual(['2026-07-01']);
+    expect(giftsMovedTo(on, '2026-06-01')).toEqual(['2026-06-01']);
+    const off = change(on, false, '2026-09-01');
+    expect(giftsMovedTo(off, '2026-08-01')).toEqual(['2026-06-01', '2026-08-01']);
+    // Before the change that went before it, that one never happened.
+    expect(giftsMovedTo(off, '2026-05-01')).toEqual([]);
+    expect(giftsMovedTo(never, '2026-05-01')).toEqual([]);
   });
 
   it('covers every gift where no day is given', () => {

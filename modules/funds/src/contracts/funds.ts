@@ -78,8 +78,9 @@ export const fundInputSchema = z
     /**
      * The first day a change to that covers. Gifts that reached the bank before
      * it stay as they were. Null covers every gift the fund has had, which
-     * changes the statements for past days. Nothing happens to it where
-     * `giftsToCapital` has not changed.
+     * changes the statements for past days. Where `giftsToCapital` has not
+     * changed, a day replaces the first day of the last change, and null
+     * leaves it alone.
      */
     giftsToCapitalFrom: dayInRange.nullable().default(null),
     /** The donor is asked about each award. */

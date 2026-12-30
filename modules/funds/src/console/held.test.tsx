@@ -662,6 +662,35 @@ describe('setting up a fund held for a donor', () => {
     });
   });
 
+  it('puts a wrong first day right in one save, and says what taking capital off forgets', async () => {
+    const sent = stubFetch({
+      ...page(
+        fund({
+          keepsCapital: true,
+          giftsToCapital: true,
+          giftsToCapitalChangedOn: ['2026-06-01'],
+        }),
+      ),
+      ...choices,
+      [`PUT /funds/${COAST}`]: ok(fund()),
+    });
+    open(`/funds/${COAST}/change`, manager);
+    await screen.findByLabelText('Type');
+    await userEvent.click(box(capital));
+    expect(screen.getByText(/forgets the days gifts began or stopped/)).toBeTruthy();
+    await userEvent.click(box(capital));
+    const day = within(screen.getByRole('group', { name: /^First day gifts add to the capital/ }));
+    const month = day.getByLabelText<HTMLInputElement>('Month');
+    await userEvent.clear(month);
+    await userEvent.type(month, '7');
+    await userEvent.click(screen.getByRole('button', { name: 'Save fund' }));
+    await waitFor(() => {
+      expect(sent.to(`PUT /funds/${COAST}`)).toEqual([
+        expect.objectContaining({ giftsToCapital: true, giftsToCapitalFrom: '2026-07-01' }),
+      ]);
+    });
+  });
+
   it('can cover every gift, which changes past statements, and shows a refusal there', async () => {
     const problem = 'Gifts can go to the capital only in a fund that keeps some.';
     stubFetch({

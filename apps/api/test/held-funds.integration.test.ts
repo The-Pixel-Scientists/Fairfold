@@ -668,6 +668,10 @@ describe('capital', () => {
       call(manager, 'PUT', `/funds/${fund.id}`, { ...renamed, giftsToCapital: true }),
     );
     expect(saved.giftsToCapitalChangedOn).toEqual(['2026-07-01']);
+    // The day was wrong, and one save puts it right.
+    const moved = await change({ giftsToCapital: true, giftsToCapitalFrom: '2026-05-01' });
+    expect(moved.giftsToCapitalChangedOn).toEqual(['2026-05-01']);
+    expect(await both()).toEqual([pounds(800), pounds(900)]);
 
     await change({ giftsToCapital: false, giftsToCapitalFrom: null });
     const every = await change({ giftsToCapital: true, giftsToCapitalFrom: null });
@@ -695,6 +699,25 @@ describe('capital', () => {
         incomeFundId,
       });
     await refused(settings(endowed.id), fundsMessages.incomeFundCapital, 400);
+    // Gifts went to its capital until June, and a gift with no fund can be from before that.
+    const earlier = fundBody({ keepsCapital: true, giftsToCapital: true });
+    const until = await post<Fund>('/funds', earlier, 201);
+    await answer(
+      call(manager, 'PUT', `/funds/${until.id}`, {
+        ...earlier,
+        giftsToCapital: false,
+        giftsToCapitalFrom: '2026-06-01',
+      }),
+    );
+    await refused(settings(until.id), fundsMessages.incomeFundCapital, 400);
+    // Its gifts are still to begin going there, which a new fund can say too.
+    const later = await aFund({
+      keepsCapital: true,
+      giftsToCapital: true,
+      giftsToCapitalFrom: '2099-01-01',
+    });
+    expect(later.giftsToCapitalChangedOn).toEqual(['2099-01-01']);
+    await refused(settings(later.id), fundsMessages.incomeFundCapital, 400);
     await answer(settings(general.id));
     const body = fundBody({
       name: 'General fund',

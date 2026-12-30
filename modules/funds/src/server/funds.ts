@@ -14,6 +14,7 @@ import {
   fundsRefusals,
   FUNDS_PAGE_SIZE,
   giftsChangedFrom,
+  giftsMovedTo,
   type Fund,
   type FundChoices,
   type FundInput,
@@ -77,27 +78,20 @@ const written = (body: FundInput) => ({
 });
 
 /**
- * The days the answer on gifts changed, after this change. A fund that keeps
- * no capital has none, and one whose answer is the same keeps those it had.
+ * The days the answer on gifts changed, once `body` is saved. A fund that
+ * keeps no capital has none.
  */
 function changedOn(
   before: { readonly gifts_to_capital: boolean; readonly gifts_to_capital_changed_on: string[] },
-  next: {
-    readonly keepsCapital: boolean;
-    readonly giftsToCapital: boolean;
-    readonly from: string | null;
-  },
+  { keepsCapital, giftsToCapital, giftsToCapitalFrom: from }: FundInput,
 ): string[] {
-  if (!next.keepsCapital) return [];
-  if (next.giftsToCapital === before.gifts_to_capital) return before.gifts_to_capital_changed_on;
-  return giftsChangedFrom(
-    {
-      giftsToCapital: before.gifts_to_capital,
-      giftsToCapitalChangedOn: before.gifts_to_capital_changed_on,
-    },
-    next.giftsToCapital,
-    next.from,
-  );
+  const now = {
+    giftsToCapital: before.gifts_to_capital,
+    giftsToCapitalChangedOn: before.gifts_to_capital_changed_on,
+  };
+  if (!keepsCapital) return [];
+  if (giftsToCapital !== now.giftsToCapital) return giftsChangedFrom(now, giftsToCapital, from);
+  return from === null ? now.giftsToCapitalChangedOn : giftsMovedTo(now, from);
 }
 
 /** In words or about a person, so an audit event names the field and never its value. */
@@ -246,7 +240,13 @@ export function fundHandlers(deps: FundsDependencies) {
 
   async function createFund({ tx, context, input }: Args<{ body: FundInput }>): Promise<Fund> {
     await check(tx, input.body, null);
-    const values = written(input.body);
+    const values = {
+      ...written(input.body),
+      gifts_to_capital_changed_on: changedOn(
+        { gifts_to_capital: false, gifts_to_capital_changed_on: [] },
+        input.body,
+      ),
+    };
     const { id } = await refused(() =>
       fundsDb(tx)
         .insertInto('funds.fund')
@@ -305,14 +305,9 @@ export function fundHandlers(deps: FundsDependencies) {
     if (input.body.giftsToCapital && (await readSettings(tx)).incomeFundId === fundId) {
       throw deps.refuse(409, fundsRefusals.incomeCapital);
     }
-    const { keepsCapital, giftsToCapital, giftsToCapitalFrom } = input.body;
     const values = {
       ...written(input.body),
-      gifts_to_capital_changed_on: changedOn(before, {
-        keepsCapital,
-        giftsToCapital,
-        from: giftsToCapitalFrom,
-      }),
+      gifts_to_capital_changed_on: changedOn(before, input.body),
     };
     const changes = changesBetween('funds.fund', before, values, UNKEPT);
     const programmes = await db

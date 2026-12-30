@@ -117,6 +117,8 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
   /** The gifts a change to it covers: those from a day, or every one the fund has had. */
   const [giftsCovered, setGiftsCovered] = useState('from');
   const [giftsFrom, setGiftsFrom] = useState<string | null>(null);
+  const lastChange = fund?.giftsToCapitalChangedOn.at(-1) ?? null;
+  const [giftsSince, setGiftsSince] = useState(lastChange);
   const [askDonor, setAskDonor] = useState(fund?.askDonor ?? false);
 
   // An archived type stays on the fund that has it, and is offered to no other.
@@ -128,14 +130,15 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
   const bound = type !== undefined && isBound(type.treatment);
   const keepsCapital = capitalChosen ?? type?.treatment === 'endowment';
   const giftsToCapital = keepsCapital && gifts;
-  // A fund that has kept no capital until now has given nobody a figure for it to change.
-  const giftsChange =
-    fund !== null && fund.keepsCapital && keepsCapital && giftsToCapital !== fund.giftsToCapital;
+  const giftsChange = fund !== null && keepsCapital && giftsToCapital !== fund.giftsToCapital;
+  /** The last change has a first day, which may have been entered wrongly. */
+  const hasDay = keepsCapital && !giftsChange && lastChange !== null;
 
   const opened = useOpened(fund);
   const form = useSubmit(FIELDS, async () => {
     const fromDay = giftsChange && giftsCovered === 'from';
     if (fromDay && giftsFrom === null) refuse('giftsToCapitalFrom', fundsMessages.giftsFrom);
+    if (hasDay && giftsSince === null) refuse('giftsToCapitalFrom', fundsMessages.giftsSince);
     const body: FundInput = {
       name,
       code: code.trim() === '' ? null : code,
@@ -150,7 +153,7 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
       spendBy,
       keepsCapital,
       giftsToCapital,
-      giftsToCapitalFrom: fromDay ? giftsFrom : null,
+      giftsToCapitalFrom: fromDay ? giftsFrom : hasDay ? giftsSince : null,
       askDonor,
     };
     const saved = await opened((options) => saveFund(fund?.id ?? null, body, options));
@@ -327,7 +330,11 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
           <Tick
             id="keepsCapital"
             label="Part of this fund is capital"
-            hint="It is kept or invested, and not spent. Fairfold shows it apart from what may be spent."
+            hint={
+              fund !== null && fund.keepsCapital && !keepsCapital
+                ? `Without it, statements for past days show no capital.${lastChange === null ? '' : ' Fairfold also forgets the days gifts began or stopped adding to it.'}`
+                : 'It is kept or invested, and not spent. Fairfold shows it apart from what may be spent.'
+            }
             checked={keepsCapital}
             onChange={setCapitalChosen}
             error={form.errorFor('keepsCapital')}
@@ -361,6 +368,20 @@ function FundForm({ loaded }: { loaded: Awaited<ReturnType<typeof loadFundForm>>
                   hint: `They all move ${giftsToCapital ? 'into' : 'out of'} the capital, and statements for past days change too.`,
                 },
               ]}
+            />
+          )}
+          {hasDay && (
+            <DateInput
+              id="giftsToCapitalFrom"
+              legend={
+                giftsToCapital
+                  ? 'First day gifts add to the capital'
+                  : 'First day gifts stop adding to the capital'
+              }
+              hint="Change it only if it was entered wrongly. Statements for the days between the two change."
+              value={giftsSince ?? ''}
+              onChange={setGiftsSince}
+              error={form.errorFor('giftsToCapitalFrom')}
             />
           )}
           {giftsChange && giftsCovered === 'from' && (

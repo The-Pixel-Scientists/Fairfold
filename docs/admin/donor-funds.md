@@ -43,12 +43,16 @@ Choose a first day, and earlier gifts stay as they are, and so do statements for
 days before it. If the tick was wrong from the start, choose every gift the fund has
 had. Statements for past days change then, so save the PDF of each one you send.
 
+If you entered the wrong first day, change it on the same form. If you take the tick
+off **Part of this fund is capital**, statements show no capital for any day, and
+Fairfold forgets the first days you chose.
+
 A gift given back comes off the capital, or off what may be spent, by the tick on the
 day it left your bank. If that has changed since the gift came in, record an entry to
 move the sum.
 
-Gifts with no fund of their own cannot go to a fund's capital. Choose another fund
-for them under **Types and periods** first.
+Gifts with no fund of their own cannot go to a fund's capital, so a fund whose gifts
+have ever gone there cannot take them. Choose another fund for them under **Types and periods** first.
 
 ## Record what the investments did
 
