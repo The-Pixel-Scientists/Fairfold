@@ -28,6 +28,7 @@ import {
   useWording,
   WhenLoaded,
   useTenantDay,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -580,7 +581,7 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
   const [open, setOpen] = useState<Open>(null);
   const [said, setSaid] = useState('');
   const [saves, setSaves] = useState(0);
-  const status = useRef<HTMLParagraphElement>(null);
+  const status = useRef<HTMLElement>(null);
   const [problem, setProblem] = useState('');
   const today = todayOnCalendar();
   // The form and the button that saved it are gone, so the keyboard goes to
@@ -617,9 +618,7 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
   const { fellowship } = view;
   const messages = (
     <>
-      <p ref={status} tabIndex={-1} role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice ref={status}>{said}</SaidNotice>
       {problem !== '' && (
         <p role="alert" className="text-body text-danger">
           {problem}

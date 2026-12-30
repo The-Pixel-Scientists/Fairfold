@@ -9,6 +9,7 @@ import {
   Tag,
   useCan,
   useLoad,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
@@ -53,7 +54,7 @@ function Body({
   // A conflicted reviewer cannot be assigned again, and an assigned one already is.
   const taken = new Set(assignments.map(({ reviewer }) => reviewer.membershipId));
 
-  const status = useRef<HTMLParagraphElement>(null);
+  const status = useRef<HTMLElement>(null);
 
   // A removed row takes its button, and the focus, with it. The status line is a stable place to land.
   useEffect(() => {
@@ -85,9 +86,7 @@ function Body({
 
   return (
     <>
-      <p ref={status} role="status" tabIndex={-1} className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice ref={status}>{notice}</SaidNotice>
       {assignments.length === 0 ? (
         <p className="text-body text-muted">
           {open

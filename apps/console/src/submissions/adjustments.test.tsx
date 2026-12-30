@@ -251,7 +251,8 @@ describe("a submission's adjustments", () => {
     // The Remove button that opened the dialog is gone, so focus goes to the notice.
     const notice = screen.getByText('Adjustment removed for Harbourside Youth Project.');
     await waitFor(() => {
-      expect(document.activeElement).toBe(notice);
+      expect(document.activeElement?.contains(notice)).toBe(true);
+      expect(document.activeElement?.getAttribute('role')).toBe('status');
     });
     expect(sent.find(({ key }) => key === api.revoke(first.id))?.body).toEqual({
       reasonCode: 'applicant_asked',

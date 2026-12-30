@@ -14,6 +14,7 @@ import {
   asProblem,
   useCan,
   useLoad,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -148,13 +149,15 @@ export function EmailsPanel({
           onFiled?.();
         }}
       />
-      <p role="status" className="text-body font-medium text-success wrap-anywhere empty:hidden">
-        {filed !== null && (
-          <>
-            Filed: <Link to={emailPath(filed.id)}>{filed.subject || '(no subject)'}</Link>
-          </>
-        )}
-      </p>
+      <SaidNotice
+        link={
+          filed === null ? undefined : (
+            <Link to={emailPath(filed.id)}>{filed.subject || '(no subject)'}</Link>
+          )
+        }
+      >
+        {filed === null ? '' : 'Email filed.'}
+      </SaidNotice>
       <WhenLoaded state={state} label="Loading the emails" retry={retry}>
         {(first) => <Emails key={key} of={of} first={first} />}
       </WhenLoaded>

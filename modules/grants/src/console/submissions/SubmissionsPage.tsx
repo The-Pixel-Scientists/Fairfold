@@ -16,6 +16,7 @@ import {
   useNavigate,
   useSearch,
   ClearList,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { ShortcutGroup, SortState } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -115,7 +116,7 @@ function Results({
   const [notice, setNotice] = useState('');
   const summary = useRef<HTMLParagraphElement>(null);
   const table = useRef<HTMLDivElement>(null);
-  const status = useRef<HTMLParagraphElement>(null);
+  const status = useRef<HTMLElement>(null);
   const search = searchOf(query);
   const first = searchOf(withCursor(query, undefined));
   const next = searchOf(withCursor(query, page.nextCursor ?? undefined));
@@ -200,14 +201,7 @@ function Results({
         </BulkActionBar>
       )}
       {canChoose && boardPack.progress}
-      <p
-        ref={status}
-        role="status"
-        tabIndex={-1}
-        className="rounded-md border border-divider bg-success-soft px-3 py-2 text-body text-ink empty:hidden"
-      >
-        {notice}
-      </p>
+      <SaidNotice ref={status}>{notice}</SaidNotice>
       <div ref={table}>
         <SubmissionTable
           submissions={page.submissions}

@@ -137,7 +137,8 @@ describe('moving submissions to a stage', () => {
       '2 submissions moved to Review. 1 submission already in Review stayed there.',
     );
     await waitFor(() => {
-      expect(document.activeElement).toBe(notice);
+      expect(document.activeElement?.contains(notice)).toBe(true);
+      expect(document.activeElement?.getAttribute('role')).toBe('status');
     });
     expect(sent.find(({ key }) => key === api.move(ids.review))?.body).toEqual({
       submissionIds: submissions.map(({ id }) => id),

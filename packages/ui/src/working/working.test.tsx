@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useSubmit } from '../auth/useSubmit.ts';
@@ -112,6 +112,19 @@ describe('SaidNotice', () => {
     expect(region?.querySelector('[data-part="notice"]')?.getAttribute('data-tone')).toBe(
       'success',
     );
+  });
+
+  it('can take focus where the page asks, and hold a link to what was made', () => {
+    const ref = createRef<HTMLElement>();
+    render(
+      <SaidNotice ref={ref} link={<a href="/emails/1">The roof</a>}>
+        Email filed.
+      </SaidNotice>,
+    );
+    ref.current?.focus();
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+    expect(within(screen.getByRole('status')).getByRole('link', { name: 'The roof' })).toBeTruthy();
   });
 
   it('brings words that arrive off screen into view, without taking focus, and leaves the page alone when they can be seen', async () => {
