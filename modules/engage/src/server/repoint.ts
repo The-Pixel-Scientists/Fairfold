@@ -75,6 +75,14 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
     )
     .returning('id')
     .execute();
+  // An address sent to the mailing service moves with its person, so that their
+  // consent and their erasure still reach it (ADR 0131). Someone may have several.
+  const servicePeople = await engageDb(tx)
+    .updateTable('engage.service_person')
+    .set({ person_id: survivorId })
+    .where('person_id', '=', loserId)
+    .returning('id')
+    .execute();
   // The organisation someone came for moves with an organisation merge.
   const organisations = await engageDb(tx)
     .updateTable('engage.event_attendee')
@@ -100,6 +108,11 @@ async function repoint(tx: Tx, { loserId, survivorId }: RepointInput): Promise<R
         rowId: id,
         change: 'repointed' as const,
       })),
+      ...servicePeople.map(({ id }) => ({
+        table: 'engage.service_person',
+        rowId: id,
+        change: 'repointed' as const,
+      })),
     ],
   };
 }
@@ -113,6 +126,7 @@ export const engageRepoint: RepointParty<Tx> = {
       'engage.delivery': 'person_id',
       'engage.story_consent': 'person_id',
       'engage.event_attendee': 'person_id',
+      'engage.service_person': 'person_id',
     },
     organisation: { 'engage.event_attendee': 'organisation_id' },
   }),

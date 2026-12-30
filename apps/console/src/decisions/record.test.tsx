@@ -153,14 +153,15 @@ describe('recording one decision', () => {
     expect(within(dialog).getByLabelText('Amount to award')).toHaveProperty('value', '12500');
   });
 
-  it('shows the score, and warns about feedback written for another outcome', async () => {
+  it('shows the score, and sends feedback written for another outcome only when asked', async () => {
     const user = userEvent.setup();
     const written = row(4, { decision: decision('waitlisted', { feedback: 'On our list.' }) });
-    stubApi(
-      pageReads(
+    const sent = stubApi({
+      ...pageReads(
         list(rows.map((item) => (item.submissionId === cafe.submissionId ? written : item))),
       ),
-    );
+      [api.record(cafe.submissionId)]: ok(decision('declined')),
+    });
     await openPage();
 
     await user.click(
@@ -170,10 +171,24 @@ describe('recording one decision', () => {
     expect(within(dialog).getByText(/^Mean score \d+\.\d\d, from \d+ reviews?\.$/)).toBeTruthy();
     const warning = 'Feedback written for another outcome';
     expect(within(dialog).queryByText(warning)).toBeNull();
+    const box = within(dialog).getByLabelText<HTMLTextAreaElement>(/^Feedback for the applicant/);
     await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
-    expect(within(dialog).getByText(warning)).toBeTruthy();
-    await user.type(within(dialog).getByLabelText(/^Feedback for the applicant/), ' Sorry.');
-    expect(within(dialog).queryByText(warning)).toBeNull();
+    expect(box.value).toBe('');
+    expect(within(dialog).getByText('It is removed when you record this decision.')).toBeTruthy();
+    // The old outcome brings it back, and it can be used for the new one by asking for it.
+    await user.click(within(dialog).getByRole('radio', { name: 'Waitlisted' }));
+    expect(box.value).toBe('On our list.');
+    await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Use it for this one' }));
+    expect(within(dialog).getByText(/^Check it still makes sense/)).toBeTruthy();
+    await user.clear(box);
+    await user.click(within(dialog).getByRole('button', { name: 'Record decision' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === api.record(cafe.submissionId))?.body).toEqual({
+        outcome: 'declined',
+        feedback: '',
+      });
+    });
   });
 
   it('says what to fix before sending anything', async () => {

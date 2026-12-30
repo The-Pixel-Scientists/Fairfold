@@ -29,6 +29,8 @@ export const useWarnings = [
   'over_budget',
   'no_budget',
   'over_left',
+  'donor_declined',
+  'donor_not_asked',
 ] as const;
 
 export type UseWarning = (typeof useWarnings)[number];
@@ -40,7 +42,10 @@ export const useWarningLabels: Readonly<Record<UseWarning, string>> = {
   other_use: 'This fund is not for this kind of spending.',
   over_budget: "It takes the fund over its budget for the period it's paid in.",
   no_budget: 'The fund has no budget for the period it is paid in.',
-  over_left: 'More would be promised from this fund than is left in it.',
+  over_left: 'More would be promised from this fund than is left in it to spend.',
+  donor_declined: "The fund's donor would rather it did not pay for this.",
+  donor_not_asked:
+    "The fund's donor is asked about each award, and nothing is recorded for this one.",
 };
 
 const share = z.strictObject({

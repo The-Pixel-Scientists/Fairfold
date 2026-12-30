@@ -9,12 +9,16 @@ import { useCallback, useEffect, useState } from 'react';
 export interface Page<T> {
   items: readonly T[];
   nextCursor: string | null;
+  /** How many rows there are on every page, where the server says. */
+  total?: number;
 }
 
 export interface Paged<T> {
   status: 'loading' | 'failed' | 'ready';
   message: string;
   items: readonly T[];
+  /** How many rows there are on every page, where the server says. */
+  total: number | undefined;
   hasMore: boolean;
   loadingMore: boolean;
   /** Why the last "show more" failed, or null. */
@@ -33,6 +37,7 @@ interface State<T, K> {
   message: string;
   items: readonly T[];
   next: string | null;
+  total?: number | undefined;
 }
 
 /**
@@ -93,6 +98,7 @@ export function usePaged<T, K>(
             message: '',
             items: page.items,
             next: page.nextCursor,
+            total: page.total,
           });
         }
       },
@@ -142,6 +148,7 @@ export function usePaged<T, K>(
     status: state.status,
     message: state.message,
     items: state.items,
+    total: state.total,
     hasMore: state.next !== null,
     loadingMore,
     moreProblem,

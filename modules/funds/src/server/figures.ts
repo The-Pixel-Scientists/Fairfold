@@ -11,7 +11,7 @@ import {
   type AccountsFigures,
   type FigureInput,
 } from '../contracts/index.ts';
-import { readBook, readFigures } from './book.ts';
+import { heldIn, readBook } from './book.ts';
 import {
   constraintOf,
   fieldProblem,
@@ -29,7 +29,8 @@ export function figureHandlers(deps: FundsDependencies) {
     const book = await readBook(deps, tx);
     const fund = book.funds.get(fundId);
     if (fund === undefined) throw deps.notFound();
-    const figures = await readFigures(tx, fundId);
+    const figures = book.figuresOf(fundId);
+    const held = heldIn(book, fundId);
     const kept = new Map(
       (
         await fundsDb(tx)
@@ -56,16 +57,21 @@ export function figureHandlers(deps: FundsDependencies) {
             asAt: figure.asAt,
             amountMinor: figure.amountMinor,
             promisedMinor: figure.promisedMinor,
+            capitalMinor: fund.keepsCapital ? figure.capitalMinor : null,
+            leftOutMinor: figure.leftOut.reduce((sum, { totalMinor }) => sum + totalMinor, 0),
+            leftOut: figure.leftOut.length,
             expectedMinor:
               before === undefined
                 ? null
-                : expectedOn(figure.asAt, before, book.flowsOf(fundId), book.incomeOf(fundId)),
+                : expectedOn(figure.asAt, before, book.flowsOf(fundId), book.incomeOf(fundId), held)
+                    .totalMinor,
             note: row.note,
             addedBy: names.get(row.created_by) ?? null,
             addedAt: iso(row.created_at),
           },
         ];
       }),
+      keepsCapital: fund.keepsCapital,
     };
   }
 
@@ -78,17 +84,31 @@ export function figureHandlers(deps: FundsDependencies) {
     input,
   }: Args<{ params: { fundId: string }; body: FigureInput }>): Promise<AccountsFigures> {
     const { fundId } = input.params;
-    const { asAt, amountMinor, overdrawn, promisedMinor, note } = input.body;
+    const { asAt, amountMinor, overdrawn, promisedMinor, capitalMinor, leftOut, note } = input.body;
     const db = fundsDb(tx);
     const fund = await db
       .selectFrom('funds.fund')
-      .select('currency')
+      .select(['currency', 'keeps_capital'])
       .where('id', '=', fundId)
       .executeTakeFirst();
     if (fund === undefined) throw deps.notFound();
     if (asAt > (await deps.today(tx))) throw field('asAt', fundsMessages.figureDay);
+    if (capitalMinor !== null && !fund.keeps_capital) {
+      throw field('capitalMinor', fundsMessages.capital);
+    }
+    if (leftOut.length > 0) {
+      const known = await db
+        .selectFrom('funds.entry')
+        .select('id')
+        .where('id', 'in', [...leftOut])
+        .where((eb) => eb.or([eb('fund_id', '=', fundId), eb('to_fund_id', '=', fundId)]))
+        .where('moved_on', '<=', asAt)
+        .where('removed_at', 'is', null)
+        .execute();
+      if (known.length !== leftOut.length) throw field('leftOut', fundsMessages.figureLeftOut);
+    }
     try {
-      await db
+      const { id } = await db
         .insertInto('funds.accounts_figure')
         .values((eb) => ({
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
@@ -97,11 +117,25 @@ export function figureHandlers(deps: FundsDependencies) {
           amount_minor: amountMinor,
           overdrawn,
           promised_minor: promisedMinor,
+          capital_minor: capitalMinor,
           currency: fund.currency,
           note,
           created_by: context.membership.id,
         }))
-        .execute();
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      if (leftOut.length > 0) {
+        await db
+          .insertInto('funds.figure_left_out')
+          .values((eb) =>
+            leftOut.map((entryId) => ({
+              tenant_id: eb.fn<string>('app.current_tenant_id', []),
+              figure_id: id,
+              entry_id: entryId,
+            })),
+          )
+          .execute();
+      }
     } catch (error) {
       switch (constraintOf(error)) {
         case 'accounts_figure_once':
@@ -122,6 +156,12 @@ export function figureHandlers(deps: FundsDependencies) {
         'funds.accounts_figure.amount_minor': { after: amountMinor },
         'funds.accounts_figure.overdrawn': { after: overdrawn },
         'funds.accounts_figure.promised_minor': { after: promisedMinor },
+        ...(capitalMinor === null
+          ? {}
+          : { 'funds.accounts_figure.capital_minor': { after: capitalMinor } }),
+        ...(leftOut.length === 0
+          ? {}
+          : { 'funds.figure_left_out.entry_id': { after: [...leftOut] } }),
         ...(note === '' ? {} : { 'funds.accounts_figure.note': {} }),
       },
     });

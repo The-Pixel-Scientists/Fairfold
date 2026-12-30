@@ -280,7 +280,7 @@ describe('payments to check', () => {
     open('/fundraising/payments', recorder);
     const row = (amount: string) => {
       const box = screen.getByRole('checkbox', {
-        name: new RegExp(`^Choose .*${amount} on`),
+        name: (name) => name.startsWith('Choose ') && name.includes(`${amount} on`),
       });
       return within(box.closest('tr') as HTMLElement);
     };

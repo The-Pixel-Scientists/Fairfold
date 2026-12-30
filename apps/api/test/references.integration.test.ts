@@ -457,9 +457,13 @@ describe('what is kept', () => {
       );
     const slip = await name('slip@exmaple.org');
     const email = `right-${randomUUID()}@example.org`;
-    const asked = await ask(candidateId, { email, candidateRefereeId: slip });
+    const stranger = { name: 'Somebody Else', email: `other-${randomUUID()}@example.org` };
+    const askedOther = await ask(candidateId, { ...stranger, candidateRefereeId: slip });
+    expect(askedOther.named).toMatchObject([{ email: 'slip@exmaple.org' }]);
+    const right = { name: 'Rowan Referee', email, candidateRefereeId: slip };
+    const asked = await ask(candidateId, right);
     expect(asked.named).toEqual([]);
-    const [reference] = asked.references;
+    const reference = asked.references.find((one) => one.email === email);
     await answer(send('DELETE', `/candidates/${candidateId}/references/${reference?.id ?? ''}`));
     const kept = 'SELECT email FROM people.named_referee WHERE candidate_id = $1';
     expect(await rowsOf(t.tenantA, kept, [candidateId])).toEqual([]);

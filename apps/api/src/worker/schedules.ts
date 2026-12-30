@@ -75,7 +75,10 @@ export const schedules: readonly JobSchedule[] = [
     target: 'crm.mail_log',
     also: 'grants.reply_mail',
   }),
-  defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
+  defineSchedule(reportFanOutQueue, '10 * * * *', {
+    target: 'insight.report_schedule_scan',
+    also: 'engage.service_scan',
+  }),
   defineSchedule(privacyFanOutQueue, '45 7 * * *', {
     target: 'privacy.request_reminder_scan',
     also: 'platform.access_alert_scan',

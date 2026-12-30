@@ -37,6 +37,8 @@ import {
 } from '../contracts/index.ts';
 import type { Fund, FundBudgets, FundMonth, FundMonths, FundUseList } from '../contracts/index.ts';
 import { BudgetDialog } from './BudgetDialog.tsx';
+import { EntriesPanel } from './EntriesPanel.tsx';
+import { FundChargesPanel } from './FundChargesPanel.tsx';
 import {
   closeFund,
   loadFund,
@@ -63,6 +65,7 @@ import {
   FUNDS_PATH,
   MOVES_PATH,
   NEW_MOVE_PATH,
+  statementPath,
 } from './paths.ts';
 import {
   daysLeftWords,
@@ -470,6 +473,16 @@ function Details({ fund }: { fund: Fund }) {
           },
           { term: 'To be spent', value: dates },
           {
+            term: 'Capital',
+            value: !fund.keepsCapital
+              ? 'None is kept apart'
+              : `Kept apart from what may be spent. Gifts and Gift Aid ${fund.giftsToCapital ? 'add to it' : 'may be spent'}`,
+          },
+          {
+            term: "Donor's say",
+            value: fund.askDonor ? 'Asked about each award' : 'Not asked about each award',
+          },
+          {
             term: 'Description',
             value: fund.description === '' ? 'None' : <LongText>{fund.description}</LongText>,
           },
@@ -482,6 +495,9 @@ function Details({ fund }: { fund: Fund }) {
 function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }) {
   const [fund, setFund] = useState(loaded.fund);
   const [budgets, setBudgets] = useState(loaded.budgets);
+  // Each list the page reads says something of the others, so a change to one reads those again.
+  const [figureChanges, setFigureChanges] = useState(0);
+  const [entryChanges, setEntryChanges] = useState(0);
   const action = useAction();
   const canManage = useCan('funds.funds.manage');
   const canAsk = useCan('funds.moves.request');
@@ -491,7 +507,7 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
     [fund.id],
   );
   const open = fund.closedAt === null;
-  // The fund's own figures count its budgets and balances, so they are read again after either.
+  // The fund's own figures count its budgets, balances and entries, so they are read again after each.
   const refresh = () => {
     loadOneFund(fund.id).then(setFund, () => undefined);
   };
@@ -508,6 +524,7 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
         breadcrumbs={[{ label: 'Fund Accounting', to: FUNDS_PATH }, { label: fund.name }]}
         actions={
           <>
+            <LinkButton to={statementPath(fund.id)}>Donor's statement</LinkButton>
             {canAsk && open && (
               <LinkButton to={`${NEW_MOVE_PATH}?from=${fund.id}`}>Move money</LinkButton>
             )}
@@ -576,7 +593,25 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
             Its last day is {formatDate(fund.spendBy)}.
           </Notice>
         )}
-      <LeftInFund fund={fund} action={action} onChanged={refresh} />
+      <LeftInFund
+        fund={fund}
+        action={action}
+        readAgain={entryChanges}
+        onChanged={() => {
+          setFigureChanges((changes) => changes + 1);
+          refresh();
+        }}
+      />
+      <EntriesPanel
+        fund={fund}
+        action={action}
+        readAgain={figureChanges}
+        onChanged={() => {
+          setEntryChanges((changes) => changes + 1);
+          refresh();
+        }}
+      />
+      <FundChargesPanel fund={fund} action={action} readAgain={entryChanges} />
       <section aria-labelledby="whole-life" className="flex flex-col gap-3">
         <h2 id="whole-life" className="text-lg font-semibold tracking-tight text-ink">
           Over its whole life

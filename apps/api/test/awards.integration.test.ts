@@ -702,6 +702,7 @@ describe('an award after it is made', () => {
     expect(future.statusCode).toBe(400);
     expect(future.json<Problem>().detail).toBe(awardMessages.spendDate);
     const history = await answer<{
+      work: { startsOn: string | null; endsOn: string | null };
       reports: {
         periodEnd: string;
         actualMinor: number;
@@ -709,6 +710,9 @@ describe('an award after it is made', () => {
         lines: { category: string; actualMinor: number | null }[];
       }[];
     }>(t.send(t.managerA, 'GET', staff(id, '/spend-history')));
+    // With no dates of its own, the work runs from the day the grant went live.
+    expect(history.work.startsOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(history.work.endsOn).toBeNull();
     expect(history.reports.map(({ periodEnd, actualMinor }) => [periodEnd, actualMinor])).toEqual([
       ['2026-10-31', 500_000],
       [new Date().toISOString().slice(0, 10), 1_250_050],

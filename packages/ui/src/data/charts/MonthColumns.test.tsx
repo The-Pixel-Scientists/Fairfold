@@ -13,8 +13,8 @@ describe('MonthColumns', () => {
   });
 
   it('rounds the scale for counts to one whose middle is a whole number', () => {
-    expect([0, 1, 2, 3, 5, 12, 17, 30, 45].map(wholeTop)).toEqual([
-      2, 2, 2, 4, 10, 20, 20, 40, 100,
+    expect([0, 1, 2, 3, 5, 7, 9, 12, 17, 30, 49, 61, 99].map(wholeTop)).toEqual([
+      2, 2, 2, 4, 6, 8, 10, 20, 20, 40, 60, 80, 100,
     ]);
   });
 

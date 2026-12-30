@@ -11,7 +11,14 @@ import {
   majorUnits,
 } from '@pixel-scientists/domain/platform';
 
-import type { Dimension, Facts, FactsFile } from '../contracts/index.ts';
+import {
+  regionName,
+  type Credit,
+  type Dimension,
+  type Facts,
+  type FactsFile,
+  type OpenGrantSummary,
+} from '../contracts/index.ts';
 
 const headings: Record<Dimension, string> = {
   place: 'Place',
@@ -68,6 +75,66 @@ export function csvOf(facts: Facts): FactsFile {
     name: `funding-map-by-${facts.by}.csv`,
     // The mark at the start tells Excel the file is UTF-8. Each cell is written by the
     // platform's CSV writer, as every other list is.
+    csv: CSV_BYTE_ORDER_MARK + lines.map(csvLine).join(''),
+  };
+}
+
+/** A published grant with what its licence asks to go with it. */
+export interface GrantInFile extends OpenGrantSummary {
+  readonly reference: string;
+  readonly recipientReference: string | null;
+  readonly source: string;
+  readonly licence: string | null;
+  readonly licenceUrl: string | null;
+}
+
+/** The grants others have published to one organisation, each with its licence. */
+export function grantsFile(
+  organisation: string,
+  grants: readonly GrantInFile[],
+  cut: boolean,
+  credits: readonly Credit[],
+): FactsFile {
+  const lines: (string | number)[][] = [
+    [
+      'Grant',
+      'Funder',
+      'Amount',
+      'Currency',
+      'Awarded',
+      'Published as',
+      "Recipient's published id",
+      'Place',
+      "Funder's reference",
+      'Source',
+      'Licence',
+      'Licence address',
+    ],
+    ...grants.map((grant) => [
+      grant.title ?? '',
+      grant.funder,
+      majorUnits({ amountMinor: grant.amountMinor, currency: currencyOf(grant.currency) }),
+      grant.currency,
+      grant.awardedOn,
+      grant.recipient ?? '',
+      grant.recipientReference ?? '',
+      regionName(grant.place),
+      grant.reference,
+      grant.source,
+      grant.licence ?? '',
+      grant.licenceUrl ?? '',
+    ]),
+    [],
+    [`Grants other funders have published to ${organisation}. Not every funder publishes.`],
+    ...(cut ? [['There were too many for one file. These are the newest.']] : []),
+    ...credits.map((credit) => [
+      `${credit.title}: ${credit.credit} Loaded on ${credit.loadedAt.slice(0, 10)}.`,
+      credit.licence,
+      credit.licenceUrl,
+    ]),
+  ];
+  return {
+    name: 'grants-from-others.csv',
     csv: CSV_BYTE_ORDER_MARK + lines.map(csvLine).join(''),
   };
 }

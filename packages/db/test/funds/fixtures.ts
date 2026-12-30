@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Fixtures for the funds tests (migrations 0409 and 0500), with plainly synthetic
-// values. Funds, periods and budgets are added as migrator with the tenant
+// Fixtures for the funds tests (migrations 0409, 0500 and 0563), with plainly
+// synthetic values. Funds, periods and budgets are added as migrator with the tenant
 // set; a move is asked for through a member's session, because its approval
 // link takes the member from the session.
 
@@ -95,6 +95,71 @@ export const figureRow = (
   as_at: '2026-03-31',
   amount_minor: 90_000,
   currency: 'GBP',
+  created_by: member,
+  ...change,
+});
+
+/** A share of what is held, a month at a time. */
+export const ruleRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  name: `Synthetic charge ${randomUUID()}`,
+  currency: 'GBP',
+  basis: 'held',
+  rate: 150,
+  measured: 'start',
+  every: 'month',
+  ...by(member),
+  ...change,
+});
+
+/** A fund charged under a rule. */
+export const fundChargeRow = (
+  tenant: TestTenant,
+  member: string,
+  parts: { fund: string; rule: string },
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  fund_id: parts.fund,
+  rule_id: parts.rule,
+  currency: 'GBP',
+  starts_on: '2026-04-01',
+  ...by(member),
+  ...change,
+});
+
+/** A sum that moved in a fund: income, unless `change` says otherwise. */
+export const entryRow = (
+  tenant: TestTenant,
+  member: string,
+  fund: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  fund_id: fund,
+  kind: 'income',
+  moved_on: '2026-04-30',
+  amount_minor: 2_500,
+  currency: 'GBP',
+  created_by: member,
+  ...change,
+});
+
+/** What a donor said about an award from a fund. */
+export const donorViewRow = (
+  tenant: TestTenant,
+  member: string,
+  parts: { fund: string; donor: string },
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  fund_id: parts.fund,
+  donor_party_id: parts.donor,
+  source_module: 'grants',
+  source_kind: 'award',
+  source_id: randomUUID(),
+  answer: 'agreed',
+  given_on: '2026-04-30',
   created_by: member,
   ...change,
 });

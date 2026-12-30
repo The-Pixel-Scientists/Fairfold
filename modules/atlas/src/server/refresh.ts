@@ -26,8 +26,10 @@ import {
   startOpenLoad,
 } from './load-store.ts';
 
-export const MAX_FILE_BYTES = 1024 * 1024 * 1024;
-export const TIMEOUT_MS = 30 * 60 * 1000;
+/** Room for the whole UK set, which is near 2 GB as JSON, to grow. */
+export const MAX_FILE_BYTES = 4 * 1024 * 1024 * 1024;
+/** Covers the download and storing it, which go on together. */
+export const TIMEOUT_MS = 60 * 60 * 1000;
 const BATCH = 1000;
 
 export type Fetcher = typeof fetch;

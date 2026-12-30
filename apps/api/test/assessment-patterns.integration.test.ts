@@ -257,6 +257,29 @@ describe('a rubric with a description for each score', () => {
     );
   });
 
+  it('keeps a stage whose reviewer has scored only part of a draft, and says why (#920)', async () => {
+    const round = await t.reviewRound();
+    const id = await t.submission(round);
+    await answer(t.pool(round.open, t.grace));
+    await answer(t.assign(round.review.id, [id], t.grace));
+    const assignment = (await t.assignmentsOf(id)).get(t.grace.membershipId);
+    await answer(
+      t.send(t.grace, 'PUT', `/console/reviews/${assignment}/scores`, {
+        // The first has none, so the database comes to a criterion nobody scored before one they did.
+        scores: [{ criterionId: round.impact.id, score: 3, comment: '' }],
+      }),
+    );
+    const url = `/console/rounds/${round.open.round.id}/stages`;
+    const { stages } = await answer<StageList>(t.send(t.managerA, 'GET', url));
+    const refused = await t.send(t.managerA, 'PUT', url, {
+      stages: stages
+        .filter((stage) => stage.id !== round.review.id)
+        .map((stage) => ({ id: stage.id, name: stage.name })),
+    });
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.body).toContain('This stage has applications or reviews in it');
+  });
+
   it('waits for a change to the round before it holds the review, so the two never wait for each other', async () => {
     const round = await t.reviewRound();
     const id = await t.submission(round);
@@ -286,6 +309,35 @@ describe('a rubric with a description for each score', () => {
       return { sent };
     });
     await submitted.sent;
+  });
+
+  it('waits the same way to assign reviewers, before it holds the submissions', async () => {
+    const round = await t.reviewRound();
+    const id = await t.submission(round);
+    await answer(t.pool(round.open, t.grace));
+    const assigned = await asMigratorIn(t.tenantA.id, async (client) => {
+      await client.query('SELECT id FROM grants.round WHERE id = $1 FOR UPDATE', [
+        round.open.round.id,
+      ]);
+      const sent = answer(t.assign(round.review.id, [id], t.grace));
+      await vi.waitFor(
+        async () => {
+          const { rows } = await client.query(
+            'SELECT 1 FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY (pg_blocking_pids(pid))',
+          );
+          expect(rows.length).toBeGreaterThan(0);
+        },
+        { timeout: 20_000 },
+      );
+      // The database looks at a stage's submissions when the stage is removed.
+      const { rows } = await client.query(
+        'SELECT id FROM grants.application WHERE id = $1 FOR KEY SHARE NOWAIT',
+        [id],
+      );
+      expect(rows).toHaveLength(1);
+      return { sent };
+    });
+    await assigned.sent;
   });
 
   it('can be started from any other rubric of the funder, and nobody else’s', async () => {
@@ -570,6 +622,36 @@ describe('score patterns and adjusted scores', () => {
     expect(
       workload.reviewers.find(({ reviewer }) => reviewer.membershipId === t.alan.membershipId),
     ).toMatchObject({ submitted: 5, compared: 4 });
+  });
+
+  it('lists decisions in one order for everybody, but for a score hidden from its reader', async () => {
+    const { round, ids } = await scoredRound();
+    const [first = ''] = ids;
+    await answer(t.send(t.managerA, 'PUT', adjustUrl(round), { on: true }));
+    const decisions = () =>
+      answer<DecisionList>(
+        t.send(t.managerA, 'GET', `/console/rounds/${round.open.round.id}/decisions`),
+      );
+    const others = ({ submissions }: DecisionList) =>
+      submissions
+        .filter(({ submissionId }) => submissionId !== first)
+        .map(({ submissionId, meanScore, adjustedScore }) => [
+          submissionId,
+          meanScore,
+          adjustedScore,
+        ]);
+    const before = await decisions();
+    expect(before.adjustedScores).toBe('in_use');
+    await reviewedByManager(round, first, 'conflicted');
+    const after = await decisions();
+    expect(after.adjustedScores).toBe('in_use');
+    expect(others(after)).toEqual(others(before));
+    expect(after.submissions.at(-1)).toMatchObject({
+      submissionId: first,
+      withheld: 'conflict',
+      meanScore: null,
+      adjustedScore: null,
+    });
   });
 
   it('does not let somebody take themselves off a review that others have already scored', async () => {

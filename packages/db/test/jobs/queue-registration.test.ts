@@ -72,6 +72,8 @@ const TENANT = [
   'insight.report_schedule_scan',
   'insight.report_email_send',
   'engage.mailing_send',
+  'engage.service_scan',
+  'engage.service_work',
   'passport.document_reminder_scan',
   'passport.document_reminder_send',
   'passport.document_copy',
