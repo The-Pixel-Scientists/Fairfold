@@ -10,6 +10,8 @@ release brought is on the
 
 - Whether gifts add to a fund's capital can change from a day, so statements for
   the days before it stay as they were.
+- Money given back, and Gift Aid, go where the gift they belong to went: the
+  capital, or what may be spent.
 - Recording an entry, or taking a charge, says when a newer balance will be taken
   to have it already, for the fund it is paid to as well.
 

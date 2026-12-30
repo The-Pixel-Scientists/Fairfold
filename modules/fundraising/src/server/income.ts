@@ -42,6 +42,12 @@ export interface FundIncome {
    * `on`.
    */
   readonly bankedOn: string | null;
+  /**
+   * The day the gift it belongs to reached the bank, for money given back and
+   * for Gift Aid, so that a fund can treat them as it treated that gift. For
+   * the rest, and where no gift is known, it is `bankedOn`.
+   */
+  readonly giftBankedOn: string | null;
   /** Above zero. A gift's is before any fee. */
   readonly amountMinor: number;
   readonly currency: Currency;
@@ -159,6 +165,15 @@ const reaching = (tx: Tx) =>
       eb.cast<string | null>('slip.arrived_on', 'text').as('paid_in_on'),
       eb('p.id', 'is not', null).as('paid_out'),
       eb.cast<string | null>('payout.arrived_on', 'text').as('payout_on'),
+      // The gift itself, where it was taken out or stands in for one that was. Its records say when
+      // the first of them reached the bank, and there are few enough to read one by one.
+      eb
+        .case()
+        .when(eb.or([eb('g.status', '=', 'voided'), eb('g.replaces_id', 'is not', null)]))
+        .then(eb.ref('g.id'))
+        .else(null)
+        .end()
+        .as('moved_id'),
     ]);
 
 const reachedOf = (row: {
@@ -432,8 +447,107 @@ async function readPaidClaims(tx: Tx) {
   });
 }
 
+/** The records a gift's bank day is worked out from, as rows are grouped by them. */
+interface GiftDayRow {
+  readonly received_on: string | null;
+  readonly paid_in_on: string | null;
+  readonly paid_out: unknown;
+  readonly payout_on: string | null;
+  /** The gift itself, where it was taken out or stands in for one that was. */
+  readonly moved_id: string | null;
+}
+
+/** The day the gift behind a row reached the bank. */
+type GiftDay = (row: GiftDayRow & { readonly received_on: string }) => string | null;
+
+interface ClaimedDay {
+  readonly giftBankedOn: string | null;
+  readonly amountMinor: number;
+}
+
+const claimedKey = (claimId: string, fundId: string | null, out: boolean) =>
+  JSON.stringify([claimId, fundId, out]);
+
+/** What the gifts on each paid claim came to, for each fund, by the day they reached the bank. */
+async function readClaimedDays(
+  tx: Tx,
+  giftDay: GiftDay,
+): Promise<ReadonlyMap<string, readonly ClaimedDay[]>> {
+  const db = fundraisingDb(tx);
+  const taxed = db
+    .selectFrom('fundraising.claim_line')
+    .select(['claim_id', 'gift_id', 'kind', 'donation_minor as amount']);
+  const small = db
+    .selectFrom('fundraising.small_line')
+    .select(['claim_id', 'gift_id', 'kind', 'amount_minor as amount']);
+  const rows = await db
+    .selectFrom(taxed.unionAll(small).as('l'))
+    .innerJoin('fundraising.claim as c', 'c.id', 'l.claim_id')
+    .innerJoin('fundraising.gift as g', 'g.id', 'l.gift_id')
+    .innerJoin(reaching(tx).as('bank'), 'bank.gift_id', 'g.id')
+    .select((eb) => [
+      'l.claim_id',
+      'l.kind',
+      'g.fund_id',
+      eb.cast<string>('g.received_on', 'text').as('received_on'),
+      'bank.paid_in_on',
+      'bank.paid_out',
+      'bank.payout_on',
+      'bank.moved_id',
+      eb.fn.sum<string>('l.amount').as('amount'),
+    ])
+    .where('c.status', '=', 'settled')
+    .groupBy([
+      'l.claim_id',
+      'l.kind',
+      'g.fund_id',
+      'g.received_on',
+      'bank.paid_in_on',
+      'bank.paid_out',
+      'bank.payout_on',
+      'bank.moved_id',
+    ])
+    .execute();
+  const days = new Map<string, Map<string | null, number>>();
+  for (const row of rows) {
+    const key = claimedKey(row.claim_id, row.fund_id, row.kind === 'adjustment');
+    const some = days.get(key) ?? new Map<string | null, number>();
+    const day = giftDay(row);
+    some.set(day, (some.get(day) ?? 0) + Number(row.amount));
+    days.set(key, some);
+  }
+  return new Map(
+    [...days].map(([key, some]) => [
+      key,
+      [...some]
+        .map(([giftBankedOn, amountMinor]) => ({ giftBankedOn, amountMinor }))
+        // One order whatever the database's, so that a penny over always falls on the same day.
+        .toSorted((a, b) => (a.giftBankedOn ?? '~').localeCompare(b.giftBankedOn ?? '~')),
+    ]),
+  );
+}
+
+/**
+ * A fund's part of a claim, shared between the days its gifts reached the
+ * bank. The shares come to the part exactly, so no fund has more or less.
+ */
+export function sharedByDay(
+  amountMinor: number,
+  days: readonly ClaimedDay[],
+  paidOn: string,
+): ClaimedDay[] {
+  if (days.length === 0) return [{ giftBankedOn: paidOn, amountMinor }];
+  const split = splitMinor(
+    amountMinor,
+    days.map((day) => day.amountMinor),
+  );
+  return days
+    .map(({ giftBankedOn }, index) => ({ giftBankedOn, amountMinor: split[index] ?? 0 }))
+    .filter((share) => share.amountMinor > 0);
+}
+
 /** Gift Aid that giving sites claimed and paid with the gifts, or took back, by fund and day. */
-async function readSiteAid(tx: Tx) {
+async function readSiteAid(tx: Tx, giftDay: GiftDay) {
   const rows = await fundraisingDb(tx)
     .selectFrom('fundraising.payment as p')
     .innerJoin('fundraising.deposit as d', 'd.id', 'p.deposit_id')
@@ -444,9 +558,15 @@ async function readSiteAid(tx: Tx) {
         .on('about.kind', '=', 'payment'),
     )
     .leftJoin('fundraising.gift as g', 'g.id', 'about.gift_id')
+    .leftJoin(reaching(tx).as('bank'), 'bank.gift_id', 'g.id')
     .select((eb) => [
       'g.fund_id',
       'p.currency',
+      eb.cast<string | null>('g.received_on', 'text').as('received_on'),
+      'bank.paid_in_on',
+      'bank.paid_out',
+      'bank.payout_on',
+      'bank.moved_id',
       eb.cast<string>('d.arrived_on', 'text').as('on'),
       eb.fn<number>('sign', ['p.amount_minor']).as('way'),
       eb.fn.sum<string>('p.amount_minor').as('amount'),
@@ -456,6 +576,11 @@ async function readSiteAid(tx: Tx) {
     .groupBy((eb) => [
       'g.fund_id',
       'p.currency',
+      'g.received_on',
+      'bank.paid_in_on',
+      'bank.paid_out',
+      'bank.payout_on',
+      'bank.moved_id',
       'd.arrived_on',
       eb.fn<number>('sign', ['p.amount_minor']),
     ])
@@ -465,6 +590,8 @@ async function readSiteAid(tx: Tx) {
     on: row.on,
     // A site's file names a payout only once it has arrived.
     bankedOn: row.on,
+    giftBankedOn:
+      row.received_on === null ? row.on : giftDay({ ...row, received_on: row.received_on }),
     amountMinor: Math.abs(Number(row.amount)),
     currency: currencyOf(row.currency),
     state: row.way < 0 ? ('given_back' as const) : ('received' as const),
@@ -534,6 +661,7 @@ export function feeRows(sums: readonly FeeSum[]): FundIncome[] {
       fundId: null,
       on,
       bankedOn: on,
+      giftBankedOn: on,
       amountMinor: (had?.amountMinor ?? 0) + Math.abs(amountMinor),
       currency: currencyOf(currency),
       state,
@@ -666,20 +794,30 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
   };
   const takenBack = await readTakenBack(tx);
   const back = wentBack(moved);
-  const siteAid = await readSiteAid(tx);
+  const byId = new Map(moved.map((gift) => [gift.id, gift]));
+  const giftDay: GiftDay = (row) => {
+    const gift = row.moved_id === null ? undefined : byId.get(row.moved_id);
+    return gift === undefined ? bankDay(row.received_on, [reachedOf(row)]) : reachedOn(gift);
+  };
+  const siteAid = await readSiteAid(tx, giftDay);
+  const claimedDays = await readClaimedDays(tx, giftDay);
   const claims = await readPaidClaims(tx);
   const fees = await readFees(tx);
   const received = [
-    ...standing.map((row): FundIncome => ({
-      kind: 'gift',
-      fundId: row.fund_id,
-      on: row.on,
-      bankedOn: bankDay(row.on, [reachedOf(row)]),
-      amountMinor: Number(row.amount),
-      currency: currencyOf(row.currency),
-      state: 'received',
-      count: Number(row.count),
-    })),
+    ...standing.map((row): FundIncome => {
+      const bankedOn = bankDay(row.on, [reachedOf(row)]);
+      return {
+        kind: 'gift',
+        fundId: row.fund_id,
+        on: row.on,
+        bankedOn,
+        giftBankedOn: bankedOn,
+        amountMinor: Number(row.amount),
+        currency: currencyOf(row.currency),
+        state: 'received',
+        count: Number(row.count),
+      };
+    }),
     ...moved
       .filter((gift) => gift.replacesId === null)
       .map((gift): FundIncome => ({
@@ -687,6 +825,7 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
         fundId: gift.fundId,
         on: gift.receivedOn,
         bankedOn: reachedOn(gift),
+        giftBankedOn: reachedOn(gift),
         amountMinor: gift.amountMinor,
         currency: currencyOf(gift.currency),
         state: 'received',
@@ -700,6 +839,7 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
         kind: 'gift',
         on,
         bankedOn: backDay(on, takenBack.get(gift.id), reachedOn(gift)),
+        giftBankedOn: reachedOn(gift),
         currency: currencyOf(gift.currency),
         count: 1,
       } as const;
@@ -718,16 +858,24 @@ export async function fundIncome(tx: Tx): Promise<FundIncome[]> {
     }),
     ...siteAid.map((row): FundIncome => ({ ...row, kind: 'gift_aid' })),
     ...claims.flatMap((claim) =>
-      claim.parts.map((part): FundIncome => ({
-        kind: 'gift_aid',
-        fundId: part.fundId,
-        on: claim.paidOn,
-        bankedOn: claim.paidOn,
-        amountMinor: part.amountMinor,
-        currency: GIFT_AID_CURRENCY,
-        state: part.out ? 'given_back' : 'received',
-        count: 1,
-      })),
+      claim.parts.flatMap((part) =>
+        sharedByDay(
+          part.amountMinor,
+          claimedDays.get(claimedKey(claim.id, part.fundId, part.out)) ?? [],
+          claim.paidOn,
+        ).map(({ giftBankedOn, amountMinor }, index): FundIncome => ({
+          kind: 'gift_aid',
+          fundId: part.fundId,
+          on: claim.paidOn,
+          bankedOn: claim.paidOn,
+          giftBankedOn,
+          amountMinor,
+          currency: GIFT_AID_CURRENCY,
+          state: part.out ? 'given_back' : 'received',
+          // It is one claim, however many days its gifts came in on.
+          count: index === 0 ? 1 : 0,
+        })),
+      ),
     ),
     ...feeRows(fees),
   ];

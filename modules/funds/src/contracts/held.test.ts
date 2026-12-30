@@ -79,6 +79,7 @@ const incomes: Income[] = [
     kind: 'gift',
     on: '2026-04-10',
     bankedOn: '2026-04-10',
+    giftBankedOn: '2026-04-10',
     amountMinor: pounds(10_000),
     state: 'received',
     count: 1,
@@ -87,6 +88,7 @@ const incomes: Income[] = [
     kind: 'gift_aid',
     on: '2026-05-20',
     bankedOn: '2026-05-20',
+    giftBankedOn: '2026-05-20',
     amountMinor: pounds(2500),
     state: 'received',
     count: 1,
@@ -394,6 +396,25 @@ describe('a change to whether gifts add to the capital', () => {
     expect(giftsMovedTo(never, '2026-05-01')).toEqual([]);
   });
 
+  it('sends a gift given back, and its Gift Aid, where the gift went', () => {
+    const rules = { keepsCapital: true, ...change(never, true, '2026-07-01') };
+    const moved = (
+      kind: 'gift' | 'gift_aid',
+      state: Income['state'],
+      giftBankedOn: string | null,
+    ) =>
+      incomeMovement(
+        { kind, state, bankedOn: '2026-08-10', giftBankedOn, amountMinor: pounds(300) },
+        rules,
+      ).capitalMinor;
+    expect(moved('gift', 'given_back', '2026-05-10')).toBe(0);
+    expect(moved('gift', 'given_back', '2026-07-10')).toBe(pounds(-300));
+    expect(moved('gift_aid', 'received', '2026-05-10')).toBe(0);
+    expect(moved('gift_aid', 'received', '2026-07-10')).toBe(pounds(300));
+    // A gift still to reach the bank does so after any day that has been chosen.
+    expect(moved('gift', 'given_back', null)).toBe(pounds(-300));
+  });
+
   it('covers every gift where no day is given', () => {
     const on = change(never, true, '2026-06-01');
     expect(change(on, false, null)).toEqual(never);
@@ -413,7 +434,15 @@ describe('gifts taken by a payment service', () => {
     bankedOn: string | null,
     amount: number,
     state: Income['state'] = 'received',
-  ): Income => ({ kind, on, bankedOn, amountMinor: pounds(amount), state, count: 1 });
+  ): Income => ({
+    kind,
+    on,
+    bankedOn,
+    giftBankedOn: bankedOn,
+    amountMinor: pounds(amount),
+    state,
+    count: 1,
+  });
   const rows = [
     banked('gift', '2026-03-30', '2026-04-02', 200),
     banked('fee', '2026-04-02', '2026-04-02', 3.1),

@@ -41,6 +41,11 @@ export interface Income {
    * is left goes by this.
    */
   readonly bankedOn: string | null;
+  /**
+   * The day the gift it belongs to reached the bank, for money given back and
+   * for Gift Aid. Both go into or come off the capital as that gift did.
+   */
+  readonly giftBankedOn: string | null;
   readonly amountMinor: number;
   readonly state: 'received' | 'given_back';
   /** How many gifts, claims or fees it adds up. */
