@@ -139,7 +139,8 @@ function ProgrammesPanel({ scorecard }: { scorecard: Scorecard }) {
     <Panel title="Each programme">
       <div className="-mt-2 flex flex-col gap-2">
         <p className="max-w-prose text-body text-ink">
-          A programme is as red as its reddest figure. Open a figure to see the grants behind it.
+          A programme is as red as its reddest figure. Open a figure to see the grants behind it. An
+          earlier figure is worked out from your records as they are today.
         </p>
         <RatingKey none={all.counts.none > 0} />
       </div>

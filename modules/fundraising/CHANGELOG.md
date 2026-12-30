@@ -10,9 +10,10 @@ release brought is on the
 
 - Fund Accounting shows what came in for each fund, and the link to the accounts
   package can send gifts and Gift Aid without naming a donor.
-- Stripe, PayPal and GoCardless accounts read each morning with a key that can only
-  read, and files from JustGiving, Enthuse and PayPal. Each payment waits for
-  somebody to say whose it is. None of these has met a real account or file yet.
+- Stripe, PayPal and GoCardless accounts read each morning with the charity's own
+  key, and files from JustGiving, Enthuse and PayPal. Each payment waits for
+  somebody to say whose it is. None of these has met a real account or file yet
+  (ADR 0103).
 - Payouts matched to the gifts, fees and refunds in them.
 - Refunds, disputed cards and failed payments put the gift right, and the next Gift
   Aid claim gives back any tax claimed on it.
@@ -22,14 +23,14 @@ release brought is on the
 - Receipts by email when a payment is recorded as a gift. They are off until
   switched on for a payment service or a file.
 - Claims on small cash and contactless donations with no declaration, with the
-  working for each tax year.
+  working for each tax year (ADR 0104).
 
 ### Fixed
 
 - A gift written 12,50 in a file was read as 1,250.00. It is now shown as a row
   that could not be read.
-- A gift written in another currency, such as EUR 50.00, was recorded in the file's own
-  currency. It is now shown as a row that could not be read.
+- A gift written in another currency, such as EUR 50.00, was recorded in the
+  file's own currency. It is now shown as a row that could not be read.
 - The same file of gifts sent twice no longer records its unnamed gifts again.
 
 ## Up to v1.1.2

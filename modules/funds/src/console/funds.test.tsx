@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  balance,
+  balances,
   coast,
   COAST,
   figures,
   fund,
   fundPage,
   general,
+  heldRecord,
   id,
   lastYear,
   left,
@@ -22,31 +25,24 @@ import {
   session,
   settings,
   stubFetch,
+  todo,
   YEAR,
 } from './harness.test.tsx';
 import { daysLeftWords, usedPercent, usedTone } from './words.ts';
 
-const nothing = {
-  awardsUnfunded: 0,
-  awardsUneven: 0,
-  fundsOver: 0,
-  fundsShort: 0,
-  fundsEnding: 0,
-  fundsUnbudgeted: 0,
-  movesWaiting: 0,
-};
+type Todo = Parameters<typeof todo>[0];
 
-const overview = (todo: Partial<typeof nothing> = {}, openFunds = 2) => ({
+const overview = (needs: Todo = {}, openFunds = 2) => ({
   period: period(),
   totals: openFunds === 0 ? [] : fundPage([]).totals,
   openFunds,
-  todo: { ...nothing, ...todo },
+  todo: todo(needs),
   strayIncome: [] as { currency: string; amountMinor: number; gifts: number }[],
   warnDays: 90,
 });
 
-const landing = (todo: Partial<typeof nothing> = {}) => ({
-  'GET /funds-overview': ok(overview(todo)),
+const landing = (needs: Todo = {}) => ({
+  'GET /funds-overview': ok(overview(needs)),
   'GET /funds?show=open': ok(fundPage([coast(), general()])),
   'GET /fund-periods': ok({ periods: [period(), lastYear] }),
   'GET /fund-settings': ok(settings),
@@ -91,20 +87,9 @@ const record = (value = fund()) => ({
     pageSize: 25,
   }),
   [`GET /funds/${COAST}/tasks`]: ok({ tasks: [] }),
-  [`GET /funds/${COAST}/accounts-figures`]: ok({ currency: 'GBP', figures: [] }),
+  ...heldRecord(COAST),
   'GET /fund-settings': ok(settings),
 });
-
-const balance = {
-  id: id(60),
-  asAt: '2026-11-30',
-  amountMinor: 450_000,
-  promisedMinor: 50_000,
-  expectedMinor: 512_000,
-  note: '',
-  addedBy: 'Ada Example',
-  addedAt: '2026-12-01T09:00:00.000Z',
-};
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -270,7 +255,7 @@ describe('what is left in a fund', () => {
   it('says in words how the accounts differ and when more is promised than is left', async () => {
     stubFetch({
       ...record(fund({ left: left({ promisedMinor: 600_000, afterMinor: -50_000 }) })),
-      [`GET /funds/${COAST}/accounts-figures`]: ok({ currency: 'GBP', figures: [balance] }),
+      [`GET /funds/${COAST}/accounts-figures`]: ok(balances([balance()])),
     });
     open(`/funds/${COAST}`, session());
     const region = within(await screen.findByRole('region', { name: 'What is left' }));
@@ -287,7 +272,7 @@ describe('what is left in a fund', () => {
         reads += 1;
         return ok(fund(reads > 1 ? { left: left() } : {}));
       },
-      [`POST /funds/${COAST}/accounts-figures`]: ok({ currency: 'GBP', figures: [balance] }),
+      [`POST /funds/${COAST}/accounts-figures`]: ok(balances([balance()])),
     });
     open(`/funds/${COAST}`, manager);
     await userEvent.click(await screen.findByRole('button', { name: 'Add a balance' }));
@@ -301,7 +286,15 @@ describe('what is left in a fund', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Add balance' }));
     expect(await screen.findByText('Balance added.')).toBeTruthy();
     expect(sent.to(`POST /funds/${COAST}/accounts-figures`)).toEqual([
-      { asAt: '2026-11-30', amountMinor: 450_000, overdrawn: false, promisedMinor: 0, note: '' },
+      {
+        asAt: '2026-11-30',
+        amountMinor: 450_000,
+        overdrawn: false,
+        promisedMinor: 0,
+        capitalMinor: null,
+        leftOut: [],
+        note: '',
+      },
     ]);
     expect(await screen.findByText('Left now')).toBeTruthy();
   });
@@ -309,18 +302,41 @@ describe('what is left in a fund', () => {
   it('takes out a balance once the member is sure', async () => {
     const sent = stubFetch({
       ...record(fund({ left: left() })),
-      [`GET /funds/${COAST}/accounts-figures`]: ok({ currency: 'GBP', figures: [balance] }),
-      [`POST /funds/${COAST}/accounts-figures/${balance.id}/remove`]: ok({
-        currency: 'GBP',
-        figures: [],
-      }),
+      [`GET /funds/${COAST}/accounts-figures`]: ok(balances([balance()])),
+      [`POST /funds/${COAST}/accounts-figures/${balance().id}/remove`]: ok(balances()),
     });
     open(`/funds/${COAST}`, manager);
     await userEvent.click(await screen.findByRole('button', { name: /^Take out/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Take it out' }));
     expect(await screen.findByText('Balance for 30 November 2026 taken out.')).toBeTruthy();
     expect(await screen.findByText('No balance has been added yet.')).toBeTruthy();
-    expect(sent.to(`POST /funds/${COAST}/accounts-figures/${balance.id}/remove`)).toHaveLength(1);
+    expect(sent.to(`POST /funds/${COAST}/accounts-figures/${balance().id}/remove`)).toHaveLength(1);
+  });
+
+  it('says on the landing page what of the money left is to spend, where some of it is capital', async () => {
+    const list = (afterMinor: number) => {
+      const found = overview();
+      const sums = { leftMinor: 408_162_274, promisedMinor: 29_800_000, afterMinor };
+      return {
+        ...landing(),
+        'GET /funds-overview': ok({
+          ...found,
+          totals: found.totals.map((total) => ({
+            ...total,
+            left: { ...sums, funds: 2, without: 0 },
+          })),
+        }),
+      };
+    };
+    stubFetch(list(29_174_856));
+    open('/funds', manager);
+    expect(
+      await screen.findByText('£291,748.56 of it to spend, less capital and promises'),
+    ).toBeTruthy();
+    cleanup();
+    stubFetch(list(378_362_274));
+    open('/funds', manager);
+    expect(await screen.findByText('£3,783,622.74 once promises are paid')).toBeTruthy();
   });
 
   it('says on the landing page what came in with no fund', async () => {

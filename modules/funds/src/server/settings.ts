@@ -91,12 +91,13 @@ export function settingsHandlers(deps: FundsDependencies) {
     if (incomeFundId !== null && incomeFundId !== before.incomeFundId) {
       const fund = await db
         .selectFrom('funds.fund')
-        .select('closed_at')
+        .select(['closed_at', 'gifts_to_capital'])
         .where('id', '=', incomeFundId)
         .executeTakeFirst();
       if (fund === undefined || fund.closed_at !== null) {
         throw field('incomeFundId', fundsMessages.incomeFund);
       }
+      if (fund.gifts_to_capital) throw field('incomeFundId', fundsMessages.incomeFundCapital);
     }
     const values = {
       types: JSON.stringify(types),

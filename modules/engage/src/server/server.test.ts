@@ -52,6 +52,7 @@ describe('engage routes', () => {
       'getFormReplies',
       'getMailing',
       'getMailingHistory',
+      'getMailingService',
       'getStory',
       'getStoryHistory',
       'getStoryPicture',
@@ -60,6 +61,7 @@ describe('engage routes', () => {
       'listDeliveries',
       'listEventChoices',
       'listEvents',
+      'listMailingServicePeople',
       'listMailings',
       'listPersonDeliveries',
       'listPublishedStories',
@@ -86,11 +88,13 @@ it('each engage audit action finds its subject or says why it has none, and no o
 
 describe('engage subject tables', () => {
   it.each(Object.entries(subjectTables))(
-    '%s lists every classified column, all internal',
-    (table, { columns }) => {
+    '%s lists every classified column with its class',
+    (table, { columns, personal = [] }) => {
       const mapped = Object.entries(classification[table] ?? {});
       expect([...columns].sort()).toEqual(mapped.map(([column]) => column).sort());
-      expect(mapped.every(([, { sensitivity }]) => sensitivity === 'internal')).toBe(true);
+      for (const [column, { sensitivity }] of mapped) {
+        expect(sensitivity, column).toBe(personal.includes(column) ? 'personal' : 'internal');
+      }
     },
   );
 

@@ -39,8 +39,9 @@ has them.
 - Staff can ask someone the applicant did not name. The email and the page then
   say that the organisation is asking, and never that the applicant gave a name.
 - Whoever asks says that they have told the applicant, for someone who was not
-  named and for someone the applicant wanted to hear about first. The API refuses
-  the request without it.
+  named, for someone the applicant wanted to hear about first and for an address
+  the applicant did not give. The API refuses the request without it. That they
+  said so is kept with the reference and in the audit log (migration 0534).
 - An applicant sees whether each person they named has answered or said no, and
   the page tells the referee so.
 - When a referee answers or says no, whoever asked gets a task on the
@@ -50,7 +51,8 @@ has them.
   application is over, for a person who asks to be left out.
 - Nobody can name or ask the address of someone who works on the application.
 - Staff can correct an address when they ask, and the name the applicant gave is
-  corrected with it.
+  corrected with it. With another name as well, it is somebody the applicant did
+  not name, and is treated as one.
 - The organisation writes its own questions, and four ship to start with. Each
   is kept with the reference as it was asked, so a later change does not alter
   what somebody answered.

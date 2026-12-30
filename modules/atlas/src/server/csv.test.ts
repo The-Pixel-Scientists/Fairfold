@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Facts } from '../contracts/index.ts';
-import { csvOf } from './csv.ts';
+import { csvOf, grantsFile } from './csv.ts';
 
 const total = { grants: 5, amountMinor: 1_000_000, ownGrants: 3, ownAmountMinor: 500_000 };
 const facts: Facts = {
@@ -51,5 +51,44 @@ describe('csvOf', () => {
         'Financial years 2025/26 to 2026/27\r\n' +
         `"${OTHERS}"\r\n"${OURS}"\r\n`,
     );
+  });
+});
+
+describe('grantsFile', () => {
+  const grant = {
+    id: '018f0000-0000-7000-8000-000000000001',
+    title: 'Youth club, "Tuesdays"',
+    amountMinor: 800_050,
+    currency: 'GBP',
+    awardedOn: '2026-05-01',
+    funder: '=Harbourlight',
+    funderId: '018f0000-0000-7000-8000-000000000002',
+    recipient: 'Tideway Youth Project',
+    toIndividual: false,
+    placeName: null,
+    place: 'E12000001',
+    reference: 'made-up-1',
+    recipientReference: null,
+    source: 'Made-up grants',
+    licence: 'Made-up licence',
+    licenceUrl: 'https://example.org/licence',
+  } as const;
+  const credit = {
+    title: 'Made-up grants',
+    credit: 'Contains made-up data.',
+    licence: 'Made-up licence',
+    licenceUrl: 'https://example.org/licence',
+    loadedAt: '2026-06-01T03:00:00.000Z',
+  };
+
+  it('gives each grant its licence, and each source its credit and how old it is', () => {
+    const { csv } = grantsFile('Tideway', [grant], false, [credit]);
+    expect(csv).toContain(
+      `"Youth club, ""Tuesdays""",'=Harbourlight,8000.5,GBP,2026-05-01,Tideway Youth Project,,North East,made-up-1,Made-up grants,Made-up licence,https://example.org/licence`,
+    );
+    expect(csv).toContain('Not every funder publishes.');
+    expect(csv).toContain('Contains made-up data. Loaded on 2026-06-01.');
+    expect(csv).not.toContain('too many');
+    expect(grantsFile('Tideway', [grant], true, [credit]).csv).toContain('too many');
   });
 });

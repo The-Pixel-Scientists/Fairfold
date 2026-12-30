@@ -13,7 +13,7 @@ end-to-end tests. Specs that carry the `@a11y` tag run with `pnpm test:a11y`.
 
 | Area             | Spec files with axe checks | Where               |
 | ---------------- | -------------------------- | ------------------- |
-| Staff console    | 63                         | `apps/console/e2e/` |
+| Staff console    | 64                         | `apps/console/e2e/` |
 | Applicant portal | 24                         | `apps/portal/e2e/`  |
 
 They cover the sign-in and account screens, the main screens of each tool in the

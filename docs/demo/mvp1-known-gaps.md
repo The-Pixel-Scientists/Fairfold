@@ -49,8 +49,9 @@ or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo
   check that a signer holds the role they give.
 - **CRM.** An email dropped onto a record keeps its words and its attachments,
   and not the original file. It sends nothing back to another system. A merge
-  cannot be undone where a tool held records of both and joined them into one; the review before
-  a merge says so. Someone added without an email address who later signs up on
+  cannot be undone where a tool held records of both and joined them into one; the
+  review before a merge says so. On the Relationships page, how long is too long
+  without speaking cannot be changed. Someone added without an email address who later signs up on
   the portal starts a second record, for staff to merge. An import never changes an
   email address or a registered number already on a record, and cannot
   empty a field.
@@ -95,16 +96,19 @@ or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo
   and counts only what Fairfold knows of. No accountant has reviewed it.
   The funds an award or a project draws on choose its accounts in the accounts
   package, but moves between budgets are not sent. A fund has one currency.
+  Donors whose money a fund holds do not sign in: staff record what they said and
+  give them the statement. Charges for looking after a fund are not sent to the
+  accounts package, and have one rate, with no bands and no minimum.
 - **Activities** (first version). It keeps no invoices and no timesheets, and a
   project has one currency. The headings of its report on charitable
   activities have not been checked by an accountant.
-- **Fundraising** (first version). It takes no card or Direct Debit payments. From
-  v1.2 it reads them from Stripe, PayPal, GoCardless and giving sites' files,
-  tested against stand-ins and never a real account or file. It
-  sends nothing to HMRC: a person copies the claim into HMRC's own spreadsheet,
-  and that has not been tried with a real one. Small
-  donations with no declaration can be claimed on from v1.2, apart from those
-  collected in a community building.
+- **Fundraising** (first version). It takes no card or Direct Debit payments. It
+  reads them from Stripe, PayPal, GoCardless and giving sites' files, tested
+  against stand-ins and never a real account or file. A payment can take a day to
+  show. It sends nothing to HMRC: a person copies the claim into HMRC's own
+  spreadsheet, and that has not been tried with a real one. Small donations with
+  no declaration can be claimed on, apart from those collected in a community
+  building.
   Its front page takes about a second with 45,000 gifts.
 - **Impact.** A form's answers, or a casework service's numbers, become a
   result only when somebody records them; there is no schedule that does it.
@@ -115,7 +119,9 @@ or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo
   named people may open.
 - **Communications.** The public page of what a funder funds is one page in a
   fixed layout, with the funder's own words, look and choice of what it shows.
-  Stories take pictures and not video.
+  Stories take pictures and not video. The link to Mailchimp was tested against a
+  stand-in and not Mailchimp itself. It fills one audience, brings nobody in from
+  there, and does not show who opened an email.
 - **Integrations.** API clients change organisations, people, CRM records and
   lists, results and events, and only read everything else. Agents read, and
   save drafts for a person to use, and propose six kinds of change for a
@@ -130,7 +136,9 @@ or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo
   and versions and cannot be downloaded.
 - **Funding Map** (first version). It goes no smaller than a nation or region.
   Whoever runs the install chooses which published files it reads. Funders
-  who publish nothing are not on it. The demo's open grants are invented, and
+  who publish nothing are not on it, so finding no other funder for an
+  organisation does not mean it has none. It was tried with a made-up file the
+  size of the whole UK set, not the real one. The demo's open grants are invented, and
   its own made-up postcodes are placed by hand.
 - **Bid Manager** (first version). It keeps a bid and does not send it: the
   charity sends it the way the funder asks. A bid's owner is emailed before
@@ -201,7 +209,8 @@ thinner than they look:
 
 - **Communications.** Everyone in the demo has an email address on a domain
   reserved for examples. Mail to one is counted as sent and never handed to a
-  mail server, so a mailing there reads as sent and reaches nobody.
+  mail server, so a mailing there reads as sent and reaches nobody. The mailing
+  service it is linked to is a practice one, and it takes no key to a real one.
 - **Integrations.** The seeded API client's secret was shown to no one, so
   it cannot be used, and nor can the events system's: make a new client to try
   the API. The seeded webhook

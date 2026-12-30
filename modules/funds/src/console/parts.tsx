@@ -16,7 +16,14 @@ import type { ButtonVariant } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import type { CurrencyFigures, Figures, FundRow } from '../contracts/index.ts';
-import { AWARDS_PATH, BUDGETS_PATH, FUNDS_PATH, MOVES_PATH, SETTINGS_PATH } from './paths.ts';
+import {
+  AWARDS_PATH,
+  BUDGETS_PATH,
+  CHARGES_PATH,
+  FUNDS_PATH,
+  MOVES_PATH,
+  SETTINGS_PATH,
+} from './paths.ts';
 import { count, freeWords, money, signedMoney, usedPercent, usedTone } from './words.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
@@ -29,6 +36,7 @@ const sections = [
   { to: BUDGETS_PATH, label: 'Budgets' },
   { to: `${AWARDS_PATH}?show=all`, label: 'Awards and projects' },
   { to: MOVES_PATH, label: 'Moves' },
+  { to: CHARGES_PATH, label: 'Charges' },
   { to: SETTINGS_PATH, label: 'Types and periods' },
 ];
 
@@ -193,7 +201,10 @@ export function FigureStats({
                 value: signedMoney(left.leftMinor, currency),
                 detail:
                   left.without === 0
-                    ? `${signedMoney(left.afterMinor, currency)} once promises are paid`
+                    ? // Capital is not to spend, so it is taken off as well where a fund keeps some.
+                      left.leftMinor - left.promisedMinor === left.afterMinor
+                      ? `${signedMoney(left.afterMinor, currency)} once promises are paid`
+                      : `${signedMoney(left.afterMinor, currency)} of it to spend, less capital and promises`
                     : `In ${count(left.funds, 'fund')}. ${count(left.without, 'fund')} with no balance from the accounts`,
               },
             ]),

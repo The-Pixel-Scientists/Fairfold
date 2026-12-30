@@ -58,6 +58,31 @@ const matches = (row: DecisionRow, filter: Filter): boolean =>
 
 const isReleased = (row: DecisionRow) => (row.decision?.releasedAt ?? null) !== null;
 
+/** What the page says about adjusted scores, where the round is set to use them. */
+const adjustedWords: Readonly<
+  Record<NonNullable<DecisionList['adjustedScores']>, { title: string; text: string }>
+> = {
+  in_use: {
+    title: 'Scores are adjusted for reviewers who mark high or low',
+    text: 'Submissions are listed by their adjusted score, with what reviewers gave beside it. An adjusted score is an estimate: it cannot tell a strict reviewer from one who is right, and it says least where few people scored. Read the reviews before you decide.',
+  },
+  in_part: {
+    title: 'Scores are adjusted at some stages, and count as given at others',
+    text: 'At least one stage set to use adjusted scores has too few scores, or too many reviewers, to work them out. Submissions are listed by a mean of both kinds. An adjusted score is an estimate, so read the reviews before you decide.',
+  },
+  too_many: {
+    title: 'There are too many reviewers to adjust, so scores count as given',
+    text: 'This round is set to use adjusted scores, which are worked out for smaller panels.',
+  },
+  too_few: {
+    title: 'There are too few scores to adjust, so they count as given',
+    text: 'This round is set to use adjusted scores. They start once enough reviewers have scored the same applications.',
+  },
+};
+
+const isAdjusted = ({ adjustedScores }: DecisionList): boolean =>
+  adjustedScores === 'in_use' || adjustedScores === 'in_part';
+
 type Open = { kind: 'one' | 'email'; submissionId: string } | { kind: 'many' } | null;
 
 function Decisions({
@@ -140,13 +165,7 @@ function Decisions({
       {list.adjustedScores !== undefined && (
         <Notice
           tone={list.adjustedScores === 'in_use' ? 'neutral' : 'warning'}
-          title={
-            list.adjustedScores === 'in_use'
-              ? 'Scores are adjusted for reviewers who mark high or low'
-              : list.adjustedScores === 'too_many'
-                ? 'There are too many reviewers to adjust, so scores count as given'
-                : 'There are too few scores to adjust, so they count as given'
-          }
+          title={adjustedWords[list.adjustedScores].title}
           action={
             canSeePatterns ? (
               <Link to={patternsPath(roundId)} className={buttonClassName()}>
@@ -155,13 +174,10 @@ function Decisions({
             ) : undefined
           }
         >
-          {list.adjustedScores === 'in_use'
-            ? 'Submissions are listed by their adjusted score, with what reviewers gave beside it. The score is there to help: people make every decision.'
-            : list.adjustedScores === 'too_many'
-              ? 'This round is set to use adjusted scores, which are worked out for smaller panels.'
-              : 'This round is set to use adjusted scores. They start once enough reviewers have scored the same applications.'}
-          {list.submissions.some(({ withheld }) => withheld !== undefined) &&
-            ' Scores hidden from you are left out of the sums, so a colleague may see slightly different figures.'}
+          {adjustedWords[list.adjustedScores].text}
+          {isAdjusted(list) &&
+            list.submissions.some(({ withheld }) => withheld !== undefined) &&
+            ' Where scores are hidden from you, the row shows none and comes last.'}
         </Notice>
       )}
       <UnsentEmails
@@ -235,7 +251,7 @@ function Decisions({
         </BulkActionBar>
         <DecisionsTable
           rows={list.submissions.filter((row) => matches(row, filter))}
-          adjusted={list.adjustedScores === 'in_use'}
+          adjusted={isAdjusted(list)}
           selection={{
             selected,
             onSelectedChange: setSelected,

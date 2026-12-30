@@ -12,9 +12,17 @@ const busy: EngageOverview = {
   stories: { drafts: 5, ready: 3, published: 8 },
   events: { upcoming: 2, toRecord: 1 },
   page: 'off',
+  mailingService: null,
   months: [],
 };
-const everything: Able = { write: true, send: true, stories: true, events: true, page: true };
+const everything: Able = {
+  write: true,
+  send: true,
+  link: true,
+  stories: true,
+  events: true,
+  page: true,
+};
 const words = (overview: EngageOverview, can: Able) =>
   needsDoing(overview, can).map((each) => each.words);
 
@@ -39,7 +47,14 @@ describe('what needs doing in Communications', () => {
   });
 
   it('asks nobody for what they cannot do', () => {
-    const nothing = { write: false, send: false, stories: false, events: false, page: false };
+    const nothing = {
+      write: false,
+      send: false,
+      link: false,
+      stories: false,
+      events: false,
+      page: false,
+    };
     expect(words(busy, nothing)).toEqual([]);
     expect(words(busy, { ...nothing, events: true })).toEqual(['Record who came to 1 event']);
   });

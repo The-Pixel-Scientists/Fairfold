@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Fund Accounting's staff screens: funds and what each has left, budgets by
-// period, the funds each award draws on, and moves between budgets. The
-// console opens `/funds` with the default export, a page that loads when
-// someone first opens the section; `fundsConsoleRoutes` adds the pages
-// under it.
+// period, the funds each award draws on, charges, donors' statements and
+// moves between budgets. The console opens `/funds` with the default
+// export, a page that loads when someone first opens the section;
+// `fundsConsoleRoutes` adds the pages under it.
 
 import { idSchema } from '@pixel-scientists/domain';
 import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui';
@@ -12,6 +12,7 @@ import type { Params, RouteDefinition, SearchSchema } from '@pixel-scientists/ui
 import {
   AWARDS_PATH,
   BUDGETS_PATH,
+  CHARGES_PATH,
   MOVES_PATH,
   NEW_FUND_PATH,
   NEW_MOVE_PATH,
@@ -49,6 +50,11 @@ export const fundsConsoleRoutes: readonly RouteDefinition[] = [
     params: ids,
     load: () => import('./MovePage.tsx'),
   },
+  {
+    path: CHARGES_PATH,
+    title: 'Charges for looking after funds',
+    load: () => import('./ChargesPage.tsx'),
+  },
   { path: SETTINGS_PATH, title: 'Fund settings', load: () => import('./SettingsPage.tsx') },
   {
     path: '/funds/:fundId',
@@ -62,7 +68,14 @@ export const fundsConsoleRoutes: readonly RouteDefinition[] = [
     params: ids,
     load: () => import('./FundFormPage.tsx'),
   },
+  {
+    path: '/funds/:fundId/statement',
+    title: "Donor's statement",
+    params: ids,
+    load: () => import('./StatementPage.tsx'),
+  },
 ];
 
 export { default } from './Landing.tsx';
 export { AwardFundsPanel, ProjectFundsPanel } from './AwardFundsPanel.tsx';
+export { DonorViewPanel } from './DonorViews.tsx';

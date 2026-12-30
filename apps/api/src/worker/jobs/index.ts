@@ -36,9 +36,13 @@ const NO_REGISTERS: RegisterDownloads = { urls: {}, fetcherFor: () => fetch };
 /** With no source the daily open grants load withdraws any there once were. */
 const NO_OPEN_GRANTS: OpenGrantsDependencies = { sources: [], fetcherFor: () => fetch };
 
-/** Migration 0312's hourly fan-out, which sends each tenant insight's scan of scheduled reports. */
+/**
+ * Migration 0312's hourly fan-out, which sends each tenant insight's scan of scheduled reports,
+ * and the look at its mailing service (ADR 0131).
+ */
 export const reportFanOutQueue = defineFanOut('platform.report_fan_out', [
   'insight.report_schedule_scan',
+  'engage.service_scan',
 ]);
 
 /** Migration 0185's daily fan-out, which sends each tenant connect's sweep of run-out tokens and old deliveries. */

@@ -2,11 +2,11 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { planWithin } from '../award/spend.ts';
 import {
   checksOn,
   liveOn,
   plannedBy,
-  planWithin,
   rateHigh,
   rateLow,
   reasonsFor,

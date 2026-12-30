@@ -20,9 +20,9 @@ export interface StatsProps {
  * Key numbers as tiles that wrap to fit, each with a large value and an
  * optional detail. Two sit side by side on a phone 390 pixels wide, with a
  * little less padding and type, and one to a row at 320. Six go in threes,
- * so none is left on a row of its own. A label or a detail with a long
- * unbroken word (a name, an address) breaks inside its tile; the value never
- * breaks mid-word, so a sum of money is not split.
+ * and seven or eight in fours, so none is left on a row of its own. A label or
+ * a detail with a long unbroken word (a name, an address) breaks inside its
+ * tile; the value never breaks mid-word, so a sum of money is not split.
  */
 export function Stats({ label, items }: StatsProps) {
   return (
@@ -31,7 +31,9 @@ export function Stats({ label, items }: StatsProps) {
         className={
           items.length === 6
             ? 'grid gap-3 min-[24rem]:grid-cols-2 lg:grid-cols-3'
-            : 'grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3'
+            : items.length === 7 || items.length === 8
+              ? 'grid gap-3 min-[24rem]:grid-cols-2 lg:grid-cols-4'
+              : 'grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3'
         }
       >
         {items.map((item, index) => (

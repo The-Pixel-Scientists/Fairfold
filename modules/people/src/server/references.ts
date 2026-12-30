@@ -113,6 +113,12 @@ export async function namedReferees(
   );
 }
 
+/** The same name, however it is spaced or capitalised. */
+const sameName = (one: string, other: string): boolean => {
+  const plain = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+  return plain(one) === plain(other);
+};
+
 /** References are for someone still in it, and for someone hired before one came back. */
 export const canAsk = (row: Pick<CandidateRow, 'ended_at' | 'kind'>): boolean =>
   row.ended_at === null || row.kind === 'hired';
@@ -245,14 +251,15 @@ export function referenceHandlers(deps: PeopleDependencies) {
   /**
    * Keeps who the candidate named in step with an address staff corrected, so
    * the name reads as asked and goes with the reference. Nobody may update
-   * one, so it is written again.
+   * one, so it is written again. With another name as well, it is somebody
+   * else, and who the candidate named stays as they gave them.
    */
   async function correctNamed(
     tx: Tx,
     context: PeopleContext,
     candidateId: string,
     refereeId: string,
-    address: string,
+    { name, email: address }: Pick<ReferenceInput, 'name' | 'email'>,
   ): Promise<void> {
     const found = await peopleDb(tx)
       .selectFrom('people.named_referee')
@@ -262,6 +269,7 @@ export function referenceHandlers(deps: PeopleDependencies) {
       .executeTakeFirst();
     if (found === undefined) throw deps.notFound();
     if (found.email.toLowerCase() === address.toLowerCase()) return;
+    if (!sameName(found.name, name)) return;
     await removeNamed(tx, context, refereeId);
     const written = await peopleDb(tx)
       .insertInto('people.named_referee')
@@ -298,7 +306,7 @@ export function referenceHandlers(deps: PeopleDependencies) {
       .executeTakeFirstOrThrow();
     if (Number(asked) >= MAX_REFERENCES) throw refuse('referencesFull');
     if (candidateRefereeId !== undefined) {
-      await correctNamed(tx, context, candidateId, candidateRefereeId, address);
+      await correctNamed(tx, context, candidateId, candidateRefereeId, input.body);
     }
     const by = context.membership.id;
     const link = await deps.referees.newLink(tx);
