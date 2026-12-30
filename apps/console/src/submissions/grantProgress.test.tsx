@@ -85,8 +85,12 @@ describe('how grants are doing', () => {
     );
     expect(rows()).toHaveLength(3);
     expect(rows()[0]?.textContent).toContain(
-      '2 reports late“Mid-year”, 8 days late. 1 reminder sent.High risk open',
+      '2 reports late“Mid-year”, 8 days late. 1 reminder sent. Grantee 1High risk open',
     );
+    // Two grants can be late with the same report, so the link says whose it is.
+    expect(
+      screen.getByRole('link', { name: '“Mid-year”, 8 days late. 1 reminder sent. Grantee 1' }),
+    ).toBeTruthy();
     expect(rows()[0]?.textContent).toContain('Red2 reports are late, by 30 days');
     expect(rows()[0]?.textContent).toContain('40%of £10,000');
     expect(rows()[1]?.textContent).toContain('Nothing2 January 2027Year 1 report');

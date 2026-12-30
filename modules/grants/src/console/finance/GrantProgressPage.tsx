@@ -228,7 +228,8 @@ function useColumns(question: string, today: string): readonly Column<GrantProgr
                     row.lateReport !== null &&
                     (opens ? (
                       <Link to={`${submissionPath(row.id)}#reports`} className={lateWords}>
-                        {lateReportWords(row.lateReport, today)}
+                        {lateReportWords(row.lateReport, today)}{' '}
+                        <span className="sr-only">{nameOf(row)}</span>
                       </Link>
                     ) : (
                       <span className={lateWords}>{lateReportWords(row.lateReport, today)}</span>

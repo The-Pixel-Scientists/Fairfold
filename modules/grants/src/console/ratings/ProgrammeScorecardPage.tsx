@@ -46,7 +46,7 @@ function MeasuresPanel({ row, rules }: { row: ScorecardRow; rules: LoadedScoreca
               {scorecardMeasures[result.measure].label}
             </dt>
             <dd>
-              <MeasureCell result={result} programmeId={row.id} large />
+              <MeasureCell result={result} programmeId={row.id} programme={row.title} large />
             </dd>
             <dd className="mt-auto pt-1 text-sm text-muted">
               {measureRule(result.measure, rules.measures[result.measure])}
