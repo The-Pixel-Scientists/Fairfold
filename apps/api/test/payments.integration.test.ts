@@ -1179,6 +1179,7 @@ describe('an instalment of an award', () => {
       paidOn: string | null;
       cameBack: { on: string; reason: string; note: string; againId: string | null } | null;
       paysAgain: { requestId: string; cameBackOn: string; sameDetails: boolean } | null;
+      dueOn: string;
     }
     interface Export {
       rows: { kind: string; status: string; amountMinor: number; paymentId: string | null }[];
@@ -1186,7 +1187,8 @@ describe('an instalment of an award', () => {
     }
     const today = new Date().toISOString().slice(0, 10);
     const id = await awarded(tenantA, trust);
-    const saved = await ok(schedule(lead, 'PUT', '', { payments: [fresh(today, 7_500)] }, id));
+    const due = '2026-01-15';
+    const saved = await ok(schedule(lead, 'PUT', '', { payments: [fresh(due, 7_500)] }, id));
     const instalment = saved.payments[0]?.id ?? '';
     await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
     const ofInstalment = async (status: string) =>
@@ -1246,6 +1248,8 @@ describe('an instalment of an award', () => {
       paysAgain: { requestId, cameBackOn: today, sameDetails: true },
     });
     await refused(call(releaser, 'POST', `/requests/${requestId}/return`, back), 'notPaid');
+      // As late as it was before, because the payee is still without it (#962).
+      dueOn: due,
     expect(await events(tenantA, 'finance.payment_request.returned')).toMatchObject([
       { entity_id: requestId, actor_id: releaser.id },
     ]);
