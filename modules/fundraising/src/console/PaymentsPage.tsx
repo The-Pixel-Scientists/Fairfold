@@ -361,6 +361,15 @@ function BackWords({
   );
 }
 
+/** Which payment a button in the list acts on, for somebody who hears the button on its own. */
+function ForPayment({ row }: { row: PaymentRow }) {
+  return (
+    <span className="sr-only">
+      : {money(row.amountMinor, row.currency)} on {formatDate(row.takenOn)}
+    </span>
+  );
+}
+
 function Found({ row }: { row: PaymentRow }) {
   const { match } = row;
   if (match === null) return null;
@@ -506,6 +515,7 @@ function List({
                   }}
                 >
                   Choose somebody else, or what it is for
+                  <ForPayment row={row} />
                 </Button>
               </>
             )}
@@ -516,6 +526,7 @@ function List({
               }}
             >
               Choose a gift you have recorded
+              <ForPayment row={row} />
             </Button>
           </span>
         );
