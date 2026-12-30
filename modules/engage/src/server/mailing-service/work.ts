@@ -30,7 +30,6 @@ import {
   type OpenService,
   type ServiceClient,
 } from './client.ts';
-import type { AgreedAt } from './held.ts';
 import { personColumns, planPeople, type PersonRow, type Todo } from './plan.ts';
 import { LINK, OWED, PERSON, readShares } from './rows.ts';
 
@@ -95,7 +94,11 @@ export interface ServiceDeps {
     personIds: readonly string[],
   ) => Promise<ReadonlyMap<string, PersonDetails>>;
   /** When each of them last agreed to the purpose, for those who agree to it now. */
-  readonly agreedAt: AgreedAt;
+  readonly agreedAt: (
+    tx: Tx,
+    personIds: readonly string[],
+    purpose: string,
+  ) => Promise<ReadonlyMap<string, Date>>;
   /** Records that they unsubscribed: consent withdrawn, and the address kept from any other send. */
   readonly unsubscribed: (
     tx: Tx,
