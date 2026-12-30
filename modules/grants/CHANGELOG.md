@@ -21,6 +21,9 @@ release brought is on the
 - Changing the payments or conditions warns first that signatures will end.
 - The payments of a grant are read again when its agreement or conditions change.
 - The audit log keeps what each condition said before and after a change.
+- A payment on a grant with no agreement asks first, where the organisation usually
+  asks more than one person to sign.
+- An import reads a currency code in small letters.
 
 ## v1.2.0
 

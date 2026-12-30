@@ -242,6 +242,31 @@ describe('a submission’s budget and payments', () => {
     expect(sent.map(({ key }) => key)).not.toContain(`PUT ${PAYMENTS}`);
   });
 
+  it('asks before a payment goes with no agreement, where several people usually sign (#802)', async () => {
+    const [paid, due] = schedule.payments;
+    const owed = { ...due, basis: 'liability', condition: '' };
+    const waiting = { ...schedule, paymentsOn: true, unsignedBy: 2, payments: [paid, owed] };
+    const sentTo = { ...owed, sent: { status: 'waiting', at: '2027-10-01T09:00:00.000Z' } };
+    const send = `POST ${PAYMENTS}/${uuid(912)}/send?withoutAgreement=yes`;
+    const sent = reads({
+      [`GET ${PAYMENTS}`]: ok(waiting),
+      [send]: ok({ ...waiting, payments: [paid, sentTo] }),
+    });
+    const { user, panel } = await openTab();
+    await user.click(await panel.findByRole('button', { name: /^Send to Payments/ }));
+
+    expect(panel.getByText(/You usually ask 2 people to sign one\.$/)).toBeDefined();
+    expect(panel.queryByText(/This payment depends on/)).toBeNull();
+    expect(sent.map(({ key }) => key)).not.toContain(send);
+    await user.click(
+      panel.getByRole('button', {
+        name: 'Send without an agreement: the payment due 15 October 2027',
+      }),
+    );
+    await panel.findByText('Sent to Payments.');
+    expect(sent.map(({ key }) => key)).toContain(send);
+  });
+
   it('sends a payment to Payments where it is switched on, and keeps its id on a save', async () => {
     const [paid, due] = schedule.payments;
     const sentTo = { ...due, sent: { status: 'waiting', at: '2027-10-01T09:00:00.000Z' } };

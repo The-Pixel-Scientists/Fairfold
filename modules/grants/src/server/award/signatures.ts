@@ -16,7 +16,7 @@ import type {
 } from '../../contracts/index.ts';
 import type { Args } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
-import { awardDb } from './tables.ts';
+import { agreementState, awardDb } from './tables.ts';
 
 /** How many people sign an agreement until the organisation says otherwise. */
 const SHIPPED_SIGNATURES = 1;
@@ -330,6 +330,17 @@ export async function isIndividual(tx: Tx, applicationId: string): Promise<boole
     .where('id', '=', applicationId)
     .executeTakeFirstOrThrow();
   return row.organisation_id === null;
+}
+
+/**
+ * How many people would usually sign, where that is more than one and the
+ * award has no agreement; null otherwise. Older and imported grants have
+ * none either, so it asks for a member's word and holds nothing.
+ */
+export async function unsignedBy(tx: Tx, applicationId: string): Promise<number | null> {
+  const { signaturesNeeded } = await readSigningSetting(tx);
+  if (signaturesNeeded < 2 || (await agreementState(tx, applicationId)) !== null) return null;
+  return (await isIndividual(tx, applicationId)) ? null : signaturesNeeded;
 }
 
 export function signingSettingHandlers() {

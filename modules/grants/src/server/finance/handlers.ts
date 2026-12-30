@@ -40,6 +40,7 @@ import {
   openConditions,
   paymentsWithConditions,
 } from '../award/tables.ts';
+import { unsignedBy } from '../award/signatures.ts';
 import { tellingSigners, type SignerDependencies } from '../award/signers.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteContext } from '../notes/context.ts';
@@ -237,6 +238,7 @@ export function financeHandlers(
       awardMinor,
       paymentsOn: (await deps.payments?.on(tx)) ?? false,
       changes: closed ? 'never' : agreement === 'accepted' ? 'by_variation' : 'directly',
+      unsignedBy: await unsignedBy(tx, applicationId),
       payments,
       totals: {
         scheduledMinor,
@@ -503,7 +505,13 @@ export function financeHandlers(
    * the organisation that applied. Sending one already sent changes nothing
    * and asks Payments again, which answers with the request it has.
    */
-  async function sendPayment({ tx, context, input }: Args<Instalment>): Promise<PaymentSchedule> {
+  async function sendPayment({
+    tx,
+    context,
+    input,
+  }: Args<
+    Instalment & { query: { withoutAgreement?: 'yes' | undefined } }
+  >): Promise<PaymentSchedule> {
     const { submissionId } = input.params;
     const row = await instalmentOf(tx, input.params);
     if (deps.payments === undefined || !(await deps.payments.on(tx))) {
@@ -514,11 +522,15 @@ export function financeHandlers(
     }
     if (row.paid_on !== null) throw deps.refuse(409, financeMessages.alreadyPaid);
     if (await isClosed(tx, submissionId)) throw deps.refuse(409, awardMessages.closed);
+    const unsigned = row.requested_at === null && (await unsignedBy(tx, submissionId)) !== null;
     if (row.requested_at === null) {
       const hold = await paymentHold(tx, submissionId, row.id);
       if (hold === 'release') throw deps.refuse(409, awardMessages.paymentNotReleased);
       if (hold === 'agreement') throw deps.refuse(409, awardMessages.notAccepted);
       if (hold === 'conditions') throw deps.refuse(409, awardMessages.conditionsOpen);
+      if (unsigned && input.query.withoutAgreement !== 'yes') {
+        throw deps.refuse(409, awardMessages.noAgreementWritten);
+      }
     }
     if (row.requested_at === null) {
       await keepOriginal(tx, context, submissionId, 'payment');
@@ -530,7 +542,10 @@ export function financeHandlers(
       await context.audit.record({
         action: 'grants.application.payment_sent',
         entityId: submissionId,
-        changes: { 'grants.payment.id': { after: row.id } },
+        changes: {
+          'grants.payment.id': { after: row.id },
+          ...(unsigned ? { 'grants.agreement.state': { after: 'none' } } : {}),
+        },
       });
     }
     const sent = await deps.payments.request(tx, context, {

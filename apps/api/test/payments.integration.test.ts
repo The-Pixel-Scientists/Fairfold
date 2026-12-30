@@ -1174,6 +1174,50 @@ describe('an instalment of an award', () => {
     expect((await ok(send())).payments[0]).toMatchObject({ held: null, sent: {} });
   });
 
+  it('goes without an agreement only once somebody says so, where several usually sign (#802)', async () => {
+    const usually = (needed: number) =>
+      asMigratorIn(tenantA.id, (client) =>
+        client.query(
+          `INSERT INTO grants.agreement_setting (tenant_id, signatures_needed, updated_by)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (tenant_id) DO UPDATE SET signatures_needed = $2`,
+          [tenantA.id, needed, lead.id],
+        ),
+      );
+    const id = await awarded(tenantA);
+    const saved = await ok(
+      schedule(
+        lead,
+        'PUT',
+        '',
+        { payments: [fresh('2027-05-01', 500_000), fresh('2027-06-01', 500_000)] },
+        id,
+      ),
+    );
+    const send = (at: number, query = '') =>
+      schedule(lead, 'POST', `/${saved.payments[at]?.id ?? ''}/send${query}`, undefined, id);
+    try {
+      await usually(2);
+      expect(await ok(schedule(lead, 'GET', '', undefined, id))).toMatchObject({ unsignedBy: 2 });
+      await says(send(0), awardMessages.noAgreementWritten);
+      await ok(send(0, '?withoutAgreement=yes'));
+      const sent = await events(tenantA, 'grants.application.payment_sent');
+      expect(sent.map(({ changes }) => changes)).toContainEqual({
+        'grants.payment.id': { after: saved.payments[0]?.id },
+        'grants.agreement.state': { after: 'none' },
+      });
+      // One already sent is asked for again without a word.
+      await ok(send(0));
+      await usually(1);
+      expect(await ok(schedule(lead, 'GET', '', undefined, id))).toMatchObject({
+        unsignedBy: null,
+      });
+      await ok(send(1));
+    } finally {
+      await usually(1);
+    }
+  });
+
   it('stays with grants where Payments is switched off', async () => {
     const saved = await ok(
       schedule(leadOff, 'PUT', '', { payments: [fresh('2027-05-01', 500_000)] }, submissionOff),

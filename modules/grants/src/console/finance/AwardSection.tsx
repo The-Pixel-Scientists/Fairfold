@@ -220,6 +220,9 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
             {award.released
               ? 'No agreement yet. Without one, the payments go ahead as scheduled.'
               : 'No agreement yet. Without one, the payments go ahead as scheduled once the decision is released.'}
+            {!signing.alone &&
+              signing.usual > 1 &&
+              ` You usually ask ${String(signing.usual)} people to sign one, so you are asked before a payment goes.`}
           </p>
           {canChange && !closed && (
             <div>

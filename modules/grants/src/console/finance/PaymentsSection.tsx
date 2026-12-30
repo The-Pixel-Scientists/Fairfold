@@ -68,7 +68,7 @@ const columnsIn = (currency: string): readonly Column<Payment>[] => [
           {paymentBases[payment.basis]}
         </Tag>
         {payment.condition !== '' && (
-          <span className="text-sm text-muted">{payment.condition}</span>
+          <span className="min-w-32 text-sm whitespace-normal text-muted">{payment.condition}</span>
         )}
       </span>
     ),
@@ -316,7 +316,7 @@ function PaymentsView({
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
-  /** The contingent payment whose condition the member is being asked about. */
+  /** The payment the member is being asked about: its condition, or a grant with no agreement. */
   const [confirming, setConfirming] = useState<string | null>(null);
   const canChange = useCan('grants.decisions.record');
   const canSend = useCan('grants.payments.request') && schedule.paymentsOn;
@@ -357,25 +357,42 @@ function PaymentsView({
       </span>
     ),
   });
+  const { unsignedBy } = schedule;
   const paymentsAction = (payment: Payment) => {
     const due = `the payment due ${formatDate(payment.dueOn)}`;
     const send = () =>
-      void run(() => sendToPayments(submissionId, payment.id), 'Sent to Payments.').then(() => {
+      void run(
+        () => sendToPayments(submissionId, payment.id, { withoutAgreement: unsignedBy !== null }),
+        'Sent to Payments.',
+      ).then(() => {
         setConfirming(null);
       });
+    const contingent = payment.basis === 'contingent';
     if (payment.sent === null) {
       if (payment.paidOn !== null || payment.held !== null || schedule.changes === 'never') {
         return null;
       }
       if (confirming === payment.id) {
         return (
-          <span className="flex flex-col items-start gap-2">
-            <span className="text-sm text-ink">
-              This payment depends on: {payment.condition}. Send it only if that has happened.
-            </span>
+          <span className="flex w-52 flex-col items-start gap-2 whitespace-normal">
+            {unsignedBy !== null && (
+              <span className="text-sm text-ink">
+                No agreement is written for this grant. You usually ask {unsignedBy} people to sign
+                one.
+              </span>
+            )}
+            {contingent && (
+              <span className="text-sm text-ink">
+                This payment depends on: {payment.condition}. Send it only if that has happened.
+              </span>
+            )}
             <span className="flex flex-wrap gap-2">
               <Button variant="primary" onClick={send}>
-                Condition met, send<span className="sr-only">: {due}</span>
+                {[
+                  contingent ? 'Condition met, send' : 'Send',
+                  unsignedBy === null ? '' : ' without an agreement',
+                ].join('')}
+                <span className="sr-only">: {due}</span>
               </Button>
               <Button
                 onClick={() => {
@@ -391,7 +408,7 @@ function PaymentsView({
       return (
         <Button
           onClick={
-            payment.basis === 'contingent'
+            contingent || unsignedBy !== null
               ? () => {
                   setConfirming(payment.id);
                 }

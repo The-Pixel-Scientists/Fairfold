@@ -22,6 +22,12 @@ whether or not the grant has an agreement.
 
 New agreements start with this number. Agreements already written keep theirs.
 
+A grant can still be paid with no agreement at all, as grants from before you used
+Fairfold may need to be. Where the usual number is more than one, whoever sends a
+payment on a grant with no agreement is told so first, and has to choose **Send without
+an agreement**. The [audit log](audit-log.md) records that they did. A grant to one
+person is not asked about.
+
 ## Ask for a different number on one agreement
 
 1. Open the grant and find **Grant agreement**, beside its payments.

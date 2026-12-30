@@ -68,6 +68,7 @@ const schedule = (payments: Payment[], paymentsOn = true): PaymentSchedule => ({
   awardMinor: 1_000_000,
   paymentsOn,
   changes: 'by_variation',
+  unsignedBy: null,
   payments,
   totals: { scheduledMinor: 1_000_000, paidMinor: 0, unscheduledMinor: 0 },
 });
