@@ -34,7 +34,8 @@ const MAX_CHARSETS = 10;
 const MAX_BOUNDARY = 200;
 /** The most read of a list of addresses, and of one of them. */
 const MAX_ADDRESS_LIST = 200_000;
-const MAX_ADDRESS_ENTRY = 1000;
+/** As it was sent, where an encoded name is up to four times as long as it reads. */
+const MAX_ADDRESS_ENTRY = 4000;
 
 export interface Header {
   /** Lower case. */
@@ -310,7 +311,8 @@ function withoutComments(entry: string): string {
 /** One address list (RFC 5322, 3.4), leniently: groups, quoted names and bare addresses. */
 export function readMailboxes(value: string | undefined, sent = true): Mailbox[] {
   if (value === undefined) return [];
-  const text = words(value.slice(0, MAX_ADDRESS_LIST), sent);
+  // Split as it was sent: a comma inside an encoded name is part of the name.
+  const text = value.slice(0, MAX_ADDRESS_LIST);
   const entries: string[] = [];
   let start = 0;
   let quoted = false;
@@ -343,9 +345,11 @@ export function readMailboxes(value: string | undefined, sent = true): Mailbox[]
     const trimmed = withoutComments(entry).trim();
     if (trimmed === '') continue;
     const angled = /^(.*)<([^<>]+)>\s*$/s.exec(trimmed);
-    const address = (angled?.[2] ?? trimmed).trim().toLowerCase();
+    const address = words(angled?.[2] ?? trimmed, sent)
+      .trim()
+      .toLowerCase();
     if (!isAddress(address)) continue;
-    const name = (angled?.[1] ?? '')
+    const name = words(angled?.[1] ?? '', sent)
       // An encoded name may hold a line break, which is no part of anybody's name.
       .replace(/\p{Cc}+/gu, ' ')
       .trim()
@@ -414,6 +418,26 @@ const NO_WORDS_IN = new Map([
 ]);
 const ENDS_LINE = /^(?:p|div|li|tr|h[1-6]|blockquote)$/;
 const LONGEST_TAG_NAME = 12;
+/** How much of a tag is read for its link, and the longest link shown: longer ones only track a click. */
+const MAX_TAG = 4000;
+const MAX_LINK = 300;
+
+/** The web address a tag links to, as it is written there. */
+function linkIn(tag: string): string | undefined {
+  const [, double, single, bare] =
+    /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(tag.slice(0, MAX_TAG)) ?? [];
+  const link = (double ?? single ?? bare ?? '').trim();
+  return link.length <= MAX_LINK && /^https?:\/\/[^\s<>]+$/i.test(link) ? link : undefined;
+}
+
+/** Whether a link's own words give its address already. */
+const showsLink = (said: string, link: string): boolean =>
+  said.toLowerCase().includes(
+    link
+      .toLowerCase()
+      .replace(/^https?:\/\/(?:www\.)?/, '')
+      .replace(/\/$/, ''),
+  );
 
 /** The character with this number, or U+FFFD where there is none. */
 const character = (code: number): string =>
@@ -423,7 +447,7 @@ const character = (code: number): string =>
 
 /**
  * HTML as plain text: tags gone, blocks on lines of their own, a table's cells
- * apart, common entities read. It goes through the text once, looking for each
+ * apart, a link's address after its words, common entities read. It goes through the text once, looking for each
  * thing no further than needed: a pattern that starts again at every "<" can
  * take minutes over a file made for it.
  */
@@ -431,11 +455,20 @@ export function htmlToText(html: string): string {
   const out: string[] = [];
   /** Tags that are opened and never closed, which are then only tags. */
   const neverClosed = new Set<string>();
+  /** Whether there are words on the line, or in the cell, being written. */
+  let begun = false;
+  const say = (text: string) => {
+    out.push(text);
+    const line = text.lastIndexOf('\n');
+    begun = (line === -1 && begun) || /\S/.test(text.slice(line + 1));
+  };
+  /** The link being read, and where its words start in `out`. */
+  let link: { readonly to: string; readonly from: number } | undefined;
   let at = 0;
   while (at < html.length) {
     const open = html.indexOf('<', at);
     if (open === -1) break;
-    out.push(html.slice(at, open));
+    say(html.slice(at, open));
     const comment = html.startsWith('<!--', open);
     const close =
       comment && !neverClosed.has('!--') ? html.indexOf('-->', open) : html.indexOf('>', open);
@@ -453,8 +486,18 @@ export function htmlToText(html: string): string {
     const [, ending, name = ''] =
       /^<(\/?)([a-z][a-z0-9]*)/i.exec(html.slice(open, open + LONGEST_TAG_NAME)) ?? [];
     const tag = name.toLowerCase();
-    if (tag === 'br' || (ending === '/' && ENDS_LINE.test(tag))) out.push('\n');
-    else if (ending === '/' && (tag === 'td' || tag === 'th')) out.push('  ');
+    if (tag === 'br' || (ENDS_LINE.test(tag) && (ending === '/' || begun))) say('\n');
+    else if (tag === 'td' || tag === 'th') {
+      if (ending === '/') out.push('  ');
+      begun = false;
+    } else if (tag === 'a') {
+      if (link !== undefined) {
+        const said = out.slice(link.from).join('');
+        if (/\S/.test(said) && !showsLink(said, link.to)) say(` <${link.to}>`);
+      }
+      const to = ending === '/' ? undefined : linkIn(html.slice(open, close));
+      link = to === undefined ? undefined : { to, from: out.length };
+    }
     const end = ending === '/' ? undefined : NO_WORDS_IN.get(tag);
     if (end === undefined || neverClosed.has(tag)) continue;
     end.lastIndex = at;
