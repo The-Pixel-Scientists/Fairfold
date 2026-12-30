@@ -13,8 +13,6 @@ maintainer decides what gets built and is responsible for the result.
   authentication, row-level security, the audit log, migrations and data
   export. Decision records that ask for line-by-line review of these describe
   an aim, not what happens today.
-- Sign-in and row-level security have not had an independent review. The
-  [known gaps](demo/mvp1-known-gaps.md) list what else is missing.
 - Agents never have access to production systems or real personal data, or to
   secrets, except the API key that pays for the review described below.
 - Agent configuration is kept outside the repository, apart from that review's

@@ -17,9 +17,6 @@ or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo
   Linux, not with NVDA on Windows or VoiceOver on macOS. Automated axe checks
   run on every page the tests visit. Neither is enough to claim WCAG 2.2 AA.
   The [register](../accessibility/known-issues.md) lists the faults we know of.
-- **Review by a person.** Claude writes most of the code, and a person does
-  not review every change ([how that works](../AI-CONTRIBUTIONS.md)). Sign-in
-  and row-level security have not had an independent review.
 - **Your own paperwork.** Registration with the regulator, a data protection
   impact assessment (there is a [template](../compliance/dpia-template.md)),
   processing agreements with your hosts and suppliers, and your own
