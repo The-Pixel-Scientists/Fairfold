@@ -8,9 +8,18 @@
 // the same for every workspace; the worker loads it (worker/jobs/open-grants.ts).
 
 import { atlasRoutes as routes } from '@pixel-scientists/atlas/contracts';
-import { atlasHandlers, atlasSubjectRules, atlasWarehouse } from '@pixel-scientists/atlas/server';
+import {
+  atlasHandlers,
+  atlasRepoint,
+  atlasSubjectRules,
+  atlasWarehouse,
+} from '@pixel-scientists/atlas/server';
 import { announcedAwards } from '@pixel-scientists/grants/server';
-import { organisationPostcodes } from '@pixel-scientists/party/server';
+import {
+  organisationDetails,
+  organisationPostcodes,
+  partiesGone,
+} from '@pixel-scientists/party/server';
 
 import type { TenantTransaction } from '../database.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
@@ -24,6 +33,7 @@ import type { ModuleFactory } from './types.ts';
 type Tables = {
   'app.tenant': {
     id: string;
+    name: string;
     timezone: string;
     base_currency: string;
     fiscal_year_start_month: number;
@@ -34,7 +44,7 @@ const tenant = (tx: TenantTransaction) =>
   tx
     .$extendTables<Tables>()
     .selectFrom('app.tenant')
-    .select(['timezone', 'base_currency', 'fiscal_year_start_month'])
+    .select(['name', 'timezone', 'base_currency', 'fiscal_year_start_month'])
     .where((eb) => eb('id', '=', eb.fn<string>('app.current_tenant_id', [])))
     .executeTakeFirstOrThrow();
 
@@ -52,8 +62,24 @@ export const atlasComposition: ModuleFactory = ({ platform }) => {
         day: '2-digit',
       }).format(new Date()),
     books: async (tx) => {
-      const { base_currency: currency, fiscal_year_start_month: yearStart } = await tenant(tx);
-      return { currency, yearStart };
+      const {
+        name,
+        base_currency: currency,
+        fiscal_year_start_month: yearStart,
+      } = await tenant(tx);
+      return { name, currency, yearStart };
+    },
+    organisation: async (tx, organisationId) => {
+      const found = await organisationDetails(tx, organisationId);
+      if (found === null || (await partiesGone(tx, [organisationId])).size > 0) return null;
+      return {
+        name: found.name,
+        identifiers: found.identifiers.map(({ scheme, identifier, verifiedAt }) => ({
+          scheme,
+          identifier,
+          verified: verifiedAt !== null,
+        })),
+      };
     },
     ownGrants: async (tx, start, end) => {
       const awards = await announcedAwards(tx, { start, end });
@@ -73,6 +99,7 @@ export const atlasComposition: ModuleFactory = ({ platform }) => {
 
   return {
     warehouse: [atlasWarehouse],
+    repoints: [atlasRepoint],
     subjectRules: atlasSubjectRules,
     routes: [
       route(routes.getOverview, handlers.getOverview),
@@ -85,6 +112,11 @@ export const atlasComposition: ModuleFactory = ({ platform }) => {
       route(routes.getFunder, handlers.getFunder),
       route(routes.listOpenGrants, handlers.listOpenGrants),
       route(routes.getOpenGrant, handlers.getOpenGrant),
+      route(routes.getOrganisationFunding, handlers.getOrganisationFunding),
+      route(routes.listOrganisationGrants, handlers.listOrganisationGrants),
+      route(routes.getOrganisationGrantsFile, handlers.getOrganisationGrantsFile),
+      route(routes.answerRecipient, handlers.answerRecipient),
+      route(routes.removeRecipientAnswer, handlers.removeRecipientAnswer),
       route(routes.listSources, handlers.listSources),
       route(routes.listUnplaced, handlers.listUnplaced),
       route(routes.choosePlace, handlers.choosePlace),

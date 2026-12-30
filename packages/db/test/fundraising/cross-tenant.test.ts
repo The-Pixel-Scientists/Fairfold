@@ -18,8 +18,13 @@ import {
   giftRow,
   legacyRow,
   letterRow,
+  paidInRow,
+  paymentRow,
+  paymentSourceRow,
   pledgeRow,
   promiseRow,
+  smallLineRow,
+  settingsRow,
 } from './fixtures.ts';
 
 const staff = (client: pg.ClientBase, tenant: TestTenant): Promise<string> =>
@@ -34,18 +39,21 @@ const about =
 const add = (client: pg.ClientBase, table: string, row: Row) =>
   insertRow(client, `fundraising.${table}`, row);
 
+const addSource = async (client: pg.ClientBase, tenant: TestTenant): Promise<string> =>
+  add(client, 'payment_source', paymentSourceRow(tenant, await staff(client, tenant)));
+
+/** The claim being made up, of which a tenant has one at most. */
+async function draftClaim(client: pg.ClientBase, tenant: TestTenant, member: string) {
+  const { rows } = await client.query<{ id: string }>(
+    "SELECT id FROM fundraising.claim WHERE tenant_id = $1 AND status = 'draft'",
+    [tenant.id],
+  );
+  return rows[0]?.id ?? (await add(client, 'claim', await claimRow(client, tenant, member)));
+}
+
 const FACTORIES: Readonly<Record<string, RowFactory>> = {
-  'fundraising.settings': async (client, tenant) => ({
-    tenant_id: tenant.id,
-    words: JSON.stringify({ methods: [] }),
-    letters: JSON.stringify([{ key: 'thank_you' }]),
-    gift_aid: JSON.stringify({}),
-    thank_days: 7,
-    warn_days: 30,
-    late_days: 5,
-    lapse_months: 18,
-    updated_by: await staff(client, tenant),
-  }),
+  'fundraising.settings': async (client, tenant) =>
+    settingsRow(tenant, await staff(client, tenant)),
   'fundraising.campaign': async (client, tenant) =>
     campaignRow(tenant, await staff(client, tenant)),
   'fundraising.ask': about(askRow),
@@ -71,21 +79,30 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     created_by: await staff(client, tenant),
   }),
   'fundraising.gift': about(giftRow),
+  'fundraising.payment_source': async (client, tenant) =>
+    paymentSourceRow(tenant, await staff(client, tenant)),
+  // Cash paid in, since a payout never goes.
+  'fundraising.deposit': async (client, tenant) => paidInRow(tenant, await staff(client, tenant)),
+  'fundraising.payment': async (client, tenant) =>
+    paymentRow(tenant, await addSource(client, tenant)),
   'fundraising.declaration': about(declarationRow),
   'fundraising.claim': async (client, tenant) =>
     claimRow(client, tenant, await staff(client, tenant)),
   'fundraising.claim_line': async (client, tenant) => {
     const member = await staff(client, tenant);
     const donor = await addPerson(client, tenant);
-    const { rows } = await client.query<{ id: string }>(
-      "SELECT id FROM fundraising.claim WHERE tenant_id = $1 AND status = 'draft'",
-      [tenant.id],
-    );
     return claimLineRow(tenant, member, {
       donor,
-      claim: rows[0]?.id ?? (await add(client, 'claim', await claimRow(client, tenant, member))),
+      claim: await draftClaim(client, tenant, member),
       gift: await add(client, 'gift', giftRow(tenant, member, donor)),
       declaration: await add(client, 'declaration', declarationRow(tenant, member, donor)),
+    });
+  },
+  'fundraising.small_line': async (client, tenant) => {
+    const member = await staff(client, tenant);
+    return smallLineRow(tenant, member, {
+      claim: await draftClaim(client, tenant, member),
+      gift: await add(client, 'gift', giftRow(tenant, member, null)),
     });
   },
   'fundraising.letter': about(letterRow),

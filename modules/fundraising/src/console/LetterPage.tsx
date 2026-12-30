@@ -24,7 +24,8 @@ import { formatDate, isOnRecord, letterTones, money, personName, supporterWords 
 
 function LetterRecord({ letter }: { letter: Letter }) {
   usePaperColours();
-  const title = `Thank-you to ${supporterWords(letter.donor)}`;
+  const what = letter.receipt ? 'Receipt' : 'Thank-you';
+  const title = `${what} to ${supporterWords(letter.donor)}`;
   useRecordTitle(title);
   const { subject, body, status } = letter;
   const kept = subject !== null && body !== null;
@@ -55,12 +56,12 @@ function LetterRecord({ letter }: { letter: Letter }) {
             {status === 'failed'
               ? 'It was not sent, or their mail server would not take it. Check the address in CRM.'
               : 'They cannot be written to by email.'}{' '}
-            {isOnRecord(letter.donor) && (
+            {!letter.receipt && isOnRecord(letter.donor) && (
               <Link to={withQuery(THANKS_PATH, { donor: letter.donor.id })}>Thank them again</Link>
             )}
           </Notice>
         )}
-        <Panel title="About this thank-you">
+        <Panel title={letter.receipt ? 'About this receipt' : 'About this thank-you'}>
           <SummaryList
             items={[
               { term: 'To', value: <SupporterLink supporter={letter.donor} /> },
@@ -71,9 +72,12 @@ function LetterRecord({ letter }: { letter: Letter }) {
                 value: <Tag tone={letterTones[status]}>{letterStatusLabels[status]}</Tag>,
               },
               { term: 'On', value: formatDate(letter.sentOn) },
-              { term: 'By', value: personName(letter.by) },
               {
-                term: 'Gifts it thanks for',
+                term: letter.receipt ? 'Payment recorded by' : 'By',
+                value: personName(letter.by),
+              },
+              {
+                term: letter.receipt ? 'The gift' : 'Gifts it thanks for',
                 value: (
                   <ul className="flex flex-col gap-1">
                     {letter.thankedFor.map((gift) => (

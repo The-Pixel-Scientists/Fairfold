@@ -22,13 +22,15 @@ export const meanOf = (values: readonly number[]): number | null =>
     ? null
     : steady(values.reduce((sum, value) => sum + value, 0) / values.length);
 
-/** A review's weighted total, in unrounded hundredths. A rubric whose weights sum to zero totals zero. */
+/**
+ * A review's weighted total, in unrounded hundredths. A rubric whose weights
+ * sum to zero totals zero. Not steadied: a third loses a hair by it, and the
+ * hairs of a few totals add up to part two means that are the same on paper.
+ */
 export function weightedTotal(scores: readonly { weight: number; score: number }[]): number {
   const weights = scores.reduce((sum, { weight }) => sum + weight, 0);
   if (weights === 0) return 0;
-  return steady(
-    (100 * scores.reduce((sum, { weight, score }) => sum + weight * score, 0)) / weights,
-  );
+  return (100 * scores.reduce((sum, { weight, score }) => sum + weight * score, 0)) / weights;
 }
 
 export interface Spread {

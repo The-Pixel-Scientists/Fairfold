@@ -4,8 +4,8 @@
 // a secret read as `NAME` or `NAME_FILE`. A key that is not set leaves its
 // register off; one that is set badly (both forms, or a file that cannot be
 // read) stops start-up with a message that names the variable, never the
-// value. ADR 0031 has not yet confirmed the registers' terms (GK), so no
-// key is set in any deployment until it is amended.
+// value. ADR 0031 records what has been confirmed for each register and
+// what is still to be seen from a lookup with a real key.
 
 import { readSecret, type Env } from '@pixel-scientists/db';
 

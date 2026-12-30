@@ -18,7 +18,13 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { EngageOverview } from '../contracts/index.ts';
 import { loadOverview } from './loaders.ts';
-import { ENGAGE_PATH, EVENTS_PATH, PUBLIC_PAGE_PATH, STORIES_PATH } from './paths.ts';
+import {
+  ENGAGE_PATH,
+  EVENTS_PATH,
+  MAILING_SERVICE_PATH,
+  PUBLIC_PAGE_PATH,
+  STORIES_PATH,
+} from './paths.ts';
 import { monthName, shortMonth } from './words.ts';
 
 const count = (value: number) => formatNumber(value);
@@ -29,6 +35,7 @@ const counted = (value: number, one: string, other: string) =>
 export interface Able {
   readonly write: boolean;
   readonly send: boolean;
+  readonly link: boolean;
   readonly stories: boolean;
   readonly events: boolean;
   readonly page: boolean;
@@ -36,10 +43,21 @@ export interface Able {
 
 /** What needs doing, the most pressing first. */
 export function needsDoing(
-  { mailings, stories, events, page }: EngageOverview,
+  { mailings, stories, events, page, mailingService }: EngageOverview,
   can: Able,
 ): { words: string; to: string }[] {
   return [
+    ...((can.send || can.link) && mailingService !== null
+      ? [
+          {
+            words:
+              mailingService === 'stopped'
+                ? 'Put the link to your mailing service right: it has stopped, so unsubscribes are not crossing'
+                : 'Check the link to your mailing service: it has not been up to date for some hours',
+            to: MAILING_SERVICE_PATH,
+          },
+        ]
+      : []),
     ...(can.send && mailings.toRetry > 0
       ? [
           {
@@ -129,6 +147,7 @@ export function Overview() {
   const can: Able = {
     write: useCan('engage.mailings.manage'),
     send: useCan('engage.mailings.send'),
+    link: useCan('engage.service.manage'),
     stories: useCan('engage.stories.manage'),
     events: useCan('engage.events.manage'),
     page: useCan('engage.page.manage'),

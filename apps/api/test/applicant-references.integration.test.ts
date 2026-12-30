@@ -236,8 +236,12 @@ describe('naming referees', () => {
     await answer(t.submit(t.ann, draft));
 
     const email = `right-${randomUUID()}@example.org`;
-    const asked = await ask(draft.id, { email, namedRefereeId: first?.id });
-    expect(asked.named).toEqual([]);
+    const right = { name: ` ${wrong.name.toUpperCase()}`, email, namedRefereeId: first?.id };
+    // An address the applicant never gave needs them to be told.
+    const untold = referee({ ...right, applicantTold: false });
+    await refused(staff('POST', draft.id, '', untold), 'told', 400);
+    const asked = await ask(draft.id, right);
+    expect(asked).toMatchObject({ named: [], references: [{ applicantTold: true }] });
     const held = await answer<MyReferees>(mine('GET', draft.id));
     expect(held.referees).toMatchObject([{ email, name: wrong.name, asked: true }]);
 
@@ -251,6 +255,29 @@ describe('naming referees', () => {
       [t.tenantA.id, draft.id],
     );
     expect(kept).toEqual([]);
+  });
+
+  it('never takes a stranger for someone the applicant named', async () => {
+    const draft = await aDraftNaming(1);
+    const given = named();
+    const [first] = (await answer<MyReferees>(mine('POST', draft.id, '', given))).referees;
+    await answer(t.submit(t.ann, draft));
+
+    const email = `stranger-${randomUUID()}@example.org`;
+    const stranger = { name: 'Somebody Else', email, namedRefereeId: first?.id };
+    await refused(
+      staff('POST', draft.id, '', referee({ ...stranger, applicantTold: false })),
+      'told',
+      400,
+    );
+    const asked = await ask(draft.id, stranger);
+    // Who they named is as they gave them, and still to be asked.
+    expect(asked.named).toMatchObject([{ name: given.name, email: given.email }]);
+    const { referees } = await answer<MyReferees>(mine('GET', draft.id));
+    expect(referees).toMatchObject([{ email: given.email, asked: false }]);
+    const written = t.sent.find(({ to }) => to === email);
+    expect(written?.text).toContain('Open this link');
+    expect(written?.text).not.toContain('gave your name');
   });
 
   it('never asks someone who works on the application, and says so', async () => {

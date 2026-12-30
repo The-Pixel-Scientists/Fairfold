@@ -85,3 +85,51 @@ export function insertOutcome(
     return outcome(client, text, values);
   });
 }
+
+/** A new link to a mailing service with nothing chosen, as `member`. */
+export const serviceLinkRow = (tenant: TestTenant, member: string, change: Row = {}): Row => ({
+  tenant_id: tenant.id,
+  service: 'practice',
+  created_by: member,
+  updated_by: member,
+  ...change,
+});
+
+export const serviceShareRow = (
+  tenant: TestTenant,
+  link: string,
+  member: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  link_id: link,
+  audience_kind: 'everyone',
+  tag: 'Synthetic tag',
+  created_by: member,
+  ...change,
+});
+
+export const servicePersonRow = (
+  tenant: TestTenant,
+  link: string,
+  person: string,
+  change: Row = {},
+): Row => ({
+  tenant_id: tenant.id,
+  link_id: link,
+  person_id: person,
+  external_id: randomUUID().replaceAll('-', ''),
+  todo: 'send',
+  ...change,
+});
+
+/** The tenant's open link, made if it has none, and a member of theirs, as migrator. */
+export async function addServiceLink(client: pg.ClientBase, tenant: TestTenant) {
+  const member = await addMember(client, tenant, ['programme_manager']);
+  const { rows } = await client.query<{ id: string }>(
+    `SELECT id FROM engage.service_link WHERE status <> 'ended'`,
+  );
+  const link =
+    rows[0]?.id ?? (await insertRow(client, 'engage.service_link', serviceLinkRow(tenant, member)));
+  return { member, link };
+}

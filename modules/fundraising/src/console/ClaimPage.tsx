@@ -9,6 +9,7 @@ import {
   DateField,
   FormDialog,
   Link,
+  LinkButton,
   LongText,
   minorOf,
   Nothing,
@@ -44,8 +45,9 @@ import {
   fundraisingMessages,
   GIFT_AID_CURRENCY,
   SCHEDULE_LINES,
+  taxOn,
 } from '../contracts/index.ts';
-import type { Claim, ClaimLine, ScheduleLayout } from '../contracts/index.ts';
+import type { Claim, ClaimLine, ClaimSmallYear, ScheduleLayout } from '../contracts/index.ts';
 import { scheduleFiles, type ScheduleFile } from './claims/schedule-csv.ts';
 import {
   deleteClaim,
@@ -58,8 +60,14 @@ import {
   stepClaimBack,
 } from './loaders.ts';
 import { FundraisingScreen, useParam } from './parts.tsx';
-import { FUNDRAISING_PATH, GIFT_AID_PATH, giftPath, supporterPath } from './paths.ts';
-import { claimTones, count, formatDate, money, today } from './words.ts';
+import {
+  FUNDRAISING_PATH,
+  GIFT_AID_PATH,
+  giftPath,
+  SMALL_DONATIONS_PATH,
+  supporterPath,
+} from './paths.ts';
+import { claimTones, count, formatDate, money, taxYearName, today } from './words.ts';
 
 const HMRC_SCHEDULE =
   'https://www.gov.uk/guidance/schedule-spreadsheet-to-claim-back-tax-on-gift-aid-donations';
@@ -200,18 +208,22 @@ function Parts({ files }: { files: readonly ScheduleFile[] }) {
 
 /** The files to fill in HMRC's schedule from, and how to send it. */
 function Schedule({ claim, step }: { claim: Claim; step: StepUp }) {
-  const [layout, setLayout] = useState<ScheduleLayout>('gift');
-  const [parts, setParts] = useState<readonly ScheduleFile[]>([]);
-  const action = useAction(step);
+  // A claim for small donations alone has no schedule: HMRC asks only for a total.
+  const hasGifts = claim.firstGiftOn !== null;
+  const smallBack = claim.small.reduce((sum, year) => sum + year.givenBackMinor, 0);
   return (
     <Panel title="Send it to HMRC">
       <ol className="flex max-w-prose list-decimal flex-col gap-2 pl-5 text-body text-ink">
-        <li>Download the gifts below. The file has the same columns as HMRC’s schedule.</li>
-        <li>
-          Get <a href={HMRC_SCHEDULE}>HMRC’s own schedule spreadsheet</a> and copy the values into
-          it. HMRC takes only its own file, so paste values without their formatting and check the
-          totals match.
-        </li>
+        {hasGifts && (
+          <>
+            <li>Download the gifts below. The file has the same columns as HMRC’s schedule.</li>
+            <li>
+              Get <a href={HMRC_SCHEDULE}>HMRC’s own schedule spreadsheet</a> and copy the values
+              into it. HMRC takes only its own file, so paste values without their formatting and
+              check the totals match.
+            </li>
+          </>
+        )}
         {claim.firstGiftOn !== null && (
           <li>Give the earliest gift as {formatDate(claim.firstGiftOn)} where HMRC asks.</li>
         )}
@@ -227,8 +239,34 @@ function Schedule({ claim, step }: { claim: Claim; step: StepUp }) {
             Kingdom. They have no postcode in the file, and HMRC wants their full address.
           </li>
         )}
+        {claim.small
+          .filter((year) => year.donationsMinor > 0)
+          .map((year) => (
+            <li key={year.taxYear}>
+              Enter {pounds(year.donationsMinor)} of small donations for the tax year{' '}
+              {taxYearName(year.taxYear)}. Say that you are not claiming for community buildings.
+            </li>
+          ))}
+        {smallBack > 0 && (
+          <li>
+            Enter {pounds(taxOn(smallBack, claim.ratePercent))} as claimed too much before on small
+            donations.
+          </li>
+        )}
         <li>Claim through your charity’s HMRC account, then record it here as sent.</li>
       </ol>
+      {hasGifts && <Download claim={claim} step={step} />}
+    </Panel>
+  );
+}
+
+/** The gifts on a claim, laid out as HMRC's schedule has them. */
+function Download({ claim, step }: { claim: Claim; step: StepUp }) {
+  const [layout, setLayout] = useState<ScheduleLayout>('gift');
+  const [parts, setParts] = useState<readonly ScheduleFile[]>([]);
+  const action = useAction(step);
+  return (
+    <>
       <RadioGroup
         legend="Lines in the file"
         name="layout"
@@ -273,6 +311,41 @@ function Schedule({ claim, step }: { claim: Claim; step: StepUp }) {
       <p className="text-body text-muted">
         The file holds names and addresses. Delete it from your computer once the claim is in.
       </p>
+    </>
+  );
+}
+
+const smallColumns: readonly Column<ClaimSmallYear>[] = [
+  { key: 'year', header: 'Tax year', rowHeader: true, cell: (row) => taxYearName(row.taxYear) },
+  { key: 'gifts', header: 'Donations', align: 'end', cell: (row) => String(row.gifts) },
+  { key: 'given', header: 'Given', align: 'end', cell: (row) => pounds(row.donationsMinor) },
+  {
+    key: 'back',
+    header: 'Paid back since',
+    align: 'end',
+    cell: (row) => pounds(row.givenBackMinor),
+  },
+];
+
+/** The small donations on the claim, which HMRC asks for as a total for each tax year. */
+function Small({ claim, canChoose }: { claim: Claim; canChoose: boolean }) {
+  if (claim.small.length === 0 && !canChoose) return null;
+  return (
+    <Panel
+      title="Small cash donations"
+      actions={canChoose && <LinkButton to={SMALL_DONATIONS_PATH}>Choose the tax years</LinkButton>}
+    >
+      {claim.small.length === 0 ? (
+        <Nothing>None are on this claim.</Nothing>
+      ) : (
+        <DataTable
+          caption="Small donations on this claim, by tax year"
+          captionHidden
+          columns={smallColumns}
+          rows={claim.small}
+          rowKey={(row) => String(row.taxYear)}
+        />
+      )}
     </Panel>
   );
 }
@@ -438,6 +511,15 @@ function ClaimRecord({ claim, onChanged }: { claim: Claim; onChanged: () => void
             value: pounds(claim.donationsMinor),
             detail: `${count(claim.gifts, 'gift')} from ${count(claim.donors, 'donor')}`,
           },
+          ...(claim.small.length === 0
+            ? []
+            : [
+                {
+                  label: 'Small cash donations',
+                  value: pounds(claim.smallMinor),
+                  detail: 'With no declaration needed',
+                },
+              ]),
           { label: 'Up to', value: formatDate(claim.toOn) },
           ...(claim.sentOn === null ? [] : [{ label: 'Sent', value: formatDate(claim.sentOn) }]),
           ...(claim.receivedMinor === null
@@ -452,6 +534,7 @@ function ClaimRecord({ claim, onChanged }: { claim: Claim; onChanged: () => void
         ]}
       />
       {canClaim && status !== 'settled' && <Schedule claim={claim} step={step} />}
+      <Small claim={claim} canChoose={draft && canClaim} />
       <Panel title="Gifts on this claim">
         <DataTable
           caption="Gifts on this claim, earliest first"

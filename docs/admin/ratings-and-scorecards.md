@@ -60,7 +60,8 @@ right can change them.
 
 **On time** follows them too: a report is on time if it came in before the day that
 **Reports** turns amber. A report you sent back still counts from the day it first
-came in.
+came in. One sent again before you had v1.2 counts from the later day, as the first
+was not kept.
 
 ## Set a rating by hand
 

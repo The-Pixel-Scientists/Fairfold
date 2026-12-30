@@ -8,6 +8,7 @@ import {
   CRM_PATH,
   DUPLICATES_PATH,
   LISTS_PATH,
+  RELATIONSHIPS_PATH,
   SEGMENTS_PATH,
   START_IMPORT_PATH,
 } from './paths.ts';
@@ -21,6 +22,7 @@ export function SectionNav() {
   const logging = useCan('crm.mail_log.manage');
   const sections = [
     { to: CRM_PATH, label: 'Records', shown: records },
+    { to: RELATIONSHIPS_PATH, label: 'Relationships', shown: records },
     { to: DUPLICATES_PATH, label: 'Possible duplicates', shown: duplicates },
     { to: CHANGES_PATH, label: 'Organisation changes', shown: changes },
     { to: LISTS_PATH, label: 'Lists', shown: records },

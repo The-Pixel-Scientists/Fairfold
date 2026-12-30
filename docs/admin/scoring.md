@@ -60,8 +60,8 @@ be 0.01 from the one you get by averaging the rounded totals beside it.
   application. Submit yours, declare a conflict, or ask a colleague to remove you.
 - If you declare a conflict of interest on an application, its scores stay hidden
   from you.
-- Hidden scores are left out of every figure you see, so a colleague may see
-  slightly different differences and adjusted scores.
+- Hidden scores are left out of every figure on this page, so a colleague may
+  see slightly different differences and adjusted scores.
 
 ## Use adjusted scores
 
@@ -75,6 +75,8 @@ it in full.
 
 The **Decisions** page then lists applications by their adjusted score, with the
 score as given beside it. No score is changed, and you still make every decision.
+Everyone sees the same scores in the same order there, except that an
+application whose scores are hidden from you shows none and comes last.
 The round's **History** shows who chose this and when. Choose **Use scores as
 given** to go back.
 
@@ -89,4 +91,5 @@ Things to know:
 - It cannot tell who is right. A reviewer who spotted a problem the others missed
   looks the same as a strict one. Read the reviews.
 - If the same people score every application, it changes nobody's place.
-- Exports and reports give the scores as reviewers gave them.
+- Exports and reports give the scores as reviewers gave them. A report on
+  scores leaves out the ones hidden from you, and says so.

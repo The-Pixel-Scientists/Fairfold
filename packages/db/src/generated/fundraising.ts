@@ -145,6 +145,26 @@ export interface FundraisingDeclaration {
   wording: string;
 }
 
+export interface FundraisingDeposit {
+  amount_minor: Int8;
+  arrived_on: Timestamp;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  currency: string;
+  external_id: string | null;
+  fee_minor: Generated<Int8>;
+  id: Generated<string>;
+  kind: string;
+  listed_at: Timestamp | null;
+  made_at: Timestamp | null;
+  matched_at: Timestamp | null;
+  platform: string | null;
+  reference: Generated<string>;
+  source_id: string | null;
+  status: string;
+  tenant_id: string;
+}
+
 export interface FundraisingGift {
   amount_minor: Int8;
   ask_id: string | null;
@@ -153,9 +173,11 @@ export interface FundraisingGift {
   created_at: Generated<Timestamp>;
   created_by: string;
   currency: string;
+  deposit_id: string | null;
   donor_party_id: string | null;
   fund_id: string | null;
   gift_aid_bar: string | null;
+  given_back_on: Timestamp | null;
   id: Generated<string>;
   import_id: string | null;
   legacy_id: string | null;
@@ -164,6 +186,7 @@ export interface FundraisingGift {
   promise_id: string | null;
   received_on: Timestamp;
   reference: string | null;
+  replaces_id: string | null;
   restriction: Generated<string>;
   status: Generated<string>;
   tenant_id: string;
@@ -187,11 +210,17 @@ export interface FundraisingGiftAid {
 }
 
 export interface FundraisingGiftImport {
+  campaign_id: string | null;
+  claims_gift_aid: Generated<boolean>;
   created_at: Generated<Timestamp>;
   created_by: string;
   file_name: string;
+  fund_id: string | null;
   gifts: number;
   id: Generated<string>;
+  method_key: string | null;
+  platform: string | null;
+  receipts: Generated<boolean>;
   tenant_id: string;
 }
 
@@ -225,11 +254,13 @@ export interface FundraisingLetter {
   id: Generated<string>;
   outcome_code: string | null;
   person_id: string | null;
+  receipt_for: string | null;
   sent_on: Timestamp;
   status: string;
   subject: string | null;
   template_key: string | null;
   tenant_id: string;
+  thanks: Generated<boolean>;
   way: string;
 }
 
@@ -238,6 +269,61 @@ export interface FundraisingLetterGift {
   id: Generated<string>;
   letter_id: string;
   tenant_id: string;
+}
+
+export interface FundraisingPayment {
+  amount_minor: Int8;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  deposit_id: string | null;
+  detail: Generated<string>;
+  external_id: string;
+  fee_minor: Generated<Int8>;
+  gift_id: string | null;
+  id: Generated<string>;
+  import_id: string | null;
+  kind: string;
+  payer_email: Generated<string>;
+  payer_name: Generated<string>;
+  payer_ref: string | null;
+  payment_ref: string | null;
+  platform: string;
+  source_id: string | null;
+  status: string;
+  taken_at: Timestamp | null;
+  taken_on: Timestamp;
+  tenant_id: string;
+}
+
+export interface FundraisingPaymentSource {
+  account_name: string | null;
+  campaign_id: string | null;
+  checked_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  fund_id: string | null;
+  id: Generated<string>;
+  key_version: number | null;
+  kind: string;
+  made_up: Generated<boolean>;
+  method_key: string;
+  name: string;
+  pending_since: Timestamp | null;
+  practice: Generated<boolean>;
+  problem: string | null;
+  read_to: Timestamp | null;
+  receipts: Generated<boolean>;
+  records_known: Generated<boolean>;
+  sealed_secret: Buffer | null;
+  start_on: Timestamp;
+  status: Generated<string>;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
 }
 
 export interface FundraisingPromise {
@@ -281,12 +367,26 @@ export interface FundraisingSettings {
   lapse_months: number;
   late_days: number;
   letters: Json;
+  receipts: Generated<Json>;
+  small_donations: Generated<Json>;
   tenant_id: string;
   thank_days: number;
   updated_at: Generated<Timestamp>;
   updated_by: string;
   warn_days: number;
   words: Json;
+}
+
+export interface FundraisingSmallLine {
+  amount_minor: Int8;
+  claim_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  gift_id: string;
+  given_on: Timestamp;
+  id: Generated<string>;
+  kind: string;
+  tenant_id: string;
 }
 
 export interface DB {
@@ -296,13 +396,17 @@ export interface DB {
   'fundraising.claim': FundraisingClaim;
   'fundraising.claim_line': FundraisingClaimLine;
   'fundraising.declaration': FundraisingDeclaration;
+  'fundraising.deposit': FundraisingDeposit;
   'fundraising.gift': FundraisingGift;
   'fundraising.gift_aid': FundraisingGiftAid;
   'fundraising.gift_import': FundraisingGiftImport;
   'fundraising.legacy': FundraisingLegacy;
   'fundraising.letter': FundraisingLetter;
   'fundraising.letter_gift': FundraisingLetterGift;
+  'fundraising.payment': FundraisingPayment;
+  'fundraising.payment_source': FundraisingPaymentSource;
   'fundraising.promise': FundraisingPromise;
   'fundraising.promise_date': FundraisingPromiseDate;
   'fundraising.settings': FundraisingSettings;
+  'fundraising.small_line': FundraisingSmallLine;
 }

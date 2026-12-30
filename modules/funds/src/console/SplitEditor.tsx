@@ -56,8 +56,11 @@ export function useSplit(saved: readonly UseShare[], currency: string): Split {
   };
 }
 
-/** The checks on a whole split, a moment after it last changed. None are made while an amount is missing. */
-function useChecks(awardId: string | null, body: UseInput): UseCheck['funds'] {
+/**
+ * The checks on a whole split, a moment after it or `checkAgain` last
+ * changed. None are made while an amount is missing.
+ */
+function useChecks(awardId: string | null, body: UseInput, checkAgain: number): UseCheck['funds'] {
   const [checks, setChecks] = useState<{ key: string; funds: UseCheck['funds'] }>({
     key: '',
     funds: [],
@@ -81,7 +84,7 @@ function useChecks(awardId: string | null, body: UseInput): UseCheck['funds'] {
       current = false;
       clearTimeout(timer);
     };
-  }, [awardId, key]);
+  }, [awardId, key, checkAgain]);
   return checks.key === key ? checks.funds : [];
 }
 
@@ -91,6 +94,7 @@ export function SplitEditor({
   currency,
   totalMinor,
   awardId,
+  checkAgain = 0,
   errorFor,
   warned = false,
   prefix = '',
@@ -103,6 +107,8 @@ export function SplitEditor({
   totalMinor: number;
   /** The award to check against, or null where the checks are made only on saving. */
   awardId: string | null;
+  /** Counts the changes to what the checks read besides the split, such as what a donor said. */
+  checkAgain?: number;
   errorFor: (field: string) => string | undefined;
   /** Whether the server has asked for a reason. */
   warned?: boolean;
@@ -110,7 +116,7 @@ export function SplitEditor({
   prefix?: string;
 }) {
   const { rows, setRows } = split;
-  const checks = useChecks(awardId, split.body);
+  const checks = useChecks(awardId, split.body, checkAgain);
   const warnings = checks.filter((check) => check.warnings.length > 0);
   const chosen = rows.reduce((sum, row) => sum + (minorOf(row.amount) ?? 0), 0);
   const left = totalMinor - chosen;

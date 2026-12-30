@@ -40,7 +40,8 @@ release brought is on the
   against what a visitor says before they sign in (ADR 0116).
 - References for applicants: how many referees a round asks each to name, the
   organisation's own questions, and an emailed link that a referee answers once
-  without an account (ADR 0117).
+  without an account (ADR 0117). The applicant sees whether each has answered, and
+  can replace one who said no. Whoever asked gets a task when it arrives.
 - Agreements that more than one person signs, each as themselves with their name
   and role. If the terms change before everybody has signed, they sign again
   (ADR 0121).
@@ -59,13 +60,17 @@ release brought is on the
 
 ### Changed
 
-- A stage's weights, scales and criteria are fixed once its first review is
-  submitted. Before, a new weight changed totals already given.
+- A stage's weights, scales, criteria and score descriptions are fixed from the
+  first score a reviewer saves, even in a draft. Before, a new weight changed
+  totals already given.
+- An award's payments wait until its decision is released to the applicant.
 
 ### Fixed
 
 - The 360Giving file and published figures show an award at the amount it was
   changed to, and leave out one whose offer was taken back.
+- The board pack gives an award as it stands after a variation.
+- Withdrawing an application clears any reasons and feedback never released.
 - A saved view's CSV holds the same submissions as the list.
 - A new award is no longer called ready to close, and an application whose
   decision is sent offers no way back and no extra time.

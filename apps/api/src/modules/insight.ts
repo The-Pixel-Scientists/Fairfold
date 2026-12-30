@@ -52,6 +52,7 @@ import {
   monitoringRounds,
   publicationFigures,
   publicationThreeSixtyGiving,
+  scoresOpenTo,
 } from '@pixel-scientists/grants/server';
 import { fieldWarehouse } from '@pixel-scientists/field/server';
 import { financeWarehouse } from '@pixel-scientists/finance/server';
@@ -136,10 +137,20 @@ const scalar = (value: unknown): WarehouseRow[string] =>
     ? value
     : null;
 
-/** A warehouse table's rows with the columns its data contract lets through, for a tenant that has its tool on. */
+/** The rows of a table that one member may read, where that is not all of them. */
+type OpenTo = (
+  tx: TenantTransaction,
+  membershipId: string,
+  rows: readonly Readonly<Record<string, unknown>>[],
+) => Promise<readonly Readonly<Record<string, unknown>>[]>;
+
+const openTo: Partial<Record<WarehouseTableName, OpenTo>> = { grants_score: scoresOpenTo };
+
+/** A warehouse table's rows that a member may read, with the columns its data contract lets through, for a tenant that has its tool on. */
 async function warehouseRows(
   tx: TenantTransaction,
   table: WarehouseTableName,
+  membershipId: string,
 ): Promise<WarehouseRead> {
   const { module } = warehouseTables[table];
   const read = reportContributions.find(
@@ -161,10 +172,11 @@ async function warehouseRows(
     .select(['timezone', 'fiscal_year_start_month'])
     .executeTakeFirstOrThrow();
   const columns = warehouseColumns(table, classification);
-  const rows = await read(tx, {
+  const all = await read(tx, {
     timezone: tenant.timezone,
     fiscalYearStartMonth: tenant.fiscal_year_start_month,
   });
+  const rows = (await openTo[table]?.(tx, membershipId, all)) ?? all;
   return {
     status: 'rows',
     columns,
@@ -176,6 +188,7 @@ async function warehouseRows(
         ]),
       ),
     ),
+    leftOut: rows.length < all.length,
   };
 }
 

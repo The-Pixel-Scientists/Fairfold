@@ -103,6 +103,9 @@ const fundBody = (change: Partial<FundInput> = {}): FundInput => ({
   programmeIds: [],
   spendFrom: null,
   spendBy: null,
+  keepsCapital: false,
+  giftsToCapital: false,
+  askDonor: false,
   ...change,
 });
 

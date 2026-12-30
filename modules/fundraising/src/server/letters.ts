@@ -17,7 +17,6 @@ import {
   type LetterFilter,
   type LetterList,
   type LetterRow,
-  type LetterStatus,
   type LetterWay,
   type ThanksFilter,
   type ThanksList,
@@ -41,7 +40,7 @@ import {
 } from './context.ts';
 import { campaignNames } from './gifts.ts';
 import { readSettings } from './settings.ts';
-import { lostBefore, NOT_SENT, thankingLetters } from './thanking.ts';
+import { lostBefore, NOT_SENT, statusOf, thankingLetters } from './thanking.ts';
 
 export interface LetterParams {
   readonly params: { readonly letterId: string };
@@ -137,6 +136,7 @@ export function notSent(tx: Tx) {
         eb.and([eb('l.status', '=', 'waiting'), eb('l.created_at', '<', lostBefore())]),
       ]),
     )
+    .where('l.thanks', '=', true)
     .where((eb) =>
       eb.exists(
         eb
@@ -169,6 +169,7 @@ const letters = (tx: Tx) =>
       'way',
       'status',
       'subject',
+      'receipt_for',
       eb.cast<string>('sent_on', 'text').as('sent_on'),
       'created_by',
       'created_at',
@@ -188,16 +189,15 @@ async function describeLetters(
 ): Promise<LetterRow[]> {
   const names = await deps.supporters(tx, present(rows.map((row) => row.donor_party_id)));
   const staff = await deps.memberNames(tx, present(rows.map((row) => row.created_by)));
-  const lost = lostBefore();
   return rows.map((row) => ({
     id: row.id,
     donor: supporterOf(names, row.donor_party_id),
     way: row.way as LetterWay,
-    status:
-      row.status === 'waiting' && row.created_at < lost ? 'failed' : (row.status as LetterStatus),
+    status: statusOf(row),
     subject: row.subject,
     sentOn: row.sent_on,
     gifts: Number(row.gifts ?? 0),
+    receipt: row.receipt_for !== null,
     by: staffOf(staff, row.created_by),
   }));
 }
@@ -390,6 +390,7 @@ export function letterHandlers(deps: FundraisingDependencies) {
       let query = letters(tx);
       if (donor !== undefined) query = query.where('donor_party_id', '=', donor);
       if (show === 'failed') query = query.where('id', 'in', notSent(tx));
+      if (show === 'receipts') query = query.where('receipt_for', 'is not', null);
       return query;
     };
     const { count } = await narrowed()
@@ -487,6 +488,7 @@ async function replaced(tx: Tx, letterId: string, writtenAt: Date): Promise<bool
     .where('l.id', '<>', letterId)
     .where('l.created_at', '>', writtenAt)
     .where('l.status', 'not in', NOT_SENT)
+    .where('l.thanks', '=', true)
     .limit(1)
     .executeTakeFirst();
   return later !== undefined;
@@ -505,7 +507,7 @@ export async function sendLetter(
   const db = fundraisingDb(tx);
   const row = await db
     .selectFrom('fundraising.letter')
-    .select(['person_id', 'subject', 'body', 'status', 'created_at'])
+    .select(['person_id', 'subject', 'body', 'status', 'receipt_for', 'created_at'])
     .where('id', '=', letterId)
     .forUpdate()
     .executeTakeFirst();
@@ -516,7 +518,8 @@ export async function sendLetter(
   const outcome: SendOutcome =
     personId === null || subject === null || body === null
       ? { sent: false, skipped: true, code: 'no_contact_point' }
-      : (await replaced(tx, letterId, row.created_at))
+      : // A receipt is still a receipt once somebody has written to say thank you.
+        row.receipt_for === null && (await replaced(tx, letterId, row.created_at))
         ? { sent: false, skipped: false, code: 'replaced' }
         : await deps.send(tx, { personId, subject, text: body, requestId });
   const status = outcome.sent ? 'sent' : outcome.skipped ? 'skipped' : 'failed';

@@ -18,6 +18,8 @@ export const editStoryPath = (storyId: string) => `/communications/stories/${sto
 
 export const PUBLIC_PAGE_PATH = '/communications/public-page';
 
+export const MAILING_SERVICE_PATH = '/communications/mailing-service';
+
 export const EVENTS_PATH = '/communications/events';
 export const NEW_EVENT_PATH = '/communications/events/new';
 

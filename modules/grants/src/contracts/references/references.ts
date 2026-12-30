@@ -65,6 +65,8 @@ export const referenceRefusals = {
   asked: 'We have already asked them, so they cannot be taken out now.',
   self: 'Give the email address of someone else, not your own.',
   applying: 'This is the address of someone who works on this application. Ask somebody else.',
+  working:
+    'This is an address of someone who works on this application, so it cannot be a referee’s. Give somebody else’s.',
   erased: 'The applicant’s details have been erased, so nobody can be asked about them.',
   named: 'You have already named someone with this email address.',
 } as const;
@@ -194,6 +196,8 @@ export const applicantReferenceSchema = z.object({
   state: z.enum(applicantReferenceStates),
   askedAt: z.iso.datetime(),
   askedBy: z.string().nullable(),
+  /** Whoever asked said that they had told the applicant. Absent from an older server. */
+  applicantTold: z.boolean().optional(),
   /** How many links they have been sent. */
   asks: z.int(),
   /** When their link stops working, while one is out. */
@@ -224,11 +228,16 @@ export const askRefereeInputSchema = z.strictObject({
   email: emailSchema,
   /** How they know the applicant. */
   capacity: words(200, referenceMessages.knowsTooLong),
-  /** Who the applicant named, where that is who is asked. A corrected address is kept on the name too. */
+  /**
+   * Who the applicant named, where that is who is asked. A corrected address
+   * is kept on the name too. With another name and another address, it is
+   * someone the applicant did not name.
+   */
   namedRefereeId: idSchema.optional(),
   /**
    * Whoever asks has told the applicant. Needed for someone the applicant did
-   * not name, and for someone they asked to hear about first.
+   * not name, for someone they asked to hear about first, and for an address
+   * they did not give.
    */
   applicantTold: z.boolean().optional(),
 });

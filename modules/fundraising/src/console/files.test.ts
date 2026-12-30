@@ -14,12 +14,26 @@ import { givenIn, writeLetter } from './thanks/letter.ts';
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 describe('the rows of a file', () => {
-  const read = (rows: string[][], headings = false) =>
+  const read = (rows: string[][], headings = false, currency = 'GBP') =>
     readRows(
       rows.map((cells, index) => ({ row: index + 1, cells })),
       { receivedOn: 0, amount: 1, name: 2, reference: 3, email: 4 },
-      { headings, digits: 2, today: '2026-12-22' },
+      { headings, currency, digits: 2, today: '2026-12-22' },
     );
+
+  it('are never taken for the file’s own currency where the amount says another', () => {
+    const amounts = ['€50.00', 'EUR 50.00', '$50', '50.00 XAG', '£50.00', 'GBP 50.00', '50.00'];
+    const rows = amounts.map((amount) => ['1/12/2026', amount]);
+    const pounds = read(rows);
+    expect(pounds.unread).toEqual([
+      { line: 1, why: 'It is in EUR, not GBP.' },
+      { line: 2, why: 'It is in EUR, not GBP.' },
+      { line: 3, why: 'It is in USD, not GBP.' },
+      { line: 4, why: 'It is in XAG, not GBP.' },
+    ]);
+    expect(pounds.read.map(({ amountMinor }) => amountMinor)).toEqual([5_000, 5_000, 5_000]);
+    expect(read(rows, false, 'EUR').read.map(({ line }) => line)).toEqual([1, 2, 7]);
+  });
 
   it('become gifts, with the same one twice marked', () => {
     const { read: gifts, unread } = read(

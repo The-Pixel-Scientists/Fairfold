@@ -37,7 +37,11 @@ type FundraisingTables = Omit<
   | 'fundraising.declaration'
   | 'fundraising.claim'
   | 'fundraising.claim_line'
+  | 'fundraising.small_line'
   | 'fundraising.letter'
+  | 'fundraising.payment_source'
+  | 'fundraising.payment'
+  | 'fundraising.deposit'
 > & {
   'fundraising.campaign': Dated<DB['fundraising.campaign'], 'starts_on' | 'ends_on'>;
   'fundraising.ask': Dated<
@@ -47,13 +51,17 @@ type FundraisingTables = Omit<
   'fundraising.promise': Dated<DB['fundraising.promise'], 'starts_on' | 'ends_on' | 'stopped_on'>;
   'fundraising.promise_date': Dated<DB['fundraising.promise_date'], 'due_on'>;
   'fundraising.legacy': Dated<DB['fundraising.legacy'], 'told_on' | 'expected_on' | 'closed_on'>;
-  'fundraising.gift': Dated<DB['fundraising.gift'], 'received_on'>;
+  'fundraising.gift': Dated<DB['fundraising.gift'], 'received_on' | 'given_back_on'>;
+  'fundraising.payment_source': Dated<DB['fundraising.payment_source'], 'start_on'>;
+  'fundraising.payment': Dated<DB['fundraising.payment'], 'taken_on'>;
+  'fundraising.deposit': Dated<DB['fundraising.deposit'], 'arrived_on'>;
   'fundraising.declaration': Dated<
     DB['fundraising.declaration'],
     'given_on' | 'from_on' | 'confirmed_on' | 'ended_on' | 'keep_until'
   >;
   'fundraising.claim': Dated<DB['fundraising.claim'], 'to_on' | 'sent_on' | 'settled_on'>;
   'fundraising.claim_line': Dated<DB['fundraising.claim_line'], 'given_on' | 'keep_until'>;
+  'fundraising.small_line': Dated<DB['fundraising.small_line'], 'given_on'>;
   'fundraising.letter': Dated<DB['fundraising.letter'], 'sent_on'>;
   'app.tenant': {
     id: string;
@@ -163,8 +171,22 @@ export interface FundraisingDependencies {
   readonly funds: (
     tx: Tx,
   ) => Promise<readonly { readonly id: string; readonly name: string; readonly open: boolean }[]>;
+  /** Whether a sum that reached the bank is in the accounts package, or on its way there. */
+  readonly sentToAccounts: (tx: Tx, sumId: string) => Promise<boolean>;
   /** Today, `YYYY-MM-DD`, in the tenant's time zone. */
   readonly today: (tx: Tx) => Promise<string>;
+  /** The day, in the tenant's time zone, that each of some moments falls on. */
+  readonly dayOf: (tx: Tx) => Promise<(at: Date) => string>;
+  /** Seals a payment service's key for one connection; absent where the server can keep none. */
+  readonly sealKey?: (
+    place: { readonly tenantId: string; readonly sourceId: string },
+    secret: string,
+  ) => { readonly sealed: Buffer; readonly keyVersion: number };
+  /** Whether anyone can sign in, as on the hosted demo. Nobody's real account may be connected there. */
+  readonly demo: boolean;
+  /** Asks the worker to read a payment service, once the request has committed. */
+  readonly queueRead: (tx: Tx, context: FundraisingContext, sourceId: string) => Promise<void>;
+  readonly newId: () => string;
 }
 
 export interface Args<I> {
@@ -179,6 +201,24 @@ export interface Tenant {
   readonly base: Currency;
   readonly currencies: readonly string[];
   readonly startMonth: number;
+}
+
+/** The currencies an organisation uses, which the worker may read too. */
+export async function readCurrencies(tx: Tx): Promise<readonly string[]> {
+  const row = await fundraisingDb(tx)
+    .selectFrom('app.tenant')
+    .select(['base_currency', 'award_currencies'])
+    .executeTakeFirstOrThrow();
+  return [...new Set([row.base_currency, ...row.award_currencies])];
+}
+
+/** The organisation's name, which the worker may read too. */
+export async function readName(tx: Tx): Promise<string> {
+  const { name } = await fundraisingDb(tx)
+    .selectFrom('app.tenant')
+    .select('name')
+    .executeTakeFirstOrThrow();
+  return name;
 }
 
 export async function readTenant(tx: Tx): Promise<Tenant> {
@@ -203,6 +243,25 @@ export const isoOrNull = (time: Date | null): string | null =>
 export const present = (ids: readonly (string | null | undefined)[]): string[] => [
   ...new Set(ids.filter((id) => typeof id === 'string')),
 ];
+
+/** Holds back anyone else doing the same in this organisation until this request is done. */
+export async function oneAtATime(tx: Tx, doing: string): Promise<void> {
+  await tx
+    .selectNoFrom((eb) =>
+      eb
+        .fn('pg_advisory_xact_lock', [
+          eb.fn('hashtextextended', [
+            eb.fn('concat', [
+              eb.cast(eb.fn('app.current_tenant_id', []), 'text'),
+              eb.cast(eb.val(`:fundraising.${doing}`), 'text'),
+            ]),
+            eb.cast(eb.val(0), 'bigint'),
+          ]),
+        ])
+        .as('locked'),
+    )
+    .execute();
+}
 
 /** Whether a party is erased, as the database's own guards ask it. */
 export async function isErased(tx: Tx, partyId: string): Promise<boolean> {
@@ -242,6 +301,9 @@ const refusals: Readonly<Record<string, keyof typeof fundraisingRefusals>> = {
   gift_is_voided: 'giftVoided',
   gift_is_claimed: 'giftClaimed',
   declaration_gift_once: 'declarationOnce',
+  payment_source_name_once: 'sourceNameTaken',
+  payment_gift_once: 'paymentGiftTaken',
+  payment_source_ended_fixed: 'sourceEnded',
 };
 
 /** Whether party.refuse_erased_party() refused it: nobody writes about someone who was erased. */

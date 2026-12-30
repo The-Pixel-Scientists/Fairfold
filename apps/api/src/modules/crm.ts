@@ -61,6 +61,7 @@ import {
   applicantParties,
   grantLabels,
   grantsTimelineReads,
+  organisationStandings,
 } from '@pixel-scientists/grants/server';
 import {
   createPartyMerges,
@@ -183,6 +184,7 @@ export const crmComposition: ModuleFactory = ({
     notFound: platform.notFound,
     refuse: platform.refuse,
     parties: partyReadsForCrm,
+    standings: organisationStandings,
     merges: {
       mergeParties: async (request, input) => {
         const outcome = await merges().mergeParties(request, input);
@@ -265,6 +267,8 @@ export const crmComposition: ModuleFactory = ({
   const routes: Route[] = [
     route(crmRoutes.searchParties, handlers.searchParties),
     route(crmRoutes.getCrmOverview, handlers.getCrmOverview),
+    route(crmRoutes.getReach, handlers.getReach),
+    route(crmRoutes.listReachedOrganisations, handlers.listReachedOrganisations),
     route(crmRoutes.getOrganisationRecord, handlers.getOrganisationRecord),
     ...recordTaskRouteList(
       { list: crmRoutes.listOrganisationTasks, add: crmRoutes.addOrganisationTask },

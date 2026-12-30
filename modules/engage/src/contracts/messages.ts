@@ -34,6 +34,12 @@ export const engageMessages = {
   pageHeading: 'Enter a heading for the page.',
   awardsFrom: 'Enter a date, or leave it empty to show every award.',
   holdBack: 'Say why this award is kept off the page.',
+  service: 'Choose a mailing service.',
+  serviceKey:
+    'Enter the API key as Mailchimp shows it: 32 letters and numbers, then a dash and a few more, such as us21.',
+  serviceAudience: 'Choose an audience from the list.',
+  serviceTag: 'Enter the tag these people get.',
+  servicePersonState: 'Choose what became of them from the list.',
 } as const;
 
 export type EngageMessage = (typeof engageMessages)[keyof typeof engageMessages];
@@ -118,6 +124,26 @@ export const engageRefusals = {
   alreadyHeldBack: 'This award is already kept off the page.',
   purposeNotOffered:
     'People can no longer agree to hear about this. Choose another purpose for the mailing.',
+  serviceNotSetUp:
+    "This server can't be linked to a mailing service yet. Ask whoever runs it to set the connection, unsubscribe and suppression secrets.",
+  serviceDemo:
+    'Anyone can sign in to this demo, so it takes no key to a real account. Try the practice service.',
+  serviceLinked: 'A mailing service is already linked. End that link first.',
+  serviceNoLink: 'No mailing service is linked. Link one first.',
+  serviceNoKey: 'This mailing service takes no key.',
+  serviceEnding: 'This link is ending. Wait for it to finish, then link the service again.',
+  serviceNotRead: 'The account is still being read. Try again in a minute.',
+  serviceAudienceGone: 'That audience is no longer there. Choose another.',
+  serviceAudienceFixed:
+    'This link already has its audience and purpose. To use others, end it and link the service again.',
+  servicePurposeNotOffered:
+    'People can no longer agree to hear about this. Choose another purpose.',
+  serviceNoAudience: 'Choose an audience and a purpose first.',
+  serviceStopped: 'This link has stopped. Put right what stopped it, then try again.',
+  serviceShared: 'This is already being sent. Stop sending it first if it needs another tag.',
+  serviceTagTaken: 'Something else is already sent with this tag. Choose a different tag.',
+  serviceTooMany: 'This would send more than 50,000 people. Choose a smaller list or segment.',
+  serviceTooManyShares: 'A link sends up to 20 lists and segments. Stop sending one first.',
 } as const;
 
 /** How far ahead a mailing may be set to send. */
