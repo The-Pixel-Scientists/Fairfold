@@ -6,6 +6,7 @@
 // console-production they run under the production content security policy.
 
 import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
+import { shippedDecisionReasons } from '@pixel-scientists/grants/contracts';
 import type { Page } from '@playwright/test';
 
 import { problem } from './auth-api.ts';
@@ -459,6 +460,59 @@ const states: State[] = [
         .getByRole('button', { name: 'Record decision' })
         .click();
       await expect(page.getByRole('dialog', { name: 'Record decision' })).toBeVisible();
+    },
+  },
+  {
+    name: 'why there was no award in one round',
+    prepare: mixed,
+    open: async (page) => {
+      await openList(page);
+      await page.getByText('Why there was no award').click();
+      await expect(page.getByRole('link', { name: /^Compare with other rounds/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'the reasons for no award, counted for one round',
+    prepare: async (_, page) => {
+      const reasons = shippedDecisionReasons.map((reason, index) => ({
+        ...reason,
+        given: index < 3 ? 9 - index * 3 : 0,
+      }));
+      await page.route(/\/api\/console\/decision-reasons(\/figures\?.*)?$/, (route) =>
+        route.fulfill({
+          json: route.request().url().includes('/figures')
+            ? {
+                decided: 16,
+                withoutReason: 2,
+                withFeedback: 11,
+                reasons: reasons.slice(0, 3).map(({ key, label, given }) => ({
+                  key,
+                  label,
+                  declined: given - 1,
+                  waitlisted: 1,
+                })),
+              }
+            : { reasons, updatedAt: null },
+        }),
+      );
+    },
+    open: async (page) => {
+      await page.goto(`/northfield/decision-reasons?roundId=${ids.round}`);
+      await expect(page.getByLabel('Round', { exact: true })).toHaveValue(ids.round);
+      await expect(page.getByRole('table')).toBeVisible();
+    },
+  },
+  {
+    name: 'the dialog with what the reviewers wrote',
+    open: async (page) => {
+      await openRecordDialog(page);
+      const dialog = page.getByRole('dialog', { name: 'Record decision' });
+      await dialog.getByRole('radio', { name: 'Declined' }).check();
+      await dialog.getByText('What the reviewers wrote').click();
+      await dialog.getByRole('button', { name: /^Add to feedback what Tom Okafor/ }).click();
+      await expect(dialog.getByLabel(/^Feedback for the applicant/)).toHaveValue(
+        'The costs are vague. No quote for the kitchen.',
+      );
     },
   },
   {

@@ -173,6 +173,12 @@ export const feedbackCorrectionsSchema = z.object({
 
 export type FeedbackCorrections = z.infer<typeof feedbackCorrectionsSchema>;
 
+/** One programme, one round, or every decision where neither is given. */
+export const reasonFiguresQuerySchema = z.strictObject({
+  programmeId: idSchema.optional(),
+  roundId: idSchema.optional(),
+});
+
 /**
  * What the reasons add up to, over every decision that is not an award, in
  * one programme or round or across them all. A decision may give several

@@ -22,6 +22,7 @@ import type { Page } from '@playwright/test';
 
 import { consoleSession, problem } from './auth-api.ts';
 import type { Reply } from './auth-api.ts';
+import { criteria } from './assessment-api.ts';
 import { ids, programme, round } from './programme-api.ts';
 import { crowd, stubSubmissions } from './submissions-api.ts';
 import type { SubmissionStub } from './submissions-api.ts';
@@ -42,6 +43,30 @@ interface Held {
   /** What the feedback said before each change since the release, newest first. */
   corrections?: { before: string; why: string }[];
 }
+
+/** What two reviewers wrote about every submission here. */
+const [first] = criteria;
+const COMMENTS = {
+  stages: [
+    {
+      stage: { id: ids.review, name: 'Review' },
+      criteria: first === undefined ? [] : [first],
+      reviews: [
+        ['Priya Shah', 5, 'Strong local need, and they have shown who will come.'],
+        ['Tom Okafor', 3, 'The costs are vague. No quote for the kitchen.'],
+      ].map(([name, score, comment], index) => ({
+        assignmentId: `00000000-0000-4000-8000-${String(800 + index).padStart(12, '0')}`,
+        reviewer: {
+          membershipId: `00000000-0000-4000-8000-${String(810 + index).padStart(12, '0')}`,
+          name,
+        },
+        submittedAt: '2026-11-10T09:00:00.000Z',
+        weightedTotal: score,
+        scores: [{ criterionId: first?.id ?? '', score, comment }],
+      })),
+    },
+  ],
+};
 
 /** When every correction here was made. */
 const CORRECTED_AT = '2026-11-27T10:30:00.000Z';
@@ -160,6 +185,7 @@ export async function stubDecisions(
           meanScore: meanOf(index),
           ...(stub.adjusted === 'in_use' ? { adjustedScore: meanOf(index) + 0.15 } : {}),
           reviews: 2,
+          amountAsked: gbp(14_200 + index * 100),
           decision: held ? decisionOf(held) : null,
           email: held?.email ?? null,
           authority: null,
@@ -219,6 +245,9 @@ export async function stubDecisions(
       permissions,
     )
   ).sent;
+  await page.route(/\/api\/console\/submissions\/[^/]+\/scores$/, (route) =>
+    route.fulfill({ json: COMMENTS }),
+  );
 
   await page.route(
     (url) =>

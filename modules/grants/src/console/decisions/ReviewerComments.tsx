@@ -119,9 +119,9 @@ function Comments({ submissionId, onCopy }: CommentsProps) {
                           setCopied(`Added what ${reviewer} wrote about ${label} to the feedback.`);
                         }}
                       >
-                        Add to feedback
+                        Add to feedback{' '}
                         <span className="sr-only">
-                          : {reviewer} on {label}
+                          what {reviewer} wrote about {label}
                         </span>
                       </Button>
                     )}

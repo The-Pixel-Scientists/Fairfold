@@ -97,6 +97,6 @@ export const loadReasons = () => call(getDecisionReasons, {});
 export const saveReasons = (body: DecisionReasonsInput, options: { readonly openedAt?: string }) =>
   call(setDecisionReasons, { body }, options);
 
-/** What the reasons add up to: in every round, or in one programme where its id is given. */
-export const loadReasonFigures = (programmeId: string) =>
-  call(getReasonFigures, { query: programmeId === '' ? {} : { programmeId } });
+/** What the reasons add up to: in every round, or in the programme or round whose id is given. */
+export const loadReasonFigures = (search: string) =>
+  call(getReasonFigures, { query: Object.fromEntries(new URLSearchParams(search)) });

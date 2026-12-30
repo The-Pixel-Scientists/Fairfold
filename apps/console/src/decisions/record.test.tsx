@@ -4,10 +4,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { submissionScores } from '../assessment/fixtures.ts';
 import { problem, stubApi } from '../testing/api.ts';
 import { joined } from '../testing/names.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
-import { api, decision, ids, list, ok, pageReads, row, rows } from './fixtures.ts';
+import { api, decision, ids, list, ok, pageReads, pounds, row, rows } from './fixtures.ts';
 
 setUpConsoleTests();
 
@@ -189,6 +190,92 @@ describe('recording one decision', () => {
         feedback: '',
       });
     });
+  });
+
+  it('shows the budget and what reviewers wrote, and adds a comment to the feedback', async () => {
+    const user = userEvent.setup();
+    const scores = `GET /console/submissions/${cafe.submissionId}/scores`;
+    const said = 'Strong local need.\nThe costs are vague.';
+    const [stage] = submissionScores.stages;
+    if (stage === undefined) throw new Error('The fixture has no stage.');
+    const sent = stubApi({
+      ...pageReads(
+        list(
+          rows.map((item) =>
+            item.submissionId === cafe.submissionId
+              ? row(4, { amountAsked: pounds(14_200) })
+              : item,
+          ),
+        ),
+      ),
+      [scores]: ok({
+        stages: [
+          {
+            ...stage,
+            reviews: stage.reviews.map((review, index) => ({
+              ...review,
+              scores: review.scores.map((score, at) =>
+                index === 0 && at === 0 ? { ...score, comment: said } : score,
+              ),
+            })),
+          },
+        ],
+      }),
+      [api.record(cafe.submissionId)]: ok(decision('declined')),
+    });
+    await openPage();
+    await user.click(
+      screen.getByRole('button', { name: action('Record decision', 'Riverside Repair Cafe') }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Record decision' });
+    expect(within(dialog).getByText('Their budget comes to £14,200.')).toBeTruthy();
+
+    // Nobody waits for the comments until they ask for them.
+    expect(sent.some(({ key }) => key === scores)).toBe(false);
+    await user.click(within(dialog).getByText('What the reviewers wrote'));
+    expect(await within(dialog).findByText(/^Strong local need\./)).toBeTruthy();
+    expect(within(dialog).getByText('Priya Shah, scored 5')).toBeTruthy();
+    expect(within(dialog).queryByText(/^Tom Okafor/)).toBeNull();
+    const add = { name: /^Add to feedback/ };
+    expect(within(dialog).queryByRole('button', add)).toBeNull();
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Declined' }));
+    const box = within(dialog).getByLabelText<HTMLTextAreaElement>(/^Feedback for the applicant/);
+    await user.type(box, 'Thank you.');
+    await user.click(within(dialog).getByRole('button', add));
+    expect(box.value).toBe(`Thank you.\n\n${said}`);
+    expect(within(dialog).getByText(/^Added what Priya Shah wrote about /)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Record decision' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === api.record(cafe.submissionId))?.body).toEqual({
+        outcome: 'declined',
+        feedback: `Thank you.\n\n${said}`,
+        first: true,
+      });
+    });
+  });
+
+  it('offers no comments with no reviews, or while the scores are kept from the reader', async () => {
+    const user = userEvent.setup();
+    stubApi(
+      pageReads(
+        list(
+          rows.map((item) =>
+            item.submissionId === cafe.submissionId
+              ? row(4, { meanScore: null, withheld: 'own_review' })
+              : item,
+          ),
+        ),
+      ),
+    );
+    await openPage();
+    for (const name of ['Riverside Repair Cafe', 'Eastgate Music Trust']) {
+      await user.click(screen.getByRole('button', { name: action('Record decision', name) }));
+      const dialog = await screen.findByRole('dialog', { name: 'Record decision' });
+      expect(within(dialog).queryByText('What the reviewers wrote')).toBeNull();
+      expect(within(dialog).queryByText(/^Their budget/)).toBeNull();
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    }
   });
 
   it('says what to fix before sending anything', async () => {

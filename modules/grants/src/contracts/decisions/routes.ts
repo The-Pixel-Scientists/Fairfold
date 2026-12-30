@@ -56,6 +56,7 @@ import {
   decisionReasonsInputSchema,
   feedbackCorrectionInputSchema,
   feedbackCorrectionsSchema,
+  reasonFiguresQuerySchema,
   reasonFiguresSchema,
   savedDecisionReasonsSchema,
 } from './reasons.ts';
@@ -202,7 +203,7 @@ export const getReasonFigures = defineRoute({
   method: 'GET',
   path: '/console/decision-reasons/figures',
   summary: 'How often each reason was given, for a round, a programme or all of them',
-  query: z.strictObject({ programmeId: idSchema.optional(), roundId: idSchema.optional() }),
+  query: reasonFiguresQuerySchema,
   responses: { 200: reasonFiguresSchema },
 });
 

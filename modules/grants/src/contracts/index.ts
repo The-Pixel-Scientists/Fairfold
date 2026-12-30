@@ -323,6 +323,7 @@ export {
   MAX_FEEDBACK,
   MAX_REASONS,
   MAX_REASONS_LISTED,
+  reasonFiguresQuerySchema,
   reasonFiguresSchema,
   savedDecisionReasonsSchema,
   shippedDecisionReasons,
