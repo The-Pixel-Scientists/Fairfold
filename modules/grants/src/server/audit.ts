@@ -220,6 +220,7 @@ export const grantsSubjectRules: Readonly<Record<GrantsAuditAction, SubjectRule>
   'grants.named_referee.removed': namedReferee,
   'grants.reference.asked': reference,
   'grants.reference.asked_again': reference,
+  'grants.reference.reminded': reference,
   'grants.reference.given': reference,
   'grants.reference.declined': reference,
   'grants.reference.removed': reference,

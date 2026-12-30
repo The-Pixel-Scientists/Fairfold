@@ -240,13 +240,23 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on grants.feedback_correction',
   'UPDATE on column grants.feedback_correction.feedback_before',
   'UPDATE on column grants.feedback_correction.why',
-  // The people an applicant named, and erasing them with what they wrote (migration 0532). It
-  // never reads what a referee said.
+  // The people an applicant named, and erasing them with what they wrote (migration 0532), and
+  // who to remind and when (migration 0589). It never reads what a referee said.
   'SELECT on grants.named_referee',
   'DELETE on grants.named_referee',
-  ...['tenant_id', 'id', 'application_id'].map(
-    (name) => `SELECT on column grants.reference.${name}`,
-  ),
+  ...[
+    'tenant_id',
+    'id',
+    'application_id',
+    'name',
+    'email',
+    'status',
+    'asked_at',
+    'expires_at',
+    'reminded_at',
+  ].map((name) => `SELECT on column grants.reference.${name}`),
+  'UPDATE on column grants.reference.reminded_at',
+  'UPDATE on column grants.reference.reminder_failed',
   'DELETE on grants.reference',
   ...['tenant_id', 'id', 'reference_id'].map(
     (name) => `SELECT on column grants.reference_answer.${name}`,

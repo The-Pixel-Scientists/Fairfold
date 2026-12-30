@@ -36,6 +36,7 @@ export default function ApplicantRefereePage() {
             : `${organisation} would like to ask you about them.`}
         </>
       )}
+      project={({ project }) => project}
       readers={({ applicant, organisation, named }) => (
         <>
           <p className="text-body text-ink">

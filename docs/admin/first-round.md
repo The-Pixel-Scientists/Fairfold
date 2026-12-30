@@ -118,11 +118,19 @@ nobody.
 3. When you want a reference, open the application, then its **References** tab,
    and ask someone the applicant named or type in someone else. Tell the
    applicant first if they did not name that person, or asked to be told, and
-   tick the box to say you have.
+   tick the box to say you have. **Ask everyone they named** emails each of
+   them in one go.
+4. If it would help them, say what the project is, in a sentence. They read it on
+   the page and it is not in the email. It is filled in for the next person you
+   ask about the same application.
 
 The referee gets an email with a link that works for 21 days. They need no
 account. The email does not say who the reference is about; the page it opens
-does. What they send cannot be changed, by them or by you. When they answer or say
+does. If they have not answered a week before the link stops, Fairfold reminds
+them once, unless the application is over. The reminder has no link in it. It
+says which email to look for, and to ask you for a new link if they cannot find
+it. The tab shows the day they were reminded, or that the reminder could not be
+delivered. What they send cannot be changed, by them or by you. When they answer or say
 no, whoever asked them gets a task, on **My tasks**. The applicant sees
 whether each person they named has answered or said no, and can name someone else
 in place of one who said no.

@@ -62,6 +62,17 @@ has them.
 - The worker, which erases, cannot read what a referee wrote.
 - The key starts `fcg_`, so that a referee's link for a job never opens the page
   for a grant or the other way round.
+- Someone who has not answered a week before their link stops is reminded once,
+  by email, while the application can still have a reference (migration 0589).
+  Only the hash of a key is kept, and a new link would end the one they have, so
+  the reminder has no link. It says which email the link is in. A new link may be
+  reminded about again. The worker can read a referee's name and address for this.
+- Whoever asks can say what the project is, in 300 characters. The referee reads
+  it on the page, and it is never in an email.
+- Staff can ask everyone the applicant named at once. Each is a request of its
+  own, so one that is refused does not undo an email already sent to another.
+  Nobody is asked automatically when an application is sent: a member decides,
+  and the task for the answer goes to them.
 - The two tools share the screens and the email. Each keeps its own tables and
   its own rules on who can read them.
 

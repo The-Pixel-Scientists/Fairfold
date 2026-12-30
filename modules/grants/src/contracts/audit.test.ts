@@ -102,6 +102,7 @@ describe('grants audit actions', () => {
       'Named referee removed',
       'Reference asked',
       'Reference asked again',
+      'Reference reminded',
       'Reference given',
       'Reference declined',
       'Reference removed',

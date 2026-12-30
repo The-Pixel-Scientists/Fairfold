@@ -32,6 +32,7 @@ const LINE_CHECKS = [
   'publisher_setting_funder_name_text',
   'reference_capacity_text',
   'reference_name_text',
+  'reference_project_text',
   'review_kind_name_text',
   'review_question_label_text',
   'round_title_text',

@@ -879,6 +879,9 @@ export interface GrantsReference {
   expires_at: Generated<Timestamp>;
   id: Generated<string>;
   name: string;
+  project: Generated<string>;
+  reminded_at: Timestamp | null;
+  reminder_failed: Generated<boolean>;
   status: Generated<string>;
   tenant_id: string;
   token_hash: Buffer | null;

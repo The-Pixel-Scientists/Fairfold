@@ -77,6 +77,7 @@ export const grantsAuditActions = defineAuditActions('grants', [
   'grants.named_referee.removed',
   'grants.reference.asked',
   'grants.reference.asked_again',
+  'grants.reference.reminded',
   'grants.reference.given',
   'grants.reference.declined',
   'grants.reference.removed',

@@ -56,6 +56,8 @@ export interface ReferencePageProps<T extends Asked> {
   nameOf: (asked: T) => string;
   /** Why they were asked, after "Hello". */
   why: (asked: T) => ReactNode;
+  /** What the project is, in the organisation's own words, where it says. */
+  project?: (asked: T) => string;
   /** Who reads it, and what happens to it. */
   readers: (asked: T) => ReactNode;
 }
@@ -96,9 +98,11 @@ function Answers<T extends Asked>({
   oneAnswer,
   nameOf,
   why,
+  project,
   readers,
 }: Omit<ReferencePageProps<T>, 'read'> & { asked: T; linkKey: RefereeLink }) {
   const { organisation, referee, questions, linkEndsAt, timeZone } = asked;
+  const about = project?.(asked) ?? '';
   const [answers, setAnswers] = useState<readonly string[]>(() => questions.map(() => ''));
   const [done, setDone] = useState<'given' | 'declined' | null>(null);
   const [sure, setSure] = useState(false);
@@ -162,6 +166,11 @@ function Answers<T extends Asked>({
         <p>
           Hello {referee}. {why(asked)}
         </p>
+        {about !== '' && (
+          <p className="[overflow-wrap:anywhere]">
+            {organisation} says this about the project: {about}
+          </p>
+        )}
         <p>
           Answer what you can by {momentWords(new Date(linkEndsAt), timeZone).day}. Leave a question
           empty if you do not know. You can send your answers once.
