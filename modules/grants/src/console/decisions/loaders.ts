@@ -4,9 +4,12 @@
 // reads again only when a page asks it to.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   askAwardApproval,
+  getDecisionReasons,
+  getReasonFigures,
   linkAwardBoardDecision,
   listAwardBoardDecisions,
   listDecisions,
@@ -16,8 +19,14 @@ import {
   recordDecisions,
   releaseDecisions,
   sendDecisionEmails,
+  setDecisionReasons,
 } from '../../contracts/index.ts';
-import type { DecisionInput } from '../../contracts/index.ts';
+import type {
+  BulkDecisionInput,
+  OneDecisionInput,
+  DecisionReasonsInput,
+  DecisionRow,
+} from '../../contracts/index.ts';
 import { loadRoundNames } from '../assessment/loaders.ts';
 
 export const loadDecisions = (roundId: string) => call(listDecisions, { params: { roundId } });
@@ -30,29 +39,33 @@ export async function loadDecisionPage(roundId: string) {
 
 export type DecisionPage = Awaited<ReturnType<typeof loadDecisionPage>>;
 
-export const record = (submissionId: string, body: DecisionInput) =>
-  call(recordDecision, { params: { submissionId }, body });
+export const record = (submissionId: string, body: OneDecisionInput, options: OpenedAt) =>
+  call(recordDecision, { params: { submissionId }, body }, options);
 
-export const recordMany = (
-  roundId: string,
-  decisions: readonly { submissionId: string; decision: DecisionInput }[],
-) => call(recordDecisions, { params: { roundId }, body: { decisions: [...decisions] } });
+export const recordMany = (roundId: string, decisions: BulkDecisionInput['decisions']) =>
+  call(recordDecisions, { params: { roundId }, body: { decisions } });
 
 export const loadEmail = (submissionId: string) =>
   call(previewDecisionEmail, { params: { submissionId } });
 
 /**
  * Releases the decisions the person has just checked, by name. A round with
- * more than a request may name is released as a whole instead.
+ * more than a request may name is released as a whole instead. Either is
+ * refused if one has changed since these were read.
  */
-export const releaseChecked = (roundId: string, submissionIds: readonly string[]) =>
-  call(releaseDecisions, {
+export function releaseChecked(roundId: string, rows: readonly DecisionRow[]) {
+  const times = rows.flatMap(({ decision }) => decision?.updatedAt ?? []);
+  // An older server gives no times, and then there is nothing to compare.
+  const read = times.length === rows.length ? { readAt: times } : {};
+  const submissionIds = rows.map((row) => row.submissionId);
+  return call(releaseDecisions, {
     params: { roundId },
     body:
       submissionIds.length <= MAX_DECISIONS
-        ? { release: 'chosen', submissionIds: [...submissionIds] }
-        : { release: 'all' },
+        ? { release: 'chosen', submissionIds, ...read }
+        : { release: 'all', ...read },
   });
+}
 
 export const sendUnsent = (roundId: string) => call(sendDecisionEmails, { params: { roundId } });
 
@@ -67,3 +80,12 @@ export const loadBoardChoices = (submissionId: string) =>
 /** Names the board's decision that approves an award, or none. */
 export const linkBoardDecision = (submissionId: string, boardDecisionId: string | null) =>
   call(linkAwardBoardDecision, { params: { submissionId }, body: { boardDecisionId } });
+
+export const loadReasons = () => call(getDecisionReasons, {});
+
+export const saveReasons = (body: DecisionReasonsInput, options: { readonly openedAt?: string }) =>
+  call(setDecisionReasons, { body }, options);
+
+/** What the reasons add up to: in every round, or in one programme where its id is given. */
+export const loadReasonFigures = (programmeId: string) =>
+  call(getReasonFigures, { query: programmeId === '' ? {} : { programmeId } });

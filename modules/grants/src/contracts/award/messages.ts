@@ -18,17 +18,29 @@ export const awardMessages = {
   reasonTooLong: 'Keep the reason to 2,000 characters or fewer.',
   noteTooLong: 'Keep the note to 2,000 characters or fewer.',
   accept: 'Confirm that your organisation accepts the agreement.',
+  signaturesNeeded: 'Enter how many people must sign, from 1 to 10.',
+  signaturesIndividual:
+    'This grant is to one person, so only they can sign the agreement. Ask for one signature.',
+  signerRole: 'Enter your role at the organisation, such as chair of trustees.',
+  signerName:
+    'Add your name to your details before you sign, so that the agreement shows who signed it.',
+  signerRoleTooLong: 'Keep your role to 100 characters or fewer.',
+  alreadySigned: 'You have signed this agreement already. Somebody else needs to sign it too.',
+  agreementChanged:
+    'The agreement has changed since you opened this page. Reload the page and read it again before you sign.',
   notAwarded:
     'This application has no award. Record an award in its decision and release it first.',
   notReleased:
     'The decision has not been released to the applicant yet. Release it before you offer the agreement.',
+  paymentNotReleased:
+    'The applicant has not been told of this decision yet. Release it before you send a payment.',
   agreementOffered:
     'The agreement has been offered, so its terms cannot change. Take the offer back first.',
   agreementAccepted: 'The grantee has accepted the agreement, so it can no longer change.',
   noAgreement: 'This award has no agreement yet. Write one first.',
   notOffered: 'The agreement is not waiting for the grantee to accept it.',
   notAccepted:
-    'The grantee has not accepted the agreement yet. Payments are held until they accept it.',
+    'The grantee has not accepted the agreement yet. Payments are held until they accept it, with every signature it needs.',
   conditionsOpen:
     'A condition on this payment is not met yet. Mark it met, or waive it, before you send the payment.',
   conditionGone:

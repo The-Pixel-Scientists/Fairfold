@@ -42,6 +42,7 @@ type ReportTables = {
     covers_to: string | null;
     state: Generated<ReportState>;
     submitted_at: Date | null;
+    first_submitted_at: Date | null;
     submitted_message_id: string | null;
     reviewed_at: Date | null;
     reviewed_by: string | null;

@@ -85,6 +85,11 @@ export const criterionSchema = z.object({
   weight: z.int(),
   scaleMin: z.int(),
   scaleMax: z.int(),
+  /**
+   * What each score means, from the lowest up: one for every score on the
+   * scale, empty where nobody has described it. Absent when none is.
+   */
+  scoreWords: z.array(z.string()).optional(),
 });
 
 export type Criterion = z.infer<typeof criterionSchema>;
@@ -125,6 +130,16 @@ export const stageSchema = z.object({
   questions: z.array(reviewQuestionSchema).optional(),
   /** The funder's name for its own kind of review; null or absent for a default kind. */
   reviewKindName: z.string().nullable().optional(),
+  /**
+   * How many reviews at the stage have a score saved, whether submitted or
+   * still under way. From the first, its criteria keep their weights, scales
+   * and score descriptions. Absent when none has.
+   */
+  scoredReviews: z.int().optional(),
+  /** Whether scores here are adjusted for reviewers who mark high or low. Absent when they are not. */
+  adjustScores: z.boolean().optional(),
+  /** When the stage or its rubric last changed, which a save of the rubric sends back (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Stage = z.infer<typeof stageSchema>;
@@ -133,6 +148,26 @@ export type Stage = z.infer<typeof stageSchema>;
 export const stageListSchema = z.object({ stages: z.array(stageSchema) });
 
 export type StageList = z.infer<typeof stageListSchema>;
+
+/** A rubric another stage uses, to start a new one from. */
+export const usedRubricSchema = z.object({
+  stage: z.object({ id: idSchema, name: z.string() }),
+  round: z.object({ id: idSchema, title: z.string() }),
+  programme: z.object({ id: idSchema, title: z.string() }),
+  criteria: z.array(criterionSchema),
+  questions: z.array(reviewQuestionSchema),
+});
+
+export type UsedRubric = z.infer<typeof usedRubricSchema>;
+
+/** The funder's rubrics, those of the latest rounds first. */
+export const usedRubricListSchema = z.object({
+  rubrics: z.array(usedRubricSchema),
+  /** Whether there are older ones that the list has no room for. */
+  more: z.boolean(),
+});
+
+export type UsedRubricList = z.infer<typeof usedRubricListSchema>;
 
 /** A template's latest version. Until the server records purposes (S12-53), none reads as a service email. */
 export const emailTemplateSchema = z.object({

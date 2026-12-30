@@ -23,6 +23,7 @@ import {
   giftRow,
   id,
   ok,
+  refused,
   open,
   page,
   promise,
@@ -34,6 +35,7 @@ import {
   trust,
   winter,
 } from './harness.test.tsx';
+import { today } from './words.ts';
 
 const nothing: FundraisingOverview['todo'] = {
   toThank: 0,
@@ -46,6 +48,8 @@ const nothing: FundraisingOverview['todo'] = {
   unconfirmed: 0,
   undeclared: 0,
   lettersFailed: 0,
+  paymentsToCheck: 0,
+  sourcesStopped: 0,
 };
 
 const overview = (change: Partial<FundraisingOverview> = {}): FundraisingOverview => ({
@@ -169,6 +173,35 @@ describe('a gift', () => {
     ]);
   });
 
+  it('like one that is there already is recorded once somebody says it is another', async () => {
+    const reads = {
+      ...formReads,
+      ...history,
+      'GET /legacies?show=open': ok({ ...page, legacies: [], toCome: [] }),
+      [`GET /gifts/${GIFT}`]: ok(gift({ donor: trust })),
+    };
+    stubFetch({
+      ...reads,
+      'POST /gifts': refused(fundraisingMessages.giftAlike, [
+        { field: 'another', message: fundraisingMessages.giftAlike },
+      ]),
+    });
+    open('/fundraising/gifts/new', fundraiser);
+    const record = await screen.findByRole('button', { name: 'Record gift' });
+    expect(screen.queryByRole('checkbox', { name: /^This is another gift/ })).toBeNull();
+    await userEvent.type(screen.getAllByLabelText('Amount')[0] ?? document.body, '20');
+    await userEvent.selectOptions(screen.getByLabelText('How it was paid'), 'Bank transfer');
+    await userEvent.click(record);
+    const another = await screen.findByRole('checkbox', { name: /^This is another gift/ });
+    expect(screen.getAllByText(fundraisingMessages.giftAlike)).toHaveLength(1);
+
+    const sent = stubFetch({ ...reads, 'POST /gifts': ok(gift({ donor: trust }), 201) });
+    await userEvent.click(another);
+    await userEvent.click(record);
+    expect(await screen.findByRole('heading', { level: 1, name: /The Marram Trust/ })).toBeTruthy();
+    expect(sent.to('POST /gifts')).toMatchObject([{ amountMinor: 2000, another: true }]);
+  });
+
   it('from somebody since erased says so, with no link to a page that is not there', async () => {
     stubFetch({
       [`GET /gifts/${GIFT}`]: ok(
@@ -191,6 +224,35 @@ describe('a gift', () => {
     open(`/fundraising/gifts/${GIFT}`, fundraiser);
     expect(await screen.findByText(words)).toBeTruthy();
     expect(screen.getByText('£12.50')).toBeTruthy();
+  });
+
+  it('that is taken out asks for the day the money went back, unless it was a mistake', async () => {
+    const path = `POST /gifts/${GIFT}/void`;
+    const sent = stubFetch({
+      [`GET /gifts/${GIFT}`]: ok(gift()),
+      [path]: ok(gift({ aid: 'none', voidReason: 'bounced', givenBackOn: today() })),
+    });
+    open(`/fundraising/gifts/${GIFT}`, fundraiser);
+    await userEvent.click(await screen.findByRole('button', { name: 'Take out' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Take out this gift' }));
+    const why = dialog.getByLabelText('Why');
+    await userEvent.selectOptions(why, 'Recorded by mistake');
+    expect(dialog.queryByText('The day the money went back')).toBeNull();
+    await userEvent.selectOptions(why, 'The payment did not go through');
+    expect(dialog.getByText('The day the money went back')).toBeTruthy();
+    await userEvent.click(dialog.getByRole('button', { name: 'Take out gift' }));
+    expect(await screen.findByText('Gift taken out.')).toBeTruthy();
+    expect(sent.to(path)).toEqual([{ reason: 'bounced', givenBackOn: today() }]);
+  });
+
+  it.each([
+    [true, 'Due in the bank'],
+    [false, 'Reached the bank'],
+  ])('in a payout still coming (%s) says "%s"', async (coming, words) => {
+    const deposit = { id: id(70), on: '2026-12-31', coming };
+    stubFetch({ [`GET /gifts/${GIFT}`]: ok(gift({ deposit })) });
+    open(`/fundraising/gifts/${GIFT}`, fundraiser);
+    expect(await screen.findByText(words)).toBeTruthy();
   });
 
   it('that was claimed on and then paid back says which claim gives the tax back', async () => {
@@ -279,6 +341,12 @@ describe('importing gifts', () => {
     const check = await screen.findByRole('button', { name: 'Check the file' });
     await userEvent.click(check);
     expect((await screen.findAllByText('Choose the file to import.')).length).toBeGreaterThan(0);
+    const empty = new File(['\r\n\r\n'], 'empty.csv', { type: 'text/csv' });
+    await userEvent.upload(screen.getByLabelText('CSV file'), empty);
+    await userEvent.click(check);
+    expect(
+      (await screen.findAllByText('This file is empty. Choose another.')).length,
+    ).toBeGreaterThan(0);
     const file = new File(['When,Amount\nsoon,5'], 'page.csv', { type: 'text/csv' });
     await userEvent.upload(screen.getByLabelText('CSV file'), file);
     await userEvent.click(check);

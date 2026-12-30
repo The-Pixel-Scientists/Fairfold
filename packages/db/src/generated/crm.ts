@@ -142,6 +142,7 @@ export interface CrmLoggedEmail {
   logged_by: string;
   message_id: string | null;
   sent_at: Timestamp;
+  source: Generated<string>;
   subject: string;
   tenant_id: string;
   to_addresses: Generated<string[]>;

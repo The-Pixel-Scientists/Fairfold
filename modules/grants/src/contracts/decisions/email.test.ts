@@ -47,6 +47,18 @@ describe('renderTemplate', () => {
     ).toThrow();
   });
 
+  it('says that there is feedback after any template, with the way in where the template has none', () => {
+    const told = { ...values, hasFeedback: true };
+    const line = 'We have written feedback on your application. Sign in to read it';
+    const ours = renderTemplate({ outcome: 'declined', ...defaultEmailTemplates.declined }, told);
+    expect(ours.body.endsWith(`\n\n${line}.`)).toBe(true);
+    const own = renderTemplate(
+      { outcome: 'declined', subject: 'No', body: 'Not this time.' },
+      told,
+    );
+    expect(own.body).toBe(`Not this time.\n\n${line}:\n${values.portalLink}`);
+  });
+
   it('refuses any other merge field and stray braces', () => {
     for (const body of [
       '{{email}}',

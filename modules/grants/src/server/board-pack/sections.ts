@@ -19,7 +19,12 @@ import {
   type TemplateBlock,
   type TemplateVersion,
 } from '@pixel-scientists/domain/documents';
-import { fieldsOf, type FormField } from '@pixel-scientists/domain/forms';
+import {
+  addressSchema,
+  answerWords,
+  fieldsOf,
+  type FormField,
+} from '@pixel-scientists/domain/forms';
 import {
   DEFAULT_FORMATS,
   momentWords,
@@ -87,6 +92,14 @@ export function answerText(
   }
   const money = moneySchema.safeParse(value);
   if (money.success) return formatMoney(money.data, country);
+  if (
+    (field.type === 'address' || field.type === 'uk_address') &&
+    addressSchema.partial().safeParse(value).success
+  ) {
+    // As an envelope reads, with the country by name: the database keeps the parts in no order.
+    const words = answerWords(field, value);
+    if (typeof words === 'string') return plain(words) || NO_ANSWER;
+  }
   const address = Object.values(value as Record<string, unknown>)
     .filter((part): part is string => typeof part === 'string' && part !== '')
     .join(', ');

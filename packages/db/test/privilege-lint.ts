@@ -37,6 +37,8 @@
 //
 // It reads only catalogues that PUBLIC can read, so any role can run it.
 
+import { isDeepStrictEqual } from 'node:util';
+
 import type pg from 'pg';
 
 import { BACKUP_ROLE, findRoleProblems } from '../scripts/roles.ts';
@@ -220,10 +222,21 @@ export async function heldRights(
   return rows;
 }
 
+/** Owners with more than one function, and exactly which (ADR 0023). */
+const SHARED_OWNERS: ReadonlyMap<string, readonly string[]> = new Map([
+  // Both read what the public pages show about a round (ADR 0116).
+  [
+    'owner_grants_public_open_rounds',
+    ['grants.public_open_rounds(text)', 'grants.public_round_checks(text)'],
+  ],
+]);
+
 /**
- * Each approved definer function's owner: it owns that function and nothing
- * else in this database, and holds exactly its listed rights and policies.
+ * Each approved definer function's owner: it owns the functions
+ * DEFINER_FUNCTIONS lists for it and nothing else in this database, and holds
+ * exactly its listed rights and policies.
  * findRoleProblems() checks the owner role's attributes and memberships.
+ * An owner has one function, except those in SHARED_OWNERS.
  */
 async function definerOwnerProblems(client: pg.ClientBase): Promise<string[]> {
   const owners = [...DEFINER_FUNCTIONS.values()].map((approved) => approved.owner);
@@ -260,8 +273,16 @@ async function definerOwnerProblems(client: pg.ClientBase): Promise<string[]> {
       problems.push(`Function owner ${owner} lacks ${item}, which DEFINER_FUNCTIONS lists.`);
     }
   };
-  for (const [signature, approved] of DEFINER_FUNCTIONS) {
+  for (const approved of DEFINER_FUNCTIONS.values()) {
     const { owner } = approved;
+    const listed = [...DEFINER_FUNCTIONS]
+      .filter(([, other]) => other.owner === owner)
+      .map(([signature]) => signature);
+    if (listed.length > 1 && !isDeepStrictEqual(listed.sort(), SHARED_OWNERS.get(owner))) {
+      problems.push(
+        `Function owner ${owner} is listed for ${listed.join(' and ')}: give each its own.`,
+      );
+    }
     const mine = <T extends { role: string }>(rows: T[]) =>
       rows.filter((row) => row.role === owner);
     // pg_describe_object prints a function's arguments without spaces.
@@ -269,7 +290,7 @@ async function definerOwnerProblems(client: pg.ClientBase): Promise<string[]> {
       owner,
       'owns',
       mine(owned.rows).map((row) => row.object),
-      [`function ${signature.replaceAll(', ', ',')}`],
+      listed.map((signature) => `function ${signature.replaceAll(', ', ',')}`),
     );
     compare(
       owner,

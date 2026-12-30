@@ -6,7 +6,9 @@
 // that was recorded and not released never appears in the file or the
 // figures. The days are the tenant's own, and another tenant's awards never
 // reach this one's answers. The same functions run as app_worker in the
-// preparation job, which needs reads the database does not yet grant it.
+// preparation job and for Funding Map, so the last tests here run them as
+// the worker: an award counts at the amount a variation changed it to, and
+// not at all once its offer was taken back (migration 0555).
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -19,14 +21,16 @@ import {
   decisionRow,
   publisherRow,
 } from '../../../../../packages/db/test/grants/decision-fixtures.ts';
+import { aVariationRequest } from '../../../../../packages/db/test/grants/variation-fixtures.ts';
 import {
+  addMember,
   asMigratorIn,
   createTestTenant,
   insertRow,
   type TestTenant,
 } from '../../../../../packages/db/test/tenants.ts';
 import type { Tx } from '../programme/tables.ts';
-import { publicationFigures, publicationThreeSixtyGiving } from './publication.ts';
+import { announcedAwards, publicationFigures, publicationThreeSixtyGiving } from './publication.ts';
 
 interface Funder {
   readonly tenant: TestTenant;
@@ -202,3 +206,105 @@ describe('the 360Giving file for a period', { timeout: 60_000 }, () => {
     expect(text).not.toContain(b.unreleasedApplication);
   });
 });
+
+describe(
+  'what the worker publishes for awards changed since they were made',
+  { timeout: 60_000 },
+  () => {
+    let worker: ReturnType<typeof createDatabase<unknown>>;
+    let tenant: TestTenant;
+    let kept: string;
+    let varied: string;
+    let withdrawn: string;
+
+    beforeAll(async () => {
+      const { host, port, database, password } = databaseSettings('app_worker', 2);
+      worker = createDatabase({
+        host,
+        port,
+        database,
+        password,
+        role: 'app_worker',
+        maxConnections: 2,
+        applicationName: 'tps-db-tests',
+      });
+      tenant = await createTestTenant();
+      const approval = await aVariationRequest(tenant);
+      await asMigratorIn(tenant.id, async (client) => {
+        for (const module of ['grants', 'insight']) {
+          await insertRow(client, 'app.tenant_module', {
+            tenant_id: tenant.id,
+            module,
+            enabled: true,
+            updated_by_kind: 'operator',
+          });
+        }
+        await insertRow(client, 'grants.publisher_setting', publisherRow(tenant));
+        const member = await addMember(client, tenant, ['programme_manager']);
+        kept = (await addReleased(client, tenant)).application;
+        varied = (await addReleased(client, tenant)).application;
+        withdrawn = (await addReleased(client, tenant)).application;
+        const variation = await insertRow(client, 'grants.variation', {
+          tenant_id: tenant.id,
+          application_id: varied,
+          reason: 'The project grew.',
+          award_before_minor: 1_500_000,
+          award_after_minor: 1_750_000,
+          payments: JSON.stringify([]),
+          approval_request_id: approval,
+          created_by: member,
+        });
+        await client.query(
+          "UPDATE grants.variation SET status = 'applied', settled_by = $2 WHERE id = $1",
+          [variation, member],
+        );
+        for (const [status, day] of [
+          ['under_offer', '2026-11-01'],
+          ['offer_withdrawn', '2026-12-01'],
+        ] as const) {
+          await insertRow(client, 'grants.grant_status', {
+            tenant_id: tenant.id,
+            application_id: withdrawn,
+            status,
+            effective_on: day,
+            recorded_by: member,
+          });
+        }
+      });
+    }, 60_000);
+    afterAll(() => worker.destroy());
+
+    const asWorker = <T>(work: (tx: Tx) => Promise<T>) =>
+      withTenant(worker, trustedTenantId(tenant.id), work);
+
+    it('sums each programme at the award after its variation, without an offer taken back', async () => {
+      const answer = await asWorker((tx) => publicationFigures(tx, ALL));
+
+      const rows = answer.status === 'figures' ? answer.rows : [];
+      expect(rows.map((row) => [row.count, row.amountMinor]).sort()).toEqual([
+        [1, 1_500_000],
+        [1, 1_750_000],
+      ]);
+    });
+
+    it('writes the 360Giving file the same way', async () => {
+      const answer = await asWorker((tx) => publicationThreeSixtyGiving(tx, ALL));
+
+      expect(answer.status).toBe('built');
+      if (answer.status !== 'built') return;
+      expect(answer.file.grants.map((grant) => grant.amountAwarded).sort()).toEqual([15000, 17500]);
+      const text = JSON.stringify(answer.file);
+      expect(text).toContain(kept);
+      expect(text).toContain(varied);
+      expect(text).not.toContain(withdrawn);
+    });
+
+    it('gives Funding Map the same awards', async () => {
+      const awards = await asWorker((tx) => announcedAwards(tx, ALL));
+
+      expect((awards ?? []).map((award) => award.amountMinor).sort()).toEqual([
+        1_500_000, 1_750_000,
+      ]);
+    });
+  },
+);

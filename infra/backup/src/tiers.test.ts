@@ -37,6 +37,12 @@ describe('tierFor', () => {
     assert.equal(tierFor(at('2027-03-02T02:00:00Z')), 'daily');
   });
 
+  it('keeps every snapshot in the daily tier where only that is kept', () => {
+    assert.equal(tierFor(at('2027-01-01T02:00:00Z'), 'daily'), 'daily');
+    assert.equal(tierFor(at('2027-02-01T02:00:00Z'), 'daily'), 'daily');
+    assert.equal(tierFor(at('2027-01-01T02:00:00Z'), 'all'), 'yearly');
+  });
+
   it('gives a re-run on the same day the same tier', () => {
     assert.equal(tierFor(at('2027-01-01T02:00:00Z')), tierFor(at('2027-01-01T09:40:00Z')));
   });

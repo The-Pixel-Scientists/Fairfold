@@ -21,11 +21,10 @@ export interface GrantExtension {
   Panels: ComponentType<GrantPartProps>;
 }
 
-/** An application, and the organisation that made it. */
+/** An application, and the organisation that made it, or null for a person's own. */
 export interface SubmissionPartProps {
   submissionId: string;
-  organisationId: string;
-  organisationName: string;
+  organisation: { readonly id: string; readonly name: string } | null;
 }
 
 export interface SubmissionExtension {

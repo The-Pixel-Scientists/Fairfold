@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What the applicant is told once the funder releases a decision: the outcome,
-// what it means and what they can do next. The API sends an outcome only from
+// what it means, any feedback the funder wrote for them (ADR 0115) and what
+// they can do next. The API sends an outcome only from
 // release (architecture rule 8), so until then this page says no more than the
-// others do: the name and the status. It never shows a score, a reviewer or a
-// reason.
+// others do: the name and the status. It never shows a score, a reviewer or
+// the reasons staff chose.
 
 import { formatMoney } from '@pixel-scientists/domain/platform';
 import type { Application } from '@pixel-scientists/grants/contracts';
 import { Link, buttonLook, cx, useParams } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
-import { APPLICATIONS_PATH, PROGRAMMES_PATH } from '../paths.ts';
+import { APPLICATIONS_PATH, PROGRAMMES_PATH, WHICH_GRANT_PATH } from '../paths.ts';
 import { GrantLink } from './grantLink.tsx';
 import { ApplyPage, ApplyScreen, Block, Steps } from './parts.tsx';
 import type { View } from './parts.tsx';
@@ -51,6 +52,16 @@ function ResultPanel({
   );
 }
 
+/** What the funder wrote for the applicant, where it wrote anything. */
+function Feedback({ application }: { application: Application }) {
+  const feedback = application.outcome?.feedback;
+  return feedback ? (
+    <Block title="Feedback on your application">
+      <p className={cx('max-w-prose text-body whitespace-pre-line text-ink', wrap)}>{feedback}</p>
+    </Block>
+  ) : null;
+}
+
 function Choices({ items }: { items: readonly string[] }) {
   return (
     <ul
@@ -67,9 +78,14 @@ function Choices({ items }: { items: readonly string[] }) {
 }
 
 const toProgrammes = (
-  <Link to={PROGRAMMES_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
-    See programmes you can apply to
-  </Link>
+  <>
+    <Link to={PROGRAMMES_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
+      See programmes you can apply to
+    </Link>
+    <Link to={WHICH_GRANT_PATH} {...buttonLook('secondary', 'w-full sm:w-auto')}>
+      Check which grants fit you
+    </Link>
+  </>
 );
 
 /** The ways on from any outcome, at the foot of the page. */
@@ -106,6 +122,7 @@ function Awarded({ application, amount }: { application: Application; amount: st
           </span>
         </p>
       </ResultPanel>
+      <Feedback application={application} />
       <Block title="What happens next">
         <Steps steps={awardedSteps} />
       </Block>
@@ -122,6 +139,7 @@ function Waitlisted({ application }: { application: Application }) {
           We cannot offer you a grant yet.
         </p>
       </ResultPanel>
+      <Feedback application={application} />
       <Block title="What the waiting list means">
         <p className="max-w-prose text-body text-ink">
           A waiting list is for applications we cannot fund yet, but may be able to fund later.
@@ -153,6 +171,7 @@ function NotFunded({ application }: { application: Application }) {
           We could not offer you a grant this time.
         </p>
       </ResultPanel>
+      <Feedback application={application} />
       <Block title="What you can do next">
         <Choices
           items={[

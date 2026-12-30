@@ -450,11 +450,15 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
     const request = await db
       .selectFrom('grants.variation_request as r')
       .innerJoin('app.message as m', 'm.id', 'r.message_id')
+      .leftJoin('grants.message_email as e', (join) =>
+        join.onRef('e.message_id', '=', 'm.id').on('e.held_for', '=', 'dropped'),
+      )
       .select((eb) => [
         'r.id',
         'r.kind',
         'r.state',
         'r.logged',
+        'e.received_at as emailed_at',
         'r.progress_report_id',
         eb.cast<string | null>('r.proposed_due_on', 'text').as('proposed_due_on'),
         eb.cast<string | null>('r.proposed_end_on', 'text').as('proposed_end_on'),
@@ -501,7 +505,7 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
                 request.proposed_award_minor === null ? null : Number(request.proposed_award_minor),
               moves: (request.moves ?? []) as unknown as BudgetMove[],
             },
-            await reasonFrom(tx, new Date(request.asked_at)),
+            await reasonFrom(tx, new Date(request.asked_at), request.emailed_at),
           )
         : { variation_id: variationId };
 
@@ -566,15 +570,24 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
     });
   }
 
-  /** Why a change was made, for the variation or the report's history. It names nobody. */
-  async function reasonFrom(tx: Tx, askedAt: Date): Promise<string> {
+  /**
+   * Why a change was made, for the variation or the report's history. It names nobody. An email a
+   * member added says when it was sent, which may be long before, and that nobody vouches for it.
+   */
+  async function reasonFrom(tx: Tx, askedAt: Date, emailedAt: Date | null): Promise<string> {
     const { timezone } = await requestDb(tx)
       .selectFrom('app.tenant')
       .select('timezone')
       .where('id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
       .executeTakeFirstOrThrow();
-    const day = formatDay(todayIn(timezone, askedAt), undefined, await funderFormats(tx));
-    return `The grantee asked for this in a message on ${day}.`;
+    const day = formatDay(
+      todayIn(timezone, emailedAt ?? askedAt),
+      undefined,
+      await funderFormats(tx),
+    );
+    return emailedAt === null
+      ? `The grantee asked for this in a message on ${day}.`
+      : `The grantee asked for this in an email dated ${day}, which a member of the team added.`;
   }
 
   async function listWaitingVariationRequests({

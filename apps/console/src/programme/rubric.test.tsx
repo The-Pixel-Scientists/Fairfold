@@ -370,4 +370,93 @@ describe('the rubric of a stage', () => {
       `/northfield/rounds/${round.id}`,
     );
   });
+
+  const words = ['None', 'A little', 'Some', 'Clear', 'Strong'];
+  const described = {
+    ...nth(stages, 1),
+    criteria: nth(stages, 1).criteria.map((criterion, index) =>
+      index === 0 ? { ...criterion, scoreWords: words } : criterion,
+    ),
+  };
+  const withStage = (stage: object) => ({
+    [api.stages]: ok({ stages: [stages[0], stage, stages[2]] }),
+  });
+
+  it('takes what each score means, one box for each score, and sends them lowest first', async () => {
+    const user = userEvent.setup();
+    const sent = await open(ids.review, {
+      [api.setRubric]: (body) => ok({ ...stages[1], ...(body as object) }),
+    });
+    await screen.findByDisplayValue('Need');
+    await user.click(nth(screen.getAllByText('What each score means'), 0));
+
+    await user.type(screen.getByRole('textbox', { name: /^1, the lowest\s*for Need$/ }), 'None');
+    await user.type(screen.getByRole('textbox', { name: /^5, the highest\s*for Need$/ }), 'Strong');
+    expect(screen.getByText('(2 of 5 described)')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Save rubric' }));
+
+    expect(await screen.findByText('Rubric saved.')).toBeTruthy();
+    const { criteria } = sent.find(({ key }) => key === api.setRubric)?.body as {
+      criteria: object[];
+    };
+    expect(criteria[0]).toMatchObject({ scoreWords: ['None', '', '', '', 'Strong'] });
+    expect(criteria[1]).not.toHaveProperty('scoreWords');
+  });
+
+  it('fixes the scoring once a review has a score saved, and leaves the wording open', async () => {
+    await open(ids.review, withStage({ ...described, scoredReviews: 3 }));
+    await screen.findByDisplayValue('Need');
+
+    expect(screen.getByText('3 reviews have scores saved, so the scoring is fixed')).toBeTruthy();
+    for (const name of [/^Weight/, /^Lowest score/, /^Highest score/]) {
+      for (const box of screen.getAllByRole<HTMLInputElement>('textbox', { name })) {
+        expect(box.readOnly).toBe(true);
+      }
+    }
+    expect(nth(screen.getAllByDisplayValue<HTMLInputElement>('Need'), 0).readOnly).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Add criterion' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start from another rubric' })).toBeNull();
+    // The descriptions are there to read, and there is no box to change them in.
+    expect(screen.getByText('A little')).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: /^\d.*for Need$/ })).toBeNull();
+  });
+
+  it("starts from another stage's rubric, as new criteria that are not saved until asked", async () => {
+    const user = userEvent.setup();
+    const other = {
+      programme: { id: ids.programme, title: 'Community Spaces Fund' },
+      round: { id: ids.approach, title: 'Spring 2026' },
+      stage: { id: ids.need, name: 'Panel' },
+      criteria: described.criteria,
+      questions: [{ id: ids.author, label: 'What would you ask?', guidance: '', required: true }],
+    };
+    const own = { ...other, stage: { id: ids.review, name: 'Review' } };
+    const sent = await open(ids.review, {
+      'GET /console/rubrics': ok({ rubrics: [own, other], more: true }),
+      [api.setRubric]: ok({ ...stages[1], criteria: described.criteria }),
+    });
+    await screen.findByDisplayValue('Need');
+    await user.click(screen.getByRole('button', { name: 'Start from another rubric' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Start from another rubric' });
+    // Its own rubric is not on the list.
+    expect(
+      (await within(dialog).findAllByRole('option')).map((option) => option.textContent),
+    ).toEqual(['Spring 2026, Panel (3 criteria)']);
+    expect(within(dialog).getByText(/^The latest 1 are listed\./)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Use this rubric' }));
+
+    expect(screen.getByText('3 criteria copied from Panel. They are not saved yet.')).toBeTruthy();
+    expect(sent.some(({ key }) => key === api.setRubric)).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Save rubric' }));
+
+    expect(await screen.findByText('Rubric saved.')).toBeTruthy();
+    const body = sent.find(({ key }) => key === api.setRubric)?.body as {
+      criteria: object[];
+      questions: object[];
+    };
+    expect(body.criteria).toHaveLength(3);
+    expect(body.criteria[0]).toMatchObject({ label: 'Need', scoreWords: words });
+    for (const item of [...body.criteria, ...body.questions]) expect(item).not.toHaveProperty('id');
+  });
 });

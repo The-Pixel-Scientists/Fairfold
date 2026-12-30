@@ -117,6 +117,20 @@ describe('checkRow', () => {
     ]);
   });
 
+  it('refuses the same record twice whichever apostrophe and spacing its name has', () => {
+    const seen = nothingSeen();
+    const typed = HOUSE.with(0, "St Mary's  Hall");
+    expect(checkRow('organisation', organisation, typed, seen).errors).toEqual([]);
+    expect(
+      checkRow('organisation', organisation, HOUSE.with(0, 'ST MARY’S HALL'), seen).errors,
+    ).toEqual([{ field: 'name', code: 'repeated_in_file' }]);
+    const errors = (row: string[]) => checkRow('person', person, row, seen).errors;
+    expect(errors(['Niamh', "O'Brien", '', '01632 960 003'])).toEqual([]);
+    expect(errors(['niamh', 'O’Brien ', '', '01632 960 003'])).toEqual([
+      { field: 'family_name', code: 'repeated_in_file' },
+    ]);
+  });
+
   it('reads a row over the record its reference finds, so it may hold only what changed', () => {
     const mapping = { '1': 'reference', '2': 'phone' } as const;
     const ada = {

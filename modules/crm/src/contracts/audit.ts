@@ -37,6 +37,8 @@ export const crmAuditActions = defineAuditActions('crm', [
   'crm.logged_email.listed',
   'crm.logged_email.viewed',
   'crm.logged_email.grants_changed',
+  // A member dropped an email on a record or grant (ADR 0110): ids and how it came.
+  'crm.logged_email.filed',
   // Relationships with dates (migration 0301): ids, the kind and dates.
   'crm.relationship_kind.added',
   'crm.relationship_kind.archived',
@@ -72,4 +74,8 @@ export const crmReadAudits = {
   getLoggedEmail: 'crm.logged_email.viewed',
   // Choosing an email's grants answers the email, as reading it does.
   setLoggedEmailGrants: 'crm.logged_email.viewed',
+  // So does filing one, which may have been filed before.
+  fileDroppedEmail: 'crm.logged_email.viewed',
+  // Reading an email from a file finds the people in the records it is between.
+  readDroppedEmail: 'crm.party.found',
 } as const satisfies Record<string, CrmAuditAction>;

@@ -53,12 +53,13 @@ import {
   financeMessages,
   grantFinanceReferenceSchema,
   repaymentInputSchema,
+  signaturesToCome,
   termsMessages,
   VARIATION_STEP,
   VARIATION_WORKFLOW,
   variationInputSchema,
 } from '../../contracts/index.ts';
-import { refuseFuturePaid } from '../finance/handlers.ts';
+import { refuseFuturePaid, refuseStrayDays } from '../finance/handlers.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { conversationAbout } from '../messages/conversations.ts';
 import { sendMessage } from '../messages/send.ts';
@@ -68,9 +69,21 @@ import type { Tx } from '../programme/tables.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import { makeTemplateTasks } from '../tasks/make.ts';
 import { dateChanges, settleStale, variationWaits } from '../terms/changes.ts';
+import { workDates } from '../ratings/read.ts';
 import { grantDates, writeGrantDates } from '../terms/dates.ts';
 import { keepOriginal, originalTerms } from '../terms/original.ts';
 import { askedInBy } from '../variation-requests/read.ts';
+import {
+  agreementReads,
+  awardConditions,
+  conditionsSigned,
+  isIndividual,
+  isNamed,
+  readSigningSetting,
+  shownSignatures,
+  signaturesOf,
+  whoMaySign,
+} from './signatures.ts';
 import { awardDb, currentAward, isClosed, type StoredPayment } from './tables.ts';
 import { funderToday } from '@pixel-scientists/db';
 
@@ -314,15 +327,19 @@ export function awardHandlers(
     const award = await currentAward(tx, applicationId);
     const agreement = await db
       .selectFrom('grants.agreement')
-      .select(['id', 'terms', 'state', 'offered_at', 'accepted_at'])
+      .select([
+        'id',
+        'terms',
+        'state',
+        'offer',
+        'signatures_needed',
+        'offered_at',
+        'accepted_at',
+        'agreed',
+      ])
       .where('application_id', '=', applicationId)
       .executeTakeFirst();
-    const conditions = await db
-      .selectFrom('grants.award_condition')
-      .select(['id', 'title', 'payment_id', 'report_id', 'state', 'decided_at'])
-      .where('application_id', '=', applicationId)
-      .orderBy('position')
-      .execute();
+    const conditions = await awardConditions(tx, applicationId);
     const closeout = await db
       .selectFrom('grants.closeout')
       .select([
@@ -388,6 +405,7 @@ export function awardHandlers(
     if (variations.some((v) => v.status === 'waiting' || v.status === 'approved')) {
       blockers.push('variation_waiting');
     }
+    const alone = await isIndividual(tx, applicationId);
     return {
       currency: await applicationCurrency(tx, applicationId),
       awardMinor: award.awardMinor,
@@ -411,7 +429,15 @@ export function awardHandlers(
               state: agreement.state,
               offeredAt: agreement.offered_at?.toISOString() ?? null,
               acceptedAt: agreement.accepted_at?.toISOString() ?? null,
+              signaturesNeeded: agreement.signatures_needed,
+              signatures: shownSignatures(await signaturesOf(tx, agreement)),
+              conditionsSigned: conditionsSigned(agreement.agreed, conditions),
             },
+      signing: {
+        maySign: (await whoMaySign(tx, applicationId)).size,
+        usual: alone ? 1 : (await readSigningSetting(tx)).signaturesNeeded,
+        alone,
+      },
       conditions: conditions.map((row) => ({
         id: row.id,
         title: row.title,
@@ -451,9 +477,24 @@ export function awardHandlers(
   async function agreementRow(tx: Tx, applicationId: string) {
     return awardDb(tx)
       .selectFrom('grants.agreement')
-      .select(['id', 'state'])
+      .select(['id', 'state', 'offer', 'signatures_needed'])
       .where('application_id', '=', applicationId)
       .executeTakeFirst();
+  }
+
+  /** How many people sign the agreement: as asked, as it was, or the organisation's own number. */
+  async function signaturesFor(
+    tx: Tx,
+    applicationId: string,
+    asked: number | undefined,
+    was: number | undefined,
+  ): Promise<number> {
+    const alone = await isIndividual(tx, applicationId);
+    if (alone && asked !== undefined && asked > 1) {
+      throw deps.refuse(409, awardMessages.signaturesIndividual);
+    }
+    if (alone) return 1;
+    return asked ?? was ?? (await readSigningSetting(tx)).signaturesNeeded;
   }
 
   async function setAgreement({
@@ -462,11 +503,17 @@ export function awardHandlers(
     input,
   }: AwardArgs<Submission & { body: AgreementInput }>): Promise<Award> {
     const { application } = await openAward(tx, input.params.submissionId);
-    const { terms } = agreementInputSchema.parse(input.body);
+    const { terms, signaturesNeeded } = agreementInputSchema.parse(input.body);
     const db = awardDb(tx);
     const existing = await agreementRow(tx, application.id);
     if (existing?.state === 'offered') throw deps.refuse(409, awardMessages.agreementOffered);
     if (existing?.state === 'accepted') throw deps.refuse(409, awardMessages.agreementAccepted);
+    const signatures = await signaturesFor(
+      tx,
+      application.id,
+      signaturesNeeded,
+      existing?.signatures_needed,
+    );
     if (existing === undefined) {
       await db
         .insertInto('grants.agreement')
@@ -474,6 +521,7 @@ export function awardHandlers(
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           application_id: application.id,
           terms,
+          signatures_needed: signatures,
           created_by: context.membership.id,
           updated_by: context.membership.id,
         }))
@@ -481,14 +529,20 @@ export function awardHandlers(
     } else {
       await db
         .updateTable('grants.agreement')
-        .set({ terms, updated_by: context.membership.id })
+        .set({ terms, signatures_needed: signatures, updated_by: context.membership.id })
         .where('id', '=', existing.id)
         .execute();
     }
     await context.audit.record({
       action: 'grants.application.agreement_saved',
       entityId: application.id,
-      changes: { 'grants.agreement.state': { after: 'draft' } },
+      changes: {
+        'grants.agreement.state': { after: 'draft' },
+        'grants.agreement.signatures_needed': {
+          before: existing?.signatures_needed ?? null,
+          after: signatures,
+        },
+      },
     });
     return view(tx, context, application.id);
   }
@@ -519,7 +573,10 @@ export function awardHandlers(
       applicationId: application.id,
       conversationId,
       side: 'staff',
-      body: 'Your grant agreement is ready. Read it, and accept it, from Grant agreement on your application in the portal. We pay nothing until it is accepted.',
+      body:
+        existing.signatures_needed === 1
+          ? 'Your grant agreement is ready. Read it, and accept it, from Grant agreement on your application in the portal. We pay nothing until it is accepted.'
+          : `Your grant agreement is ready, and ${String(existing.signatures_needed)} people at your organisation need to sign it. Each of you reads it and signs it from Grant agreement on your application in the portal, signed in as yourself. The applicant can invite colleagues to the application there, and let them submit, so that they can sign. We pay nothing until everybody has signed.`,
       authorId: context.membership.id,
     });
     await context.audit.record({
@@ -741,8 +798,9 @@ export function awardHandlers(
     if (sum(payments.map((payment) => payment.amountMinor)) > awardMinor) {
       throw deps.refuse(409, awardMessages.overAward);
     }
-    await refuseFuturePaid(deps, tx, payments);
     const schedule = await deps.schedule.readPayments(tx, applicationId);
+    refuseStrayDays(deps, payments, schedule.payments);
+    await refuseFuturePaid(deps, tx, payments);
     const current = new Map(schedule.payments.map((payment) => [payment.id, payment]));
     const seen = new Set<string>();
     for (const payment of payments) {
@@ -1175,33 +1233,43 @@ export function awardHandlers(
             applicantPersonId: personId,
             lock,
           });
-    if (application === undefined) throw deps.notFound();
+    if (application === undefined || personId === null) throw deps.notFound();
     const award = await currentAward(tx, application.id);
     if (award.awardMinor === null || !award.released) throw deps.notFound();
-    return { application, awardMinor: award.awardMinor };
+    return { application, personId, awardMinor: award.awardMinor };
   }
 
   async function applicantView(
     tx: Tx,
     applicationId: string,
+    personId: string,
     awardMinor: number,
   ): Promise<ApplicantAgreement> {
     const db = awardDb(tx);
     const agreement = await db
       .selectFrom('grants.agreement')
-      .select(['terms', 'state', 'offered_at', 'accepted_at'])
+      .select((eb) => [
+        'id',
+        'terms',
+        'state',
+        'offer',
+        'signatures_needed',
+        'offered_at',
+        'accepted_at',
+        'agreed',
+        // Read with the terms and before the rest, so that a change while this
+        // reads leaves a hash that is refused, never one for what they did not see.
+        eb.fn<Buffer>('grants.agreement_digest', ['id']).as('reads'),
+      ])
       .where('application_id', '=', applicationId)
       .where('state', '<>', 'draft')
       .executeTakeFirst();
-    const conditions = await db
-      .selectFrom('grants.award_condition')
-      .select(['id', 'title', 'report_id', 'state'])
-      .where('application_id', '=', applicationId)
-      .orderBy('position')
-      .execute();
+    const conditions = await awardConditions(tx, applicationId);
     const schedule = await deps.schedule.readPayments(tx, applicationId);
     const dates = await grantDates(tx, applicationId);
     const original = await originalTerms(tx, applicationId);
+    const signatures = agreement === undefined ? [] : await signaturesOf(tx, agreement);
+    const signers = await whoMaySign(tx, applicationId);
     return {
       currency: await applicationCurrency(tx, applicationId),
       awardMinor,
@@ -1219,16 +1287,30 @@ export function awardHandlers(
               state: agreement.state,
               offeredAt: agreement.offered_at?.toISOString() ?? null,
               acceptedAt: agreement.accepted_at?.toISOString() ?? null,
+              signaturesNeeded: agreement.signatures_needed,
+              signatures: shownSignatures(signatures),
+              conditionsSigned: conditionsSigned(agreement.agreed, conditions),
             },
+      you: {
+        maySign: signers.has(personId),
+        signed: signatures.some((one) => one.personId === personId && one.counts),
+        named: await isNamed(tx, personId),
+      },
+      maySign: signers.size,
+      reads: agreement?.state === 'offered' ? agreement.reads.toString('hex') : null,
       conditions: conditions.map((row) => ({
         id: row.id,
         title: row.title,
         reportId: row.report_id,
         state: row.state,
+        payment: row.payment,
+        report: row.report,
+        reportDueOn: row.reportDueOn,
       })),
       payments: schedule.payments.map((payment) => ({
         dueOn: payment.dueOn,
         amountMinor: payment.amountMinor,
+        condition: payment.condition,
         paid: payment.paidOn !== null,
         paidOn: payment.paidOn,
         cameBackOn: payment.paidOn === null ? (payment.sent?.cameBackOn ?? null) : null,
@@ -1265,6 +1347,7 @@ export function awardHandlers(
     return {
       ...(await deps.schedule.readBudget(tx, applicationId)),
       closed: await isClosed(tx, applicationId),
+      work: await workDates(tx, applicationId),
       history: await spendReports(tx, applicationId),
     };
   }
@@ -1273,6 +1356,7 @@ export function awardHandlers(
     const application = await staffApplication(tx, input.params.submissionId);
     return {
       currency: await applicationCurrency(tx, application.id),
+      work: await workDates(tx, application.id),
       reports: await spendReports(tx, application.id),
     };
   }
@@ -1356,18 +1440,54 @@ export function awardHandlers(
   }
 
   async function getApplicantAgreement(args: AwardArgs<Mine>): Promise<ApplicantAgreement> {
-    const { application, awardMinor } = await ownAward(args);
-    return applicantView(args.tx, application.id, awardMinor);
+    const { application, personId, awardMinor } = await ownAward(args);
+    return applicantView(args.tx, application.id, personId, awardMinor);
   }
 
+  /** Signs the agreement as the caller, and accepts it if theirs is the last signature it needs. */
   async function acceptApplicantAgreement(
     args: AwardArgs<Mine & { body: AcceptAgreement }>,
   ): Promise<ApplicantAgreement> {
     const { tx, context } = args;
-    const { application, awardMinor } = await ownAward(args, true);
+    const { reads, role = '' } = args.input.body;
+    const { application, personId, awardMinor } = await ownAward(args, true);
     await requireMaySubmit(tx, deps, application.id, context.session.userId);
     const row = await agreementRow(tx, application.id);
     if (row?.state !== 'offered') throw deps.refuse(409, awardMessages.notOffered);
+    const several = row.signatures_needed > 1;
+    // With several signers the terms can wait days for the last, so each signs what they read.
+    if ((several || reads !== undefined) && reads !== (await agreementReads(tx, row.id))) {
+      throw deps.refuse(409, awardMessages.agreementChanged);
+    }
+    if (several && !(await isNamed(tx, personId))) {
+      throw deps.refuse(409, awardMessages.signerName);
+    }
+    if (several && role === '') throw deps.refuse(409, awardMessages.signerRole);
+    const before = await signaturesOf(tx, row);
+    if (before.some((one) => one.personId === personId && one.counts)) {
+      throw deps.refuse(409, awardMessages.alreadySigned);
+    }
+    const { id: signatureId } = await awardDb(tx)
+      .insertInto('grants.agreement_signature')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        agreement_id: row.id,
+        person_id: personId,
+        role,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const signatures = await signaturesOf(tx, row);
+    const toCome = signaturesToCome({ signaturesNeeded: row.signatures_needed, signatures });
+    await context.audit.record({
+      action: 'grants.application.agreement_signed',
+      entityId: application.id,
+      changes: {
+        'grants.agreement_signature.id': { after: signatureId },
+        'grants.agreement.signatures_needed': { after: row.signatures_needed },
+      },
+    });
+    if (toCome > 0) return applicantView(tx, application.id, personId, awardMinor);
     // The terms as they stand are what the grantee agrees to, and are kept as such for good.
     await keepOriginal(tx, context, application.id, 'agreement', { asTheyStand: true });
     await awardDb(tx)
@@ -1381,7 +1501,7 @@ export function awardHandlers(
       changes: { 'grants.agreement.state': { before: 'offered', after: 'accepted' } },
     });
     await makeTemplateTasks(tx, deps.tasks, context.audit, 'agreement_accepted', [application.id]);
-    return applicantView(tx, application.id, awardMinor);
+    return applicantView(tx, application.id, personId, awardMinor);
   }
 
   return {

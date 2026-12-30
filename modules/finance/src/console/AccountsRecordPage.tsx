@@ -27,6 +27,7 @@ import { useCallback, useState } from 'react';
 import {
   accountsDifferences,
   accountsKinds,
+  isJournalKind,
   accountsPackages,
   accountsProblems,
   ledgerStatuses,
@@ -60,6 +61,36 @@ function Problem({ record }: { record: AccountsRecordDetail }) {
   );
 }
 
+type Sums = NonNullable<AccountsRecordDetail['change']>['was'];
+
+/** What was sent for some income beside what it comes to now, a line for each part that changed. */
+function Change({ change: { was, now } }: { change: NonNullable<AccountsRecordDetail['change']> }) {
+  const funds = new Map([...was.funds, ...now.funds].map((fund) => [fund.id, fund.name]));
+  const minorIn = (sums: Sums, id: string | null) =>
+    sums.funds.find((fund) => fund.id === id)?.amountMinor ?? 0;
+  const money = (sums: Sums, id: string | null) => {
+    const minor = minorIn(sums, id);
+    return minor === 0 ? 'nothing' : pounds(minor, sums.currency);
+  };
+  return (
+    <ul className="list-disc pl-5">
+      {was.dated !== now.dated && (
+        <li>
+          Date: was {formatDate(was.dated)}, now {formatDate(now.dated)}
+        </li>
+      )}
+      {[...funds]
+        .filter(([id]) => was.currency !== now.currency || minorIn(was, id) !== minorIn(now, id))
+        .map(([id, name]) => (
+          <li key={id ?? 'none'}>
+            {id === null ? 'No fund chosen' : (name ?? 'A fund')}: was {money(was, id)}, now{' '}
+            {money(now, id)}
+          </li>
+        ))}
+    </ul>
+  );
+}
+
 function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
   const [record, setRecord] = useState(loaded);
   const [saves, setSaves] = useState(0);
@@ -77,7 +108,13 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
     (query: RecordHistoryQuery) => loadAccountsRecordHistory(id, query),
     [id],
   );
-  const label = accountsPackages[record.package].label;
+  const { label, journals, codes } = accountsPackages[record.package];
+  // Nothing says how a journal was put right, or what a changed record now
+  // comes to. The rest go once the package says the record was voided there.
+  const canPutRight =
+    canSend &&
+    record.difference !== 'voided_there' &&
+    (journals || record.difference === 'changed_here' || record.difference === 'back_here');
   return (
     <>
       <PageHeader
@@ -133,8 +170,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           tone="warning"
           title="Fairfold and your accounts disagree"
           action={
-            file !== null &&
-            canSend && (
+            canPutRight && (
               <Button
                 onClick={() =>
                   void action.run(
@@ -153,6 +189,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           }
         >
           {accountsDifferences[record.difference]}
+          {record.change !== null && <Change change={record.change} />}
         </Notice>
       )}
       <Panel title="What it is">
@@ -237,6 +274,9 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
                       </>
                     ),
                 },
+                ...(record.putRightAt === null
+                  ? []
+                  : [{ term: 'Marked as put right', value: formatTime(record.putRightAt) }]),
                 ...(record.link === null
                   ? []
                   : [
@@ -280,7 +320,8 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           <LineTable
             lines={record.lines}
             currency={record.currency}
-            journal={file !== null || record.kind === 'award'}
+            journal={journals || isJournalKind(record.kind)}
+            codes={codes}
           />
         </Panel>
       )}

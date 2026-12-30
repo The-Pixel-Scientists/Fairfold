@@ -10,6 +10,7 @@ import {
   FormField,
   Input,
   Meter,
+  Notice,
   PageHeader,
   Panel,
   Select,
@@ -20,6 +21,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
@@ -32,8 +34,9 @@ import {
   reviewKindLabel,
   setRubric,
 } from '../../contracts/index.ts';
-import type { Stage } from '../../contracts/index.ts';
+import type { Stage, UsedRubric } from '../../contracts/index.ts';
 import { useReviewKindLabel } from '../wording.ts';
+import { CopyRubricDialog } from './CopyRubricDialog.tsx';
 import { FormFooter } from './FormFooter.tsx';
 import { loadRound } from './loaders.ts';
 import { LinkButton, ManagePage, useParam } from './Page.tsx';
@@ -44,6 +47,7 @@ import {
   boxFor,
   boxId,
   contentOf,
+  copiesOf,
   itemsOf,
   kindNameOf,
   kindOf,
@@ -51,10 +55,12 @@ import {
   QUESTION_BOXES,
   questionBoxId,
   questionContentOf,
+  questionCopiesOf,
   questionItemsOf,
   REVIEW_BOXES,
   rubricBody,
 } from './rubricDraft.ts';
+import { ScoreWords } from './ScoreWords.tsx';
 import type { Item, QuestionItem, ReviewSettings } from './rubricDraft.ts';
 
 /** The choice that opens the box for a kind of the funder's own. No key has a space, so it is never a kind. */
@@ -92,6 +98,10 @@ function RubricEditor({
   const [review, setReview] = useState(savedReview);
   const [done, setDone] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const [copying, setCopying] = useState(false);
+  const scored = stage.scoredReviews ?? 0;
+  const locked = scored > 0;
+  const opened = useOpened({ updatedAt: stage.updatedAt ?? null });
   const nextKey = useRef(0);
   const focusAfter = useRef<string | null>(null);
 
@@ -125,7 +135,9 @@ function RubricEditor({
         const named = await call(nameReviewKind, { body: { key: body.reviewKind, name } });
         setNames((current) => new Map([...current, [named.key, named.name]]));
       }
-      const result = await call(setRubric, { params: { stageId: stage.id }, body });
+      const result = await opened((options) =>
+        call(setRubric, { params: { stageId: stage.id }, body }, options),
+      );
       setSaved(itemsOf(result.criteria));
       setItems(itemsOf(result.criteria));
       setSavedQuestions(questionItemsOf(result.questions));
@@ -188,10 +200,24 @@ function RubricEditor({
           weight: '',
           scaleMin: '1',
           scaleMax: '5',
+          words: {},
         },
       ],
       'Criterion added',
       boxId(items.length, 'label'),
+    );
+  }
+
+  /** Another rubric in place of this one. Nothing is saved, so leaving the page undoes it. */
+  function use({ stage: from, criteria, questions: asked }: UsedRubric) {
+    nextKey.current += 1;
+    const key = `copy-${String(nextKey.current)}`;
+    setCopying(false);
+    setQuestions(questionCopiesOf(asked, key));
+    change(
+      copiesOf(criteria, key),
+      `${String(criteria.length)} criteria copied from ${from.name}. They are not saved yet.`,
+      boxId(0, 'label'),
     );
   }
 
@@ -358,6 +384,20 @@ function RubricEditor({
           }}
         />
       </Panel>
+      {locked && (
+        <Notice
+          title={
+            scored === 1
+              ? 'One review has scores saved, so the scoring is fixed'
+              : `${String(scored)} reviews have scores saved, so the scoring is fixed`
+          }
+        >
+          The criteria, their weights, their scales and what each score means stay as they are, so
+          that no score already given changes. That includes scores in a review still under way. You
+          can still correct a criterion&apos;s name or guidance, and the order. To score on
+          something different, add another stage to the round.
+        </Notice>
+      )}
       {items.length > 0 && (
         <Panel
           title="Weights"
@@ -395,6 +435,18 @@ function RubricEditor({
           Reviewers see the criteria in this order. A score runs from the lowest score to the
           highest, between 0 and 10.
         </p>
+        {!locked && (
+          <div>
+            <Button
+              id="copy-rubric"
+              onClick={() => {
+                setCopying(true);
+              }}
+            >
+              Start from another rubric
+            </Button>
+          </div>
+        )}
         <p role="status" className="sr-only">
           {announcement}
         </p>
@@ -442,7 +494,8 @@ function RubricEditor({
                       value={item.weight}
                       inputMode="numeric"
                       autoComplete="off"
-                      className="tabular-nums"
+                      readOnly={locked}
+                      className="tabular-nums read-only:bg-sunken read-only:text-muted"
                       onChange={(event) => {
                         edit(item.key, { weight: event.currentTarget.value });
                       }}
@@ -462,7 +515,8 @@ function RubricEditor({
                       value={item.scaleMin}
                       inputMode="numeric"
                       autoComplete="off"
-                      className="tabular-nums"
+                      readOnly={locked}
+                      className="tabular-nums read-only:bg-sunken read-only:text-muted"
                       onChange={(event) => {
                         edit(item.key, { scaleMin: event.currentTarget.value });
                       }}
@@ -482,7 +536,8 @@ function RubricEditor({
                       value={item.scaleMax}
                       inputMode="numeric"
                       autoComplete="off"
-                      className="tabular-nums"
+                      readOnly={locked}
+                      className="tabular-nums read-only:bg-sunken read-only:text-muted"
                       onChange={(event) => {
                         edit(item.key, { scaleMax: event.currentTarget.value });
                       }}
@@ -509,14 +564,16 @@ function RubricEditor({
                     >
                       Move down<span className="sr-only"> {nameOf(item, index)}</span>
                     </Button>
-                    <Button
-                      variant="quiet"
-                      onClick={() => {
-                        remove(index);
-                      }}
-                    >
-                      Remove<span className="sr-only"> {nameOf(item, index)}</span>
-                    </Button>
+                    {!locked && (
+                      <Button
+                        variant="quiet"
+                        onClick={() => {
+                          remove(index);
+                        }}
+                      >
+                        Remove<span className="sr-only"> {nameOf(item, index)}</span>
+                      </Button>
+                    )}
                   </div>
                 </div>
                 <FormField
@@ -539,23 +596,35 @@ function RubricEditor({
                     }}
                   />
                 </FormField>
+                <ScoreWords
+                  item={item}
+                  index={index}
+                  name={nameOf(item, index)}
+                  locked={locked}
+                  error={form.errorFor(boxId(index, 'scoreWords'))}
+                  onChange={(words) => {
+                    edit(item.key, { words });
+                  }}
+                />
               </li>
             ))}
           </ol>
         )}
-        <div className="flex flex-col items-start gap-1">
-          <Button
-            id="add-criterion"
-            aria-disabled={items.length >= MAX_CRITERIA || undefined}
-            aria-describedby="criteria-limit"
-            onClick={add}
-          >
-            Add criterion
-          </Button>
-          <p id="criteria-limit" className="text-sm text-muted">
-            A rubric has up to {MAX_CRITERIA} criteria.
-          </p>
-        </div>
+        {!locked && (
+          <div className="flex flex-col items-start gap-1">
+            <Button
+              id="add-criterion"
+              aria-disabled={items.length >= MAX_CRITERIA || undefined}
+              aria-describedby="criteria-limit"
+              onClick={add}
+            >
+              Add criterion
+            </Button>
+            <p id="criteria-limit" className="text-sm text-muted">
+              A rubric has up to {MAX_CRITERIA} criteria.
+            </p>
+          </div>
+        )}
       </section>
       <section aria-labelledby="questions-heading" className="flex flex-col gap-2">
         <h2 id="questions-heading" className="text-lg font-semibold tracking-tight text-ink">
@@ -675,6 +744,15 @@ function RubricEditor({
         back="Back to round"
         backTo={roundPath(roundId)}
         saved={done && 'Rubric saved.'}
+      />
+      <CopyRubricDialog
+        open={copying}
+        stageId={stage.id}
+        replaces={items.length > 0 || questions.length > 0}
+        onUse={use}
+        onClose={() => {
+          setCopying(false);
+        }}
       />
     </form>
   );

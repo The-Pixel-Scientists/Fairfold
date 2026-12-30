@@ -24,6 +24,7 @@ import {
   columnId,
   counted,
   FileColumns,
+  fileWords,
   LinkButton,
   named,
   TextField,
@@ -123,6 +124,8 @@ function ChooseFile({
           tooBig ? 'Choose a file of up to 5 MB.' : 'Choose the file to bring in.',
         );
       }
+      // Nothing in it: saying which column is which would be no help.
+      if (file.rows.length === 0) return refuse('file', 'This file is empty. Choose another.');
       const has = (field: VolunteerImportField) => columns[field] !== undefined;
       if (!has('name') && !has('lastName') && !has('email')) {
         refuse(columnId('name'), 'Choose the column that says who they are.');
@@ -180,7 +183,7 @@ function ChooseFile({
       setColumns({});
       return;
     }
-    const rows = readCsvRows(await picked.text());
+    const rows = readCsvRows(await fileWords(picked));
     setFile({ name: picked.name.slice(-200), rows });
     setColumns(guessVolunteerColumns(rows[0]?.cells ?? []));
   }

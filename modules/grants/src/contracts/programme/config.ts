@@ -42,11 +42,11 @@ export const configChangeSchema = z.strictObject({
 
 /**
  * The most changes one diff holds: every value of a round with its largest
- * stages and rubrics, in both versions. A stage has four values of its own, a
- * criterion has fewer than eight and a question answered in words five; the 50 covers the programme's or round's
+ * stages and rubrics, in both versions. A stage has five values of its own, a
+ * criterion has fewer than nine and a question answered in words five; the 50 covers the programme's or round's
  * own fields and templates. A valid set-up change never reaches it.
  */
-export const MAX_CONFIG_CHANGES = 2 * MAX_STAGES * (4 + MAX_CRITERIA * 8 + MAX_QUESTIONS * 5) + 50;
+export const MAX_CONFIG_CHANGES = 2 * MAX_STAGES * (5 + MAX_CRITERIA * 9 + MAX_QUESTIONS * 5) + 50;
 
 export const configDiffSchema = z.array(configChangeSchema).min(1).max(MAX_CONFIG_CHANGES);
 

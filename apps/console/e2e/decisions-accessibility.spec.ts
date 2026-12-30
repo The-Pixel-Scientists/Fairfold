@@ -83,6 +83,26 @@ const states: State[] = [
     open: openList,
   },
   {
+    name: 'the decisions page with adjusted scores',
+    prepare: (stub) => {
+      stub.adjusted = 'in_use';
+    },
+    open: async (page) => {
+      await openList(page);
+      await expect(page.getByRole('button', { name: 'Adjusted score' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the decisions page with too few scores to adjust',
+    prepare: (stub) => {
+      stub.adjusted = 'too_few';
+    },
+    open: async (page) => {
+      await openList(page);
+      await expect(page.getByText(/^There are too few scores to adjust/)).toBeVisible();
+    },
+  },
+  {
     name: 'the decisions page with decisions released',
     prepare: (stub) => {
       decide(stub, 0, 'accepted', { released: true });

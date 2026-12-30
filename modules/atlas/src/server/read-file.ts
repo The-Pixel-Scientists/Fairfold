@@ -118,6 +118,8 @@ function csvRows(): { push(text: string): string[][]; end(): string[][] } {
   let quoted = false;
   /** A quote just closed a field, unless another follows it. */
   let closing = false;
+  /** The last character ended a row with a carriage return. */
+  let afterReturn = false;
   const endField = () => {
     if (row.length >= MAX_COLUMNS) throw new UnreadableFile();
     row.push(field);
@@ -136,17 +138,21 @@ function csvRows(): { push(text: string): string[][]; end(): string[][] } {
       } else if (character === ',') {
         endField();
         quoted = false;
-      } else if (character === '\n') {
-        endField();
-        quoted = false;
-        rows.push(row);
-        row = [];
+      } else if (character === '\n' || character === '\r') {
+        // The line feed of a CR LF pair ends nothing more; a CR alone ends a row, as an older Mac wrote it.
+        if (character === '\r' || !afterReturn) {
+          endField();
+          quoted = false;
+          rows.push(row);
+          row = [];
+        }
       } else if (character === '"' && field === '') {
         quoted = true;
-      } else if (character !== '\r') {
+      } else {
         if (closing) throw new UnreadableFile();
         field += character;
       }
+      afterReturn = character === '\r' && !quoted;
       if (field.length > MAX_GRANT_CHARACTERS) throw new UnreadableFile();
     }
     return rows;
@@ -198,6 +204,8 @@ function grantOfRow(row: Row): unknown {
             {
               id: text('Recipient Org:Identifier'),
               name: text('Recipient Org:Name'),
+              charityNumber: text('Recipient Org:Charity Number'),
+              companyNumber: text('Recipient Org:Company Number'),
               postalCode: text('Recipient Org:Postal Code'),
               location: [
                 {

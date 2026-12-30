@@ -8,6 +8,7 @@ import { useContext } from 'react';
 
 import { Button, cx, Tag } from '../index.ts';
 
+import { kindOf } from './draft.ts';
 import type { Section } from './draft.ts';
 import { PurposeContext } from './respondents.tsx';
 import type { FormPurpose } from './respondents.tsx';
@@ -192,7 +193,7 @@ export function FieldList({
                     </span>
                     {flagged.has(field.id) && <ProblemTag />}
                   </span>
-                  <span className="text-sm text-muted">{typeLabel(field.type)}</span>
+                  <span className="text-sm text-muted">{typeLabel(kindOf(field))}</span>
                 </span>
                 <span className="text-sm text-muted">{notesOf(field, purpose)}</span>
               </span>

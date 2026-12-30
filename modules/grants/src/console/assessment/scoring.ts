@@ -84,7 +84,7 @@ export function toInput(
   };
 }
 
-/** The weight of each scored criterion times its score, over the weight of those criteria; null when none is scored. Rounded to two places, as the server does. */
+/** The weight of each scored criterion times its score, over the weight of those criteria; null when none is scored. Rounded once to two places, in the order the server does it, so that a half goes the same way. */
 export function weightedTotal(criteria: readonly Criterion[], entries: Entries): number | null {
   let weights = 0;
   let points = 0;
@@ -94,7 +94,7 @@ export function weightedTotal(criteria: readonly Criterion[], entries: Entries):
     weights += criterion.weight;
     points += criterion.weight * score;
   }
-  return weights === 0 ? null : Math.round((points / weights) * 100) / 100;
+  return weights === 0 ? null : Math.round((100 * points) / weights) / 100;
 }
 
 /** The lowest and highest score any criterion allows. */
@@ -110,6 +110,10 @@ export function optionsOf({ scaleMin, scaleMax }: Criterion): number[] {
   return Array.from({ length: scaleMax - scaleMin + 1 }, (_, index) => scaleMin + index);
 }
 
-/** A rubric gives a scale its numbers and no words, so the scale is described by its two ends. */
+/** What a score means in the rubric's words, or empty where nobody has said. */
+export const meaningOf = ({ scaleMin, scoreWords }: Criterion, score: number | null): string =>
+  score === null ? '' : (scoreWords?.[score - scaleMin] ?? '');
+
+/** The scale's two ends, which is all a scale with no descriptions has to go on. */
 export const scaleWords = ({ scaleMin, scaleMax }: Criterion): string =>
   `${String(scaleMin)} is the lowest score and ${String(scaleMax)} is the highest`;

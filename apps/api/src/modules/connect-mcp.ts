@@ -40,7 +40,7 @@ import { randomBytes } from 'node:crypto';
 import { agentDraftInputSchema } from '@pixel-scientists/connect/contracts';
 import {
   DRAFT_TOOL,
-  MCP_VERSION,
+  MCP_VERSIONS,
   OVER_LIMIT,
   answerMcp,
   type AgentCaller,
@@ -308,6 +308,9 @@ export interface AgentGateway {
 /** The urls, under the API's prefix, of the routes the gateway serves. */
 export const agentGatewayRoutes = [
   'POST /mcp/:funder',
+  // Answered 405: no stream is offered to a client that asks for one.
+  'GET /mcp/:funder',
+  'HEAD /mcp/:funder',
   'GET /mcp/:funder/.well-known/oauth-protected-resource',
   'HEAD /mcp/:funder/.well-known/oauth-protected-resource',
   'GET /mcp/:funder/.well-known/openid-configuration',
@@ -316,7 +319,13 @@ export const agentGatewayRoutes = [
   'HEAD /mcp/:funder/.well-known/oauth-authorization-server',
 ] as const;
 
-export function agentGateway(agents: AgentEndpoint): AgentGateway {
+/**
+ * The gateway. `release` is the tag the image was built for, such as
+ * v1.2.0: it is the version an agent is told, since the package's own
+ * number is the same in every release.
+ */
+export function agentGateway(agents: AgentEndpoint, release?: string): AgentGateway {
+  const server = { name: suiteName, version: release?.replace(/^v/, '') ?? manifest.version };
   const handoffs = new Map<string, SessionRead>();
 
   const readHandoff: AgentGateway['readHandoff'] = (request) => {
@@ -388,6 +397,13 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
     return call(request, caller, tool, args);
   };
 
+  /** The refusal of a request with no token that counts here, which says where an agent learns how to be authorised (RFC 9728). */
+  function unsigned(reply: FastifyReply, funder: string): ApiError {
+    const metadata = `${endpointFor(agents.consoleBase, funder)}/.well-known/oauth-protected-resource`;
+    void reply.header('WWW-Authenticate', `Bearer resource_metadata="${metadata}"`);
+    return refused();
+  }
+
   async function handle(request: FastifyRequest, reply: FastifyReply): Promise<unknown> {
     // The guard refuses this too; the endpoint holds to it wherever it is mounted.
     if (request.headers.origin !== undefined) {
@@ -402,16 +418,14 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
         : null;
     // A token is for one funder's address, and counts at no other.
     if (caller?.funder !== funder) {
-      // Where an agent learns how to be authorised (RFC 9728).
-      const metadata = `${endpointFor(agents.consoleBase, funder)}/.well-known/oauth-protected-resource`;
-      void reply.header('WWW-Authenticate', `Bearer resource_metadata="${metadata}"`);
-      throw refused();
+      throw unsigned(reply, funder);
     }
     const catalogue = new Map(agents.tools().map((tool) => [tool.name, tool]));
     const allowed = caller.tools.flatMap(({ name }) => {
       const tool = catalogue.get(name);
       return tool === undefined ? [] : [tool];
     });
+    let made = 0;
     const tools: McpTool[] = allowed.map((tool) => ({
       name: tool.name,
       title: tool.title,
@@ -429,15 +443,17 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
         body: request.body,
       },
       {
-        server: { name: suiteName, version: manifest.version },
+        server,
         tools,
         call: async (name, args) => {
           const tool = allowed.find((candidate) => candidate.name === name);
           if (tool === undefined) return { status: 404, body: null };
+          // A request may hold several calls, and each one counts.
           const outcome =
-            caller.callsInHour >= caller.callsPerHour
+            caller.callsInHour + made >= caller.callsPerHour
               ? overLimit(caller.callsPerHour)
               : await use(request, caller, tool, args);
+          made += 1;
           await agents.recordCall(caller, {
             tool: name,
             status: outcome.status,
@@ -478,7 +494,7 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
     token_endpoint_auth_methods_supported: ['none'],
     authorization_response_iss_parameter_supported: true,
     scopes_supported: scopes(),
-    protocol_versions_supported: [MCP_VERSION],
+    protocol_versions_supported: MCP_VERSIONS,
   });
 
   const issuerDocument = (request: FastifyRequest) => issuerOf(funderIn(request));
@@ -496,6 +512,14 @@ export function agentGateway(agents: AgentEndpoint): AgentGateway {
         ...hidden,
         config: { agentEndpoint: true },
         handler: handle,
+      });
+      // A client of an earlier revision asks for a stream of the server's own messages once it
+      // has connected. There is none, and the protocol's answer to that is 405, which it expects.
+      // One that asks before it has a token is looking for where to sign in, and is told, as a
+      // POST is. Nothing is read: the token itself is checked when it is used.
+      scope.get('/mcp/:funder', hidden, (request, reply) => {
+        if (request.headers.authorization === undefined) throw unsigned(reply, funderIn(request));
+        return reply.status(405).header('Allow', 'POST').header('Cache-Control', 'no-store').send();
       });
       scope.get('/mcp/:funder/.well-known/oauth-protected-resource', hidden, resourceDocument);
       // An issuer with a path is looked for in more than one place (RFC 8414, OpenID Connect Discovery).

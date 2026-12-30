@@ -11,7 +11,7 @@
 // a mailbox at work can be read by others there, and the candidate may not
 // have told them.
 
-import type { PersonEmail } from '@pixel-scientists/domain/platform';
+import { greeting, type PersonEmail } from '@pixel-scientists/domain/platform';
 
 import {
   formatInstantDay,
@@ -61,7 +61,7 @@ export function refereeEmail(facts: {
   return {
     subject: `${organisation} would like a reference from you`,
     text: [
-      `Hello ${referee},`,
+      greeting(referee),
       `Someone who has applied for a job with ${organisation} gave your name as a person who can give them a reference. Open this link to see who it is and what you are asked. You do not need an account.`,
       address,
       `The link is for you alone. It works once, until ${lastDay}. If you cannot give a reference, you can say so on the same page. If you were not expecting this email, ignore it.`,
@@ -112,6 +112,12 @@ export async function namedReferees(
     ]),
   );
 }
+
+/** The same name, however it is spaced or capitalised. */
+const sameName = (one: string, other: string): boolean => {
+  const plain = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+  return plain(one) === plain(other);
+};
 
 /** References are for someone still in it, and for someone hired before one came back. */
 export const canAsk = (row: Pick<CandidateRow, 'ended_at' | 'kind'>): boolean =>
@@ -236,13 +242,59 @@ export function referenceHandlers(deps: PeopleDependencies) {
     );
   }
 
+  async function removeNamed(tx: Tx, context: PeopleContext, refereeId: string): Promise<void> {
+    // Recorded first, so the event finds whose it was.
+    await context.audit.record({ action: 'people.named_referee.removed', entityId: refereeId });
+    await peopleDb(tx).deleteFrom('people.named_referee').where('id', '=', refereeId).execute();
+  }
+
+  /**
+   * Keeps who the candidate named in step with an address staff corrected, so
+   * the name reads as asked and goes with the reference. Nobody may update
+   * one, so it is written again. With another name as well, it is somebody
+   * else, and who the candidate named stays as they gave them.
+   */
+  async function correctNamed(
+    tx: Tx,
+    context: PeopleContext,
+    candidateId: string,
+    refereeId: string,
+    { name, email: address }: Pick<ReferenceInput, 'name' | 'email'>,
+  ): Promise<void> {
+    const found = await peopleDb(tx)
+      .selectFrom('people.named_referee')
+      .select(['name', 'email', 'capacity', 'ask_first', 'created_by'])
+      .where('id', '=', refereeId)
+      .where('candidate_id', '=', candidateId)
+      .executeTakeFirst();
+    if (found === undefined) throw deps.notFound();
+    if (found.email.toLowerCase() === address.toLowerCase()) return;
+    if (!sameName(found.name, name)) return;
+    await removeNamed(tx, context, refereeId);
+    const written = await peopleDb(tx)
+      .insertInto('people.named_referee')
+      .values((eb) => ({
+        tenant_id: tenant(eb),
+        candidate_id: candidateId,
+        ...found,
+        email: address,
+      }))
+      // The candidate may have named them by the right address too.
+      .onConflict((conflict) => conflict.doNothing())
+      .returning('id')
+      .executeTakeFirst();
+    if (written !== undefined) {
+      await context.audit.record({ action: 'people.named_referee.added', entityId: written.id });
+    }
+  }
+
   async function askForReference({
     tx,
     context,
     input,
   }: Args<CandidateParams & { body: ReferenceInput }>): Promise<ReferenceList> {
     const { candidateId } = input.params;
-    const { name, email: address, capacity } = input.body;
+    const { name, email: address, capacity, candidateRefereeId } = input.body;
     const db = peopleDb(tx);
     if (!canAsk(await holdNamed(tx, context, candidateId))) throw refuse('ended');
     const questions = inUse(await readLists(tx), 'reference');
@@ -253,6 +305,9 @@ export function referenceHandlers(deps: PeopleDependencies) {
       .where('candidate_id', '=', candidateId)
       .executeTakeFirstOrThrow();
     if (Number(asked) >= MAX_REFERENCES) throw refuse('referencesFull');
+    if (candidateRefereeId !== undefined) {
+      await correctNamed(tx, context, candidateId, candidateRefereeId, input.body);
+    }
     const by = context.membership.id;
     const link = await deps.referees.newLink(tx);
     let made: { id: string; expires_at: Date };
@@ -363,13 +418,46 @@ export function referenceHandlers(deps: PeopleDependencies) {
       .where('reference_id', '=', params.referenceId)
       .execute();
     await db.deleteFrom('people.reference').where('id', '=', params.referenceId).execute();
+    // The same name and address, as the candidate gave them.
+    const named = (await namedReferees(tx, [params.candidateId])).get(params.candidateId);
+    const same = named?.find(({ email }) => email.toLowerCase() === found.email.toLowerCase());
+    if (same !== undefined) await removeNamed(tx, context, same.id);
     return toList(tx, params.candidateId);
   }
 
-  return { listReferences, askForReference, askForReferenceAgain, removeReference };
+  /** For someone who asks to be left out, whether or not the candidate is still in it. */
+  async function removeNamedReferee({
+    tx,
+    context,
+    input: {
+      params: { candidateId, refereeId },
+    },
+  }: Args<{ params: { candidateId: string; refereeId: string } }>): Promise<ReferenceList> {
+    await holdNamed(tx, context, candidateId);
+    const named = (await namedReferees(tx, [candidateId])).get(candidateId);
+    const found = named?.find(({ id }) => id === refereeId);
+    if (found === undefined) throw deps.notFound();
+    if (found.asked) throw refuse('refereeAsked');
+    await removeNamed(tx, context, refereeId);
+    return toList(tx, candidateId);
+  }
+
+  return {
+    listReferences,
+    askForReference,
+    askForReferenceAgain,
+    removeReference,
+    removeNamedReferee,
+  };
 }
 
 /** What a referee's own page does, in the tenant their key names and with nobody signed in. */
+/** What a referee's page sends: the hash of the key in their link, and the organisation whose page it is on. */
+export interface RefereeLink {
+  readonly keyHash: Buffer;
+  readonly slug: string;
+}
+
 export function refereeHandlers(
   deps: Pick<PeopleDependencies, 'notFound' | 'refuse' | 'people'> & {
     readonly record: (
@@ -379,7 +467,8 @@ export function refereeHandlers(
   },
 ) {
   /** The reference a key still opens, held where it is about to be answered. */
-  async function waiting(tx: Tx, keyHash: Buffer, held: boolean) {
+  /** A link belongs to one organisation's page: `slug` is the organisation the page was opened on. */
+  async function waiting(tx: Tx, { keyHash, slug }: RefereeLink, held: boolean) {
     const found = await peopleDb(tx)
       .selectFrom('people.reference as r')
       .innerJoin('people.candidate as c', 'c.id', 'r.candidate_id')
@@ -395,6 +484,7 @@ export function refereeHandlers(
         't.name as organisation',
       ])
       .where('r.token_hash', '=', keyHash)
+      .where('t.slug', '=', slug)
       .where('r.status', '=', 'asked')
       .where((eb) => eb('r.expires_at', '>', eb.fn<Date>('now', [])))
       .where('c.cleared_at', 'is', null)
@@ -415,8 +505,8 @@ export function refereeHandlers(
       .orderBy('position')
       .execute();
 
-  async function readPage(tx: Tx, keyHash: Buffer): Promise<RefereePage> {
-    const found = await waiting(tx, keyHash, false);
+  async function readPage(tx: Tx, link: RefereeLink): Promise<RefereePage> {
+    const found = await waiting(tx, link, false);
     return {
       organisation: found.organisation,
       referee: found.name,
@@ -437,8 +527,8 @@ export function refereeHandlers(
     await deps.record(tx, { action: `people.reference.${status}`, entityId: id });
   }
 
-  async function give(tx: Tx, keyHash: Buffer, answers: readonly string[]): Promise<void> {
-    const { id } = await waiting(tx, keyHash, true);
+  async function give(tx: Tx, link: RefereeLink, answers: readonly string[]): Promise<void> {
+    const { id } = await waiting(tx, link, true);
     const questions = await questionsOf(tx, id);
     if (questions.length !== answers.length)
       throw deps.refuse(409, peopleRefusals.referenceChanged);
@@ -454,8 +544,8 @@ export function refereeHandlers(
     await answered(tx, id, 'given');
   }
 
-  async function decline(tx: Tx, keyHash: Buffer): Promise<void> {
-    const { id } = await waiting(tx, keyHash, true);
+  async function decline(tx: Tx, link: RefereeLink): Promise<void> {
+    const { id } = await waiting(tx, link, true);
     await answered(tx, id, 'declined');
   }
 

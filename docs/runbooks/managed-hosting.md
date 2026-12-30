@@ -14,11 +14,11 @@ Every command block says which shell it is for.
 Each hosted client gets the same three providers, which the data processing
 agreement lists as sub-processors:
 
-| What             | Provider                        | Where                    |
-| ---------------- | ------------------------------- | ------------------------ |
-| The server       | Krystal, cloud VPS              | United Kingdom (London)  |
-| Off-site backups | Scaleway Object Storage         | France (Paris, `fr-par`) |
-| Outgoing mail    | Postmark, one server per client | United States            |
+| What             | Provider                | Where                    |
+| ---------------- | ----------------------- | ------------------------ |
+| The server       | Krystal, cloud VPS      | United Kingdom (London)  |
+| Off-site backups | Scaleway Object Storage | France (Paris, `fr-par`) |
+| Outgoing mail    | iridis mailRelay        | United Kingdom           |
 
 Small funders can share one install instead of having a server each: see
 [A shared install for small funders](#a-shared-install-for-small-funders).
@@ -89,49 +89,79 @@ dig +short harbour-trust.fairfold.org.uk apply.harbour-trust.fairfold.org.uk
 Follow [Install Fairfold on your own server](../self-hosting/install.md)
 from step 1 to step 6 on the new server, with the host names above, the
 newest release without a "no published images" notice, and Let's Encrypt
-for the certificate. For mail, set up Postmark as below, or use the
+for the certificate. For mail, set up iridis mailRelay as below, or use the
 client's own relay if it has one.
 
-### Mail through Postmark
+### Mail through iridis mailRelay
 
-Each client gets its own Postmark server, so one client's bounces or
-complaints never touch another's sending, and the server can go with the
-client if it leaves.
+We have not set this up for a client yet. The steps follow what iridis
+[publishes](https://portal.iridis.uk/knowledgebase/article/802/faq--mailrelay-service-setup/),
+and [what to confirm first](#confirm-with-iridis-before-the-first-client) lists
+what it does not say.
 
-1. In Postmark, make a server named after the client
-   (`Fairfold harbour-trust`).
-2. Add the sending domain under **Sender signatures**: ours
-   (`harbour-trust.fairfold.org.uk`) or the client's. Postmark shows a DKIM
-   TXT record and a Return-Path CNAME; make both (in Krystal's DNS for our
-   domain, or send them to the client) and wait until Postmark marks both
-   verified.
-3. On the server, add a **Broadcasts** message stream for mailings from
-   Communications, beside the default transactional stream that carries
-   sign-in codes, invitations and notices. Ask Postmark support to switch
-   the Broadcasts stream to your own unsubscribe process: Fairfold already
-   puts its own unsubscribe link and one-click headers on every mailing and
-   keeps the consent record, so Postmark's own link would only duplicate it.
-4. Turn SMTP on in the server's settings, and make an **SMTP token** on each
-   stream. A token is an access key (the user) and a secret key (the
-   password), and it chooses its stream, so no extra header is needed.
+iridis lets a server in by its **IP address** and the **domain** it sends from,
+which are registered together. Its setup guide asks for no user name or
+password. Any server on a package can send as any domain on it, so give each
+client a package of its own, never a place on another client's.
 
-In `fairfold.env`:
+1. Order a mailRelay package. The smallest takes 10,000 emails a month. New
+   orders are checked by hand, so allow a working day.
+2. Open a support ticket to register the server's public IPv4 address and the
+   sending domain: ours (`harbour-trust.fairfold.org.uk`) or the client's.
+3. Make these DNS records, in Krystal's DNS for our domain, or send them to
+   the client. iridis reads the SPF record to check the domain is ours to send
+   from, and may ask for one more TXT record.
 
-```bash
-TPS_SMTP_HOST=smtp.postmarkapp.com
-TPS_SMTP_PORT=587
-TPS_SMTP_TLS=starttls
-TPS_SMTP_FROM=no-reply@harbour-trust.fairfold.org.uk
-TPS_SMTP_USER=<transactional stream's access key>
-TPS_SMTP_MAILING_HOST=smtp-broadcasts.postmarkapp.com
-TPS_SMTP_MAILING_USER=<Broadcasts stream's access key>
-```
+   | Name                                | Type  | Value                                  |
+   | ----------------------------------- | ----- | -------------------------------------- |
+   | `harbour-trust`                     | TXT   | `v=spf1 include:spf.uksmtp.co.uk -all` |
+   | `uksmtp10._domainkey.harbour-trust` | CNAME | `uksmtp10._domainkey.uksmtp.co.uk`     |
+   | `uksmtp20._domainkey.harbour-trust` | CNAME | `uksmtp20._domainkey.uksmtp.co.uk`     |
+   | `_dmarc.harbour-trust`              | TXT   | `v=DMARC1; p=quarantine`               |
 
-The two secret keys go in `secrets/smtp_password` (transactional) and
-`secrets/smtp_mailing_password` (Broadcasts), each with `chmod 600`, as the
-install page shows for the relay password. Then check both relays before the
-first organisation is made: `./fairfold mail-test --to <your address>` sends
-one message through each.
+   A domain has only one SPF record. If the client's already has one, add
+   `include:spf.uksmtp.co.uk` to it, before the `all` at the end. Leave a
+   DMARC record it already has as it is.
+
+4. In `fairfold.env`, leave the user empty and make no `secrets/smtp_password`:
+
+   ```bash
+   TPS_SMTP_HOST=relay.uksmtp.co.uk
+   TPS_SMTP_PORT=587
+   TPS_SMTP_TLS=starttls
+   TPS_SMTP_FROM=no-reply@harbour-trust.fairfold.org.uk
+   TPS_SMTP_USER=
+   ```
+
+5. Check it before the first organisation is made. Read the headers of the
+   message that arrives: SPF, DKIM and DMARC should each say `pass`.
+
+   Bash, on the server, in the kit folder:
+
+   ```bash
+   ./fairfold mail-test --to you@example.org
+   ```
+
+Mailings from Communications go through the same relay. Fairfold adds its own
+unsubscribe link and one-click headers to each one and keeps the consent
+record. To send them through another relay, set `TPS_SMTP_MAILING_HOST` as the
+[install page](../self-hosting/install.md#3-fill-in-your-settings) describes.
+
+**A new IP address stops the mail.** When a server is rebuilt, replaced or
+restored elsewhere, ask iridis to register the new address and remove the old
+one, and run `mail-test` again before you tell anyone it is back.
+
+#### Confirm with iridis before the first client
+
+- [ ] It is content for us to hold one package per client.
+- [ ] Mailings may go through the same package as sign-in codes and notices.
+- [ ] The two DKIM names above are the current ones (an older iridis article
+      gives others), and whether signing has to be switched on by ticket.
+- [ ] Which address bounces go to, and how complaints reach us. Fairfold sees
+      only an address refused while it is sending.
+- [ ] The hourly and daily sending limits of the package.
+- [ ] The other companies that handle its mail, and where, for our list of
+      sub-processors.
 
 Copy `secrets/` and `fairfold.env` into the escrow, under the client's name, before you go on.
 Without `auth_secret` and `subject_kek`, a restored database cannot be read.
@@ -218,12 +248,23 @@ hold its keys and secrets, and the first drill's time.
 ## A shared install for small funders
 
 Funders too small for a server of their own share one install: one server,
-one database, one backup bucket and one Postmark server, with each funder as
-an organisation of its own. Fairfold keeps organisations apart in the
+one database, one backup bucket and one mail relay package, with each funder
+as an organisation of its own. Fairfold keeps organisations apart in the
 database itself (every table is filtered by organisation, below the API), so
 one funder never sees another's records; what they share is the server, the
 host names and the sender address.
 
+- Start small. The first funder to sign gets the same server as an own-server
+  client (step 1), set up under the shared names below, and it is resized as
+  others join. So nothing is bought before somebody signs.
+- Set `TPS_BACKUP_TIERS=daily` in `fairfold.env` before the first backup.
+  Every snapshot then goes after 35 days, which is what the agreement's
+  Shared hosting schedule promises. A lock already set cannot be shortened.
+- While there is only one funder, leaving is
+  [When a client leaves](#when-a-client-leaves), and moving to a server of its
+  own is [a change of host names](#moving-a-client-to-its-own-domain). Once
+  others have joined, follow our written plan for removing one: rehearse it on
+  a restored backup first, since there is no command for it yet.
 - Set it up once, as an own-server client named `shared`, with host names
   such as `funders.fairfold.org.uk` and `apply.funders.fairfold.org.uk`, and
   a sender such as `no-reply@funders.fairfold.org.uk`. Each funder's pages
@@ -248,8 +289,8 @@ host names and the sender address.
   its data. The shared install's escrowed secrets and backup keys stay with
   us, since they open every funder's data. The kit has no command yet to
   remove one organisation from a shared install, so the agreement should
-  say how long its data stays there after it leaves (until its backups
-  expire, at most) and that its users are removed from the team at once.
+  say how long its data stays there after it leaves (30 days, then 35 more in
+  backups) and that its users are removed from the team at once.
 
 ## Upgrades
 
@@ -282,7 +323,9 @@ The data stays where it is; only the host names change.
 3. Tell every user beforehand: links in old emails stop working, and each
    person signs in again. Their password and authenticator app keep working.
 4. Change the sender address if the client wants mail from its own domain,
-   once its relay or ours may send for it.
+   once its relay or ours may send for it. Ours needs the domain registered and
+   its DNS records made first
+   ([Mail through iridis mailRelay](#mail-through-iridis-mailrelay)).
 5. Remove our two DNS records a month later.
 
 ## When a client leaves
@@ -293,7 +336,8 @@ The data stays where it is; only the host names change.
 2. Take a last backup and run a last restore drill.
 3. Hand over what was agreed, through a channel the agreement names.
 4. Stop the server and delete it. Remove the DNS records and the server's
-   monitoring.
+   monitoring, and close its mail relay package, so whoever is given the IP
+   address next cannot send as the client.
 5. The backup bucket's object lock keeps snapshots until their retention
    ends. Keep the bucket, and its keys in escrow, until the last snapshot
    expires or the agreement says to delete it sooner, and note the date in

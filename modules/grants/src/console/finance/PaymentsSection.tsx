@@ -45,6 +45,7 @@ import { loadPayments, savePayments, sendToPayments, takeBackFromPayments } from
 
 /** Why an instalment is not sent to Payments yet. */
 const heldWords = {
+  release: 'Held until the decision is released',
   agreement: 'Held until the agreement is accepted',
   conditions: 'Held until its conditions are met',
 } as const;

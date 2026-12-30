@@ -8,7 +8,7 @@ import type { Application } from '@pixel-scientists/grants/contracts';
 import { AnswerView, Link, buttonLook, useParams } from '@pixel-scientists/ui';
 
 import { useFunderName } from '../funder.tsx';
-import { APPLICATIONS_PATH, applicationPath } from '../paths.ts';
+import { APPLICATIONS_PATH, applicationPath, refereesPath } from '../paths.ts';
 import { AssistedPanel, MonitoringOffer } from './afterSubmit.tsx';
 import { downloadHref } from './files.ts';
 import { dateAndTimeOf } from './format.ts';
@@ -158,6 +158,22 @@ function submittedView(loaded: ApplicationWithFiles): View {
           <Block title="What happens next">
             <Steps steps={steps} />
           </Block>
+          {(application.referees?.wanted ?? 0) > 0 && (
+            <Block title="Your referees">
+              <p className="max-w-prose text-body text-ink">
+                We ask them for a reference only if we need one. You can change who you named until
+                we have written to them.
+              </p>
+              <div>
+                <Link
+                  to={refereesPath(application.id)}
+                  {...buttonLook('secondary', 'w-full sm:w-auto')}
+                >
+                  See your referees
+                </Link>
+              </div>
+            </Block>
+          )}
           <MonitoringOffer application={application} />
           <ProfileShare application={application} />
           <Block title="Messages">

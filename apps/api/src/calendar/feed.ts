@@ -33,7 +33,7 @@ type FeedTables = {
     last_read_at: Date | null;
   };
   'app.membership': { id: string; user_id: string; status: string };
-  'app.tenant': { id: string; slug: string; name: string; status: string };
+  'app.tenant': { id: string; slug: string; name: string; status: string; timezone: string };
 };
 
 export interface FeedDependencies {
@@ -74,6 +74,7 @@ export function calendarFeed(deps: FeedDependencies): Handler<typeof readCalenda
           'm.user_id',
           't.slug',
           't.name',
+          't.timezone',
         ])
         .where('f.token_hash', '=', hash)
         .where('m.status', '=', 'active')
@@ -142,7 +143,7 @@ export function calendarFeed(deps: FeedDependencies): Handler<typeof readCalenda
       type: 'text/calendar',
       body: calendarFile(entries, {
         host: new URL(base).host,
-        feed: { name: link.name, everyHours: EVERY_HOURS },
+        feed: { name: link.name, everyHours: EVERY_HOURS, timeZone: link.timezone },
       }),
       headers: { 'content-disposition': 'inline; filename="calendar.ics"' },
     };

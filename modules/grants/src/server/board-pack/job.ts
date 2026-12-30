@@ -15,7 +15,7 @@
 
 import { attempt, tenantRoleRows, type AuditChanges, funderFormats } from '@pixel-scientists/db';
 import { idSchema } from '@pixel-scientists/domain';
-import { funderRolesFrom, permissionsFor } from '@pixel-scientists/domain/platform';
+import { funderRolesFrom, permissionsFor, todayIn } from '@pixel-scientists/domain/platform';
 import { readOrganisationSnapshotNames } from '@pixel-scientists/party/server';
 
 import { boardPackRequestSchema, EXPORT_READ_PERMISSION } from '../../contracts/index.ts';
@@ -157,7 +157,8 @@ export function makeBoardPack(deps: BoardPackJobDependencies) {
         );
         const fileId = await deps.store(tx, {
           chunks: deps.render(model, now),
-          fileName: `board-pack-${now.toISOString().slice(0, 10)}.pdf`,
+          // The day in the file's name is the funder's own, as the days inside it are.
+          fileName: `board-pack-${todayIn(timeZone, now)}.pdf`,
           requesterId: request.requested_by,
           fieldIds,
           answerClasses,

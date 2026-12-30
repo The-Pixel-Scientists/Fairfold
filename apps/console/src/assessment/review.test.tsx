@@ -140,6 +140,25 @@ describe('the scoring workspace', () => {
     expect(tries).toBe(2);
   });
 
+  it('says why, and does not blame the connection, when the rubric has changed since it was opened', async () => {
+    const user = userEvent.setup();
+    const why =
+      'The criteria changed after you opened this review. Reload the page and check each score against what it says now.';
+    const sent = stubApi(
+      reads({ ...started, rubric: 'mark' }, { [api.save(started.id)]: problem(409, why) }),
+    );
+    openConsole(PATH);
+    await heading();
+
+    await user.click(score('Value for money', 5));
+    expect((await within(panel()).findByRole('alert')).textContent).toBe(`Not saved. ${why}`);
+    expect(within(panel()).queryByText(/Check your connection/)).toBeNull();
+    expect(within(panel()).queryByRole('button', { name: 'Try saving again' })).toBeNull();
+    expect(sent.find(({ key }) => key === api.save(started.id))?.body).toMatchObject({
+      rubric: 'mark',
+    });
+  });
+
   it('moves between criteria with Alt and the arrow keys, and gives a score with a number key', async () => {
     const user = userEvent.setup();
     stubApi(reads(started, { [api.save(started.id)]: ok({ scores: [] }) }));
@@ -189,17 +208,20 @@ describe('the scoring workspace', () => {
   it('submits once every criterion is scored, then shows the scores as they stand', async () => {
     const user = userEvent.setup();
     const sent = stubApi(
-      reads(started, {
-        [api.save(started.id)]: (body: unknown) =>
-          ok({ scores: (body as { scores: unknown[] }).scores }),
-        [api.submit(started.id)]: ok(
-          summary(1, {
-            status: 'submitted',
-            progress: { scored: 3, total: 3 },
-            submittedAt: '2026-10-25T10:00:00.000Z',
-          }),
-        ),
-      }),
+      reads(
+        { ...started, rubric: 'as-it-was-shown' },
+        {
+          [api.save(started.id)]: (body: unknown) =>
+            ok({ scores: (body as { scores: unknown[] }).scores }),
+          [api.submit(started.id)]: ok(
+            summary(1, {
+              status: 'submitted',
+              progress: { scored: 3, total: 3 },
+              submittedAt: '2026-10-25T10:00:00.000Z',
+            }),
+          ),
+        },
+      ),
     );
     openConsole(PATH);
     await heading();
@@ -219,6 +241,8 @@ describe('the scoring workspace', () => {
         { criterionId: ids.approach, score: 3, comment: '' },
         { criterionId: ids.value, score: 5, comment: '' },
       ],
+      // So that the server can say if the criteria have changed since.
+      rubric: 'as-it-was-shown',
     });
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(within(panel()).getByText('Local evidence.')).toBeTruthy();
@@ -406,5 +430,32 @@ describe('the keyboard shortcuts', () => {
     score('Need', 4).focus();
     await user.keyboard('?');
     expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy();
+  });
+
+  it('shows what each score means beside it, and still when the review is submitted', async () => {
+    const user = userEvent.setup();
+    const words = ['None', 'A little', 'Some', 'Clear local evidence', ''];
+    const described = review({
+      criteria: criteria.map((criterion, index) =>
+        index === 0 ? { ...criterion, scoreWords: words } : criterion,
+      ),
+      scores: criteria.map(({ id }) => ({ criterionId: id, score: 4, comment: '' })),
+    });
+    stubApi(reads(described));
+    const page = openConsole(PATH);
+    await heading();
+    const group = within(screen.getByRole('radiogroup', { name: /^Need/ }));
+    expect(group.getAllByRole('radio')).toHaveLength(5);
+    const third = group.getByRole<HTMLInputElement>('radio', { name: /^3\s*:\s*Some$/ });
+    expect(group.getByRole('radio', { name: /^5\s*:\s*No description$/ })).toBeTruthy();
+    await user.click(third);
+    expect(third.checked).toBe(true);
+    // A criterion nobody described keeps its row of numbers.
+    expect(score('Approach', 2)).toBeTruthy();
+    page.unmount();
+
+    stubApi(reads({ ...described, status: 'submitted', submittedAt: '2026-11-05T09:00:00.000Z' }));
+    openConsole(PATH);
+    expect(await screen.findByText('Clear local evidence')).toBeTruthy();
   });
 });

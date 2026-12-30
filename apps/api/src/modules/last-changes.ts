@@ -40,6 +40,30 @@ export const settingsChange = (table: SettingsTable): { lastChange: LastChange }
   lastChange: (tx) => lockSettingsChange(tx, table),
 });
 
+/**
+ * A submission's decision, with the reasons and feedback kept beside it (ADR
+ * 0115). The application is locked first, as recording a decision does.
+ */
+export const decisionChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { submissionId = '' }) => {
+    const db = tx as unknown as Transaction<GrantsTables>;
+    await db
+      .selectFrom('grants.application')
+      .select('id')
+      .where('id', '=', submissionId)
+      .forUpdate()
+      .execute();
+    const row = await db
+      .selectFrom('grants.decision as d')
+      .leftJoin('grants.decision_feedback as f', 'f.decision_id', 'd.id')
+      .select(['d.updated_at', 'f.updated_at as said_at'])
+      .where('d.application_id', '=', submissionId)
+      .executeTakeFirst();
+    if (row === undefined) return null;
+    return row.said_at !== null && row.said_at > row.updated_at ? row.said_at : row.updated_at;
+  },
+};
+
 /** The public page, of which an organisation has one. */
 export const publicPageChange: { lastChange: LastChange } = {
   lastChange: async (tx) => {
@@ -90,6 +114,20 @@ export const formDraftChange: { lastChange: LastChange } = {
   },
 };
 
+/** A stage's rubric, whose time is the stage's own. Its round is locked first, as every save of its set-up does. */
+export const rubricChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { stageId = '' }) => {
+    const stage = await (tx as unknown as Transaction<GrantsTables>)
+      .selectFrom('grants.stage')
+      .select('round_id')
+      .where('id', '=', stageId)
+      .executeTakeFirst();
+    if (stage === undefined) return null;
+    await lockLastChange(tx, 'grants.round', stage.round_id);
+    return lockLastChange(tx, 'grants.stage', stageId);
+  },
+};
+
 /** A grant's dates, whose row is written the first time they are saved. The application is held as the save holds it. */
 export const grantDatesChange: { lastChange: LastChange } = {
   lastChange: async (tx, { submissionId = '' }) => {
@@ -109,8 +147,13 @@ export const grantDatesChange: { lastChange: LastChange } = {
   },
 };
 
-/** A programme's case. The programme is held as its save holds it, so applications still arrive. */
-export const programmeCaseChange: { lastChange: LastChange } = {
+/**
+ * A record a programme has at most one of. The programme is held as the
+ * record's save holds it, so applications still arrive.
+ */
+const ofProgramme = (
+  table: 'grants.programme_area' | 'grants.programme_case',
+): { lastChange: LastChange } => ({
   lastChange: async (tx, { programmeId = '' }) => {
     const db = tx as unknown as Transaction<GrantsTables>;
     await db
@@ -120,10 +163,16 @@ export const programmeCaseChange: { lastChange: LastChange } = {
       .forNoKeyUpdate()
       .execute();
     const row = await db
-      .selectFrom('grants.programme_case')
+      .selectFrom(table)
       .select('updated_at')
       .where('programme_id', '=', programmeId)
       .executeTakeFirst();
     return row?.updated_at ?? null;
   },
-};
+});
+
+/** Where a programme funds. */
+export const programmeAreaChange = ofProgramme('grants.programme_area');
+
+/** A programme's case. */
+export const programmeCaseChange = ofProgramme('grants.programme_case');

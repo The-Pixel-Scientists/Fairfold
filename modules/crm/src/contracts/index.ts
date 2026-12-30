@@ -204,6 +204,18 @@ export {
   type ExternalSystem,
 } from './references.ts';
 export {
+  droppedEmailRoutes,
+  emailPreviewSchema,
+  fileDroppedEmail,
+  fileEmailQuerySchema,
+  joinIds,
+  MAX_DROPPED_ON,
+  readDroppedEmail,
+  splitIds,
+  type EmailPreview,
+  type FileEmailQuery,
+} from './dropped-emails.ts';
+export {
   attachmentRefusals,
   changeMailLog,
   downloadLoggedEmailFile,
@@ -215,8 +227,10 @@ export {
   loggedEmailGrantsSchema,
   loggedEmailMatches,
   loggedEmailPageSchema,
+  loggedEmailPartyRoles,
   loggedEmailQuerySchema,
   loggedEmailSchema,
+  loggedEmailSources,
   loggedEmailSummarySchema,
   mailLogChangeSchema,
   mailLogProblems,
@@ -264,6 +278,28 @@ export {
   type RelationshipList,
   type ShippedRelationshipKind,
 } from './relationships.ts';
+export {
+  getReach,
+  listReachedOrganisations,
+  REACH_LISTED,
+  reachedOrganisationSchema,
+  reachedPageSchema,
+  reachQuerySchema,
+  reachSchema,
+  spokenBands,
+  spokenKeys,
+  spokenKinds,
+  standingKeys,
+  standings,
+  standingSchema,
+  type Reach,
+  type ReachedOrganisation,
+  type ReachedPage,
+  type ReachQuery,
+  type SpokenBand,
+  type SpokenKind,
+  type Standing,
+} from './reach.ts';
 export { crmOverviewSchema, getCrmOverview, OVERVIEW_SIZE, type CrmOverview } from './overview.ts';
 export { crmRoutes } from './routes.ts';
 export { cursorSchema, isPersonal, PAGE_SIZE, pageQuerySchema } from './schemas.ts';

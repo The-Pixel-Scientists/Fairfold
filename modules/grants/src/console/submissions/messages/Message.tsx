@@ -55,9 +55,17 @@ function Files({ place, files }: { place: Place; files: readonly EmailedFile[] }
 function byline(message: StaffConversationMessage): { name: string; how: string } {
   if (message.automatic) return { name: 'Fairfold', how: 'sent automatically' };
   if (message.side === 'staff') return { name: nameOf(message.authorName), how: 'from your team' };
+  const { fromAddress, dropped } = message;
+  if (dropped !== null) {
+    const from = fromAddress === null ? '' : ` from ${fromAddress}`;
+    return {
+      name: personName(message.authorName),
+      how: `by email${from}, sent ${formatMoment(dropped.emailedAt)}, added by ${dropped.by ?? 'a member of your team'}`,
+    };
+  }
   return {
     name: personName(message.authorName),
-    how: message.fromAddress === null ? 'in the portal' : `by email from ${message.fromAddress}`,
+    how: fromAddress === null ? 'in the portal' : `by email from ${fromAddress}`,
   };
 }
 

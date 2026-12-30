@@ -107,6 +107,7 @@ describe('the star schema', () => {
       'dim_fund_period',
       'dim_fund',
       'fct_fund_budget',
+      'fct_fund_accounts_figure',
       'fct_fund_allocation',
       'fct_fund_budget_move',
       'dim_volunteer_role',

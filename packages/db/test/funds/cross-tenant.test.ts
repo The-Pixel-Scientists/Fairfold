@@ -11,6 +11,7 @@ import { describe, it } from 'vitest';
 
 import { committedAs } from '../app/workflow-fixtures.ts';
 import { expectCrossTenantDenial, type RowFactory, type RowInserter } from '../cross-tenant.ts';
+import { addPerson } from '../party/fixtures.ts';
 import { addMember, insertRow } from '../tenants.ts';
 import {
   addFund,
@@ -19,9 +20,14 @@ import {
   allocationRow,
   ask,
   budgetRow,
+  donorViewRow,
+  entryRow,
+  figureRow,
+  fundChargeRow,
   fundRow,
   moveRow,
   periodRow,
+  ruleRow,
   type Member,
 } from './fixtures.ts';
 
@@ -52,6 +58,37 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
   'funds.allocation': async (client, tenant) => {
     const member = await staff(client, tenant);
     return allocationRow(tenant, member, await addFund(client, tenant, member));
+  },
+  'funds.accounts_figure': async (client, tenant) => {
+    const member = await staff(client, tenant);
+    return figureRow(tenant, member, await addFund(client, tenant, member));
+  },
+  'funds.charge_rule': async (client, tenant) => ruleRow(tenant, await staff(client, tenant)),
+  'funds.fund_charge': async (client, tenant) => {
+    const member = await staff(client, tenant);
+    return fundChargeRow(tenant, member, {
+      fund: await addFund(client, tenant, member),
+      rule: await insertRow(client, 'funds.charge_rule', ruleRow(tenant, member)),
+    });
+  },
+  'funds.entry': async (client, tenant) => {
+    const member = await staff(client, tenant);
+    return entryRow(tenant, member, await addFund(client, tenant, member));
+  },
+  'funds.figure_left_out': async (client, tenant) => {
+    const member = await staff(client, tenant);
+    const fund = await addFund(client, tenant, member);
+    return {
+      tenant_id: tenant.id,
+      figure_id: await insertRow(client, 'funds.accounts_figure', figureRow(tenant, member, fund)),
+      entry_id: await insertRow(client, 'funds.entry', entryRow(tenant, member, fund)),
+    };
+  },
+  'funds.donor_view': async (client, tenant) => {
+    const member = await staff(client, tenant);
+    const donor = await addPerson(client, tenant);
+    const fund = await addFund(client, tenant, member, { donor_party_id: donor });
+    return donorViewRow(tenant, member, { fund, donor });
   },
 };
 

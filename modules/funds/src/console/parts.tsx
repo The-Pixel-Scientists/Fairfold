@@ -15,9 +15,16 @@ import {
 import type { ButtonVariant } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
-import type { CurrencyFigures, Figures } from '../contracts/index.ts';
-import { AWARDS_PATH, BUDGETS_PATH, FUNDS_PATH, MOVES_PATH, SETTINGS_PATH } from './paths.ts';
-import { freeWords, money, usedPercent, usedTone } from './words.ts';
+import type { CurrencyFigures, Figures, FundRow } from '../contracts/index.ts';
+import {
+  AWARDS_PATH,
+  BUDGETS_PATH,
+  CHARGES_PATH,
+  FUNDS_PATH,
+  MOVES_PATH,
+  SETTINGS_PATH,
+} from './paths.ts';
+import { count, freeWords, money, signedMoney, usedPercent, usedTone } from './words.ts';
 
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
@@ -29,6 +36,7 @@ const sections = [
   { to: BUDGETS_PATH, label: 'Budgets' },
   { to: `${AWARDS_PATH}?show=all`, label: 'Awards and projects' },
   { to: MOVES_PATH, label: 'Moves' },
+  { to: CHARGES_PATH, label: 'Charges' },
   { to: SETTINGS_PATH, label: 'Types and periods' },
 ];
 
@@ -123,19 +131,47 @@ export function BudgetBar({
   );
 }
 
-/** Where a budget stands, as four figures. */
+/** What is left in a fund, in words when it is below zero or less than is promised. */
+export function LeftNow({ left, currency }: { left: FundRow['left']; currency: string }) {
+  if (left === null) return <None words="No balance from the accounts" />;
+  return (
+    <>
+      {signedMoney(left.leftMinor, currency)}
+      {left.afterMinor < 0 && (
+        <span className="ms-auto block max-w-36 text-sm font-semibold whitespace-normal text-danger">
+          {money(-left.afterMinor, currency)} short of what is promised
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Where a budget stands, and what came in over the same time. */
 export function FigureStats({
   label,
   figures: { currency, undatedMinor, ...figures },
+  receivedMinor,
+  wholeLife = false,
+  left = null,
 }: {
   label: string;
-  figures: CurrencyFigures;
+  figures: Pick<CurrencyFigures, keyof Figures | 'currency' | 'undatedMinor'>;
+  receivedMinor: number;
+  /** Whether they are for every period at once, so that promises with no date are in them. */
+  wholeLife?: boolean;
+  /** What is left in all the funds the figures add up, today. */
+  left?: CurrencyFigures['left'];
 }) {
   const over = figures.freeMinor !== null && figures.freeMinor < 0;
   return (
     <Stats
       label={label}
       items={[
+        {
+          label: 'Came in',
+          value: signedMoney(receivedMinor, currency),
+          detail: 'Gifts and Gift Aid, less what went back',
+        },
         {
           label: 'Budget',
           value: figures.budgetMinor === null ? 'Not set' : money(figures.budgetMinor, currency),
@@ -146,7 +182,7 @@ export function FigureStats({
           value: money(figures.promisedMinor, currency),
           detail:
             undatedMinor > 0
-              ? `Agreed, not paid. ${money(undatedMinor, currency)} more has no payment date yet`
+              ? `Agreed, not paid. ${money(undatedMinor, currency)} ${wholeLife ? 'of it' : 'more'} has no payment date yet`
               : 'Agreed, not paid yet',
         },
         {
@@ -157,6 +193,21 @@ export function FigureStats({
               : money(Math.abs(figures.freeMinor), currency),
           detail: over ? 'More is spent and promised than budgeted' : 'Budget less both',
         },
+        ...(left === null
+          ? []
+          : [
+              {
+                label: 'Left now',
+                value: signedMoney(left.leftMinor, currency),
+                detail:
+                  left.without === 0
+                    ? // Capital is not to spend, so it is taken off as well where a fund keeps some.
+                      left.leftMinor - left.promisedMinor === left.afterMinor
+                      ? `${signedMoney(left.afterMinor, currency)} once promises are paid`
+                      : `${signedMoney(left.afterMinor, currency)} of it to spend, less capital and promises`
+                    : `In ${count(left.funds, 'fund')}. ${count(left.without, 'fund')} with no balance from the accounts`,
+              },
+            ]),
       ]}
     />
   );

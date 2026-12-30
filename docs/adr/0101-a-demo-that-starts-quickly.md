@@ -47,6 +47,11 @@ from source, which checks each route as it always has and stops the build if one
 breaks a rule. Only then does it pack a copy marked as checked
 (`ROUTES_CHECKED`), and that copy does not check them again.
 
+**So are the console's and the portal's** (`scripts/routes-checked.ts`, #525).
+The browser was checking every contract too, on each page load. Their builds
+now load each module that defines a route from source, stop if one breaks a
+rule, and write an app that does not check them again.
+
 **Two packages stay outside the packed file.** `pdfkit` and `css-tree` read
 data files that sit beside their own code, so they load from `node_modules`.
 

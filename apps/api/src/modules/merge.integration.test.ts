@@ -173,6 +173,7 @@ describe('a merge over the composed re-points', { timeout: 120_000 }, () => {
       'people',
       'membership',
       'cases',
+      'atlas',
       'finder',
       'dca',
       'fundraising',
@@ -341,6 +342,7 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
       unmerged: true,
       counts: {
         grants: {
+          'grants.agreement_signature': 1,
           'grants.application': 1,
           'grants.application_message': 1,
           'grants.application_partner': 1,
@@ -362,6 +364,7 @@ describe('an unmerge over the composed re-points', { timeout: 120_000 }, () => {
       key(c, 'grants.application_message', 'audience_person_id'),
       key(c, 'grants.message_address', 'person_id'),
       key(c, 'grants.message_email', 'person_id'),
+      key(c, 'grants.agreement_signature', 'person_id'),
       key(c, 'grants.message_notification', 'recipient_person_id'),
       key(c, 'grants.reminder_email', 'recipient_person_id'),
       key(c, 'assure.visit_attendee', 'person_id'),

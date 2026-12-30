@@ -44,6 +44,7 @@ export const crmMessages = {
   orcidPeopleOnly: 'An ORCID iD belongs to a person. Add it on the person’s record.',
   externalId:
     'Enter the id from the other system: up to 100 letters, numbers, dots, hyphens, underscores or colons.',
+  emailRecords: 'Choose between 1 and 20 people or organisations, or a grant.',
   externalUrl: 'Enter a link that starts with https://, with no user name or password in it.',
 } as const;
 

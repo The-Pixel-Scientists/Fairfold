@@ -22,8 +22,13 @@ import {
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { committedAs } from '../../../packages/db/test/app/workflow-fixtures.ts';
 import { addRequest, endCoolingOff } from '../../../packages/db/test/finance/fixtures.ts';
-import { addSubmission, decisionRow } from '../../../packages/db/test/grants/decision-fixtures.ts';
+import {
+  addSubmission,
+  decisionRow,
+  release,
+} from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
@@ -592,6 +597,125 @@ describe('payment runs', () => {
     expect(before.payments).toEqual([]);
   });
 
+  it('are matched to the lines of the bank’s export, and a match can be undone (ADR 0122)', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    interface Bank {
+      currency: string;
+      currencies: string[];
+      payments: { requestId: string; reference: string; lineId: string | null }[];
+      lines: {
+        id: string;
+        leftOn: string;
+        amountMinor: number;
+        matchedBy: string;
+        payments: { requestId: string; payeeName: string }[];
+      }[];
+      truncated: boolean;
+    }
+    const matching = (change: object = {}, line: object = {}) => ({
+      currency: 'GBP',
+      lines: [
+        { leftOn: today, amountMinor: 250_000, requestIds: [asked], differs: false, ...line },
+      ],
+      ...change,
+    });
+    const match = (body: object, actor = clerk) => call(actor, 'POST', '/bank/matches', body);
+
+    expect((await call(reviewer, 'GET', '/bank')).status).toBe(403);
+    const open = await ok<Bank>(call(releaser, 'GET', '/bank'));
+    expect(open).toMatchObject({
+      currency: 'GBP',
+      currencies: ['GBP'],
+      lines: [],
+      truncated: false,
+    });
+    expect(open.payments).toMatchObject([
+      {
+        requestId: asked,
+        reference: `FF${asked.replaceAll('-', '').slice(0, 10).toUpperCase()}`,
+        payeeName: 'Riverside Community Trust',
+        paidOn: today,
+        runId: run.id,
+        lineId: null,
+      },
+    ]);
+
+    // Only whoever prepares runs, for payments that are paid, that add up, and by today.
+    expect((await match(matching(), releaser)).status).toBe(403);
+    await refused(match(matching({}, { requestIds: [later], amountMinor: 100 })), 'bankNotPaid');
+    await refused(match(matching({}, { amountMinor: 249_000 })), 'bankAmountDiffers');
+    await refused(match(matching({ currency: 'EUR' })), 'bankAmountDiffers');
+    await refused(match(matching({}, { leftOn: '2099-01-01' })), 'bankLeftLater');
+    expect((await match(matching({}, { requestIds: [randomUUID()] }))).status).toBe(404);
+    expect((await match(matching({}, { requestIds: [asked, asked] }))).status).toBe(400);
+    expect((await match(matching({}, { leftOn: '1999-01-01' }))).status).toBe(400);
+    // Another organisation's payment is not there to match.
+    expect((await match(matching(), clerkB)).status).toBe(404);
+    expect((await ok<Bank>(call(clerkB, 'GET', '/bank'))).payments).toEqual([]);
+
+    expect(await ok(match(matching()))).toEqual({ lines: 1, payments: 1 });
+    await refused(match(matching()), 'bankMatched');
+    const matched = await ok<Bank>(call(releaser, 'GET', '/bank'));
+    expect(matched.lines).toMatchObject([
+      {
+        leftOn: today,
+        amountMinor: 250_000,
+        matchedBy: 'Carys Clerk',
+        payments: [{ requestId: asked, payeeName: 'Riverside Community Trust' }],
+      },
+    ]);
+    const [line] = matched.lines;
+    if (line === undefined) throw new Error('No line was matched.');
+    expect(matched.payments[0]?.lineId).toBe(line.id);
+    // Nothing about the payment has changed.
+    expect(await ok<Run>(call(clerk, 'GET', `/runs/${run.id}`))).toMatchObject({
+      status: 'paid',
+      paidOn: today,
+    });
+
+    expect((await call(releaser, 'POST', `/bank/lines/${line.id}/undo`)).status).toBe(403);
+    expect((await call(clerkB, 'POST', `/bank/lines/${line.id}/undo`)).status).toBe(404);
+    expect(await ok(call(clerk, 'POST', `/bank/lines/${line.id}/undo`))).toEqual({
+      lines: 1,
+      payments: 1,
+    });
+    expect((await call(clerk, 'POST', `/bank/lines/${line.id}/undo`)).status).toBe(404);
+    const undone = await ok<Bank>(call(releaser, 'GET', '/bank'));
+    expect(undone.lines).toEqual([]);
+    expect(undone.payments[0]?.lineId).toBeNull();
+
+    // The log keeps what both said, with no name.
+    const kept = {
+      'finance.bank_line.left_on': { after: today },
+      'finance.bank_line.amount_minor': { after: 250_000 },
+      'finance.bank_line.currency': { after: 'GBP' },
+      'finance.bank_line_payment.payment_request_id': { after: [asked] },
+      'finance.payment_run_item.run_id': { after: [run.id] },
+    };
+    expect((await events(tenantA, 'finance.bank_line.matched'))[0]).toMatchObject({
+      entity_id: line.id,
+      changes: kept,
+    });
+    expect((await events(tenantA, 'finance.bank_line.unmatched'))[0]).toMatchObject({
+      changes: { 'finance.bank_line.amount_minor': { before: 250_000 } },
+    });
+
+    // An amount that differs is matched once somebody says they have looked.
+    expect(await ok(match(matching({}, { amountMinor: 249_000, differs: true })))).toEqual({
+      lines: 1,
+      payments: 1,
+    });
+    const [other] = (await ok<Bank>(call(clerk, 'GET', `/bank?from=${today}&to=${today}`))).lines;
+    await ok(call(clerk, 'POST', `/bank/lines/${other?.id ?? ''}/undo`));
+    // One matched just now is listed, to be undone, however long ago the money left.
+    await ok(match(matching({}, { leftOn: '2020-03-02' })));
+    const [old] = (await ok<Bank>(call(clerk, 'GET', '/bank'))).lines;
+    expect(old?.leftOn).toBe('2020-03-02');
+    await ok(call(clerk, 'POST', `/bank/lines/${old?.id ?? ''}/undo`));
+    expect((await call(clerk, 'GET', '/bank?from=2026-01-01&to=2028-01-01')).status).toBe(400);
+    expect((await ok<Bank>(call(clerk, 'GET', '/bank?from=2001-01-01'))).payments).toEqual([]);
+  });
+
   it('free their payments when rejected, and a waiting payment can then be cancelled', async () => {
     const next = await ok<Run>(call(clerk, 'POST', '/runs', {}), 201);
     expect(next.items.map(({ requestId }) => requestId)).toEqual([later]);
@@ -707,7 +831,7 @@ describe('an instalment of an award', () => {
       condition: string;
       paidOn: string | null;
       sent: { status: string; at: string } | null;
-      held: 'agreement' | 'conditions' | null;
+      held: 'release' | 'agreement' | 'conditions' | null;
     }[];
     changes: 'directly' | 'by_variation' | 'never';
     totals: { paidMinor: number };
@@ -728,11 +852,12 @@ describe('an instalment of an award', () => {
   let first: Schedule['payments'][number];
   let second: Schedule['payments'][number];
 
-  /** An awarded submission from `organisation`, or from a new one. */
-  const awarded = (tenant: TestTenant, organisation?: string) =>
+  /** An awarded submission from `organisation`, or from a new one, its decision released. */
+  const awarded = (tenant: TestTenant, organisation?: string, told = true) =>
     asMigratorIn(tenant.id, async (client) => {
       const made = await addSubmission(client, tenant);
-      await insertRow(client, 'grants.decision', decisionRow(tenant, made));
+      const decision = await insertRow(client, 'grants.decision', decisionRow(tenant, made));
+      if (told) await release(client, decision, made.manager);
       if (organisation !== undefined) {
         await client.query('UPDATE grants.application SET organisation_id = $2 WHERE id = $1', [
           made.application,
@@ -1016,6 +1141,24 @@ describe('an instalment of an award', () => {
       `PRJ/7,500000,${day ?? ''}/${month ?? ''}/${year ?? ''}`,
     );
     expect((await call(clerkB, 'GET', '/ledger-layout')).body).toMatchObject({ saved: false });
+  });
+
+  it('waits for its decision to be released to the applicant (#802)', async () => {
+    const id = await awarded(tenantA, undefined, false);
+    const saved = await ok(
+      schedule(lead, 'PUT', '', { payments: [fresh('2027-05-01', 500_000)] }, id),
+    );
+    expect(saved.payments[0]?.held).toBe('release');
+    const send = () =>
+      schedule(lead, 'POST', `/${saved.payments[0]?.id ?? ''}/send`, undefined, id);
+    await says(send(), awardMessages.paymentNotReleased);
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query('UPDATE grants.decision SET released_by = $2 WHERE application_id = $1', [
+        id,
+        lead.id,
+      ]),
+    );
+    expect((await ok(send())).payments[0]).toMatchObject({ held: null, sent: {} });
   });
 
   it('stays with grants where Payments is switched off', async () => {
@@ -1492,10 +1635,6 @@ describe('an instalment of an award', () => {
     const dates = { startsOn: '2026-01-01', endsOn: '2026-12-31', startedOn: null, endedOn: null };
     await ok(at('PUT', '/dates', dates));
     const askedIn = await asMigratorIn(tenantA.id, async (client) => {
-      await client.query('UPDATE grants.decision SET released_by = $2 WHERE application_id = $1', [
-        id,
-        lead.id,
-      ]);
       await client.query(
         `INSERT INTO grants.agreement (tenant_id, application_id, terms, created_by, updated_by,
                                        state, offered_at, offered_by, accepted_at)
@@ -1536,9 +1675,23 @@ describe('an instalment of an award', () => {
         ],
       }),
     );
-    for (const { id: requestId } of logged.requests) {
-      await ok(at('POST', `/variation-requests/${requestId}`, { outcome: 'accepted', make: true }));
-    }
+    const [first, later] = logged.requests;
+    const agree = (requestId = '') =>
+      ok(at('POST', `/variation-requests/${requestId}`, { outcome: 'accepted', make: true }));
+    await agree(first?.id);
+    // The same words, had a member added them from an email the grantee sent long before.
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `INSERT INTO grants.message_email
+           (tenant_id, thread_id, message_id, person_id, from_address, state, held_for,
+            received_at, decided_by, decided_at)
+         SELECT tenant_id, thread_id, id, author_person_id, 'sender@example.test', 'added',
+                'dropped', '2026-03-03T12:00:00Z', $2, now()
+           FROM app.message WHERE id = $1`,
+        [askedIn.messageId, lead.id],
+      ),
+    );
+    await agree(later?.id);
     const changes = async () =>
       (await ok(at<VariationRequestList>('GET', '/variation-requests'))).requests.map(
         ({ change }) => change,
@@ -1551,13 +1704,91 @@ describe('an instalment of an award', () => {
     const second = await addActor(tenantA, ['programme_manager']);
     const { variations } = await ok(at<Award>('GET', '/award'));
     expect(variations.map((variation) => variation.askedIn)).toEqual([askedIn, askedIn]);
-    expect(variations[0]?.reason).toMatch(/^The grantee asked for this in a message on /);
+    const reasons = variations.map(({ reason }) => reason).sort();
+    expect(reasons[1]).toMatch(
+      /^The grantee asked for this in an email dated 3 March 2026, which a member of the team added\.$/,
+    );
+    expect(reasons[0]).toMatch(/^The grantee asked for this in a message on /);
     for (const variation of variations) {
       await ok(at('POST', `/variations/${variation.id}/approve`, undefined, second));
     }
     expect((await ok(at<Award>('GET', '/award'))).awardMinor).toBe(9_000_000);
     expect((await ok(at<Terms>('GET', '/terms'))).dates.endsOn.agreed).toBe('2027-06-30');
     expect((await changes()).map((change) => change?.state)).toEqual(['made', 'made']);
+  });
+});
+
+describe('more payments waiting than a list holds', () => {
+  interface Waiting {
+    requests: { id: string; dueOn: string; base: { amountMinor: number } }[];
+    truncated: boolean;
+    totals?: {
+      payments: number;
+      amounts: { currency: string; totalMinor: number }[];
+      dueSoon: { amounts: { currency: string; totalMinor: number }[]; overdue: number };
+      notPayable: {
+        payments: number;
+        payees: number;
+        amounts: { currency: string; totalMinor: number }[];
+      };
+    };
+  }
+  let tenant: TestTenant;
+  let reader: Actor;
+  const MANY = 520;
+
+  beforeAll(async () => {
+    tenant = await createTestTenant();
+    reader = await addActor(tenant, ['payments_preparer']);
+    await switchModule(tenant, 'finance');
+    const [first, second] = await Promise.all([
+      asMigratorIn(tenant.id, (client) => addOrganisation(client, tenant, { name: 'First' })),
+      asMigratorIn(tenant.id, (client) => addOrganisation(client, tenant, { name: 'Second' })),
+    ]);
+    // Each is £10 more than the last and due a day later, from long ago to far ahead.
+    await committedAs(tenant.id, { id: reader.id, token: reader.token }, (client) =>
+      client.query(
+        `INSERT INTO finance.payment_request
+           (tenant_id, payee_party_id, amount_minor, currency, due_on,
+            source_module, source_kind, source_id, requested_by)
+         SELECT $1, CASE WHEN n % 2 = 0 THEN $2::uuid ELSE $3::uuid END, n * 1000, 'GBP',
+                current_date - 10 + n, 'grants', 'award_payment', gen_random_uuid(), $4
+           FROM generate_series(1, $5::int) AS n`,
+        [tenant.id, first, second, reader.id, MANY],
+      ),
+    );
+  }, 60_000);
+
+  it('lists the soonest due and says it is cut short, with totals over every one', async () => {
+    const waiting = await ok<Waiting>(call(reader, 'GET', '/requests?status=waiting'));
+    expect(waiting.requests).toHaveLength(500);
+    expect(waiting.truncated).toBe(true);
+    const listed = waiting.requests.reduce((sum, request) => sum + request.base.amountMinor, 0);
+    const every = (1000 * MANY * (MANY + 1)) / 2;
+    expect(listed).toBeLessThan(every);
+    expect(waiting.totals).toMatchObject({
+      payments: MANY,
+      amounts: [{ currency: 'GBP', totalMinor: every }],
+      // No payee here has bank details in use.
+      notPayable: {
+        payments: MANY,
+        payees: 2,
+        amounts: [{ currency: 'GBP', totalMinor: every }],
+      },
+    });
+    // Due up to 30 days from today: the 9 or 10 already past, today's, and the 30 after.
+    const soon = waiting.totals?.dueSoon;
+    expect([9, 10, 11]).toContain(soon?.overdue);
+    const upTo = (soon?.overdue ?? 0) + 31;
+    expect(soon?.amounts).toEqual([
+      { currency: 'GBP', totalMinor: (1000 * upTo * (upTo + 1)) / 2 },
+    ]);
+  });
+
+  it('adds nothing to a list that is whole', async () => {
+    const paid = await ok<Waiting>(call(reader, 'GET', '/requests?status=paid'));
+    expect(paid).toMatchObject({ requests: [], truncated: false });
+    expect(paid.totals).toBeUndefined();
   });
 });
 

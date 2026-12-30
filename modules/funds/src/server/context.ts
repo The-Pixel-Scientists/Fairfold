@@ -7,10 +7,10 @@
 
 import type { AuditChanges, Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/funds';
-import type { FieldProblem } from '@pixel-scientists/domain/platform';
+import type { Currency, FieldProblem } from '@pixel-scientists/domain/platform';
 import type { ApprovalRequestDetail, rejectionReasons } from '@pixel-scientists/domain/workflow';
 
-import type { Flow, FundUse, FundsAuditAction, FundsMessage } from '../contracts/index.ts';
+import type { Flow, FundUse, FundsAuditAction, FundsMessage, Income } from '../contracts/index.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
@@ -20,9 +20,21 @@ type Dated<T, K extends keyof T> = Omit<T, K> & {
   [P in K]: null extends T[P] ? string | null : string;
 };
 
-type FundsTables = Omit<DB, 'funds.period' | 'funds.fund'> & {
+type FundsTables = Omit<
+  DB,
+  | 'funds.period'
+  | 'funds.fund'
+  | 'funds.accounts_figure'
+  | 'funds.fund_charge'
+  | 'funds.entry'
+  | 'funds.donor_view'
+> & {
   'funds.period': Dated<DB['funds.period'], 'starts_on' | 'ends_on'>;
   'funds.fund': Dated<DB['funds.fund'], 'spend_from' | 'spend_by'>;
+  'funds.accounts_figure': Dated<DB['funds.accounts_figure'], 'as_at'>;
+  'funds.fund_charge': Dated<DB['funds.fund_charge'], 'starts_on' | 'ends_on'>;
+  'funds.entry': Dated<DB['funds.entry'], 'moved_on' | 'covers_from' | 'covers_to'>;
+  'funds.donor_view': Dated<DB['funds.donor_view'], 'given_on'>;
   'app.tenant': { id: string; base_currency: string; award_currencies: string[] };
   /** Read through the module's own link alone (ADR 0038). */
   'app.approval_request': {
@@ -90,6 +102,10 @@ export interface SourceUse {
   readonly id: string;
   /** Who the money is for. */
   readonly name: string;
+  /** It is for a person, whose name goes in nothing made for a donor. */
+  readonly individual: boolean;
+  /** The day it was awarded. Null where the tool keeps none. */
+  readonly awardedOn: string | null;
   readonly use: FundUse;
   readonly programme: { readonly id: string; readonly title: string } | null;
   /** Where the record is in the console. */
@@ -101,6 +117,13 @@ export interface SourceUse {
   /** Agreed with no payment date yet. */
   readonly undatedMinor: number;
   readonly flows: readonly Flow[];
+}
+
+/** What came in on a day, or went back, as the tool that recorded it tells it. */
+export interface SourceIncome extends Income {
+  /** Null where nobody named a fund for it. A fee names none. */
+  readonly fundId: string | null;
+  readonly currency: Currency;
 }
 
 /** What the platform passes in. */
@@ -115,6 +138,10 @@ export interface FundsDependencies {
   readonly programmes: (tx: Tx) => Promise<readonly { id: string; title: string }[]>;
   /** Everything that draws on funds, or one of them by id, from each tool that is on. */
   readonly uses: (tx: Tx, id?: string) => Promise<readonly SourceUse[]>;
+  /** What an id names, before any award is made of it. Null where the tenant has no such record. */
+  readonly source: (tx: Tx, id: string) => Promise<UseSource | null>;
+  /** Everything that came in, from each tool that is on, day by day. */
+  readonly income: (tx: Tx) => Promise<readonly SourceIncome[]>;
   /** Members' names by membership id. */
   readonly memberNames: (
     tx: Tx,
@@ -145,6 +172,10 @@ export function constraintOf(error: unknown): string | undefined {
   const { constraint } = error as { constraint?: unknown };
   return typeof constraint === 'string' ? constraint : undefined;
 }
+
+/** The database refused to write about an erased party. */
+export const isErasedParty = (error: unknown): boolean =>
+  (error as { code?: unknown }).code === '55000';
 
 /** A problem with one field of the request's body. */
 export function fieldProblem(deps: FundsDependencies) {

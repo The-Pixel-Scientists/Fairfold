@@ -26,6 +26,7 @@ import type {
   SubjectDataRow,
 } from '@pixel-scientists/domain/platform/subject-access';
 
+import { namesOf, readReasons } from './decisions/reasons.ts';
 import type { Tx } from './programme/tables.ts';
 
 type Cell = SubjectDataRow[string];
@@ -224,6 +225,16 @@ export const subjectTables: Readonly<
       ),
     ],
   },
+  // The grant agreements they signed for an organisation (migration 0540), whoever applied.
+  'grants.agreement_signature': {
+    column: 'person_id',
+    columns: [
+      ...internal('tenant_id', 'id', 'agreement_id', 'offer', 'person_id'),
+      ['signer_name', 'personal'],
+      ['role', 'personal'],
+      ...internal('signed_at'),
+    ],
+  },
   'grants.application_handover': {
     column: 'application_id',
     parent: 'grants.application',
@@ -238,6 +249,18 @@ export const subjectTables: Readonly<
       'decided_by',
       'decided_at',
     ),
+  },
+  // Who they named to speak for them (ADR 0117), as they typed it.
+  'grants.named_referee': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: [
+      ...internal('tenant_id', 'id', 'application_id'),
+      ['name', 'personal'],
+      ['email', 'personal'],
+      ['capacity', 'personal'],
+      ...internal('ask_first', 'created_at', 'created_by'),
+    ],
   },
   'grants.variation_request': {
     column: 'application_id',
@@ -307,6 +330,7 @@ export const subjectTables: Readonly<
         'covers_to',
         'state',
         'submitted_at',
+        'first_submitted_at',
         'submitted_message_id',
         'reviewed_at',
         'created_at',
@@ -343,6 +367,25 @@ export const subjectTables: Readonly<
       'updated_by',
       'updated_at',
     ),
+  },
+  // A rating staff set by hand, with why (migration 0544).
+  'grants.rating_by_hand': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: [
+      ...internal(
+        'tenant_id',
+        'id',
+        'application_id',
+        'rating',
+        'until_on',
+        'created_at',
+        'created_by',
+        'ended_at',
+        'ended_by',
+      ),
+      ['explanation', 'personal'],
+    ],
   },
   'grants.fellowship_review': {
     column: 'fellowship_id',
@@ -420,6 +463,23 @@ export const subjectTables: Readonly<
       ),
     ],
   },
+  'grants.decision_feedback': {
+    column: 'decision_id',
+    parent: 'grants.decision',
+    columns: [
+      ...internal(
+        'tenant_id',
+        'id',
+        'decision_id',
+        'reasons',
+        'created_at',
+        'created_by',
+        'updated_at',
+        'updated_by',
+      ),
+      ['feedback', 'personal'],
+    ],
+  },
 };
 
 /**
@@ -489,6 +549,10 @@ export const withheld = {
     'grants.score': 'Scores and comments stay private until a check before release exists.',
     'grants.review_answer':
       "Reviewers' answers in words stay private until a check before release exists.",
+    'grants.reference':
+      'A reference names someone else and was written about the person, so a member reads it before any of it is given (ADR 0117).',
+    'grants.reference_answer':
+      'A reference names someone else and was written about the person, so a member reads it before any of it is given (ADR 0117).',
     'grants.reply_inbox':
       'An emailed reply as it arrived, held only until the job that reads it a moment later. What it said is in the conversation.',
     'grants.assignment':
@@ -557,6 +621,8 @@ export const withheld = {
   columns: {
     'grants.message_address.token':
       'It is part of the address replies are sent to. Whoever holds it can write to the conversation.',
+    'grants.agreement_signature.agreed_sha256':
+      'It is a check on what the agreement said, worked out from the terms, and says nothing about the person.',
     'grants.reminder_email.assignment_id':
       'It names a review assignment, which shows who reviews an application.',
     'grants.application.submitted_by':
@@ -583,7 +649,8 @@ export const withheld = {
       'A conversation the funder has with one person is given to that person alone.',
     'grants.reminder_email':
       'Reminders about a draft or a progress report are included. Overdue review reminders show who reviews an application.',
-    'grants.decision': 'A decision is included only once it has been released.',
+    'grants.decision':
+      'A decision is included only once it has been released, with its reasons and feedback.',
     'grants.stage_transition':
       'Only the move into the first stage is included. Later moves show how far the application has gone.',
   },
@@ -664,6 +731,22 @@ function withReportAnswers(columns: Columns, row: StoredRow): SubjectDataRow {
   return { ...made, [REPORT_ANSWERS]: { ...cell, shown } };
 }
 
+const FEEDBACK = 'grants.decision_feedback';
+const REASONS = 'grants.decision_feedback.reasons';
+
+/** What was said of decisions, with each reason by the name the organisation gives it. */
+async function withReasons(tx: Tx, columns: Columns, rows: StoredRow[]): Promise<SubjectDataRow[]> {
+  if (rows.length === 0) return [];
+  const named = namesOf((await readReasons(tx)).reasons);
+  return rows.map((row) => {
+    const made = toRow(FEEDBACK, columns, row);
+    const cell = made[REASONS];
+    return cell === undefined
+      ? made
+      : { ...made, [REASONS]: { ...cell, shown: named(row['reasons'] as string[]) } };
+  });
+}
+
 export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
   module: 'grants',
   async subjectData(tx, subjectPartyId) {
@@ -691,9 +774,11 @@ export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
       data[table] =
         table === 'grants.application'
           ? await withAnswers(tx, columns, rows)
-          : rows.map((row) =>
-              table === REPORT ? withReportAnswers(columns, row) : toRow(table, columns, row),
-            );
+          : table === FEEDBACK
+            ? await withReasons(tx, columns, rows)
+            : rows.map((row) =>
+                table === REPORT ? withReportAnswers(columns, row) : toRow(table, columns, row),
+              );
     }
     for (const [table, { through, from, column, own, columns }] of Object.entries(linkedTables)) {
       const found = await rowsOf(

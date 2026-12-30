@@ -41,7 +41,7 @@
 --
 -- Each approved definer function (ADR 0003, "Approved definer functions",
 -- and ADR 0019) has its own NOLOGIN owner role, listed below, which owns
--- that function and nothing else. Owners of functions that later tasks add
+-- that function and nothing else (one owns two, ADR 0023). Owners of functions that later tasks add
 -- are created ahead, so that no migration waits on a new version of this
 -- script; each owns nothing until its migration hands it its function. A
 -- new owner role comes with a new version number. Besides app_worker's in

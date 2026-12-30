@@ -111,6 +111,8 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
       'name',
       'position',
       'review_kind',
+      'adjust_scores',
+      'updated_at',
       eb.cast<string | null>('reviews_due_on', 'text').as('reviews_due_on'),
     ])
     .where('round_id', '=', roundId)
@@ -120,14 +122,41 @@ export async function readStages(tx: Tx, roundId: string): Promise<Stage[]> {
   const criteria = await readCriteria(tx, ids);
   const questions = await readQuestions(tx, ids);
   const names = await reviewKindNames(tx);
-  return stages.map(({ review_kind, reviews_due_on, ...stage }) => ({
+  const scored = await scoredReviews(tx, ids);
+  return stages.map(({ review_kind, reviews_due_on, adjust_scores, updated_at, ...stage }) => ({
     ...stage,
+    updatedAt: updated_at.toISOString(),
+    ...(scored.has(stage.id) ? { scoredReviews: scored.get(stage.id) } : {}),
+    ...(adjust_scores ? { adjustScores: true } : {}),
     reviewKind: review_kind,
     reviewKindName: names.get(review_kind) ?? null,
     reviewsDueOn: reviews_due_on,
     criteria: criteria.get(stage.id) ?? [],
     questions: questions.get(stage.id) ?? [],
   }));
+}
+
+/** How many reviews have a score saved, submitted or not, at each of the stages that has any. */
+async function scoredReviews(tx: Tx, stageIds: readonly string[]): Promise<Map<string, number>> {
+  if (stageIds.length === 0) return new Map();
+  const rows = await grantsDb(tx)
+    .selectFrom('grants.assignment as a')
+    .select(['a.stage_id', (eb) => eb.fn.countAll<string>().as('scored')])
+    .where('a.stage_id', 'in', stageIds)
+    .where((eb) =>
+      eb.or([
+        eb('a.status', '=', 'submitted'),
+        eb.exists(
+          eb
+            .selectFrom('grants.score as s')
+            .select('s.id')
+            .whereRef('s.assignment_id', '=', 'a.id'),
+        ),
+      ]),
+    )
+    .groupBy('a.stage_id')
+    .execute();
+  return new Map(rows.map((row) => [row.stage_id, Number(row.scored)]));
 }
 
 /** The questions answered in words of the stages, in order, by stage. */
@@ -167,14 +196,28 @@ export async function readCriteria(
   if (stageIds.length === 0) return byStage;
   const rows = await grantsDb(tx)
     .selectFrom('grants.rubric_criterion')
-    .select(['id', 'stage_id', 'label', 'guidance', 'weight', 'scale_min', 'scale_max'])
+    .select([
+      'id',
+      'stage_id',
+      'label',
+      'guidance',
+      'weight',
+      'scale_min',
+      'scale_max',
+      'score_words',
+    ])
     .where('stage_id', 'in', stageIds)
     .orderBy('position')
     .execute();
-  for (const { stage_id, scale_min, scale_max, ...criterion } of rows) {
+  for (const { stage_id, scale_min, scale_max, score_words, ...criterion } of rows) {
     byStage.set(stage_id, [
       ...(byStage.get(stage_id) ?? []),
-      { ...criterion, scaleMin: scale_min, scaleMax: scale_max },
+      {
+        ...criterion,
+        scaleMin: scale_min,
+        scaleMax: scale_max,
+        ...(score_words.length === 0 ? {} : { scoreWords: score_words }),
+      },
     ]);
   }
   return byStage;

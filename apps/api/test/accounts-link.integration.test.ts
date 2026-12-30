@@ -3,8 +3,10 @@
 // The link to the accounts package (issue 389, ADR 0073) through the whole
 // API and the worker's jobs, against the test database: set up by one
 // member, sent from by another, with practice accounts and then with a
-// stand-in for Xero, and last with a file to import (ADR 0088). Nothing goes until a member sends it, nothing goes
-// twice, and what the package says is shown and never acted on.
+// stand-in for each of Xero, QuickBooks Online and Sage Intacct (ADR 0120),
+// and last with a file to import (ADR 0088). Nothing goes until a member
+// sends it, nothing goes twice, and what the package says is shown and never
+// acted on.
 
 import { randomUUID } from 'node:crypto';
 
@@ -23,12 +25,22 @@ import {
   type AccountsOverview,
   type AccountsRecordDetail,
   type AccountsRecordList,
+  type AccountsSignIn,
   type ReadyList,
   type ReadyRecord,
   type SendAnswer,
 } from '@pixel-scientists/finance/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import {
+  intacctApp,
+  IntacctStandIn,
+} from '../../../modules/finance/src/server/accounts/intacct-stand-in.ts';
+import {
+  quickbooksApp,
+  quickbooksCompany,
+  QuickbooksStandIn,
+} from '../../../modules/finance/src/server/accounts/quickbooks-stand-in.ts';
 import {
   standInApp,
   standInBank,
@@ -336,6 +348,9 @@ describe('practice accounts', () => {
           bank: 'practice-current',
           returned: null,
           receivable: null,
+          donations: null,
+          gift_aid: null,
+          fees: null,
         },
         programmeCategoryId: 'programme',
       },
@@ -367,6 +382,9 @@ describe('practice accounts', () => {
           bank: 'practice-current',
           returned: null,
           receivable: null,
+          donations: null,
+          gift_aid: null,
+          fees: null,
         },
       },
       link,
@@ -376,6 +394,7 @@ describe('practice accounts', () => {
         subject: 'programme',
         key: grant.programme,
         accountCode: '310',
+        incomeAccountCode: null,
         optionId: 'programme-2',
       }),
     );
@@ -447,6 +466,8 @@ describe('practice accounts', () => {
     expect((await call(clerk, 'POST', `${LINK}/end`)).statusCode).toBe(403);
     expect(await ok<AccountsOverview>(call(manager, 'POST', `${LINK}/end`))).toMatchObject({
       link: null,
+      // Practice accounts are nobody's, so nothing in them is sent twice.
+      before: null,
     });
     await refused(call(clerk, 'GET', `${LINK}/ready`), financeRefusals.accountsNoLink);
   });
@@ -494,6 +515,9 @@ describe('Xero', () => {
           bank: standInBank,
           returned: null,
           receivable: null,
+          donations: null,
+          gift_aid: null,
+          fees: null,
         },
         fundCategoryId: standInCategories.fund,
       },
@@ -629,6 +653,9 @@ describe('Xero', () => {
           bank: null,
           returned: null,
           receivable: null,
+          donations: null,
+          gift_aid: null,
+          fees: null,
         },
       },
       link,
@@ -652,6 +679,9 @@ describe('Xero', () => {
           bank: standInBank,
           returned: null,
           receivable: null,
+          donations: null,
+          gift_aid: null,
+          fees: null,
         },
         fundCategoryId: null,
       },
@@ -723,6 +753,9 @@ describe('Xero', () => {
       bank: standInBank,
       returned: null,
       receivable: null,
+      donations: null,
+      gift_aid: null,
+      fees: null,
     };
     const sends = { sends: ['payments'], paymentsAs: 'spend' } as const;
     await save({ ...sends, sends: ['payments'], accounts: { ...accounts, work: null } }, link);
@@ -741,6 +774,277 @@ describe('Xero', () => {
       holds: [],
       lines: [{ account: '320', amountMinor: 80_000 }, { bank: true }],
     });
+  });
+});
+
+describe('QuickBooks Online', () => {
+  const books = new QuickbooksStandIn();
+  const SIGN_IN = `${LINK}/sign-in`;
+  let other: Actor;
+
+  const begin = async (actor: Actor) =>
+    new URL((await ok<AccountsSignIn>(call(actor, 'POST', SIGN_IN))).address).searchParams;
+  const finish = (actor: Actor, state: string, companyId = quickbooksCompany) =>
+    call(actor, 'POST', `${SIGN_IN}/finish`, { code: books.code(), state, companyId });
+  const signIn = async () =>
+    ok<AccountsOverview>(finish(manager, (await begin(manager)).get('state') ?? ''));
+  const keptSignIn = async () => {
+    const { rows } = await asMigratorIn(tenantA.id, (client) =>
+      client.query<{ sealed_sign_in: Buffer | null }>(
+        "SELECT sealed_sign_in FROM finance.accounts_link WHERE package = 'quickbooks'",
+      ),
+    );
+    return rows[0]?.sealed_sign_in;
+  };
+
+  beforeAll(async () => {
+    vi.stubGlobal('fetch', books.fetch);
+    other = await addActor(tenantA, ['payments_approver']);
+    await ok(call(manager, 'POST', `${LINK}/end`));
+  });
+
+  it('asks for nothing until a member signs in, and takes an answer only from who began', async () => {
+    const input = { package: 'quickbooks', ...quickbooksApp, testCompany: false };
+    const made = await ok<AccountsOverview>(
+      call(manager, 'POST', LINK, { ...input, startOn: daysAgo(90) }),
+      201,
+    );
+    expect(made).toMatchObject({
+      link: { status: 'new', signedIn: false, settings: { arriveAs: 'approved' } },
+    });
+    expect(made.steps[0]).toBe('sign_in');
+    await work('refresh');
+    expect(books.calls).toEqual([]);
+
+    expect((await call(clerk, 'POST', SIGN_IN)).statusCode).toBe(403);
+    expect((await call(manager, 'POST', SIGN_IN, undefined, true)).statusCode).toBe(403);
+    const asked = await begin(manager);
+    expect(asked.get('client_id')).toBe(quickbooksApp.accountName);
+    expect(asked.get('redirect_uri')).toBe(made.returnTo);
+    expect(made.returnTo).toMatch(/\/payments\/accounts\/connected$/);
+    books.returnTo = made.returnTo;
+
+    const state = asked.get('state') ?? '';
+    await refused(finish(other, state), financeRefusals.accountsSignInOld);
+    await refused(finish(manager, '1.bm90LWEtbm90ZQ'), financeRefusals.accountsSignInOld);
+    const done = await finish(manager, state);
+    expect(done.statusCode, done.body).toBe(200);
+    expect(done.json()).toMatchObject({ link: { signedIn: true, status: 'new' } });
+    // The page opened again, from history or by a reload.
+    await refused(finish(manager, state), financeRefusals.accountsSignInOld);
+  });
+
+  it('swaps the code for tokens before anything else, seals them, and reads the accounts', async () => {
+    await work('refresh');
+    expect(books.calls).toEqual([]);
+    const sealed = (await keptSignIn())?.toString('latin1') ?? '';
+    expect(sealed).not.toBe('');
+    expect(sealed).not.toMatch(/access-|refresh-|AB-code/);
+    await work('refresh');
+    expect(await overview()).toMatchObject({
+      link: { status: 'working', organisationName: 'Synthetic Giving', signedIn: true },
+    });
+    const state = (await begin(manager)).get('state') ?? '';
+    await refused(finish(manager, state, '999'), financeRefusals.accountsOtherCompany);
+  });
+
+  it('renews a token that is refused before its time, and carries on', async () => {
+    books.expire();
+    const before = await keptSignIn();
+    await work('refresh');
+    expect(await overview()).toMatchObject({ link: { status: 'working', problem: null } });
+    await work('refresh');
+    expect(await keptSignIn()).not.toEqual(before);
+    books.calls.length = 0;
+    await work('refresh');
+    expect(books.calls).toContain('GET Account');
+  });
+
+  it('sends a payment once, even where a job stops after QuickBooks has answered', async () => {
+    const accounts = {
+      grants: '60',
+      work: null,
+      payable: '80',
+      bank: '35',
+      returned: null,
+      receivable: null,
+      donations: null,
+      gift_aid: null,
+      fees: null,
+    };
+    const { link } = await overview();
+    await refused(
+      call(manager, 'PUT', `${LINK}/settings`, {
+        ...link?.settings,
+        accounts,
+        arriveAs: 'draft',
+      }),
+      financeMessages.accountsAs,
+      400,
+    );
+    await save({ sends: ['payments'], accounts, fundCategoryId: 'class' }, link);
+    const paid = await pay(randomUUID(), 15_000, daysAgo(1));
+    const [one] = (await ready()).filter(({ sourceId }) => sourceId === paid);
+    expect(one).toMatchObject({ kind: 'payment', holds: [] });
+    expect(await send(one === undefined ? [] : [one])).toEqual({ queued: 1, skipped: 0 });
+    const crash = withTenant(worker, trustedTenantId(tenantA.id), async (trx) => {
+      await accountsJob?.handler(trx, {
+        id: randomUUID(),
+        data: { linkId: link?.id, task: 'send', tries: 0 },
+        context: { sender: jobs, requestId: randomUUID(), causingUserId: clerk.id },
+      });
+      throw new Error('The worker stopped before it committed.');
+    });
+    await expect(crash).rejects.toThrow('The worker stopped');
+    await work('send');
+    expect(books.kept.Purchase).toMatchObject([{ TotalAmt: 150, AccountRef: { value: '35' } }]);
+    expect(books.kept.Vendor).toMatchObject([{ DisplayName: 'Riverside Community Trust' }]);
+    const [sent] = await records('?kind=payment&show=sent');
+    expect(
+      await ok<AccountsRecordDetail>(call(clerk, 'GET', `${LINK}/records/${sent?.id ?? ''}`)),
+    ).toMatchObject({ link: expect.stringContaining('app.qbo.intuit.com/app/expense') as string });
+  });
+
+  it('keeps the sign-in where a server is missing the key to open it', async () => {
+    const before = await keptSignIn();
+    const { link } = await overview();
+    const keyless = workerModuleJobs(mail).find(
+      ({ queue }) => queue.name === 'finance.accounts_work',
+    );
+    await withTenant(worker, trustedTenantId(tenantA.id), (trx) =>
+      Promise.resolve(
+        keyless?.handler(trx, {
+          id: randomUUID(),
+          data: { linkId: link?.id, task: 'refresh', tries: 0 },
+          context: { sender: jobs, requestId: randomUUID(), causingUserId: clerk.id },
+        }),
+      ),
+    );
+    expect(await overview()).toMatchObject({
+      link: { status: 'stopped', problem: 'no_secret', signedIn: true },
+    });
+    expect(await keptSignIn()).toEqual(before);
+    await ok(call(clerk, 'POST', `${LINK}/refresh`));
+    await work('refresh');
+    expect(await overview()).toMatchObject({ link: { status: 'working', problem: null } });
+  });
+
+  it('stops when the sign-in is ended there, and carries on after another', async () => {
+    const paid = await pay(randomUUID(), 25_000, daysAgo(1));
+    await send((await ready()).filter(({ sourceId }) => sourceId === paid));
+    books.disconnect();
+    await work('send');
+    await work('send');
+    expect(await overview()).toMatchObject({
+      link: { status: 'stopped', problem: 'sign_in_again', signedIn: false },
+      counts: { waiting: 1 },
+    });
+    expect((await overview()).steps[0]).toBe('sign_in');
+    expect(await keptSignIn()).toBeNull();
+    expect(await signIn()).toMatchObject({ link: { signedIn: true, problem: null } });
+    await work('refresh');
+    await work('refresh');
+    await work('send');
+    expect(books.kept.Purchase).toHaveLength(2);
+  });
+
+  it('keeps no sign-in once it is linked no longer', async () => {
+    const { before } = await ok<AccountsOverview>(call(manager, 'POST', `${LINK}/end`));
+    expect(before?.sent).toBeGreaterThanOrEqual(2);
+    expect(before?.lastDated).toMatch(/^\d{4}-\d\d-\d\d$/);
+    expect(await keptSignIn()).toBeNull();
+    await refused(call(manager, 'POST', SIGN_IN), financeRefusals.accountsNoLink);
+  });
+});
+
+describe('Sage Intacct', () => {
+  const intacct = new IntacctStandIn();
+  let paid: string;
+
+  beforeAll(() => {
+    vi.stubGlobal('fetch', intacct.fetch);
+  });
+
+  it('is linked with whom to sign in as and the currency its accounts are in', async () => {
+    const input = { package: 'intacct', ...intacctApp, currency: 'GBP', startOn: daysAgo(90) };
+    expect((await call(manager, 'POST', LINK, { ...input, signInAs: 'fairfold' })).statusCode).toBe(
+      400,
+    );
+    const made = await call(manager, 'POST', LINK, input);
+    expect(made.statusCode, made.body).toBe(201);
+    expect(made.body).not.toContain(intacctApp.secret);
+    await refused(call(manager, 'POST', `${LINK}/sign-in`), financeRefusals.accountsNoSignIn);
+    await work('refresh');
+    expect(await overview()).toMatchObject({
+      link: {
+        status: 'working',
+        organisationName: 'Synthetic-Giving',
+        organisationCurrency: 'GBP',
+      },
+      steps: ['grants_account', 'bank_account', 'journal'],
+    });
+  });
+
+  it('may sign in as someone else, but not to another company', async () => {
+    const as = (signInAs: string) =>
+      call(manager, 'PUT', `${LINK}/credentials`, { ...intacctApp, signInAs });
+    const [, company = ''] = intacctApp.signInAs.split('@');
+    for (const other of ['Another-Company|HQ', 'Synthetic-Giving|Other', 'Synthetic-Giving']) {
+      await refused(as(`fairfold@${other}`), financeRefusals.accountsOtherCompany);
+    }
+    await ok(as(`someone.else@${company}`));
+    await ok(as(intacctApp.signInAs));
+    await work('refresh');
+  });
+
+  it('sends a payment as a draft entry that balances, in the journal chosen', async () => {
+    paid = await pay(randomUUID(), 35_000, daysAgo(1));
+    const accounts = {
+      grants: '6000',
+      work: null,
+      payable: '2100',
+      bank: '1000',
+      returned: null,
+      receivable: null,
+      donations: null,
+      gift_aid: null,
+      fees: null,
+    };
+    const mine = async () => (await ready()).filter(({ sourceId }) => sourceId === paid);
+    await save({ sends: ['payments'], accounts }, (await overview()).link);
+    expect(await mine()).toMatchObject([{ holds: ['no_journal'] }]);
+    await save({ journalId: 'GJ', arriveAs: 'draft' }, (await overview()).link);
+    expect(await mine()).toMatchObject([
+      {
+        holds: [],
+        lines: [
+          { account: '6000', amountMinor: 35_000 },
+          { account: '1000', amountMinor: -35_000 },
+        ],
+      },
+    ]);
+    expect(await send(await mine())).toEqual({ queued: 1, skipped: 0 });
+    await work('send');
+    expect(intacct.entries).toMatchObject([{ glJournal: { id: 'GJ' }, state: 'draft' }]);
+    expect((await overview()).counts).toMatchObject({ waiting: 0, failed: 0 });
+  });
+
+  it('shows what was taken back here until a member says it was put right', async () => {
+    await asMigratorIn(tenantA.id, async (client) => {
+      await client.query('ALTER TABLE finance.payment_request DISABLE TRIGGER USER');
+      await client.query(
+        "UPDATE finance.payment_request SET status = 'cancelled', paid_on = NULL, cancelled_at = now(), cancelled_by = requested_by WHERE id = $1",
+        [paid],
+      );
+      await client.query('ALTER TABLE finance.payment_request ENABLE TRIGGER USER');
+    });
+    const [differs] = await records('?show=differs');
+    expect(differs).toMatchObject({ sourceId: paid, difference: 'gone_here' });
+    const put = await ok<AccountsRecordDetail>(
+      call(clerk, 'POST', `${LINK}/records/${differs?.id ?? ''}/put-right`),
+    );
+    expect(put).toMatchObject({ difference: null, putRightAt: expect.any(String) as string });
+    expect(await records('?show=differs')).toEqual([]);
   });
 });
 
@@ -763,6 +1067,9 @@ describe('a file to import', () => {
     bank: '1200',
     returned: null,
     receivable: null,
+    donations: null,
+    gift_aid: null,
+    fees: null,
   };
   const make = (upTo: string) =>
     ok<AccountsFileDetail>(call(clerk, 'POST', FILES, { upTo, records: null }), 201);
@@ -826,6 +1133,7 @@ describe('a file to import', () => {
         subject: 'programme',
         key: grant.programme,
         accountCode: null,
+        incomeAccountCode: null,
         optionId: department?.options[0]?.id,
       }),
     );

@@ -11,6 +11,7 @@ import {
   AWARD,
   coast,
   COAST,
+  donorViews,
   fundPage,
   general,
   GENERAL,
@@ -80,6 +81,47 @@ describe('the funds an award draws on', () => {
     expect(await screen.findByText('The funds for this award are saved.')).toBeTruthy();
     expect(sent.to(save)).toEqual([{ funds, reason: 'The donor agreed.' }]);
     expect(screen.getByText('These funds went ahead with a warning')).toBeTruthy();
+  });
+
+  it('checks the split again once what a donor said is recorded', async () => {
+    const views = `/award-funds/${AWARD}/donor-views`;
+    let declined = false;
+    const sent = stubFetch({
+      ...page,
+      [`GET /award-funds/${AWARD}`]: ok(
+        award({
+          funds: [
+            {
+              fundId: COAST,
+              fundName: 'Coast fund',
+              amountMinor: 500_000,
+              warnings: [],
+              reason: '',
+            },
+          ],
+        }),
+      ),
+      [check]: () =>
+        ok({ funds: [{ fundId: COAST, warnings: declined ? ['donor_declined'] : [] }] }),
+      [`GET ${views}`]: ok(donorViews()),
+      [`POST ${views}`]: () => {
+        declined = true;
+        return ok(donorViews());
+      },
+    });
+    open(`/funds/awards/${AWARD}`, manager);
+    await waitFor(() => {
+      expect(sent.to(check)).toHaveLength(1);
+    });
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Record what the donor said' }),
+    );
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.selectOptions(dialog.getByLabelText('What they said'), 'declined');
+    await userEvent.click(dialog.getByRole('button', { name: 'Record it' }));
+    expect(await screen.findByText('Check these before you save')).toBeTruthy();
+    expect(sent.to(check)).toHaveLength(2);
+    expect(sent.to(check)[1]).toEqual(sent.to(check)[0]);
   });
 
   it('asks for the reason once the server has said one is needed', async () => {
@@ -202,6 +244,7 @@ describe('a move between budgets', () => {
 
 describe('types and periods', () => {
   const page = {
+    ...openFunds,
     'GET /fund-settings': ok(settings),
     'GET /fund-periods': ok({ periods: [period(), lastYear] }),
   };
@@ -225,8 +268,27 @@ describe('types and periods', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Add type' }));
     expect(await screen.findByText('Types of fund saved.')).toBeTruthy();
     expect(sent.to('PUT /fund-settings')).toEqual([
-      { types: [...settings.types, added], warnDays: settings.warnDays },
+      { types: [...settings.types, added], warnDays: settings.warnDays, incomeFundId: null },
     ]);
+  });
+
+  it('warns that another fund for income takes the gifts there were already', async () => {
+    const chosen = { ...settings, incomeFundId: GENERAL };
+    const sent = stubFetch({
+      ...page,
+      'GET /fund-settings': ok(chosen),
+      'PUT /fund-settings': ok({ ...chosen, incomeFundId: COAST }),
+    });
+    open('/funds/settings', manager);
+    const choice = await screen.findByLabelText('Fund that gifts go to when nobody chose one');
+    const warning = 'This moves what came in before today too';
+    expect(screen.queryByText(warning)).toBeNull();
+    await userEvent.selectOptions(choice, COAST);
+    expect(screen.getByText(warning)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Save fund for income' }));
+    expect(await screen.findByText('Fund for income saved.')).toBeTruthy();
+    expect(screen.queryByText(warning)).toBeNull();
+    expect(sent.to('PUT /fund-settings')).toMatchObject([{ incomeFundId: COAST }]);
   });
 
   it('offers the year after the latest period as the next one', async () => {

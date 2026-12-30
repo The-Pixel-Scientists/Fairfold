@@ -8,10 +8,12 @@ import {
   Tag,
   useCan,
   useListView,
+  useTenantTimeZone,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { csvDay } from '@pixel-scientists/domain/platform';
 import { useCallback, useState } from 'react';
 
 import type { FrameworkList, FrameworkSummary } from '../contracts/index.ts';
@@ -58,6 +60,7 @@ const columns: readonly Column<Row>[] = [
 const statusOf = (row: Row) => (row.archivedAt === null ? 'Active' : 'Archived');
 
 function FrameworkTable({ frameworks }: { frameworks: readonly Row[] }) {
+  const timeZone = useTenantTimeZone();
   const view = useListView({
     list: 'impact_frameworks',
     noun: { one: 'framework', other: 'frameworks' },
@@ -83,7 +86,7 @@ function FrameworkTable({ frameworks }: { frameworks: readonly Row[] }) {
       { header: 'Outcomes', value: (row) => row.outcomeCount },
       { header: 'Indicators', value: (row) => row.indicatorCount },
       { header: 'Status', value: statusOf },
-      { header: 'Last changed', value: (row) => row.updatedAt },
+      { header: 'Last changed', value: (row) => csvDay(row.updatedAt, timeZone) },
     ],
   });
   return (

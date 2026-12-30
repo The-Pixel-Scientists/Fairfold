@@ -22,6 +22,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { fileWords } from '@pixel-scientists/ui/tool';
 import { useCallback, useMemo, useState } from 'react';
 
 import {
@@ -119,7 +120,7 @@ function VotersForm({ vote, setOpen, refresh }: PartProps) {
             setFileProblem('That file is over 5 MB. Split it, or paste the addresses.');
             return;
           }
-          file.text().then(
+          fileWords(file).then(
             (contents) => {
               setFileProblem('');
               setText(contents);

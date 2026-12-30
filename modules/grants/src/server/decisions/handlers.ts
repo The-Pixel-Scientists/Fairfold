@@ -10,6 +10,7 @@ import type { DecisionArgs, DecisionDependencies } from './context.ts';
 import { mergeValuesFor } from './email.ts';
 import { readDecisionList } from './read.ts';
 import { awardAuthorityHandlers } from './award-authority.ts';
+import { reasonHandlers } from './reasons.ts';
 import { recordHandlers } from './record.ts';
 import { releaseHandlers } from './release.ts';
 import { decisionsDb } from './tables.ts';
@@ -21,8 +22,10 @@ export function decisionHandlers(deps: DecisionDependencies) {
     input,
   }: DecisionArgs<{ params: { roundId: string } }>): Promise<DecisionList> {
     return (
-      (await readDecisionList(tx, input.params.roundId, { workflow: context.workflow, deps })) ??
-      Promise.reject(deps.notFound())
+      (await readDecisionList(tx, input.params.roundId, context.membership.id, {
+        workflow: context.workflow,
+        deps,
+      })) ?? Promise.reject(deps.notFound())
     );
   }
 
@@ -36,6 +39,7 @@ export function decisionHandlers(deps: DecisionDependencies) {
       .innerJoin('grants.application as a', 'a.id', 'd.application_id')
       .innerJoin('grants.round as r', 'r.id', 'a.round_id')
       .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
+      .leftJoin('grants.decision_feedback as f', 'f.decision_id', 'd.id')
       .select([
         'd.outcome',
         'd.amount_minor',
@@ -45,6 +49,7 @@ export function decisionHandlers(deps: DecisionDependencies) {
         'p.id as programme_id',
         'p.title as programme_title',
         'r.title as round_title',
+        'f.feedback',
       ])
       .where('a.id', '=', input.params.submissionId)
       .executeTakeFirst();
@@ -57,6 +62,7 @@ export function decisionHandlers(deps: DecisionDependencies) {
   return {
     listDecisions,
     previewDecisionEmail,
+    ...reasonHandlers(deps),
     ...recordHandlers(deps),
     ...releaseHandlers(deps),
     ...awardAuthorityHandlers(deps),

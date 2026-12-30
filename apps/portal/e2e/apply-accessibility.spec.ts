@@ -52,7 +52,46 @@ const show =
     await expect(page.getByText(/^Loading/)).toHaveCount(0);
   };
 
+/** Two people to name, one of them named and already asked. */
+async function openReferees(page: Page): Promise<void> {
+  await page.route(`**/api/portal/applications/${APPLICATION_ID}/referees`, (route) =>
+    route.fulfill({
+      json: {
+        wanted: 2,
+        open: true,
+        referees: [
+          {
+            id: '00000000-0000-4000-8000-000000009503',
+            name: 'Desmond Achterberg',
+            email: `${'desmond'.repeat(8)}@example.org`,
+            capacity: LONG_NAME,
+            askFirst: true,
+            asked: true,
+            answer: 'declined',
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto(`${home}/referees`);
+  await expect(page.getByRole('button', { name: 'Add referee' })).toBeVisible();
+}
+
 const states: State[] = [
+  {
+    name: 'the people who can give a reference',
+    options: { applications: [draft({ answers: eligible })] },
+    open: openReferees,
+  },
+  {
+    name: 'naming someone who can give a reference, with a problem',
+    options: { applications: [draft({ answers: eligible })] },
+    open: async (page) => {
+      await openReferees(page);
+      await page.getByRole('button', { name: 'Add referee' }).click();
+      await expect(summary(page)).toBeVisible();
+    },
+  },
   { name: 'programmes', open: show('/northfield/programmes', 'Programmes you can apply to') },
   {
     name: 'programmes, with none open',

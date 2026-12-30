@@ -5,10 +5,17 @@
 // only in a hosted demo. A persona of this app signs in with one press; a
 // persona of the other app is a link to that app's root page, where its own
 // button is. Every card's button looks the same: no persona is the one to pick.
+//
+// A link can choose for the visitor: `/?as=programme-manager&open=/payments`
+// signs in as that persona and opens that page, so a page about a feature can
+// lead straight to it. `as` is a persona's id and `open` a path inside the
+// workspace's pages; without `open` the persona's own first page opens. Anything
+// else in either is ignored, and the visitor chooses as usual.
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { buttonLook } from '../Button.tsx';
+import { isAppPath } from '../router/paths.ts';
 import { asProblem } from './problems.ts';
 
 export interface DemoPersonaItem {
@@ -33,18 +40,51 @@ export interface DemoPersonasProps {
   readonly signIn: (persona: DemoPersonaItem) => Promise<void>;
 }
 
+/** The persona a link asks for, set to start on the page it asks for, or null when it asks for none. */
+export function linkedPersona(
+  personas: readonly DemoPersonaItem[],
+  search: string,
+): DemoPersonaItem | null {
+  const query = new URLSearchParams(search);
+  const persona = personas.find(({ id }) => id === query.get('as'));
+  if (persona === undefined) return null;
+  const open = query.get('open');
+  return open !== null && isAppPath(open) ? { ...persona, path: open } : persona;
+}
+
 const OTHER_APP = { console: 'the staff console', portal: 'the portal' } as const;
 
 export function DemoPersonas({ app, load, signIn }: DemoPersonasProps) {
   const [personas, setPersonas] = useState<readonly DemoPersonaItem[] | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [linked, setLinked] = useState<DemoPersonaItem | null>(null);
+
+  const start = useCallback(
+    (persona: DemoPersonaItem) => {
+      setPending(persona.id);
+      setProblem(null);
+      signIn(persona).catch((error: unknown) => {
+        setPending(null);
+        setLinked(null);
+        setProblem(asProblem(error)?.detail ?? 'That did not work. Try again.');
+      });
+    },
+    [signIn],
+  );
 
   useEffect(() => {
     let live = true;
     load().then(
       (found) => {
-        if (live) setPersonas(found);
+        if (!live) return;
+        setPersonas(found);
+        const persona = linkedPersona(found ?? [], window.location.search);
+        if (persona === null) return;
+        setLinked(persona);
+        if (persona.app === app) start(persona);
+        // The other app's root page reads the same link. Replacing this page keeps Back working.
+        else window.location.replace(`${persona.start}${window.location.search}`);
       },
       () => {
         // Not a demo, or the list did not load: the page reads as it always does.
@@ -53,19 +93,20 @@ export function DemoPersonas({ app, load, signIn }: DemoPersonasProps) {
     return () => {
       live = false;
     };
-  }, [load]);
+  }, [app, load, start]);
 
   if (personas === null || personas.length === 0) return null;
 
-  const start = (persona: DemoPersonaItem) => {
-    if (pending !== null) return;
-    setPending(persona.id);
-    setProblem(null);
-    signIn(persona).catch((error: unknown) => {
-      setPending(null);
-      setProblem(asProblem(error)?.detail ?? 'That did not work. Try again.');
-    });
-  };
+  if (linked !== null) {
+    return (
+      <>
+        <meta name="robots" content="noindex" />
+        <p role="status" className="text-body">
+          Opening the demo as {linked.name}, {linked.title.toLowerCase()}…
+        </p>
+      </>
+    );
+  }
 
   return (
     <section aria-labelledby="demo-personas" className="flex flex-col gap-stack">
@@ -103,7 +144,7 @@ export function DemoPersonas({ app, load, signIn }: DemoPersonasProps) {
                   {...buttonLook('secondary')}
                   aria-disabled={pending !== null}
                   onClick={() => {
-                    start(persona);
+                    if (pending === null) start(persona);
                   }}
                 >
                   {pending === persona.id ? 'Signing in…' : `Sign in as ${persona.name}`}

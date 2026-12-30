@@ -20,12 +20,13 @@ import type {
   SubmissionRoute,
   SubmitApplicationInput,
 } from '../../contracts/index.ts';
-import { countryMessages, financeMessages } from '../../contracts/index.ts';
+import { countryMessages, financeMessages, referenceMessages } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 import { publishApplicationSubmitted } from '../events/index.ts';
 import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
 import { countriesRequestOf, readCountries } from '../finance/countries.ts';
 import { saveFormAnswers } from '../award/fields.ts';
+import { refereesOf } from '../references/tables.ts';
 import { arrivalStage } from '../flow/evaluate.ts';
 import { arrive, factsFor, readFlow, stagesOf } from '../flow/store.ts';
 import { stageWorkflow } from '../submissions/stage-workflow.ts';
@@ -36,6 +37,7 @@ import type {
   ApplicationDependencies,
   ApplicationParams,
 } from './context.ts';
+import { forgetSaid } from '../decisions/reasons.ts';
 import { requireMaySubmit } from '../colleagues/standing.ts';
 import { checkDraft, lockOwn, refusals, type LockedApplication } from './lock.ts';
 import { answersWithFiles, ownApplication } from './read.ts';
@@ -135,6 +137,14 @@ export async function submitDraft(
     if (work.length === 0 || benefit.length === 0) {
       throw deps.refuse(400, countryMessages.required, [
         { field: 'countries', message: countryMessages.required },
+      ]);
+    }
+  }
+  if (route === 'portal') {
+    const { wanted, named } = await refereesOf(tx, application.roundId, applicationId);
+    if (named < wanted) {
+      throw deps.refuse(400, referenceMessages.required, [
+        { field: 'referees', message: referenceMessages.required },
       ]);
     }
   }
@@ -283,6 +293,7 @@ export function submitHandlers(deps: ApplicationDependencies) {
       entityId: applicationId,
       changes: { [column('status')]: { before: 'submitted', after: 'withdrawn' } },
     });
+    await forgetSaid(tx, applicationId, context.membership.id);
     return ownApplication(tx, deps, userId, applicationId);
   }
 

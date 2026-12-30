@@ -298,6 +298,12 @@ export const starTables = {
     entity: 'fund_budget',
     refs: { fund_id: 'funds_fund', period_id: 'funds_period' },
   },
+  funds_accounts_figure: {
+    kind: 'fct',
+    entity: 'fund_accounts_figure',
+    refs: { fund_id: 'funds_fund' },
+    at: 'as_at',
+  },
   funds_allocation: {
     kind: 'fct',
     entity: 'fund_allocation',

@@ -6,6 +6,7 @@
 import { assignmentHandlers } from './assignments.ts';
 import { automaticHandlers } from './automatic.ts';
 import type { AssessmentDependencies } from './context.ts';
+import { patternHandlers } from './patterns.ts';
 import { poolHandlers } from './pool.ts';
 import { reviewHandlers } from './reviews.ts';
 import { spreadHandlers } from './spread.ts';
@@ -16,6 +17,7 @@ export function assessmentHandlers(deps: AssessmentDependencies) {
     ...assignmentHandlers(deps),
     ...automaticHandlers(deps),
     ...spreadHandlers(deps),
+    ...patternHandlers(deps),
     ...reviewHandlers(deps),
   };
 }

@@ -202,6 +202,7 @@ export const crm = {
     // Erasure of any party it is about: written values cleared, 'erased' where required.
     message_id: personal,
     logged_by: internal,
+    source: internal,
     direction: internal,
     subject: personal,
     sent_at: internal,

@@ -125,6 +125,38 @@ describe('validateAnswers', () => {
     expect(withAnswer('f_people', Number.NaN)).toEqual(problem('f_people', messages.enterNumber));
   });
 
+  it('checks a date against the first and last days it may be, both included', () => {
+    const check = (limits: object, value: string) =>
+      validateAnswers(
+        formDefinitionSchema.parse({
+          sections: [
+            {
+              id: 's_one',
+              title: 'One',
+              fields: [{ id: 'f_when', type: 'date', label: 'When?', ...limits }],
+            },
+          ],
+        }),
+        { f_when: value },
+        'draft',
+      );
+    const both = { earliest: '2027-04-01', latest: '2028-03-31' };
+    const words = 'Enter a date from 1 April 2027 to 31 March 2028.';
+
+    expect(check(both, '2027-04-01')).toEqual([]);
+    expect(check(both, '2028-03-31')).toEqual([]);
+    expect(check(both, '2027-03-31')).toEqual(problem('f_when', words));
+    expect(check(both, '2028-04-01')).toEqual(problem('f_when', words));
+    expect(check({ earliest: '2027-04-01' }, '2027-03-31')).toEqual(
+      problem('f_when', 'Enter 1 April 2027 or a later date.'),
+    );
+    expect(check({ earliest: '2027-04-01' }, '2099-01-01')).toEqual([]);
+    expect(check({ latest: '2028-03-31' }, '2028-04-01')).toEqual(
+      problem('f_when', 'Enter 31 March 2028 or an earlier date.'),
+    );
+    expect(check(both, '2027-02-30')).toEqual(problem('f_when', m.realDate));
+  });
+
   it('checks amounts as whole pence in range, never below zero', () => {
     const pence = (amountMinor: unknown, currency: unknown = 'GBP') =>
       withAnswer('f_amount', { amountMinor, currency });

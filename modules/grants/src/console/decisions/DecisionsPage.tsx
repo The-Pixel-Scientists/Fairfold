@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DecisionList, DecisionRow } from '../../contracts/index.ts';
 import { FilterTabs } from '../assessment/FilterTabs.tsx';
 import { useParam } from '../assessment/Page.tsx';
+import { patternsPath } from '../assessment/paths.ts';
 import { problemLines } from '../assessment/problems.ts';
 import { PROGRAMMES_PATH, programmePath, roundPath } from '../programme/paths.ts';
 import { SUBMISSIONS_PATH } from '../submissions/paths.ts';
@@ -32,7 +33,7 @@ import { EmailDialog } from './EmailDialog.tsx';
 import { loadDecisionPage, loadDecisions } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { releasePath } from './paths.ts';
-import { budgetWords, countOf, deliveryWords, overBudget, tally } from './totals.ts';
+import { budgetWords, countOf, deliveryWords, onTheWay, overBudget, tally } from './totals.ts';
 import { UnsentEmails } from './UnsentEmails.tsx';
 
 type Filter = 'all' | 'undecided' | 'accepted' | 'waitlisted' | 'declined';
@@ -57,6 +58,31 @@ const matches = (row: DecisionRow, filter: Filter): boolean =>
 
 const isReleased = (row: DecisionRow) => (row.decision?.releasedAt ?? null) !== null;
 
+/** What the page says about adjusted scores, where the round is set to use them. */
+const adjustedWords: Readonly<
+  Record<NonNullable<DecisionList['adjustedScores']>, { title: string; text: string }>
+> = {
+  in_use: {
+    title: 'Scores are adjusted for reviewers who mark high or low',
+    text: 'Submissions are listed by their adjusted score, with what reviewers gave beside it. An adjusted score is an estimate: it cannot tell a strict reviewer from one who is right, and it says least where few people scored. Read the reviews before you decide.',
+  },
+  in_part: {
+    title: 'Scores are adjusted at some stages, and count as given at others',
+    text: 'At least one stage set to use adjusted scores has too few scores, or too many reviewers, to work them out. Submissions are listed by a mean of both kinds. An adjusted score is an estimate, so read the reviews before you decide.',
+  },
+  too_many: {
+    title: 'There are too many reviewers to adjust, so scores count as given',
+    text: 'This round is set to use adjusted scores, which are worked out for smaller panels.',
+  },
+  too_few: {
+    title: 'There are too few scores to adjust, so they count as given',
+    text: 'This round is set to use adjusted scores. They start once enough reviewers have scored the same applications.',
+  },
+};
+
+const isAdjusted = ({ adjustedScores }: DecisionList): boolean =>
+  adjustedScores === 'in_use' || adjustedScores === 'in_part';
+
 type Open = { kind: 'one' | 'email'; submissionId: string } | { kind: 'many' } | null;
 
 function Decisions({
@@ -69,12 +95,15 @@ function Decisions({
   onHelp: () => void;
 }) {
   const [list, setList] = useState(initial);
+  // When the page was opened: an email queued moments before then is on its way, not unsent.
+  const [opened] = useState(() => Date.now());
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<Open>(null);
   const [notice, setNotice] = useState('');
   const [announced, setAnnounced] = useState(0);
   const status = useRef<HTMLDivElement>(null);
+  const canSeePatterns = useCan('grants.reviews.assign');
   const counts = tally(list.submissions);
   const over = overBudget(list);
   const total = list.submissions.length;
@@ -133,9 +162,28 @@ function Decisions({
       <div ref={status} role="status" tabIndex={-1} className="empty:hidden">
         {notice !== '' && <Notice tone="success" title={notice} />}
       </div>
+      {list.adjustedScores !== undefined && (
+        <Notice
+          tone={list.adjustedScores === 'in_use' ? 'neutral' : 'warning'}
+          title={adjustedWords[list.adjustedScores].title}
+          action={
+            canSeePatterns ? (
+              <Link to={patternsPath(roundId)} className={buttonClassName()}>
+                Score patterns
+              </Link>
+            ) : undefined
+          }
+        >
+          {adjustedWords[list.adjustedScores].text}
+          {isAdjusted(list) &&
+            list.submissions.some(({ withheld }) => withheld !== undefined) &&
+            ' Where scores are hidden from you, the row shows none and comes last.'}
+        </Notice>
+      )}
       <UnsentEmails
         roundId={roundId}
         count={list.unsentEmails}
+        onTheWay={onTheWay(list.submissions, opened)}
         onSent={(delivery) => {
           void refreshed(deliveryWords(delivery), true);
         }}
@@ -203,6 +251,7 @@ function Decisions({
         </BulkActionBar>
         <DecisionsTable
           rows={list.submissions.filter((row) => matches(row, filter))}
+          adjusted={isAdjusted(list)}
           selection={{
             selected,
             onSelectedChange: setSelected,
@@ -227,6 +276,7 @@ function Decisions({
         onOpenChange={close}
         row={open?.kind === 'one' ? current : null}
         range={list.round}
+        reasons={list.reasons ?? []}
         onRecorded={(row) => {
           setOpen(null);
           void refreshed(
@@ -241,6 +291,7 @@ function Decisions({
         roundId={roundId}
         chosen={chosen}
         range={list.round}
+        reasons={list.reasons ?? []}
         onRecorded={(recorded) => {
           setOpen(null);
           setSelected(new Set());

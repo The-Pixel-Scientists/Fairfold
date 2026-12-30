@@ -339,12 +339,17 @@ export interface HistoryRowInput {
   readonly cells: Readonly<Record<string, string>>;
 }
 
-/** The page's rows with their cells by heading; a heading given twice keeps its first column. */
+/**
+ * The page's rows with their cells by heading; a heading given twice keeps
+ * its first column. A cell loses any NUL character, which a file saved as
+ * UTF-16 is full of and no record can hold.
+ */
 export function rowsOfPage(page: HistoryPage): HistoryRowInput[] {
   return page.rows.map(({ row, cells }) => {
     const byHeading: Record<string, string> = {};
     page.headings.forEach((heading, index) => {
-      if (!Object.hasOwn(byHeading, heading)) byHeading[heading] = cells[index] ?? '';
+      if (Object.hasOwn(byHeading, heading)) return;
+      byHeading[heading] = (cells[index] ?? '').replaceAll('\u0000', '');
     });
     return { row, cells: byHeading };
   });

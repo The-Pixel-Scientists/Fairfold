@@ -12,6 +12,8 @@ import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
+import { MAX_REFEREES_WANTED, referenceMessages } from '../references/references.ts';
+
 export const roundAccesses = ['open', 'invited'] as const;
 
 export type RoundAccess = (typeof roundAccesses)[number];
@@ -67,6 +69,12 @@ export const roundEntryInputSchema = z
     applicants: z.enum(roundApplicants, { error: entryMessages.applicants }).optional(),
     /** For a round for individuals, whether a host organisation is asked for. Left out, none. */
     host: z.enum(roundHosts).optional(),
+    /** How many people each applicant names to give a reference (ADR 0117). Left out, none. */
+    refereesWanted: z
+      .int({ error: referenceMessages.wanted })
+      .min(0, { error: referenceMessages.wanted })
+      .max(MAX_REFEREES_WANTED, { error: referenceMessages.wanted })
+      .optional(),
   })
   .superRefine((input, context) => {
     const individuals = input.applicants === 'individuals';
@@ -133,6 +141,7 @@ export const roundEntrySchema = z.object({
   access: z.enum(roundAccesses),
   applicants: z.enum(roundApplicants).optional(),
   host: z.enum(roundHosts).optional(),
+  refereesWanted: z.int().optional(),
   interestRound: z.object({ id: idSchema, title: z.string() }).nullable(),
   reapplyAfterMonths: z.int().nullable(),
   invitations: z.array(invitationSchema),

@@ -4,8 +4,8 @@
 // in apps/api/src/modules.ts. The platform has already checked the session,
 // the permission and the scope rule. The file holds the accepted decisions
 // that are released, in the tenant, for the chosen programme or round, and
-// nothing else: no unreleased, waitlisted or declined decision, no contact,
-// answer or score. Each download is audited.
+// nothing else: no unreleased, waitlisted or declined decision, no award whose
+// offer was taken back, no contact, answer or score. Each download is audited.
 
 import { organisationSummaries } from '@pixel-scientists/party/server';
 import { formatNumber } from '@pixel-scientists/domain/platform';
@@ -17,7 +17,7 @@ import {
 } from '../../contracts/index.ts';
 import type { Args } from '../programme/context.ts';
 import { programmeExists, readRound } from '../programme/read.ts';
-import { releasedAwards } from './awards.ts';
+import { releasedAwards, variedAwards, withVariations } from './awards.ts';
 import { buildExport } from './build.ts';
 import { publisherHandlers, readPublisher, type ExportDependencies } from './publisher.ts';
 
@@ -44,11 +44,19 @@ export function exportHandlers(deps: ExportDependencies) {
     const publisher = await readPublisher(tx);
     if (publisher === null) throw deps.refuse(409, refusals.noPublisher);
 
-    const rows = await releasedAwards(tx)
+    const released = await releasedAwards(tx, { standing: true })
       .where(programmeId === undefined ? 'r.id' : 'p.id', '=', scopeId)
       .limit(MAX_EXPORT_GRANTS + 1)
       .execute();
-    if (rows.length > MAX_EXPORT_GRANTS) throw deps.refuse(400, refusals.tooMany);
+    if (released.length > MAX_EXPORT_GRANTS) throw deps.refuse(400, refusals.tooMany);
+    // The amount is the award as the grants register shows it, after any change to it.
+    const rows = withVariations(
+      released,
+      await variedAwards(
+        tx,
+        released.map((row) => row.application_id),
+      ),
+    );
 
     const organisations = new Map(
       (

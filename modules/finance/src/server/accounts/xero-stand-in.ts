@@ -3,8 +3,10 @@
 // A stand-in for Xero, for the tests: the parts of its accounting API the
 // adapter calls, in memory, answering as Xero's own documentation says it
 // does. It signs in one app, keeps what it is sent, and refuses what Xero
-// refuses: a journal that does not balance, an account it has no code for
-// and a payment against a bill no one has approved. No test calls Xero.
+// refuses: a journal that does not balance, an account it has no code for,
+// a bank entry that comes to nothing or less, and a payment against a bill
+// no one has approved. As Xero does, it leaves out a tracking option it does
+// not know and says nothing of it. No test calls Xero.
 
 type Json = Record<string, unknown>;
 
@@ -29,6 +31,8 @@ const ACCOUNTS = [
   { AccountID: 'a2', Code: '310', Name: 'Youth grants', Type: 'EXPENSE', Class: 'EXPENSE' },
   { AccountID: 'a6', Code: '320', Name: 'Our own projects', Type: 'EXPENSE', Class: 'EXPENSE' },
   { AccountID: 'a3', Code: '840', Name: 'Grants payable', Type: 'CURRLIAB', Class: 'LIABILITY' },
+  { AccountID: 'a7', Code: '200', Name: 'Donations', Type: 'REVENUE', Class: 'REVENUE' },
+  { AccountID: 'a8', Code: '410', Name: 'Payment fees', Type: 'EXPENSE', Class: 'EXPENSE' },
   { AccountID: 'a4', Code: '260', Name: 'Grants returned', Type: 'REVENUE', Class: 'REVENUE' },
   {
     AccountID: 'a5',
@@ -38,6 +42,21 @@ const ACCOUNTS = [
     Class: 'LIABILITY',
     SystemAccount: 'CREDITORS',
   },
+  // Those its demo company refuses a journal to.
+  ...[
+    ['497', 'Bank revaluations', 'BANKCURRENCYGAIN'],
+    ['498', 'Unrealised currency gains', 'UNREALISEDCURRENCYGAIN'],
+    ['801', 'Unpaid expense claims', 'UNPAIDEXPCLM'],
+    ['803', 'Wages payable', 'WAGEPAYABLES'],
+    ['877', 'Tracking transfers', 'TRACKINGTRANSFERS'],
+  ].map(([Code = '', Name = '', SystemAccount = '']) => ({
+    AccountID: `own-${Code}`,
+    Code,
+    Name,
+    Type: 'CURRLIAB',
+    Class: 'LIABILITY',
+    SystemAccount,
+  })),
 ];
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}): Response =>
@@ -78,6 +97,12 @@ export class XeroStandIn {
   readonly calls: string[] = [];
   /** Answers given before any other, one for each API request. */
   readonly next: (() => Response | Promise<Response>)[] = [];
+  /** The options of its one tracking category, which someone can rename or put away. */
+  readonly options = [
+    { TrackingOptionID: standInCategories.restricted, Name: 'Restricted', Status: 'ACTIVE' },
+    { TrackingOptionID: standInCategories.unrestricted, Name: 'Unrestricted', Status: 'ACTIVE' },
+    { TrackingOptionID: 'cafe-old', Name: 'Old fund', Status: 'ARCHIVED' },
+  ];
   #tokens = 0;
   #made = 0;
   readonly #answered = new Map<string, Json>();
@@ -139,19 +164,7 @@ export class XeroStandIn {
             TrackingCategoryID: standInCategories.fund,
             Name: 'Fund',
             Status: 'ACTIVE',
-            Options: [
-              {
-                TrackingOptionID: standInCategories.restricted,
-                Name: 'Restricted',
-                Status: 'ACTIVE',
-              },
-              {
-                TrackingOptionID: standInCategories.unrestricted,
-                Name: 'Unrestricted',
-                Status: 'ACTIVE',
-              },
-              { TrackingOptionID: 'cafe-old', Name: 'Old fund', Status: 'ARCHIVED' },
-            ],
+            Options: this.options,
           },
         ],
       });
@@ -177,6 +190,14 @@ export class XeroStandIn {
     const problem = this.#problemWith(kind, sent);
     if (problem !== undefined) return invalid(problem);
     this.#made += 1;
+    for (const line of (sent['LineItems'] ?? sent['JournalLines'] ?? []) as Json[]) {
+      line['Tracking'] = ((line['Tracking'] ?? []) as Json[]).filter((one) =>
+        this.options.some(
+          (option) =>
+            option.TrackingOptionID === one['TrackingOptionID'] || option.Name === one['Option'],
+        ),
+      );
+    }
     const made: Json = {
       Status: 'AUTHORISED',
       ...sent,
@@ -197,7 +218,10 @@ export class XeroStandIn {
   #problemWith(kind: Kept, sent: Json): string | undefined {
     const lines = (sent['LineItems'] ?? sent['JournalLines'] ?? []) as Json[];
     const unknown = lines.find(
-      (line) => !ACCOUNTS.some((account) => account.Code === line['AccountCode']),
+      (line) =>
+        !ACCOUNTS.some(
+          (account) => account.Code === line['AccountCode'] && !('SystemAccount' in account),
+        ),
     );
     if (unknown !== undefined) {
       return `Account code '${String(unknown['AccountCode'])}' is not a valid code for this document.`;
@@ -208,6 +232,13 @@ export class XeroStandIn {
         0,
       );
       if (total !== 0) return 'The total debits must equal total credits.';
+    }
+    if (kind === 'BankTransactions') {
+      const total = lines.reduce(
+        (sum, line) => sum + Math.round(Number(line['UnitAmount']) * 100),
+        0,
+      );
+      if (total <= 0) return 'The transaction total must be greater than zero.';
     }
     if (kind === 'Payments') {
       const invoice = this.get('Invoices', String((sent['Invoice'] as Json)['InvoiceID']));

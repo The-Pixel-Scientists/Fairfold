@@ -23,6 +23,7 @@ import { CONFLICT_DECLARED_PATH, REVIEWS_PATH } from './paths.ts';
 import { problemLines } from './problems.ts';
 import { firstScoreId, scoreId } from './ScoreScale.tsx';
 import {
+  meaningOf,
   scaleOf,
   startingEntries,
   toInput,
@@ -81,11 +82,12 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
   const root = useRef<HTMLElement>(null);
   const confirmation = useRef<HTMLParagraphElement>(null);
   const started = useRef(false);
-  const { entries, save, unsaved, change, saveNow } = useReviewScores(
+  const { entries, save, refused, unsaved, change, saveNow } = useReviewScores(
     review.id,
     criteria,
     startingEntries(criteria, review.scores, questions, review.replies),
     questions,
+    review.rubric,
   );
 
   useLeaveGuard(unsaved && phase === 'scoring' && !leaving);
@@ -129,7 +131,10 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
     setFailure([]);
     await saveNow();
     try {
-      const summary = await submitScores(review.id, toInput(criteria, entries, questions));
+      const summary = await submitScores(review.id, {
+        ...toInput(criteria, entries, questions),
+        ...(review.rubric === undefined ? {} : { rubric: review.rubric }),
+      });
       setSubmittedAt(summary.submittedAt);
       setPhase('submitted');
       onSubmitted(summary);
@@ -240,6 +245,11 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
                       {entry?.score ?? 0} of {criterion.scaleMax}
                     </span>
                   </dt>
+                  {meaningOf(criterion, entry?.score ?? null) !== '' && (
+                    <dd className="text-body text-ink">
+                      {meaningOf(criterion, entry?.score ?? null)}
+                    </dd>
+                  )}
                   {entry?.comment ? (
                     <dd className="text-body text-muted">
                       <LongText as="span" lines={4} label="the comment">
@@ -405,8 +415,13 @@ export function ScorePanel({ review, onSubmitted, onNavigate }: ScorePanelProps)
           ))}
         {editing && (
           <div className="flex flex-wrap items-center gap-x-3">
-            <SaveStatus state={save} />
-            {save.status === 'failed' && (
+            <SaveStatus state={refused === null ? save : { status: 'idle' }} />
+            {refused !== null && failure.length === 0 && (
+              <p role="alert" className="text-body font-medium text-danger">
+                Not saved. {refused}
+              </p>
+            )}
+            {save.status === 'failed' && refused === null && (
               <Button
                 variant="quiet"
                 onClick={() => {

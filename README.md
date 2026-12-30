@@ -16,10 +16,8 @@ So an organisation that uses more than one tool enters each fact once.
 **Grants** is the first tool. It runs a funding round from start to
 finish: setting up a programme, an applicant portal, eligibility checks,
 assessment, private decisions, releasing outcomes, and exporting data,
-including to the 360Giving Data Standard. A complete round on synthetic data
-has run since the end of October 2026
-([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/tree/v0.1.0)),
-and the [demo guide](docs/demo/mvp1-demo.md) walks through it.
+including to the 360Giving Data Standard. The [demo guide](docs/demo/mvp1-demo.md)
+walks through a complete round.
 
 **Try it:** [demo.fairfold.org.uk](https://demo.fairfold.org.uk/) is a live
 demo at an invented funder, the Hollinsea Community Foundation. Sign in with
@@ -32,8 +30,8 @@ that applies for grants, choose Priya, who runs one: she has Volunteers,
 Membership, CRM, Bid Manager, Organisation Profile and Funding Map.
 
 The latest release is
-[v1.1.2](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.2),
-and it is what the demo runs. [What is new in it](docs/ROADMAP.md#new-in-v11)
+[v1.2.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.0),
+and it is what the demo runs. [What is new in it](docs/ROADMAP.md#new-in-v12)
 is in the roadmap. The releases from v0.4.0 to v0.12.3 added
 depth to the first eleven tools: dashboards and history over time for
 programmes, rounds and grants, a payments ledger with remittance advice, fields
@@ -49,7 +47,7 @@ Bid Manager, Activities, Fundraising and Membership. It is a signed release
 that an organisation can
 [install on its own server and domain](docs/self-hosting/README.md), and every
 tool is switched on in the demo. The gaps we know about are listed in
-[what v1.1 leaves out](docs/demo/mvp1-known-gaps.md).
+[what v1.2 leaves out](docs/demo/mvp1-known-gaps.md).
 
 The [roadmap](docs/ROADMAP.md) says what comes next.
 
@@ -67,6 +65,14 @@ people as you like, with no licence fee and no charge per seat.
 
 [What it costs](https://fairfold.org.uk/#cost) has the detail, or email
 [info@fairfold.org.uk](mailto:info@fairfold.org.uk).
+
+## Substance is style. People, not programs
+
+Fairfold is made for the people who use it, in the way they want to use it. It
+isn't handed down from on high with a limit on seats. Each organisation
+[sets its own words](docs/admin/settings-and-theme.md#use-your-own-words),
+[makes its own roles](docs/admin/team-and-roles.md#change-what-a-role-can-do-or-make-your-own),
+and shapes its own forms and stages.
 
 ## No AI built in. Bring your own agent, or don't
 

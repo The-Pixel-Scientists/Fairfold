@@ -24,6 +24,8 @@ import {
   giftRow,
   legacyRow,
   letterRow,
+  paymentRow,
+  paymentSourceRow,
   promiseRow,
 } from '../../../../packages/db/test/fundraising/fixtures.ts';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
@@ -57,6 +59,12 @@ type Rows = Readonly<Record<Table, string>> & {
   readonly claimedGift: string;
   readonly claimedLine: string;
   readonly claimedDeclaration: string;
+  /** What a payment service said of the first gift. */
+  readonly payment: string;
+  /** Payments nobody has made a gift of: one by the same customer, one from the same address. */
+  readonly unmatched: string;
+  readonly byEmail: string;
+  readonly source: string;
 };
 
 interface Fixture {
@@ -82,8 +90,14 @@ async function addFixture(): Promise<Fixture> {
   return asMigratorIn(tenant.id, async (client) => {
     const insert = (table: string, row: Parameters<typeof insertRow>[2]) =>
       insertRow(client, `fundraising.${table}`, row);
-    const person = await addPerson(client, tenant, { given_name: 'Ada' });
-    const bystander = await addPerson(client, tenant, { given_name: 'Grace' });
+    const person = await addPerson(client, tenant, {
+      given_name: 'Ada',
+      email: 'ada@example.org',
+    });
+    const bystander = await addPerson(client, tenant, {
+      given_name: 'Grace',
+      email: 'grace@example.org',
+    });
 
     // One claim is made up at a time, so the first goes to HMRC before the second starts.
     const sent = await insert('claim', await claimRow(client, tenant, member));
@@ -111,8 +125,9 @@ async function addFixture(): Promise<Fixture> {
       [sent],
     );
 
+    const source = await insert('payment_source', paymentSourceRow(tenant, member));
     const draft = await insert('claim', await claimRow(client, tenant, member));
-    const add = async (donor: string) => {
+    const add = async (donor: string, email: string) => {
       const wrote = { note: 'Synthetic note.' };
       const gift = await insert(
         'gift',
@@ -137,10 +152,28 @@ async function addFixture(): Promise<Fixture> {
           claimLineRow(tenant, member, { claim: draft, gift, declaration, donor }),
         ),
         'fundraising.letter': await insert('letter', letterRow(tenant, member, donor)),
+        payment: await insert(
+          'payment',
+          paymentRow(tenant, source, {
+            payer_ref: `cus_${donor}`,
+            payer_name: '',
+            payer_email: '',
+            status: 'recorded',
+            gift_id: gift,
+            decided_at: '2026-06-02T09:00:00Z',
+          }),
+        ),
+        // Nobody has said whose these are. One names the same customer, the other their address.
+        unmatched: await insert(
+          'payment',
+          paymentRow(tenant, source, { payer_ref: `cus_${donor}`, payer_email: '' }),
+        ),
+        byEmail: await insert('payment', paymentRow(tenant, source, { payer_email: email })),
+        source,
       };
     };
-    const rows = { ...(await add(person)), ...claimed };
-    const theirs = { ...(await add(bystander)), ...theirClaimed };
+    const rows = { ...(await add(person, 'Ada@Example.org')), ...claimed };
+    const theirs = { ...(await add(bystander, 'grace@example.org')), ...theirClaimed };
     return { tenant, member, person, rows, bystander, theirs };
   });
 }
@@ -150,7 +183,7 @@ const inWorker = <T>(fixture: Fixture, work: (tx: Tx) => Promise<T>) =>
 const inApi = <T>(fixture: Fixture, work: (tx: Tx) => Promise<T>) =>
   withTenant(api, trustedTenantId(fixture.tenant.id), work);
 
-const stored = (fixture: Fixture, table: Table) =>
+const stored = (fixture: Fixture, table: Table | 'fundraising.payment') =>
   asMigratorIn(fixture.tenant.id, async (client) => {
     const { rows } = await client.query<Record<string, unknown> & { id: string }>(
       `SELECT * FROM ${table}`,
@@ -206,9 +239,26 @@ describe('fundraisingSubjectData', { timeout: 60_000 }, () => {
     });
   });
 
+  it('gives what somebody paid who has given nothing yet', async () => {
+    const { payer, paid } = await asMigratorIn(a.tenant.id, async (client) => {
+      const payer = await addPerson(client, a.tenant, { email: 'new@example.org' });
+      const source = a.rows.source;
+      const row = paymentRow(a.tenant, source, { payer_email: 'new@example.org' });
+      return { payer, paid: await insertRow(client, 'fundraising.payment', row) };
+    });
+    const data = await inWorker(a, (tx) => fundraisingSubjectData.subjectData(tx, payer));
+    expect(data['fundraising.payment']?.map((row) => row['fundraising.payment.id']?.value)).toEqual(
+      [paid],
+    );
+  });
+
   it("gives what is held about one person, and nobody else's", async () => {
     const data = await inWorker(a, (tx) => fundraisingSubjectData.subjectData(tx, a.person));
     expect(Object.keys(data).toSorted()).toEqual(Object.keys(subjectTables).toSorted());
+    // Those not yet a gift are theirs as well.
+    expect(
+      new Set(data['fundraising.payment']?.map((row) => row['fundraising.payment.id']?.value)),
+    ).toEqual(new Set([a.rows.payment, a.rows.unmatched, a.rows.byEmail]));
     for (const table of tables) {
       const twice = ['fundraising.gift', 'fundraising.declaration', 'fundraising.claim_line'];
       expect(data[table], table).toHaveLength(twice.includes(table) ? 2 : 1);
@@ -250,6 +300,42 @@ describe('fundraisingRepoint', { timeout: 60_000 }, () => {
       const now = await stored(b, table);
       expect(now.get(b.rows[table])?.[NAMING[table]], table).toBe(b.person);
     }
+  });
+
+  it('gives back what is left of a gift part of which was refunded after the merge', async () => {
+    const { tenant, member } = b;
+    const [loserId, survivorId, gift] = await asMigratorIn(tenant.id, async (client) => {
+      const one = await addPerson(client, tenant);
+      const other = await addPerson(client, tenant);
+      const added = await insertRow(client, 'fundraising.gift', giftRow(tenant, member, one));
+      return [one, other, added] as const;
+    });
+    const parties = { loserId, survivorId, kind: 'person' as const };
+    const moved = await inApi(b, (tx) => fundraisingRepoint.repoint(tx, parties));
+    if (!moved.ok) throw new Error('The merge was refused.');
+    const [left, own] = await asMigratorIn(tenant.id, async (client) => {
+      const add = (change: Parameters<typeof giftRow>[3]) =>
+        insertRow(client, 'fundraising.gift', giftRow(tenant, member, survivorId, change));
+      // Part of it went back twice, and each time what was left took its place.
+      const leftOf = async (whole: string, amountMinor: number) => {
+        await client.query(
+          `UPDATE fundraising.gift
+              SET status = 'voided', void_reason = 'refunded', voided_at = now(), voided_by = $2
+            WHERE id = $1`,
+          [whole, member],
+        );
+        return add({ replaces_id: whole, amount_minor: amountMinor });
+      };
+      return [await leftOf(await leftOf(gift, 4_000), 3_000), await add({})];
+    });
+    const restored = await inApi(b, (tx) =>
+      fundraisingRepoint.restore(tx, { ...parties, rows: moved.rows }),
+    );
+    expect(restored).toMatchObject({ ok: true });
+    const now = await stored(b, 'fundraising.gift');
+    expect(now.get(gift)?.donor_party_id).toBe(loserId);
+    expect(now.get(left)?.donor_party_id).toBe(loserId);
+    expect(now.get(own)?.donor_party_id).toBe(survivorId);
   });
 
   it('gives back only the side of a record that a merge moved, where it names both people', async () => {
@@ -307,6 +393,7 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
     'fundraising.promise': 0,
     'fundraising.legacy': 0,
     'fundraising.gift': 0,
+    'fundraising.payment': 0,
     'fundraising.letter': 0,
     'fundraising.claim_line': 0,
     'fundraising.declaration': 0,
@@ -342,7 +429,9 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       await partyErasure.erase(tx, subjects);
       return fundraisingErasure.erase(tx, subjects);
     });
-    expect(counts).toEqual(Object.fromEntries(tables.map((table) => [table, 1])));
+    expect(counts).toEqual(
+      Object.fromEntries([...tables.map((table) => [table, 1]), ['fundraising.payment', 3]]),
+    );
 
     const row = async (table: Table, id = a.rows[table]) => (await stored(a, table)).get(id);
     expect(await row('fundraising.gift')).toMatchObject({
@@ -351,6 +440,21 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       reference: null,
       amount_minor: '5000',
     });
+    // The entry stays, and no later payment is taken to be theirs.
+    const payments = await stored(a, 'fundraising.payment');
+    expect(payments.get(a.rows.payment)).toMatchObject({ payer_ref: null, amount_minor: '5000' });
+    expect(payments.get(a.theirs.payment)?.payer_ref).toBe(`cus_${a.bystander}`);
+    for (const id of [a.rows.unmatched, a.rows.byEmail]) {
+      expect(payments.get(id)).toMatchObject({
+        payer_name: '',
+        payer_email: '',
+        payer_ref: null,
+        status: 'waiting',
+        amount_minor: '5000',
+      });
+    }
+    expect(payments.get(a.theirs.unmatched)?.payer_ref).toBe(`cus_${a.bystander}`);
+    expect(payments.get(a.theirs.byEmail)).toMatchObject({ payer_email: 'grace@example.org' });
     expect(await row('fundraising.ask')).toMatchObject({
       name: 'Removed',
       note: '',
@@ -382,5 +486,11 @@ describe('fundraisingErasure', { timeout: 60_000 }, () => {
       insertRow(client, 'fundraising.gift', giftRow(a.tenant, a.member, a.person)),
     );
     await expect(add).rejects.toThrow(/erased party/);
+    const pays = asMigratorIn(a.tenant.id, (client) =>
+      client.query("UPDATE fundraising.payment SET payer_ref = 'cus_1' WHERE id = $1", [
+        a.rows.payment,
+      ]),
+    );
+    await expect(pays).rejects.toThrow(/erased party/);
   });
 });

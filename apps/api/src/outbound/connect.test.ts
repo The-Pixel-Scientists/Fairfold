@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { checkedAddress, serverName } from './connect.ts';
+import { checkedAddress, couldConnectTo, serverName } from './connect.ts';
 
 describe('the connect path', () => {
   it('resolves once and returns the address it checked', async () => {
@@ -48,6 +48,35 @@ describe('the connect path', () => {
     await expect(checkedAddress('[::1]', (host) => Promise.resolve([host]))).rejects.toMatchObject({
       code: 'address_refused',
     });
+  });
+
+  it('says before any lookup that a private or local literal, or localhost, can never be connected to', () => {
+    for (const host of [
+      '127.0.0.1',
+      '10.0.0.5',
+      '192.168.1.20',
+      '172.16.0.1',
+      '169.254.169.254',
+      '100.64.0.1',
+      '0.0.0.0',
+      '[::1]',
+      '[fd00::1]',
+      '[fe80::1]',
+      '[::ffff:10.0.0.5]',
+      'localhost',
+      'LOCALHOST.',
+      'hooks.localhost',
+      '',
+    ]) {
+      expect(couldConnectTo(host), host).toBe(false);
+    }
+    // The forms a web address may write an IPv4 literal in, as the URL parser reads them.
+    for (const written of ['https://2130706433/a', 'https://0x7f.1/a', 'https://127.1/a']) {
+      expect(couldConnectTo(new URL(written).hostname), written).toBe(false);
+    }
+    for (const host of ['93.184.216.34', '[2606:2800:220:1::]', 'hooks.example.org', 'intranet']) {
+      expect(couldConnectTo(host), host).toBe(true);
+    }
   });
 
   it('gives a server name for a host name and none for an IP literal', () => {

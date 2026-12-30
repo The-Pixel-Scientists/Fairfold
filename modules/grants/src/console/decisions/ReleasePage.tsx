@@ -5,6 +5,7 @@ import {
   Button,
   buttonClassName,
   CheckboxGroup,
+  Disclosure,
   EmptyState,
   FormField,
   Link,
@@ -33,7 +34,15 @@ import { Failure } from './Failure.tsx';
 import { loadDecisionPage, loadDecisions, releaseChecked } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { decisionsPath } from './paths.ts';
-import { budgetWords, countOf, deliveryWords, heldBack, overBudget, tally } from './totals.ts';
+import {
+  budgetWords,
+  countOf,
+  deliveryWords,
+  heldBack,
+  onTheWay,
+  overBudget,
+  tally,
+} from './totals.ts';
 import { UnsentEmails } from './UnsentEmails.tsx';
 import { useStepUp } from './useStepUp.tsx';
 import { authorityWords } from './words.tsx';
@@ -53,7 +62,7 @@ function Review({
 }: {
   roundId: string;
   list: DecisionList;
-  onReleased: (done: Done, unsent: number) => void;
+  onReleased: (done: Done, unsent: number, queued: number) => void;
 }) {
   const stepUp = useStepUp();
   const outcomeWord = useOutcomeWord();
@@ -70,13 +79,18 @@ function Review({
   const counts = tally(waiting);
   const undecided = tally(list.submissions).undecided;
   const over = overBudget(list);
+  // One for each outcome, and another where the email says that there is feedback to read.
   const examples = outcomeIds.flatMap((outcome) => {
-    const row = waiting.find((item) => item.decision?.outcome === outcome);
-    return row
-      ? [{ id: row.submissionId, label: `${outcomeWord(outcome)}: ${row.organisation.name}` }]
-      : [];
+    const rows = waiting.filter((item) => item.decision?.outcome === outcome);
+    return [rows.find((row) => !row.decision?.feedback), rows.find((row) => row.decision?.feedback)]
+      .filter((row) => row !== undefined)
+      .map((row) => ({
+        id: row.submissionId,
+        label: `${outcomeWord(outcome)}: ${row.organisation.name}${row.decision?.feedback ? ', with feedback' : ''}`,
+      }));
   });
   const previewId = examples.find(({ id }) => id === choice)?.id ?? examples[0]?.id ?? '';
+  const told = waiting.filter((row) => row.decision?.feedback);
   const awards = waiting.reduce((sum, row) => sum + (row.decision?.amount?.amountMinor ?? 0), 0);
 
   async function release() {
@@ -90,16 +104,14 @@ function Review({
     setPending(true);
     setFailure([]);
     try {
-      const result = await releaseChecked(
-        roundId,
-        waiting.map((row) => row.submissionId),
-      );
+      const result = await releaseChecked(roundId, waiting);
       onReleased(
         {
           title: 'Decisions released',
           body: `${countOf(result.released, 'decision')} released. ${deliveryWords(result)}`,
         },
         result.pending + result.failed,
+        result.failed === 0 ? result.pending : 0,
       );
     } catch (error) {
       setFailure(problemLines(error));
@@ -164,6 +176,35 @@ function Review({
                   </span>
                 </li>
               )}
+              <li className="flex items-start gap-3 py-2">
+                <Tag tone={told.length > 0 ? 'warning' : 'neutral'}>
+                  {told.length > 0 ? 'Read' : 'No feedback'}
+                </Tag>
+                <span className="flex min-w-0 flex-col gap-2">
+                  <span>
+                    {told.length === 0
+                      ? 'None of these decisions has feedback for the applicant.'
+                      : `${String(told.length)} of ${countOf(waiting.length, 'decision')} ${told.length === 1 ? 'has' : 'have'} feedback for the applicant. It cannot be changed once it is released.`}
+                  </span>
+                  {told.length > 0 && (
+                    <Disclosure label="Read the feedback">
+                      <ul className="flex flex-col gap-3">
+                        {told.map((row) => (
+                          <li key={row.submissionId} className="flex flex-col gap-1">
+                            <span className="font-medium text-ink">
+                              {row.organisation.name}
+                              {row.decision && `: ${outcomeWord(row.decision.outcome)}`}
+                            </span>
+                            <span className="whitespace-pre-line [overflow-wrap:anywhere]">
+                              {row.decision?.feedback}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </Disclosure>
+                  )}
+                </span>
+              </li>
               <li className="flex items-start gap-3 py-2 last:pb-0">
                 <Tag tone={undecided > 0 ? 'warning' : 'success'}>
                   {undecided > 0 ? 'Check' : 'All decided'}
@@ -264,6 +305,8 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
   const [done, setDone] = useState<Done | null>(null);
   const [released, setReleased] = useState(false);
   const [unsent, setUnsent] = useState(initial.unsentEmails);
+  // The emails this page's own release has just queued: on their way, not unsent.
+  const [queued, setQueued] = useState(() => onTheWay(initial.submissions, Date.now()));
   const status = useRef<HTMLDivElement>(null);
   const held = heldBack(list.submissions).length;
   const waiting = tally(list.submissions).unreleased - held;
@@ -272,9 +315,10 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
     if (done !== null) status.current?.focus();
   }, [done]);
 
-  async function finish(next: Done, left: number, justReleased: boolean) {
+  async function finish(next: Done, left: number, justReleased: boolean, sending = 0) {
     setDone(next);
     setUnsent(left);
+    setQueued(sending);
     if (!justReleased) return;
     setReleased(true);
     try {
@@ -304,11 +348,16 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
       <UnsentEmails
         roundId={roundId}
         count={unsent}
+        onTheWay={queued}
         onSent={(delivery) => {
           void finish(
-            { title: 'Emails sent', body: deliveryWords(delivery) },
+            {
+              title: delivery.sent > 0 ? 'Emails sent' : 'Sending again',
+              body: deliveryWords(delivery),
+            },
             delivery.pending + delivery.failed,
             false,
+            delivery.failed === 0 ? delivery.pending : 0,
           );
         }}
       />
@@ -316,8 +365,8 @@ function Release({ roundId, initial }: { roundId: string; initial: DecisionList 
         <Review
           roundId={roundId}
           list={list}
-          onReleased={(next, left) => {
-            void finish(next, left, true);
+          onReleased={(next, left, sending) => {
+            void finish(next, left, true, sending);
           }}
         />
       ) : (

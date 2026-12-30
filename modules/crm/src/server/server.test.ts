@@ -15,6 +15,7 @@ import { classification, subjectPaths } from '../../../../packages/db/classifica
 import {
   crmRoutes,
   importRoutes,
+  droppedEmailRoutes,
   mailLogRoutes,
   organisationTaskRoutes,
   segmentFields,
@@ -28,6 +29,7 @@ const handlers = server.crmHandlers({} as server.CrmDependencies);
 const notBuilt = [
   ...Object.keys(importRoutes),
   ...Object.keys(mailLogRoutes),
+  ...Object.keys(droppedEmailRoutes),
   ...Object.keys(organisationTaskRoutes),
   // crmNewRecordHandlers answers these, with party's new-record contract.
   'findSimilarRecords',
@@ -128,12 +130,15 @@ describe('crm logged email routes', () => {
     address: undefined,
     grantLabels: () => Promise.resolve(new Map()),
     memberName: () => Promise.resolve(null),
+    applicants: () => Promise.resolve(new Map()),
+    read: () => Promise.reject(new Error('Not read here.')),
   });
 
   it("answers every route but the attachment download, which the platform's file store answers", () => {
-    const answered = Object.keys(handlers).filter((name) => name !== 'loggedEmailFile');
+    const helpers = ['loggedEmailFile', 'readEmail', 'auditView', 'replayDroppedEmail'];
+    const answered = Object.keys(handlers).filter((name) => !helpers.includes(name));
     expect(answered.sort()).toEqual(
-      Object.keys(mailLogRoutes)
+      Object.keys({ ...mailLogRoutes, ...droppedEmailRoutes })
         .filter((name) => name !== 'downloadLoggedEmailFile')
         .sort(),
     );

@@ -3,34 +3,47 @@
 // The agreement a funder offers with an award: its terms in full, the
 // conditions that must be met before money moves, and the payments, with a
 // box to tick and a button to accept it on the organisation's behalf. Once
-// accepted, the page shows when.
+// accepted, the page shows when. Where the funder asks for more than one
+// person's signature (ADR 0121), each signs here as themselves, and the page
+// says who has and how many are still to come.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { dateFormatOf, formatMoney, isCurrency } from '@pixel-scientists/domain/platform';
 import {
   acceptApplicantAgreement,
   agreementStates,
+  awardMessages,
   conditionStates,
   getApplicantAgreement,
   getApplication,
+  signaturesToCome,
+  signerRoleSchema,
 } from '@pixel-scientists/grants/contracts';
-import type { ApplicantAgreement, Application } from '@pixel-scientists/grants/contracts';
+import type {
+  ApplicantAgreement,
+  Application,
+  SignedCondition,
+} from '@pixel-scientists/grants/contracts';
 import {
   Button,
   Checkbox,
   ErrorSummary,
+  FormField,
+  Input,
   Link,
   Tag,
   buttonLook,
   useParams,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { useRead } from '../party/useRead.ts';
-import { applicationPath } from '../paths.ts';
+import { applicationPath, peoplePath, PROFILE_PATH } from '../paths.ts';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
+import { toSign } from './grantLink.tsx';
 import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
@@ -50,25 +63,143 @@ const formatDate = (date: string) => dateFormat.format(new Date(`${date.slice(0,
 const pounds = (amountMinor: number, currency: string) =>
   formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
 
-const notSent = 'Your acceptance was not sent. Check your connection and select Accept again.';
+/** What a condition holds back and what meets it, as the signer agrees to it. */
+function conditionTerms(
+  {
+    payment,
+    report,
+    reportDueOn = null,
+  }: Partial<Pick<SignedCondition, 'payment' | 'report' | 'reportDueOn'>>,
+  currency: string,
+): string {
+  if (payment === undefined) return '';
+  const held =
+    payment === null
+      ? 'Holds back every payment'
+      : `Holds back payment ${String(payment.number)}, ${pounds(payment.amountMinor, currency)} due ${formatDate(payment.dueOn)}`;
+  return report === null || report === undefined
+    ? `${held}.`
+    : `${held}. Met when ${report}${reportDueOn === null ? '' : `, due ${formatDate(reportDueOn)},`} is accepted.`;
+}
+
+const notSent = (several: boolean) =>
+  several
+    ? 'Your signature was not sent. Check your connection and select Sign again.'
+    : 'Your acceptance was not sent. Check your connection and select Accept again.';
+
+const people = (count: number) => (count === 1 ? '1 person' : `${String(count)} people`);
+
+/** Who has signed, where more than one person signs, and what is left to do. */
+function WhoSigns({
+  applicationId,
+  loaded,
+}: {
+  applicationId: string;
+  loaded: ApplicantAgreement;
+}) {
+  const tenantDay = useTenantDay();
+  const { agreement, maySign, you } = loaded;
+  if (agreement === null || agreement.signaturesNeeded === 1) return null;
+  const { signaturesNeeded, signatures, state } = agreement;
+  const waiting = state === 'offered' && !loaded.closed;
+  const toCome = signaturesToCome(agreement);
+  return (
+    <Block title="Who signs">
+      <div className="flex max-w-prose flex-col gap-3 text-body text-ink">
+        {waiting && (
+          <p>
+            {people(signaturesNeeded)} at your organisation must sign this agreement, each signed in
+            as themselves. {toCome === 1 ? '1 signature is' : `${String(toCome)} signatures are`}{' '}
+            still needed.
+          </p>
+        )}
+        {signatures.length > 0 && (
+          <ul aria-label="Signatures" className="flex flex-col gap-2">
+            {signatures.map(({ id, name, role, signedAt, counts }) => (
+              <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>
+                  {name ?? 'Somebody whose record has been erased'}
+                  {role === '' ? '' : `, ${role}`}, signed {formatDate(tenantDay(signedAt))}
+                </span>
+                {!counts && <Tag tone="warning">Needs to sign again</Tag>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {signatures.some(({ counts }) => !counts) && (
+          <p>
+            The grant, its dates, payments or conditions changed after somebody signed. They need to
+            read the agreement again and sign it as it is now.
+          </p>
+        )}
+        {waiting && you.signed && <p>You have signed. The rest is up to your colleagues.</p>}
+        {waiting && !you.maySign && (
+          <p>
+            You cannot sign it yourself. The applicant can, and so can any colleague they let
+            submit.
+          </p>
+        )}
+        {waiting && maySign < signaturesNeeded && (
+          <p>
+            Only {people(maySign)} on this application can sign. The applicant needs to{' '}
+            <Link to={peoplePath(applicationId)}>invite a colleague</Link> and let them submit, so
+            that they can sign too.
+          </p>
+        )}
+      </div>
+    </Block>
+  );
+}
+
+const CONFIRM = 'agreement-confirm';
+const ROLE = 'agreement-role';
 
 function Accept({
   applicationId,
+  loaded,
   onAccepted,
 }: {
   applicationId: string;
+  loaded: ApplicantAgreement;
   onAccepted: (agreement: ApplicantAgreement) => void;
 }) {
   const [ticked, setTicked] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [role, setRole] = useState('');
+  const [errors, setErrors] = useState<{ fieldId: string; message: string }[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
+  const several = (loaded.agreement?.signaturesNeeded ?? 1) > 1;
+
+  function refuse(next: typeof errors) {
+    setErrors(next);
+    setAttempt((count) => count + 1);
+  }
 
   async function accept() {
     if (pending) return;
-    if (!ticked) {
-      setProblem('Tick the box to say your organisation accepts the terms.');
-      setAttempt((count) => count + 1);
+    const typed = signerRoleSchema.safeParse(role);
+    const missing = [
+      ...(several && role.trim() === ''
+        ? [{ fieldId: ROLE, message: awardMessages.signerRole }]
+        : typed.success
+          ? []
+          : [
+              {
+                fieldId: ROLE,
+                message: typed.error.issues[0]?.message ?? awardMessages.signerRoleTooLong,
+              },
+            ]),
+      ...(ticked
+        ? []
+        : [
+            {
+              fieldId: CONFIRM,
+              message: 'Tick the box to say your organisation accepts the terms.',
+            },
+          ]),
+    ];
+    if (missing.length > 0) {
+      refuse(missing);
       return;
     }
     setPending(true);
@@ -76,12 +207,20 @@ function Accept({
       onAccepted(
         await callApi(acceptApplicantAgreement, {
           params: { applicationId },
-          body: { confirm: true },
+          body: {
+            confirm: true,
+            ...(loaded.reads === null ? {} : { reads: loaded.reads }),
+            ...(several ? { role } : {}),
+          },
         }),
       );
     } catch (error) {
-      setProblem(error instanceof ProblemError ? error.detail : notSent);
-      setAttempt((count) => count + 1);
+      refuse([
+        {
+          fieldId: CONFIRM,
+          message: error instanceof ProblemError ? error.detail : notSent(several),
+        },
+      ]);
     } finally {
       setPending(false);
     }
@@ -96,11 +235,25 @@ function Accept({
         void accept();
       }}
     >
-      <ErrorSummary
-        key={attempt}
-        errors={problem === null ? [] : [{ fieldId: 'agreement-confirm', message: problem }]}
-      />
-      <div id="agreement-confirm">
+      <ErrorSummary key={attempt} errors={errors} />
+      {several && (
+        <FormField
+          id={ROLE}
+          label="Your role at the organisation"
+          hint="Such as chair of trustees, or treasurer. The funder and your colleagues see it beside your name."
+          error={errors.find(({ fieldId }) => fieldId === ROLE)?.message}
+          className="w-full max-w-md"
+        >
+          <Input
+            autoComplete="organization-title"
+            value={role}
+            onChange={(event) => {
+              setRole(event.currentTarget.value);
+            }}
+          />
+        </FormField>
+      )}
+      <div id={CONFIRM}>
         <Checkbox
           label="I can accept these terms for my organisation, and I do"
           checked={ticked}
@@ -109,7 +262,7 @@ function Accept({
       </div>
       <div>
         <Button type="submit" variant="primary" aria-disabled={pending || undefined}>
-          Accept the agreement
+          {several ? 'Sign the agreement' : 'Accept the agreement'}
         </Button>
       </div>
     </form>
@@ -117,9 +270,11 @@ function Accept({
 }
 
 function Agreement({ application, agreement: first }: Loaded) {
+  const tenantDay = useTenantDay();
   const [loaded, setLoaded] = useState(first);
   const [notice, setNotice] = useState('');
-  const { agreement, conditions, payments } = loaded;
+  const { agreement, conditions, dates, payments } = loaded;
+  const several = (agreement?.signaturesNeeded ?? 1) > 1;
   return (
     <>
       <p role="status" className="text-body font-medium text-ink empty:hidden">
@@ -136,14 +291,23 @@ function Agreement({ application, agreement: first }: Loaded) {
           <div className="flex flex-col gap-4">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink">
               {agreement.state === 'accepted' && agreement.acceptedAt !== null
-                ? `Accepted on ${formatDate(agreement.acceptedAt)}`
+                ? `Accepted on ${formatDate(tenantDay(agreement.acceptedAt))}`
                 : `Offered with a grant of ${pounds(loaded.awardMinor, loaded.currency)}`}
               <Tag tone={agreement.state === 'accepted' ? 'success' : 'warning'}>
-                {agreement.state === 'offered'
-                  ? 'Waiting for you'
-                  : agreementStates[agreement.state]}
+                {agreement.state !== 'offered'
+                  ? agreementStates[agreement.state]
+                  : toSign(loaded)
+                    ? 'Waiting for you'
+                    : 'Waiting for others'}
               </Tag>
             </p>
+            {dates !== null && dates.endsOn !== null && (
+              <p className="text-body text-ink">
+                {dates.startsOn === null
+                  ? `The grant ends on ${formatDate(dates.endsOn)}.`
+                  : `The grant runs from ${formatDate(dates.startsOn)} to ${formatDate(dates.endsOn)}.`}
+              </p>
+            )}
             <div className="max-w-prose whitespace-pre-line text-body text-ink">
               {agreement.terms}
             </div>
@@ -155,40 +319,83 @@ function Agreement({ application, agreement: first }: Loaded) {
           <p className="mb-3 max-w-prose text-body text-ink">The funder pays once these are met.</p>
           <ul className="flex flex-col gap-2">
             {conditions.map((condition) => (
-              <li
-                key={condition.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink"
-              >
-                {condition.title}
-                <Tag tone={condition.state === 'open' ? 'neutral' : 'success'}>
-                  {conditionStates[condition.state]}
-                </Tag>
+              <li key={condition.id} className="flex flex-col gap-1 text-body text-ink">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {condition.title}
+                  <Tag tone={condition.state === 'open' ? 'neutral' : 'success'}>
+                    {conditionStates[condition.state]}
+                  </Tag>
+                </span>
+                <span className="text-sm text-muted empty:hidden">
+                  {conditionTerms(condition, loaded.currency)}
+                </span>
               </li>
             ))}
           </ul>
+        </Block>
+      )}
+      {agreement !== null && agreement.conditionsSigned !== null && (
+        <Block title="Conditions when it was signed">
+          <p className="max-w-prose text-body text-ink">
+            The funder has changed the conditions since the agreement was accepted.{' '}
+            {agreement.conditionsSigned.length === 0
+              ? 'It was signed with none. Ask the funder if you did not expect this.'
+              : 'It was signed with these. Ask the funder if you did not expect this.'}
+          </p>
+          {agreement.conditionsSigned.length > 0 && (
+            <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-body text-ink">
+              {agreement.conditionsSigned.map((condition, index) => (
+                <li key={`${String(index)} ${condition.title}`}>
+                  {condition.title}
+                  <span className="block text-sm text-muted">
+                    {conditionTerms(condition, loaded.currency)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Block>
       )}
       {payments.length > 0 && (
         <Block title="Payments">
-          <ul className="flex flex-col gap-2">
+          {/* Numbered, because a condition says which payment it holds back. */}
+          <ol className="flex list-decimal flex-col gap-2 pl-5">
             {payments.map((payment, index) => (
               <li key={String(index)} className="text-body text-ink">
                 {pounds(payment.amountMinor, loaded.currency)} due {formatDate(payment.dueOn)}
                 {payment.paid ? ', paid' : ''}
+                {payment.condition !== '' && (
+                  <span className="block text-sm text-muted">
+                    It depends on this: {payment.condition}
+                  </span>
+                )}
               </li>
             ))}
-          </ul>
+          </ol>
         </Block>
       )}
-      {agreement?.state === 'offered' && !loaded.closed && (
-        <Block title="Accept the agreement">
-          <Accept
-            applicationId={application.id}
-            onAccepted={(accepted) => {
-              setLoaded(accepted);
-              setNotice('Agreement accepted. The funder has been told.');
-            }}
-          />
+      <WhoSigns applicationId={application.id} loaded={loaded} />
+      {toSign(loaded) && !loaded.closed && (
+        <Block title={several ? 'Sign the agreement' : 'Accept the agreement'}>
+          {several && !loaded.you.named ? (
+            <p className="max-w-prose text-body text-ink">
+              Your colleagues and the funder see who signed. Add your name to{' '}
+              <Link to={PROFILE_PATH}>your details</Link>, then come back here to sign.
+            </p>
+          ) : (
+            <Accept
+              applicationId={application.id}
+              loaded={loaded}
+              onAccepted={(accepted) => {
+                setLoaded(accepted);
+                setNotice(
+                  accepted.agreement?.state === 'offered'
+                    ? 'You have signed the agreement. It still needs somebody else to sign it.'
+                    : 'Agreement accepted. The funder has been told.',
+                );
+              }}
+            />
+          )}
         </Block>
       )}
       <div>

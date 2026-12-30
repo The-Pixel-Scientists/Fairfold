@@ -12,7 +12,8 @@ import { describe, expect, it } from 'vitest';
 
 import { reportForm } from './scenarios/demo/awards.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
-import { openGrants, stages, themes } from './scenarios/demo/openGrants.ts';
+import { grantsTo } from './scenarios/demo/fundedElsewhere.ts';
+import { openGrants, recipientKey, stages, themes } from './scenarios/demo/openGrants.ts';
 import { digitalDen, kinds, sharedContent } from './scenarios/demo/workspace.ts';
 import { TRUSTEE } from './scenarios/demo/registers.ts';
 import { dueOneMonthAfter } from './scenarios/demo/privacy.ts';
@@ -22,7 +23,7 @@ import { alike, normalised } from './scenarios/demo/screening.ts';
 import { buddyForm, namedVolunteers } from './scenarios/demo/volunteers.ts';
 import { syntheticEntries } from './scenarios/wave1/sanctions.ts';
 import { personEmail } from './scenarios/wave1/write.ts';
-import { applicantEmailOf, applicationsOf, emailOf } from './scenario.ts';
+import { applicantEmailOf, applicationsOf, emailOf, steadyId } from './scenario.ts';
 
 /** Every account the demo seed writes, with the app its role belongs to, by address. */
 const accounts = new Map<string, { tenant: string; app: string }>(
@@ -66,6 +67,15 @@ const applications = (hollinsea.programmes ?? []).flatMap((programme) =>
       : [];
   }),
 );
+
+describe('steadyId', () => {
+  it('gives the same words the same id, and other words another', () => {
+    const id = steadyId('hollinsea', 'Green Corners Fund', 'Winter 2026');
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(steadyId('hollinsea', 'Green Corners Fund', 'Winter 2026')).toBe(id);
+    expect(steadyId('hollinsea', 'Green Corners Fund', 'Winter 2027')).not.toBe(id);
+  });
+});
 
 describe('the demo applications', () => {
   it('answer forms that publish', () => {
@@ -291,5 +301,60 @@ describe("the demo's open grants", () => {
     for (const { recipient_name, title, description } of people) {
       expect([recipient_name, title, description]).toEqual([null, null, null]);
     }
+  });
+
+  it('name a recipient as the loader does, and give its numbers as its register writes them', async () => {
+    const path = new URL('../../../modules/atlas/src/contracts/recipients.ts', import.meta.url);
+    const { nameKey, recipientNumbers } = (await import(path.href)) as {
+      nameKey: (name: string) => string | null;
+      recipientNumbers: (published: Record<string, string | null>) => {
+        charity: string | null;
+        company: string | null;
+      };
+    };
+    for (const name of ['The Women’s Centre (North) Ltd', 'Café & Co. CIC', 'Ambleford Brass Band'])
+      expect(recipientKey(name)).toBe(nameKey(name));
+    const known = [
+      ['Low Fellgate Youth Project', 'NF2 7XL', ['GB-CHC-1999980', 'GB-COH-90999950']],
+      ['Hollinsea Sea Cadets', 'NF2 8TB', ['GB-CHC-1999986']],
+      ['Ambleford Night Shelter', 'NF5 2BU', ['GB-NIC-192331']],
+      ['Pennywell Baby Bank', 'NF4 4XN', ['GB-SC-SC091036']],
+      ['Edderby Orchard Society', 'NF8 3LR', []],
+    ] as const;
+    const grants = [
+      ...openGrants(),
+      ...grantsTo(known.map(([name, postcode, ids]) => ({ name, postcode, ids }))),
+    ];
+    expect(new Set(grants.map((grant) => grant['grant_ref'])).size).toBe(grants.length);
+    for (const grant of grants) {
+      const name = grant['recipient_name'];
+      expect(grant['recipient_key']).toBe(typeof name === 'string' ? nameKey(name) : null);
+      const ref = grant['recipient_ref'];
+      if (typeof ref !== 'string' || !ref.startsWith('GB-')) continue;
+      const { charity, company } = recipientNumbers({
+        ref,
+        charityNumber: null,
+        companyNumber: null,
+      });
+      if (charity !== null) expect(grant['recipient_charity']).toBe(charity);
+      if (company !== null) expect(grant['recipient_company']).toBe(company);
+    }
+  });
+
+  it('leave a whole year with nothing for the group whose application visitors open', () => {
+    const days = grantsTo([
+      { name: 'Low Fellgate Youth Project', postcode: 'NF2 7XL', ids: ['GB-CHC-1999980'] },
+    ])
+      .filter(
+        (grant) =>
+          grant['recipient_charity'] === 'GB-CHC-1999980' || grant['recipient_company'] !== null,
+      )
+      .map((grant) => Date.parse(String(grant['awarded_on'])) / 86_400_000)
+      .sort((a, b) => a - b);
+    expect(days).toHaveLength(14);
+    // Two years and a day holds a whole financial year, whenever the demo is filled.
+    expect(
+      Math.max(...days.slice(1).map((day, index) => day - (days[index] ?? 0))),
+    ).toBeGreaterThan(731);
   });
 });

@@ -81,6 +81,21 @@
     tr {
       break-inside: avoid;
     }
+
+    /* A table's headings are never left at the foot of a page with no row under them. */
+    thead {
+      break-after: avoid;
+    }
+
+    tbody > tr:first-child {
+      break-before: avoid;
+    }
+
+    /* A heading stays with what it heads. */
+    h2,
+    h3 {
+      break-after: avoid;
+    }
   }
 
   ::selection {

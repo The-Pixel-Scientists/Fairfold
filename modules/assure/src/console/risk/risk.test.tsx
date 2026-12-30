@@ -267,6 +267,95 @@ describe('the check queue', () => {
   });
 });
 
+describe('a check queue too long to list whole', () => {
+  const check = (n: number, status: string) => ({
+    applicationId: id(700 + n),
+    organisationId: ORGANISATION,
+    organisationName: `Organisation ${String(n)}`,
+    checklistId: id(4),
+    checklistName: 'Bank details',
+    status,
+    savedAt: stamp,
+    completedAt: status === 'in_progress' ? null : '2025-01-10T10:00:00.000Z',
+    expiresOn: status === 'in_progress' ? null : '2026-01-10',
+    rating: null,
+  });
+  const counts = { in_progress: 2, complete: 0, expiring: 0, expired: 600 };
+
+  /** Answers each address, query and all, and returns the addresses asked for. */
+  function stubQueues(queues: Record<string, object>): string[] {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const address = url.replace(/^\/api/, '');
+        asked.push(address);
+        const body = queues[address];
+        return body === undefined
+          ? Promise.reject(new Error(`Unexpected request: ${address}`))
+          : Promise.resolve(
+              new Response(JSON.stringify(body), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+              }),
+            );
+      }),
+    );
+    return asked;
+  }
+
+  it('asks the server for the stage chosen, so checks past the first few hundred can be reached', async () => {
+    const asked = stubQueues({
+      // The first of the queue hold only checks that have run out.
+      '/console/checks': { checks: [check(1, 'expired')], counts, truncated: true },
+      '/console/checks?status=in_progress': {
+        checks: [check(2, 'in_progress')],
+        counts,
+        truncated: false,
+      },
+    });
+    open('/assure/checks?status=in_progress');
+
+    const table = await screen.findByRole('table');
+    expect(await within(table).findByRole('link', { name: 'Organisation 2' })).toBeTruthy();
+    expect(screen.queryByText(/^Showing the first/)).toBeNull();
+    // The figures and the next to renew still come from the whole queue.
+    expect(screen.getByText(/Next: renew the Bank details check for/)).toBeTruthy();
+    expect(asked).toEqual(['/console/checks', '/console/checks?status=in_progress']);
+  });
+
+  it('narrows a whole queue in the browser, with no second request', async () => {
+    const asked = stubQueues({
+      '/console/checks': {
+        checks: [check(1, 'expired'), check(2, 'in_progress')],
+        counts: { ...counts, expired: 1 },
+        truncated: false,
+      },
+    });
+    open('/assure/checks?status=in_progress');
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('link', { name: 'Organisation 2' })).toBeTruthy();
+    expect(within(table).queryByRole('link', { name: 'Organisation 1' })).toBeNull();
+    expect(asked).toEqual(['/console/checks']);
+  });
+
+  it('says how to reach the rest while no stage is chosen', async () => {
+    stubFetch({
+      'GET /console/checks': {
+        status: 200,
+        body: { checks: [check(1, 'expired')], counts, truncated: true },
+      },
+    });
+    open('/assure/checks');
+    expect(
+      await screen.findByText(
+        'Showing the first 1 checks. Choose one under “Where it stands” to see the rest of those.',
+      ),
+    ).toBeTruthy();
+  });
+});
+
 describe('the risk rules', () => {
   it('saves the rules with a pasted list turned round', async () => {
     const user = userEvent.setup();

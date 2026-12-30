@@ -59,9 +59,15 @@ const send = (
   member: Member = recruiter,
 ) => t.send(member, method, `${BASE}${path}`, body, 'console', new Date());
 
-/** A request from a referee, who is signed in to nothing. */
+/** A request from a referee, who is signed in to nothing, from the page of the organisation that asked. */
 const asReferee = (what: 'page' | 'answers' | 'refusal', body: object) =>
-  t.send(undefined, 'POST', `/public/references/${what}`, body, 'portal');
+  t.send(
+    undefined,
+    'POST',
+    `/public/references/${what}`,
+    { openedOn: t.tenantA.slug, ...body },
+    'portal',
+  );
 
 const refused = async (
   response: ReturnType<typeof t.send>,
@@ -214,6 +220,28 @@ describe('asking for a reference', () => {
     const logged = await events(t.tenantA, 'people.reference.asked');
     expect(logged.map((event) => event.entity_id)).toContain(list.references[0]?.id);
     expect(JSON.stringify(logged)).not.toMatch(/Rowan|example\.org/i);
+  });
+
+  it.each([
+    'Rowan https://example.test',
+    'www.example.test',
+    'rowan@example.test',
+    'Rowan example.test',
+  ])('does not take %s as a name', async (name) => {
+    const candidateId = await aCandidate();
+    const answered = await send('POST', `/candidates/${candidateId}/references`, referee({ name }));
+    expect(answered.statusCode).toBe(400);
+    expect(answered.json<{ errors: unknown[] }>().errors).toMatchObject([
+      { field: 'body.name', message: peopleMessages.refereeNameOnly },
+    ]);
+    expect((await listOf(candidateId)).references).toEqual([]);
+  });
+
+  it('greets a referee by a name of an ordinary length', async () => {
+    await ask(await aCandidate(), { name: 'Dr. Rowan Referee' });
+    expect(sent.at(-1)?.text.startsWith('Hello Dr. Rowan Referee,\n')).toBe(true);
+    await ask(await aCandidate(), { name: `Rowan ${'Referee '.repeat(12)}`.trim() });
+    expect(sent.at(-1)?.text.startsWith('Hello,\n')).toBe(true);
   });
 
   it('records nobody as asked when the email does not go', async () => {
@@ -377,6 +405,20 @@ describe('giving a reference', () => {
     await expectClosed('fcf_nonsense');
     expect((await asReferee('page', { key })).statusCode).toBe(200);
   });
+
+  it('belongs to one organisation’s page', async () => {
+    const candidateId = await aCandidate();
+    await ask(candidateId);
+    const key = lastKey();
+    const elsewhere = { key, openedOn: t.tenantB.slug };
+
+    expect((await asReferee('page', elsewhere)).statusCode).toBe(404);
+    expect((await asReferee('answers', { ...elsewhere, answers: answers() })).statusCode).toBe(404);
+    expect((await asReferee('refusal', elsewhere)).statusCode).toBe(404);
+    // The page has to say whose it is.
+    expect((await asReferee('page', { key, openedOn: undefined })).statusCode).toBe(400);
+    expect((await asReferee('page', { key })).statusCode).toBe(200);
+  });
 });
 
 describe('what is kept', () => {
@@ -397,5 +439,40 @@ describe('what is kept', () => {
         id,
       ]),
     ).toEqual([]);
+  });
+
+  it('takes the name the candidate gave with it, though staff corrected the address', async () => {
+    const candidateId = await aCandidate();
+    const name = (email: string) =>
+      asMigratorIn(t.tenantA.id, (client) =>
+        insertRow(client, 'people.named_referee', {
+          tenant_id: t.tenantA.id,
+          candidate_id: candidateId,
+          name: 'Rowan Referee',
+          email,
+          capacity: 'Their last manager',
+          ask_first: false,
+          created_by: recruiter.membershipId,
+        }),
+      );
+    const slip = await name('slip@exmaple.org');
+    const email = `right-${randomUUID()}@example.org`;
+    const stranger = { name: 'Somebody Else', email: `other-${randomUUID()}@example.org` };
+    const askedOther = await ask(candidateId, { ...stranger, candidateRefereeId: slip });
+    expect(askedOther.named).toMatchObject([{ email: 'slip@exmaple.org' }]);
+    const right = { name: 'Rowan Referee', email, candidateRefereeId: slip };
+    const asked = await ask(candidateId, right);
+    expect(asked.named).toEqual([]);
+    const reference = asked.references.find((one) => one.email === email);
+    await answer(send('DELETE', `/candidates/${candidateId}/references/${reference?.id ?? ''}`));
+    const kept = 'SELECT email FROM people.named_referee WHERE candidate_id = $1';
+    expect(await rowsOf(t.tenantA, kept, [candidateId])).toEqual([]);
+
+    // Someone nobody has asked can be taken out by hand.
+    const other = await name('leave-me-out@example.org');
+    const path = `/candidates/${candidateId}/referees/${other}`;
+    expect((await send('DELETE', path, undefined, reader)).statusCode).toBe(403);
+    expect((await answer<ReferenceList>(send('DELETE', path))).named).toEqual([]);
+    expect(await rowsOf(t.tenantA, kept, [candidateId])).toEqual([]);
   });
 });

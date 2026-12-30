@@ -223,6 +223,15 @@ describe('runBackup', () => {
     assert.equal(until('key-snapshots/'), '2027-02-05T02:00:00.000Z');
   });
 
+  it('locks a 1 January snapshot for 35 days alone where only the daily tier is kept', async () => {
+    const record = await run('2027-01-01T01:30:00Z', { tiers: 'daily' });
+    assert.equal(record.outcome, 'ok');
+    assert.equal(record.tier, 'daily');
+    for (const prefix of ['dumps/', 'files/', 'manifests/', 'key-snapshots/']) {
+      assert.equal(store.byPrefix(prefix)[0]?.until.toISOString(), '2027-02-05T01:30:00.000Z');
+    }
+  });
+
   it('never shortens a file lock set by an earlier yearly snapshot', async () => {
     await run('2027-01-01T02:00:00Z');
     await run('2027-01-02T02:00:00Z');

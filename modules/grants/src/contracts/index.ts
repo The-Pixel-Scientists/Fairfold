@@ -136,12 +136,14 @@ export {
   reviewerCandidatesSchema,
   reviewerPoolSchema,
   reviewerRefSchema,
+  withheldSchema,
   type Assigned,
   type Assignment,
   type AssignmentList,
   type ReviewerCandidates,
   type ReviewerPool,
   type ReviewerRef,
+  type Withheld,
 } from './assessment/answers.ts';
 export {
   assignReviewersAutomatically,
@@ -217,6 +219,17 @@ export {
   type SubmissionScores,
 } from './assessment/spread.ts';
 export {
+  applicationPatternSchema,
+  getScorePatterns,
+  reviewerPatternSchema,
+  scorePatternsSchema,
+  stagePatternsSchema,
+  type ApplicationPattern,
+  type ReviewerPattern,
+  type ScorePatterns,
+  type StagePatterns,
+} from './assessment/patterns.ts';
+export {
   attachmentListSchema,
   attachmentMessages,
   attachmentViewSchema,
@@ -266,11 +279,13 @@ export {
   boardDecisionLinkSchema,
   bulkDecisionInputSchema,
   decisionInputSchema,
+  oneDecisionInputSchema,
   MAX_DECISIONS,
   releaseInputSchema,
   type BoardDecisionLink,
   type BulkDecisionInput,
   type DecisionInput,
+  type OneDecisionInput,
   type ReleaseInput,
 } from './decisions/inputs.ts';
 export {
@@ -292,7 +307,25 @@ export {
   recordDecisions,
   releaseDecisions,
   sendDecisionEmails,
+  getDecisionReasons,
+  getReasonFigures,
+  setDecisionReasons,
 } from './decisions/routes.ts';
+export {
+  decisionReasonMessages,
+  decisionReasonSchema,
+  decisionReasonsInputSchema,
+  MAX_FEEDBACK,
+  MAX_REASONS,
+  MAX_REASONS_LISTED,
+  reasonFiguresSchema,
+  savedDecisionReasonsSchema,
+  shippedDecisionReasons,
+  type DecisionReason,
+  type DecisionReasonsInput,
+  type ReasonFigures,
+  type SavedDecisionReasons,
+} from './decisions/reasons.ts';
 export {
   applicationSubmitted,
   decisionReleased,
@@ -373,6 +406,17 @@ export {
   type WaitingConversationList,
   type WaitingConversationQuery,
 } from './messages/conversations.ts';
+export {
+  addConversationEmail,
+  addEmailQuerySchema,
+  conversationEmailSchema,
+  readConversationEmail,
+  startConversationFromEmail,
+  startFromEmailQuerySchema,
+  type AddEmailQuery,
+  type ConversationEmail,
+  type StartFromEmailQuery,
+} from './messages/dropped.ts';
 export { conversationMessages, type ConversationMessage } from './messages/messages.ts';
 export {
   decideHeldEmail,
@@ -577,10 +621,38 @@ export {
   type GrantOverview,
 } from './finance/register.ts';
 export {
+  getGrantProgress,
+  grantCheckCountsSchema,
+  grantCheckKeys,
+  grantChecks,
+  grantProgressQuerySchema,
+  grantProgressRowSchema,
+  grantProgressSchema,
+  MAX_PROGRESS_QUESTION,
+  reportedAnswerSchema,
+  type GrantCheck,
+  type GrantCheckCounts,
+  type GrantProgress,
+  type GrantProgressQuery,
+  type GrantProgressRow,
+  type ReportedAnswer,
+} from './finance/progress.ts';
+export {
+  applicationsUnderWaySchema,
+  getApplicationsUnderWay,
+  ENOUGH_UNSENT,
+  LATELY_DAYS,
+  underWaySchema,
+  type ApplicationsUnderWay,
+  type UnderWay,
+} from './finance/under-way.ts';
+export {
+  decisionTimesSchema,
   getProgrammeDashboard,
   getRoundDashboard,
   programmeDashboardSchema,
   roundDashboardSchema,
+  type DecisionTimes,
   type ProgrammeDashboard,
   type RoundDashboard,
 } from './finance/dashboards.ts';
@@ -686,6 +758,22 @@ export * from './tasks.ts';
 export * from './award/spend.ts';
 export { awardMessages, type AwardMessage } from './award/messages.ts';
 export {
+  agreementSignatureSchema,
+  getSigningSetting,
+  MAX_SIGNATURES,
+  MAX_SIGNER_ROLE,
+  setSigningSetting,
+  signaturesNeededSchema,
+  signaturesToCome,
+  signerRoleSchema,
+  signingSettingInputSchema,
+  signingSettingSchema,
+  type AgreementSignature,
+  type SignedCondition,
+  type SigningSetting,
+  type SigningSettingInput,
+} from './award/signatures.ts';
+export {
   grantsWorkflows,
   PROGRAMME_CASE_STEP,
   PROGRAMME_CASE_WORKFLOW,
@@ -707,6 +795,10 @@ export {
   roundListSchema,
   roundSchema,
   stageListSchema,
+  usedRubricListSchema,
+  usedRubricSchema,
+  type UsedRubric,
+  type UsedRubricList,
   stageSchema,
   type Criterion,
   type EmailTemplates,
@@ -741,6 +833,7 @@ export {
   localDateTimeSchema,
   MAX_AMOUNT_MINOR,
   MAX_CRITERIA,
+  MAX_SCORE_WORDS,
   MAX_QUESTIONS,
   MAX_STAGES,
   programmeInputSchema,
@@ -826,7 +919,11 @@ export {
   nameReviewKind,
   programmeRoutes,
   setEmailTemplates,
+  adjustedScoresSchema,
+  listRubrics,
+  setAdjustedScores,
   setRubric,
+  type AdjustedScores,
   setStages,
   updateProgramme,
   updateRound,
@@ -1452,3 +1549,8 @@ export {
   type PublicVote,
   type SignUpToVoteBody,
 } from './votes/public.ts';
+export * from './programme/area.ts';
+export * from './references/references.ts';
+export * from './ratings/rating.ts';
+export * from './ratings/rules.ts';
+export * from './ratings/routes.ts';

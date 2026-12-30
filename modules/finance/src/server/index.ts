@@ -13,6 +13,7 @@ import { codeHandlers } from './accounts/codes.ts';
 import { fileHandlers } from './accounts/files.ts';
 import { linkHandlers } from './accounts/link.ts';
 import { recordHandlers } from './accounts/records.ts';
+import { bankHandlers } from './bank.ts';
 import { bankDetailsHandlers } from './bank-details.ts';
 import type { FinanceDependencies } from './context.ts';
 import { ledgerHandlers } from './ledger.ts';
@@ -25,13 +26,15 @@ export { financeSubjectRules } from './audit.ts';
 export { financeErasure } from './erasure.ts';
 export { financeSubjectData } from './subject-data.ts';
 export { financeWarehouse } from './warehouse.ts';
-export { openPackages } from './accounts/packages.ts';
+export { openPackages, openSignIns } from './accounts/packages.ts';
 export { linkToCheck, workOnLink, type AccountsWorkDependencies } from './accounts/work.ts';
 export type {
   AccountsAward,
   AccountsProject,
   AccountsFunds,
   AccountsParts,
+  AccountsPlace,
+  AccountsSignInBy,
   AccountsWork,
   BankDetailsVault,
   FinanceContext,
@@ -62,6 +65,7 @@ export function financeHandlers(deps: FinanceDependencies) {
     ...bankDetailsHandlers(deps),
     ...requestHandlers(deps),
     ...runHandlers(deps),
+    ...bankHandlers(deps),
     ...ledgerHandlers(deps),
     ...owedHandlers(deps),
     ...link.handlers,
@@ -73,4 +77,5 @@ export function financeHandlers(deps: FinanceDependencies) {
 export { sharedBankDetails, type SharedBankDetails } from './shared-details.ts';
 export { owedTasks, paymentTasks } from './tasks.ts';
 export { financeOwed } from './owed-read.ts';
+export { sumSentToAccounts } from './accounts-sent.ts';
 export { sendOwedEmail, type ReminderJobDependencies } from './owed-reminders.ts';

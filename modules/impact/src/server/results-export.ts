@@ -6,9 +6,11 @@
 // made here rather than by paging the list, holds at most
 // MAX_RESULT_EXPORT_ROWS results and says when it stopped short. The
 // platform's CSV writer escapes every cell that could start a formula.
+// "Recorded" and "Last changed" are written where the organisation is, as
+// a spreadsheet reads a date and time, not as a moment in UTC.
 // Taking results out is recorded as a read of the framework.
 
-import { csvText, type CsvCell } from '@pixel-scientists/domain/platform';
+import { csvMoment, csvText, type CsvCell } from '@pixel-scientists/domain/platform';
 
 import {
   figureText,
@@ -19,7 +21,7 @@ import {
   type ResultExportQuery,
   type ResultSource,
 } from '../contracts/index.ts';
-import { figure, impactDb, iso, type Args, type ImpactDependencies } from './context.ts';
+import { figure, impactDb, type Args, type ImpactDependencies, type Tx } from './context.ts';
 import { readFrameworkRow, readItems } from './read.ts';
 
 const heading = [
@@ -41,6 +43,16 @@ const heading = [
   'Recorded',
   'Last changed',
 ] as const;
+
+/** The time zone of the request's own organisation: row-level security shows that row only. */
+async function timeZoneOf(tx: Tx): Promise<string> {
+  const row = await tx
+    .$extendTables<{ 'app.tenant': { id: string; timezone: string } }>()
+    .selectFrom('app.tenant')
+    .select('timezone')
+    .executeTakeFirst();
+  return row?.timezone ?? 'Europe/London';
+}
 
 /** A file name a member's computer keeps: the framework's name in plain letters. */
 function fileName(name: string): string {
@@ -121,6 +133,7 @@ export function resultExportHandlers(deps: ImpactDependencies) {
       ...new Set(rows.flatMap((row) => (row.report_id === null ? [] : [row.report_id]))),
     ]);
 
+    const timeZone = await timeZoneOf(tx);
     const lines = rows.map((row): CsvCell[] => {
       const indicator = indicators[row.indicator_id];
       const value = figure(row.value);
@@ -140,8 +153,8 @@ export function resultExportHandlers(deps: ImpactDependencies) {
         resultSourceWords[row.source as ResultSource],
         row.note,
         Number(row.evidence_count ?? 0),
-        iso(row.created_at),
-        iso(row.updated_at),
+        csvMoment(row.created_at, timeZone),
+        csvMoment(row.updated_at, timeZone),
       ];
     });
 

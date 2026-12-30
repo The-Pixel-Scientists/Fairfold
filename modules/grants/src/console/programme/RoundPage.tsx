@@ -16,7 +16,7 @@ import type { ReactNode } from 'react';
 
 import { budgetRequests, countriesRequests, latePolicies } from '../../contracts/index.ts';
 import type { ReminderSetting, Round, Stage } from '../../contracts/index.ts';
-import { reviewersPath, spreadPath } from '../assessment/paths.ts';
+import { patternsPath, reviewersPath, spreadPath } from '../assessment/paths.ts';
 import { decisionsPath } from '../decisions/paths.ts';
 import { dashboardPath } from '../finance/paths.ts';
 import { RoundAtAGlance } from '../finance/RoundFigures.tsx';
@@ -77,6 +77,12 @@ function RoundWork({ round }: { round: Round }) {
       to: spreadPath(round.id),
       label: 'Score spread',
       about: 'How far reviewers agree on each submission.',
+      show: assign,
+    },
+    {
+      to: patternsPath(round.id),
+      label: 'Score patterns',
+      about: 'Heat maps of the scores, and allowing for reviewers who mark high or low.',
       show: assign,
     },
     {

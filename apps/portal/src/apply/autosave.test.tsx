@@ -113,6 +113,7 @@ describe('autosave', () => {
     expect(
       await screen.findByText('Some answers are not saved yet. Fix them to save them.', {}, enough),
     ).toBeTruthy();
+    expect(screen.getByText(/^Contact email address: Enter/)).toBeTruthy();
     expect(server.current.answers).toEqual({ f_charity: true, f_name: 'Eastmere' });
     expect(screen.getByRole('textbox', { name: /^Contact email address/ })).toHaveProperty(
       'value',

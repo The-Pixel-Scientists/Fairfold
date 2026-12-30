@@ -28,6 +28,7 @@ const manager = [
   'engage.mailings.read',
   'engage.mailings.manage',
   'engage.mailings.send',
+  'engage.service.manage',
   'engage.stories.manage',
   'engage.page.manage',
 ];
@@ -128,6 +129,7 @@ const overview = {
   stories: { drafts: 1, ready: 1, published: 1 },
   events: { upcoming: 2, toRecord: 0 },
   page: 'published',
+  mailingService: null,
   months: Array.from({ length: 12 }, (_, at) => ({
     month: `2026-${String(at + 1).padStart(2, '0')}`,
     sent: at * 40,
@@ -182,6 +184,104 @@ const estimate = {
 };
 
 /** A funder with no mailings yet, which keeps the one the member writes. */
+/** A link to Mailchimp, from none at all to a list being sent, as the server answers each step. */
+function serviceStub() {
+  const counts = {
+    toDo: 0,
+    waiting: 0,
+    sent: 0,
+    left: 0,
+    bounced: 0,
+    stopped: 0,
+    away: 0,
+    refused: 0,
+    replaced: 0,
+    erased: 0,
+    untagged: 0,
+  };
+  let link: Record<string, unknown> | null = null;
+  let shares: unknown[] = [];
+  const overview = () =>
+    ok({
+      link,
+      audiences: link === null ? [] : [{ id: 'a1b2c3d4e5', name: 'Newsletter', people: 12 }],
+      shares,
+      counts: shares.length === 0 ? counts : { ...counts, sent: 1, left: 1, bounced: 1 },
+      owed: { toDelete: 0, toStop: 0 },
+      cannotLink: null,
+    });
+  const person = (n: number, name: string, state: string, code: string | null) => ({
+    id: uuid(n),
+    personId: uuid(n + 1),
+    name,
+    current: true,
+    state,
+    code,
+    tags: state === 'sent' ? ['Newsletter readers'] : [],
+    toDo: false,
+    sentAt: STAMP,
+    updatedAt: STAMP,
+  });
+  return {
+    'GET /console/mailing-service': overview,
+    'POST /console/mailing-service': () => {
+      link = {
+        id: uuid(30),
+        service: 'mailchimp',
+        accountName: 'Northfield Trust',
+        audienceId: null,
+        audienceName: null,
+        purpose: null,
+        status: 'working',
+        problem: null,
+        syncedAt: null,
+        createdAt: STAMP,
+        endedAt: null,
+      };
+      return overview();
+    },
+    'PUT /console/mailing-service/audience': () => {
+      link = {
+        ...link,
+        audienceId: 'a1b2c3d4e5',
+        audienceName: 'Newsletter',
+        purpose: 'future_funding',
+      };
+      return overview();
+    },
+    'POST /console/mailing-service/estimate': ok({
+      people: 14,
+      allowed: 9,
+      notAgreed: 4,
+      noAddress: 1,
+    }),
+    'POST /console/mailing-service/shares': () => {
+      link = { ...link, syncedAt: STAMP };
+      shares = [
+        {
+          id: uuid(31),
+          audience: { kind: 'list', id: listId },
+          name: 'Newsletter readers',
+          tag: 'Newsletter readers',
+          people: 1,
+          problem: null,
+          createdAt: STAMP,
+        },
+      ];
+      return overview();
+    },
+    'GET /console/mailing-service/people': () =>
+      ok({
+        people: [
+          person(32, 'Ada Synthetic', 'sent', null),
+          person(34, 'Bryn Synthetic', 'left', 'left_before'),
+          person(36, 'Carys Synthetic', 'bounced', null),
+        ],
+        nextCursor: null,
+      }),
+  };
+}
+
 export async function stubEngage(
   page: Page,
   { permissions = manager }: { permissions?: string[] } = {},
@@ -308,6 +408,7 @@ export async function stubEngage(
     'GET /console/public-page': () => ok(publicPage),
     'GET /console/public-page/awards': () => ok(pageAwards),
     ...storyStub(),
+    ...serviceStub(),
   });
   return { sent, mailing: () => mailing };
 }

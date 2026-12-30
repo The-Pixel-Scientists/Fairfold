@@ -4,6 +4,7 @@ import {
   DataTable,
   EmptyState,
   Link,
+  Notice,
   PageHeader,
   Tag,
   useCan,
@@ -140,7 +141,7 @@ function Body() {
   const { state, retry } = useLoad(loadRoles);
   return (
     <WhenLoaded state={state} label="Loading roles" retry={retry}>
-      {({ roles }) =>
+      {({ roles, truncated }) =>
         roles.length === 0 ? (
           <EmptyState
             title="No roles yet"
@@ -158,7 +159,15 @@ function Body() {
             </p>
           </EmptyState>
         ) : (
-          <List roles={roles} />
+          <>
+            {truncated === true && (
+              <Notice tone="warning" title="Not every role is listed">
+                There are more than {count(roles.length)} roles. The list and its download hold the
+                first {count(roles.length)} by title.
+              </Notice>
+            )}
+            <List roles={roles} />
+          </>
         )
       }
     </WhenLoaded>

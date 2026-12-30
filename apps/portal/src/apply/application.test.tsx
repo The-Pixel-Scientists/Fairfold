@@ -293,6 +293,18 @@ describe('a section', () => {
     expect(await h1('Check your answers')).toBeTruthy();
   });
 
+  it('goes back to the check page, not on to the next section, when opened from there', async () => {
+    const user = userEvent.setup();
+    open(`${home}/sections/s_project?from=check`, eligible);
+    await h1('Your project');
+
+    expect(screen.queryByRole('button', { name: 'Save and continue' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save and check your answers' }));
+
+    expect(await h1('Check your answers')).toBeTruthy();
+    expect(window.location.pathname).toBe(`${home}/check`);
+  });
+
   it('opens the next section on the answers the last one saved', async () => {
     const user = userEvent.setup();
     const { server } = open(`${home}/sections/s_project`, eligible);

@@ -31,7 +31,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { typeLabel } from '@pixel-scientists/ui/form-builder';
+import { kindOf, typeLabel } from '@pixel-scientists/ui/form-builder';
 import { useState } from 'react';
 
 import { asProblemText } from './problem.ts';
@@ -213,7 +213,7 @@ function Wording({
       <dl className="flex flex-col gap-1 text-body">
         <div className="flex flex-wrap gap-x-2">
           <dt className="text-muted">Type</dt>
-          <dd className="text-ink">{typeLabel(question.question.type)}</dd>
+          <dd className="text-ink">{typeLabel(kindOf(question.question))}</dd>
         </div>
         {choices.length > 0 && (
           <div className="flex flex-wrap gap-x-2">
@@ -335,7 +335,7 @@ function QuestionView({ loaded }: { loaded: BankQuestionDetail }) {
         breadcrumbs={[{ label: 'Question bank', to: QUESTION_BANK_PATH }, { label: 'Question' }]}
         eyebrow={
           <>
-            <span>{typeLabel(question.question.type)}</span>
+            <span>{typeLabel(kindOf(question.question))}</span>
             {question.topic !== null && (
               <>
                 <span aria-hidden="true">·</span>

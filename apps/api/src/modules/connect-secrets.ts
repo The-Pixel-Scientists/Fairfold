@@ -35,6 +35,8 @@ export const credentialKinds = {
   calendar: 'fcd_',
   // A referee's link (ADR 0095), which Recruitment's composition makes.
   reference: 'fcf_',
+  // The same for a grant applicant's referee (ADR 0117).
+  applicantReference: 'fcg_',
 } as const;
 export type CredentialKind = keyof typeof credentialKinds;
 

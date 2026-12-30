@@ -71,4 +71,4 @@ tables. The person table holds no names or contact details. See
 ## What it leaves out for now
 
 What is still to do is in
-[what v1.1 leaves out](../../../docs/demo/mvp1-known-gaps.md).
+[what v1.2 leaves out](../../../docs/demo/mvp1-known-gaps.md).

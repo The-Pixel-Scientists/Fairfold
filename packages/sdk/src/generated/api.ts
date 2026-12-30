@@ -73,6 +73,7 @@ export interface Routes {
         readonly startsOn: string | null;
       }[];
       readonly updatedAt: string;
+      readonly mergedInto?: string;
     };
   };
   /** Change an organisation's details */
@@ -167,6 +168,7 @@ export interface Routes {
         readonly recordedAt: string;
       }[];
       readonly updatedAt: string;
+      readonly mergedInto?: string;
     };
   };
   /** Change a person's name and phone number, or add an email address where there is none */
@@ -993,6 +995,8 @@ export interface Routes {
                     readonly key: string;
                   };
                   readonly type: 'date';
+                  readonly earliest?: string;
+                  readonly latest?: string;
                 }
               | {
                   readonly id: string;
@@ -1074,6 +1078,7 @@ export interface Routes {
                   };
                   readonly type: 'single_choice';
                   readonly options: readonly { readonly value: string; readonly label: string }[];
+                  readonly scale?: true;
                   readonly eligibility?: {
                     readonly stopValues: readonly string[];
                     readonly explanation: string;
@@ -1509,6 +1514,7 @@ export interface Routes {
         readonly email: string;
       };
       readonly submittedBy?: { readonly membershipId: string; readonly name: string | null } | null;
+      readonly feedbackGiven?: string;
       readonly host?: {
         readonly id: string;
         readonly name: string;
@@ -2304,6 +2310,7 @@ export interface Routes {
               readonly startsOn: string | null;
             }[];
             readonly updatedAt: string;
+            readonly mergedInto?: string;
           };
           readonly lists: readonly { readonly id: string; readonly name: string }[];
           readonly externalReferences: readonly {
@@ -2343,6 +2350,7 @@ export interface Routes {
               readonly recordedAt: string;
             }[];
             readonly updatedAt: string;
+            readonly mergedInto?: string;
           };
           readonly lists: readonly { readonly id: string; readonly name: string }[];
           readonly externalReferences: readonly {
@@ -2889,6 +2897,7 @@ export interface Routes {
         readonly createdAt: string;
         readonly updatedAt: string;
       }[];
+      readonly truncated?: boolean;
     };
   };
   /** List stories, newest first, with how many of the people in each have consent that holds */
@@ -2909,6 +2918,7 @@ export interface Routes {
         readonly createdAt: string;
         readonly updatedAt: string;
       }[];
+      readonly truncated?: boolean;
     };
   };
   /** List the stories published now, newest first, with their words */
@@ -2958,6 +2968,7 @@ export interface Routes {
         };
         readonly updatedAt: string;
       }[];
+      readonly truncated?: boolean;
     };
   };
   /** Make an event */

@@ -12,6 +12,7 @@ import { currencyOf, formatDay, formatMoney } from '@pixel-scientists/domain/pla
 import {
   fillTemplate,
   financeMessages,
+  withoutLate,
   type OwedChaseNote,
   type OwedDetail,
   type OwedReminder,
@@ -57,12 +58,15 @@ export function owedReminderHandlers(
       organisation: await deps.organisationName(tx),
     };
     const { templates } = await readOwedSettings(tx);
+    // Wording for late money can be chosen before any is late: it does not say "£0 is late".
+    const words = (text: string) =>
+      fillTemplate(owed.lateMinor > 0 ? text : withoutLate(text), values);
     return {
       people: [...(await deps.people.of(tx, owed.payer.id))],
       templates: templates.map((template) => ({
         ...template,
-        subject: fillTemplate(template.subject, values).slice(0, 200),
-        body: fillTemplate(template.body, values),
+        subject: words(template.subject).slice(0, 200),
+        body: words(template.body),
       })),
     };
   }

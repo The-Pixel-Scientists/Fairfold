@@ -15,10 +15,8 @@
 // what went before is looked up by number first, so a job that is run
 // again makes nothing twice.
 
-import { currencyOf, minorDigitsOf } from '@pixel-scientists/domain/platform';
-
 import type { CodedLine } from '../../contracts/accounts-kept.ts';
-import type { AccountsKind, LedgerStatus } from '../../contracts/index.ts';
+import { isJournalKind, type AccountsKind, type LedgerStatus } from '../../contracts/index.ts';
 import {
   xeroAnswerSchema,
   xeroErrorSchema,
@@ -26,6 +24,7 @@ import {
   type XeroAnswer,
   type XeroItem,
 } from '../../contracts/xero.ts';
+import { ask, basic, bodyOf, checkBusy, CODE, inChunks, majorOf, nameOf } from './calls.ts';
 import type { PackageItem } from './coding.ts';
 import {
   AccountsFailure,
@@ -48,9 +47,6 @@ const SCOPES = [
   'accounting.contacts',
   'accounting.settings.read',
 ].join(' ');
-const TIMEOUT_MS = 20_000;
-/** How long to wait where Xero says to and not for how long. */
-const WAIT_SECONDS = 60;
 /** The most records one lookup names, which keeps its address short. */
 const LOOKUP_SIZE = 25;
 
@@ -65,17 +61,22 @@ const idNames = {
 
 function resourceOf(kind: AccountsKind, settles: boolean): Resource {
   if (settles) return 'Payments';
-  if (kind === 'award') return 'ManualJournals';
+  if (isJournalKind(kind)) return 'ManualJournals';
   if (kind === 'bill' || kind === 'owed') return 'Invoices';
   return 'BankTransactions';
 }
 
-/** An account's code as the database keeps it. */
-const CODE = /^[A-Za-z0-9 ._:/#-]{1,100}$/;
-/** Accounts Xero posts to itself, which refuse a line. */
-const OWN_ACCOUNTS = new Set(['DEBTORS', 'CREDITORS']);
-
-const nameOf = (name: string): string => cutTo(plainDetail(name) ?? '', 200);
+/** Accounts Xero posts to itself, which refuse a line. Its others, such as VAT and rounding, take one. */
+const OWN_ACCOUNTS = new Set([
+  'BANKCURRENCYGAIN',
+  'CREDITORS',
+  'DEBTORS',
+  'REALISEDCURRENCYGAIN',
+  'TRACKINGTRANSFERS',
+  'UNPAIDEXPCLM',
+  'UNREALISEDCURRENCYGAIN',
+  'WAGEPAYABLES',
+]);
 
 /** Xero's date, such as `/Date(1518685950940+0000)/` or an ISO day, as a day. */
 export function xeroDay(value: string | null | undefined): string | null {
@@ -105,28 +106,37 @@ function standingOf(resource: Resource, item: XeroItem): Standing {
   return { status, paidOn: resource === 'Invoices' && status === 'paid' ? paidOn : null };
 }
 
+/** Whether a tracking category or option is in use, and not put away. */
+const isActive = ({ Status: status }: { readonly Status?: string | null | undefined }): boolean =>
+  (status ?? 'ACTIVE') === 'ACTIVE';
+
 const quoted = (value: string) => `"${value.replaceAll('\\', '').replaceAll('"', '\\"')}"`;
 
-function inChunks<T>(values: readonly T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let start = 0; start < values.length; start += size) {
-    chunks.push(values.slice(start, start + size));
-  }
-  return chunks;
+/** A tracking option in use in Xero, as a line names it. */
+interface Tracking {
+  readonly TrackingCategoryID: string;
+  readonly Name: string;
+  readonly TrackingOptionID: string;
+  readonly Option: string;
 }
 
-const majorOf = (amountMinor: number, currency: string): number =>
-  amountMinor / 10 ** minorDigitsOf(currencyOf(currency));
-
-const trackingOf = (line: CodedLine) =>
-  line.options.map((option) => ({
-    TrackingCategoryID: option.categoryId,
-    Name: option.category,
-    Option: option.name,
-  }));
+/**
+ * Xero posts a line without an option it does not know, and for a bill or a
+ * bank entry says nothing of it. So a record with one that is gone is not sent.
+ */
+const trackingOf = (line: CodedLine, inUse: ReadonlyMap<string, Tracking>): Tracking[] =>
+  line.options.map((option) => {
+    const found = inUse.get(option.id);
+    if (found === undefined) {
+      throw new AccountsFailure('refused', 'refused', {
+        detail: `Xero no longer has ${cutTo(option.name, 100)} in ${cutTo(option.category, 100)}, and would leave it out. Read the accounts again and choose another option first.`,
+      });
+    }
+    return found;
+  });
 
 export interface XeroOptions {
-  readonly credentials: PackageCredentials;
+  readonly credentials: Pick<PackageCredentials, 'accountName' | 'secret'>;
   /** The outbound dispatcher's fetch. */
   readonly fetch: typeof fetch;
 }
@@ -134,43 +144,19 @@ export interface XeroOptions {
 export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient {
   let token: string | undefined;
 
-  async function ask(url: string, init: RequestInit): Promise<Response> {
-    try {
-      return await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    } catch {
-      throw new AccountsFailure('unreachable', 'later');
-    }
-  }
-
-  function wait(response: Response): AccountsFailure {
-    const seconds = Number(response.headers.get('retry-after'));
-    return new AccountsFailure('busy', 'later', {
-      waitSeconds: Number.isFinite(seconds) && seconds > 0 ? seconds : WAIT_SECONDS,
-    });
-  }
-
-  const bodyOf = async (response: Response): Promise<unknown> => {
-    try {
-      return await response.json();
-    } catch {
-      return null;
-    }
-  };
-
   async function signIn(): Promise<string> {
     if (token !== undefined) return token;
     const { accountName, secret } = credentials;
-    const response = await ask(TOKEN_URL, {
+    const response = await ask(fetch, TOKEN_URL, {
       method: 'POST',
       headers: {
-        authorization: `Basic ${Buffer.from(`${accountName}:${secret}`).toString('base64')}`,
+        authorization: basic(accountName, secret),
         'content-type': 'application/x-www-form-urlencoded',
         accept: 'application/json',
       },
       body: new URLSearchParams({ grant_type: 'client_credentials', scope: SCOPES }).toString(),
     });
-    if (response.status === 429) throw wait(response);
-    if (response.status >= 500) throw new AccountsFailure('package_failed', 'later');
+    checkBusy(response);
     const body = await bodyOf(response);
     const answered = xeroTokenSchema.safeParse(body);
     if (response.ok && answered.success) {
@@ -194,7 +180,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
       url.searchParams.set(name, value);
     }
     const once = async () =>
-      ask(url.href, {
+      ask(fetch, url.href, {
         method,
         headers: {
           authorization: `Bearer ${await signIn()}`,
@@ -217,8 +203,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
     }
     if (response.status === 401) throw new AccountsFailure('signed_out', 'stops');
     if (response.status === 403) throw new AccountsFailure('not_allowed', 'stops');
-    if (response.status === 429) throw wait(response);
-    if (response.status >= 500) throw new AccountsFailure('package_failed', 'later');
+    checkBusy(response);
     const said = xeroErrorSchema.safeParse(await bodyOf(response)).data;
     const problems = (said?.Elements ?? [])
       .flatMap((element) => element.ValidationErrors ?? [])
@@ -245,9 +230,13 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
     resource: Resource | 'Contacts',
     idName: (typeof idNames)[Resource] | 'ContactID',
     body: object,
-    key: string,
+    /** Tells a repeat of the same request from a new one. */
+    key?: string,
   ): Promise<string> {
-    const answered = await call('PUT', resource, { body: { [resource]: [body] }, key });
+    const answered = await call('PUT', resource, {
+      body: { [resource]: [body] },
+      ...(key === undefined ? {} : { key }),
+    });
     const [made] = answered[resource] ?? [];
     const id = made?.[idName];
     if (typeof id !== 'string') throw new AccountsFailure('package_failed', 'later');
@@ -276,7 +265,29 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
     if (status === 'voided') throw new AccountsFailure('settled_gone', 'refused');
   }
 
-  function linesOf(record: OutgoingRecord) {
+  let inUse: Promise<ReadonlyMap<string, Tracking>> | undefined;
+  /** The options in use now, by their ids and under the names they have now. Read once, and only for a record with any. */
+  const trackingFor = async ({ lines }: OutgoingRecord): Promise<ReadonlyMap<string, Tracking>> => {
+    if (lines.every((line) => line.options.length === 0)) return new Map();
+    return (inUse ??= read('TrackingCategories', 'TrackingCategories').then(
+      (categories) =>
+        new Map(
+          categories.filter(isActive).flatMap((category) =>
+            (category.Options ?? []).filter(isActive).map((option): [string, Tracking] => [
+              option.TrackingOptionID,
+              {
+                TrackingCategoryID: category.TrackingCategoryID,
+                Name: category.Name,
+                TrackingOptionID: option.TrackingOptionID,
+                Option: option.Name,
+              },
+            ]),
+          ),
+        ),
+    ));
+  };
+
+  function linesOf(record: OutgoingRecord, tracking: ReadonlyMap<string, Tracking>) {
     return record.lines
       .filter((line) => !line.bank)
       .map((line) => ({
@@ -284,7 +295,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
         Quantity: 1,
         UnitAmount: majorOf(line.amountMinor, record.currency),
         AccountCode: line.account,
-        Tracking: trackingOf(line),
+        Tracking: trackingOf(line, tracking),
       }));
   }
 
@@ -320,11 +331,9 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
           class: bank ? 'bank' : (account.Class?.toLowerCase() ?? null),
         });
       }
-      for (const { TrackingCategoryID: id, Name: name, Status: status, Options } of categories) {
-        if (status !== undefined && status !== 'ACTIVE') continue;
+      for (const { TrackingCategoryID: id, Name: name, Options } of categories.filter(isActive)) {
         items.push({ kind: 'category', id, parentId: null, name: nameOf(name) || id, class: null });
-        for (const option of Options ?? []) {
-          if (option.Status !== undefined && option.Status !== 'ACTIVE') continue;
+        for (const option of (Options ?? []).filter(isActive)) {
           items.push({
             kind: 'option',
             id: option.TrackingOptionID,
@@ -337,16 +346,22 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
       return items;
     },
 
+    // Xero keeps one contact for someone, whichever way the money goes.
+    contactSide: (kind, settles) => (isJournalKind(kind) || settles ? null : 'payee'),
+
     async contact({ id, name }) {
       const known = nameOf(name);
       if (known === '') {
         throw new AccountsFailure('refused', 'refused', { detail: 'The payee has no name.' });
       }
-      for (const where of [`ContactNumber==${quoted(id)}`, `Name==${quoted(known)}`]) {
+      const numbered = id === null ? [] : [`ContactNumber==${quoted(id)}`];
+      for (const where of [...numbered, `Name==${quoted(known)}`]) {
         const [found] = await read('Contacts', 'Contacts', { where });
         if (typeof found?.ContactID === 'string') return found.ContactID;
       }
-      return make('Contacts', 'ContactID', { Name: known, ContactNumber: id }, `fairfold-${id}`);
+      return id === null
+        ? make('Contacts', 'ContactID', { Name: known })
+        : make('Contacts', 'ContactID', { Name: known, ContactNumber: id }, `fairfold-${id}`);
     },
 
     async find(records) {
@@ -405,6 +420,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
           key,
         );
       }
+      const tracking = await trackingFor(record);
       if (resource === 'ManualJournals') {
         return make(
           resource,
@@ -419,7 +435,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
               LineAmount: majorOf(line.amountMinor, currency),
               AccountCode: line.account,
               Description: line.about === '' ? number : line.about,
-              Tracking: trackingOf(line),
+              Tracking: trackingOf(line, tracking),
             })),
           },
           key,
@@ -430,7 +446,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
         Date: dated,
         LineAmountTypes: 'NoTax',
         CurrencyCode: currency,
-        LineItems: linesOf(record),
+        LineItems: linesOf(record, tracking),
       };
       if (resource === 'Invoices') {
         return make(
@@ -451,7 +467,7 @@ export function xeroClient({ credentials, fetch }: XeroOptions): AccountsClient 
         idName,
         {
           ...common,
-          Type: record.kind === 'payment' ? 'SPEND' : 'RECEIVE',
+          Type: record.kind === 'payment' || record.kind === 'income_back' ? 'SPEND' : 'RECEIVE',
           BankAccount: { AccountID: bankOf(record) },
           Reference: number,
           Status: 'AUTHORISED',

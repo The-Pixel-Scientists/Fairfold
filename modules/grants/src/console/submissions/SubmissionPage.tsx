@@ -39,13 +39,14 @@ import { ConversationsPanel } from './messages/ConversationsPanel.tsx';
 import { NotesPanel } from './notes/NotesPanel.tsx';
 import { PartnersPanel } from '../partners/PartnersPanel.tsx';
 import { EntryLinksPanel } from './EntryLinksPanel.tsx';
+import { ReferencesTab } from '../references/ReferencesTab.tsx';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { submissionsPath } from './paths.ts';
 import { searchOf } from './query.ts';
 import { ReadPage } from './ReadPage.tsx';
 import { RevisionsPanel } from './revisions/RevisionsPanel.tsx';
 import { ColleaguesPanel } from '../colleagues/ColleaguesPanel.tsx';
-import { EligibilityTag, StatusTag } from './words.tsx';
+import { asksEligibility, EligibilityTag, StatusTag } from './words.tsx';
 
 const NO_QUERY: SubmissionQuery = {};
 
@@ -54,6 +55,7 @@ const TABS = [
   'application',
   'eligibility',
   'partners',
+  'references',
   'finance',
   'reports',
   'risks',
@@ -76,7 +78,10 @@ function About({ submission }: { submission: Submission }) {
           Submitted by staff{submission.submittedBy?.name ? `: ${submission.submittedBy.name}` : ''}
         </Tag>
       )}
-      <EligibilityTag outcome={submission.eligibility} />
+      <EligibilityTag
+        outcome={submission.eligibility}
+        asked={asksEligibility(submission.form.definition)}
+      />
       <span>
         {submission.programme.title}, {submission.round.title}
       </span>
@@ -113,6 +118,7 @@ function Detail({ submissionId }: { submissionId: string }) {
   const extensions = useSubmissionExtensions();
   const name = loaded?.submission.organisation.name ?? 'Submission';
   useRecordTitle(loaded?.submission.organisation.name);
+  const mayTriage = useCan('grants.applications.triage');
   const asked = useLocation().hash.slice(1);
   // Told by the reviewers card when assigning reviewers is the thing to do next.
   const [reviewersWanted, setReviewersWanted] = useState(false);
@@ -128,7 +134,13 @@ function Detail({ submissionId }: { submissionId: string }) {
         description={loaded && <About submission={loaded.submission} />}
         actions={<Neighbours query={query} id={submissionId} />}
       >
-        {loaded?.stages && <StagePath stages={loaded.stages} submission={loaded.submission} />}
+        {loaded?.stages && (
+          <StagePath
+            stages={loaded.stages}
+            submission={loaded.submission}
+            reviewersWanted={reviewersWanted}
+          />
+        )}
       </PageHeader>
       <WhenLoaded state={state} label="Loading the submission" retry={retry}>
         {({ submission, files, stages }) => {
@@ -148,6 +160,8 @@ function Detail({ submissionId }: { submissionId: string }) {
                       onMoved={retry}
                       onward={onward}
                       follows={reviewersWanted}
+                      // Only where the stages are known, or every move would look like a way back.
+                      settled={submission.decision?.released === true && (stages ?? []).length > 0}
                     />
                   )}
                   <AssignmentsPanel
@@ -165,15 +179,15 @@ function Detail({ submissionId }: { submissionId: string }) {
                     params={{ submissionId: submission.id }}
                     record="this application"
                   />
-                  {submission.applicantKind !== 'individual' &&
-                    extensions.map(({ key, Panels }) => (
-                      <Panels
-                        key={key}
-                        submissionId={submission.id}
-                        organisationId={submission.organisation.id}
-                        organisationName={submission.organisation.name}
-                      />
-                    ))}
+                  {extensions.map(({ key, Panels }) => (
+                    <Panels
+                      key={key}
+                      submissionId={submission.id}
+                      organisation={
+                        submission.applicantKind === 'individual' ? null : submission.organisation
+                      }
+                    />
+                  ))}
                   <RevisionsPanel submission={submission} />
                   <ColleaguesPanel submissionId={submission.id} />
                   <AdjustmentsPanel submission={submission} />
@@ -209,6 +223,15 @@ function Detail({ submissionId }: { submissionId: string }) {
                   label: 'Partners',
                   content: <PartnersPanel submissionId={submission.id} />,
                 },
+                ...(mayTriage
+                  ? [
+                      {
+                        id: 'references',
+                        label: 'References',
+                        content: <ReferencesTab submissionId={submission.id} />,
+                      },
+                    ]
+                  : []),
                 {
                   id: 'finance',
                   label: 'Budget, countries and payments',
@@ -270,7 +293,7 @@ function SubmissionFields({ submissionId }: { submissionId: string }) {
 export default function SubmissionPage() {
   const submissionId = useParam('submissionId');
   return (
-    <ReadPage title="Submission">
+    <ReadPage title="Submission" what="submissions">
       <Detail key={submissionId} submissionId={submissionId} />
     </ReadPage>
   );

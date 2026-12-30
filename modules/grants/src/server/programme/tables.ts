@@ -9,6 +9,7 @@ import type { Transaction } from '@pixel-scientists/db';
 import type { ProgrammeKind } from '@pixel-scientists/domain/platform';
 
 import type {
+  AssignmentStatus,
   BudgetRequest,
   CountriesRequest,
   LatePolicy,
@@ -89,6 +90,8 @@ type GrantsTables = {
     review_kind: Generated<ReviewKind>;
     /** A date, `YYYY-MM-DD`; read it cast to text. */
     reviews_due_on: string | null;
+    /** Migration 0548: scores adjusted for reviewers who mark high or low; false unless set. */
+    adjust_scores: Generated<boolean>;
   };
   'grants.rubric_criterion': Actors & {
     id: Generated<string>;
@@ -99,8 +102,12 @@ type GrantsTables = {
     weight: number;
     scale_min: number;
     scale_max: number;
+    /** Migration 0547: what each score means, from the lowest up; none unless given. */
+    score_words: Generated<string[]>;
     position: number;
   };
+  'grants.assignment': { id: string; stage_id: string; status: AssignmentStatus };
+  'grants.score': { id: string; assignment_id: string };
   'grants.review_question': Actors & {
     id: Generated<string>;
     tenant_id: string;

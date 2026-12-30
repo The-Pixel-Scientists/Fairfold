@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The tables an award's agreement, conditions, variations and closeout use
-// (migration 0215), and what they read of the decision, the schedule and
+// (migrations 0215 and 0540), and what they read of the decision, the schedule and
 // progress reports. Inserts take `tenant_id` from `app.current_tenant_id()`,
 // never from a value.
 
@@ -9,12 +9,14 @@ import type {
   AgreementState,
   ConditionState,
   Outcome,
+  Payment,
   PaymentBasis,
   ReportState,
   SpendReportLine,
   VariationKind,
 } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
+import type { Agreed } from './signatures.ts';
 
 /** A column the database fills in, so an insert may leave it out (kysely's `Generated`). */
 type Generated<T> = {
@@ -64,8 +66,41 @@ type AwardTables = {
     offered_at: Date | null;
     offered_by: string | null;
     accepted_at: Date | null;
+    signatures_needed: Generated<number>;
+    offer: Generated<number>;
+    /** What it said when it was accepted. */
+    agreed: Generated<Agreed | null>;
     created_by: string;
     updated_by: string;
+  };
+  'grants.agreement_signature': {
+    id: Generated<string>;
+    tenant_id: string;
+    agreement_id: string;
+    offer: Generated<number>;
+    person_id: string;
+    signer_name: Generated<string>;
+    role: string;
+    agreed_sha256: Generated<Buffer>;
+    signed_at: Generated<Date>;
+  };
+  'grants.agreement_setting': {
+    id: Generated<string>;
+    tenant_id: string;
+    signatures_needed: number;
+    updated_at: Generated<Date>;
+    updated_by: string;
+  };
+  'grants.application': {
+    id: string;
+    applicant_person_id: string;
+    organisation_id: string | null;
+  };
+  'grants.application_colleague': {
+    application_id: string;
+    person_id: string | null;
+    may_submit: boolean;
+    ending: string | null;
   };
   'grants.award_condition': {
     id: Generated<string>;
@@ -246,14 +281,16 @@ export async function agreementState(
 }
 
 /**
- * Why an instalment cannot be sent to be paid yet, or null: an agreement not
- * accepted, or a condition still open on it or on the whole award.
+ * Why an instalment cannot be sent to be paid yet, or null: a decision the
+ * applicant has not been told of, an agreement not accepted, or a condition
+ * still open on it or on the whole award.
  */
 export async function paymentHold(
   tx: Tx,
   applicationId: string,
   paymentId: string,
-): Promise<'agreement' | 'conditions' | null> {
+): Promise<Payment['held']> {
+  if (!(await currentAward(tx, applicationId)).released) return 'release';
   const state = await agreementState(tx, applicationId);
   if (state !== null && state !== 'accepted') return 'agreement';
   const open = await awardDb(tx)

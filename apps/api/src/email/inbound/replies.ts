@@ -31,16 +31,13 @@ import { notesPlatform } from '../../platform/notes/index.ts';
 import { ApiError } from '../../problems.ts';
 import { jobActor } from '../../worker/job-actor.ts';
 import type { ModuleJob } from '../../worker/registry.ts';
-import { plainLine, storeAttachments } from './attachments.ts';
+import { jobFiles, plainLine, storeAttachments } from './attachments.ts';
 import { parseMessage, UnreadableMessage, type ParsedMessage } from './mime.ts';
 import { replyMailQueue, vouchedFor } from './receive.ts';
-import { isAutomaticReply, replyText, wholeText } from './reply-text.ts';
+import { isAutomaticReply, NO_WORDS, ONLY_FILES, replyText, wholeText } from './reply-text.ts';
 
 /** Replies one run reads; a fuller inbox sends the next run. */
 const BATCH = 20;
-
-const NO_WORDS = 'This email had no words.';
-const ONLY_FILES = 'This email had no words, only what is attached.';
 
 type Tables = Pick<AppTables, 'app.membership' | 'app.tenant_module'> &
   Pick<PartyTables, 'party.party' | 'party.person'> &
@@ -250,12 +247,9 @@ async function readOne(
 
   // A file counts as its sender's upload, or, for somebody with no account, as that of whoever
   // opened the application.
+  const member = sender?.membershipId ?? conversation.created_by;
   const files = await storeAttachments(
-    trx,
-    job,
-    deps.files,
-    conversation.tenant_id,
-    sender?.membershipId ?? conversation.created_by,
+    member === null ? null : jobFiles(trx, job, deps.files, conversation.tenant_id, member),
     parsed,
   );
   if (files.length > 0) {

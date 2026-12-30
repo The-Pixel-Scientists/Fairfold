@@ -241,6 +241,7 @@ function Responses({ formId }: { formId: string }) {
                 actions={
                   <DownloadResponses
                     formId={formId}
+                    title={loaded.title}
                     filters={filters}
                     followedUp={loaded.followedUp}
                     limited={loaded.places !== null}

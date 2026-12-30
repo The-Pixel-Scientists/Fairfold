@@ -6,7 +6,12 @@
 import { fileTypeLabels } from '@pixel-scientists/domain/files';
 import { fieldsOf } from '@pixel-scientists/domain/forms';
 import type { Condition, FormDefinition, Question } from '@pixel-scientists/domain/forms';
-import { currencyWords, formatMoney, formatNumber } from '@pixel-scientists/domain/platform';
+import {
+  currencyWords,
+  formatDay,
+  formatMoney,
+  formatNumber,
+} from '@pixel-scientists/domain/platform';
 import { fileSize, typesInWords } from '@pixel-scientists/ui';
 
 /** "between 1 and 10", "at least 1", "up to 10", or nothing where there is no limit. */
@@ -42,8 +47,13 @@ export function answerKind(question: Question): string {
         maxMinor === undefined ? undefined : money(maxMinor),
       )}.`;
     }
-    case 'date':
-      return 'A date.';
+    case 'date': {
+      const { earliest, latest } = question;
+      if (earliest !== undefined && latest !== undefined)
+        return `A date from ${formatDay(earliest)} to ${formatDay(latest)}.`;
+      if (earliest !== undefined) return `A date, ${formatDay(earliest)} or later.`;
+      return latest === undefined ? 'A date.' : `A date, ${formatDay(latest)} or earlier.`;
+    }
     case 'email':
       return 'An email address.';
     case 'phone':

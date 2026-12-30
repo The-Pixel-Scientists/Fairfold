@@ -12,12 +12,13 @@ import type { Tx } from '../programme/tables.ts';
 import type { AssessmentArgs, AssessmentDependencies } from './context.ts';
 import { namesOf } from './names.ts';
 import { assessmentDb } from './tables.ts';
-import { spreadOf, weightedTotal } from './totals.ts';
+import { shown, spreadOf, weightedTotal } from './totals.ts';
+import { withheldFrom } from './withheld.ts';
 import { reviewerWorkload } from './workload.ts';
 
 const getReviewerWorkloadQuery = workloadRoute.query;
 
-/** The weighted total, in hundredths, of each given assignment's scores. */
+/** The weighted total, in unrounded hundredths, of each given assignment's scores. */
 async function totalsOf(tx: Tx, assignmentIds: readonly string[]): Promise<Map<string, number>> {
   if (assignmentIds.length === 0) return new Map();
   const rows = await assessmentDb(tx)
@@ -36,6 +37,7 @@ async function totalsOf(tx: Tx, assignmentIds: readonly string[]): Promise<Map<s
 export function spreadHandlers(deps: AssessmentDependencies) {
   async function getScoreSpread({
     tx,
+    context,
     input,
   }: AssessmentArgs<{ params: { roundId: string } }>): Promise<ScoreSpread> {
     const { roundId } = input.params;
@@ -91,19 +93,22 @@ export function spreadHandlers(deps: AssessmentDependencies) {
         (a[0]?.application_id ?? '').localeCompare(b[0]?.application_id ?? '') ||
         (a[0]?.position ?? 0) - (b[0]?.position ?? 0),
     );
+    const kept = await withheldFrom(tx, context.membership.id);
     const rows: SpreadRow[] = [];
     for (const group of ordered) {
       const [first] = group;
       const organisation = organisations.get(first?.organisation_id ?? '');
       if (first === undefined || organisation === undefined) continue;
       const done = group.filter((row) => row.status === 'submitted');
+      const withheld = kept.at(first.application_id, first.stage_id);
       rows.push({
         submissionId: first.application_id,
         organisation,
         stage: { id: first.stage_id, name: first.stage_name },
         assigned: group.filter((row) => row.status !== 'conflicted').length,
         submitted: done.length,
-        ...spreadOf(done.flatMap((row) => totals.get(row.id) ?? [])),
+        ...spreadOf(withheld !== undefined ? [] : done.flatMap((row) => totals.get(row.id) ?? [])),
+        ...(withheld === undefined ? {} : { withheld }),
       });
     }
     return { submissions: rows };
@@ -111,6 +116,7 @@ export function spreadHandlers(deps: AssessmentDependencies) {
 
   async function getSubmissionScores({
     tx,
+    context,
     input,
   }: AssessmentArgs<{ params: { submissionId: string } }>): Promise<SubmissionScores> {
     const { submissionId } = input.params;
@@ -123,7 +129,7 @@ export function spreadHandlers(deps: AssessmentDependencies) {
       .executeTakeFirst();
     if (submission === undefined) throw deps.notFound();
 
-    const reviews = await db
+    const submitted = await db
       .selectFrom('grants.assignment as a')
       .innerJoin('grants.stage as s', 's.id', 'a.stage_id')
       .select([
@@ -140,6 +146,14 @@ export function spreadHandlers(deps: AssessmentDependencies) {
       .orderBy('a.submitted_at')
       .orderBy('a.id')
       .execute();
+    const kept = await withheldFrom(tx, context.membership.id);
+    const reviews = submitted.filter(
+      (review) => kept.at(submissionId, review.stage_id) === undefined,
+    );
+    const withheld = [...new Set(submitted.map((review) => review.stage_id))].flatMap((stageId) => {
+      const because = kept.at(submissionId, stageId);
+      return because === undefined ? [] : [{ stageId, because }];
+    });
     const ids = reviews.map((review) => review.id);
     const scores =
       ids.length === 0
@@ -167,6 +181,7 @@ export function spreadHandlers(deps: AssessmentDependencies) {
     const questions = await readQuestions(tx, stageIds);
 
     return {
+      ...(withheld.length === 0 ? {} : { withheld }),
       stages: stageIds.map((stageId) => {
         const stageCriteria = criteria.get(stageId) ?? [];
         const here = reviews.filter((review) => review.stage_id === stageId);
@@ -174,6 +189,7 @@ export function spreadHandlers(deps: AssessmentDependencies) {
           stage: { id: stageId, name: here[0]?.stage_name ?? '' },
           criteria: stageCriteria,
           questions: questions.get(stageId) ?? [],
+          range: spreadOf(here.flatMap((review) => totals.get(review.id) ?? [])).range,
           reviews: here.map((review) => ({
             assignmentId: review.id,
             reviewer: {
@@ -181,7 +197,7 @@ export function spreadHandlers(deps: AssessmentDependencies) {
               name: names.get(review.reviewer_membership_id) ?? null,
             },
             submittedAt: (review.submitted_at ?? new Date(0)).toISOString(),
-            weightedTotal: (totals.get(review.id) ?? 0) / 100,
+            weightedTotal: shown(totals.get(review.id) ?? 0),
             scores: stageCriteria.flatMap((criterion) => {
               const saved = scores.find(
                 (row) => row.assignment_id === review.id && row.criterion_id === criterion.id,
@@ -202,10 +218,10 @@ export function spreadHandlers(deps: AssessmentDependencies) {
     };
   }
 
-  async function getReviewerWorkload({ tx, input }: AssessmentArgs<{ query: unknown }>) {
+  async function getReviewerWorkload({ tx, context, input }: AssessmentArgs<{ query: unknown }>) {
     const query = getReviewerWorkloadQuery.safeParse(input.query);
     if (!query.success) throw deps.notFound();
-    return reviewerWorkload(tx, query.data);
+    return reviewerWorkload(tx, query.data, await withheldFrom(tx, context.membership.id));
   }
 
   return { getScoreSpread, getSubmissionScores, getReviewerWorkload };

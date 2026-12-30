@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { setFormats, wordFor, wordingOf, type WordingKey } from '@pixel-scientists/domain/platform';
+import {
+  csvDay,
+  setFormats,
+  wordFor,
+  wordingOf,
+  type WordingKey,
+} from '@pixel-scientists/domain/platform';
 import type { Currency } from '@pixel-scientists/domain/platform';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -234,4 +240,15 @@ export function useTenantTimeZone(fallback = 'Europe/London'): string {
   const value = useContext(SessionContext);
   const zone = value?.state.status === 'ready' ? value.state.session.timeZone : undefined;
   return zone ?? fallback;
+}
+
+/**
+ * The day a moment fell on where the active funder is, as `2026-06-02`: a
+ * moment cut to its first ten letters is the day in UTC, which in a British
+ * summer is the day before for the first hour after midnight. Nothing for a
+ * moment that cannot be read.
+ */
+export function useTenantDay(): (moment: string | Date) => string {
+  const timeZone = useTenantTimeZone();
+  return useCallback((moment: string | Date) => csvDay(moment, timeZone), [timeZone]);
 }

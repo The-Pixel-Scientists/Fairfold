@@ -137,6 +137,26 @@ describe('the text of a file', () => {
     expect(line).toBe('"\'=HYPERLINK(""x"")",-1250.05,1250.05');
   });
 
+  it('says what each line is for, unless the words are written once', () => {
+    const [cost, bank] = journal.lines;
+    const payout = {
+      ...journal,
+      lines: [{ ...cost, about: 'Payment fees, Warm Rooms' }, bank],
+    } as Journal;
+    const described = (first: boolean) =>
+      fileRows([payout], layout(columns({ holds: 'description', first }, { holds: 'numbered' })));
+    const whole = 'Payment, Mill Lane Arts, Ltd, Warm Rooms';
+    const numbered = `FF-ABCDEFGHJK ${whole}`;
+    expect(described(false)).toEqual([
+      ['Payment, Mill Lane Arts, Ltd, Payment fees, Warm Rooms', numbered],
+      [whole, numbered],
+    ]);
+    expect(described(true)).toEqual([
+      [whole, numbered],
+      ['', numbered],
+    ]);
+  });
+
   it('cuts words to the most the package takes', () => {
     expect(fileRows([journal], layout(columns({ holds: 'description', most: 14 })))[0]).toEqual([
       'Payment, Mill',

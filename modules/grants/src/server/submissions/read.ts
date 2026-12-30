@@ -402,6 +402,13 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
     .select((eb) => latestEligibility(eb).as('eligibility'))
     .select((eb) => latestDecision(eb).select('d.outcome').as('decision_outcome'))
     .select((eb) => latestDecision(eb).select('d.released_at').as('decision_released_at'))
+    .select((eb) =>
+      latestDecision(eb)
+        .innerJoin('grants.decision_feedback as w', 'w.decision_id', 'd.id')
+        .where('d.released_at', 'is not', null)
+        .select('w.feedback')
+        .as('feedback_given'),
+    )
     .where('a.id', '=', id)
     .executeTakeFirst();
   const definition = definitionOf(row?.definition ?? null);
@@ -517,6 +524,7 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       row.submitted_by === null
         ? null
         : { membershipId: row.submitted_by, name: nameOf(row.submitted_by) },
+    ...(row.feedback_given ? { feedbackGiven: row.feedback_given } : {}),
     withdrawnAt: row.withdrawn_at?.toISOString() ?? null,
     eligibilityChecks: checks.map((check) => ({
       outcome: check.outcome,

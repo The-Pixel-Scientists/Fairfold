@@ -3,6 +3,8 @@
 - **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** Aaron Gardner
+- **Amended by:** [ADR 0102](0102-income-and-what-is-left-in-a-fund.md), which
+  adds income
 - **Builds on:** [ADR 0041](0041-money-and-the-finance-boundary.md),
   [ADR 0043](0043-payee-bank-details-and-payment-controls.md),
   [ADR 0010](0010-authentication-security-rules.md) and
@@ -160,11 +162,9 @@ someone in Fairfold does not reach it, and the guide says so.
   start date on each read. That is quick for the demo's few hundred. An
   organisation with hundreds of thousands would need the sums done in the
   database.
-- The Xero adapter was written from Xero's published documentation and tested
-  against a stand-in that answers in the same shapes. It has not yet talked to
-  Xero. That needs a real Xero organisation and a custom connection, and has to
-  happen before an organisation relies on it. The parts most likely to need a
-  change are the search for a contact by name and the links that open a record
-  in Xero.
+- The Xero adapter was written from Xero's published documentation. An
+  organisation links Xero's demo company, with a custom connection, before it
+  relies on the link. The parts most likely to need a change are the search for a
+  contact by name and the links that open a record in Xero.
 - A payer or payee that has been sent to the accounts cannot be merged into
   another record, as with one that has payments.

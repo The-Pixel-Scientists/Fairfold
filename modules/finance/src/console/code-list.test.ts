@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { codeFrom, codesFromFile, readCodes, wordsOf, writeCodes } from './code-list.ts';
+import { codeFrom, codesFromFile, readCodes, writeCodes } from './code-list.ts';
 
 describe('a list of codes typed or pasted', () => {
   it('reads a code and a name to a line, however they are separated', () => {
@@ -59,9 +59,16 @@ describe('a list of codes from a file', () => {
     );
   });
 
-  it('reads a file an older Windows program saved', async () => {
-    const old = new Blob([Uint8Array.from([0x43, 0x61, 0x66, 0xe9])]);
-    expect(await wordsOf(old)).toBe('Café');
-    expect(await wordsOf(new Blob(['Café']))).toBe('Café');
+  it('keeps a semicolon, a tab or a comma inside quotation marks in the name', () => {
+    expect(
+      codesFromFile('Code;Name\r\n4000;"Grants; restricted"\r\n4010;"Gifts, ""in kind"""\r\n'),
+    ).toBe('4000, Grants; restricted\n4010, Gifts, "in kind"');
+    expect(codesFromFile('Code\tName\n4000\t"Grants\trestricted"\n1200\tMain')).toBe(
+      '4000, Grants restricted\n1200, Main',
+    );
+    // What the box holds reads back as the same codes and names.
+    expect(readCodes('4000, Grants; restricted').codes).toEqual([
+      { code: '4000', name: 'Grants; restricted' },
+    ]);
   });
 });

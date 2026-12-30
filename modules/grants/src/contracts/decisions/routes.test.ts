@@ -58,6 +58,9 @@ describe('decision routes', () => {
         'grants.decisions.record',
         false,
       ],
+      ['GET /console/decision-reasons', 'grants.programmes.manage', false],
+      ['PUT /console/decision-reasons', 'grants.programmes.manage', false],
+      ['GET /console/decision-reasons/figures', 'grants.decisions.record', false],
     ]);
     for (const route of routes) {
       expect(route).toMatchObject({ audience: 'console', module: 'grants', scope: 'tenant' });

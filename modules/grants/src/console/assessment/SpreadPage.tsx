@@ -24,11 +24,11 @@ import { SUBMISSIONS_PATH, submissionPath } from '../submissions/paths.ts';
 import { FilterTabs } from './FilterTabs.tsx';
 import { loadSpreadPage } from './loaders.ts';
 import { AssignPage, useParam } from './Page.tsx';
-import { reviewersPath } from './paths.ts';
+import { patternsPath, reviewersPath } from './paths.ts';
 import { RangeBar } from './RangeBar.tsx';
 import { ScoresDialog } from './ScoresDialog.tsx';
 import { barScale, figuresOf } from './spread.ts';
-import { formatScore, isWide, WIDE_SPREAD } from './words.ts';
+import { formatScore, isWide, WIDE_SPREAD, withheldWords } from './words.ts';
 
 type Filter = 'all' | 'wide';
 
@@ -134,6 +134,8 @@ function columns(scale: number, onShow: (row: SpreadRow) => void): readonly Colu
       cell: (row) =>
         isWide(row) ? (
           <Tag tone="warning">Wide spread</Tag>
+        ) : row.withheld ? (
+          <span className="text-muted">{withheldWords(row.withheld)}</span>
         ) : row.submitted < 2 ? (
           <span className="text-muted">Needs two reviews</span>
         ) : (
@@ -146,6 +148,7 @@ function columns(scale: number, onShow: (row: SpreadRow) => void): readonly Colu
       align: 'end',
       cell: (row) => (
         <Button
+          disabled={row.withheld !== undefined}
           onClick={() => {
             onShow(row);
           }}
@@ -208,7 +211,9 @@ function Spread({ rows }: { rows: readonly SpreadRow[] }) {
           rowKey={(row) => `${row.submissionId}:${row.stage.id}`}
           sort={sort}
           onSortChange={setSort}
-          onOpenRow={setShowing}
+          onOpenRow={(row) => {
+            if (!row.withheld) setShowing(row);
+          }}
           onHelp={() => {
             setHelp(true);
           }}
@@ -262,9 +267,14 @@ function ScoreSpread({ roundId }: { roundId: string }) {
         title="Score spread"
         description={`How far apart reviewers' weighted totals are on each submission${names ? ` to ${names.round.title}` : ''}. A range of ${formatScore(WIDE_SPREAD)} or more is flagged: a prompt to talk it through before deciding, not a verdict.`}
         actions={
-          <Link to={reviewersPath(roundId)} className={buttonClassName()}>
-            Reviewers
-          </Link>
+          <>
+            <Link to={reviewersPath(roundId)} className={buttonClassName()}>
+              Reviewers
+            </Link>
+            <Link to={patternsPath(roundId)} className={buttonClassName()}>
+              Score patterns
+            </Link>
+          </>
         }
       />
       <WhenLoaded state={state} label="Loading scores" retry={retry}>

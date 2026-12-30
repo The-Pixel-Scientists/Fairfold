@@ -8,7 +8,12 @@
 import { call } from '@pixel-scientists/domain/api';
 import type { TagTone } from '@pixel-scientists/ui';
 
-import { getGrantYears, getSubmission, listGrants } from '../../contracts/index.ts';
+import {
+  getGrantYears,
+  getSubmission,
+  listGrants,
+  signaturesToCome,
+} from '../../contracts/index.ts';
 import type {
   Award,
   Budget,
@@ -105,7 +110,12 @@ export const nextPayment = (schedule: PaymentSchedule) => schedule.payments.find
  * blocks money reaching the grantee, then reviews and the rest. `today` is
  * `YYYY-MM-DD`. A closed grant needs nothing.
  */
-export function stepsFor(grant: Grant, today: string): Step[] {
+export function stepsFor(
+  grant: Grant,
+  today: string,
+  /** The day a moment fell on where the organisation is; the day in UTC where it is not given. */
+  dayOf: (moment: string) => string = (moment) => moment.slice(0, 10),
+): Step[] {
   const { award, schedule, reports } = grant;
   if (award.awardMinor === null || award.closeout !== null) return [];
   const steps: Step[] = [];
@@ -165,11 +175,19 @@ export function stepsFor(grant: Grant, today: string): Step[] {
         action: 'Offer the agreement',
       });
     } else if (award.agreement.state === 'offered') {
+      const { offeredAt, signaturesNeeded } = award.agreement;
+      const signed =
+        signaturesNeeded === 1
+          ? ''
+          : ` ${String(signaturesNeeded - signaturesToCome(award.agreement))} of ${String(signaturesNeeded)} signatures given.`;
       steps.push({
         tone: 'info',
-        title: 'Waiting for the grantee to accept the agreement',
-        ...(award.agreement.offeredAt !== null && {
-          detail: `Offered ${days(daysBetween(award.agreement.offeredAt.slice(0, 10), today))} ago.`,
+        title:
+          signaturesNeeded === 1
+            ? 'Waiting for the grantee to accept the agreement'
+            : 'Waiting for the grantee to sign the agreement',
+        ...(offeredAt !== null && {
+          detail: `Offered ${days(daysBetween(dayOf(offeredAt), today))} ago.${signed}`,
         }),
         place: 'finance',
         action: 'See the agreement',
@@ -248,11 +266,38 @@ export function stepsFor(grant: Grant, today: string): Step[] {
     }
   }
 
-  if (award.released && award.closeBlockers.length === 0 && next === undefined) {
+  // An award with money to pay and no payment set out has not been paid in full: it has not been started.
+  const unplanned = schedule.payments.length === 0 && award.stillToPayMinor > 0;
+  if (award.released && unplanned) {
+    steps.push({
+      tone: 'info',
+      title: 'Set out the payments',
+      detail: `${pounds(award.stillToPayMinor, award.currency)} is still to pay and no payment is scheduled.`,
+      place: 'finance',
+      action: 'Add a payment',
+    });
+  }
+
+  const endedOn = grant.terms.dates.endsOn.agreed;
+  const canClose = award.closeBlockers.length === 0 && next === undefined && !unplanned;
+  if (award.released && !canClose && endedOn !== null && endedOn < today) {
+    steps.push({
+      tone: 'warning',
+      title: 'The grant is past its end date',
+      detail: `It was to end on ${formatDate(endedOn)}. Finish what is left and close it, or agree new dates.`,
+      place: 'finance',
+      action: 'See what is left',
+    });
+  }
+
+  if (award.released && canClose) {
     steps.push({
       tone: 'success',
       title: 'Ready to close',
-      detail: 'Every payment is made and every report accepted.',
+      detail:
+        award.stillToPayMinor > 0
+          ? `Every scheduled payment is made and every report accepted. ${pounds(award.stillToPayMinor, award.currency)} of the award was never scheduled.`
+          : 'Every payment is made and every report accepted.',
       place: 'finance',
       action: 'Close the grant',
     });
@@ -285,6 +330,7 @@ export function paymentWords(
     }
     return { text: 'With Payments', tone: 'info' };
   }
+  if (payment.held === 'release') return { text: 'Waits for the release', tone: 'neutral' };
   if (payment.held === 'agreement') return { text: 'Waits for the agreement', tone: 'neutral' };
   if (payment.held === 'conditions') return { text: 'Waits for conditions', tone: 'neutral' };
   return payment.dueOn < today

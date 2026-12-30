@@ -62,10 +62,26 @@ export function release(client: pg.ClientBase, id: string, member: string) {
   return client.query('UPDATE grants.decision SET released_by = $2 WHERE id = $1', [id, member]);
 }
 
-/** An award on a new submission, released, with its programme's accepted template, as migrator. */
-export async function addReleased(client: pg.ClientBase, tenant: TestTenant): Promise<Released> {
+/**
+ * An award on a new submission, released, with its programme's accepted template, as migrator.
+ * `feedback` is what the applicant is told, written before the release.
+ */
+export async function addReleased(
+  client: pg.ClientBase,
+  tenant: TestTenant,
+  feedback?: string,
+): Promise<Released> {
   const submission = await addSubmission(client, tenant);
   const decision = await insertRow(client, 'grants.decision', decisionRow(tenant, submission));
+  if (feedback !== undefined) {
+    await insertRow(client, 'grants.decision_feedback', {
+      tenant_id: tenant.id,
+      decision_id: decision,
+      feedback,
+      created_by: submission.manager,
+      updated_by: submission.manager,
+    });
+  }
   await release(client, decision, submission.manager);
   const template = await insertRow(
     client,

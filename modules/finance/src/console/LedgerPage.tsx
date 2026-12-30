@@ -160,7 +160,9 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
       },
       { header: 'Currency', value: (payment) => payment.currency },
       { header: 'Came back on', value: (payment) => payment.cameBack?.on ?? '' },
-      { header: 'Payment reference', value: (payment) => payment.id },
+      // Fairfold's id, under the heading the ledger export gives it. "Payment reference" there
+      // is the organisation's own code for the payment, which this list does not hold.
+      { header: 'Payment id', value: (payment) => payment.id },
     ],
   });
 

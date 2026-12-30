@@ -5,6 +5,7 @@
 // them awarded and part paid, reads back in figures, stages, days and years,
 // and neither dashboard reaches another funder.
 
+import type { DecisionTimes } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { accepted } from './decisions-api.ts';
@@ -33,6 +34,7 @@ interface RoundDashboard {
     awarded: number;
     awardedMinor: number;
   };
+  decisionTimes: DecisionTimes;
   stages: { name: string; reached: number }[];
   days: { day: string; sent: number }[];
   countries: { code: string; applications: number }[];
@@ -40,6 +42,7 @@ interface RoundDashboard {
 
 interface ProgrammeDashboard {
   rounds: { id: string; submitted: number; awarded: number; awardedMinor: number }[];
+  decisionTimes: DecisionTimes;
   years: { year: number; name: string; awarded: number; awardedMinor: number; paidMinor: number }[];
 }
 
@@ -70,6 +73,18 @@ describe('the dashboards', () => {
       awarded: 1,
       awardedMinor: 2_500_000,
     });
+    // One is decided the day it was sent, and nobody is told; the other waits.
+    const times = {
+      decided: 1,
+      medianDays: 0,
+      mostDays: null,
+      longestDays: 0,
+      told: 0,
+      toldMedianDays: null,
+      waiting: 1,
+      longestWaitDays: 0,
+    };
+    expect(dashboard.decisionTimes).toMatchObject(times);
     // Both were moved to review, so both have reached every stage up to it and none past it.
     expect(dashboard.stages.map((stage) => stage.reached)).toEqual([2, 2, 0]);
     expect(dashboard.days.reduce((sum, day) => sum + day.sent, 0)).toBe(2);
@@ -81,6 +96,8 @@ describe('the dashboards', () => {
     expect(programme.rounds).toEqual([
       expect.objectContaining({ id: roundId, submitted: 2, awarded: 1, awardedMinor: 2_500_000 }),
     ]);
+    expect(programme.decisionTimes).toMatchObject(times);
+    expect(programme.rounds[0]).toMatchObject({ medianDays: 0 });
     // Paid on 2 April 2026: the financial year from April 2026 (#349).
     expect(programme.years.find((year) => year.year === 2026)).toMatchObject({
       name: '2026/27',

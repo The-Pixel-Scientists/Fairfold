@@ -15,7 +15,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { currencySchema } from '@pixel-scientists/domain/platform';
+import { currencySchema, enteredDay } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { fellowshipStandings, stipendEvery } from './calendar.ts';
@@ -47,6 +47,8 @@ export const fellowshipStandingSchema = z.enum(
 );
 
 const day = z.iso.date();
+/** A day a member enters, where `day` is one read back. */
+const entered = enteredDay();
 const named = z.object({ id: idSchema, title: z.string() });
 const party = z.object({
   id: idSchema,
@@ -181,8 +183,8 @@ export const fellowshipInputSchema = z
   .strictObject({
     title,
     hostOrganisationId: idSchema.nullable().default(null),
-    startsOn: day,
-    endsOn: day,
+    startsOn: entered,
+    endsOn: entered,
     timePercent: z.int().min(1).max(100).default(100),
     /** Left empty, the year the fellowship starts. */
     cohort: z.string().trim().max(60).default(''),
@@ -197,27 +199,27 @@ export const fellowshipPersonInputSchema = z.strictObject({
   personId: idSchema,
   role,
   /** Left out, the day the fellowship starts. */
-  startsOn: day.optional(),
+  startsOn: entered.optional(),
 });
 export type FellowshipPersonInput = z.input<typeof fellowshipPersonInputSchema>;
 
 export const fellowshipPersonChangeSchema = z.strictObject({
   role,
-  startsOn: day,
-  endsOn: day.nullable(),
+  startsOn: entered,
+  endsOn: entered.nullable(),
 });
 export type FellowshipPersonChange = z.input<typeof fellowshipPersonChangeSchema>;
 
 export const fellowshipReviewsInputSchema = z.strictObject({
   reviews: z
-    .array(z.strictObject({ title: z.string().trim().min(1).max(200), dueOn: day }))
+    .array(z.strictObject({ title: z.string().trim().min(1).max(200), dueOn: entered }))
     .min(1)
     .max(40),
 });
 export type FellowshipReviewsInput = z.input<typeof fellowshipReviewsInputSchema>;
 
 export const fellowshipReviewOutcomeSchema = z.strictObject({
-  heldOn: day,
+  heldOn: entered,
   outcome: z.enum(fellowshipOutcomeKeys),
   note: z.string().trim().max(4000).default(''),
 });
@@ -226,27 +228,27 @@ export type FellowshipReviewOutcome = z.input<typeof fellowshipReviewOutcomeSche
 const reason = z.enum(fellowshipReasonKeys);
 
 export const fellowshipChangeInputSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('extension'), reason, endsOn: day }),
+  z.strictObject({ kind: z.literal('extension'), reason, endsOn: entered }),
   z.strictObject({
     kind: z.literal('pause'),
     reason,
-    effectiveOn: day,
-    expectedBackOn: day.nullable().default(null),
+    effectiveOn: entered,
+    expectedBackOn: entered.nullable().default(null),
   }),
   z.strictObject({
     kind: z.literal('return'),
     reason,
-    effectiveOn: day,
+    effectiveOn: entered,
     /** The end once the fellow is back: usually later by the length of the pause. */
-    endsOn: day,
+    endsOn: entered,
   }),
-  z.strictObject({ kind: z.literal('early_end'), reason, endsOn: day }),
+  z.strictObject({ kind: z.literal('early_end'), reason, endsOn: entered }),
 ]);
 export type FellowshipChangeInput = z.input<typeof fellowshipChangeInputSchema>;
 
 export const stipendInputSchema = z.strictObject({
   totalMinor: z.int().min(1).max(Number.MAX_SAFE_INTEGER),
-  firstOn: day,
+  firstOn: entered,
   everyMonths: z.literal(Object.keys(stipendEvery).map(Number) as [1, 3, 4, 6, 12]),
 });
 export type StipendInput = z.input<typeof stipendInputSchema>;

@@ -1,16 +1,19 @@
 # Fundraising
 
-**First version, new in v1.0.** It has been tested on synthetic data only.
+**First version, new in v1.0.**
 
 Who gives to a charity, what they gave and what for, who is still to be thanked
 and what can be claimed back in Gift Aid. Supporters come from the record of
 people and organisations that every tool shares.
 
-It takes no payments and holds no money. Gifts are recorded once they are in
-the bank, and the accounts package stays the book of record
+It takes no payments and holds no money. It reads what the charity's own payment
+services took, and the accounts package stays the book of record
 ([ADR 0041](../../docs/adr/0041-money-and-the-finance-boundary.md)). How it
 works, and why, is in
-[ADR 0075](../../docs/adr/0075-supporters-gifts-and-gift-aid.md).
+[ADR 0075](../../docs/adr/0075-supporters-gifts-and-gift-aid.md) and, for
+payments, receipts and small donations,
+[ADR 0103](../../docs/adr/0103-payments-coming-in.md) and
+[ADR 0104](../../docs/adr/0104-receipts-and-small-donations.md).
 
 ## What it does
 
@@ -19,6 +22,14 @@ works, and why, is in
 - **Gifts** recorded by hand or from a bank or giving website's CSV file, with
   who each row matched and what looks recorded already shown before anything is
   saved.
+- **Payments** read from Stripe, PayPal or GoCardless with a key that can only
+  read, or taken in from a JustGiving, Enthuse or PayPal file. Each waits for
+  somebody to say whose it is, or is recorded by itself where the donor is known
+  for certain and the charity has switched that on.
+- **Refunds, disputes and failed payments** that put the gift right, and the Gift
+  Aid with it.
+- **Money in the bank**: each payout with the gifts, fees and refunds that made it
+  up, and cash and cheques paid in together.
 - **Lists** of gifts and supporters that can be searched, narrowed and
   downloaded as CSV.
 - **Restricted gifts**, in the donor's own words, linked to a fund in Fund
@@ -31,9 +42,13 @@ works, and why, is in
   organisation's own stages.
 - **Thank-you letters** by email or on paper, one for all of a donor's waiting
   gifts.
+- **Receipts** by email when a payment is recorded as a gift, switched on for each
+  payment service.
 - **Gift Aid**: declarations with their dates and wording, checks for what
   cannot be claimed, and a claim whose lines a person downloads and sends to
   HMRC themselves. Tax on a gift paid back is taken off the next claim.
+- **Small cash donations** that need no declaration, with the working for each tax
+  year, on the same claim.
 - **A landing page** that says who has waited too long for a thank-you, what is
   late and what is coming up.
 
@@ -42,12 +57,17 @@ explains how to set it up and use it.
 
 ## What it does not do yet
 
-- It takes no card or Direct Debit payments.
+- It takes no card or Direct Debit payments. Donors give on the service's own
+  page.
+- It does not take a file from JustGiving or Enthuse by itself. A person checks
+  which column is which.
 - It sends nothing to HMRC. Direct submission needs HMRC to recognise the
   software.
-- The Gift Aid Small Donations Scheme is not covered.
-- The downloaded lines follow HMRC's published guidance on its schedule. They
-  have not been tried in the spreadsheet itself or in a real claim.
+- Small donations collected in a community building have a limit of their own,
+  which it does not work out. HMRC's rules for the scheme were taken from
+  summaries, so check them before a first claim.
+- It does not fill in HMRC's spreadsheet. The downloaded lines follow HMRC's
+  published guidance on its schedule, and a person copies them in.
 - Appeals are written and sent in Communications, and what a mailing brought in
   is known only by the campaign a gift is recorded under.
 

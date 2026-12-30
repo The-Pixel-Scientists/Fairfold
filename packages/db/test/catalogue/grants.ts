@@ -20,6 +20,60 @@ const EVENT = [
   'changes',
 ];
 
+/** The owner of both functions a visitor reads open rounds through (ADR 0035, ADR 0116). */
+const PUBLIC_ROUNDS_OWNER = {
+  owner: 'owner_grants_public_open_rounds',
+  // Read only, and never a round's budget or late policy, a programme's
+  // description, or a form version's publisher. A form version's id and
+  // the round's monitoring form are read only to pass over that form
+  // (migration 0122), and never returned.
+  rights: [
+    'USAGE on schema app',
+    'USAGE on schema grants',
+    ...['id', 'slug', 'status'].map((column) => `SELECT on column app.tenant.${column}`),
+    ...['tenant_id', 'module', 'enabled'].map(
+      (column) => `SELECT on column app.tenant_module.${column}`,
+    ),
+    ...['tenant_id', 'id', 'title', 'summary', 'status'].map(
+      (column) => `SELECT on column grants.programme.${column}`,
+    ),
+    ...[
+      'tenant_id',
+      'id',
+      'programme_id',
+      'title',
+      'opens_at',
+      'closes_at',
+      'timezone',
+      'award_min_minor',
+      'award_max_minor',
+      'currency',
+      'monitoring_form_version_id',
+    ].map((column) => `SELECT on column grants.round.${column}`),
+    ...['tenant_id', 'id', 'round_id', 'version', 'status', 'definition'].map(
+      (column) => `SELECT on column grants.form_version.${column}`,
+    ),
+    // To leave out a round only invited organisations may enter (migration 0287),
+    // and to say whether the others take organisations or individuals (0531).
+    ...['tenant_id', 'round_id', 'access', 'applicants'].map(
+      (column) => `SELECT on column grants.round_entry.${column}`,
+    ),
+    // Where the programme funds, which is published too (0531).
+    ...['tenant_id', 'programme_id', 'words', 'postcodes'].map(
+      (column) => `SELECT on column grants.programme_area.${column}`,
+    ),
+  ],
+  policies: [
+    'app.tenant',
+    'app.tenant_module',
+    'grants.programme',
+    'grants.round',
+    'grants.form_version',
+    'grants.round_entry',
+    'grants.programme_area',
+  ].map((table) => `${table} policy public_open_rounds_select`),
+};
+
 export const grants: SchemaCatalogue = {
   // They follow party.erase_party in the erasure job (ADR 0027).
   executableBy: [
@@ -27,6 +81,14 @@ export const grants: SchemaCatalogue = {
     ['grants.erase_reminders(uuid)', ['app_worker']],
     // Public fields of a tenant's open rounds by slug, with no tenant set (ADR 0035).
     ['grants.public_open_rounds(text)', ['app_api']],
+    // What each of those rounds checks, for a visitor's browser to compare (ADR 0116).
+    ['grants.public_round_checks(text)', ['app_api']],
+    // What a signer agrees to, read as the caller, so tenant isolation applies (migration 0540).
+    ['grants.agreement_digest(uuid)', ['app_api']],
+    // What the agreement said when it was signed, kept with it (migration 0540).
+    ['grants.agreement_says(uuid)', ['app_api']],
+    // The payment and report behind each condition, kept beside it (migration 0567).
+    ['grants.agreement_holds(uuid)', ['app_api']],
     // A community vote's page, sign-up and ballot, with no tenant set (ADR 0068).
     [PUBLIC_VOTE, ['app_api']],
     [JOIN_VOTE, ['app_api']],
@@ -255,54 +317,7 @@ export const grants: SchemaCatalogue = {
         policies: [],
       },
     ],
-    [
-      'grants.public_open_rounds(text)',
-      {
-        owner: 'owner_grants_public_open_rounds',
-        // Read only, and never a round's budget or late policy, a programme's
-        // description, or a form version's publisher. A form version's id and
-        // the round's monitoring form are read only to pass over that form
-        // (migration 0122), and never returned.
-        rights: [
-          'USAGE on schema app',
-          'USAGE on schema grants',
-          ...['id', 'slug', 'status'].map((column) => `SELECT on column app.tenant.${column}`),
-          ...['tenant_id', 'module', 'enabled'].map(
-            (column) => `SELECT on column app.tenant_module.${column}`,
-          ),
-          ...['tenant_id', 'id', 'title', 'summary', 'status'].map(
-            (column) => `SELECT on column grants.programme.${column}`,
-          ),
-          ...[
-            'tenant_id',
-            'id',
-            'programme_id',
-            'title',
-            'opens_at',
-            'closes_at',
-            'timezone',
-            'award_min_minor',
-            'award_max_minor',
-            'currency',
-            'monitoring_form_version_id',
-          ].map((column) => `SELECT on column grants.round.${column}`),
-          ...['tenant_id', 'id', 'round_id', 'version', 'status', 'definition'].map(
-            (column) => `SELECT on column grants.form_version.${column}`,
-          ),
-          // Only to leave out a round only invited organisations may enter (migration 0287).
-          ...['tenant_id', 'round_id', 'access'].map(
-            (column) => `SELECT on column grants.round_entry.${column}`,
-          ),
-        ],
-        policies: [
-          'app.tenant',
-          'app.tenant_module',
-          'grants.programme',
-          'grants.round',
-          'grants.form_version',
-          'grants.round_entry',
-        ].map((table) => `${table} policy public_open_rounds_select`),
-      },
-    ],
+    ['grants.public_open_rounds(text)', PUBLIC_ROUNDS_OWNER],
+    ['grants.public_round_checks(text)', PUBLIC_ROUNDS_OWNER],
   ],
 };

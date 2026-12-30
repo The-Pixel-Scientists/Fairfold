@@ -103,6 +103,9 @@ const fundBody = (change: Partial<FundInput> = {}): FundInput => ({
   programmeIds: [],
   spendFrom: null,
   spendBy: null,
+  keepsCapital: false,
+  giftsToCapital: false,
+  askDonor: false,
   ...change,
 });
 
@@ -140,7 +143,12 @@ let nextYear: Period;
 describe('settings and periods', () => {
   it('ship four types of fund, which an organisation words and adds to but never removes', async () => {
     const shipped = await get<FundSettings>('/fund-settings');
-    expect(shipped).toEqual({ types: shippedFundTypes, warnDays: 90, updatedAt: null });
+    expect(shipped).toEqual({
+      types: shippedFundTypes,
+      warnDays: 90,
+      incomeFundId: null,
+      updatedAt: null,
+    });
 
     const own = {
       key: 'hardship',
@@ -150,10 +158,18 @@ describe('settings and periods', () => {
       archived: false,
     };
     const types = [...shipped.types, own];
-    const saved = await put<FundSettings>('/fund-settings', { types, warnDays: 60 });
+    const saved = await put<FundSettings>('/fund-settings', {
+      types,
+      warnDays: 60,
+      incomeFundId: null,
+    });
     expect(saved.types.at(-1)).toEqual(own);
     await refused(
-      call(manager, 'PUT', '/fund-settings', { types: shipped.types, warnDays: 60 }),
+      call(manager, 'PUT', '/fund-settings', {
+        types: shipped.types,
+        warnDays: 60,
+        incomeFundId: null,
+      }),
       fundsMessages.typeKept,
       400,
     );

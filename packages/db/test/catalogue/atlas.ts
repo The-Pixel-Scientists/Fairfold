@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The catalogue test's allowlists for the atlas schema (migrations 0439 and
-// 0440). Open grants data is the same for every tenant and only the
+// The catalogue test's allowlists for the atlas schema (migrations 0439,
+// 0440 and 0560). Open grants data is the same for every tenant and only the
 // loader's five functions write it (ADR 0086).
 
 import type { DefinerFunction, SchemaCatalogue } from './index.ts';
@@ -127,6 +127,9 @@ const definerFunctions: SchemaCatalogue['definerFunctions'] = [
           'licence',
           'licence_url',
           'publisher',
+          'recipient_charity',
+          'recipient_company',
+          'recipient_key',
         ]),
       ],
     ),

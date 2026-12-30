@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Terms } from '@pixel-scientists/grants/contracts';
+import { shippedRules } from '@pixel-scientists/grants/contracts';
+import type { SubmissionRating, Terms } from '@pixel-scientists/grants/contracts';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -488,5 +489,67 @@ describe('a grant’s page', () => {
       within(figures).getByRole('link', { name: 'Connected communities' }).getAttribute('href'),
     ).toBe(`/northfield/impact/${uuid(902)}`);
     expect(screen.getByText(/1 is waiting for you on the framework's page/)).toBeTruthy();
+  });
+});
+
+describe('a grant’s rating', () => {
+  const url = `/console/submissions/${one.id}/rating`;
+  const worked = {
+    rating: 'amber' as const,
+    workedOut: 'amber' as const,
+    checks: [
+      { check: 'reports' as const, rating: 'amber' as const, words: '1 report is 9 days late' },
+      { check: 'conditions' as const, rating: null, words: 'It has no conditions' },
+    ],
+    byHand: null,
+  };
+  const byHand = {
+    rating: 'red' as const,
+    reason: 'The lead has left.',
+    until: '2099-01-31',
+    by: 'Ada Reed',
+    at: '2026-12-29T10:00:00.000Z',
+  };
+  const setByHand: SubmissionRating = {
+    current: { ...worked, rating: 'red', byHand },
+    history: [{ ...byHand, endedAt: null }],
+  };
+
+  it('says why, is set by hand with a reason and a last day, and is given back', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...manager(),
+      ...grantStubs(),
+      'GET /console/rating-rules': ok({ ...shippedRules, updatedAt: null }),
+      [`GET ${url}`]: ok({ current: worked, history: [] }),
+      [`PUT ${url}`]: ok(setByHand),
+      [`DELETE ${url}`]: ok({
+        current: worked,
+        history: [{ ...byHand, endedAt: '2026-12-29T11:00:00.000Z' }],
+      }),
+    });
+    openConsole(`/northfield/grants/${one.id}`);
+    const panel = within(await screen.findByRole('region', { name: 'Rating' }));
+    expect(panel.getByText('Because 1 report is 9 days late.')).toBeTruthy();
+    expect(panel.getByText('Amber from 1 day, red from 28 days')).toBeTruthy();
+
+    await user.click(panel.getByRole('button', { name: 'Set by hand' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Set the rating by hand' }));
+    await user.click(dialog.getByRole('button', { name: 'Set the rating' }));
+    expect(dialog.getAllByText('Choose red, amber or green.').length).toBeGreaterThan(0);
+    await user.click(dialog.getByRole('radio', { name: /^Red/ }));
+    await user.type(dialog.getByLabelText('Why'), 'The lead has left.');
+    fireEvent.change(dialog.getByLabelText('Until'), { target: { value: '2099-01-31' } });
+    await user.click(dialog.getByRole('button', { name: 'Set the rating' }));
+
+    expect(await panel.findByText('Set by hand until 31 January 2099')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `PUT ${url}`)?.body).toEqual({
+      rating: 'red',
+      reason: 'The lead has left.',
+      until: '2099-01-31',
+    });
+    await user.click(panel.getByRole('button', { name: 'Go back to the worked-out one' }));
+    expect(await panel.findByText('Because 1 report is 9 days late.')).toBeTruthy();
+    expect(panel.queryByText(/^Set by hand until/)).toBeNull();
   });
 });

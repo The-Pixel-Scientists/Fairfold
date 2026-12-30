@@ -49,7 +49,8 @@ export const fileColumns = {
   },
   description: {
     label: 'Description',
-    about: 'What it is, who and what for, in one: "Payment, Mill Lane Arts, Warm Rooms".',
+    about:
+      'What it is, who and what for, in one: "Payment, Mill Lane Arts, Warm Rooms". A payout says what each line is, such as its fees.',
     of: 'journal',
   },
   numbered: {

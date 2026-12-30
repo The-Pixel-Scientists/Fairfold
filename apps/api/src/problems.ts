@@ -49,7 +49,7 @@ export class ApiError extends SafeError {
   readonly errors: readonly FieldProblem[];
   /** Why a request was refused, as a code for the log. Never sent. */
   readonly reason: string | undefined;
-  /** Headers to send with the problem; only `Retry-After` and `Allow` are kept. */
+  /** Headers to send with the problem; only `Retry-After`, `Allow` and `WWW-Authenticate` are kept. */
   readonly headers: Readonly<Record<string, string>> | undefined;
   /** A problem type other than `about:blank`, with its title (ADR 0028). */
   readonly kind: ProblemKind | undefined;
@@ -124,8 +124,8 @@ function detailFor(status: number, code: string | undefined): string {
   return status >= 500 ? SERVER_ERROR_DETAIL : 'We could not complete the request.';
 }
 
-/** The only headers an error may add to its problem: when to retry, and which methods are allowed. */
-const KEPT_HEADERS: ReadonlySet<string> = new Set(['retry-after', 'allow']);
+/** The only headers an error may add to its problem: when to retry, which methods are allowed, and how to sign in again. */
+const KEPT_HEADERS: ReadonlySet<string> = new Set(['retry-after', 'allow', 'www-authenticate']);
 
 /** Printable ASCII, so a value cannot add a header line. */
 const HEADER_VALUE = /^[ -~]{1,100}$/;

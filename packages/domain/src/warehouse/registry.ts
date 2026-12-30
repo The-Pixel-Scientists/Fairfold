@@ -708,6 +708,16 @@ const fundsContract = defineDataContract('funds', 1, {
     amount_minor: 'internal',
     currency: 'internal',
   },
+  funds_accounts_figure: {
+    id: 'internal',
+    fund_id: 'internal',
+    as_at: 'internal',
+    amount_minor: 'internal',
+    overdrawn: 'internal',
+    promised_minor: 'internal',
+    currency: 'internal',
+    created_at: 'internal',
+  },
   funds_allocation: {
     id: 'internal',
     fund_id: 'internal',

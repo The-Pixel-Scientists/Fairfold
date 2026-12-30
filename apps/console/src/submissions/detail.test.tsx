@@ -54,7 +54,12 @@ describe('a submission', () => {
     expect(within(stagesList).getByText('Review').closest('li')?.getAttribute('aria-current')).toBe(
       'step',
     );
-    expect(screen.getByText('Ready to move on')).toBeTruthy();
+    // It is at a review stage with nobody assigned, so that comes before moving it on.
+    await waitFor(() => {
+      expect(screen.getByText('Next step:').parentElement?.textContent).toBe(
+        'Next step: Assign reviewers',
+      );
+    });
     await expectTitle('Harbourside Youth Project – Submission – Fairfold console');
   });
 

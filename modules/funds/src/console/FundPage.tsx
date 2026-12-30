@@ -37,6 +37,8 @@ import {
 } from '../contracts/index.ts';
 import type { Fund, FundBudgets, FundMonth, FundMonths, FundUseList } from '../contracts/index.ts';
 import { BudgetDialog } from './BudgetDialog.tsx';
+import { EntriesPanel } from './EntriesPanel.tsx';
+import { FundChargesPanel } from './FundChargesPanel.tsx';
 import {
   closeFund,
   loadFund,
@@ -46,6 +48,7 @@ import {
   loadFundUses,
   reopenFund,
 } from './loaders.ts';
+import { LeftInFund } from './LeftInFund.tsx';
 import {
   Amount,
   BudgetBar,
@@ -62,6 +65,7 @@ import {
   FUNDS_PATH,
   MOVES_PATH,
   NEW_MOVE_PATH,
+  statementPath,
 } from './paths.ts';
 import {
   daysLeftWords,
@@ -71,6 +75,7 @@ import {
   monthTick,
   periodOption,
   periodSpan,
+  signedMoney,
   treatmentTones,
 } from './words.ts';
 
@@ -79,6 +84,12 @@ type FundUseRow = FundUseList['uses'][number];
 
 const monthColumns = (currency: string): readonly Column<FundMonth>[] => [
   { key: 'month', header: 'Month', rowHeader: true, cell: (row) => monthName(row.month) },
+  {
+    key: 'received',
+    header: 'Came in',
+    align: 'end',
+    cell: (row) => signedMoney(row.receivedMinor, currency),
+  },
   {
     key: 'spent',
     header: 'Spent',
@@ -103,6 +114,46 @@ function takeaway({ months, currency }: FundMonths): string {
     month.spentMinor + month.promisedMinor > top.spentMinor + top.promisedMinor ? month : top,
   );
   return `${money(spent, currency)} spent and ${money(promised, currency)} still to pay. The largest month is ${monthName(most.month)}, at ${money(most.spentMinor + most.promisedMinor, currency)}.`;
+}
+
+/** What came in, in a sentence. */
+function incomeTakeaway({ months, currency }: FundMonths): string {
+  const total = months.reduce((sum, month) => sum + month.receivedMinor, 0);
+  const most = months.reduce((top, month) =>
+    month.receivedMinor > top.receivedMinor ? month : top,
+  );
+  return `${signedMoney(total, currency)} came in, less what went back. The largest month is ${monthName(most.month)}, at ${money(most.receivedMinor, currency)}.`;
+}
+
+function IncomeMonths({ found }: { found: FundMonths }) {
+  return (
+    <ChartPanel
+      title="Came in by month"
+      takeaway={incomeTakeaway(found)}
+      footnote="Gifts and Gift Aid recorded in Fundraising, before any payment fees. A month when more went back than came in shows as nothing."
+      numbers={
+        <DataTable
+          caption="What came in for this fund in each month"
+          captionHidden
+          columns={monthColumns(found.currency).slice(0, 2)}
+          rows={found.months}
+          rowKey={(month) => month.month}
+        />
+      }
+    >
+      <MonthColumns
+        title="What came in each month"
+        series={[{ key: 'received', label: 'Came in', tone: 'success' }]}
+        columns={found.months.map((month) => ({
+          month: month.month,
+          values: { received: Math.max(0, month.receivedMinor) },
+        }))}
+        format={(minor) => money(minor, found.currency)}
+        formatMonth={monthTick}
+        nameMonth={monthName}
+      />
+    </ChartPanel>
+  );
 }
 
 function Months({ fund, budgets }: { fund: Fund; budgets: FundBudgets }) {
@@ -133,49 +184,54 @@ function Months({ fund, budgets }: { fund: Fund; budgets: FundBudgets }) {
         </FormField>
       )}
       <WhenLoaded state={state} label="Loading months" retry={retry}>
-        {(found) =>
-          drawn ? (
-            <ChartPanel
-              title="Spent and promised by month"
-              takeaway={takeaway(found)}
-              footnote="Promised money shows in the month it is due. Money agreed with no payment date is left out."
-              numbers={
-                <DataTable
-                  caption="What this fund spent and promised in each month"
-                  captionHidden
-                  columns={monthColumns(found.currency)}
-                  rows={found.months}
-                  rowKey={(month) => month.month}
+        {(found) => (
+          <>
+            {found.months.some((month) => month.receivedMinor > 0) && (
+              <IncomeMonths found={found} />
+            )}
+            {drawn ? (
+              <ChartPanel
+                title="Spent and promised by month"
+                takeaway={takeaway(found)}
+                footnote="Promised money shows in the month it is due. Money agreed with no payment date is left out."
+                numbers={
+                  <DataTable
+                    caption="What this fund spent and promised in each month"
+                    captionHidden
+                    columns={monthColumns(found.currency).toSpliced(1, 1)}
+                    rows={found.months}
+                    rowKey={(month) => month.month}
+                  />
+                }
+              >
+                <MonthColumns
+                  title="Each month's payments"
+                  series={[
+                    { key: 'spent', label: 'Spent', tone: 'success' },
+                    { key: 'promised', label: 'Promised', tone: 'info' },
+                  ]}
+                  columns={found.months.map((month) => ({
+                    month: month.month,
+                    values: {
+                      spent: Math.max(0, month.spentMinor),
+                      promised: Math.max(0, month.promisedMinor),
+                    },
+                  }))}
+                  format={(minor) => money(minor, found.currency)}
+                  formatMonth={monthTick}
+                  nameMonth={monthName}
                 />
-              }
-            >
-              <MonthColumns
-                title="Each month's payments"
-                series={[
-                  { key: 'spent', label: 'Spent', tone: 'success' },
-                  { key: 'promised', label: 'Promised', tone: 'info' },
-                ]}
-                columns={found.months.map((month) => ({
-                  month: month.month,
-                  values: {
-                    spent: Math.max(0, month.spentMinor),
-                    promised: Math.max(0, month.promisedMinor),
-                  },
-                }))}
-                format={(minor) => money(minor, found.currency)}
-                formatMonth={monthTick}
-                nameMonth={monthName}
-              />
-            </ChartPanel>
-          ) : (
-            <Panel title="Spent and promised by month">
-              <p className="text-body text-muted">
-                Nothing has been paid or is due from this fund
-                {period === '' ? ' yet' : ' in this period'}.
-              </p>
-            </Panel>
-          )
-        }
+              </ChartPanel>
+            ) : (
+              <Panel title="Spent and promised by month">
+                <p className="text-body text-muted">
+                  Nothing has been paid or is due from this fund
+                  {period === '' ? ' yet' : ' in this period'}.
+                </p>
+              </Panel>
+            )}
+          </>
+        )}
       </WhenLoaded>
     </div>
   );
@@ -417,6 +473,16 @@ function Details({ fund }: { fund: Fund }) {
           },
           { term: 'To be spent', value: dates },
           {
+            term: 'Capital',
+            value: !fund.keepsCapital
+              ? 'None is kept apart'
+              : `Kept apart from what may be spent. Gifts and Gift Aid ${fund.giftsToCapital ? 'add to it' : 'may be spent'}`,
+          },
+          {
+            term: "Donor's say",
+            value: fund.askDonor ? 'Asked about each award' : 'Not asked about each award',
+          },
+          {
             term: 'Description',
             value: fund.description === '' ? 'None' : <LongText>{fund.description}</LongText>,
           },
@@ -429,6 +495,9 @@ function Details({ fund }: { fund: Fund }) {
 function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }) {
   const [fund, setFund] = useState(loaded.fund);
   const [budgets, setBudgets] = useState(loaded.budgets);
+  // Each list the page reads says something of the others, so a change to one reads those again.
+  const [figureChanges, setFigureChanges] = useState(0);
+  const [entryChanges, setEntryChanges] = useState(0);
   const action = useAction();
   const canManage = useCan('funds.funds.manage');
   const canAsk = useCan('funds.moves.request');
@@ -438,6 +507,10 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
     [fund.id],
   );
   const open = fund.closedAt === null;
+  // The fund's own figures count its budgets, balances and entries, so they are read again after each.
+  const refresh = () => {
+    loadOneFund(fund.id).then(setFund, () => undefined);
+  };
   return (
     <>
       <PageHeader
@@ -451,6 +524,7 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
         breadcrumbs={[{ label: 'Fund Accounting', to: FUNDS_PATH }, { label: fund.name }]}
         actions={
           <>
+            <LinkButton to={statementPath(fund.id)}>Donor's statement</LinkButton>
             {canAsk && open && (
               <LinkButton to={`${NEW_MOVE_PATH}?from=${fund.id}`}>Move money</LinkButton>
             )}
@@ -519,6 +593,25 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
             Its last day is {formatDate(fund.spendBy)}.
           </Notice>
         )}
+      <LeftInFund
+        fund={fund}
+        action={action}
+        readAgain={entryChanges}
+        onChanged={() => {
+          setFigureChanges((changes) => changes + 1);
+          refresh();
+        }}
+      />
+      <EntriesPanel
+        fund={fund}
+        action={action}
+        readAgain={figureChanges}
+        onChanged={() => {
+          setEntryChanges((changes) => changes + 1);
+          refresh();
+        }}
+      />
+      <FundChargesPanel fund={fund} action={action} readAgain={entryChanges} />
       <section aria-labelledby="whole-life" className="flex flex-col gap-3">
         <h2 id="whole-life" className="text-lg font-semibold tracking-tight text-ink">
           Over its whole life
@@ -526,6 +619,8 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
         <FigureStats
           label="This fund over its whole life"
           figures={{ ...fund.figures, currency: fund.currency, undatedMinor: fund.undatedMinor }}
+          receivedMinor={fund.receivedMinor}
+          wholeLife
         />
       </section>
       <Budgets
@@ -534,8 +629,7 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
         onChanged={(saved, name) => {
           setBudgets(saved);
           action.say(`Budget for ${name} saved.`);
-          // The figures over its whole life count this budget too.
-          loadOneFund(fund.id).then(setFund, () => undefined);
+          refresh();
         }}
       />
       <Months fund={fund} budgets={budgets} />

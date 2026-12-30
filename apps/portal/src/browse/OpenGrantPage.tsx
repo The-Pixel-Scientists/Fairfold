@@ -18,6 +18,7 @@ import {
   OPEN_GRANTS_PATH,
   SIGN_IN_PATH,
   SIGN_UP_PATH,
+  WHICH_GRANT_PATH,
   programmePath,
   startApplicationPath,
 } from '../paths.ts';
@@ -110,6 +111,9 @@ export default function OpenGrantPage() {
                   </li>
                 ))}
               </ul>
+              <p className="text-body text-ink">
+                <Link to={WHICH_GRANT_PATH}>Check which grants fit you</Link>, without signing in.
+              </p>
             </Block>
           )}
           <Actions roundId={round.id} />

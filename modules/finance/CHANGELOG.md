@@ -4,6 +4,30 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+### Added
+
+- **Donations and Gift Aid** go to the accounts package, a record for each sum
+  that reached the bank, coded to its fund, with any fee on a line of its own. No
+  donor is named. A record whose gift has since changed shows as different.
+- **Your accounts package** links straight to QuickBooks Online and Sage Intacct
+  too. In QuickBooks a member signs in and picks the company. Sage Intacct gets
+  journal entries, as drafts or posted (ADR 0120).
+- **Match to your bank**: a CSV file from online banking shows which payments
+  left the account, which did not and which may have left twice. The browser reads
+  the file and never sends it to Fairfold (ADR 0122).
+
+### Fixed
+
+- The figures over Waiting to be paid count every payment, where they stopped at
+  the first 500. Making a run says that it takes the 500 due soonest, and that the
+  rest need another.
+- Remittance advice leaves out of its total a payment the bank sent back, and
+  names no account once its bank details are deleted.
+- The link to Xero never sends a record without its fund, nor to an account that
+  Xero keeps for itself.
+
 ## Up to v1.1.2
 
 ### Added

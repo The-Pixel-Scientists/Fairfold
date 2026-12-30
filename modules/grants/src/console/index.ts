@@ -13,16 +13,25 @@ import { lazy } from 'react';
 
 import { REVIEW_WORKLOAD_PATH, REVIEWS_PATH } from './assessment/paths.ts';
 import { FELLOWSHIPS_PATH } from './fellowships/words.ts';
-import { COMMITMENTS_PATH, GRANTS_PATH } from './finance/paths.ts';
+import { DECISION_REASONS_PATH } from './decisions/paths.ts';
+import { REFERENCE_QUESTIONS_PATH } from './references/paths.ts';
+import {
+  COMMITMENTS_PATH,
+  GRANT_PROGRESS_PATH,
+  GRANTS_PATH,
+  UNDER_WAY_PATH,
+} from './finance/paths.ts';
 import { PROGRESS_REPORTS_PATH } from './reports/paths.ts';
 import { AUDITS_PATH } from './audits/words.ts';
 import { DOCUMENTS_PATH } from './documents/words.ts';
 import { HISTORY_PATH } from './history/words.ts';
+import { RATING_RULES_PATH, SCORECARD_PATH } from './ratings/paths.ts';
 import { RISKS_PATH } from './risks/words.ts';
 import { NEW_PROGRAMME_PATH, PROGRAMMES_PATH } from './programme/paths.ts';
 import { SUBMISSIONS_PATH } from './submissions/paths.ts';
 import { NEW_VOTE_PATH, VOTES_PATH } from './votes/words.ts';
 import { LABELS_PATH } from './submissions/views/paths.ts';
+import { AGREEMENT_SIGNING_PATH } from './agreements/paths.ts';
 import { CHANGE_KINDS_PATH } from './variation-requests/paths.ts';
 
 /** Only real ids are the addresses of programmes, rounds and stages, so `/programmes/new` and typing mistakes never reach them. */
@@ -58,6 +67,13 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     named: true,
     params: ids,
     load: () => import('./programme/EditProgrammePage.tsx'),
+  },
+  {
+    path: '/programmes/:programmeId/area',
+    title: 'Where it funds',
+    named: true,
+    params: ids,
+    load: () => import('./programme/AreaPage.tsx'),
   },
   {
     path: '/programmes/:programmeId/case',
@@ -100,6 +116,23 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     named: true,
     params: ids,
     load: () => import('./finance/ProgrammeDashboardPage.tsx'),
+  },
+  {
+    path: '/programmes/:programmeId/scorecard',
+    title: 'Programme scorecard',
+    named: true,
+    params: ids,
+    load: () => import('./ratings/ProgrammeScorecardPage.tsx'),
+  },
+  {
+    path: SCORECARD_PATH,
+    title: 'Scorecard',
+    load: () => import('./ratings/ScorecardPage.tsx'),
+  },
+  {
+    path: RATING_RULES_PATH,
+    title: 'Rating thresholds',
+    load: () => import('./ratings/RulesPage.tsx'),
   },
   {
     path: '/rounds/:roundId/edit',
@@ -162,6 +195,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./submissions/SubmissionsPage.tsx'),
   },
   {
+    path: UNDER_WAY_PATH,
+    title: 'Applications under way',
+    load: () => import('./finance/UnderWayPage.tsx'),
+  },
+  {
     path: LABELS_PATH,
     title: 'Labels',
     load: () => import('./submissions/views/LabelsPage.tsx'),
@@ -177,6 +215,11 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     path: GRANTS_PATH,
     title: 'Grants',
     load: () => import('./finance/GrantsPage.tsx'),
+  },
+  {
+    path: GRANT_PROGRESS_PATH,
+    title: 'How grants are doing',
+    load: () => import('./finance/GrantProgressPage.tsx'),
   },
   {
     path: '/grants/:submissionId',
@@ -278,6 +321,21 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     load: () => import('./variation-requests/ChangeKindsPage.tsx'),
   },
   {
+    path: DECISION_REASONS_PATH,
+    title: 'Reasons for decisions',
+    load: () => import('./decisions/ReasonsPage.tsx'),
+  },
+  {
+    path: REFERENCE_QUESTIONS_PATH,
+    title: 'Reference questions',
+    load: () => import('./references/QuestionsPage.tsx'),
+  },
+  {
+    path: AGREEMENT_SIGNING_PATH,
+    title: 'Signing agreements',
+    load: () => import('./agreements/AgreementSigningPage.tsx'),
+  },
+  {
     path: '/submissions/:submissionId',
     title: 'Submission',
     params: ids,
@@ -314,6 +372,13 @@ export const grantsRoutes: readonly RouteDefinition[] = [
     named: true,
     params: ids,
     load: () => import('./assessment/SpreadPage.tsx'),
+  },
+  {
+    path: '/rounds/:roundId/score-patterns',
+    title: 'Score patterns',
+    named: true,
+    params: ids,
+    load: () => import('./assessment/ScorePatternsPage.tsx'),
   },
   {
     path: '/rounds/:roundId/decisions',
@@ -365,6 +430,18 @@ export const grantsNavigation = [
     page: 'grants',
     to: GRANTS_PATH,
     label: 'Grants',
+    permission: 'grants.applications.read',
+  },
+  {
+    page: 'grant_progress',
+    to: GRANT_PROGRESS_PATH,
+    label: 'How grants are doing',
+    permission: 'grants.applications.read',
+  },
+  {
+    page: 'scorecard',
+    to: SCORECARD_PATH,
+    label: 'Scorecard',
     permission: 'grants.applications.read',
   },
   {

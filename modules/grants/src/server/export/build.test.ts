@@ -3,6 +3,7 @@
 import type { IdentifierScheme } from '@pixel-scientists/party/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { withVariations } from './awards.ts';
 import { buildExport, ExportInvalid, type AwardRow } from './build.ts';
 
 const publisher = {
@@ -167,5 +168,33 @@ describe('buildExport', () => {
     expect(failure.code).toBe('export_invalid');
     expect(failure.message).not.toContain('Riverside');
     expect(() => buildExport([row], publisher, new Map(), 'Europe/London')).toThrow(ExportInvalid);
+  });
+});
+
+describe('an award changed by a variation', () => {
+  const recipient = organisation('Riverside Food Bank', [
+    { scheme: 'GB-CHC', identifier: '1234567' },
+  ]);
+
+  it('is published with the amount it was changed to, and the day it changed as its last change', () => {
+    const variedAt = new Date('2027-08-02T10:15:00Z');
+    const rows = withVariations(
+      [row],
+      new Map([[applicationId, { amountMinor: '2750000', at: variedAt }]]),
+    );
+    const [grant] = buildExport(rows, publisher, recipient, 'Europe/London').file.grants;
+
+    expect(grant?.amountAwarded).toBe(27500);
+    expect(grant?.dateModified).toBe(variedAt.toISOString());
+    // The award date stays the day the award was released.
+    expect(grant?.awardDate).toBe('2027-05-15');
+  });
+
+  it('keeps the amount decided for an award nobody varied', () => {
+    const rows = withVariations([row], new Map());
+    const [grant] = buildExport(rows, publisher, recipient, 'Europe/London').file.grants;
+
+    expect(grant?.amountAwarded).toBe(25000.5);
+    expect(grant?.dateModified).toBe('2027-05-20T08:00:00.000Z');
   });
 });

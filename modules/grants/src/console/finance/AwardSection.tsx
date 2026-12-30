@@ -27,11 +27,13 @@ import {
   useSubmit,
   useWording,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 
 import {
+  agreementInputSchema,
   agreementStates,
   closeBlockers,
   conditionStates,
@@ -47,9 +49,11 @@ import type {
   Variation,
   MoneyVariationKind,
 } from '../../contracts/index.ts';
+import { Signatures } from '../agreements/Signatures.tsx';
+import { SIGNATURES_BOX, SignaturesBox, signaturesIn } from '../agreements/SignaturesBox.tsx';
 import { formatDate } from '../assessment/words.ts';
 import { useStepUp } from '../decisions/useStepUp.tsx';
-import { naming, topField } from '../programme/problems.ts';
+import { naming, refuseUnless, topField } from '../programme/problems.ts';
 import { moneyOf, pounds, VARIATION_BOXES, variationBody, variationBoxFor } from './drafts.ts';
 import {
   actOnVariation,
@@ -72,8 +76,11 @@ import { newDatesWords } from './terms.ts';
 
 type RejectionReason = (typeof rejectionReasons)[number];
 
-/** "15 October 2027" from a timestamp. */
-const dayOf = (at: string | null) => (at === null ? '' : formatDate(at.slice(0, 10)));
+/** "15 October 2027" from a timestamp: the day it fell on where the organisation is, not in UTC. */
+function DayOf({ at }: { at: string | null }) {
+  const tenantDay = useTenantDay();
+  return <>{at === null ? '' : formatDate(tenantDay(at))}</>;
+}
 
 interface Loaded {
   award: Award;
@@ -143,13 +150,20 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
   const agreement = award.agreement;
   const [editing, setEditing] = useState(false);
   const [terms, setTerms] = useState(agreement?.terms ?? '');
+  const { signing } = award;
+  const signers = String(agreement?.signaturesNeeded ?? signing.usual);
+  const [signatures, setSignatures] = useState(signers);
   const outcome = useOutcome();
   const form = useSubmit(
-    ['agreement-terms'],
+    ['agreement-terms', SIGNATURES_BOX],
     naming(
-      () => 'agreement-terms',
+      (field) => (field.includes('signaturesNeeded') ? SIGNATURES_BOX : 'agreement-terms'),
       async () => {
-        setAward(await saveAgreement(submissionId, { terms }));
+        const body = { terms, signaturesNeeded: signing.alone ? 1 : signaturesIn(signatures) };
+        refuseUnless(agreementInputSchema, body, [], (field) =>
+          field.includes('signaturesNeeded') ? 1 : 0,
+        );
+        setAward(await saveAgreement(submissionId, body));
         setEditing(false);
       },
     ),
@@ -175,6 +189,14 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
               }}
             />
           </FormField>
+          {!signing.alone && (
+            <SignaturesBox
+              hint="At the grantee's organisation. Each signs in to the portal as themselves."
+              error={form.errorFor(SIGNATURES_BOX)}
+              value={signatures}
+              onChange={setSignatures}
+            />
+          )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button
               onClick={() => {
@@ -194,13 +216,16 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
       return (
         <>
           <p className="text-body text-muted">
-            No agreement yet. Without one, the payments go ahead as scheduled.
+            {award.released
+              ? 'No agreement yet. Without one, the payments go ahead as scheduled.'
+              : 'No agreement yet. Without one, the payments go ahead as scheduled once the decision is released.'}
           </p>
           {canChange && !closed && (
             <div>
               <Button
                 onClick={() => {
                   outcome.clear();
+                  setSignatures(signers);
                   setEditing(true);
                 }}
               >
@@ -217,15 +242,26 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
           <Tag tone={agreement.state === 'accepted' ? 'success' : 'info'}>
             {agreementStates[agreement.state]}
           </Tag>
-          {agreement.state === 'offered' && <span>Offered on {dayOf(agreement.offeredAt)}</span>}
-          {agreement.state === 'accepted' && <span>Accepted on {dayOf(agreement.acceptedAt)}</span>}
+          {agreement.state === 'offered' && (
+            <span>
+              Offered on <DayOf at={agreement.offeredAt} />
+            </span>
+          )}
+          {agreement.state === 'accepted' && (
+            <span>
+              Accepted on <DayOf at={agreement.acceptedAt} />
+            </span>
+          )}
         </p>
         <div className="whitespace-pre-line rounded border border-divider p-4 text-body text-ink">
           {agreement.terms}
         </div>
+        <Signatures agreement={agreement} maySign={signing.maySign} currency={award.currency} />
         {agreement.state === 'offered' && (
           <p className="text-sm text-muted">
-            No payment goes to Payments until the grantee accepts.
+            {agreement.signaturesNeeded === 1
+              ? 'No payment goes to Payments until the grantee accepts.'
+              : 'No payment goes to Payments until everybody it needs has signed.'}
           </p>
         )}
         {canChange && !closed && agreement.state !== 'accepted' && (
@@ -236,6 +272,7 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
                   onClick={() => {
                     outcome.clear();
                     setTerms(agreement.terms);
+                    setSignatures(signers);
                     setEditing(true);
                   }}
                 >
@@ -248,7 +285,9 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
                     void outcome
                       .run(
                         () => offerTheAgreement(submissionId),
-                        'Agreement offered. The grantee can accept it in the portal.',
+                        agreement.signaturesNeeded === 1
+                          ? 'Agreement offered. The grantee can accept it in the portal.'
+                          : 'Agreement offered. The grantee can sign it in the portal.',
                       )
                       .then(showing(setAward))
                   }
@@ -263,7 +302,9 @@ function AgreementPanel({ submissionId, award, setAward }: PanelProps) {
                   void outcome
                     .run(
                       () => takeBackTheAgreement(submissionId),
-                      'Offer taken back. You can change the terms.',
+                      agreement.signatures.length === 0
+                        ? 'Offer taken back. You can change the terms.'
+                        : 'Offer taken back, with the signatures given to it. You can change the terms.',
                     )
                     .then(showing(setAward))
                 }
@@ -648,7 +689,7 @@ function VariationRow({
         {variation.reason}
       </LongText>
       <p className="text-sm text-muted">
-        Asked for on {dayOf(variation.createdAt)}
+        Asked for on <DayOf at={variation.createdAt} />
         {variation.dates === null
           ? `, leaving ${String(variation.payments.length)} ${variation.payments.length === 1 ? 'payment' : 'payments'}.`
           : '. The award and its payments stay as they are.'}
@@ -955,7 +996,9 @@ function CloseoutPanel({
       <div className="flex flex-col gap-4">
         {closeout !== null ? (
           <>
-            <p className="text-body text-ink">Closed on {dayOf(closeout.closedAt)}.</p>
+            <p className="text-body text-ink">
+              Closed on <DayOf at={closeout.closedAt} />.
+            </p>
             <Stats
               label="Closeout"
               items={[

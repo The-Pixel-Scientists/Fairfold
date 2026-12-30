@@ -19,6 +19,7 @@ import { Button } from '../Button.tsx';
 import { Dialog } from '../dialog/index.ts';
 import { FormField, Input, Select } from '../FormField.tsx';
 import { Settings } from './Settings.tsx';
+import { kindOf } from './draft.ts';
 import { typeLabel } from './words.ts';
 
 const problemText = (error: unknown) =>
@@ -236,7 +237,7 @@ export function AddFromBank({
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="font-medium break-words text-ink">{item.question.label}</span>
                     <span className="text-sm text-muted">
-                      {typeLabel(item.question.type)}
+                      {typeLabel(kindOf(item.question))}
                       {item.topic === null ? '' : ` · ${item.topic}`}
                     </span>
                   </span>

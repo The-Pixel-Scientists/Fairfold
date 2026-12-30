@@ -19,6 +19,7 @@ import {
   roundSchema,
   stageListSchema,
   stageSchema,
+  usedRubricListSchema,
 } from './answers.ts';
 import { configHistorySchema } from './config.ts';
 import {
@@ -152,7 +153,31 @@ export const setRubric = defineRoute({
   summary: "Replace a stage's rubric criteria, keeping those with an id",
   params: z.strictObject({ stageId: idSchema }),
   body: rubricInputSchema,
+  refusesStale: true,
   responses: { 200: stageSchema },
+});
+
+export const listRubrics = defineRoute({
+  ...manage,
+  method: 'GET',
+  path: '/console/rubrics',
+  summary: "List the rubrics the funder's stages use, to start another from",
+  responses: { 200: usedRubricListSchema },
+});
+
+/** Whether a stage's scores are adjusted for reviewers who mark high or low (ADR 0129). */
+export const adjustedScoresSchema = z.strictObject({ on: z.boolean() });
+
+export type AdjustedScores = z.infer<typeof adjustedScoresSchema>;
+
+export const setAdjustedScores = defineRoute({
+  ...manage,
+  method: 'PUT',
+  path: '/console/stages/:stageId/adjusted-scores',
+  summary: "Choose whether a stage's scores are adjusted for reviewers who mark high or low",
+  params: z.strictObject({ stageId: idSchema }),
+  body: adjustedScoresSchema,
+  responses: { 200: adjustedScoresSchema },
 });
 
 export const listReviewKindNames = defineRoute({
@@ -218,6 +243,8 @@ export const programmeRoutes = {
   listStages,
   setStages,
   setRubric,
+  listRubrics,
+  setAdjustedScores,
   listReviewKindNames,
   nameReviewKind,
   getEmailTemplates,

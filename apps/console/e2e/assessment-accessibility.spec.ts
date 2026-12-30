@@ -6,8 +6,10 @@
 // console-production they run under the production content security policy.
 
 import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
+import type { StagePatterns } from '@pixel-scientists/grants/contracts';
 import type { Page } from '@playwright/test';
 
+import { keptBack, stagePatterns, tooFew } from '../src/assessment/patternsFixture.ts';
 import { stubAssessment, ids } from './assessment-api.ts';
 import type { AssessmentOptions, AssessmentStub } from './assessment-api.ts';
 import {
@@ -47,6 +49,15 @@ async function failWith(page: Page, pattern: RegExp): Promise<void> {
 
 const REVIEWERS = `/northfield/rounds/${ids.round}/reviewers`;
 const SPREAD = `/northfield/rounds/${ids.round}/score-spread`;
+
+const PATTERNS = `/northfield/rounds/${ids.round}/score-patterns`;
+const review = { id: ids.review, name: 'Review' };
+const withPatterns = (...patterns: StagePatterns[]): AssessmentOptions => ({
+  as: 'manager',
+  patterns,
+});
+const criterionMap = (page: Page) =>
+  page.getByRole('table', { name: 'Mean score on each criterion at Review' });
 
 interface State {
   name: string;
@@ -322,6 +333,77 @@ const states: State[] = [
     },
   },
   {
+    name: 'the score patterns of a round',
+    options: withPatterns(stagePatterns(review)),
+    open: async (page) => {
+      await page.goto(PATTERNS);
+      await expect(criterionMap(page)).toBeVisible();
+      await page.getByText('How the adjustment is worked out').click();
+      await expect(page.getByText(/^It cannot tell who is right/)).toBeVisible();
+    },
+  },
+  {
+    name: 'the score patterns with adjusted totals, at one stage of two',
+    options: withPatterns(
+      stagePatterns(review, { sameForAll: true }),
+      stagePatterns({ id: ids.decision, name: 'Panel' }, { groups: 2 }),
+    ),
+    open: async (page) => {
+      await page.goto(PATTERNS);
+      await page.getByRole('tab', { name: 'Panel' }).click();
+      await page.getByRole('button', { name: 'Adjusted', exact: true }).click();
+      await expect(
+        page.getByRole('table', { name: "Each reviewer's weighted total at Panel, adjusted" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: 'the score patterns with too few scores and an application kept back',
+    options: withPatterns({
+      ...tooFew(review),
+      applications: tooFew(review).applications.map((row, index) =>
+        index < 2 ? keptBack(row, index === 0 ? 'own_review' : 'conflict') : row,
+      ),
+    }),
+    open: async (page) => {
+      await page.goto(PATTERNS);
+      await expect(page.getByText('There are too few scores to adjust')).toBeVisible();
+    },
+  },
+  {
+    name: 'the question before using adjusted scores',
+    options: withPatterns(stagePatterns(review)),
+    open: async (page) => {
+      await page.goto(PATTERNS);
+      await page.getByRole('button', { name: /^Use adjusted scores/ }).click();
+      await expect(
+        page.getByRole('dialog', { name: 'Use adjusted scores for Review?' }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: 'the score patterns once adjusted scores are in use',
+    options: withPatterns(stagePatterns(review)),
+    open: async (page) => {
+      await page.goto(PATTERNS);
+      await page.getByRole('button', { name: /^Use adjusted scores/ }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Use adjusted scores' }).click();
+      await expect(
+        page.getByText('The decisions page now uses adjusted scores for Review.'),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: 'the score patterns with no reviewers assigned',
+    options: manager,
+    open: async (page) => {
+      await page.goto(PATTERNS);
+      await expect(
+        page.getByRole('heading', { level: 2, name: 'No reviewers are assigned yet' }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: 'the score spread while loading',
     options: manager,
     setUp: (page) => neverAnswer(page, /\/api\/console\/rounds\/[^/]+\/score-spread$/),
@@ -428,6 +510,15 @@ const states: State[] = [
       await page.goto('/northfield/reviews');
       await reviewRows(page).nth(1).getByRole('rowheader').getByRole('link').click();
       await expect(page.getByRole('radiogroup')).toHaveCount(3);
+    },
+  },
+  {
+    name: 'the scoring workspace where the rubric says what each score means',
+    options: { as: 'reviewer', described: true },
+    open: async (page) => {
+      await page.goto('/northfield/reviews');
+      await reviewRows(page).nth(1).getByRole('rowheader').getByRole('link').click();
+      await expect(page.getByRole('radio', { name: /Clear local evidence$/ })).toBeChecked();
     },
   },
   {

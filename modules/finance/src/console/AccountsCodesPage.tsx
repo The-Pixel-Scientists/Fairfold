@@ -23,12 +23,13 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import { currencyName, currencyOf } from '@pixel-scientists/domain/platform';
+import { fileWords } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 
 import { accountsCodesSchema, MAX_CODE_CATEGORIES, MAX_CODES } from '../contracts/index.ts';
 import type { AccountsChoices, AccountsCodes, AccountsOverview } from '../contracts/index.ts';
 import { NoFile } from './accounts-parts.tsx';
-import { codesFromFile, readCodes, wordsOf, writeCodes, type CodeList } from './code-list.ts';
+import { codesFromFile, readCodes, writeCodes, type CodeList } from './code-list.ts';
 import { loadAccountsSettings, saveAccountsCodes } from './loaders.ts';
 import { PaymentsScreen, refuse } from './owed-parts.tsx';
 import {
@@ -103,7 +104,7 @@ function CodesField({
       setSaid('Choose a file of up to 5 MB.');
       return;
     }
-    const text = codesFromFile(await wordsOf(file));
+    const text = codesFromFile(await fileWords(file));
     const found = readCodes(text).codes.length;
     if (found === 0) {
       setSaid('No codes were found in that file.');
@@ -244,8 +245,8 @@ function Codes({ overview, choices }: { overview: AccountsOverview; choices: Acc
           <p className="text-body text-muted">
             Put one to a line: the code, a comma, then the name, such as 4000, Grants awarded. Two
             columns copied from a spreadsheet work too. If your package goes by names alone, put
-            only the name. You need the accounts that grants, payments and money owed go to, not
-            every one you have.
+            only the name. You need the accounts that grants, payments, money owed and gifts go to,
+            not every one you have.
           </p>
           <CodesField
             id="accounts"

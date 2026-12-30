@@ -1,8 +1,11 @@
 # Interface principles
 
-These principles guide the interfaces of every product The Pixel Scientists
-build. Each one rests on published research rather than fashion, and each
-lists the study behind it.
+**Substance is style. People, not programs.**
+
+We believe in people using products made for them, in the way they want to, not
+handed down from on high. These principles are what that means for the
+interface of every product The Pixel Scientists build. Each one rests on
+published research rather than fashion, and each lists the study behind it.
 
 1. **You arrange it; it never rearranges itself.** People can set the
    interface up for the way they work and save that set-up. Menus and

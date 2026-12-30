@@ -4,7 +4,7 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
-## Up to v1.1.2
+## Up to v1.2.0
 
 - Funders a charity might ask, the people there, and what each has open (#366).
 - A fit check of the organisation's own questions, added up into a score, with

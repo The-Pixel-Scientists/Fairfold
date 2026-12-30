@@ -521,7 +521,7 @@ describe('check your answers', () => {
     const link = within(missing).getByRole('link', {
       name: 'Your latest accounts: Upload a file for this question.',
     });
-    expect(link.getAttribute('href')).toBe(`${budget}#f_accounts`);
+    expect(link.getAttribute('href')).toBe(`${budget}?from=check#f_accounts`);
     expect(screen.queryByRole('button', { name: 'Submit application' })).toBeNull();
   });
 

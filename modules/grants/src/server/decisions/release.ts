@@ -30,7 +30,8 @@ import {
   standingOf,
 } from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
-import { money } from './read.ts';
+import { lastChanged, money } from './read.ts';
+import { nothingSaid, saidOf } from './reasons.ts';
 import { queueEmails } from './send.ts';
 import { decisionsDb } from './tables.ts';
 
@@ -38,9 +39,18 @@ const refusals = {
   notReleasable:
     'This submission has no decision waiting to be released in this round. Remove it and try again.',
   none: 'No decisions were released. Remove the ones listed and try again.',
+  since:
+    'No decisions were released. Someone has changed one since you opened this page. Reload it to read them again, because a release is final.',
   heldBack:
     'No decisions were released. Some awards are not yet approved under your delegated authority: release the others, or get these approved first.',
 } as const;
+
+/** The same times, however they are ordered. */
+function sameTimes(a: readonly number[], b: readonly number[]): boolean {
+  const inOrder = (times: readonly number[]) => times.toSorted((x, y) => x - y);
+  const other = inOrder(b);
+  return a.length === b.length && inOrder(a).every((time, index) => time === other[index]);
+}
 
 export function releaseHandlers(deps: DecisionDependencies) {
   async function releaseDecisions({
@@ -69,6 +79,7 @@ export function releaseHandlers(deps: DecisionDependencies) {
         'd.recorded_by',
         'd.approval_request_id',
         'd.board_decision_id',
+        'd.updated_at',
         'a.id as application_id',
         'a.organisation_id',
         'a.applicant_person_id',
@@ -146,6 +157,19 @@ export function releaseHandlers(deps: DecisionDependencies) {
           }),
         );
       }
+    }
+
+    // After the awards still held back: whoever read the page left those out, and is told of them first.
+    const { readAt } = input.body;
+    if (readAt !== undefined) {
+      const said = await saidOf(
+        tx,
+        decisions.map((decision) => decision.id),
+      );
+      const now = decisions.map((decision) =>
+        Date.parse(lastChanged(decision.updated_at, said.get(decision.id) ?? nothingSaid)),
+      );
+      if (!sameTimes(now, readAt.map(Date.parse))) throw deps.refuse(409, refusals.since);
     }
 
     if (decisions.length > 0) {

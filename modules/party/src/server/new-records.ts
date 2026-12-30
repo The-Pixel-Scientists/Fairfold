@@ -74,9 +74,9 @@ async function organisationMatches(db: PartyDb, input: Organisation): Promise<Ma
     )
     .execute();
   for (const { id, address_postcode, score } of names) {
-    if (score >= duplicateThresholds.name) matches.push([id, 'name']);
+    if (score >= duplicateThresholds.name) matches.push([id, 'name', score]);
     if (address_postcode === input.registeredAddress.postcode)
-      matches.push([id, 'name_and_postcode']);
+      matches.push([id, 'name_and_postcode', score]);
   }
   return matches;
 }

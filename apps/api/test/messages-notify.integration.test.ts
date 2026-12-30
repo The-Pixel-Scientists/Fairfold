@@ -136,6 +136,7 @@ describe('queueing the notification', () => {
         logo: () => Promise.resolve(undefined),
         portalCss: () => Promise.resolve(undefined),
         rounds: () => Promise.resolve([]),
+        roundChecks: () => Promise.resolve([]),
         embedOrigins: () => Promise.resolve([]),
       },
       jobs: t.jobs,

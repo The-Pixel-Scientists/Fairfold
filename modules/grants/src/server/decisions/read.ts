@@ -8,7 +8,9 @@ import { currencyOf, type Money } from '@pixel-scientists/domain/platform';
 
 import { applicantNames } from '../applicants.ts';
 import type { Decision, DecisionList, DecisionRow } from '../../contracts/index.ts';
-import { weightedTotal, spreadOf } from '../assessment/totals.ts';
+import { adjustedMeans } from '../assessment/patterns.ts';
+import { meanOf, shown, weightedTotal } from '../assessment/totals.ts';
+import { withheldFrom } from '../assessment/withheld.ts';
 import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import {
@@ -18,6 +20,7 @@ import {
   requestStatuses,
 } from './authority.ts';
 import type { AwardWorkflow, DecisionDependencies } from './context.ts';
+import { nothingSaid, readReasons, type Said } from './reasons.ts';
 import { decisionsDb } from './tables.ts';
 
 export const money = (amountMinor: string, currency: string | null): Money => ({
@@ -31,20 +34,28 @@ interface DecisionColumns {
   readonly currency: string | null;
   readonly recorded_at: Date;
   readonly released_at: Date | null;
+  readonly updated_at: Date;
 }
 
-export const toDecision = (row: DecisionColumns): Decision => ({
+/** When a decision was last changed, or what is said with it was. */
+export const lastChanged = (row: Date, { changedAt }: Said): string =>
+  (changedAt !== undefined && changedAt > row ? changedAt : row).toISOString();
+
+export const toDecision = (row: DecisionColumns, said: Said): Decision => ({
   outcome: row.outcome,
   amount: row.amount_minor === null ? null : money(row.amount_minor, row.currency),
   recordedAt: row.recorded_at.toISOString(),
   releasedAt: row.released_at?.toISOString() ?? null,
+  reasons: [...said.reasons],
+  feedback: said.feedback,
+  updatedAt: lastChanged(row.updated_at, said),
 });
 
-/** The mean weighted total and the count of each application's submitted reviews in the round. */
+/** The mean weighted total, in unrounded hundredths, and the count of each application's submitted reviews in the round. */
 async function reviewsOf(
   tx: Tx,
   roundId: string,
-): Promise<ReadonlyMap<string, { mean: number | null; reviews: number }>> {
+): Promise<ReadonlyMap<string, { mean: number; reviews: number }>> {
   const rows = await decisionsDb(tx)
     .selectFrom('grants.assignment as a')
     .innerJoin('grants.score as s', 's.assignment_id', 'a.id')
@@ -61,10 +72,10 @@ async function reviewsOf(
     totals.set(application_id, reviews);
   }
   return new Map(
-    [...totals].map(([applicationId, reviews]) => {
-      const spread = spreadOf([...reviews.values()].map((scores) => weightedTotal(scores)));
-      return [applicationId, { mean: spread.mean, reviews: reviews.size }];
-    }),
+    [...totals].map(([applicationId, reviews]) => [
+      applicationId,
+      { mean: meanOf([...reviews.values()].map(weightedTotal)) ?? 0, reviews: reviews.size },
+    ]),
   );
 }
 
@@ -76,6 +87,8 @@ async function reviewsOf(
 export async function readDecisionList(
   tx: Tx,
   roundId: string,
+  /** Who is reading: a score is left out where it is kept from them. */
+  membershipId: string,
   authority: {
     readonly workflow: AwardWorkflow;
     readonly deps: Pick<DecisionDependencies, 'boardDecisions'>;
@@ -89,26 +102,35 @@ export async function readDecisionList(
     .innerJoin('grants.stage as s', 's.id', 'a.stage_id')
     .leftJoin('grants.decision as d', 'd.application_id', 'a.id')
     .leftJoin('grants.decision_email as e', 'e.decision_id', 'd.id')
+    // In the same query as the outcome: read apart, one could be older than the time shown for both.
+    .leftJoin('grants.decision_feedback as f', 'f.decision_id', 'd.id')
     .select((eb) => [
       'a.id',
       // The applicant: the organisation, or the person for an individual's application (#209).
       eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
       's.id as stage_id',
       's.name as stage_name',
+      'd.id as decision_id',
       'd.outcome',
       'd.amount_minor',
       'd.currency',
       'd.recorded_at',
       'd.recorded_by',
       'd.released_at',
+      'd.updated_at',
       'd.approval_request_id',
       'd.board_decision_id',
       'e.status as email_status',
+      'f.reasons',
+      'f.feedback',
+      'f.updated_at as said_at',
     ])
     .where('a.round_id', '=', roundId)
     .where('a.status', '=', 'submitted')
     .execute();
   const reviews = await reviewsOf(tx, roundId);
+  const kept = await withheldFrom(tx, membershipId);
+  const adjusted = await adjustedMeans(tx, roundId);
   const names = new Map(
     [
       ...(await applicantNames(
@@ -152,22 +174,45 @@ export async function readDecisionList(
 
   let awarded = 0;
   let unsentEmails = 0;
+  /** What the list is ordered by: the mean in use before it is rounded, so that a hair's difference counts. */
+  const order = new Map<string, number>();
+  const points = (mean: number | undefined) => (mean === undefined ? null : shown(mean));
   const submissions = rows.flatMap((row): DecisionRow[] => {
     const organisation = names.get(row.organisation_id);
     if (organisation === undefined) return [];
     const decision =
-      row.outcome === null || row.recorded_at === null
+      row.outcome === null ||
+      row.recorded_at === null ||
+      row.updated_at === null ||
+      row.decision_id === null
         ? null
-        : toDecision({ ...row, outcome: row.outcome, recorded_at: row.recorded_at });
+        : toDecision(
+            {
+              ...row,
+              outcome: row.outcome,
+              recorded_at: row.recorded_at,
+              updated_at: row.updated_at,
+            },
+            row.reasons === null || row.feedback === null || row.said_at === null
+              ? nothingSaid
+              : { reasons: row.reasons, feedback: row.feedback, changedAt: row.said_at },
+          );
     awarded += Number(row.amount_minor ?? 0);
     if (row.email_status === 'pending' || row.email_status === 'failed') unsentEmails++;
     const scored = reviews.get(row.id);
+    const withheld = scored === undefined ? undefined : kept.any(row.id);
+    const mean = withheld === undefined ? scored?.mean : undefined;
+    const adjustedMean = withheld === undefined ? adjusted.means.get(row.id) : undefined;
+    const inUse = adjustedMean ?? mean;
+    if (inUse !== undefined) order.set(row.id, inUse);
     return [
       {
         submissionId: row.id,
         organisation,
         stage: { id: row.stage_id, name: row.stage_name },
-        meanScore: scored?.mean ?? null,
+        meanScore: points(mean),
+        ...(adjusted.enough ? { adjustedScore: points(adjustedMean) } : {}),
+        ...(withheld === undefined ? {} : { withheld }),
         reviews: scored?.reviews ?? 0,
         decision,
         email: row.email_status,
@@ -175,10 +220,11 @@ export async function readDecisionList(
       },
     ];
   });
+  const by = ({ submissionId }: DecisionRow) => order.get(submissionId);
   submissions.sort(
     (a, b) =>
-      Number(a.meanScore === null) - Number(b.meanScore === null) ||
-      (b.meanScore ?? 0) - (a.meanScore ?? 0) ||
+      Number(by(a) === undefined) - Number(by(b) === undefined) ||
+      (by(b) ?? 0) - (by(a) ?? 0) ||
       a.organisation.name.localeCompare(b.organisation.name) ||
       a.submissionId.localeCompare(b.submissionId),
   );
@@ -191,7 +237,19 @@ export async function readDecisionList(
       awardMaximum: round.awardMaximum,
     },
     submissions,
+    ...(adjusted.adjusting
+      ? {
+          adjustedScores: adjusted.enough
+            ? adjusted.inPart
+              ? ('in_part' as const)
+              : ('in_use' as const)
+            : adjusted.tooMany
+              ? ('too_many' as const)
+              : ('too_few' as const),
+        }
+      : {}),
     awarded: { amountMinor: awarded, currency: round.budget.currency },
     unsentEmails,
+    reasons: [...(await readReasons(tx)).reasons],
   };
 }

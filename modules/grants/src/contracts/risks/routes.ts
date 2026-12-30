@@ -15,6 +15,7 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
+import { enteredDay } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 /** The kinds of risk every funder starts with, and the words shipped for each. */
@@ -118,7 +119,7 @@ export const riskReviewInputSchema = z.strictObject({
   impact: score,
   status: riskStatusSchema,
   mitigation: words.default(''),
-  reviewOn: day.nullable().default(null),
+  reviewOn: enteredDay().nullable().default(null),
 });
 
 export type RiskReviewInput = z.input<typeof riskReviewInputSchema>;

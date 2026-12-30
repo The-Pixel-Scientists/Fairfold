@@ -6,6 +6,7 @@
 // only which two match. It is advisory. Nothing here holds a payment, and
 // dismissing a pair says who looked into it and what they found.
 
+import { csvDay } from '@pixel-scientists/domain/platform';
 import {
   Button,
   DataTable,
@@ -19,6 +20,7 @@ import {
   useCan,
   useListView,
   useLoad,
+  useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -45,6 +47,7 @@ function Sharer({ sharer, linked }: { sharer: Sharer; linked: boolean }) {
 
 function Pairs({ list }: { list: SharedBankDetailsList }) {
   const readsCrm = useCan('crm.records.read');
+  const timeZone = useTenantTimeZone();
   const [dismissing, setDismissing] = useState<DuplicateFlag | null>(null);
   const [changed, setChanged] = useState<ReadonlyMap<string, DuplicateFlag>>(new Map());
   const [said, setSaid] = useState('');
@@ -72,7 +75,7 @@ function Pairs({ list }: { list: SharedBankDetailsList }) {
       key: 'since',
       header: 'Since',
       sortable: true,
-      cell: (pair) => formatDay(pair.since.slice(0, 10)),
+      cell: (pair) => formatDay(csvDay(pair.since, timeZone)),
     },
     {
       key: 'status',
@@ -134,7 +137,7 @@ function Pairs({ list }: { list: SharedBankDetailsList }) {
     csv: [
       { header: 'Payee', value: (pair) => pair.party.name },
       { header: 'Same account as', value: (pair) => pair.otherParty.name },
-      { header: 'Since', value: (pair) => pair.since.slice(0, 10) },
+      { header: 'Since', value: (pair) => csvDay(pair.since, timeZone) },
       {
         header: 'Status',
         value: ({ flag }) => (flag.dismissal === null ? 'Open' : 'Dismissed'),

@@ -28,6 +28,7 @@ import { readDatabaseName, readServerConnection, type Env } from '../scripts/set
 import { DEMO_MARK } from '../src/demo.ts';
 import { checkConnection } from './guard.ts';
 import { writeTenant, type SeededTenant } from './scenario.ts';
+import { holdInserts } from './held.ts';
 import { hollinsea } from './scenarios/demo/hollinsea.ts';
 import { writeArchive } from './scenarios/demo/archive.ts';
 import { writeAudits } from './scenarios/demo/audits.ts';
@@ -37,19 +38,24 @@ import { writeDemoFlow } from './scenarios/demo/flow.ts';
 import { writeDepth } from './scenarios/demo/depth.ts';
 import { writeAwards } from './scenarios/demo/awards.ts';
 import { writeFellowships } from './scenarios/demo/fellowships.ts';
-import { writeVotes } from './scenarios/demo/votes.ts';
+import { writePotPayments, writeVotes } from './scenarios/demo/votes.ts';
 import { readBankDetailsSecret, writeBankDetails } from './scenarios/demo/bank.ts';
 import { writeApprovals } from './scenarios/demo/approvals.ts';
 import { writeCases } from './scenarios/demo/cases.ts';
 import { writeChecks } from './scenarios/demo/checks.ts';
 import { writeColleagues } from './scenarios/demo/colleagues.ts';
+import { writeGreening } from './scenarios/demo/greening.ts';
 import { writeDocumentImport } from './scenarios/demo/documents.ts';
+import { writeDecisionWords } from './scenarios/demo/decisions.ts';
 import { writeDesk, writeFunderDetails } from './scenarios/demo/desk.ts';
 import { writeAccountsLink } from './scenarios/demo/accounts.ts';
 import { writeActivities } from './scenarios/demo/activities.ts';
 import { writeFundraising } from './scenarios/demo/fundraising.ts';
+import { writeFundBalances } from './scenarios/demo/fund-balances.ts';
+import { writeHeldFunds } from './scenarios/demo/held-funds.ts';
 import { writeFunds } from './scenarios/demo/funds.ts';
 import { writeMoneyOwed } from './scenarios/demo/owed.ts';
+import { writeFiledEmails } from './scenarios/demo/emails.ts';
 import { writeDuplicateFlags, writeHistory } from './scenarios/demo/history.ts';
 import { writeImpact } from './scenarios/demo/impact.ts';
 import { writeImports } from './scenarios/demo/imports.ts';
@@ -60,11 +66,18 @@ import { writeRegisters } from './scenarios/demo/registers.ts';
 import { writeReports } from './scenarios/demo/reports.ts';
 import { writeScreening } from './scenarios/demo/screening.ts';
 import { writeOwnRoles, writePaymentRoles } from './scenarios/demo/staff.ts';
+import { writeBankMatches, writeCoSigned } from './scenarios/demo/signing.ts';
+import { writeContacts } from './scenarios/demo/contacts.ts';
+import { writeReferences } from './scenarios/demo/references.ts';
+import { writeInterimReports } from './scenarios/demo/interim.ts';
+import { writeStanding } from './scenarios/demo/standing.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
+import { writeMailingService } from './scenarios/demo/mailing-service.ts';
 import { writeProposals } from './scenarios/demo/proposals.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { writeFundingMap } from './scenarios/demo/openGrants.ts';
+import { publishedToOurs, writeWhoIsWho } from './scenarios/demo/fundedElsewhere.ts';
 import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
 import { writeTerms } from './scenarios/demo/terms.ts';
 import { writeVolunteers } from './scenarios/demo/volunteers.ts';
@@ -88,12 +101,13 @@ const LOCK_TIMEOUT = '60s';
  * waiting in Payments get bank details too (scenarios/demo/bank.ts).
  */
 export async function writeDemo(
-  client: pg.ClientBase,
+  connected: pg.ClientBase,
   password: string,
   bankDetailsSecret?: string,
   { funder: tenant, charity }: typeof demoTenants = demoTenants,
 ): Promise<SeededTenant> {
   const parts = await loadParts();
+  const { client, insert } = holdInserts(connected);
   await client.query('BEGIN');
   try {
     const shell = await writeTenant(client, tenant, password);
@@ -101,7 +115,7 @@ export async function writeDemo(
       Object.entries(shell.rows).map(([table, ids]) => [table, [...ids]]),
     );
     await requireTenant(client, shell.id);
-    const writer = partWriter(client, tenant, shell, rows);
+    const writer = partWriter(client, tenant, shell, rows, insert);
     for (const part of parts) {
       if (tenant.tools.includes(part.tool)) await part.write(writer);
     }
@@ -129,33 +143,53 @@ export async function writeDemo(
     await writeAudits(writer);
     await writeFellowships(writer);
     await writeVotes(writer);
+    await writePotPayments(writer);
     await writeRegisters(writer);
     await writeLifecycle(writer);
     await writeApprovals(writer);
     await writeDocumentImport(writer);
     await writeImports(writer);
+    await writeGreening(writer);
     await writeColleagues(writer);
+    await writeDecisionWords(writer);
+    await writeFiledEmails(writer);
+    await writeReferences(writer);
+    await writeContacts(writer);
     await writeVolunteers(writer);
     await writeField(writer);
     await writeFunds(writer, await writeActivities(writer));
     await writeFundraising(writer);
+    // After writeFundraising(), whose gifts are part of what is left.
+    await writeFundBalances(writer);
     await writeMoneyOwed(writer);
     await writeAccountsLink(writer);
     // After writeAccountsLink(), which reads each award as it was first made.
     await writeTerms(writer);
+    // After writeTerms(), which agrees the dates of the grants it has a story for.
+    await writeStanding(writer);
+    await writeInterimReports(writer);
+    // The agreed dates, payments and conditions are part of what is signed, so they come first.
+    await writeCoSigned(writer);
+    await writeBankMatches(writer);
     // After every application is in, because each one is screened as it arrives.
     await writeScreening(writer);
-    await writeFundingMap(writer);
+    await writeFundingMap(writer, await publishedToOurs(writer));
+    await writeWhoIsWho(writer);
     const den = await writeTenant(client, charity, password);
-    await writeProfiles(writer, partWriter(client, charity, den, {}));
+    await writeProfiles(writer, partWriter(client, charity, den, {}, insert));
     await writeRecruitment(writer);
     await writeMembership(writer);
     await writeCases(writer);
     await writeProposals(writer);
+    // Its charges go by what was paid out of a fund, so every payment is settled before it.
+    await writeHeldFunds(writer);
+    // Last, because it sends everyone the rest has agree.
+    await writeMailingService(writer);
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {
-    await client.query('ROLLBACK');
+    // Through the client itself, so nothing still held is sent first.
+    await connected.query('ROLLBACK');
     throw error;
   }
 }

@@ -70,6 +70,22 @@ export function totalWords(
   return [...totals].map(([currency, minor]) => pounds(minor, currency)).join(' and ');
 }
 
+/**
+ * A key for each row of the table. A payment or an instalment has an id; money paid back has
+ * none, so two repayments received on one day are told apart by their place among the rows.
+ */
+export function rowKeys(rows: readonly LedgerRow[]): Map<LedgerRow, string> {
+  const seen = new Map<string, number>();
+  return new Map(
+    rows.map((row) => {
+      const key = `${row.kind}-${row.paymentId ?? row.instalmentId ?? row.dueOn}`;
+      const before = seen.get(key) ?? 0;
+      seen.set(key, before + 1);
+      return [row, before === 0 ? key : `${key}-${String(before)}`];
+    }),
+  );
+}
+
 const problemOf = (error: unknown) =>
   asProblem(error)?.detail ?? 'Something went wrong. Try again.';
 
@@ -105,6 +121,9 @@ function ExportPanel() {
       setPending(false);
     }
   }
+
+  const shown = made?.rows.slice(0, SHOWN) ?? [];
+  const keys = rowKeys(shown);
 
   const setReference = (paymentId: string, reference: string | null) => {
     setMade((now) =>
@@ -229,8 +248,8 @@ function ExportPanel() {
             <DataTable
               caption={`What the export holds${made.rows.length > SHOWN ? `, first ${String(SHOWN)} rows` : ''}`}
               columns={columns}
-              rows={made.rows.slice(0, SHOWN)}
-              rowKey={(row) => `${row.kind}-${row.paymentId ?? row.instalmentId ?? row.dueOn}`}
+              rows={shown}
+              rowKey={(row) => keys.get(row) ?? ''}
               empty={<p className="text-muted">Nothing in these dates.</p>}
             />
           </div>

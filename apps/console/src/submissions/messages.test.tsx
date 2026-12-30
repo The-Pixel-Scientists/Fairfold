@@ -79,6 +79,7 @@ const message = (
   sentAt: '2026-10-22T10:00:00.000Z',
   unread: false,
   fromAddress: null,
+  dropped: null,
   files: [],
   emailedTo: [],
   changes: [],

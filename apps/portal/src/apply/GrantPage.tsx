@@ -39,6 +39,7 @@ import {
   buttonLook,
   useParams,
   useWording,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { StatItem, TagTone } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
@@ -57,7 +58,7 @@ import {
   sentPath,
   spendPath,
 } from '../paths.ts';
-import { reportWaiting } from './grantLink.tsx';
+import { reportWaiting, toSign } from './grantLink.tsx';
 import { reportStanding } from './reportStanding.ts';
 import { maybe } from './maybe.ts';
 import { MessagesLink } from './messagesLink.tsx';
@@ -133,16 +134,17 @@ interface Task {
 /** What the funder is waiting for from the grantee, most pressing first. */
 function tasksOf({ application, reports, agreement, figures }: Loaded, word: Word): Task[] {
   const tasks: Task[] = [];
-  if (agreement?.agreement?.state === 'offered') {
+  if (agreement?.agreement && toSign(agreement)) {
+    const several = agreement.agreement.signaturesNeeded > 1;
     tasks.push({
       key: 'agreement',
-      words: `Accept your ${word('award.agreement').toLowerCase()}`,
+      words: `${several ? 'Sign' : 'Accept'} your ${word('award.agreement').toLowerCase()}`,
       detail: agreement.agreement.offeredAt
         ? `Offered ${dateWords(agreement.agreement.offeredAt)}`
         : 'Offered',
       to: agreementPath(application.id),
       tone: 'warning',
-      tag: 'To accept',
+      tag: several ? 'To sign' : 'To accept',
     });
   }
   for (const report of reports ?? []) {
@@ -298,6 +300,7 @@ function Reports({
   application: Application;
   reports: ApplicantReport[];
 }) {
+  const tenantDay = useTenantDay();
   return (
     <Block title="Progress reports">
       <Rows label="Progress reports">
@@ -316,7 +319,7 @@ function Reports({
               detail={
                 report.submittedAt === null
                   ? `Due ${dateWords(report.dueOn)}`
-                  : `Due ${dateWords(report.dueOn)}. Sent ${dateWords(report.submittedAt)}`
+                  : `Due ${dateWords(report.dueOn)}. Sent ${dateWords(tenantDay(report.submittedAt))}`
               }
               tag={<Tag tone={tone}>{words}</Tag>}
             />
@@ -339,6 +342,7 @@ function Payments({
   reports: readonly ApplicantReport[];
   word: Word;
 }) {
+  const tenantDay = useTenantDay();
   const terms = agreement.agreement;
   const waitsFor = (reportId: string | null) => {
     const report = reportId === null ? undefined : reports.find(({ id }) => id === reportId);
@@ -352,8 +356,10 @@ function Payments({
         <p className="max-w-prose text-body text-ink">
           {word('award.agreement')}:{' '}
           {terms.state === 'accepted' && terms.acceptedAt !== null
-            ? `accepted ${dateWords(terms.acceptedAt)}.`
-            : 'waiting for you to accept it.'}{' '}
+            ? `accepted ${dateWords(tenantDay(terms.acceptedAt))}.`
+            : toSign(agreement)
+              ? `waiting for you to ${terms.signaturesNeeded > 1 ? 'sign' : 'accept'} it.`
+              : 'waiting for others at your organisation to sign it.'}{' '}
           <Link to={agreementPath(application.id)}>Read it</Link>
         </p>
       )}
@@ -487,6 +493,7 @@ function Figures({
   application: Application;
   figures: ApplicantFigures;
 }) {
+  const tenantDay = useTenantDay();
   return (
     <Block title="Figures">
       {figures.figures.length === 0 ? (
@@ -507,7 +514,7 @@ function Figures({
                     ? String(figure.value)
                     : `${indicator.name}: ${formatFigure(indicator, figure.value)}`
                 }
-                detail={`For ${dateWords(figure.periodStart)} to ${dateWords(figure.periodEnd)}. Sent ${dateWords(figure.reportedAt)}`}
+                detail={`For ${dateWords(figure.periodStart)} to ${dateWords(figure.periodEnd)}. Sent ${dateWords(tenantDay(figure.reportedAt))}`}
                 tag={<Tag tone={standing.tone}>{standing.words}</Tag>}
               />
             );
@@ -587,6 +594,7 @@ function grantView(loaded: Loaded, word: Word, retry: () => void): View {
             <SpendHistory
               history={spend.history}
               lines={spend.lines}
+              work={spend.work}
               agreedMinor={spend.lines.reduce((sum, line) => sum + committedOf(line), 0)}
               currency={spend.currency}
             />

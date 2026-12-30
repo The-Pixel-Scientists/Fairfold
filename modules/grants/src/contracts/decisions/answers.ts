@@ -8,9 +8,11 @@ import { idSchema } from '@pixel-scientists/domain';
 import { moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { withheldSchema } from '../assessment/answers.ts';
 import { boardDecisionSchema } from '../programme/case.ts';
 import { outcomeSchema } from '../programme/lists.ts';
 import { decisionEmailStatusSchema } from './lists.ts';
+import { decisionReasonSchema } from './reasons.ts';
 
 /** A recorded decision. `amount` is set exactly when accepted; `releasedAt` is null until released. */
 export const decisionSchema = z.object({
@@ -18,6 +20,12 @@ export const decisionSchema = z.object({
   amount: moneySchema.nullable(),
   recordedAt: z.iso.datetime(),
   releasedAt: z.iso.datetime().nullable(),
+  /** Why there is no award, as keys in the organisation's list (ADR 0115). Staff's alone. Absent from an older server. */
+  reasons: z.array(z.string()).optional(),
+  /** What the applicant reads once it is released; empty when nothing was written. Absent from an older server. */
+  feedback: z.string().optional(),
+  /** When the decision, its reasons or its feedback last changed. Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Decision = z.infer<typeof decisionSchema>;
@@ -76,6 +84,14 @@ export const decisionRowSchema = z.object({
   organisation: z.object({ id: idSchema, name: z.string() }),
   stage: z.object({ id: idSchema, name: z.string() }),
   meanScore: z.number().nullable(),
+  /**
+   * The same mean allowing for how high or low each reviewer marks, where the
+   * round uses adjusted scores (ADR 0129). Null or absent where it does not,
+   * or has too few scores for it.
+   */
+  adjustedScore: z.number().nullable().optional(),
+  /** Why its scores are left out for this reader. Absent when they are not. */
+  withheld: withheldSchema.optional(),
   reviews: z.int(),
   decision: decisionSchema.nullable(),
   email: decisionEmailStatusSchema.nullable(),
@@ -90,7 +106,7 @@ export type DecisionRow = z.infer<typeof decisionRowSchema>;
 
 /**
  * A round's submitted submissions, the highest mean score first, then
- * those with none. `awarded` adds up every accepted amount, released or
+ * those with none; where adjusted scores are in use, by those. `awarded` adds up every accepted amount, released or
  * not, to compare with the budget; going over is shown, not refused.
  * `unsentEmails` counts the round's emails waiting to send or not sent.
  */
@@ -103,8 +119,16 @@ export const decisionListSchema = z.object({
     awardMaximum: moneySchema,
   }),
   submissions: z.array(decisionRowSchema),
+  /**
+   * Whether a stage of the round uses adjusted scores, and what stops them
+   * being worked out, if anything does. `in_part` is when one stage's are
+   * and another's scores count as given. Absent when none uses them.
+   */
+  adjustedScores: z.enum(['in_use', 'in_part', 'too_few', 'too_many']).optional(),
   awarded: moneySchema,
   unsentEmails: z.int(),
+  /** The organisation's reasons for giving no award, those it has switched off too. Absent from an older server. */
+  reasons: z.array(decisionReasonSchema).optional(),
 });
 
 export type DecisionList = z.infer<typeof decisionListSchema>;

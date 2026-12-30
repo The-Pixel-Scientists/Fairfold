@@ -614,6 +614,18 @@ describe('upload', () => {
     expect(requests).toEqual([]);
   });
 
+  it('sends record ids in the query, checked as call() checks them', async () => {
+    const withQuery = { ...attach, query: z.strictObject({ personId: idSchema }) };
+    const request = new FakeRequest();
+    const send = (personId: string) =>
+      upload(withQuery, { params: { applicationId: ID }, query: { personId } }, file, {
+        request: () => request,
+      });
+    expect(await failure(send('x'))).toMatchObject({ status: 400, detail: messages.fixFields });
+    void send(ID).catch(() => undefined);
+    expect(request.url).toMatch(new RegExp(`\\?personId=${ID}$`));
+  });
+
   it('refuses a bad name, a file over the limit or bad params, before sending', async () => {
     for (const [chosen, detail] of [
       [{ name: 'a/b.pdf', size: 1 }, fileNameMessages.characters],
@@ -630,12 +642,11 @@ describe('upload', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it('takes only routes with the raw upload kind and no query, and call() refuses them', async () => {
+  it('takes only routes with the raw upload kind, and call() refuses them', async () => {
     const request = vi.fn(() => new FakeRequest());
     const json = { ...attach, body: z.strictObject({ title: z.string() }) };
-    const withQuery = { ...attach, query: z.strictObject({ note: z.string() }) };
     const tooLarge = { ...attach, body: { raw: ['application/octet-stream'], maxBytes: 2 ** 40 } };
-    for (const route of [json, withQuery, tooLarge]) {
+    for (const route of [json, tooLarge]) {
       await expect(
         upload(route as unknown as UploadRouteContract, {}, file, { request }),
       ).rejects.toThrow(TypeError);

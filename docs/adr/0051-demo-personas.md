@@ -87,6 +87,12 @@ account is a persona.
   a session for the persona's fixed account, with MFA complete in the
   console and not required in the portal, recorded as a sign-in.
 
+A link can choose the persona and the page: `/?as=programme-manager&open=/payments`
+on either root page signs in as that persona and opens that page of its
+workspace. `as` is a persona's id, and `open` must be a path inside the app;
+anything else is ignored and the visitor chooses as usual. The website's pages
+about a feature use it to lead straight to that feature.
+
 With `TPS_DEMO=1` the API checks the mark at start-up and refuses to start
 without it. A persona is one of a fixed list in
 `packages/domain/src/auth/demo.ts`, and its account must have an address at

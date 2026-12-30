@@ -58,7 +58,8 @@ export function Entry({
   /** One of its boxes has an error, so it is open whatever anyone pressed. */
   wrong?: boolean;
   onMove: (to: number) => void;
-  onRemove: () => void;
+  /** Left out where the entry has to stay, such as one that records already use. */
+  onRemove?: (() => void) | undefined;
   children: ReactNode;
 }) {
   const [asked, setAsked] = useState(startOpen);
@@ -94,9 +95,11 @@ export function Entry({
           Move down <span className="sr-only">{said}</span>
         </Button>
       )}
-      <Button onClick={onRemove}>
-        Take out <span className="sr-only">{said}</span>
-      </Button>
+      {onRemove !== undefined && (
+        <Button onClick={onRemove}>
+          Take out <span className="sr-only">{said}</span>
+        </Button>
+      )}
     </div>
   );
   if (summary === undefined) {

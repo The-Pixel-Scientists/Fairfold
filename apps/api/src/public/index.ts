@@ -10,7 +10,11 @@ import {
   getPublicTenant,
   getThemeCss,
 } from '@pixel-scientists/domain/platform/settings';
-import { getPublicRound, listPublicRounds } from '@pixel-scientists/grants/contracts';
+import {
+  getPublicRound,
+  listPublicRoundChecks,
+  listPublicRounds,
+} from '@pixel-scientists/grants/contracts';
 
 import type { PublicTenants } from '../database.ts';
 import type { OpenToAll } from '../modules/types.ts';
@@ -36,6 +40,7 @@ export function publicRoutes(
     route(getPublicPortalCssDraft, handlers.getPublicPortalCssDraftHandler),
     route(listPublicRounds, programmes.listPublicRoundsHandler),
     route(getPublicRound, programmes.getPublicRoundHandler),
+    route(listPublicRoundChecks, programmes.listPublicRoundChecksHandler),
     route(getPublicEmbedOrigins, embedOriginHandlers(tenants).getPublicEmbedOriginsHandler),
   ];
 }

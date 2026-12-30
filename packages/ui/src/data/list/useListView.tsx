@@ -14,8 +14,11 @@
 import { call } from '@pixel-scientists/domain/api';
 import {
   LANGUAGE,
+  searchKey,
   formatNumber,
+  csvDay,
   csvText,
+  recordedFilter,
   recordListDownload,
   type CsvCell,
 } from '@pixel-scientists/domain/platform';
@@ -25,7 +28,7 @@ import type { ReactNode } from 'react';
 import { Button } from '../../Button.tsx';
 import { FormField, Input, Select } from '../../FormField.tsx';
 import { useLocation, useNavigate } from '../../router/context.ts';
-import { useCan } from '../../session/SessionProvider.tsx';
+import { useCan, useTenantTimeZone } from '../../session/SessionProvider.tsx';
 import type { SortState } from '../DataTable.tsx';
 
 type SortValue = string | number;
@@ -64,7 +67,11 @@ export interface ListViewOptions<Row> {
   pageSize?: number;
   /** The CSV's columns. Without them, the list has no download. */
   csv?: readonly ListCsvColumn<Row>[];
-  /** The file name without its extension. The date is added. */
+  /**
+   * The file name without its extension. The date is added. It may hold the
+   * organisation's own words, such as an event's title: only letters, digits
+   * and hyphens reach the file's name.
+   */
   fileName?: string;
   /**
    * For a page that shows more than one list: what this one is called there,
@@ -94,9 +101,8 @@ export interface ListView<Row> {
 
 const DEFAULT_PAGE_SIZE = 50;
 
-/** Text as a search compares it, ignoring case and accents. */
-export const foldText = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(LANGUAGE);
+/** Text as a search compares it, ignoring case, accents and which apostrophe or hyphen was typed. */
+export const foldText = searchKey;
 
 function compare(left: SortValue, right: SortValue): number {
   return typeof left === 'number' && typeof right === 'number'
@@ -114,11 +120,10 @@ export function saveText(name: string, text: string, type: string): void {
   URL.revokeObjectURL(url);
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 const slug = (text: string) =>
   foldText(text)
     .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 80)
     .replace(/^-|-$/g, '');
 
 const count = (n: number, noun: { one: string; other: string }) =>
@@ -227,10 +232,16 @@ export function useListView<Row>(options: ListViewOptions<Row>): ListView<Row> {
         csv === undefined ? null : (
           <Download
             list={options.list}
-            fileName={options.fileName ?? slug(noun.other)}
+            // A page with more than one list names each file apart: `events-past`.
+            fileName={[
+              slug(options.fileName ?? noun.other),
+              ...(scope === undefined ? [] : [slug(scope)]),
+            ]
+              .filter((part) => part !== '')
+              .join('-')}
             csv={csv}
             rows={ordered}
-            filters={[...chosen].map(([name, value]) => `${name}=${value}`)}
+            filters={[...chosen].map(([name, value]) => recordedFilter(name, value))}
             searched={q !== ''}
           />
         )
@@ -381,13 +392,14 @@ interface DownloadProps<Row> {
 
 function Download<Row>({ list, fileName, csv, rows, filters, searched }: DownloadProps<Row>) {
   const allowed = useCan('platform.lists.download');
+  const timeZone = useTenantTimeZone();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   if (!allowed || rows.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-3">
       {state === 'failed' && (
         <p role="alert" className="text-body text-danger">
-          The download was not recorded, so no file was made. Try again.
+          The download did not work, so no file was made. Try again.
         </p>
       )}
       <Button
@@ -395,15 +407,26 @@ function Download<Row>({ list, fileName, csv, rows, filters, searched }: Downloa
         onClick={() => {
           if (state === 'busy') return;
           setState('busy');
+          // The file is made first, so a download is recorded only when there is a file to save.
+          let text: string;
+          try {
+            text = csvText(
+              csv.map((column) => column.header),
+              rows.map((row) => csv.map((column) => column.value(row))),
+            );
+          } catch {
+            setState('failed');
+            return;
+          }
           call(recordListDownload, {
             body: { list, rows: rows.length, filters: [...filters], searched },
           }).then(
             () => {
-              const text = csvText(
-                csv.map((column) => column.header),
-                rows.map((row) => csv.map((column) => column.value(row))),
+              saveText(
+                `${fileName}-${csvDay(new Date(), timeZone)}.csv`,
+                text,
+                'text/csv;charset=utf-8',
               );
-              saveText(`${fileName}-${today()}.csv`, text, 'text/csv;charset=utf-8');
               setState('idle');
             },
             () => {

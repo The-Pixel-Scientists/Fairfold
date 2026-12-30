@@ -50,8 +50,8 @@ import {
   peopleWarehouse,
   refereeHandlers,
   sendCandidateNotice,
-  type PeopleDependencies,
 } from '@pixel-scientists/people/server';
+import type { RefereeLink } from '@pixel-scientists/people/server';
 import { privacyHold } from '@pixel-scientists/privacy/server';
 import { z } from 'zod';
 
@@ -61,12 +61,12 @@ import type { TenantTransaction } from '../database.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { membersWith } from '../platform/members.ts';
 import { memberNames } from '../platform/members/names.ts';
-import { ApiError } from '../problems.ts';
 import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
-import { makeCredential, readCredential } from './connect-secrets.ts';
+import { readCredential } from './connect-secrets.ts';
+import { refereeLinks } from './referee-links.ts';
 import {
   formInvitations,
   formQuestions,
@@ -76,7 +76,7 @@ import {
 import { settingsChange } from './last-changes.ts';
 import { personEmails } from './person-email.ts';
 import { switchedOn } from './switched-on.ts';
-import type { Mail, ModuleFactory } from './types.ts';
+import type { ModuleFactory } from './types.ts';
 
 /** Migration 0426's queues: the daily scan holds a slot, the send one notice row's id. */
 export const candidateClearQueue = defineQueue(
@@ -186,33 +186,6 @@ async function publicJobs(pool: Kysely<unknown>, slug: string): Promise<PublicJo
   return parsed.data;
 }
 
-type TenantRow = { 'app.tenant': { id: string; slug: string; name: string } };
-
-/** A referee's link and its email (ADR 0095). The key goes in the part of an address no server is sent. */
-const referees = (mail: Mail): PeopleDependencies['referees'] => ({
-  async newLink(tx) {
-    const { id, slug, name } = await tx
-      .$extendTables<TenantRow>()
-      .selectFrom('app.tenant')
-      .select(['id', 'slug', 'name'])
-      .executeTakeFirstOrThrow();
-    const { value, hash } = makeCredential('reference', id);
-    return {
-      hash,
-      address: `${mail.portalOrigin}/${encodeURIComponent(slug)}/reference#token=${value}`,
-      organisation: name,
-    };
-  },
-  async send(to, email, requestId) {
-    const sent = await mail.sender.send({ to, ...email, requestId });
-    if (!sent.sent) {
-      throw new ApiError(503, 'The email could not be sent. Try again in a few minutes.', {
-        reason: sent.code,
-      });
-    }
-  },
-});
-
 /** The module composed with `now` as the server clock, so a test can fix it. */
 export const peopleCompositionAt =
   (now: () => Date): ModuleFactory =>
@@ -245,22 +218,23 @@ export const peopleCompositionAt =
       recordConfig: async (tx, authorId, entityType, entityId, changes) => {
         await platform.recordConfig(tx, authorId, entityType, entityId, changes);
       },
-      referees: referees(mail),
+      referees: refereeLinks(mail, 'reference', 'reference'),
       now,
     });
     const { created } = platform;
 
     /**
      * Runs a referee's request in the tenant their key names, with nobody
-     * signed in. The tenant is a claim: the key's hash has to be found there.
+     * signed in. The tenant is a claim: the key's hash has to be found there,
+     * in the organisation whose page the link was opened on.
      */
     const asReferee = async <T>(
-      key: string,
+      { key, openedOn }: { readonly key: string; readonly openedOn: string },
       requestId: string,
       work: (
         page: ReturnType<typeof refereeHandlers>,
         tx: TenantTransaction,
-        keyHash: Buffer,
+        link: RefereeLink,
       ) => Promise<T>,
     ): Promise<T> => {
       const credential = readCredential('reference', key);
@@ -273,7 +247,7 @@ export const peopleCompositionAt =
           people: peopleByIds,
           record: (trx, event) => recordAudit(trx, { kind: 'system', requestId }, event),
         });
-        return work(page, tx, credential.hash);
+        return work(page, tx, { keyHash: credential.hash, slug: openedOn });
       });
     };
     const candidateHistory = recordHistory('people.candidate', 'candidateId', {
@@ -424,18 +398,19 @@ export const peopleCompositionAt =
         }),
         route(referenceRoutes.askForReferenceAgain, handlers.askForReferenceAgain),
         route(referenceRoutes.removeReference, handlers.removeReference),
+        route(referenceRoutes.removeNamedReferee, handlers.removeNamedReferee),
         route(referee.readRefereePage, ({ context, input: { body } }) =>
-          asReferee(body.key, context.requestId, (page, tx, keyHash) => page.readPage(tx, keyHash)),
+          asReferee(body, context.requestId, (page, tx, link) => page.readPage(tx, link)),
         ),
         route(referee.giveReference, ({ context, input: { body } }) =>
-          asReferee(body.key, context.requestId, async (page, tx, keyHash) => {
-            await page.give(tx, keyHash, body.answers);
+          asReferee(body, context.requestId, async (page, tx, link) => {
+            await page.give(tx, link, body.answers);
             return { given: true as const };
           }),
         ),
         route(referee.declineReference, ({ context, input: { body } }) =>
-          asReferee(body.key, context.requestId, async (page, tx, keyHash) => {
-            await page.decline(tx, keyHash);
+          asReferee(body, context.requestId, async (page, tx, link) => {
+            await page.decline(tx, link);
             return { declined: true as const };
           }),
         ),

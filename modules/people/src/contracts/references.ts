@@ -12,9 +12,10 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { emailSchema } from '@pixel-scientists/domain/auth';
+import { holdsAddress } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
-import { peopleMessages, says } from './messages.ts';
+import { peopleMessages, says, type PeopleMessage } from './messages.ts';
 import { line, optionalLine, paragraphs, timestampSchema } from './schemas.ts';
 
 export const MAX_REFERENCES = 6;
@@ -43,8 +44,12 @@ export const namedRefereeSchema = z.object({
 
 export type NamedReferee = z.infer<typeof namedRefereeSchema>;
 
+/** A name is a name: it holds no web or email address. */
+const refereeName = (empty: PeopleMessage) =>
+  line(200, empty).refine((value) => !holdsAddress(value), says(peopleMessages.refereeNameOnly));
+
 export const nameRefereeSchema = z.strictObject({
-  name: line(200, peopleMessages.refereeOwnName),
+  name: refereeName(peopleMessages.refereeOwnName),
   email: emailSchema,
   capacity: line(200, peopleMessages.refereeCapacity),
   askFirst: z.boolean(),
@@ -81,10 +86,12 @@ export const referenceListSchema = z.object({
 export type ReferenceList = z.infer<typeof referenceListSchema>;
 
 export const referenceInputSchema = z.strictObject({
-  name: line(200, peopleMessages.refereeName),
+  name: refereeName(peopleMessages.refereeName),
   email: emailSchema,
   /** How they know the candidate, such as their manager at an earlier job. */
   capacity: optionalLine(200),
+  /** Who the candidate named, where that is who is asked. A corrected address is kept on the name too. */
+  candidateRefereeId: idSchema.optional(),
 });
 
 export type ReferenceInput = z.infer<typeof referenceInputSchema>;
@@ -137,14 +144,29 @@ export const removeReference = defineRoute({
   responses: { 200: referenceListSchema },
 });
 
+export const removeNamedReferee = defineRoute({
+  ...manage,
+  method: 'DELETE',
+  path: '/console/recruitment/candidates/:candidateId/referees/:refereeId',
+  params: z.strictObject({ candidateId: idSchema, refereeId: idSchema }),
+  summary: 'Take out someone a candidate named, whom nobody has asked',
+  responses: { 200: referenceListSchema },
+});
+
 export const referenceRoutes = {
   listReferences,
   askForReference,
   askForReferenceAgain,
   removeReference,
+  removeNamedReferee,
 } as const;
 
 const refereeKey = z.string().max(200);
+/**
+ * Whose page the link was opened on: the first part of the page's address. It chooses nothing,
+ * since the key alone says where to look. The two have to agree.
+ */
+const refereePage = z.string().max(100);
 
 /** What the page shows whoever holds the link. */
 export const refereePageSchema = z.strictObject({
@@ -162,6 +184,7 @@ export type RefereePage = z.infer<typeof refereePageSchema>;
 /** One answer to each question the page showed, in its order. An empty one was left out. */
 export const giveReferenceSchema = z.strictObject({
   key: refereeKey,
+  openedOn: refereePage,
   answers: z
     .array(paragraphs(MAX_REFERENCE_ANSWER))
     .min(1)
@@ -171,7 +194,7 @@ export const giveReferenceSchema = z.strictObject({
 
 export type GiveReference = z.infer<typeof giveReferenceSchema>;
 
-export const refereeSchema = z.strictObject({ key: refereeKey });
+export const refereeSchema = z.strictObject({ key: refereeKey, openedOn: refereePage });
 
 export type Referee = z.infer<typeof refereeSchema>;
 

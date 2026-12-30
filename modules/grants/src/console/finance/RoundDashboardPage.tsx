@@ -31,6 +31,7 @@ import {
   narrowestStep,
   percent,
 } from './dashboards.ts';
+import { DecisionTimesPanel } from './DecisionTimesPanel.tsx';
 import { programmeDashboardPath } from './paths.ts';
 import { RoundFigures } from './RoundFigures.tsx';
 
@@ -123,6 +124,7 @@ function FunnelPanel({ dashboard }: { dashboard: RoundDashboard }) {
 function DaysPanel({ dashboard }: { dashboard: RoundDashboard }) {
   const { days, round } = dashboard;
   const closing = dayIn(new Date(round.closesAt), round.timezone);
+  const open = new Date(round.closesAt) > new Date();
   const { from, end, total, inLast } = lastDaysShare(days, closing, LAST_DAYS);
   const values = days.map((day) => day.sent);
   const peak = Math.max(0, ...values);
@@ -141,9 +143,11 @@ function DaysPanel({ dashboard }: { dashboard: RoundDashboard }) {
       takeaway={
         total === 0
           ? 'Nothing has been sent yet.'
-          : `${percent(inLast, total)} arrived in the last ${String(LAST_DAYS)} days before closing.`
+          : open
+            ? `${formatNumber(total)} sent so far. The round closes on ${formatDate(closing)}.`
+            : `${percent(inLast, total)} arrived in the last ${String(LAST_DAYS)} days before closing.`
       }
-      summary={`Columns for each day from ${formatDate(days[0]?.day ?? closing)} to ${formatDate(days.at(-1)?.day ?? closing)}. ${formatNumber(inLast)} of ${formatNumber(total)} arrived in the last ${String(LAST_DAYS)} days before the round closed on ${formatDate(closing)}.`}
+      summary={`Columns for each day from ${formatDate(days[0]?.day ?? closing)} to ${formatDate(days.at(-1)?.day ?? closing)}. ${open ? `${formatNumber(total)} sent so far, and the round closes` : `${formatNumber(inLast)} of ${formatNumber(total)} arrived in the last ${String(LAST_DAYS)} days before the round closed`} on ${formatDate(closing)}.`}
       numbers={
         <DataTable
           caption="Applications sent on each day of the round"
@@ -158,8 +162,10 @@ function DaysPanel({ dashboard }: { dashboard: RoundDashboard }) {
         values={values}
         max={Math.max(5, Math.ceil(peak / 5) * 5)}
         unit="sent a day"
-        emphasisFrom={from}
-        bracket={`${formatNumber(inLast)} of ${formatNumber(total)} in the last ${String(LAST_DAYS)} days`}
+        {...(!open && {
+          emphasisFrom: from,
+          bracket: `${formatNumber(inLast)} of ${formatNumber(total)} in the last ${String(LAST_DAYS)} days`,
+        })}
         ticks={[
           { index: 0, label: shortDay(days[0]?.day ?? closing), anchor: 'start' },
           ...middle.map((index) => ({
@@ -169,7 +175,7 @@ function DaysPanel({ dashboard }: { dashboard: RoundDashboard }) {
           })),
           {
             index: end,
-            label: `Closed ${shortDay(closing)}`,
+            label: `${open ? 'Closes' : 'Closed'} ${shortDay(closing)}`,
             anchor: 'end' as const,
             strong: true,
           },
@@ -241,6 +247,7 @@ function DashboardView({ dashboard }: { dashboard: RoundDashboard }) {
         <FunnelPanel dashboard={dashboard} />
         <DaysPanel dashboard={dashboard} />
       </div>
+      <DecisionTimesPanel times={dashboard.decisionTimes} />
       <CountriesPanel dashboard={dashboard} />
       <p className="text-sm text-muted">
         Equality monitoring figures are in Insight, where small numbers are withheld so no one can

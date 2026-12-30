@@ -22,6 +22,7 @@ import {
   useLoad,
   useRecordTitle,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import { RecordTasksPanel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -42,6 +43,8 @@ import { useParam } from '../programme/Page.tsx';
 import { ConversationsPanel } from '../submissions/messages/ConversationsPanel.tsx';
 import { loadSubmissionFields, saveSubmissionFields } from '../submissions/loaders.ts';
 import { messagePath, submissionPath } from '../submissions/paths.ts';
+import { GrantRatingPanel, useGrantRating } from '../ratings/GrantRatingPanel.tsx';
+import { RatingTag } from '../ratings/RatingTag.tsx';
 import { RisksPanel } from '../risks/RisksPanel.tsx';
 import { GrantAuditsPanel } from '../audits/GrantAuditsPanel.tsx';
 import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
@@ -78,12 +81,13 @@ const placePath = (submissionId: string, place: StepPlace) =>
   `${submissionPath(submissionId)}${place === 'decision' ? '' : `#${place}`}`;
 
 function Steps({ grant, steps }: { grant: Grant; steps: readonly Step[] }) {
+  const tenantDay = useTenantDay();
   if (steps.length === 0) {
     const next = nextPayment(grant.schedule);
     return (
       <Notice tone="success" title="Nothing needs doing on this grant">
         {grant.award.closeout !== null
-          ? `It closed on ${formatDate(grant.award.closeout.closedAt.slice(0, 10))}.`
+          ? `It closed on ${formatDate(tenantDay(grant.award.closeout.closedAt))}.`
           : next === undefined
             ? 'No payment is waiting.'
             : `The next payment of ${pounds(next.amountMinor, grant.award.currency)} is due on ${formatDate(next.dueOn)}.`}
@@ -294,6 +298,7 @@ function PaymentsPanel({ grant, today }: { grant: Grant; today: string }) {
 }
 
 function ReportsPanel({ grant, today }: { grant: Grant; today: string }) {
+  const tenantDay = useTenantDay();
   const { terms } = grant;
   const reports = new Map(grant.reports.map((report) => [report.id, report]));
   const day = (date: string) => (
@@ -365,7 +370,7 @@ function ReportsPanel({ grant, today }: { grant: Grant; today: string }) {
                     {move.reason}
                   </LongText>
                   <span className="block text-sm text-muted">
-                    Moved on {formatDate(move.at.slice(0, 10))}
+                    Moved on {formatDate(tenantDay(move.at))}
                     {move.by !== null && ` by ${move.by}`}
                     {move.askedIn !== null && (
                       <>
@@ -388,6 +393,7 @@ function ReportsPanel({ grant, today }: { grant: Grant; today: string }) {
 }
 
 function AgreementPanel({ grant }: { grant: Grant }) {
+  const tenantDay = useTenantDay();
   const { agreement, conditions } = grant.award;
   return (
     <Panel
@@ -401,10 +407,10 @@ function AgreementPanel({ grant }: { grant: Grant }) {
             value: agreement === null ? 'Not written yet' : agreementStates[agreement.state],
           },
           ...(agreement?.offeredAt
-            ? [{ term: 'Offered', value: formatDate(agreement.offeredAt.slice(0, 10)) }]
+            ? [{ term: 'Offered', value: formatDate(tenantDay(agreement.offeredAt)) }]
             : []),
           ...(agreement?.acceptedAt
-            ? [{ term: 'Accepted', value: formatDate(agreement.acceptedAt.slice(0, 10)) }]
+            ? [{ term: 'Accepted', value: formatDate(tenantDay(agreement.acceptedAt)) }]
             : []),
         ]}
       />
@@ -483,12 +489,13 @@ function BudgetPanel({ grant }: { grant: Grant }) {
 }
 
 function VariationsPanel({ grant }: { grant: Grant }) {
+  const tenantDay = useTenantDay();
   const columns: readonly Column<Variation>[] = [
     {
       key: 'when',
       header: 'Asked',
       rowHeader: true,
-      cell: (variation) => formatDate(variation.createdAt.slice(0, 10)),
+      cell: (variation) => formatDate(tenantDay(variation.createdAt)),
     },
     {
       key: 'change',
@@ -537,13 +544,14 @@ function VariationsPanel({ grant }: { grant: Grant }) {
 }
 
 function CloseoutPanel({ grant }: { grant: Grant }) {
+  const tenantDay = useTenantDay();
   const { closeout } = grant.award;
   if (closeout === null) return null;
   return (
     <Panel title="Closeout">
       <SummaryList
         items={[
-          { term: 'Closed', value: formatDate(closeout.closedAt.slice(0, 10)) },
+          { term: 'Closed', value: formatDate(tenantDay(closeout.closedAt)) },
           { term: 'Paid in all', value: pounds(closeout.paidMinor, grant.award.currency) },
           { term: 'Released', value: pounds(closeout.releasedMinor, grant.award.currency) },
           { term: 'Underspend', value: pounds(closeout.underspendMinor, grant.award.currency) },
@@ -576,7 +584,14 @@ function GrantFields({ submissionId }: { submissionId: string }) {
   );
 }
 
-function GrantView({ grant: loaded }: { grant: Grant }) {
+function GrantView({
+  grant: loaded,
+  rating,
+}: {
+  grant: Grant;
+  rating: ReturnType<typeof useGrantRating>;
+}) {
+  const tenantDay = useTenantDay();
   const [grant, setCurrent] = useState(loaded);
   const { terms, award } = grant;
   const setTerms = (next: Terms) => {
@@ -600,7 +615,7 @@ function GrantView({ grant: loaded }: { grant: Grant }) {
   return (
     <div className="flex flex-col gap-8">
       <Figures grant={grant} today={today} />
-      <Steps grant={grant} steps={stepsFor(grant, today)} />
+      <Steps grant={grant} steps={stepsFor(grant, today, tenantDay)} />
       <TermsPanel
         submissionId={grant.submission.id}
         terms={terms}
@@ -637,6 +652,7 @@ function GrantView({ grant: loaded }: { grant: Grant }) {
           <RisksPanel submissionId={grant.submission.id} />
         </div>
         <div className="flex flex-col gap-6">
+          <GrantRatingPanel submissionId={grant.submission.id} {...rating} />
           <LifecyclePanel submissionId={grant.submission.id} />
           <FellowshipPanel submissionId={grant.submission.id} />
           <GrantFields submissionId={grant.submission.id} />
@@ -659,6 +675,7 @@ function GrantView({ grant: loaded }: { grant: Grant }) {
 
 function GrantDetail({ submissionId }: { submissionId: string }) {
   const { state, retry } = useLoad(loadGrant, submissionId);
+  const rating = useGrantRating(submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const name = loaded?.submission.organisation.name ?? 'Grant';
   useRecordTitle(loaded?.submission.organisation.name);
@@ -674,6 +691,12 @@ function GrantDetail({ submissionId }: { submissionId: string }) {
               {status !== null && loaded.award.awardMinor !== null && (
                 <Tag tone={statusTones[status]}>{grantStatuses[status]}</Tag>
               )}
+              {rating.shown?.current && (
+                <RatingTag
+                  rating={rating.shown.current.rating}
+                  byHand={rating.shown.current.byHand !== null}
+                />
+              )}
               <span>
                 {loaded.submission.programme.title}, {loaded.submission.round.title}
               </span>
@@ -687,7 +710,7 @@ function GrantDetail({ submissionId }: { submissionId: string }) {
         }
       />
       <WhenLoaded state={state} label="Loading the grant" retry={retry}>
-        {(grant) => <GrantView grant={grant} />}
+        {(grant) => <GrantView grant={grant} rating={rating} />}
       </WhenLoaded>
     </>
   );
@@ -697,7 +720,7 @@ function GrantDetail({ submissionId }: { submissionId: string }) {
 export default function GrantPage() {
   const submissionId = useParam('submissionId');
   return (
-    <ReadPage title="Grant">
+    <ReadPage title="Grant" what="grants">
       <GrantDetail submissionId={submissionId} />
     </ReadPage>
   );

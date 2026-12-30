@@ -13,7 +13,7 @@ import { useTenantSlug } from '../tenant.ts';
 import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { homeCrumb } from '../party/parts.tsx';
-import { HOME_PATH, openGrantPath } from '../paths.ts';
+import { HOME_PATH, openGrantPath, WHICH_GRANT_PATH } from '../paths.ts';
 import { ukMoment } from './format.ts';
 import { PublicRead } from './parts.tsx';
 
@@ -67,6 +67,11 @@ export default function OpenGrantsPage() {
         <>
           <PageIntro title={TITLE} breadcrumbs={breadcrumbs}>
             <p>These grants are taking applications now. Choose one to read about it first.</p>
+            {rounds.length > 0 && (
+              <p>
+                <Link to={WHICH_GRANT_PATH}>Check which grants fit you</Link>, without signing in.
+              </p>
+            )}
           </PageIntro>
           {rounds.length === 0 ? (
             <EmptyState

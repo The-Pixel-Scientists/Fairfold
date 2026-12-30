@@ -181,6 +181,52 @@ describe('the payments page', () => {
     expect(await screen.findByText('No runs match.')).toBeTruthy();
   });
 
+  it('takes its figures from the count of every payment where the list is cut short', async () => {
+    stubFetch({
+      ...listApi([request(10), request(11, { payeeName: 'Mill Lane Arts' })]),
+      'GET /requests?status=waiting': {
+        status: 200,
+        body: {
+          currency: 'GBP',
+          requests: [request(10), request(11, { payeeName: 'Mill Lane Arts' })],
+          truncated: true,
+          totals: {
+            payments: 520,
+            amounts: [{ currency: 'GBP', totalMinor: 130_000_000 }],
+            dueSoon: { amounts: [{ currency: 'GBP', totalMinor: 750_000 }], overdue: 3 },
+            notPayable: {
+              payments: 12,
+              payees: 4,
+              amounts: [{ currency: 'GBP', totalMinor: 3_000_000 }],
+            },
+          },
+        },
+      },
+    });
+    open('/payments', session(['finance.payees.read', 'finance.payment_runs.prepare']));
+    const figures = await screen.findByRole('group', { name: 'Payment figures' });
+    // A run is offered what the server counted, and told that one run does not hold them all.
+    expect(
+      screen.getByText(/bank details in use: 508 of 520 now\..* One run holds 500 payments/),
+    ).toBeTruthy();
+    // Not the £5,000 of the two rows listed.
+    expect(within(figures).getByText('£1,300,000')).toBeTruthy();
+    expect(within(figures).getByText('520 payments, the 2 due soonest listed below')).toBeTruthy();
+    expect(within(figures).getByText('£7,500')).toBeTruthy();
+    expect(within(figures).getByText('3 payments past the due date')).toBeTruthy();
+    expect(screen.getByText('4 payees have no bank details in use')).toBeTruthy();
+    expect(screen.getByText(/^12 payments \(£30,000\) cannot go into a run/)).toBeTruthy();
+    expect(screen.getByText('Only the payments due soonest are listed')).toBeTruthy();
+    expect(screen.getByText(/^520 payments are waiting\./)).toBeTruthy();
+  });
+
+  it('says nothing about a list that is whole', async () => {
+    stubFetch(listApi([request(10)]));
+    open('/payments', reader);
+    await screen.findByRole('group', { name: 'Payment figures' });
+    expect(screen.queryByText('Only the payments due soonest are listed')).toBeNull();
+  });
+
   it('lets a preparer cancel a waiting payment', async () => {
     const sent = stubFetch({
       ...listApi([request(10), request(11, { payeeName: 'Mill Lane Arts' })]),
@@ -366,7 +412,9 @@ describe('a payment run', () => {
     open(`/payments/runs/${RUN}`, releaser);
     await userEvent.click(await screen.findByRole('button', { name: 'Release the payment file' }));
     expect(
-      await screen.findByText('Payment file payments.csv saved. Upload it to your bank.'),
+      await screen.findByText(
+        'Payment file payments.csv saved. Upload it to your bank as it is. Saving it from a spreadsheet takes the zeros off the start of sort codes and account numbers.',
+      ),
     ).toBeTruthy();
     expect(saved).toEqual(['payments.csv']);
     expect(screen.getByText('ab'.repeat(32))).toBeTruthy();

@@ -16,7 +16,7 @@ holds:
   emails;
 - its rounds, with their dates, budgets and stages. A file holds the newest ten,
   and the page says so when it is full;
-- each stage's criteria and questions for reviewers;
+- each stage's criteria, what each score means, and questions for reviewers;
 - the application form, the equality monitoring form and the progress report
   form;
 - the flow: paths, sign-offs, rules for new submissions, and what happens when
@@ -72,6 +72,7 @@ of yours is changed.
 | A team | It is matched by name. Teams are never added |
 | A reviewer, or an owner in a flow or a view | They are found again only in the organisation the file came from. The file holds a reference, not a name |
 | A report question that measures an indicator | The question is kept. The link to the indicator is kept only if you have that indicator |
+| Where the programme funds | The words and the postcodes come across |
 | A business case | It is a draft, to be approved again. Its sponsor and budget holder are kept only if they manage programmes in your organisation |
 | A community vote | It is being set up, with the dates it had. Add its ballot, check the dates, then set it |
 | A saved view with a name you use already | It is added with the programme's title after its name |

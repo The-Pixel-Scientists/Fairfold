@@ -104,7 +104,8 @@ has no secret. When a member first uses the agent, it sends them to
 Fairfold to sign in and approve it (OAuth 2.1 with PKCE). A connection
 lasts up to 90 days, lapses after 30 days unused, and can be ended at any
 time by the member or an administrator. The server speaks revision
-2026-07-28 of MCP.
+2026-07-28 of MCP, and answers the handshake of the three revisions before
+it (2025-03-26 to 2025-11-25), which most client libraries still open with.
 
 ## Switching it on
 

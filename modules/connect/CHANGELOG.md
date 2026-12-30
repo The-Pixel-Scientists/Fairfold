@@ -4,6 +4,14 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+### Fixed
+
+- An AI agent built on the standard MCP library can find where to sign in, and
+  one built on an older version of it can connect.
+- A refused access token says so to the program that sent it.
+
 ## Up to v1.1.2
 
 ### Added

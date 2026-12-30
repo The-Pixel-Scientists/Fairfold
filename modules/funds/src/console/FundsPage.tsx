@@ -27,12 +27,14 @@ import {
   Free,
   FundSections,
   FundsScreen,
+  LeftNow,
   LinkButton,
   None,
 } from './parts.tsx';
 import {
   AWARDS_PATH,
   BUDGETS_PATH,
+  CHARGES_PATH,
   fundPath,
   FUNDS_PATH,
   MOVES_PATH,
@@ -45,6 +47,7 @@ import {
   formatDate,
   periodOption,
   periodSpan,
+  signedMoney,
   treatmentTones,
   usesCount,
 } from './words.ts';
@@ -52,7 +55,7 @@ import {
 const TITLE = 'Fund Accounting';
 
 /** What the figures say someone should look at, the most pressing first. */
-function stepsFor({ todo, warnDays, period }: FundsOverview): TodoItem[] {
+function stepsFor({ todo, warnDays, period, strayIncome }: FundsOverview): TodoItem[] {
   const steps: TodoItem[] = [];
   if (todo.fundsOver > 0) {
     steps.push({
@@ -60,6 +63,14 @@ function stepsFor({ todo, warnDays, period }: FundsOverview): TodoItem[] {
       title: `${count(todo.fundsOver, 'fund')} over budget`,
       detail: 'More is spent and promised than the budget for this period.',
       to: `${FUNDS_PATH}?show=over`,
+    });
+  }
+  if (todo.fundsShort > 0) {
+    steps.push({
+      tone: 'danger',
+      title: `${count(todo.fundsShort, 'fund')} with more promised than is left`,
+      detail: 'The awards and projects agreed come to more than the money in the fund.',
+      to: `${FUNDS_PATH}?show=short`,
     });
   }
   if (todo.movesWaiting > 0) {
@@ -86,12 +97,31 @@ function stepsFor({ todo, warnDays, period }: FundsOverview): TodoItem[] {
       to: AWARDS_PATH,
     });
   }
+  if (todo.chargesDue > 0) {
+    steps.push({
+      tone: 'info',
+      title: `${count(todo.chargesDue, 'charge')} ${todo.chargesDue === 1 ? 'is' : 'are'} due`,
+      detail: 'Each one is worked out for you. Nothing is taken until someone has checked it.',
+      to: CHARGES_PATH,
+    });
+  }
   if (todo.fundsEnding > 0) {
     steps.push({
       tone: 'info',
       title: `${count(todo.fundsEnding, 'fund')} with a last day to spend coming up`,
       detail: `The last day is within ${count(warnDays, 'day')}, or has passed, and money is left.`,
       to: `${FUNDS_PATH}?show=ending`,
+    });
+  }
+  for (const { currency, amountMinor, gifts } of strayIncome) {
+    steps.push({
+      tone: 'info',
+      title: `${signedMoney(amountMinor, currency)} came in with no fund`,
+      detail:
+        gifts === 0
+          ? 'None of it is a gift, so it is Gift Aid. Choose a fund for it here.'
+          : `${count(gifts, 'gift')}. Choose a fund on each gift in Fundraising, or one fund for all of them here.`,
+      to: SETTINGS_PATH,
     });
   }
   if (todo.fundsUnbudgeted > 0 && period !== null) {
@@ -125,6 +155,12 @@ const columns: readonly Column<FundRow>[] = [
     key: 'type',
     header: 'Type',
     cell: (fund) => <Tag tone={treatmentTones[fund.type.treatment]}>{fund.type.label}</Tag>,
+  },
+  {
+    key: 'left',
+    header: 'Left now',
+    align: 'end',
+    cell: (fund) => <LeftNow left={fund.left} currency={fund.currency} />,
   },
   {
     key: 'budget',
@@ -226,7 +262,12 @@ function Funds({ loaded, list }: { loaded: Loaded; list: PagedList }) {
             {overview.period === null ? 'All open funds' : overview.period.name}
             {overview.totals.length > 1 && ` in ${totals.currency}`}
           </h2>
-          <FigureStats label={`Open funds in ${totals.currency}`} figures={totals} />
+          <FigureStats
+            label={`Open funds in ${totals.currency}`}
+            figures={totals}
+            receivedMinor={totals.receivedMinor}
+            left={totals.left}
+          />
         </section>
       ))}
       <TodoList items={steps} />
@@ -264,7 +305,7 @@ function Funds({ loaded, list }: { loaded: Loaded; list: PagedList }) {
           }`}
         />
         <DataTable
-          caption="Funds by name, with what is spent, promised and free"
+          caption="Funds by name, with what is spent, promised, free and left"
           captionHidden
           columns={columns}
           rows={found.funds}
@@ -292,7 +333,7 @@ export default function FundsPage() {
     <FundsScreen title={TITLE}>
       <PageHeader
         title={TITLE}
-        description="What each fund has to spend, what is spent and promised from it, and what is free. The figures come from your awards, projects and payments here; your accounts package stays the book of record."
+        description="What came in for each fund, what is spent and promised from it, and what is left. The figures come from your gifts, awards, projects and payments here. Your accounts package stays the official record."
         actions={
           canManage && (
             <LinkButton to={NEW_FUND_PATH} variant="primary">

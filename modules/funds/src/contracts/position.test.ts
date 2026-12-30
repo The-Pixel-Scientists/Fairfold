@@ -148,12 +148,19 @@ describe('the checks on a fund', () => {
     programmeIds: ['p1'],
     spendFrom: '2027-04-01',
     spendBy: '2028-03-31',
+    askDonor: false,
   };
   const use = { use: 'grants', programmeId: 'p1' } as const;
 
   it('find nothing for a use that fits', () => {
     expect(
-      useProblems(fund, use, ['2027-04-01', '2028-03-31'], [{ budgetMinor: 10, freeMinor: 0 }]),
+      useProblems(
+        fund,
+        use,
+        ['2027-04-01', '2028-03-31'],
+        [{ budgetMinor: 10, freeMinor: 0 }],
+        null,
+      ),
     ).toEqual([]);
   });
 
@@ -167,6 +174,7 @@ describe('the checks on a fund', () => {
           { budgetMinor: 10, freeMinor: -1 },
           { budgetMinor: null, freeMinor: null },
         ],
+        -1,
       ),
     ).toEqual([
       'before_start',
@@ -175,6 +183,7 @@ describe('the checks on a fund', () => {
       'other_use',
       'over_budget',
       'no_budget',
+      'over_left',
     ]);
   });
 });
@@ -190,26 +199,70 @@ describe('a fund month by month', () => {
 
   it('leaves no month out between the first and the last, and no undated money in', () => {
     expect(
-      byMonth([
-        part('2027-11-05', 100, 'spent'),
-        part('2028-01-31', 40, 'promised'),
-        part('2028-01-02', 10, 'returned'),
-        part(null, 999, 'promised'),
-      ]),
+      byMonth(
+        [
+          part('2027-11-05', 100, 'spent'),
+          part('2028-01-31', 40, 'promised'),
+          part('2028-01-02', 10, 'returned'),
+          part(null, 999, 'promised'),
+        ],
+        // Each counts in the month it was received or went back, whenever the bank had it.
+        [
+          {
+            kind: 'gift',
+            on: '2027-10-09',
+            bankedOn: '2027-11-02',
+            amountMinor: 300,
+            state: 'received',
+            count: 2,
+          },
+          {
+            kind: 'gift',
+            on: '2027-12-01',
+            bankedOn: null,
+            amountMinor: 50,
+            state: 'given_back',
+            count: 1,
+          },
+          // A fee is no income: it changes no month, and makes none.
+          {
+            kind: 'fee',
+            on: '2027-10-12',
+            bankedOn: '2027-10-12',
+            amountMinor: 9,
+            state: 'received',
+            count: 1,
+          },
+          {
+            kind: 'fee',
+            on: '2028-03-02',
+            bankedOn: '2028-03-02',
+            amountMinor: 4,
+            state: 'given_back',
+            count: 1,
+          },
+        ],
+      ),
     ).toEqual([
-      { month: '2027-11', spentMinor: 100, promisedMinor: 0 },
-      { month: '2027-12', spentMinor: 0, promisedMinor: 0 },
-      { month: '2028-01', spentMinor: -10, promisedMinor: 40 },
+      { month: '2027-10', receivedMinor: 300, spentMinor: 0, promisedMinor: 0 },
+      { month: '2027-11', receivedMinor: 0, spentMinor: 100, promisedMinor: 0 },
+      { month: '2027-12', receivedMinor: -50, spentMinor: 0, promisedMinor: 0 },
+      { month: '2028-01', receivedMinor: 0, spentMinor: -10, promisedMinor: 40 },
     ]);
-    expect(byMonth([])).toEqual([]);
+    expect(byMonth([], [])).toEqual([]);
   });
 
   it('shows every month of a period asked for', () => {
-    const months = byMonth([part('2027-05-01', 5, 'spent')], {
+    const months = byMonth([part('2027-05-01', 5, 'spent')], [], {
       startsOn: '2027-04-01',
       endsOn: '2028-03-31',
     });
     expect(months).toHaveLength(12);
-    expect(months[1]).toEqual({ month: '2027-05', spentMinor: 5, promisedMinor: 0 });
+    expect(months[1]).toEqual({
+      month: '2027-05',
+      receivedMinor: 0,
+      spentMinor: 5,
+      promisedMinor: 0,
+    });
   });
 });

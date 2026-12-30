@@ -23,5 +23,22 @@ export const round = {
   ],
 };
 
+/** What that round checks, for a visitor to compare before signing in. */
+export const check = {
+  roundId: ROUND_ID,
+  applicants: 'organisations',
+  area: { words: 'Northumberland, Tyne and Wear and Durham', postcodes: ['NE', 'DH', 'SR'] },
+  questions: [
+    {
+      ...round.eligibility[0],
+      answers: [
+        { label: 'Yes', stops: false },
+        { label: 'No', stops: true },
+      ],
+    },
+  ],
+};
+
 export const LIST = 'GET /public/tenants/northfield/rounds';
+export const CHECKS = 'GET /public/tenants/northfield/round-checks';
 export const ONE = `GET /public/tenants/northfield/rounds/${ROUND_ID}`;

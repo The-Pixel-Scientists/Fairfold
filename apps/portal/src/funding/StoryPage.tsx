@@ -2,7 +2,7 @@
 //
 // One published story with its pictures: `/what-we-fund/stories/:storyId`.
 
-import { useParams, useRecordTitle } from '@pixel-scientists/ui';
+import { useParams, useRecordTitle, useTenantDay } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { PublicRead } from '../browse/parts.tsx';
@@ -23,6 +23,7 @@ const crumbs = (heading: string, title: string) => [
 ];
 
 export default function StoryPage() {
+  const tenantDay = useTenantDay();
   const slug = useTenantSlug();
   const { storyId = '' } = useParams();
   const { read, retry } = useRead(useCallback(() => readStory(slug, storyId), [slug, storyId]));
@@ -38,7 +39,7 @@ export default function StoryPage() {
         <>
           <PageIntro title={story.title} breadcrumbs={crumbs(heading, story.title)}>
             <p className="text-body text-muted">
-              <time dateTime={story.publishedAt}>{dayWords(story.publishedAt)}</time>
+              <time dateTime={story.publishedAt}>{dayWords(tenantDay(story.publishedAt))}</time>
             </p>
           </PageIntro>
           <p className="max-w-prose whitespace-pre-wrap text-lg text-ink [overflow-wrap:anywhere]">

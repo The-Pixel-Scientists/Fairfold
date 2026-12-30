@@ -43,6 +43,7 @@ import {
   startConversation,
   type Conversation,
 } from './conversations.ts';
+import { droppedEmailHandlers } from './dropped.ts';
 import { sendMessage } from './send.ts';
 import { messageDb } from './tables.ts';
 import {
@@ -395,6 +396,7 @@ export function messageHandlers(deps: ConversationDependencies) {
     markStaffConversationRead,
     downloadStaffConversationFile,
     decideHeldEmail,
+    ...droppedEmailHandlers(deps),
     listWaitingConversations,
   };
 }

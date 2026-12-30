@@ -11,6 +11,7 @@ export type { FormEditorProps } from './FormEditor.tsx';
 export { recordWords, useFieldLibrary } from './Library.tsx';
 export type { FieldLibrary } from './Library.tsx';
 export { Preview } from './Preview.tsx';
+export { kindOf } from './draft.ts';
 export { typeLabel } from './words.ts';
 export {
   flaggedIds,

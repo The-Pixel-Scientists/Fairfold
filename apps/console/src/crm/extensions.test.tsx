@@ -116,6 +116,8 @@ describe("an organisation's record in CRM", () => {
           grant(1),
           grant(2, {
             status: 'closed',
+            // Half past midnight on 2 June in a British summer: 1 June in UTC.
+            decidedAt: '2026-06-01T23:30:00.000Z',
             reportsLate: 1,
             nextReport: { dueOn: '2026-09-30', title: 'End of grant report', late: true },
           }),
@@ -138,6 +140,8 @@ describe("an organisation's record in CRM", () => {
     const [first, second] = within(table).getAllByRole('row').slice(1);
     expect(first?.textContent).toContain('Community FundAutumn 2026, decided 20 November 2026');
     expect(within(second as HTMLElement).getByText('1 late')).toBeTruthy();
+    // The day the decision was made where the organisation is, not the day in UTC.
+    expect(second?.textContent).toContain(', decided 2 June 2026');
     expect(
       within(table).getAllByRole('link', { name: 'Community Fund' })[0]?.getAttribute('href'),
     ).toBe(`/northfield/grants/${uuid(501)}`);

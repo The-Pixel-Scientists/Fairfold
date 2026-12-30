@@ -14,7 +14,7 @@
 // interest beyond the fact of one, and writes nothing. The API adds any
 // figures another tool holds and renders it.
 
-import { funderFormats } from '@pixel-scientists/db';
+import { funderFormats, funderToday } from '@pixel-scientists/db';
 import { formatDay, type FormatCountry } from '@pixel-scientists/domain/platform';
 import {
   DELEGATION_WARNING_DAYS,
@@ -123,10 +123,12 @@ export interface PackContext {
   readonly meeting: Pick<Meeting, 'heldOn'>;
   readonly board: Pick<Board, 'id' | 'parentId'>;
   /** The group's latest meeting before this one that was not cancelled, if any. */
-  readonly previous: Pick<
-    Meeting,
-    'title' | 'heldOn' | 'status' | 'minutes' | 'minutesApprovedAt'
-  > | null;
+  readonly previous:
+    | (Pick<Meeting, 'title' | 'heldOn' | 'status' | 'minutes' | 'minutesApprovedAt'> & {
+        /** The day its minutes were approved where the funder is, `YYYY-MM-DD`; UTC's when left out. */
+        readonly minutesApprovedOn?: string;
+      })
+    | null;
   /** The groups that report to this one, each with its decisions, latest first. */
   readonly committees: readonly {
     readonly board: Pick<Board, 'id' | 'name'>;
@@ -157,7 +159,7 @@ function lastMeetingSection(
     blocks.push(
       {
         type: 'paragraph',
-        text: `Minutes approved on ${formatDay(previous.minutesApprovedAt.slice(0, 10), undefined, formats)}.`,
+        text: `Minutes approved on ${formatDay(previous.minutesApprovedOn ?? previous.minutesApprovedAt.slice(0, 10), undefined, formats)}.`,
       },
       ...paragraphs(previous.minutes),
     );
@@ -290,11 +292,19 @@ export function packHandlers(deps: GovernanceDependencies) {
       await boards.listBoards({ tx, context, input: undefined })
     ).boards.filter((group) => group.parentId === board.id && group.archivedAt === null);
     const formats = await funderFormats(tx);
+    const previous = await previousMeeting({ tx, context, input }, meeting);
     const since = sinceLastMeeting({
       formats,
       meeting,
       board,
-      previous: await previousMeeting({ tx, context, input }, meeting),
+      // The day the minutes were approved is the funder's own, not UTC's.
+      previous:
+        previous === null || previous.minutesApprovedAt === null
+          ? previous
+          : {
+              ...previous,
+              minutesApprovedOn: await funderToday(tx, new Date(previous.minutesApprovedAt)),
+            },
       committees: await Promise.all(
         committeeBoards.map(async (committee) => ({
           board: committee,

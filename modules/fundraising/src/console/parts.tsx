@@ -17,11 +17,13 @@ import { aidStandingLabels } from '../contracts/index.ts';
 import type { AidStanding, Named, SupporterName } from '../contracts/index.ts';
 import {
   ASKS_PATH,
+  BANK_PATH,
   CAMPAIGNS_PATH,
   FUNDRAISING_PATH,
   GIFT_AID_PATH,
   GIFTS_PATH,
   LEGACIES_PATH,
+  PAYMENTS_PATH,
   PROMISES_PATH,
   SETTINGS_PATH,
   supporterPath,
@@ -39,6 +41,8 @@ const sections = [
   { to: FUNDRAISING_PATH, label: 'Overview' },
   { to: SUPPORTERS_PATH, label: 'Supporters' },
   { to: GIFTS_PATH, label: 'Gifts' },
+  { to: PAYMENTS_PATH, label: 'Payments' },
+  { to: BANK_PATH, label: 'Bank' },
   { to: PROMISES_PATH, label: 'Regular gifts and pledges' },
   { to: CAMPAIGNS_PATH, label: 'Campaigns' },
   { to: ASKS_PATH, label: 'Pipeline' },

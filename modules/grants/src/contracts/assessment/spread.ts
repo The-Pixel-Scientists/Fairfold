@@ -11,7 +11,7 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { z } from 'zod';
 
 import { criterionSchema, reviewQuestionSchema } from '../programme/answers.ts';
-import { reviewerRefSchema } from './answers.ts';
+import { reviewerRefSchema, withheldSchema } from './answers.ts';
 import { replySchema, scoreSchema } from './scores.ts';
 
 const stageRefSchema = z.object({ id: idSchema, name: z.string() });
@@ -32,6 +32,8 @@ export const spreadRowSchema = z.object({
   highest: z.number().nullable(),
   range: z.number().nullable(),
   mean: z.number().nullable(),
+  /** Why its scores are left out for this reader. Absent when they are not. */
+  withheld: withheldSchema.optional(),
 });
 
 export type SpreadRow = z.infer<typeof spreadRowSchema>;
@@ -59,8 +61,15 @@ export const submissionScoresSchema = z.object({
           replies: z.array(replySchema).optional(),
         }),
       ),
+      /**
+       * How far apart the highest and lowest totals are, worked out before
+       * they are rounded to be shown. Null with none, absent from an older server.
+       */
+      range: z.number().nullable().optional(),
     }),
   ),
+  /** The stages whose scores are left out for this reader, and why. Absent when none are. */
+  withheld: z.array(z.object({ stageId: idSchema, because: withheldSchema })).optional(),
 });
 
 export type SubmissionScores = z.infer<typeof submissionScoresSchema>;
@@ -97,6 +106,7 @@ export const getSubmissionScores = defineRoute({
  * submission someone else also reviewed at the same stage; `difference` is
  * how far their totals sit from the others' on those, as a percentage of the
  * rubric's scale, positive when they score higher. Null until there is one.
+ * Both leave out the submissions whose scores are kept from the reader.
  */
 export const reviewerLoadSchema = z.object({
   reviewer: reviewerRefSchema,
@@ -130,6 +140,8 @@ export const reviewerWorkloadSchema = z.object({
   reviewers: z.array(reviewerLoadSchema),
   /** The day overdue is counted from, in the funder's time zone. */
   today: z.iso.date(),
+  /** How many scored submissions the comparisons leave out, as their scores are kept from the reader. Absent when none. */
+  leftOut: z.int().optional(),
 });
 
 export type ReviewerWorkload = z.infer<typeof reviewerWorkloadSchema>;

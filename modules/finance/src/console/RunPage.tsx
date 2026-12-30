@@ -345,7 +345,9 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
         setRun(await loadRun(run.id));
         return file;
       },
-      (file) => `Payment file ${file.fileName} saved. Upload it to your bank.`,
+      // A spreadsheet reads 009923 as the number 9923, and saves it back that way.
+      (file) =>
+        `Payment file ${file.fileName} saved. Upload it to your bank as it is. Saving it from a spreadsheet takes the zeros off the start of sort codes and account numbers.`,
     );
 
   const cancelNow = () =>

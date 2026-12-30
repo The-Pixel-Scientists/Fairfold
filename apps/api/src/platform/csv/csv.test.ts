@@ -33,7 +33,7 @@ describe('csvCell', () => {
     ['a full-width plus sign is escaped', '＋1', "'＋1"],
     ['a full-width minus sign is escaped', '－1', "'－1"],
     ['a full-width at sign is escaped', '＠x', "'＠x"],
-    ['a negative number is written as text', -5, "'-5"],
+    ['a negative number stays a number', -5, '-5'],
     ['a formula with a comma is escaped then quoted', '=A1,B1', `"'=A1,B1"`],
     ['an equals sign inside the text is left alone', 'a=b', 'a=b'],
     ['a minus sign after a letter is left alone', 'x-1', 'x-1'],
@@ -57,7 +57,7 @@ describe('csvChunks', () => {
     );
 
     expect(text).toBe(
-      "\uFEFFName,'=Heading,Amount\r\n" + '"Ada, Countess",x,10\r\n' + "Bo,,'-3\r\n",
+      "\uFEFFName,'=Heading,Amount\r\n" + '"Ada, Countess",x,10\r\n' + 'Bo,,-3\r\n',
     );
     expect(Buffer.from(text).subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]));
   });

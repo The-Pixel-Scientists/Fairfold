@@ -9,6 +9,7 @@ import { checkEligibility, visibleFields } from '@pixel-scientists/domain/forms'
 import {
   countryMessages,
   financeMessages,
+  referenceMessages,
   resubmitApplication,
   submitApplication,
 } from '@pixel-scientists/grants/contracts';
@@ -31,6 +32,8 @@ import {
   budgetPath,
   countriesPath,
   eligibilityPath,
+  fromCheck,
+  refereesPath,
   sectionPath,
   submittedPath,
 } from '../paths.ts';
@@ -104,7 +107,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
   const shown = shownIds(definition, answers);
   const eligibility = checkEligibility(definition, answers);
   const fixes = toFix(screens, problemsOf(definition, answers, 'submit')).map((fix) => ({
-    to: `${screenPath(application, fix.screen)}#${fix.controlId}`,
+    to: `${fromCheck(screenPath(application, fix.screen))}#${fix.controlId}`,
     text: labelledProblem(fix.label, fix.message),
   }));
   if (eligibility.status === 'stopped') {
@@ -124,9 +127,16 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
       text: `Countries: ${countryMessages.required}`,
     });
   }
-  const complete = fixes.length === 0 && eligibility.status === 'eligible';
-  /** Sent back for changes: the budget and countries stay as sent, and sending sends the changes. */
+  const referees = application.referees ?? { wanted: 0, named: 0 };
+  /** Sent back for changes: the budget, countries and referees stay as sent, and sending sends the changes. */
   const revising = application.status === 'changes_requested';
+  if (!revising && referees.named < referees.wanted) {
+    fixes.push({
+      to: refereesPath(application.id),
+      text: `Referees: ${referenceMessages.required}`,
+    });
+  }
+  const complete = fixes.length === 0 && eligibility.status === 'eligible';
 
   async function submit() {
     if (pending) return;
@@ -183,7 +193,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
               />
               <div>
                 <Link
-                  to={screenPath(application, screen)}
+                  to={fromCheck(screenPath(application, screen))}
                   className="inline-flex min-h-target items-center"
                 >
                   Change <span className="sr-only">{screen.title}</span>
@@ -225,6 +235,25 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
             >
               {countries.work + countries.benefit === 0 ? 'Add' : 'Change'}{' '}
               <span className="sr-only">countries</span>
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {referees.wanted > 0 && !revising && (
+        <div className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">Referees</h2>
+          <p className="max-w-prose text-body text-ink">
+            {referees.named === 0
+              ? 'You have not named anyone.'
+              : `You have named ${String(referees.named)} of ${String(referees.wanted)}.`}
+          </p>
+          <div>
+            <Link
+              to={refereesPath(application.id)}
+              className="inline-flex min-h-target items-center"
+            >
+              {referees.named === 0 ? 'Add' : 'Change'} <span className="sr-only">referees</span>
             </Link>
           </div>
         </div>

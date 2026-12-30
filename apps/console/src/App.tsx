@@ -50,6 +50,7 @@ import {
   SsoSigningInPage,
 } from './auth/sign-in/SsoLandingPages.tsx';
 import SignUpPage from './auth/SignUpPage.tsx';
+import NoFunderPage from './pages/NoFunderPage.tsx';
 import { APPROVALS_PATH } from './platform/approvals/paths.ts';
 import { MY_TASKS_PATH } from './platform/tasks/paths.ts';
 import { AUDIT_LOG_PATH } from './platform/audit-log/paths.ts';
@@ -90,7 +91,8 @@ export const topLevelRoutes: readonly RouteDefinition[] = [
   {
     path: '/',
     title: "Use your organisation's link",
-    load: () => import('./pages/NoFunderPage.tsx'),
+    // In the main bundle: a demo's visitors start here, and a page asked for later costs them a wait.
+    component: NoFunderPage,
   },
   // The component gallery is for development builds only. The production build drops it.
   ...(import.meta.env.DEV

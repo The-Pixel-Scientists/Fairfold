@@ -119,6 +119,7 @@ describe('a form for people who sign in', () => {
     expect(
       await screen.findByText('Some answers are not saved yet. Fix them to save them.'),
     ).toBeTruthy();
+    expect(screen.getByText(/^Your town.*: /)).toBeTruthy();
   });
 
   it('opens on the answers already saved', async () => {

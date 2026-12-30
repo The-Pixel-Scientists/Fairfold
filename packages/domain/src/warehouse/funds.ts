@@ -52,6 +52,23 @@ export const fundsTables = {
       currency: column('text', 'funds.budget.currency'),
     },
   },
+  funds_accounts_figure: {
+    module: 'funds',
+    rows: 'What the accounts said was in a fund at the end of a day, as a member copied it.',
+    key: 'id',
+    columns: {
+      id: column('uuid', 'funds.accounts_figure.id'),
+      fund_id: column('uuid', 'funds.accounts_figure.fund_id'),
+      as_at: column('date', 'funds.accounts_figure.as_at'),
+      amount_minor: column('bigint', 'funds.accounts_figure.amount_minor'),
+      // The fund was overspent by the amount.
+      overdrawn: column('boolean', 'funds.accounts_figure.overdrawn'),
+      // Promised and not yet paid, that the accounts had already taken off.
+      promised_minor: column('bigint', 'funds.accounts_figure.promised_minor'),
+      currency: column('text', 'funds.accounts_figure.currency'),
+      created_at: column('timestamptz', 'funds.accounts_figure.created_at'),
+    },
+  },
   funds_allocation: {
     module: 'funds',
     rows: "Each fund's part of an award, or of a payment with funds of its own.",

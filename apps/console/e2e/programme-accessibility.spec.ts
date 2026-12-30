@@ -57,6 +57,28 @@ interface State {
   open: (page: Page) => Promise<void>;
 }
 
+/** A round whose Review stage has a described criterion and reviews already in. */
+function used(): ReturnType<typeof configured> {
+  const setUp = configured();
+  setUp.stages = setUp.stages.map((stage) =>
+    stage.id === ids.review
+      ? {
+          ...stage,
+          scoredReviews: 4,
+          criteria: stage.criteria.map((criterion, index) =>
+            index === 0
+              ? {
+                  ...criterion,
+                  scoreWords: ['None', 'A little', 'Some', 'Clear', 'Strong local evidence'],
+                }
+              : criterion,
+          ),
+        }
+      : stage,
+  );
+  return setUp;
+}
+
 const states: State[] = [
   {
     name: 'the programmes list',
@@ -64,6 +86,23 @@ const states: State[] = [
     open: async (page) => {
       await page.goto('/northfield/programmes');
       await expect(page.getByRole('table', { name: 'Programmes' })).toBeVisible();
+    },
+  },
+  {
+    name: 'the questions a referee is asked',
+    stub: (page) =>
+      stubProgrammes(page, configured(), {
+        'GET /console/reference-questions': {
+          status: 200,
+          body: { questions: ['How do you know them, and for how long?'], updatedAt: null },
+        },
+      }),
+    open: async (page) => {
+      await page.goto('/northfield/reference-questions');
+      await expect(page.getByRole('textbox', { name: 'Question 1' })).toBeVisible();
+      await page.getByRole('button', { name: 'Add a question' }).click();
+      await page.getByRole('button', { name: 'Save the questions' }).click();
+      await expect(summary(page)).toBeVisible();
     },
   },
   {
@@ -192,6 +231,14 @@ const states: State[] = [
     },
   },
   {
+    name: 'where a programme funds',
+    stub: (page) => stubProgrammes(page, configured()),
+    open: async (page) => {
+      await page.goto(`/northfield/programmes/${ids.programme}/area`);
+      await expect(page.getByLabel('In words, for applicants')).toHaveValue('The North East');
+    },
+  },
+  {
     name: 'a programme with no rounds',
     stub: (page) => stubProgrammes(page, withoutRound()),
     open: async (page) => {
@@ -309,6 +356,54 @@ const states: State[] = [
       await page.goto(`/northfield/rounds/${ids.round}/stages/${ids.review}/rubric`);
       await expect(page.getByRole('textbox', { name: /^Criterion\s*3$/ })).toBeVisible();
       await expect(page.getByRole('meter')).toHaveCount(3);
+    },
+  },
+  {
+    name: 'the rubric of a stage, saying what each score means',
+    stub: (page) => stubProgrammes(page, configured()),
+    open: async (page) => {
+      await page.goto(`/northfield/rounds/${ids.round}/stages/${ids.review}/rubric`);
+      await page.getByText('What each score means').first().click();
+      await expect(page.getByRole('textbox', { name: /^1, the lowest\s*for Need$/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'the rubric of a stage with reviews submitted',
+    stub: (page) => stubProgrammes(page, used()),
+    open: async (page) => {
+      await page.goto(`/northfield/rounds/${ids.round}/stages/${ids.review}/rubric`);
+      // The notice above says the same words in lower case, so this asks for the capital.
+      await page
+        .getByText(/^What each score means/)
+        .first()
+        .click();
+      await expect(page.getByText('Strong local evidence')).toBeVisible();
+    },
+  },
+  {
+    name: 'the dialog for starting from another rubric',
+    stub: (page) =>
+      stubProgrammes(page, configured(), {
+        'GET /console/rubrics': () => ({
+          status: 200,
+          body: {
+            more: true,
+            rubrics: [
+              {
+                programme: { id: ids.programme, title: 'Community Spaces Fund' },
+                round: { id: ids.more[4], title: 'Spring 2026' },
+                stage: { id: ids.more[5], name: 'Panel' },
+                criteria: used().stages[1]?.criteria ?? [],
+                questions: [],
+              },
+            ],
+          },
+        }),
+      }),
+    open: async (page) => {
+      await page.goto(`/northfield/rounds/${ids.round}/stages/${ids.review}/rubric`);
+      await page.getByRole('button', { name: 'Start from another rubric' }).click();
+      await expect(page.getByRole('button', { name: 'Use this rubric' })).toBeVisible();
     },
   },
   {

@@ -47,6 +47,7 @@ import {
   withSort,
 } from './query.ts';
 import { AsksLink } from '../colleagues/AsksLink.tsx';
+import { UNDER_WAY_PATH } from '../finance/paths.ts';
 import { WaitingLink } from './messages/WaitingLink.tsx';
 import { ReadPage } from './ReadPage.tsx';
 import { SubmissionTable } from './SubmissionTable.tsx';
@@ -335,6 +336,9 @@ function Submissions({ query }: { query: SubmissionQuery }) {
                 </Link>
               </>
             )}
+            <Link to={UNDER_WAY_PATH} className={buttonClassName()}>
+              Applications under way
+            </Link>
             <WaitingLink />
             <AsksLink />
             {canManage && (
@@ -494,7 +498,7 @@ function InvalidAddress() {
 export default function SubmissionsPage() {
   const search = useSearch(submissionQuerySchema);
   return (
-    <ReadPage title="Submissions">
+    <ReadPage title="Submissions" what="submissions">
       {search.success ? <Submissions query={search.data} /> : <InvalidAddress />}
     </ReadPage>
   );

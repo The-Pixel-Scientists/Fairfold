@@ -36,6 +36,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { SourceChoice } from '@pixel-scientists/ui';
+import { fileInUtf8 } from '@pixel-scientists/ui/tool';
 import { useMemo, useRef, useState } from 'react';
 
 import {
@@ -158,7 +159,13 @@ function StartImport() {
   async function choose(file: File | undefined) {
     setChanges(UNCHANGED);
     uploadKey.current = crypto.randomUUID();
-    setChosen(file === undefined ? null : { file, ...readCsvFile(await file.text()) });
+    if (file === undefined) {
+      setChosen(null);
+      return;
+    }
+    // The service takes UTF-8 alone, so a file saved another way is sent as the words read here.
+    const read = await fileInUtf8(file);
+    setChosen({ file: read.file, ...readCsvFile(read.words) });
   }
 
   const fields = fieldsOf(target, own);
@@ -166,6 +173,7 @@ function StartImport() {
     ['file', IMPORT_SOURCE_NAME_ID, ...fields.map(mappingId), MATCHING_NAME_ID],
     async () => {
       if (chosen === null) return fail('Choose the CSV file to import.', 'file');
+      if (chosen.problem !== null) return fail(chosen.problem, 'file');
       if (source.adding?.trim() === '')
         fail('Enter the name of the system.', IMPORT_SOURCE_NAME_ID);
       const columns = fields.flatMap((field): [ImportColumnField, number][] => {
@@ -265,7 +273,12 @@ function StartImport() {
                 { value: 'person', label: 'People' },
               ]}
             />
-            <FormField label="CSV file" hint={FILE_HINT} id="file" error={form.errorFor('file')}>
+            <FormField
+              label="CSV file"
+              hint={FILE_HINT}
+              id="file"
+              error={form.errorFor('file') ?? chosen?.problem ?? undefined}
+            >
               <Input
                 name="file"
                 type="file"

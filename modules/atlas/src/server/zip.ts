@@ -30,7 +30,18 @@ function endRecord(bytes: Buffer): number {
   throw new UnreadableFile();
 }
 
-async function* textOf(packed: Buffer, method: number, max: number): AsyncGenerator<string> {
+/** How much the files of one archive have unpacked to so far, against the most they may. */
+interface Unpacked {
+  size: number;
+  readonly most: number;
+}
+
+async function* textOf(
+  packed: Buffer,
+  method: number,
+  max: number,
+  all: Unpacked,
+): AsyncGenerator<string> {
   const source = new Blob([new Uint8Array(packed)]).stream();
   const stream =
     method === STORED ? source : source.pipeThrough(new DecompressionStream('deflate-raw'));
@@ -39,8 +50,9 @@ async function* textOf(packed: Buffer, method: number, max: number): AsyncGenera
   try {
     for await (const chunk of stream as unknown as AsyncIterable<Uint8Array>) {
       size += chunk.byteLength;
-      // A small archive can unpack to more than any memory holds.
-      if (size > max) throw new UnreadableFile();
+      all.size += chunk.byteLength;
+      // A small archive can unpack to more than any memory holds, or than any reader has time for.
+      if (size > max || all.size > all.most) throw new UnreadableFile();
       yield decoder.decode(chunk, { stream: true });
     }
     yield decoder.decode();
@@ -51,8 +63,12 @@ async function* textOf(packed: Buffer, method: number, max: number): AsyncGenera
   }
 }
 
-/** Every file in the archive by name, none of them unpacked yet. */
-export function zipFiles(bytes: Buffer): ReadonlyMap<string, ZipFile> {
+/**
+ * Every file in the archive by name, none of them unpacked yet. `most` is what
+ * they may unpack to between them, however many times each is read.
+ */
+export function zipFiles(bytes: Buffer, most = Infinity): ReadonlyMap<string, ZipFile> {
+  const all: Unpacked = { size: 0, most };
   try {
     const end = endRecord(bytes);
     const count = bytes.readUInt16LE(end + 10);
@@ -74,7 +90,7 @@ export function zipFiles(bytes: Buffer): ReadonlyMap<string, ZipFile> {
       const start = local + 30 + bytes.readUInt16LE(local + 26) + bytes.readUInt16LE(local + 28);
       const packed = bytes.subarray(start, start + packedSize);
       if (packed.length !== packedSize) throw new UnreadableFile();
-      files.set(name, { text: (max) => textOf(packed, method, max) });
+      files.set(name, { text: (max) => textOf(packed, method, max, all) });
     }
     return files;
   } catch (error) {

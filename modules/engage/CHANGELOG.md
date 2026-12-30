@@ -4,6 +4,15 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+- A link to the funder's own Mailchimp account. Lists and segments go there as
+  tags, for the people who agreed to one purpose, and unsubscribes and erasures
+  cross both ways. A practice service tries it out with nothing sent (migration
+  0565, ADR 0131, #879, [guide](../../docs/admin/mailing-service.md)).
+- The files of coming events, past events and who came are named for what is in
+  them, and give times where the organisation is.
+
 ## Up to v1.1.2
 
 - The way between mailings, events, stories, templates and the public page is a

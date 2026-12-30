@@ -51,10 +51,22 @@ export type FormFieldDefinition =
   | (QuestionBase & { readonly type: 'number'; readonly wholeNumber: boolean })
   | (QuestionBase & { readonly type: 'currency'; readonly currency: string })
   | (QuestionBase & {
-      readonly type: 'date' | 'email' | 'phone' | 'url' | 'yes_no' | 'uk_address' | 'address';
+      readonly type: 'email' | 'phone' | 'url' | 'yes_no' | 'uk_address' | 'address';
     })
   | (QuestionBase & {
-      readonly type: 'single_choice' | 'dropdown';
+      readonly type: 'date';
+      /** The first and last dates it takes, as 2027-03-27, where it has them. */
+      readonly earliest?: string | undefined;
+      readonly latest?: string | undefined;
+    })
+  | (QuestionBase & {
+      readonly type: 'single_choice';
+      readonly options: readonly ChoiceOption[];
+      /** The options run from one end to the other, so they are shown side by side where there is room. */
+      readonly scale?: true | undefined;
+    })
+  | (QuestionBase & {
+      readonly type: 'dropdown';
       readonly options: readonly ChoiceOption[];
     })
   | (QuestionBase & {

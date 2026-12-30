@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { id, open, session, stubFetch } from './harness.test.tsx';
+import * as leave from './leave.ts';
 
 const sender = session(['finance.accounts.send']);
 const manager = session(['finance.accounts.manage']);
@@ -27,9 +28,14 @@ const linkSettings = {
     bank: 'practice-grants',
     returned: null,
     receivable: null,
+    donations: null,
+    gift_aid: null,
+    fees: null,
   },
+  donorsName: 'Donations',
   programmeCategoryId: 'programme',
   fundCategoryId: null,
+  journalId: null,
 };
 
 const overview = (overrides: Record<string, unknown> = {}) => ({
@@ -37,6 +43,9 @@ const overview = (overrides: Record<string, unknown> = {}) => ({
     id: id(401),
     package: 'practice',
     accountName: null,
+    signInAs: null,
+    testCompany: false,
+    signedIn: false,
     organisationName: 'Practice accounts',
     organisationCurrency: 'GBP',
     status: 'working',
@@ -48,10 +57,12 @@ const overview = (overrides: Record<string, unknown> = {}) => ({
     layout: null as unknown,
   },
   canKeepCredentials: true,
+  returnTo: 'https://console.example.org/synthetic/payments/accounts/connected',
   currencies: ['GBP', 'EUR'],
   steps: [],
   counts: { ready: 2, held: 1, waiting: 0, failed: 1, sent: 40, leftOut: 1, differs: 0, files: 0 },
   unmapped: 0,
+  before: null as unknown,
   ...overrides,
 });
 
@@ -121,6 +132,7 @@ const sentDetail = (overrides: Record<string, unknown> = {}) => ({
   ...sentRecord(),
   package: 'practice',
   lines: [line()],
+  change: null,
   attempts: 1,
   sentBy: 'Ann Example',
   link: null,
@@ -136,6 +148,7 @@ const choices = {
     { id: '840', name: 'Grants payable', class: 'liability', code: null },
   ],
   banks: [{ id: 'practice-grants', name: 'Grants account', class: 'bank', code: null }],
+  journals: [],
   categories: [
     {
       id: 'programme',
@@ -152,6 +165,7 @@ const choices = {
       name: 'Warm Rooms',
       code: null,
       accountCode: null,
+      incomeAccountCode: null,
       optionId: null,
     },
   ],
@@ -199,6 +213,23 @@ describe('the accounts package', () => {
     expect(screen.queryByRole('button', { name: 'Read them again now' })).toBeNull();
   });
 
+  it('shows what takes away from a sum as below nothing', async () => {
+    const parts = [
+      line({ accountName: 'Donations', amountMinor: 10_000, options: [] }),
+      line({ accountName: 'Payment fees', amountMinor: -300, options: [] }),
+      line({ accountName: 'Current account', amountMinor: 9_700, options: [], bank: true }),
+    ];
+    stubFetch({
+      'GET /accounts-link': ok(overview()),
+      'GET /accounts-link/ready?show=all&q=&page=1': readyList([
+        ready(410, { kind: 'income', amountMinor: 9_700, lines: parts }),
+      ]),
+    });
+    open('/payments/accounts', sender);
+    await userEvent.click(await screen.findByText('Donations, Payment fees'));
+    expect(screen.getByText(/^Payment fees: /).textContent).toBe('Payment fees: -£3');
+  });
+
   it('links Xero with the credentials typed, and keeps them off the page', async () => {
     const unlinked = overview({ link: null });
     const sent = stubFetch({
@@ -222,6 +253,30 @@ describe('the accounts package', () => {
       secret: 'not-a-real-secret',
     });
     expect(screen.queryByLabelText('Client secret')).toBeNull();
+  });
+
+  it('starts after what an earlier link sent, and says so', async () => {
+    const before = { sent: 380, lastDated: '2026-11-30' };
+    stubFetch({ 'GET /accounts-link': ok(overview({ link: null, before })) });
+    open('/payments/accounts', manager);
+    expect(await screen.findByText('Some of this is in your accounts already')).toBeTruthy();
+    expect(screen.getByText(/380 records went to accounts you linked before/)).toBeTruthy();
+    const start = screen.getByRole('group', { name: 'Start from' });
+    expect(within(start).getByLabelText<HTMLInputElement>('Day').value).toBe('1');
+    expect(within(start).getByLabelText<HTMLInputElement>('Month').value).toBe('12');
+  });
+
+  it('forgets what was wrong with a package once another is chosen', async () => {
+    const wrong = { field: 'accountName', message: 'Enter the client ID.' };
+    stubFetch({
+      'GET /accounts-link': ok(overview({ link: null })),
+      'POST /accounts-link': { status: 400, body: { detail: 'Check it.', errors: [wrong] } },
+    });
+    open('/payments/accounts', manager);
+    await userEvent.click(await screen.findByRole('button', { name: 'Link it' }));
+    expect(await screen.findByText('There is a problem')).toBeTruthy();
+    await userEvent.click(screen.getByRole('radio', { name: /A file to import/ }));
+    expect(screen.queryByText('There is a problem')).toBeNull();
   });
 
   it('offers a file and practice accounts where the server cannot keep credentials', async () => {
@@ -273,8 +328,87 @@ describe('the accounts package', () => {
       subject: 'programme',
       key: PROGRAMME,
       accountCode: '310',
+      incomeAccountCode: null,
       optionId: 'programme-1',
     });
+  });
+
+  it('sends income to accounts of its own, a fund’s among them, under a name for donors', async () => {
+    const fund = { subject: 'fund', key: id(431), name: 'Hall fund', code: 'R-1' };
+    const none = { accountCode: null, incomeAccountCode: null, optionId: null };
+    const page = { ...choices, mappings: [{ ...fund, ...none }] };
+    const sent = stubFetch({
+      'GET /accounts-link': ok(overview()),
+      'GET /accounts-link/choices': ok(page),
+      'PUT /accounts-link/settings': ok(overview()),
+      'PUT /accounts-link/mappings': ok(page),
+    });
+    open('/payments/accounts/settings', manager);
+    expect(await screen.findByLabelText('Grants awarded')).toBeTruthy();
+    expect(screen.queryByLabelText('Donations')).toBeNull();
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Donations and Gift Aid/ }));
+    await userEvent.selectOptions(screen.getByLabelText('Donations'), '310');
+    const name = screen.getByLabelText('Name for donors');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Our donors');
+    await userEvent.click(screen.getByRole('button', { name: 'Save the settings' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === 'PUT /accounts-link/settings')?.body).toMatchObject({
+        sends: ['awards', 'payments', 'income'],
+        accounts: { donations: '310', gift_aid: null },
+        donorsName: 'Our donors',
+      });
+    });
+    await userEvent.click(screen.getByRole('button', { name: /^Change.*Hall fund/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await userEvent.selectOptions(dialog.getByLabelText('Account for gifts and Gift Aid'), '310');
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === 'PUT /accounts-link/mappings')?.body).toMatchObject({
+        accountCode: null,
+        incomeAccountCode: '310',
+      });
+    });
+  });
+
+  it('lets a member say some income that changed was put right, whatever the package', async () => {
+    const changed = { kind: 'income', status: 'sent', problem: null, problemDetail: null };
+    stubFetch({
+      [`GET /accounts-link/records/${RECORD}`]: ok(
+        sentDetail({
+          ...changed,
+          difference: 'changed_here',
+          change: {
+            was: {
+              dated: '2026-11-28',
+              currency: 'GBP',
+              funds: [{ id: id(431), name: 'Clean Coast', amountMinor: 2_500 }],
+            },
+            now: {
+              dated: '2026-11-29',
+              currency: 'GBP',
+              funds: [
+                { id: id(432), name: 'Tideline', amountMinor: 2_000 },
+                { id: null, name: null, amountMinor: 1_000 },
+              ],
+            },
+          },
+        }),
+      ),
+      [`POST /accounts-link/records/${RECORD}/put-right`]: ok(
+        sentDetail({ ...changed, putRightAt: '2026-12-23T09:00:00.000Z' }),
+      ),
+    });
+    open(`/payments/accounts/records/${RECORD}`, sender);
+    expect(await screen.findByText(/^This changed in Fairfold after it was sent/)).toBeTruthy();
+    expect(screen.getAllByText(/: was /).map((item) => item.textContent)).toEqual([
+      'Date: was 28 November 2026, now 29 November 2026',
+      'Clean Coast: was £25, now nothing',
+      'Tideline: was nothing, now £20',
+      'No fund chosen: was nothing, now £10',
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'It has been put right' }));
+    expect(await screen.findByText('Marked as put right.')).toBeTruthy();
   });
 });
 
@@ -528,5 +662,146 @@ describe('a file for the accounts package', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'It has been put right' }));
     expect(await screen.findByText('Marked as put right.')).toBeTruthy();
     expect(screen.queryByText('Fairfold and your accounts disagree')).toBeNull();
+  });
+});
+
+/** The packages that are linked straight to, and take more than Xero does to set up. */
+describe('QuickBooks Online and Sage Intacct', () => {
+  const RETURN = 'https://console.example.org/synthetic/payments/accounts/connected';
+  const linkedTo = (name: string, link: Record<string, unknown> = {}, rest = {}) =>
+    overview({ link: { ...overview().link, package: name, ...link }, ...rest });
+  const signedOut = (link: Record<string, unknown> = {}) =>
+    linkedTo(
+      'quickbooks',
+      { status: 'new', refreshedAt: null, organisationName: null, ...link },
+      { steps: ['sign_in'] },
+    );
+  const SETTINGS = '/payments/accounts/settings';
+
+  it('links QuickBooks with an app of its own, then sends a member there to sign in', async () => {
+    const leaveFor = vi.spyOn(leave, 'leaveFor').mockReturnValue();
+    const sent = stubFetch({
+      'GET /accounts-link': ok(overview({ link: null })),
+      'POST /accounts-link': { status: 201, body: signedOut() },
+      'POST /accounts-link/sign-in': ok({ address: 'https://appcenter.intuit.com/connect' }),
+      'GET /accounts-link/ready?show=all&q=&page=1': readyList([]),
+    });
+    open('/payments/accounts', manager);
+    await userEvent.click(await screen.findByRole('radio', { name: /QuickBooks Online/ }));
+    expect(screen.getByText(RETURN)).toBeTruthy();
+    expect(screen.getByText(/Use a test company, or send one record and check it/)).toBeTruthy();
+    await userEvent.type(screen.getByLabelText('Client ID'), 'ABC123');
+    await userEvent.type(screen.getByLabelText('Client secret'), 'not-a-real-secret');
+    await userEvent.click(screen.getByRole('checkbox', { name: /test companies/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Link it' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Sign in to QuickBooks Online' }),
+    );
+    await waitFor(() => {
+      expect(leaveFor).toHaveBeenCalledWith('https://appcenter.intuit.com/connect');
+    });
+    expect(screen.queryByText(/^Reading your accounts/)).toBeNull();
+    expect(sent.find(({ key }) => key === 'POST /accounts-link')?.body).toMatchObject({
+      package: 'quickbooks',
+      accountName: 'ABC123',
+      testCompany: true,
+    });
+  });
+
+  it('asks a reader to find someone who can sign in', async () => {
+    stubFetch({
+      'GET /accounts-link': ok(signedOut()),
+      'GET /accounts-link/ready?show=all&q=&page=1': readyList([]),
+    });
+    open('/payments/accounts', reader);
+    expect(await screen.findByText('Sign in to QuickBooks Online to carry on')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Sign in/ })).toBeNull();
+  });
+
+  it('finishes a sign-in once the member says to', async () => {
+    const sent = stubFetch({
+      'POST /accounts-link/sign-in/finish': ok(linkedTo('quickbooks', { signedIn: true })),
+      'GET /accounts-link': ok(linkedTo('quickbooks', { signedIn: true })),
+      'GET /accounts-link/ready?show=all&q=&page=1': readyList([]),
+    });
+    open('/payments/accounts/connected?code=AB-1&state=1.bm90ZQ&realmId=4620816365', manager);
+    await userEvent.click(await screen.findByRole('button', { name: 'Finish linking' }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/payments/accounts');
+    });
+    expect(sent.find(({ key }) => key.startsWith('POST'))?.body).toEqual({
+      code: 'AB-1',
+      state: '1.bm90ZQ',
+      companyId: '4620816365',
+    });
+  });
+
+  it.each(['error=access_denied&state=1.bm90ZQ', 'code=AB-1', ''])(
+    'finishes nothing where the member came back with "%s"',
+    async (query) => {
+      stubFetch({});
+      open(`/payments/accounts/connected?${query}`, manager);
+      expect(
+        await screen.findByText('You are not signed in to your accounts package'),
+      ).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Finish linking' })).toBeNull();
+    },
+  );
+
+  it('links Sage Intacct with whom to sign in as and the currency it is in', async () => {
+    const sent = stubFetch({
+      'GET /accounts-link': ok(overview({ link: null })),
+      'POST /accounts-link': {
+        status: 201,
+        body: linkedTo('intacct', { status: 'new', refreshedAt: null }),
+      },
+      'GET /accounts-link/ready?show=all&q=&page=1': readyList([]),
+    });
+    open('/payments/accounts', manager);
+    await userEvent.click(await screen.findByRole('radio', { name: /Sage Intacct/ }));
+    await userEvent.type(screen.getByLabelText('Client ID'), 'ABC123');
+    await userEvent.type(screen.getByLabelText('Client secret'), 'not-a-real-secret');
+    await userEvent.type(screen.getByLabelText('Signs in as'), 'fairfold@synthetic');
+    await userEvent.click(screen.getByRole('button', { name: 'Link it' }));
+    expect(await screen.findByText('Reading your accounts from Sage Intacct')).toBeTruthy();
+    expect(sent.find(({ key }) => key === 'POST /accounts-link')?.body).toMatchObject({
+      package: 'intacct',
+      signInAs: 'fairfold@synthetic',
+      currency: 'GBP',
+    });
+  });
+
+  it('has a member choose the journal Sage Intacct entries go in, and whether they are drafts', async () => {
+    const sent = stubFetch({
+      'GET /accounts-link': ok(linkedTo('intacct')),
+      'GET /accounts-link/choices': ok({
+        ...choices,
+        journals: [{ id: 'GJ', name: 'General journal', class: null, code: null }],
+      }),
+      'PUT /accounts-link/settings': ok(linkedTo('intacct')),
+    });
+    open(SETTINGS, manager);
+    await userEvent.selectOptions(await screen.findByLabelText('Journal'), 'GJ');
+    expect(screen.getByRole('group', { name: 'How journal entries arrive' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'How a payment arrives' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Save the settings' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toMatchObject({
+        journalId: 'GJ',
+      });
+    });
+  });
+
+  it('says that QuickBooks keeps no drafts, and names its accounts without their ids', async () => {
+    stubFetch({
+      'GET /accounts-link': ok(linkedTo('quickbooks', { signedIn: true })),
+      'GET /accounts-link/choices': ok(choices),
+    });
+    open(SETTINGS, manager);
+    expect(await screen.findByText(/QuickBooks Online keeps no drafts of these/)).toBeTruthy();
+    const grants = within(screen.getByLabelText('Grants awarded'));
+    expect(grants.getByRole('option', { name: 'Prizes' })).toBeTruthy();
+    expect(screen.queryByLabelText('Journal')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign in to QuickBooks Online again' })).toBeTruthy();
   });
 });

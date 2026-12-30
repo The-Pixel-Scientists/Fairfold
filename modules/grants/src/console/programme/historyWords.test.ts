@@ -147,6 +147,15 @@ describe('a version in a line', () => {
     ).toBe('Created');
   });
 
+  it('says what changed when the first version is a change to something with no history', () => {
+    expect(
+      summarise(
+        version(1, [{ path: `stages.${REVIEW}.adjustScores`, from: null, to: true }]),
+        new Map([[REVIEW, 'Review']]),
+      ),
+    ).toBe('Changed stage “Review”');
+  });
+
   it('lists what changed, once each, and counts the rest', () => {
     expect(summarise(version(2, [{ path: 'budget.amountMinor', from: 1, to: 2 }]), new Map())).toBe(
       'Changed budget',

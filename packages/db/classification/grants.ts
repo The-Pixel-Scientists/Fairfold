@@ -108,6 +108,7 @@ export const grants = {
     position: internal,
     review_kind: internal,
     reviews_due_on: internal,
+    adjust_scores: internal,
   },
   'grants.rubric_criterion': {
     ...keyAndActors,
@@ -117,6 +118,7 @@ export const grants = {
     weight: internal,
     scale_min: internal,
     scale_max: internal,
+    score_words: internal,
     position: internal,
   },
   'grants.review_question': {
@@ -542,6 +544,7 @@ export const grants = {
     covers_to: internal,
     state: internal,
     submitted_at: internal,
+    first_submitted_at: internal,
     submitted_message_id: internal,
     reviewed_at: internal,
     reviewed_by: internal,
@@ -566,6 +569,29 @@ export const grants = {
     accepted_at: internal,
     created_at: internal,
     created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+    signatures_needed: internal,
+    offer: internal,
+    agreed: internal,
+  },
+  // Who signed an agreement for the grantee (0540). Their name that day and
+  // the role they gave are cleared when they are erased.
+  'grants.agreement_signature': {
+    tenant_id: internal,
+    id: internal,
+    agreement_id: internal,
+    offer: internal,
+    person_id: internal,
+    signer_name: personal,
+    role: personal,
+    agreed_sha256: internal,
+    signed_at: internal,
+  },
+  'grants.agreement_setting': {
+    tenant_id: internal,
+    id: internal,
+    signatures_needed: internal,
     updated_at: internal,
     updated_by: internal,
   },
@@ -799,6 +825,63 @@ export const grants = {
     updated_at: internal,
     updated_by: internal,
   },
+  // Why an application had no award, by the organisation's own list, and what
+  // the applicant is told about it (0530). The feedback is about them.
+  'grants.decision_reason_setting': {
+    tenant_id: internal,
+    id: internal,
+    reasons: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.reference_setting': {
+    tenant_id: internal,
+    id: internal,
+    questions: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.named_referee': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    name: personal,
+    email: personal,
+    capacity: personal,
+    ask_first: internal,
+    created_at: internal,
+    created_by: internal,
+  },
+  'grants.reference': {
+    ...keyAndActors,
+    application_id: internal,
+    name: personal,
+    email: personal,
+    capacity: personal,
+    status: internal,
+    token_hash: internal,
+    asked_at: internal,
+    asks: internal,
+    applicant_told: internal,
+    expires_at: internal,
+    answered_at: internal,
+  },
+  'grants.reference_answer': {
+    tenant_id: internal,
+    id: internal,
+    reference_id: internal,
+    position: internal,
+    question: internal,
+    answer: personal,
+    created_at: internal,
+    updated_at: internal,
+  },
+  'grants.decision_feedback': {
+    ...keyAndActors,
+    decision_id: internal,
+    reasons: internal,
+    feedback: personal,
+  },
   'grants.spend_report': {
     tenant_id: internal,
     id: internal,
@@ -861,6 +944,28 @@ export const grants = {
     review_on: internal,
     reviewed_by: internal,
     created_at: internal,
+  },
+  // Red, amber and green ratings (0544): the organisation's own thresholds,
+  // and a rating staff set by hand. Why they did can be about the applicant.
+  'grants.rating_setting': {
+    tenant_id: internal,
+    id: internal,
+    checks: internal,
+    measures: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
+  'grants.rating_by_hand': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    rating: internal,
+    explanation: personal,
+    until_on: internal,
+    created_at: internal,
+    created_by: internal,
+    ended_at: internal,
+    ended_by: internal,
   },
   // Audit samples (0282): a draw's rules, seed and pool size are the
   // funder's own configuration; an audit's outcome and note are staff's
@@ -1060,6 +1165,18 @@ export const grants = {
     counted_at: internal,
     counted_by: internal,
   },
+  // Where a programme funds (ADR 0116): published words and postcode areas, about no person.
+  'grants.programme_area': {
+    tenant_id: internal,
+    id: internal,
+    programme_id: internal,
+    words: internal,
+    postcodes: internal,
+    created_at: internal,
+    created_by: internal,
+    updated_at: internal,
+    updated_by: internal,
+  },
   // A programme's case (#208): the funder's own planning, about no person.
   'grants.programme_case': {
     tenant_id: internal,
@@ -1093,6 +1210,7 @@ export const grants = {
     reapply_after_months: internal,
     applicants: internal,
     host: internal,
+    referees_wanted: internal,
     created_by: internal,
     created_at: internal,
     updated_by: internal,
@@ -1235,6 +1353,10 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.review_answer': { kind: 'join', column: 'assignment_id', table: 'grants.assignment' },
   'grants.decision': throughApplication,
   'grants.decision_email': { kind: 'party', column: 'recipient_person_id' },
+  'grants.decision_feedback': { kind: 'join', column: 'decision_id', table: 'grants.decision' },
+  'grants.named_referee': throughApplication,
+  'grants.reference': throughApplication,
+  'grants.reference_answer': { kind: 'join', column: 'reference_id', table: 'grants.reference' },
   'grants.application_note': throughApplication,
   'grants.application_message': throughApplication,
   'grants.message_address': { kind: 'party', column: 'person_id' },
@@ -1258,6 +1380,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.payment': throughApplication,
   'grants.progress_report': throughApplication,
   'grants.agreement': throughApplication,
+  'grants.agreement_signature': { kind: 'party', column: 'person_id' },
   'grants.award_condition': throughApplication,
   'grants.variation': throughApplication,
   'grants.grant_dates': throughApplication,
@@ -1273,6 +1396,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.grant_status': throughApplication,
   'grants.grant_role': throughApplication,
   'grants.risk': throughApplication,
+  'grants.rating_by_hand': throughApplication,
   'grants.risk_review': { kind: 'join', column: 'risk_id', table: 'grants.risk' },
   'grants.audit_sample_grant': throughApplication,
   'grants.application_partner': { kind: 'party', column: 'person_id' },
@@ -1311,8 +1435,8 @@ export const grantsSubjects: SubjectPathRegistry = {
   // grants.vote, vote_ballot, vote_day and vote_count name no voter;
   // vote_mark holds a voter's id alone and goes with them.
   // grants.label, grants.saved_view, grants.reminder_setting,
-  // grants.audit_sample, grants.programme_case, grants.round_entry and
-  // grants.task_template are configuration, about no subject.
+  // grants.audit_sample, grants.programme_area, grants.programme_case,
+  // grants.round_entry and grants.task_template are configuration, about no subject.
 };
 
 const stored = ['hosting', 'backup'] as const;
@@ -1343,6 +1467,11 @@ const repliedByEmail: ProcessingEntry = {
   processors: [...stored, 'email'],
   dataCategories: ['identity', 'contact', 'other'],
 };
+/** Who can speak for an applicant, and what they wrote (ADR 0117). */
+const aReferee: ProcessingEntry = {
+  ...application('grant_applications', 'legitimate_interests', ['applicant', 'referee']),
+  dataCategories: ['identity', 'contact', 'other'],
+};
 /** The release email carries the outcome and any award to the mail provider. */
 const emailedDecision: ProcessingEntry = {
   ...application('decisions', 'contract'),
@@ -1351,6 +1480,7 @@ const emailedDecision: ProcessingEntry = {
 
 export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.programme': setUp,
+  'grants.programme_area': setUp,
   'grants.programme_case': setUp,
   'grants.round_entry': setUp,
   'grants.round_invitation': setUp,
@@ -1404,8 +1534,15 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   ]),
   'grants.decision': emailedDecision,
   'grants.decision_email': emailedDecision,
+  'grants.decision_feedback': application('decisions', 'contract'),
+  'grants.decision_reason_setting': setUp,
+  'grants.reference_setting': setUp,
+  'grants.named_referee': aReferee,
+  'grants.reference': { ...aReferee, processors: [...stored, 'email'] },
+  'grants.reference_answer': { ...aReferee, dataCategories: ['other'] },
   'grants.publisher_setting': setUp,
   'grants.change_setting': setUp,
+  'grants.agreement_setting': setUp,
   'grants.application_note': application('grant_applications', 'contract', ['applicant']),
   'grants.application_message': application('grant_applications', 'contract'),
   'grants.message_address': {
@@ -1435,6 +1572,10 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
     article9Condition: 'explicit_consent',
   },
   'grants.agreement': application('decisions', 'contract'),
+  'grants.agreement_signature': application('decisions', 'contract', [
+    'applicant',
+    'applicant_contact',
+  ]),
   'grants.award_condition': application('decisions', 'contract'),
   'grants.variation': application('decisions', 'contract'),
   'grants.grant_dates': application('grant_monitoring', 'contract'),
@@ -1447,6 +1588,8 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
   'grants.grant_role': application('grant_monitoring', 'contract'),
   'grants.risk': application('grant_monitoring', 'legitimate_interests'),
   'grants.risk_review': application('grant_monitoring', 'legitimate_interests'),
+  'grants.rating_setting': setUp,
+  'grants.rating_by_hand': application('grant_monitoring', 'legitimate_interests'),
   'grants.audit_sample': setUp,
   'grants.audit_sample_grant': application('grant_monitoring', 'legitimate_interests'),
   'grants.application_partner': application('grant_applications', 'legitimate_interests', [

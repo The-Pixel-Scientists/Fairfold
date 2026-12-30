@@ -29,8 +29,10 @@ import {
 } from '../../../../packages/db/test/grants/assessment-fixtures.ts';
 import {
   addReleased,
+  addSubmission,
   decisionRow,
   emailRow,
+  release,
 } from '../../../../packages/db/test/grants/decision-fixtures.ts';
 import { addCriterion } from '../../../../packages/db/test/grants/fixtures.ts';
 import {
@@ -109,7 +111,7 @@ let b: Fixture;
 async function addFixture(): Promise<Fixture> {
   const tenant = await createTestTenant();
   return asMigratorIn(tenant.id, async (client) => {
-    const released = await addReleased(client, tenant);
+    const released = await addReleased(client, tenant, 'A clear plan for the hall.');
     const { parts } = released;
     const form = await insertRow(client, 'grants.form_version', {
       tenant_id: tenant.id,
@@ -177,6 +179,13 @@ async function addFixture(): Promise<Fixture> {
         { outcome: 'declined', amount_minor: null, currency: null },
       ),
     );
+    await insertRow(client, 'grants.decision_feedback', {
+      tenant_id: tenant.id,
+      decision_id: unreleased,
+      feedback: 'Weak case, and not released yet.',
+      created_by: parts.member,
+      updated_by: parts.member,
+    });
     const pendingReview = { ...review, application: pendingId };
     const pendingAssignment = await insertRow(
       client,
@@ -223,6 +232,14 @@ async function addFixture(): Promise<Fixture> {
         fellowship_id: fellowship,
         title: 'First review',
         due_on: '2027-06-01',
+        created_by: parts.member,
+      }),
+      'grants.rating_by_hand': await insertRow(client, 'grants.rating_by_hand', {
+        tenant_id: tenant.id,
+        application_id: released.application,
+        rating: 'amber',
+        explanation: 'The lead has left.',
+        until_on: '2027-06-01',
         created_by: parts.member,
       }),
       'grants.decision': released.decision,
@@ -374,6 +391,47 @@ describe('grantsSubjectData', { timeout: 30_000 }, () => {
       ).toContain(id);
     }
     expect(data['grants.decision']?.[0]?.['grants.decision.outcome']?.value).toBe('accepted');
+    expect(
+      data['grants.decision_feedback']?.map((row) => row['grants.decision_feedback.feedback']),
+    ).toEqual([{ value: 'A clear plan for the hall.', sensitivity: 'personal' }]);
+  });
+
+  it('gives the reasons for a decision by the names the organisation gives them', async () => {
+    const { tenant } = b;
+    const person = await asMigratorIn(tenant.id, async (client) => {
+      const submission = await addSubmission(client, tenant);
+      const member = submission.manager;
+      const label = { key: 'kept_by_us', label: 'Too far from the river', about: '', used: true };
+      await insertRow(client, 'grants.decision_reason_setting', {
+        tenant_id: tenant.id,
+        reasons: JSON.stringify([label]),
+        updated_by: member,
+      });
+      const decision = await insertRow(
+        client,
+        'grants.decision',
+        decisionRow(tenant, submission, {
+          outcome: 'declined',
+          amount_minor: null,
+          currency: null,
+        }),
+      );
+      await insertRow(client, 'grants.decision_feedback', {
+        tenant_id: tenant.id,
+        decision_id: decision,
+        reasons: ['kept_by_us'],
+        created_by: member,
+        updated_by: member,
+      });
+      await release(client, decision, member);
+      return submission.parts.person;
+    });
+    const data = await read(tenant, person);
+    expect(
+      data['grants.decision_feedback']?.map((row) => row['grants.decision_feedback.reasons']),
+    ).toEqual([
+      { value: ['kept_by_us'], sensitivity: 'internal', shown: ['Too far from the river'] },
+    ]);
   });
 
   it('returns the messages on their applications, bodies included, and their notifications', async () => {

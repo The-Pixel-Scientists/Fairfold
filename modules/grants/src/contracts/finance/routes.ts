@@ -34,7 +34,12 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
-import { LANGUAGE, catalogueParams, currencySchema } from '@pixel-scientists/domain/platform';
+import {
+  LANGUAGE,
+  catalogueParams,
+  currencySchema,
+  restatedDay,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import {
@@ -47,6 +52,8 @@ import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
 import { budgetRequestSchema } from '../programme/lists.ts';
 import { financeMessages, says, type FinanceMessage } from './messages.ts';
 import { getProgrammeDashboard, getRoundDashboard } from './dashboards.ts';
+import { getGrantProgress } from './progress.ts';
+import { getApplicationsUnderWay } from './under-way.ts';
 import { getGrantOverview, getGrantYears, getProgrammeFigures, listGrants } from './register.ts';
 
 /** The most lines one budget holds, and the most payments one schedule holds. */
@@ -217,11 +224,12 @@ const paymentInputSchema = z
   .strictObject({
     /** The instalment this row already is. Left out, the row is a new instalment. */
     id: idSchema.optional(),
-    dueOn: z.iso.date(says(financeMessages.dueOn)),
+    // A row sent back untouched restates what is stored; the handler checks a new or changed day.
+    dueOn: restatedDay(financeMessages.dueOn),
     amountMinor: pence(1, financeMessages.paymentAmount),
     basis: paymentBasisSchema,
     condition: text(200).default(''),
-    paidOn: z.iso.date(says(financeMessages.paidOn)).nullable(),
+    paidOn: restatedDay(financeMessages.paidOn).nullable(),
   })
   .superRefine((payment, context) => {
     if (payment.basis === 'contingent' && payment.condition === '') {
@@ -267,10 +275,11 @@ export const paymentSchema = z.object({
     })
     .nullable(),
   /**
-   * What holds an unsent, unpaid instalment back from Payments: an agreement
-   * the grantee has not accepted, or a condition still open. Null otherwise.
+   * What holds an unsent, unpaid instalment back from Payments: a decision not
+   * released to the applicant, an agreement the grantee has not accepted, or a
+   * condition still open. Null otherwise.
    */
-  held: z.enum(['agreement', 'conditions']).nullable(),
+  held: z.enum(['release', 'agreement', 'conditions']).nullable(),
 });
 
 export type Payment = z.infer<typeof paymentSchema>;
@@ -514,6 +523,8 @@ export const financeRoutes = {
   getProgrammeFigures,
   getGrantYears,
   getGrantOverview,
+  getGrantProgress,
+  getApplicationsUnderWay,
   getRoundDashboard,
   getProgrammeDashboard,
   getApplicantBudget,

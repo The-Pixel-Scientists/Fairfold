@@ -70,6 +70,21 @@ describe("a submission's adjustments", () => {
     expect(within(section).getByText(/Technical problem\. Ada Reed, 1 November 2026/)).toBeTruthy();
   });
 
+  it('offers no more time once the applicant has been told the decision', async () => {
+    stubApi(
+      reads(adjustmentsFor([adjustment(1)], '2026-11-09T17:00'), {
+        [api.one(one.id)]: ok({ ...one, decision: { outcome: 'accepted', released: true } }),
+      }),
+    );
+    openConsole(PATH);
+
+    const section = await panel();
+    // What was given is still there to read.
+    expect(section.textContent).toContain('More time to apply until 9 November 2026');
+    expect(within(section).queryByRole('button', { name: 'Give more time' })).toBeNull();
+    expect(within(section).queryByRole('button', { name: 'Let staff submit for them' })).toBeNull();
+  });
+
   it('says what to do when there are none', async () => {
     stubApi(reads(adjustmentsFor([])));
     openConsole(PATH);

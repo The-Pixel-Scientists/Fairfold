@@ -25,6 +25,7 @@ import {
   useCan,
   useLoad,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -32,6 +33,7 @@ import { useState } from 'react';
 import {
   getRoundEntry,
   inviteToRound,
+  MAX_REFEREES_WANTED,
   revokeInvitation,
   roundAccesses,
   roundApplicants,
@@ -84,8 +86,6 @@ const hostWords: Record<RoundHost, { label: string; hint: string }> = {
   },
 };
 
-const day = (iso: string) => formatDate(iso.slice(0, 10));
-
 function Rules({
   roundId,
   entry,
@@ -106,6 +106,7 @@ function Rules({
   const [months, setMonths] = useState(
     entry.reapplyAfterMonths === null ? '' : String(entry.reapplyAfterMonths),
   );
+  const [referees, setReferees] = useState(String(entry.refereesWanted ?? 0));
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -127,6 +128,7 @@ function Rules({
           reapplyAfterMonths: typed === '' ? null : Number(typed),
           applicants,
           host: individuals ? host : 'none',
+          refereesWanted: Number(referees),
         },
       });
       onSaved(next);
@@ -222,6 +224,25 @@ function Rules({
             }}
           />
         </FormField>
+        <FormField
+          id="refereesWanted"
+          label="Referees each applicant names"
+          hint="They name people who can speak for them before they send their application. Nobody is emailed until you ask for a reference."
+        >
+          <Select
+            className="max-w-32"
+            value={referees}
+            onChange={(event) => {
+              setReferees(event.currentTarget.value);
+            }}
+          >
+            {Array.from({ length: MAX_REFEREES_WANTED + 1 }, (_, count) => (
+              <option key={count} value={String(count)}>
+                {count === 0 ? 'None' : String(count)}
+              </option>
+            ))}
+          </Select>
+        </FormField>
         {canManage && (
           <div>
             <Button type="submit" variant="primary">
@@ -251,6 +272,9 @@ function Invitations({
   entry: RoundEntry;
   onChange: (next: RoundEntry) => void;
 }) {
+  // The day each fell on where the organisation is, not the day in UTC.
+  const tenantDay = useTenantDay();
+  const day = (iso: string) => formatDate(tenantDay(iso));
   const canManage = useCan('grants.programmes.manage');
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');

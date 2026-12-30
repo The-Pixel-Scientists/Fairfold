@@ -364,6 +364,50 @@ describe('parse job', () => {
     });
   });
 
+  it('leaves out the empty rows a spreadsheet saves as commas, and keeps the numbers of the rest', async () => {
+    const mark = randomUUID().slice(0, 8);
+    const id = await start(
+      `${PEOPLE_HEADER},,,\r\nAda,Blank${mark},ada.${mark}@example.test,\r\n\r\n , ,,\r\nBo,Blank${mark},bo.${mark}@example.test,\r\n${',,,\r\n'.repeat(500)}`,
+    );
+    expect(await parseAsWorker(a, id)).toBe('parsed');
+    const rows = await query<{ row_number: number }>(
+      a,
+      'SELECT row_number FROM crm.import_row WHERE job_id = $1 ORDER BY row_number',
+      [id],
+    );
+    expect(rows.map(({ row_number }) => row_number)).toEqual([3, 6]);
+  });
+
+  // #863: empty rows are not counted, but they move the records under them
+  // down the file, and a record is kept under its row in the file.
+  it.each([
+    ['past the 5,001st row', 5_100, [5_102, 5_103]],
+    ['as far down as a file may run', 20_001, [20_003, 20_004]],
+  ])('keeps records that empty rows have moved %s', async (_name, empty, numbers) => {
+    const mark = randomUUID().slice(0, 8);
+    const id = await start(
+      `${PEOPLE_HEADER}${'\r\n'.repeat(empty)}Ada,Far${mark},ada.${mark}@example.test,\r\nBo,Far${mark},bo.${mark}@example.test,\r\n`,
+    );
+    expect(await parseAsWorker(a, id)).toBe('parsed');
+    const rows = await query<{ row_number: number }>(
+      a,
+      'SELECT row_number FROM crm.import_row WHERE job_id = $1 ORDER BY row_number',
+      [id],
+    );
+    expect(rows.map(({ row_number }) => row_number)).toEqual(numbers);
+  });
+
+  it('refuses a file with more rows, empty ones included, than it can keep a number for', async () => {
+    const id = await start(`${PEOPLE_HEADER}${'\r\n'.repeat(20_004)}Ada,Far,ada@example.test,\r\n`);
+    expect(await parseAsWorker(a, id)).toBe('refused');
+    const [job] = await query<{ state: string; error_code: string | null }>(
+      a,
+      'SELECT state, error_code FROM crm.import_job WHERE id = $1',
+      [id],
+    );
+    expect(job).toEqual({ state: 'failed', error_code: 'too_many_rows' });
+  });
+
   it('does nothing when it runs again, and survives rows that are already there', async () => {
     const id = await start(peopleFile());
     expect(await parseAsWorker(a, id)).toBe('parsed');

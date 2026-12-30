@@ -234,6 +234,20 @@ export const places: Readonly<Record<string, Place>> = {
     'grants.application_revision',
     'revisionId',
   ),
+  '/console/submissions/:submissionId/references': of(
+    'grants.reference',
+    { submissionId: 'application_id' },
+    "status = 'asked'",
+  ),
+  '/console/submissions/:submissionId/referees/:refereeId': of('grants.named_referee', {
+    submissionId: 'application_id',
+    refereeId: 'id',
+  }),
+  '/console/submissions/:submissionId/references/:referenceId': of(
+    'grants.reference',
+    { submissionId: 'application_id', referenceId: 'id' },
+    "status = 'asked'",
+  ),
   '/console/submissions/:submissionId/risks/:riskId': onSubmission('grants.risk', 'riskId'),
   '/console/submissions/:submissionId/stage-moves/:moveId': onSubmission(
     'grants.stage_move',
@@ -407,6 +421,7 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/payments/payees/:partyId': of('finance.payment_request', { partyId: 'payee_party_id' }),
   '/console/payments/requests/:requestId': of('finance.payment_request', { requestId: 'id' }),
   '/console/payments/runs/:runId': of('finance.payment_run', { runId: 'id' }),
+  '/console/payments/bank/lines/:lineId': of('finance.bank_line', { lineId: 'id' }),
   '/console/payments/owed/:owedId': of('finance.owed', { owedId: 'id' }),
   '/console/payments/owed/:owedId/receipts/:receiptId': of('finance.owed_receipt', {
     owedId: 'owed_id',
@@ -467,16 +482,39 @@ export const places: Readonly<Record<string, Place>> = {
     claimId: 'claim_id',
     claimLineId: 'id',
   }),
+  '/console/payment-sources/:paymentSourceId': of('fundraising.payment_source', {
+    paymentSourceId: 'id',
+  }),
+  '/console/gift-payments/:paymentId': of('fundraising.payment', { paymentId: 'id' }),
+  '/console/deposits/:depositId': of('fundraising.deposit', { depositId: 'id' }),
   '/console/supporter-letters/:letterId': of('fundraising.letter', { letterId: 'id' }),
 
   // Fund Accounting.
   '/console/fund-periods/:periodId': of('funds.period', { periodId: 'id' }),
   '/console/funds/:fundId': of('funds.fund', { fundId: 'id' }),
+  '/console/funds/:fundId/accounts-figures/:figureId': of('funds.accounts_figure', {
+    fundId: 'fund_id',
+    figureId: 'id',
+  }),
   '/console/funds/:fundId/budgets/:periodId': of('funds.budget', {
     fundId: 'fund_id',
     periodId: 'period_id',
   }),
+  '/console/funds/:fundId/entries/:entryId': of('funds.entry', {
+    fundId: 'fund_id',
+    entryId: 'id',
+  }),
+  '/console/funds/:fundId/charges/:fundChargeId': of('funds.fund_charge', {
+    fundId: 'fund_id',
+    fundChargeId: 'id',
+  }),
+  '/console/fund-charge-rules/:ruleId': of('funds.charge_rule', { ruleId: 'id' }),
   // An award's own id is its submission's.
+  '/console/award-funds/:awardId/donor-views': of('funds.donor_view', { awardId: 'source_id' }),
+  '/console/award-funds/:awardId/donor-views/:viewId': of('funds.donor_view', {
+    awardId: 'source_id',
+    viewId: 'id',
+  }),
   '/console/award-funds/:awardId': of('grants.payment', { awardId: 'application_id' }),
   '/console/award-funds/:awardId/payments/:paymentId': of('grants.payment', {
     awardId: 'application_id',
@@ -549,6 +587,10 @@ export const places: Readonly<Record<string, Place>> = {
     { candidateId: 'id' },
     'ended_at IS NULL',
   ),
+  '/console/recruitment/candidates/:candidateId/referees/:refereeId': of('people.named_referee', {
+    candidateId: 'candidate_id',
+    refereeId: 'id',
+  }),
   '/console/recruitment/candidates/:candidateId/references/:referenceId': of(
     'people.reference',
     { candidateId: 'candidate_id', referenceId: 'id' },
@@ -863,6 +905,11 @@ export const places: Readonly<Record<string, Place>> = {
   // Communications.
   '/console/mailings/:mailingId': of('engage.mailing', { mailingId: 'id' }),
   '/console/mailing-templates/:templateId': of('engage.mailing_template', { templateId: 'id' }),
+  '/console/mailing-service/shares/:shareId': of(
+    'engage.service_share',
+    { shareId: 'id' },
+    'ended_at IS NULL',
+  ),
   '/console/events/:eventId': of('engage.event', { eventId: 'id' }),
   '/console/events/:eventId/attendees/:attendeeId': of('engage.event_attendee', {
     eventId: 'event_id',
@@ -950,6 +997,13 @@ export const places: Readonly<Record<string, Place>> = {
   ),
 
   // Funding Map.
+  '/console/funding-map/organisations/:organisationId': of('party.organisation', {
+    organisationId: 'id',
+  }),
+  '/console/funding-map/organisations/:organisationId/matches/:matchId': of(
+    'atlas.recipient_match',
+    { organisationId: 'organisation_id', matchId: 'id' },
+  ),
   '/console/funding-map/gaps/:gapId': of('atlas.gap', { gapId: 'id' }),
   '/console/funding-map/stages/:stageId': of('atlas.gap_stage', { stageId: 'id' }),
   '/console/funding-map/themes/:themeId': of('atlas.theme', { themeId: 'id' }),
@@ -1129,6 +1183,11 @@ export const places: Readonly<Record<string, Place>> = {
     'grants.progress_report',
     'reportId',
   ),
+  '/portal/applications/:applicationId/referees': ofApplication('grants.named_referee'),
+  '/portal/applications/:applicationId/referees/:refereeId': onApplication(
+    'grants.named_referee',
+    'refereeId',
+  ),
   '/portal/applications/:applicationId/variation-requests/:requestId': onApplication(
     'grants.variation_request',
     'requestId',
@@ -1226,6 +1285,10 @@ export const alsoCalled: Readonly<Record<string, string>> = {
   donorId: 'organisationId',
   fund: 'fundId',
   fromFundId: 'fundId',
+  incomeFundId: 'fundId',
+  source: 'paymentSourceId',
+  payout: 'depositId',
+  payment: 'giftPaymentId',
   period: 'periodId',
   fromPeriodId: 'periodId',
   toPeriodId: 'periodId',
@@ -1255,6 +1318,10 @@ export const named: Readonly<Record<string, Place>> = {
     "scan_state = 'clean' AND linked_at IS NULL AND NOT job_output",
   ),
   optionId: of('grants.vote_option', { optionId: 'id' }),
+  giftPaymentId: of('fundraising.payment', { giftPaymentId: 'id' }),
+  // Somebody an applicant named, whom staff ask for a reference.
+  namedRefereeId: of('grants.named_referee', { namedRefereeId: 'id' }),
+  candidateRefereeId: of('people.named_referee', { candidateRefereeId: 'id' }),
   connection: of('passport.funder_connection', { connection: 'id' }),
   indicatorId: of('impact.indicator', { indicatorId: 'id' }),
   outcomeId: of('impact.outcome', { outcomeId: 'id' }),
@@ -1264,6 +1331,9 @@ export const named: Readonly<Record<string, Place>> = {
   survivorId: { from: 'party.organisation', ids: { survivorId: 'id' }, last: true },
   otherPartyId: { from: 'party.organisation', ids: { otherPartyId: 'id' }, last: true },
   toFundId: { from: 'funds.fund', ids: { toFundId: 'id' }, last: true },
+  // A body names a charge's rule. Only a path names a rule for delegating.
+  ruleId: of('funds.charge_rule', { ruleId: 'id' }),
+  leftOut: of('funds.entry', { leftOut: 'id' }),
   itemId: of('assure.checklist_response_file', { itemId: 'item_id' }),
   requirementId: of('volunteers.requirement', { requirementId: 'id' }),
   reasonId: of('volunteers.list_item', { reasonId: 'id' }, "list = 'leaving_reason'"),

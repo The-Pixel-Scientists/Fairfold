@@ -48,12 +48,14 @@ function Moves({
   onMoved,
   onward,
   follows,
+  settled: decided,
 }: {
   submissionId: string;
   flow: SubmissionFlow;
   onMoved: () => void;
   onward: readonly string[];
   follows: boolean;
+  settled: boolean;
 }) {
   const [flow, setFlow] = useState(first);
   const [pending, setPending] = useState(false);
@@ -68,6 +70,8 @@ function Moves({
   // One way forward is the thing to do next, so it is the page's main button. A way back never is.
   const forward = flow.next.filter(({ stage }) => onward.includes(stage.id));
   const lead = !follows && forward.length === 1 ? forward[0]?.stage.id : undefined;
+  // Once the applicant has been told the decision, a way back to an earlier stage is not offered here.
+  const offered = decided ? forward : flow.next;
 
   async function run(action: () => Promise<SubmissionFlow | null>, done: string, moved: boolean) {
     if (pending) return;
@@ -236,11 +240,15 @@ function Moves({
       )}
       {waiting === null && canMove && (
         <>
-          {flow.next.length === 0 ? (
-            <p className="text-body text-muted">The round’s flow has no move from here.</p>
+          {offered.length === 0 ? (
+            <p className="text-body text-muted">
+              {decided && flow.next.length > 0
+                ? 'The decision has been sent, and the round’s flow has no move onward from here.'
+                : 'The round’s flow has no move from here.'}
+            </p>
           ) : (
             <ul className="flex flex-col gap-2">
-              {flow.next.map((next) => (
+              {offered.map((next) => (
                 <li key={next.stage.id}>
                   <Button
                     variant={next.stage.id === lead ? 'primary' : 'secondary'}
@@ -295,6 +303,11 @@ export interface FlowPanelProps {
    * review stage. The way forward is then not the page's main button.
    */
   readonly follows?: boolean;
+  /**
+   * The applicant has been told the decision. Only the moves to the stages in
+   * `onward` are then offered: a way back to an earlier stage is not.
+   */
+  readonly settled?: boolean;
 }
 
 const NOWHERE: readonly string[] = [];
@@ -304,6 +317,7 @@ export function FlowPanel({
   onMoved,
   onward = NOWHERE,
   follows = false,
+  settled: decided = false,
 }: FlowPanelProps) {
   const { state, retry } = useLoad(loadSubmissionFlow, submissionId);
   return (
@@ -324,6 +338,7 @@ export function FlowPanel({
           onMoved={onMoved}
           onward={onward}
           follows={follows}
+          settled={decided}
         />
       )}
     </Panel>

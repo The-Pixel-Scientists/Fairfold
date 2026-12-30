@@ -31,6 +31,20 @@ type ExportTables = {
     released_at: Date | null;
     updated_at: Date;
   };
+  'grants.grant_status': {
+    id: string;
+    application_id: string;
+    status: string;
+    effective_on: Date;
+    created_at: Date;
+  };
+  'grants.variation': {
+    id: string;
+    application_id: string;
+    award_after_minor: string;
+    status: 'requested' | 'applied' | 'cancelled';
+    settled_at: Date | null;
+  };
   'grants.publisher_setting': {
     id: Generated<string>;
     tenant_id: string;

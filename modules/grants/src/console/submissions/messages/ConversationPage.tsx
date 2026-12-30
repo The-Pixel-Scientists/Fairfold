@@ -24,6 +24,7 @@ import type {
 import { useParam } from '../../programme/Page.tsx';
 import { messageAnchor } from '../paths.ts';
 import { inOrder } from '../../../contracts/index.ts';
+import { AddEmail } from './AddEmail.tsx';
 import { ConversationsFrame } from './ConversationsFrame.tsx';
 import { loadConversation, loadConversations, markRead, postMessage } from './loaders.ts';
 import type { Place } from './loaders.ts';
@@ -201,6 +202,28 @@ function Open({
               />
             ))}
           </ul>
+        </section>
+      )}
+      {readers.length > 0 && (
+        <section aria-labelledby="add-email" className="flex flex-col gap-3">
+          <h3 id="add-email" className="text-lg font-semibold tracking-tight text-ink">
+            Did they email you instead?
+          </h3>
+          <p className="max-w-prose text-body text-muted">
+            Add an email they sent straight to you, and it is kept here with the rest.{' '}
+            {namesIn(readers)} can read it here.
+          </p>
+          <AddEmail
+            submissionId={place.submissionId}
+            list={list}
+            detail={detail}
+            onAdded={(next) => {
+              const before = new Set(detail.messages.map(({ id }) => id));
+              change(next);
+              setShown(next.messages.find(({ id }) => !before.has(id))?.id ?? null);
+              announce('The email was added');
+            }}
+          />
         </section>
       )}
       {readers.length === 0 ? (

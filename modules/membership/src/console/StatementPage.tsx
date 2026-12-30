@@ -19,7 +19,7 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import { columnId, counted, FileColumns, LinkButton } from '@pixel-scientists/ui/tool';
+import { columnId, counted, FileColumns, fileWords, LinkButton } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -67,6 +67,8 @@ function ChooseFile({
     if (file === null) {
       return refuse('file', tooBig ? 'Choose a file of up to 5 MB.' : 'Choose the statement.');
     }
+    // Nothing in it: saying which column is which would be no help.
+    if (file.rows.length === 0) return refuse('file', 'This file is empty. Choose another.');
     if (columns.paidOn === undefined) {
       refuse(columnId('paidOn'), 'Choose the column that says the day.');
     }
@@ -111,7 +113,7 @@ function ChooseFile({
       setColumns({});
       return;
     }
-    const all = readCsvRows(await picked.text());
+    const all = readCsvRows(await fileWords(picked));
     const rows = all.slice(headingRow(all));
     setFile({ name: picked.name.slice(-200), rows });
     setColumns(guessStatementColumns(rows[0]?.cells ?? []));

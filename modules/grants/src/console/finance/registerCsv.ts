@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The grants register as a CSV file: every grant the filters match, one row
-// each, amounts in the grant's own currency (#144), dates as ISO days, and the funder's own fields
-// (issue 180) last, in its order, each value in words.
+// each, amounts in the grant's own currency (#144), dates as ISO days where the funder is, and the funder's own fields
+// (issue 180) last, in its order, each value in words. An own field that
+// holds money is an amount like the others, with its currency in its heading,
+// so a spreadsheet adds it up.
 
-import { csvText, customValueWords, minorDigitsOf } from '@pixel-scientists/domain/platform';
+import {
+  csvDay,
+  csvText,
+  customValueWords,
+  minorDigitsOf,
+} from '@pixel-scientists/domain/platform';
 import type { Currency } from '@pixel-scientists/domain/platform';
 
-import { grantStatuses } from '../../contracts/index.ts';
+import { grantStatuses, ratingWords } from '../../contracts/index.ts';
 import type { GrantRegister } from '../../contracts/index.ts';
 
-const day = (iso: string) => iso.slice(0, 10);
 /** `1000050` pence as `10000.50`; a currency with no minor unit has no decimals. */
 const inMajor = (minor: number, currency: Currency) => {
   const digits = minorDigitsOf(currency);
@@ -18,7 +24,7 @@ const inMajor = (minor: number, currency: Currency) => {
 };
 
 /** The register as CSV: every grant the filters match, with the funder's own fields last. */
-export function registerCsv(register: GrantRegister): string {
+export function registerCsv(register: GrantRegister, timeZone: string): string {
   const headings = [
     'Grant id',
     'Organisation',
@@ -37,9 +43,13 @@ export function registerCsv(register: GrantRegister): string {
     'Next payment',
     'Next report due',
     'Reports late',
+    'Rating',
+    'Reasons for the rating',
     'Grant officer',
     'Decided on',
-    ...register.fields.map((field) => field.label),
+    ...register.fields.map((field) =>
+      field.type === 'money' ? `${field.label} (${register.currency})` : field.label,
+    ),
   ];
   return csvText(
     headings,
@@ -61,11 +71,16 @@ export function registerCsv(register: GrantRegister): string {
       row.nextPayment === null ? '' : inMajor(row.nextPayment.amountMinor, row.currency),
       row.nextReport?.dueOn ?? '',
       row.reportsLate,
+      row.rating?.rating ? ratingWords[row.rating.rating].name : '',
+      (row.rating?.reasons ?? []).join('; '),
       row.officer?.name ?? '',
-      day(row.decidedAt),
-      ...register.fields.map((field) =>
-        customValueWords(field, row.custom[field.key], register.currency),
-      ),
+      csvDay(row.decidedAt, timeZone),
+      ...register.fields.map((field) => {
+        const value = row.custom[field.key];
+        return field.type === 'money' && typeof value === 'number'
+          ? inMajor(value, register.currency)
+          : customValueWords(field, value, register.currency);
+      }),
     ]),
   );
 }

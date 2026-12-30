@@ -20,6 +20,7 @@ import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import {
   funderRolesFrom,
   permissionsFor,
+  todayIn,
   type Permission,
 } from '@pixel-scientists/domain/platform';
 import { auditExportFiltersSchema } from '@pixel-scientists/domain/platform/audit-log';
@@ -134,7 +135,8 @@ export function auditLogExportJob(
             chunks.push(bytes);
           }
           const fileId = await outputs.store(trx, {
-            name: `audit-log-${new Date().toISOString().slice(0, 10)}.csv`,
+            // The day in the file's name is the funder's own, as the first column's times are.
+            name: `audit-log-${todayIn(timezone)}.csv`,
             contentType: 'text/plain',
             bytes: Buffer.concat(chunks),
             createdBy: request.requested_by,

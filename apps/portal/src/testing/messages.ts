@@ -38,6 +38,8 @@ export function message(
     sentAt: '2026-11-03T10:15:00.000Z',
     unread: false,
     byEmail: false,
+    addedByFunder: null,
+    fromOtherAddress: null,
     files: [],
     ...overrides,
   });

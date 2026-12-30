@@ -11,7 +11,7 @@ import { expect, test } from '../../../scripts/e2e/fixtures.ts';
 import { problem, signedOut, stubApi } from './auth-api.ts';
 import type { Handler } from './auth-api.ts';
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './axe.ts';
-import { LIST, ONE, ROUND_ID, round } from './programmes-api.ts';
+import { check, CHECKS, LIST, ONE, OTHER_ID, ROUND_ID, round } from './programmes-api.ts';
 
 const LONG_TITLE = `${'Eastmere'.repeat(9)} Community Garden and Allotment Association`;
 
@@ -49,6 +49,23 @@ const states: State[] = [
     heading: 'There are no open grants at the moment',
     level: 2,
     handlers: { [LIST]: { status: 200, body: { rounds: [] } } },
+  },
+  {
+    name: 'checking which grants fit',
+    path: '/northfield/which-grant',
+    heading: 'Check which grants fit you',
+    handlers: {
+      [LIST]: {
+        status: 200,
+        body: {
+          rounds: [
+            round,
+            { ...round, id: OTHER_ID, programme: { ...round.programme, title: LONG_TITLE } },
+          ],
+        },
+      },
+      [CHECKS]: { status: 200, body: { checks: [check, { ...check, roundId: OTHER_ID }] } },
+    },
   },
   {
     name: 'the not found state',

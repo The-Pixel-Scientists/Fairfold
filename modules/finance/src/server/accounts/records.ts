@@ -6,12 +6,13 @@
 // A record left out keeps the reason. One that was refused can be tried
 // again, coded as the link is set up now.
 
-import { holdsWords } from '@pixel-scientists/domain/platform';
+import { currencyOf, holdsWords } from '@pixel-scientists/domain/platform';
 import {
   ACCOUNTS_PAGE_SIZE,
   accountsHolds,
   accountsPackages,
   financeRefusals,
+  type AccountsDifference,
   type AccountsOverview,
   type AccountsPick,
   type AccountsRecordDetail,
@@ -37,15 +38,25 @@ import { readableLines, sourceKey } from './coding.ts';
 import type { linkHandlers } from './link.ts';
 import { packageLink } from './packages.ts';
 import {
+  keptSums,
   readState,
   toReady,
   toRecord,
   type AccountsState,
+  type IncomeSums,
   type KeptRecord,
   type ReadyEntry,
 } from './state.ts';
 
 const RECORD = 'finance.accounts_record';
+
+/** What a member puts right in the accounts, and can say so. The rest is settled here. */
+const PUT_RIGHT: readonly AccountsDifference[] = [
+  'gone_here',
+  'written_off_here',
+  'back_here',
+  'changed_here',
+];
 
 type RecordArgs = Args<{ params: { recordId: string } }>;
 
@@ -85,7 +96,9 @@ export function recordHandlers(
         ({ coded }) => query.show === 'all' || (query.show === 'held') === coded.holds.length > 0,
       )
       .filter(({ entry }) => query.kind === undefined || entry.kind === query.kind)
-      .filter(({ entry }) => matches(words, entry.detail, names.get(entry.partyId) ?? null));
+      .filter(({ entry }) =>
+        matches(words, entry.detail, entry.payerName, names.get(entry.partyId ?? '') ?? null),
+      );
     const { rows, page } = pageOf(found, query.page, ACCOUNTS_PAGE_SIZE);
     return {
       records: rows.map((one) => toReady(one, names, state.items)),
@@ -116,7 +129,7 @@ export function recordHandlers(
       entries.map(({ entry }) => entry.partyId),
     );
     for (const { entry, coded } of entries) {
-      const partyId = named.has(entry.partyId) ? entry.partyId : null;
+      const partyId = entry.partyId !== null && named.has(entry.partyId) ? entry.partyId : null;
       const row = await financeDb(tx)
         .insertInto(RECORD)
         .values((eb) => ({
@@ -126,6 +139,7 @@ export function recordHandlers(
           source_id: entry.sourceId,
           turn: entry.turn,
           party_id: partyId,
+          payer_name: entry.payerName,
           number: numberFrom(deps.newId()),
           dated: entry.dated,
           due_on: entry.dueOn,
@@ -175,7 +189,7 @@ export function recordHandlers(
     input: { body },
   }: Args<{ body: SendInput }>): Promise<SendAnswer> {
     const link = await linked(tx, true);
-    if (accountsPackages[link.package].journals) throw refuse('accountsIsFile');
+    if (accountsPackages[link.package].file) throw refuse('accountsIsFile');
     if (link.status === 'stopped') throw refuse('accountsStopped');
     if (link.refreshedAt === null) throw refuse('accountsNotRefreshed');
     const state = await readState(deps, tx, link);
@@ -224,6 +238,7 @@ export function recordHandlers(
           words,
           record.number,
           record.detail,
+          record.payerName,
           record.partyId === null ? null : (names.get(record.partyId) ?? null),
         ),
       );
@@ -253,6 +268,26 @@ export function recordHandlers(
     return record;
   };
 
+  /** What changed in some income after it was sent, with each fund by its name. */
+  function readableChange(
+    state: AccountsState,
+    record: KeptRecord,
+  ): AccountsRecordDetail['change'] {
+    const change = state.changeIn(record);
+    if (change === null) return null;
+    const names = new Map(state.funds.map(({ id, name }) => [id, name]));
+    const readable = ({ currency, on, funds }: IncomeSums) => ({
+      dated: on,
+      currency: currencyOf(currency),
+      funds: [...funds].map(([id, amountMinor]) => ({
+        id: id === '' ? null : id,
+        name: names.get(id) ?? null,
+        amountMinor,
+      })),
+    });
+    return { was: readable(change.was), now: readable(change.now) };
+  }
+
   async function detail(tx: Tx, recordId: string): Promise<AccountsRecordDetail> {
     const link = await linkedFor(tx, recordId);
     const state = await readState(deps, tx, link);
@@ -264,12 +299,13 @@ export function recordHandlers(
       ...toRecord(record, names, state),
       package: link.package,
       lines: readableLines(record.lines, state.items),
+      change: readableChange(state, record),
       attempts: record.attempts,
       sentBy: members.get(record.createdBy) ?? null,
       link:
         record.externalId === null
           ? null
-          : packageLink(link.package, record.kind, record.externalId, record.settlesId !== null),
+          : packageLink(link, record.kind, record.externalId, record.settlesId !== null),
       settles: settles === undefined ? null : { id: settles.id, number: settles.number },
       settledBy: state.records
         .filter(({ settlesId }) => settlesId === record.id)
@@ -312,6 +348,7 @@ export function recordHandlers(
         amount_minor: entry.amountMinor,
         down: entry.down,
         detail: entry.detail,
+        payer_name: entry.payerName,
         lines: JSON.stringify(coded.lines),
         settles_id: settledBy(entry),
       })
@@ -356,7 +393,11 @@ export function recordHandlers(
     return overview(tx);
   }
 
-  /** Nothing can be read back from a package that takes a file, so a member says it was put right. */
+  /**
+   * A journal says nothing of how its reversal was entered, and no package
+   * says what a record of its own now comes to, so a member says those were
+   * put right.
+   */
   async function putRightAccountsRecord({
     tx,
     context,
@@ -368,15 +409,23 @@ export function recordHandlers(
     const state = await readState(deps, tx, link);
     const record = recordIn(state, recordId);
     const difference = state.differenceOf(record);
-    if (record.fileId === null || difference === null) {
+    const unread = difference === 'changed_here' || difference === 'back_here';
+    // Any other record is put right in the package, and read back from there.
+    if (
+      difference === null ||
+      !PUT_RIGHT.includes(difference) ||
+      (!accountsPackages[link.package].journals && !unread)
+    ) {
       throw refuse('accountsNotDifferent');
     }
+    const sums = state.sumsNow(record);
     await financeDb(tx)
       .updateTable(RECORD)
       .set((eb) => ({
         put_right_at: eb.fn<Date>('now', []),
         put_right_by: context.membership.id,
         put_right_for: difference,
+        put_right_to: difference === 'changed_here' && sums !== null ? keptSums(sums) : null,
       }))
       .where('id', '=', record.id)
       .execute();

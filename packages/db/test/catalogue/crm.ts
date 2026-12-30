@@ -27,7 +27,12 @@ export const crm: SchemaCatalogue = {
           'USAGE on schema crm',
           'EXECUTE on function app.current_tenant_id()',
           ...columns('SELECT', 'party.party', ['tenant_id', 'id', 'status']),
-          ...columns('SELECT', 'crm.interaction', ['tenant_id', 'party_id', 'summary']),
+          ...columns('SELECT', 'crm.interaction', [
+            'tenant_id',
+            'party_id',
+            'summary',
+            'logged_email_id',
+          ]),
           'UPDATE on column crm.interaction.summary',
           ...columns('SELECT', 'crm.import_row', [
             'tenant_id',
@@ -69,6 +74,9 @@ export const crm: SchemaCatalogue = {
             'erased_at',
           ]),
           ...columns('SELECT', 'crm.logged_email_party', ['tenant_id', 'email_id', 'party_id']),
+          // Migration 0521: so do the names of what was attached to it.
+          ...columns('SELECT', 'crm.logged_email_file', ['tenant_id', 'email_id', 'name']),
+          'UPDATE on column crm.logged_email_file.name',
         ],
         policies: [],
       },
@@ -154,6 +162,9 @@ export const CRM_WORKER_RIGHTS: readonly string[] = [
     'created_at',
     'updated_at',
   ]),
+  // Who a mailing service is sent (ADR 0131): never a list's or a segment's name.
+  ...columns('SELECT', 'crm.list', ['tenant_id', 'id', 'archived_at']),
+  ...columns('SELECT', 'crm.segment', ['tenant_id', 'id', 'definition', 'archived_at']),
   ...columns('SELECT', 'crm.interaction', [
     'tenant_id',
     'id',

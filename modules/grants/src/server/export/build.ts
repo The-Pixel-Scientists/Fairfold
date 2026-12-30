@@ -31,6 +31,8 @@ export interface AwardRow {
   readonly currency: string | null;
   readonly released_at: Date | null;
   readonly decision_updated_at: Date;
+  /** When a variation last changed the amount, if one has. */
+  readonly varied_at?: Date | null;
   readonly round_title: string;
   readonly round_updated_at: Date;
   readonly programme_title: string;
@@ -80,6 +82,7 @@ export function buildExport(
       row.decision_updated_at.getTime(),
       row.round_updated_at.getTime(),
       row.programme_updated_at.getTime(),
+      row.varied_at?.getTime() ?? 0,
     );
     return {
       id: grantIdentifier(publisher.identifierPrefix, row.application_id),

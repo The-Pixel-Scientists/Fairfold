@@ -11,16 +11,24 @@ import { shippedOwedSettings, startingLayout } from '@pixel-scientists/finance/c
 import { shippedFundraisingSettings } from '@pixel-scientists/fundraising/contracts';
 import { shippedFundTypes } from '@pixel-scientists/funds/contracts';
 import { registerDefaults } from '@pixel-scientists/governance/contracts';
-import { shippedChangeKinds } from '@pixel-scientists/grants/contracts';
+import {
+  shippedChangeKinds,
+  shippedDecisionReasons,
+  shippedRules,
+} from '@pixel-scientists/grants/contracts';
 import { suggestedSettings as suggestedRecruitment } from '@pixel-scientists/people/contracts';
 import { suggestedSettings } from '@pixel-scientists/volunteers/contracts';
 
+import { openGrant } from './missing.ts';
 import type { ByHand } from './requests.ts';
 
 const ONE = '0190f0a0-0000-7000-8000-0000000000f1';
 const TWO = '0190f0a0-0000-7000-8000-0000000000f2';
+/** Joined as it runs, so nothing here looks like a real key to a scanner. */
+const SERVICE_KEY = ['0123456789abcdef'.repeat(2), 'us21'].join('-');
 
 /** A month that has finished, and is recent enough to count. */
+const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const lastYear = `${String(new Date().getUTCFullYear() - 1)}-06`;
 
 const oneOf =
@@ -88,6 +96,12 @@ const ask = body({ kindKey: 'trust', stageKey: 'asked' });
 const legacy = body({ stageKey: 'told' });
 /** A gift comes from one promise, legacy or ask. */
 const gift = body({ methodKey: 'transfer', legacyId: null, askId: null });
+/** A made-up key for a payment service, put together here so that no scanner takes it for one. */
+const sourceKey = {
+  accountName: null,
+  secret: ['sandbox', 'probe0123456789'].join('_'),
+  practice: true,
+};
 const giftFile = body({ methodKey: 'transfer' });
 const labels: ByHand = (idFor) => ({ body: { add: [idFor('labelId')], remove: undefined } });
 const caseRecord: ByHand = (idFor) => ({
@@ -100,6 +114,11 @@ const flag = body({ level: 'note' });
 const service = body({ opensTo: 'everyone' });
 
 export const requestsByHand: Readonly<Record<string, ByHand>> = {
+  'POST /console/crm/email-files': (idFor) => ({ query: { partyIds: idFor('personId') } }),
+  // Open grants data is the same for every funder, and is not read as a funder's own.
+  'PUT /console/funding-map/organisations/:organisationId/matches': () => ({
+    body: { grantId: openGrant.id },
+  }),
   'GET /console/partnerships': oneOf('query', 'person'),
   'GET /console/documents': oneOf('query', 'programme', 'organisation'),
   'GET /console/exports/360giving': oneOf('query', 'programmeId'),
@@ -151,6 +170,14 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/submissions/:submissionId/messages/:messageId/changes': body({
     changes: [{ kind: 'other', summary: 'Synthetic' }],
   }),
+  'PUT /console/programmes/:programmeId/area': body({ words: 'Probe', postcodes: ['NE'] }),
+  'PUT /console/decision-reasons': body({ reasons: shippedDecisionReasons }),
+  'PUT /console/rating-rules': body(shippedRules),
+  'PUT /console/submissions/:submissionId/rating': body({
+    rating: 'red',
+    reason: 'Synthetic reason.',
+    until: nextMonth,
+  }),
   'PUT /console/change-kinds': body({ kinds: shippedChangeKinds }),
   'POST /console/submission-labels': labels,
   'PATCH /console/submissions/:submissionId/labels': labels,
@@ -196,6 +223,11 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'POST /console/payments/owed': body({ kindKey: 'unspent' }),
   'PUT /console/payments/owed/:owedId': body({ kindKey: 'unspent' }),
   'PUT /console/payments/owed-settings': () => ({ body: shippedOwedSettings }),
+  'POST /console/mailing-service': body({ service: 'mailchimp', apiKey: SERVICE_KEY }),
+  'PUT /console/mailing-service/key': body({ apiKey: SERVICE_KEY }),
+  'POST /console/payments/accounts-link/sign-in/finish': () => ({
+    body: { code: 'AB1', state: '1.bm90ZQ', companyId: '46' },
+  }),
   'PUT /console/payments/accounts-link/settings': body({
     programmeCategoryId: null,
     fundCategoryId: null,
@@ -236,6 +268,34 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'PUT /console/gifts/:giftId': gift,
   'POST /console/gift-imports/check': giftFile,
   'POST /console/gift-imports': giftFile,
+  'POST /console/payment-sources': body({
+    kind: 'gocardless',
+    ...sourceKey,
+    methodKey: 'transfer',
+  }),
+  'PUT /console/payment-sources/:paymentSourceId': body({ methodKey: 'transfer' }),
+  'POST /console/payment-sources/:paymentSourceId/key': body(sourceKey),
+  'POST /console/gift-payments/record': (idFor) => ({
+    body: {
+      payments: [
+        {
+          paymentId: idFor('giftPaymentId'),
+          donorId: null,
+          newDonor: null,
+          promiseId: null,
+          campaignId: null,
+          fundId: null,
+        },
+      ],
+    },
+  }),
+  'POST /console/gift-payments/leave-out': (idFor) => ({
+    body: { paymentIds: [idFor('giftPaymentId')] },
+  }),
+  'POST /console/gift-payments/give-back': (idFor) => ({
+    body: { paymentIds: [idFor('giftPaymentId')] },
+  }),
+  'POST /console/payment-files': body({ methodKey: 'transfer', claimsGiftAid: true }),
   'POST /console/promised-gifts': body({ kind: 'regular', methodKey: 'transfer', dates: [] }),
   'PUT /console/promised-gifts/:promiseId': body({
     kind: 'regular',
@@ -257,6 +317,13 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'PUT /console/gift-aid-declarations/:declarationId': body({ postcode: 'SW1A 1AA' }),
   'PUT /console/fundraising-settings': () => ({ body: shippedFundraisingSettings }),
   'POST /console/fund-periods': period,
+  'GET /console/funds/:fundId/statement': () => ({
+    query: { from: '2026-05-01', to: '2026-05-31' },
+  }),
+  // A share of what is held has no set sum.
+  'POST /console/fund-charge-rules': body({ amountMinor: null }),
+  // The last day of the charge's first month.
+  'POST /console/funds/:fundId/charges/:fundChargeId/end': body({ endsOn: '2026-04-30' }),
   'PUT /console/fund-periods/:periodId': period,
   'POST /console/volunteering/shifts': shift,
   'PUT /console/volunteering/shifts/:shiftId': shift,

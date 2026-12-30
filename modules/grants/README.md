@@ -5,7 +5,8 @@
 The grants module runs a funding round end to end: programme set-up,
 applications, eligibility, assessment, private decisions, release and data
 export. After the award it keeps the grant agreement and its conditions,
-which the grantee accepts in the portal, variations to the award or its
+which the grantee accepts in the portal, with as many signatures as the
+organisation asks for ([guide](../../docs/admin/signing-agreements.md)), variations to the award or its
 payments, spend against each budget line, and closeout. A programme is a
 grant programme, a prize, a staged challenge or a fellowship: each kind runs
 on the same rounds, stages, reviews and decisions, starts its rounds with its

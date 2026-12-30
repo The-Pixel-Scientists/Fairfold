@@ -7,14 +7,22 @@
 import { classificationOf } from '@pixel-scientists/domain/forms';
 import type { FormField, Question } from '@pixel-scientists/domain/forms';
 import type { Currency } from '@pixel-scientists/domain/platform';
-import { CheckboxGroup, FormField as Field, Input, Panel, Select, Textarea } from '../index.ts';
+import {
+  CheckboxGroup,
+  DateInput,
+  FormField as Field,
+  Input,
+  Panel,
+  Select,
+  Textarea,
+} from '../index.ts';
 import { useBaseCurrency } from '../session/index.ts';
 
 import { Arrange } from './Arrange.tsx';
 import { Choices } from './Choices.tsx';
 import { Conditions } from './Conditions.tsx';
 import { CurrencyChoice } from './CurrencyChoice.tsx';
-import { withType } from './draft.ts';
+import { kindOf, withType } from './draft.ts';
 import { Eligibility } from './Eligibility.tsx';
 import { FileSettings } from './FileSettings.tsx';
 import { BankSettings } from './QuestionBank.tsx';
@@ -229,6 +237,45 @@ function AmountSettings({
   );
 }
 
+type DateQuestion = Extract<Question, { type: 'date' }>;
+
+function DateSettings({
+  question,
+  errors,
+  onChange,
+}: {
+  question: DateQuestion;
+  errors: Errors;
+  onChange: (question: Question) => void;
+}) {
+  const optional = <span className="font-normal text-muted">(optional)</span>;
+  return (
+    <Settings heading="Limits">
+      <DateInput
+        id="field-earliest"
+        legend={<>Earliest date {optional}</>}
+        value={question.earliest ?? ''}
+        error={errors.get('earliest')}
+        onChange={(earliest) => {
+          onChange({ ...question, earliest: earliest ?? undefined });
+        }}
+      />
+      <DateInput
+        id="field-latest"
+        legend={<>Latest date {optional}</>}
+        value={question.latest ?? ''}
+        error={errors.get('latest')}
+        onChange={(latest) => {
+          onChange({ ...question, latest: latest ?? undefined });
+        }}
+      />
+      <p className="text-sm text-muted">
+        People see these with the question, and cannot send a date outside them. Both days count.
+      </p>
+    </Settings>
+  );
+}
+
 function TypeSettings({
   question,
   errors,
@@ -270,6 +317,9 @@ function TypeSettings({
     question.type === 'multiple_choice'
   ) {
     return <Choices question={question} errors={errors} onChange={onChange} />;
+  }
+  if (question.type === 'date') {
+    return <DateSettings question={question} errors={errors} onChange={onChange} />;
   }
   if (question.type === 'currency') {
     return <AmountSettings question={question} errors={errors} onChange={onChange} />;
@@ -332,7 +382,7 @@ export function FieldEditor({
     );
   }
 
-  const note = questionTypes.find(({ value }) => value === field.type)?.note;
+  const note = questionTypes.find(({ value }) => value === kindOf(field))?.note;
   return (
     <Panel title="Edit question">
       {where}
@@ -357,7 +407,7 @@ export function FieldEditor({
       </Field>
       <Field id="field-type" label="Type" hint={note} error={errors.get('type')}>
         <Select
-          value={field.type}
+          value={kindOf(field)}
           onChange={(event) => {
             const type = questionTypes.find(({ value }) => value === event.currentTarget.value);
             if (type !== undefined) onChange(withType(field, type.value, currency));

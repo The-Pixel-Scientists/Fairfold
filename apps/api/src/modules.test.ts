@@ -2,6 +2,7 @@
 
 import { connectAuditActions, connectRoutes } from '@pixel-scientists/connect/contracts';
 import { readCalendar } from '@pixel-scientists/domain/calendar';
+import type { RouteContract } from '@pixel-scientists/domain/api';
 import { downloadJobFile } from '@pixel-scientists/domain/files';
 import {
   exportAuditEvents,
@@ -80,6 +81,7 @@ import {
   assessmentRoutes,
   assistedRoutes,
   assignReviewersAutomatically,
+  getScorePatterns,
   attachmentRoutes,
   attachmentUploads,
   decisionRoutes,
@@ -87,11 +89,14 @@ import {
   exportRoutes,
   formRoutes,
   getPublicRound,
+  listPublicRoundChecks,
   listPublicRounds,
   messageRoutes,
   colleagueRoutes,
   fellowshipRoutes,
   termsRoutes,
+  applicantReferenceRoutes,
+  publicApplicantReferenceRoutes,
   publicVoteRoutes,
   voteRoutes,
   variationRequestRoutes,
@@ -101,9 +106,11 @@ import {
   submissionFieldRoutes,
   flowRoutes,
   noteRoutes,
+  ratingRoutes,
   riskRoutes,
   auditSampleRoutes,
   partnerRoutes,
+  programmeAreaRoutes,
   programmeCaseRoutes,
   roundEntryRoutes,
   documentRoutes,
@@ -207,6 +214,7 @@ const publicTenants = {
   logo: () => Promise.resolve(undefined),
   portalCss: () => Promise.resolve(undefined),
   rounds: () => Promise.resolve([]),
+  roundChecks: () => Promise.resolve([]),
   embedOrigins: () => Promise.resolve([]),
 };
 
@@ -230,27 +238,8 @@ describe('composeModules', () => {
 
   it('registers a handler for every platform, party, grants, impact and governance route contract, once', () => {
     const { routes } = composeModules({ publicTenants });
-
-    // The wave 1 modules' routes are checked beside each module's composition.
-    expect(
-      routes
-        .map((route) => route.contract)
-        .filter(
-          (contract) =>
-            contract.module !== 'crm' &&
-            contract.module !== 'privacy' &&
-            contract.module !== 'insight' &&
-            contract.module !== 'connect' &&
-            contract.module !== 'volunteers' &&
-            contract.module !== 'passport' &&
-            contract.module !== 'people' &&
-            contract.module !== 'atlas' &&
-            contract.module !== 'finder' &&
-            contract.module !== 'dca' &&
-            contract.module !== 'fundraising' &&
-            contract.module !== 'membership',
-        ),
-    ).toEqual([
+    // Two lists, each with its type given: one literal of them all is more types than tsc will join.
+    const platform: readonly RouteContract[] = [
       listAuditEvents,
       searchAuditEvents,
       exportAuditEvents,
@@ -313,10 +302,13 @@ describe('composeModules', () => {
       ...Object.values(publicPortalCssRoutes),
       listPublicRounds,
       getPublicRound,
+      listPublicRoundChecks,
       getPublicEmbedOrigins,
       ...Object.values(partyRoutes),
       ...Object.values(partyRecordRoutes),
       ...Object.values(partyChangeRoutes),
+    ];
+    const grants: readonly RouteContract[] = [
       ...Object.values(programmeRoutes),
       ...Object.values(programmeFileRoutes),
       ...Object.values(formRoutes),
@@ -334,8 +326,10 @@ describe('composeModules', () => {
       ...Object.values(flowRoutes),
       ...Object.values(noteRoutes),
       ...Object.values(riskRoutes),
+      ...Object.values(ratingRoutes),
       ...Object.values(auditSampleRoutes),
       ...Object.values(partnerRoutes),
+      ...Object.values(programmeAreaRoutes),
       ...Object.values(programmeCaseRoutes),
       ...Object.values(roundEntryRoutes),
       ...Object.values(documentRoutes).filter(
@@ -350,6 +344,7 @@ describe('composeModules', () => {
       ...Object.values(variationRequestRoutes),
       ...Object.values(fellowshipRoutes),
       ...Object.values(voteRoutes),
+      ...Object.values(publicApplicantReferenceRoutes),
       ...Object.values(publicVoteRoutes),
       ...Object.values(reportRoutes),
       ...Object.values(awardRoutes),
@@ -372,8 +367,10 @@ describe('composeModules', () => {
       ...Object.values(assessmentRoutes),
       assignReviewersAutomatically,
       ...Object.values(spreadRoutes),
+      getScorePatterns,
       ...Object.values(reviewRoutes),
       ...Object.values(decisionRoutes),
+      ...Object.values(applicantReferenceRoutes),
       ...Object.values(exportRoutes),
       ...Object.values(reminderRoutes),
       ...Object.values(impactRoutes),
@@ -393,7 +390,28 @@ describe('composeModules', () => {
       ...Object.values(fundsRoutes),
       ...Object.values(fieldRoutes),
       ...Object.values(caseRoutes),
-    ]);
+    ];
+
+    // The wave 1 modules' routes are checked beside each module's composition.
+    expect(
+      routes
+        .map((route) => route.contract)
+        .filter(
+          (contract) =>
+            contract.module !== 'crm' &&
+            contract.module !== 'privacy' &&
+            contract.module !== 'insight' &&
+            contract.module !== 'connect' &&
+            contract.module !== 'volunteers' &&
+            contract.module !== 'passport' &&
+            contract.module !== 'people' &&
+            contract.module !== 'atlas' &&
+            contract.module !== 'finder' &&
+            contract.module !== 'dca' &&
+            contract.module !== 'fundraising' &&
+            contract.module !== 'membership',
+        ),
+    ).toEqual([...platform, ...grants]);
   });
 
   it('resolves every scope rule the module routes use, and none that is the platform’s', () => {
@@ -417,6 +435,7 @@ describe('composeModules', () => {
         ...Object.values(assessmentRoutes),
         assignReviewersAutomatically,
         ...Object.values(spreadRoutes),
+        getScorePatterns,
         ...Object.values(reviewRoutes),
         ...Object.values(exportRoutes),
         ...Object.values(decisionRoutes),
@@ -606,6 +625,7 @@ describe('the module compositions', () => {
       'finance',
       'engage',
       'connect',
+      'funds',
       'volunteers',
       'field',
       'passport',
@@ -653,6 +673,8 @@ describe('the module compositions', () => {
       'finance.accounts_scan',
       'finance.accounts_work',
       'engage.mailing_send',
+      'engage.service_scan',
+      'engage.service_work',
       'outbox.webhooks',
       'connect.webhook_send',
       'connect.sweep',
@@ -672,6 +694,8 @@ describe('the module compositions', () => {
       'finder.reminder_scan',
       'finder.reminder_send',
       'fundraising.letter_email',
+      'fundraising.payment_scan',
+      'fundraising.payment_read',
       'governance.proposal_email',
       'governance.comment_email',
     ]);
@@ -817,6 +841,7 @@ describe('the module compositions', () => {
       'people',
       'membership',
       'cases',
+      'atlas',
       'finder',
       'dca',
       'fundraising',

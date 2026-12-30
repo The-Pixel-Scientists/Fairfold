@@ -210,6 +210,7 @@ column is internal.
 | `funds_budget`      | Each budget set for a fund in a period, before approved moves       | `id`, `fund_id`, `period_id`, `amount_minor`, `currency`                                                                               |
 | `funds_allocation`  | Each fund's part of an award, or of a payment with funds of its own | `id`, `fund_id`, `used_by`, `source_kind`, `source_id`, `amount_minor`, `currency`, `created_at`                                       |
 | `funds_budget_move` | Each move between budgets asked for                                 | `id`, `from_fund_id`, `from_period_id`, `to_fund_id`, `to_period_id`, `amount_minor`, `currency`, `status`, `created_at`, `settled_at` |
+| `funds_accounts_figure` | What the accounts said was in a fund at the end of a day, as a member copied it. `overdrawn` means overspent by the amount | `id`, `fund_id`, `as_at`, `amount_minor`, `overdrawn`, `promised_minor`, `currency`, `created_at` |
 
 - `fund_type` is the organisation's own word. `treatment` is how its accounts
   report the fund: `unrestricted`, `designated`, `restricted` or `endowment`.

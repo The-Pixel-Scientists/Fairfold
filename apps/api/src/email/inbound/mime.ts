@@ -9,12 +9,32 @@
 // The bytes are handled as latin1 text, one character per byte, so binary
 // parts come back unchanged. Character sets are decoded with the runtime's
 // TextDecoder; a label it does not know is read as UTF-8, and a malformed
-// sequence becomes U+FFFD, never an error. Limits on depth, parts and
-// attachments keep a hostile message from costing more than a large one.
+// sequence becomes U+FFFD, never an error. Text that names no character set,
+// in a body or a header, is read as UTF-8 where it is UTF-8 and as
+// Windows-1252 where it is not, which is what the mail programs that leave
+// the label out write. Limits on depth, parts and attachments keep a hostile
+// message from costing more than a large one.
+
+import { isUtf8 } from 'node:buffer';
 
 const MAX_DEPTH = 8;
 const MAX_PARTS = 300;
 const MAX_ATTACHMENTS = 100;
+/** The most characters in the headers of one part, and of a whole email: mail servers pass on far fewer. */
+export const MAX_HEADERS = 256 * 1024;
+export const MAX_ALL_HEADERS = 1024 * 1024;
+/** The most read of an email's words, and of the HTML they are in: many times what is kept. */
+export const MAX_WORDS = 1024 * 1024;
+export const MAX_HTML = 1.5 * 1024 * 1024;
+/** The most read of a subject or a file's name. */
+const MAX_LINE = 10_000;
+/** The most character sets one line is written in. */
+const MAX_CHARSETS = 10;
+/** The longest line between parts. The standard allows 70 characters. */
+const MAX_BOUNDARY = 200;
+/** The most read of a list of addresses, and of one of them. */
+const MAX_ADDRESS_LIST = 200_000;
+const MAX_ADDRESS_ENTRY = 1000;
 
 export interface Header {
   /** Lower case. */
@@ -41,6 +61,11 @@ export interface ParsedMessage {
   readonly subject: string;
   readonly date: Date | null;
   readonly from: Mailbox | null;
+  /**
+   * Set when Outlook says the sender is in the same organisation as whoever saved the message, and
+   * gives no internet address for them. Their name then stands in for the address.
+   */
+  readonly fromInside?: true;
   readonly to: readonly Mailbox[];
   readonly cc: readonly Mailbox[];
   /** The people of any message forwarded as an attachment. */
@@ -58,8 +83,15 @@ export class UnreadableMessage extends Error {
   }
 }
 
+/** Bytes as text, one character for each, read where they are and not copied first. */
+const latin1 = (bytes: Uint8Array, most = bytes.byteLength) =>
+  Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('latin1', 0, most);
+
 /** The headers and body of an entity, both as latin1 text. */
 function split(raw: string): { head: string; body: string } {
+  // A part may have no headers at all, and then starts with the empty line (RFC 2046, 5.1).
+  const bare = /^\r?\n/.exec(raw);
+  if (bare !== null) return { head: '', body: raw.slice(bare[0].length) };
   const match = /\r?\n\r?\n/.exec(raw);
   if (match === null) return { head: raw, body: '' };
   return { head: raw.slice(0, match.index), body: raw.slice(match.index + match[0].length) };
@@ -86,44 +118,123 @@ export function readHeaders(head: string): Header[] {
 
 /** The headers of a whole message, read without its body. */
 export function messageHeaders(bytes: Uint8Array): Header[] {
-  return readHeaders(split(Buffer.from(bytes).toString('latin1')).head);
+  const { head } = split(latin1(bytes, MAX_HEADERS + 4));
+  if (head.length > MAX_HEADERS) throw new UnreadableMessage('its headers are too long');
+  return readHeaders(head);
 }
 
 const header = (headers: readonly Header[], name: string) =>
   headers.find((field) => field.name === name)?.value;
 
-/** Bytes (latin1 text) in a character set, as text. */
-function decodeCharset(latin1: string, charset: string | undefined): string {
-  const bytes = Buffer.from(latin1, 'latin1');
-  const label = (charset ?? 'utf-8').trim().toLowerCase();
+type Decoder = InstanceType<typeof TextDecoder>;
+
+const UTF_8 = new TextDecoder('utf-8');
+const WINDOWS_1252 = new TextDecoder('windows-1252');
+/** The character sets met so far, by the names an email gives them. The runtime knows about 200. */
+const decoders = new Map([['utf-8', UTF_8]]);
+
+/** The decoder for a character set, or undefined where the email names none or one nobody knows. */
+function decoderFor(charset: string | undefined): Decoder | undefined {
+  const label = (charset ?? '').trim().toLowerCase();
+  if (label === '' || label === 'us-ascii') return undefined;
+  const known = decoders.get(label);
+  if (known !== undefined) return known;
   try {
-    return new TextDecoder(label === 'us-ascii' ? 'utf-8' : label).decode(bytes);
+    const decoder = new TextDecoder(label);
+    decoders.set(label, decoder);
+    return decoder;
   } catch {
-    return new TextDecoder('utf-8').decode(bytes);
+    return undefined;
   }
 }
 
-function decodeQuotedPrintable(text: string, inHeader: boolean): string {
-  const source = inHeader ? text.replace(/_/g, ' ') : text.replace(/=\r?\n/g, '');
-  return source.replace(/=([0-9A-Fa-f]{2})/g, (_, hex: string) =>
-    String.fromCharCode(Number.parseInt(hex, 16)),
-  );
+/** Bytes as text: by the decoder given, or else as UTF-8 where they are that and Windows-1252 where not. */
+const decode = (bytes: Uint8Array, decoder: Decoder | undefined): string =>
+  (decoder ?? (isUtf8(bytes) ? UTF_8 : WINDOWS_1252)).decode(bytes);
+
+/** Header text outside any encoded word: bytes above ASCII are UTF-8 (RFC 6532), or Windows-1252. */
+const rawWords = (text: string): string =>
+  /[\x80-\xff]/.test(text) ? decode(Buffer.from(text, 'latin1'), undefined) : text;
+
+/** The number a hex digit stands for, or -1. */
+const hexDigit = (code: number) =>
+  code >= 48 && code <= 57
+    ? code - 48
+    : (code | 32) >= 97 && (code | 32) <= 102
+      ? (code | 32) - 87
+      : -1;
+
+/** Undoes quoted-printable, or in a header its Q encoding, where "_" is a space. */
+function decodeQuotedPrintable(text: string, inHeader: boolean): Buffer {
+  const out = Buffer.allocUnsafe(text.length);
+  let length = 0;
+  for (let at = 0; at < text.length; at++) {
+    const code = text.charCodeAt(at);
+    if (code === 61) {
+      const high = hexDigit(text.charCodeAt(at + 1));
+      const low = hexDigit(text.charCodeAt(at + 2));
+      if (high >= 0 && low >= 0) {
+        out[length++] = high * 16 + low;
+        at += 2;
+        continue;
+      }
+      // A line that ends in "=" goes on on the next.
+      const after = text.charCodeAt(at + 1);
+      const ends = after === 10 ? 1 : after === 13 && text.charCodeAt(at + 2) === 10 ? 2 : 0;
+      if (ends > 0 && !inHeader) {
+        at += ends;
+        continue;
+      }
+    }
+    out[length++] = inHeader && code === 95 ? 32 : code;
+  }
+  return out.subarray(0, length);
 }
 
-const decodeBase64 = (text: string) =>
-  Buffer.from(text.replace(/[^A-Za-z0-9+/=]/g, ''), 'base64').toString('latin1');
-
-/** Decodes RFC 2047 encoded words; whitespace between two of them goes. */
-export function decodeWords(value: string): string {
+/**
+ * Decodes RFC 2047 encoded words; whitespace between two of them goes. With `sent`, the value is
+ * a header's bytes as they arrived, and what is outside the encoded words is read as text too.
+ */
+function words(value: string, sent: boolean): string {
+  const outside = sent ? rawWords : (text: string) => text;
   const word = /=\?([^?\s]+)\?([BbQq])\?([^?\s]*)\?=/g;
   const joined = value.replace(/(=\?[^?\s]+\?[BbQq]\?[^?\s]*\?=)\s+(?==\?)/g, '$1');
-  return joined.replace(word, (_, charset: string, encoding: string, text: string) => {
-    const bytes =
-      encoding.toUpperCase() === 'B' ? decodeBase64(text) : decodeQuotedPrintable(text, true);
+  const met = new Map<string, Decoder | undefined>();
+  const out: string[] = [];
+  let at = 0;
+  // Words side by side in one character set are one run of bytes: some programs cut a character in two.
+  let run: Buffer[] = [];
+  let runIn = '';
+  const endRun = () => {
+    if (run.length === 0) return;
+    if (!met.has(runIn) && met.size < MAX_CHARSETS) met.set(runIn, decoderFor(runIn));
+    out.push(decode(Buffer.concat(run), met.get(runIn)));
+    run = [];
+  };
+  for (const match of joined.matchAll(word)) {
+    const [whole, named = '', encoding = '', text = ''] = match;
     // RFC 2231 lets a language follow the charset: utf-8*en.
-    return decodeCharset(bytes, charset.split('*')[0]);
-  });
+    const charset = (named.split('*', 1)[0] ?? '').toLowerCase();
+    if (match.index > at || charset !== runIn) endRun();
+    if (match.index > at) out.push(outside(joined.slice(at, match.index)));
+    runIn = charset;
+    run.push(
+      encoding.toUpperCase() === 'B'
+        ? Buffer.from(text, 'base64')
+        : decodeQuotedPrintable(text, true),
+    );
+    at = match.index + whole.length;
+  }
+  endRun();
+  out.push(outside(joined.slice(at)));
+  return out.join('');
 }
+
+/** Decodes the encoded words in text that has been read already. */
+export const decodeWords = (value: string): string => words(value, false);
+
+/** A header's value as it was sent, as text: its encoded words, and any bytes above ASCII beside them. */
+const headerText = (value: string): string => words(value, true);
 
 interface MediaType {
   readonly type: string;
@@ -147,7 +258,7 @@ export function readMediaType(value: string | undefined): MediaType {
   for (const [name, value] of raw) {
     const parts = /^([^*]+)\*(?:(\d+)\*?|)$/.exec(name);
     if (parts === null) {
-      params.set(name, value);
+      params.set(name, rawWords(value));
       continue;
     }
     const base = parts[1] ?? name;
@@ -172,50 +283,71 @@ export function readMediaType(value: string | undefined): MediaType {
         String.fromCharCode(Number.parseInt(hex, 16)),
       );
     });
-    params.set(base, decodeCharset(pieces.join(''), charset));
+    params.set(base, decode(Buffer.from(pieces.join(''), 'latin1'), decoderFor(charset)));
   }
   return { type, params };
 }
 
+const ONE_AT = /^[^\s@<>"\p{Cc}\p{Cf}]+@[^\s@<>"\p{Cc}\p{Cf}]+$/u;
+
+/** Whether this is an internet address, with a full stop inside the part after the "@". */
+const isAddress = (value: string) =>
+  ONE_AT.test(value) && value.slice(value.indexOf('@') + 2, -1).includes('.');
+
+/** An address without its comments, which are in brackets. */
+function withoutComments(entry: string): string {
+  let kept = '';
+  let at = 0;
+  for (let open = entry.indexOf('('); open !== -1; open = entry.indexOf('(', at)) {
+    const close = entry.indexOf(')', open);
+    if (close === -1) break;
+    kept += `${entry.slice(at, open)} `;
+    at = close + 1;
+  }
+  return kept + entry.slice(at);
+}
+
 /** One address list (RFC 5322, 3.4), leniently: groups, quoted names and bare addresses. */
-export function readMailboxes(value: string | undefined): Mailbox[] {
+export function readMailboxes(value: string | undefined, sent = true): Mailbox[] {
   if (value === undefined) return [];
-  const text = decodeWords(value);
+  const text = words(value.slice(0, MAX_ADDRESS_LIST), sent);
   const entries: string[] = [];
-  let current = '';
+  let start = 0;
   let quoted = false;
   let angle = false;
+  /** Whether what has been read since `start` has an "@" in it. */
+  let named = false;
   for (let i = 0; i < text.length; i++) {
-    const char = text[i] ?? '';
+    const char = text[i];
     if (char === '\\' && quoted) {
-      current += char + (text[i + 1] ?? '');
       i++;
+      named ||= text[i] === '@';
       continue;
     }
     if (char === '"') quoted = !quoted;
-    else if (!quoted && char === '<') angle = true;
-    else if (!quoted && char === '>') angle = false;
-    if (!quoted && !angle && (char === ',' || char === ';')) {
-      entries.push(current);
-      current = '';
-      continue;
-    }
+    else if (char === '@') named = true;
+    if (quoted) continue;
+    if (char === '<') angle = true;
+    else if (char === '>') angle = false;
+    if (angle) continue;
+    if (char === ',' || char === ';') entries.push(text.slice(start, i));
     // A group's name ends at its colon, outside quotes and angle brackets.
-    if (!quoted && !angle && char === ':' && !current.includes('@')) {
-      current = '';
-      continue;
-    }
-    current += char;
+    else if (char !== ':' || named) continue;
+    start = i + 1;
+    named = false;
   }
-  entries.push(current);
+  entries.push(text.slice(start));
   const mailboxes: Mailbox[] = [];
   for (const entry of entries) {
-    const trimmed = entry.replace(/\([^)]*\)/g, ' ').trim();
+    if (entry.length > MAX_ADDRESS_ENTRY) continue;
+    const trimmed = withoutComments(entry).trim();
     if (trimmed === '') continue;
-    const angled = /^(.*)<([^<>]+)>\s*$/.exec(trimmed);
+    const angled = /^(.*)<([^<>]+)>\s*$/s.exec(trimmed);
     const address = (angled?.[2] ?? trimmed).trim().toLowerCase();
-    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(address)) continue;
+    if (!isAddress(address)) continue;
     const name = (angled?.[1] ?? '')
+      // An encoded name may hold a line break, which is no part of anybody's name.
+      .replace(/\p{Cc}+/gu, ' ')
       .trim()
       .replace(/^"(.*)"$/, '$1')
       .replace(/\\(.)/g, '$1');
@@ -224,67 +356,267 @@ export function readMailboxes(value: string | undefined): Mailbox[] {
   return mailboxes;
 }
 
-/** HTML as plain text: tags gone, blocks on lines of their own, common entities read. */
+/** The named characters of U+00A0 to U+00FF, in order (HTML 4's Latin-1 set). */
+const LATIN1_NAMES =
+  'nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml';
+
+/** The named characters mail programs write most: the Latin-1 set, and the marks of ordinary writing. */
+const ENTITIES: ReadonlyMap<string, string> = new Map<string, string>([
+  ...LATIN1_NAMES.split(' ').map((name, index): [string, string] => [
+    name,
+    String.fromCodePoint(0xa0 + index),
+  ]),
+  ['amp', '&'],
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['apos', "'"],
+  ['nbsp', ' '],
+  ['ensp', ' '],
+  ['emsp', ' '],
+  ['thinsp', ' '],
+  ['shy', ''],
+  ['zwnj', ''],
+  ['zwj', ''],
+  ['OElig', '\u0152'],
+  ['oelig', '\u0153'],
+  ['Scaron', '\u0160'],
+  ['scaron', '\u0161'],
+  ['Yuml', '\u0178'],
+  ['ndash', '\u2013'],
+  ['mdash', '\u2014'],
+  ['lsquo', '\u2018'],
+  ['rsquo', '\u2019'],
+  ['sbquo', '\u201a'],
+  ['ldquo', '\u201c'],
+  ['rdquo', '\u201d'],
+  ['bdquo', '\u201e'],
+  ['dagger', '\u2020'],
+  ['bull', '\u2022'],
+  ['hellip', '\u2026'],
+  ['prime', '\u2032'],
+  ['euro', '\u20ac'],
+  ['trade', '\u2122'],
+  ['larr', '\u2190'],
+  ['rarr', '\u2192'],
+  ['minus', '\u2212'],
+  ['ne', '\u2260'],
+  ['le', '\u2264'],
+  ['ge', '\u2265'],
+]);
+
+/** Tags whose insides are never words, and what closes each. */
+const NO_WORDS_IN = new Map([
+  ['script', /<\/script[\s>]/gi],
+  ['style', /<\/style[\s>]/gi],
+  ['head', /<\/head[\s>]/gi],
+  ['title', /<\/title[\s>]/gi],
+]);
+const ENDS_LINE = /^(?:p|div|li|tr|h[1-6]|blockquote)$/;
+const LONGEST_TAG_NAME = 12;
+
+/** The character with this number, or U+FFFD where there is none. */
+const character = (code: number): string =>
+  code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
+    ? String.fromCodePoint(code)
+    : '\ufffd';
+
+/**
+ * HTML as plain text: tags gone, blocks on lines of their own, a table's cells
+ * apart, common entities read. It goes through the text once, looking for each
+ * thing no further than needed: a pattern that starts again at every "<" can
+ * take minutes over a file made for it.
+ */
 export function htmlToText(html: string): string {
-  const entities: Record<string, string> = {
-    amp: '&',
-    lt: '<',
-    gt: '>',
-    quot: '"',
-    apos: "'",
-    nbsp: ' ',
-  };
-  return html
-    .replace(/<(script|style|head)[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)\s*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
-      if (code.startsWith('#x') || code.startsWith('#X')) {
-        return String.fromCodePoint(Number.parseInt(code.slice(2), 16) || 0xfffd);
+  const out: string[] = [];
+  /** Tags that are opened and never closed, which are then only tags. */
+  const neverClosed = new Set<string>();
+  let at = 0;
+  while (at < html.length) {
+    const open = html.indexOf('<', at);
+    if (open === -1) break;
+    out.push(html.slice(at, open));
+    const comment = html.startsWith('<!--', open);
+    const close =
+      comment && !neverClosed.has('!--') ? html.indexOf('-->', open) : html.indexOf('>', open);
+    if (close === -1) {
+      if (comment && !neverClosed.has('!--')) {
+        neverClosed.add('!--');
+        at = open;
+        continue;
       }
-      if (code.startsWith('#')) return String.fromCodePoint(Number(code.slice(1)) || 0xfffd);
-      return entities[code.toLowerCase()] ?? whole;
+      at = open;
+      break;
+    }
+    at = close + (html.startsWith('-->', close) ? 3 : 1);
+    if (comment) continue;
+    const [, ending, name = ''] =
+      /^<(\/?)([a-z][a-z0-9]*)/i.exec(html.slice(open, open + LONGEST_TAG_NAME)) ?? [];
+    const tag = name.toLowerCase();
+    if (tag === 'br' || (ending === '/' && ENDS_LINE.test(tag))) out.push('\n');
+    else if (ending === '/' && (tag === 'td' || tag === 'th')) out.push('  ');
+    const end = ending === '/' ? undefined : NO_WORDS_IN.get(tag);
+    if (end === undefined || neverClosed.has(tag)) continue;
+    end.lastIndex = at;
+    const found = end.exec(html);
+    if (found === null) neverClosed.add(tag);
+    else at = found.index;
+  }
+  out.push(html.slice(at));
+  return out
+    .join('')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]{1,9});/gi, (whole, code: string) => {
+      if (/^#x/i.test(code)) return character(Number.parseInt(code.slice(2), 16));
+      if (code.startsWith('#')) return character(Number(code.slice(1)));
+      // As written first: `&Eacute;` and `&eacute;` are two letters. Then `&NBSP;`, as some write it.
+      return ENTITIES.get(code) ?? ENTITIES.get(code.toLowerCase()) ?? whole;
     })
-    .replace(/[ \t]+\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 
+/** The most pictures looked for among an email's words. */
+const MAX_PICTURES = 1000;
+
+/** Adds the content ids of the pictures an email's HTML shows among its words. */
+export function findPictures(html: string, found: Set<string>): void {
+  for (const [, id = ''] of html.matchAll(/\bcid:([^"'\s<>)]{1,250})/gi)) {
+    if (found.size >= MAX_PICTURES) return;
+    found.add(id);
+  }
+}
+
+/** A signature's logo is smaller than this, and a photograph somebody pasted in is larger. */
+const MAX_DECORATION_BYTES = 20 * 1024;
+
+/** The attachments, less the small pictures the words show, such as a signature's logo. */
+export const withoutDecoration = (
+  attachments: readonly (Attachment & { readonly inWords: boolean })[],
+): Attachment[] =>
+  attachments
+    .filter(
+      ({ inWords, contentType, name, bytes }) =>
+        !(
+          inWords &&
+          bytes.length <= MAX_DECORATION_BYTES &&
+          (contentType.startsWith('image/') || /\.(?:png|jpe?g|gif|bmp|svg)$/i.test(name))
+        ),
+    )
+    .map(({ name, contentType, bytes }) => ({ name, contentType, bytes }));
+
 interface Walk {
-  parts: number;
+  /** What has been read of the whole email, and what may still be. */
+  readonly count: { parts: number; headers: number; words: number; html: number };
   plain: string[];
   html: string[];
-  attachments: Attachment[];
+  /** The content ids of the pictures the words show. */
+  pictures: Set<string>;
+  attachments: (Attachment & { readonly contentId: string | undefined })[];
   attachmentsCut: boolean;
   forwarded: Mailbox[];
 }
 
-function bodyBytes(body: string, encoding: string | undefined): string {
+/** What a part holds, once what it was wrapped in to travel is undone. */
+function bodyBytes(body: string, encoding: string | undefined): Buffer {
   switch ((encoding ?? '').trim().toLowerCase()) {
     case 'base64':
-      return decodeBase64(body);
+      return Buffer.from(body, 'base64');
     case 'quoted-printable':
       return decodeQuotedPrintable(body, false);
     default:
-      return body;
+      return Buffer.from(body, 'latin1');
   }
 }
+
+/** The same as text, one character for each byte. What travelled as it is stays the same text. */
+const bodyText = (body: string, encoding: string | undefined): string =>
+  /^\s*(?:base64|quoted-printable)\s*$/i.test(encoding ?? '')
+    ? bodyBytes(body, encoding).toString('latin1')
+    : body;
 
 function attachmentName(headers: readonly Header[], type: MediaType): string | null {
   const disposition = readMediaType(header(headers, 'content-disposition'));
   const name = disposition.params.get('filename') ?? type.params.get('name');
   if (name === undefined) return null;
-  const decoded = decodeWords(name).trim();
+  const decoded = decodeWords(name.slice(0, MAX_LINE)).trim();
   return decoded === '' ? null : decoded;
 }
 
-function walk(raw: string, depth: number, state: Walk): void {
+interface Entity {
+  readonly headers: readonly Header[];
+  readonly body: string;
+}
+
+/** One entity's headers read, with the limits on how much of them there may be. */
+function readEntity(raw: string, depth: number, { count }: Walk): Entity {
   if (depth > MAX_DEPTH) throw new UnreadableMessage('it nests too deeply');
-  state.parts++;
-  if (state.parts > MAX_PARTS) throw new UnreadableMessage('it has too many parts');
+  count.parts++;
+  if (count.parts > MAX_PARTS) throw new UnreadableMessage('it has too many parts');
   const { head, body } = split(raw);
-  const headers = readHeaders(head);
+  count.headers += head.length;
+  if (head.length > MAX_HEADERS || count.headers > MAX_ALL_HEADERS) {
+    throw new UnreadableMessage('its headers are too long');
+  }
+  return { headers: readHeaders(head), body };
+}
+
+/**
+ * What is between the boundary lines of a multipart entity. Each is a piece of the
+ * text it is in, so parts inside parts are not copied. One cut short ends where the text does.
+ */
+function* partsOf(body: string, boundary: string): Generator<string> {
+  const delimiter = `--${boundary}`;
+  const next = (from: number) => {
+    // Looked for without its line break first: a text may be little else but line breaks.
+    const found = body.indexOf(delimiter, from + 1);
+    if (found === -1 || body[found - 1] === '\n') return found;
+    const line = body.indexOf(`\n${delimiter}`, found);
+    return line === -1 ? -1 : line + 1;
+  };
+  let start = -1;
+  for (
+    let found = body.startsWith(delimiter) ? 0 : next(0);
+    found !== -1;
+    found = next(start - 1)
+  ) {
+    if (start !== -1) {
+      const end = found - (body[found - 2] === '\r' ? 2 : 1);
+      yield body.slice(start, Math.max(start, end));
+    }
+    if (body.startsWith('--', found + delimiter.length)) return;
+    const line = body.indexOf('\n', found + delimiter.length);
+    if (line === -1) {
+      yield '';
+      return;
+    }
+    start = line + 1;
+  }
+  if (start !== -1) yield body.slice(start);
+}
+
+/** The words of a part, as far as they are read. */
+function wordsOf(body: string, encoding: string | undefined, type: MediaType, most: number) {
+  // Quoted-printable is three characters for one at the most.
+  let read = body.slice(0, most * 3);
+  if (read.length < body.length) {
+    const code = read.indexOf('=', read.length - 2);
+    if (code !== -1) read = read.slice(0, code);
+  }
+  const all = bodyBytes(read, encoding);
+  let end = Math.min(all.length, most);
+  if (read.length < body.length || end < all.length) {
+    // Not part of a character, which would make UTF-8 look like something else.
+    for (let back = 0; back < 3 && ((all[end - 1] ?? 0) & 0xc0) === 0x80; back++) end--;
+    if ((all[end - 1] ?? 0) >= 0xc0) end--;
+  }
+  const bytes = all.subarray(0, Math.max(end, 0));
+  return { bytes: bytes.length, text: decode(bytes, decoderFor(type.params.get('charset'))) };
+}
+
+function walk({ headers, body }: Entity, depth: number, state: Walk): void {
   const type = readMediaType(header(headers, 'content-type') ?? 'text/plain');
   const mediaType = type.type === '' ? 'text/plain' : type.type;
 
@@ -293,23 +625,10 @@ function walk(raw: string, depth: number, state: Walk): void {
     if (boundary === undefined || boundary === '') {
       throw new UnreadableMessage('a multipart part has no boundary');
     }
-    const delimiter = `--${boundary}`;
-    const lines = body.split(/\r?\n/);
-    let part: string[] | null = null;
-    for (const line of lines) {
-      if (line.startsWith(delimiter)) {
-        if (part !== null) walk(part.join('\r\n'), depth + 1, state);
-        if (line.slice(delimiter.length).startsWith('--')) {
-          part = null;
-          break;
-        }
-        part = [];
-        continue;
-      }
-      part?.push(line);
+    if (boundary.length > MAX_BOUNDARY) throw new UnreadableMessage('a boundary is too long');
+    for (const part of partsOf(body, boundary)) {
+      walk(readEntity(part, depth + 1, state), depth + 1, state);
     }
-    // A message cut short ends its last part where the bytes end.
-    if (part !== null) walk(part.join('\r\n'), depth + 1, state);
     return;
   }
 
@@ -317,18 +636,9 @@ function walk(raw: string, depth: number, state: Walk): void {
   const encoding = header(headers, 'content-transfer-encoding');
 
   if (mediaType === 'message/rfc822') {
-    const inner = parseEntity(bodyBytes(body, encoding), depth + 1, state);
+    const inner = parseEntity(bodyText(body, encoding), depth + 1, state);
     state.forwarded.push(...[inner.from, ...inner.to, ...inner.cc].filter((m) => m !== null));
-    const lines = [
-      '---------- Forwarded message ----------',
-      ...(inner.from === null ? [] : [`From: ${show(inner.from)}`]),
-      ...(inner.date === null ? [] : [`Date: ${inner.date.toUTCString()}`]),
-      `Subject: ${inner.subject}`,
-      ...(inner.to.length === 0 ? [] : [`To: ${inner.to.map(show).join(', ')}`]),
-      '',
-      inner.text,
-    ];
-    state.plain.push(lines.join('\n'));
+    state.plain.push(forwardedText(inner));
     return;
   }
 
@@ -343,50 +653,71 @@ function walk(raw: string, depth: number, state: Walk): void {
     state.attachments.push({
       name: name ?? 'attachment',
       contentType: mediaType,
-      bytes: new Uint8Array(Buffer.from(bodyBytes(body, encoding), 'latin1')),
+      bytes: new Uint8Array(bodyBytes(body, encoding)),
+      contentId: header(headers, 'content-id')?.replace(/^<|>$/g, ''),
     });
     return;
   }
-  const text = decodeCharset(bodyBytes(body, encoding), type.params.get('charset'));
-  if (mediaType === 'text/html') state.html.push(htmlToText(text));
-  else state.plain.push(text.replace(/\r\n/g, '\n'));
+  const { count } = state;
+  if (mediaType === 'text/html') {
+    const { bytes, text } = wordsOf(body, encoding, type, MAX_HTML - count.html);
+    count.html += bytes;
+    state.html.push(htmlToText(text));
+    findPictures(text, state.pictures);
+  } else {
+    const { bytes, text } = wordsOf(body, encoding, type, MAX_WORDS - count.words);
+    count.words += bytes;
+    state.plain.push(text.replace(/\r\n/g, '\n'));
+  }
 }
 
 const show = (mailbox: Mailbox) =>
   mailbox.name === null ? mailbox.address : `${mailbox.name} <${mailbox.address}>`;
 
-function readDate(value: string | undefined): Date | null {
+/** An email that came attached to another, as text under the outer one's. */
+export const forwardedText = (inner: ParsedMessage): string =>
+  [
+    '---------- Forwarded message ----------',
+    ...(inner.from === null ? [] : [`From: ${show(inner.from)}`]),
+    ...(inner.date === null ? [] : [`Date: ${inner.date.toUTCString()}`]),
+    `Subject: ${inner.subject}`,
+    ...(inner.to.length === 0 ? [] : [`To: ${inner.to.map(show).join(', ')}`]),
+    '',
+    inner.text,
+  ].join('\n');
+
+export function readDate(value: string | undefined): Date | null {
   if (value === undefined) return null;
-  const time = Date.parse(value.replace(/\s*\([^)]*\)\s*$/, ''));
+  const time = Date.parse(value.slice(0, 200).replace(/\s*\([^)]*\)\s*$/, ''));
   return Number.isNaN(time) ? null : new Date(time);
 }
 
 function parseEntity(raw: string, depth: number, state: Walk): ParsedMessage {
-  const { head } = split(raw);
-  const headers = readHeaders(head);
+  const entity = readEntity(raw, depth, state);
+  const { headers } = entity;
   const own: Walk = {
-    parts: state.parts,
+    count: state.count,
     plain: [],
     html: [],
+    pictures: state.pictures,
     attachments: state.attachments,
     attachmentsCut: false,
     forwarded: state.forwarded,
   };
-  walk(raw, depth, own);
-  state.parts = own.parts;
+  walk(entity, depth, own);
   state.attachmentsCut ||= own.attachmentsCut;
   const messageId = header(headers, 'message-id')?.trim();
   return {
     headers,
     messageId: messageId === undefined || messageId === '' ? null : messageId.slice(0, 998).trim(),
-    subject: decodeWords(header(headers, 'subject') ?? '').trim(),
+    subject: headerText((header(headers, 'subject') ?? '').slice(0, MAX_LINE)).trim(),
     date: readDate(header(headers, 'date')),
     from: readMailboxes(header(headers, 'from'))[0] ?? null,
     to: readMailboxes(header(headers, 'to')),
     cc: readMailboxes(header(headers, 'cc')),
     forwarded: [],
-    // Text parts are read as text; an HTML part only where the message has no plain text.
-    text: (own.plain.length > 0 ? own.plain : own.html).join('\n\n').trim(),
+    // Text parts are read as text; an HTML part only where the plain text says nothing.
+    text: (own.plain.some((part) => part.trim() !== '') ? own.plain : own.html).join('\n\n').trim(),
     attachments: [],
     attachmentsCut: false,
   };
@@ -394,12 +725,13 @@ function parseEntity(raw: string, depth: number, state: Walk): ParsedMessage {
 
 /** Reads a whole message. Throws UnreadableMessage when it is not one. */
 export function parseMessage(bytes: Uint8Array): ParsedMessage {
-  const raw = Buffer.from(bytes).toString('latin1');
+  const raw = latin1(bytes);
   if (!/^[\x21-\x39\x3b-\x7e]+:/.test(raw)) throw new UnreadableMessage('it has no headers');
   const state: Walk = {
-    parts: 0,
+    count: { parts: 0, headers: 0, words: 0, html: 0 },
     plain: [],
     html: [],
+    pictures: new Set(),
     attachments: [],
     attachmentsCut: false,
     forwarded: [],
@@ -408,7 +740,12 @@ export function parseMessage(bytes: Uint8Array): ParsedMessage {
   return {
     ...message,
     forwarded: state.forwarded,
-    attachments: state.attachments,
+    attachments: withoutDecoration(
+      state.attachments.map(({ contentId, ...attachment }) => ({
+        ...attachment,
+        inWords: contentId !== undefined && state.pictures.has(contentId),
+      })),
+    ),
     attachmentsCut: state.attachmentsCut,
   };
 }

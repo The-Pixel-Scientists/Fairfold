@@ -30,6 +30,7 @@ import {
   saveProgrammeFields,
 } from './loaders.ts';
 import { KindTag, LinkButton, ManagePage, Section, StatusTag, useParam } from './Page.tsx';
+import { ProgrammeAreaSection } from './ProgrammeArea.tsx';
 import { ProgrammeCaseSection } from './ProgrammeCase.tsx';
 import { LinkedDocumentsPanel } from '../documents/LinkedDocumentsPanel.tsx';
 import { ProgrammeAtAGlance } from '../finance/ProgrammeFigures.tsx';
@@ -236,6 +237,7 @@ function Programme({ programmeId }: { programmeId: string }) {
               </Section>
             )}
           </WhenLoaded>
+          <ProgrammeAreaSection programmeId={programmeId} />
           <ProgrammeCaseSection programmeId={programmeId} />
           <LinkedDocumentsPanel recordKey={`programme:${programmeId}`} />
           <CustomFieldsPanel

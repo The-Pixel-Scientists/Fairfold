@@ -208,11 +208,13 @@ describe('migrations', { timeout: 300_000 }, () => {
       // with party and membership.
       await sql`DELETE FROM pgboss.job
                  WHERE name LIKE 'finance.%' OR name LIKE 'platform.finance_%'`.execute(trx);
-      // And 0409's down refuses while any funds table holds a row, which the
-      // funds tests leave behind.
+      // And 0409's and 0563's downs refuse while any funds table holds a
+      // row, which the funds tests leave behind.
       await sql`TRUNCATE funds.settings, funds.period, funds.fund, funds.fund_programme,
                          funds.budget, funds.allocation, funds.budget_move,
-                         funds.fund_task`.execute(trx);
+                         funds.fund_task, funds.accounts_figure, funds.charge_rule,
+                         funds.fund_charge, funds.entry, funds.figure_left_out,
+                         funds.donor_view`.execute(trx);
       // And 0444's down refuses while any dca table holds a row, which the
       // dca tests leave behind.
       await sql`TRUNCATE dca.settings, dca.project, dca.milestone, dca.team_member, dca.partner,
@@ -224,9 +226,15 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`TRUNCATE fundraising.settings, fundraising.campaign, fundraising.ask,
                          fundraising.promise, fundraising.promise_date, fundraising.legacy,
                          fundraising.gift_import, fundraising.gift, fundraising.declaration,
-                         fundraising.claim, fundraising.claim_line, fundraising.letter,
-                         fundraising.letter_gift, fundraising.ask_task`.execute(trx);
-      await sql`DELETE FROM pgboss.job WHERE name LIKE 'fundraising.%'`.execute(trx);
+                         fundraising.claim, fundraising.claim_line,
+                         fundraising.small_line, fundraising.letter,
+                         fundraising.letter_gift, fundraising.ask_task,
+                         fundraising.payment_source, fundraising.payment,
+                         fundraising.deposit`.execute(trx);
+      await sql`DELETE FROM pgboss.job
+                 WHERE name LIKE 'fundraising.%' OR name LIKE 'platform.fundraising_%'`.execute(
+        trx,
+      );
       // And 0163's and 0164's downs refuse while any governance table holds
       // a row, which the governance tests leave behind; programme cases
       // (0286) and award decisions (0387) name board decisions, and what
@@ -235,13 +243,14 @@ describe('migrations', { timeout: 300_000 }, () => {
                          governance.decision_record, governance.delegation_rule,
                          governance.board_member, governance.declared_interest,
                          governance.vote, governance.decision_subject,
-                         grants.programme_case,
+                         grants.reference_setting, grants.named_referee, grants.reference,
+                         grants.reference_answer, grants.programme_area, grants.programme_case,
                          governance.meeting_task, governance.meeting_attendance
                 CASCADE`.execute(trx);
       // And 0173's down refuses while an engage table holds a row, which
       // the engage tests leave behind.
       await sql`TRUNCATE engage.mailing, engage.delivery, engage.story, engage.story_consent,
-                         engage.public_page CASCADE`.execute(trx);
+                         engage.public_page, engage.service_link CASCADE`.execute(trx);
       // And 0420's and 0421's downs refuse while a passport table holds a
       // row or a job waits, which the passport tests leave behind.
       await sql`TRUNCATE passport.profile, passport.extra_detail, passport.profile_person,
@@ -256,11 +265,12 @@ describe('migrations', { timeout: 300_000 }, () => {
                  WHERE name LIKE 'passport.%' OR name LIKE 'platform.passport_fan_out%'`.execute(
         trx,
       );
-      // And 0440's down refuses while a workspace keeps anything on the
-      // Funding Map, which the atlas tests leave behind, and 0439's while a
+      // And 0440's and 0560's downs refuse while a workspace keeps anything on
+      // the Funding Map, which the atlas tests leave behind, and 0439's while a
       // load is queued.
       await sql`TRUNCATE atlas.setting, atlas.theme, atlas.place_choice, atlas.gap_stage,
-                         atlas.gap, atlas.gap_note, atlas.saved_view`.execute(trx);
+                         atlas.gap, atlas.gap_note, atlas.saved_view,
+                         atlas.recipient_match`.execute(trx);
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'atlas.%'`.execute(trx);
       // And 0442's and 0443's downs refuse while Bid Manager keeps anything,
       // which the finder tests leave behind.
@@ -298,6 +308,8 @@ describe('migrations', { timeout: 300_000 }, () => {
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'crm.import_parse%'`.execute(trx);
       // And 0174's down refuses while a mailing waits for its send job.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'engage.mailing_send%'`.execute(trx);
+      // And 0565's while the mailing service link has work waiting.
+      await sql`DELETE FROM pgboss.job WHERE name LIKE 'engage.service_%'`.execute(trx);
       // And 0052's down refuses while a message notification waits, which
       // offering a grant agreement queues and no worker runs in the tests.
       await sql`DELETE FROM pgboss.job WHERE name LIKE 'grants.message_notification%'`.execute(trx);

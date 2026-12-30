@@ -10,7 +10,7 @@
 import { formatMoney } from '@pixel-scientists/domain/platform';
 import {
   bulkDecisionInputSchema,
-  decisionInputSchema,
+  oneDecisionInputSchema,
   decisionListSchema,
   defaultEmailTemplates,
   releaseInputSchema,
@@ -44,6 +44,8 @@ export interface DecisionStub extends SubmissionStub {
   decisions: Map<string, Held>;
   /** True once the person has confirmed it is them. */
   recent: boolean;
+  /** Whether the round uses adjusted scores, and has enough for them. Left out when it does not. */
+  adjusted?: 'in_use' | 'too_few';
 }
 
 export interface DecisionOptions {
@@ -51,7 +53,7 @@ export interface DecisionOptions {
   count?: number;
   /** The round's budget, in pounds. */
   budget?: number;
-  /** How many emails a release leaves waiting to send. */
+  /** How many of a release's emails do not go. */
   holdBack?: number;
   permissions?: string[];
 }
@@ -141,6 +143,7 @@ export async function stubDecisions(
           organisation: item.organisation,
           stage: item.stage,
           meanScore: meanOf(index),
+          ...(stub.adjusted === 'in_use' ? { adjustedScore: meanOf(index) + 0.15 } : {}),
           reviews: 2,
           decision: held ? decisionOf(held) : null,
           email: held?.email ?? null,
@@ -155,6 +158,7 @@ export async function stubDecisions(
         currency: 'GBP',
       },
       unsentEmails: unsent(),
+      ...(stub.adjusted === undefined ? {} : { adjustedScores: stub.adjusted }),
     });
 
   const preview = (submissionId: string): Reply => {
@@ -215,7 +219,7 @@ export async function stubDecisions(
         if (one && method === 'GET' && one[2]) return preview(one[1] ?? '');
         if (one && method === 'PUT') {
           const id = one[1] ?? '';
-          const input = decisionInputSchema.parse(body);
+          const input = oneDecisionInputSchema.parse(body);
           const wrong =
             input.outcome === 'accepted' ? rangeProblem(input.amount.amountMinor) : undefined;
           if (wrong) return problem(400, wrong, [{ field: 'body.amount', message: wrong }]);
@@ -259,7 +263,8 @@ export async function stubDecisions(
             item.releasedAt = '2026-11-26T09:00:00.000Z';
             item.email = index < sent ? 'sent' : 'pending';
           });
-          return ok({ released: waiting.length, sent, failed: 0, pending: waiting.length - sent });
+          // Emails that did not go: ones only queued are on their way, and the page offers no resend.
+          return ok({ released: waiting.length, sent, failed: waiting.length - sent, pending: 0 });
         }
         if (path === `/rounds/${ids.round}/decision-emails/send` && method === 'POST') {
           const refused = needsStepUp();

@@ -52,6 +52,23 @@ async function confirmItsYou(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('releasing the decisions of a round', () => {
+  it('has the feedback read before it goes, since it cannot change after', async () => {
+    const user = userEvent.setup();
+    const said = { reasons: ['other'], feedback: 'Tell us who will use the hall.' };
+    const told = row(3, { decision: decision('declined', said) });
+    stubApi(
+      reads(list([told, ...(waitlisted ? [waitlisted] : [])]), {
+        [api.email(told.submissionId)]: ok({ subject: 'Your application', body: 'Not this time.' }),
+      }),
+    );
+    openConsole(PATH);
+    expect(
+      await screen.findByText(/^1 of 2 decisions has feedback for the applicant\./),
+    ).toBeTruthy();
+    await user.click(screen.getByText('Read the feedback'));
+    expect(screen.getByText('Tell us who will use the hall.')).toBeTruthy();
+  });
+
   it('summarises how many of each outcome go, that emails go now, and shows an email', async () => {
     stubApi(reads());
     openConsole(PATH);
@@ -86,6 +103,30 @@ describe('releasing the decisions of a round', () => {
     expect(await screen.findByText('We could not fund your project this time.')).toBeTruthy();
   });
 
+  it('offers an email with feedback beside one without, for the same outcome', async () => {
+    const told = decision('declined', { feedback: 'A clearer budget next time.' });
+    const rows = [
+      row(1, { decision: decision('declined', {}) }),
+      row(2, { decision: told }),
+      row(3, { decision: told }),
+    ];
+    stubApi({
+      ...pageReads(list(rows)),
+      [api.email(rows[0]?.submissionId ?? '')]: ok({ subject: 'Declined', body: 'Not this time.' }),
+    });
+    openConsole(PATH);
+
+    const select = await screen.findByRole('combobox', { name: /Preview the email for/ });
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      `Declined: ${rows[0]?.organisation.name ?? ''}`,
+      `Declined: ${rows[1]?.organisation.name ?? ''}, with feedback`,
+    ]);
+  });
+
   it('shows an award over the budget in words', async () => {
     const big = (n: number) => row(n, { decision: decision('accepted', {}, 90_000) });
     stubApi({
@@ -99,8 +140,9 @@ describe('releasing the decisions of a round', () => {
 
   it('holds back awards not yet approved under the delegated authority', async () => {
     const user = userEvent.setup();
+    const updatedAt = '2026-11-20T10:00:00.000Z';
     const ready = row(1, {
-      decision: decision('accepted', {}, 4_000),
+      decision: decision('accepted', { updatedAt }, 4_000),
       authority: standing({ state: 'own', ready: true, holders: ['Programme manager'] }),
     });
     const waiting = row(2, {
@@ -139,6 +181,7 @@ describe('releasing the decisions of a round', () => {
     expect(sent.find(({ key }) => key === api.release)?.body).toEqual({
       release: 'chosen',
       submissionIds: [ready.submissionId],
+      readAt: [updatedAt],
     });
   });
 
@@ -299,6 +342,39 @@ describe('releasing the decisions of a round', () => {
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Go to decisions' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Release decisions' })).toBeNull();
+  });
+
+  it('says the emails are on their way straight after a release, with no warning', async () => {
+    const user = userEvent.setup();
+    stubApi(
+      reads(list(rows), {
+        [api.stepUp]: ok(consoleSession()),
+        // What the API answers: it queues the emails, and they go moments later.
+        [api.release]: ok({ released: 3, sent: 0, failed: 0, pending: 3 }),
+      }),
+    );
+    openConsole(PATH);
+
+    await user.click(await screen.findByRole('checkbox', { name: /I have checked the summary/ }));
+    await user.click(screen.getByRole('button', { name: 'Release decisions' }));
+    await confirmItsYou(user);
+
+    expect(await screen.findByText('3 decisions released. 3 emails on their way.')).toBeTruthy();
+    expect(screen.getByText('3 decision emails on their way')).toBeTruthy();
+    expect(screen.queryByText(/not sent yet/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send unsent emails' })).toBeNull();
+  });
+
+  it('warns about an email still waiting long after its release', async () => {
+    const stuck = row(1, {
+      decision: decision('accepted', { releasedAt: '2026-11-25T09:00:00.000Z' }),
+      email: 'pending',
+    });
+    stubApi(pageReads(list([stuck], { unsentEmails: 1 })));
+    openConsole(PATH);
+
+    expect(await screen.findByText('1 decision email not sent yet')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send unsent emails' })).toBeTruthy();
   });
 
   it('still offers to send emails when every decision is already released', async () => {

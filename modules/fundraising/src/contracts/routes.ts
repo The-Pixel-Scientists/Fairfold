@@ -74,6 +74,32 @@ import {
 } from './letters.ts';
 import { fundraisingOverviewSchema } from './overview.ts';
 import {
+  paymentFileListSchema,
+  paymentFileSchema,
+  paymentFileTakenSchema,
+} from './payment-files.ts';
+import {
+  depositListSchema,
+  depositQuerySchema,
+  depositSchema,
+  matchPaymentSchema,
+  paidInInputSchema,
+  paymentListSchema,
+  paymentQuerySchema,
+  paymentRowSchema,
+  paymentsDoneSchema,
+  paymentSourceChangeSchema,
+  paymentSourceInputSchema,
+  paymentSourceKeySchema,
+  paymentSourceListSchema,
+  paymentSourceSchema,
+  recordPaymentsSchema,
+  leavePaymentsOutSchema,
+  somePaymentsSchema,
+  toPayInQuerySchema,
+  toPayInSchema,
+} from './payments.ts';
+import {
   promiseInputSchema,
   promiseListSchema,
   promiseQuerySchema,
@@ -81,6 +107,7 @@ import {
   stopPromiseSchema,
 } from './promises.ts';
 import { fundraisingSettingsInputSchema, savedFundraisingSettingsSchema } from './settings.ts';
+import { claimSmallDonationsSchema, smallDonationsSchema } from './small-donations.ts';
 import { supporterListSchema, supporterQuerySchema, supporterSchema } from './supporters.ts';
 import { addAskTask, listAskTasks } from './tasks.ts';
 
@@ -100,6 +127,10 @@ const ask = { params: z.strictObject({ askId: idSchema }) } as const;
 const declaration = { params: z.strictObject({ declarationId: idSchema }) } as const;
 const claim = { params: z.strictObject({ claimId: idSchema }) } as const;
 const letter = { params: z.strictObject({ letterId: idSchema }) } as const;
+const payment = { params: z.strictObject({ paymentId: idSchema }) } as const;
+const paymentSource = { params: z.strictObject({ paymentSourceId: idSchema }) } as const;
+const deposit = { params: z.strictObject({ depositId: idSchema }) } as const;
+const connect = { ...setUp, stepUp: true } as const;
 const claimLine = {
   params: z.strictObject({ claimId: idSchema, claimLineId: idSchema }),
 } as const;
@@ -240,6 +271,201 @@ const listGiftImports = defineRoute({
   path: '/console/gift-imports',
   summary: 'List the files of gifts taken in, latest first',
   responses: { 200: giftImportListSchema },
+});
+
+const takePaymentFile = defineRoute({
+  ...give,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/payment-files',
+  summary: 'Take in the payments in a giving site’s file, to be checked',
+  body: paymentFileSchema,
+  responses: { 201: paymentFileTakenSchema },
+});
+
+const listPaymentFiles = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/payment-files',
+  summary: 'List the giving sites’ files taken in, latest first',
+  responses: { 200: paymentFileListSchema },
+});
+
+const listPaymentSources = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/payment-sources',
+  summary: 'List the payment services Fairfold reads, and whether each is working',
+  responses: { 200: paymentSourceListSchema },
+});
+
+const connectPaymentSource = defineRoute({
+  ...connect,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/payment-sources',
+  summary: "Connect the organisation's own account with a payment service",
+  body: paymentSourceInputSchema,
+  responses: { 201: paymentSourceSchema },
+});
+
+const getPaymentSource = defineRoute({
+  ...read,
+  ...paymentSource,
+  method: 'GET',
+  path: '/console/payment-sources/:paymentSourceId',
+  summary: 'Read a connection to a payment service',
+  responses: { 200: paymentSourceSchema },
+});
+
+const updatePaymentSource = defineRoute({
+  ...connect,
+  ...paymentSource,
+  method: 'PUT',
+  refusesStale: true,
+  path: '/console/payment-sources/:paymentSourceId',
+  summary: 'Change what a gift from a payment service is recorded with',
+  body: paymentSourceChangeSchema,
+  responses: { 200: paymentSourceSchema },
+});
+
+const setPaymentSourceKey = defineRoute({
+  ...connect,
+  ...paymentSource,
+  method: 'POST',
+  path: '/console/payment-sources/:paymentSourceId/key',
+  summary: 'Give a connection another key for the same account',
+  body: paymentSourceKeySchema,
+  responses: { 200: paymentSourceSchema },
+});
+
+const endPaymentSource = defineRoute({
+  ...connect,
+  ...paymentSource,
+  method: 'POST',
+  path: '/console/payment-sources/:paymentSourceId/end',
+  summary: 'Disconnect a payment service and delete its key',
+  responses: { 200: paymentSourceSchema },
+});
+
+const readPaymentSource = defineRoute({
+  ...give,
+  ...paymentSource,
+  method: 'POST',
+  path: '/console/payment-sources/:paymentSourceId/read',
+  summary: 'Ask a payment service for new payments now',
+  responses: { 200: paymentSourceSchema },
+});
+
+const getPaymentSourceHistory = defineRoute({
+  ...read,
+  ...paymentSource,
+  method: 'GET',
+  path: '/console/payment-sources/:paymentSourceId/history',
+  summary: 'Read the changes to a connection, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
+const listPayments = defineRoute({
+  ...give,
+  method: 'GET',
+  path: '/console/gift-payments',
+  summary: 'List payments from the payment services, each with whose it probably is',
+  query: paymentQuerySchema,
+  responses: { 200: paymentListSchema },
+});
+
+const recordPayments = defineRoute({
+  ...give,
+  method: 'POST',
+  path: '/console/gift-payments/record',
+  summary: 'Record payments as gifts',
+  body: recordPaymentsSchema,
+  responses: { 200: paymentsDoneSchema },
+});
+
+const leavePaymentsOut = defineRoute({
+  ...give,
+  method: 'POST',
+  path: '/console/gift-payments/leave-out',
+  summary: 'Say that payments are not gifts, or that nothing more is to be done with them',
+  body: leavePaymentsOutSchema,
+  responses: { 200: paymentsDoneSchema },
+});
+
+const givePaymentsBack = defineRoute({
+  ...give,
+  method: 'POST',
+  path: '/console/gift-payments/give-back',
+  summary: 'Take out the gifts, or the parts of them, that went back to the donors',
+  body: somePaymentsSchema,
+  responses: { 200: paymentsDoneSchema },
+});
+
+const matchPayment = defineRoute({
+  ...give,
+  ...payment,
+  method: 'POST',
+  path: '/console/gift-payments/:paymentId/match',
+  summary: 'Say which gift, recorded by hand, a payment is',
+  body: matchPaymentSchema,
+  responses: { 200: paymentRowSchema },
+});
+
+const bringPaymentBack = defineRoute({
+  ...give,
+  ...payment,
+  method: 'POST',
+  path: '/console/gift-payments/:paymentId/bring-back',
+  summary: 'Put a payment that was left out back on the list to check',
+  responses: { 200: paymentRowSchema },
+});
+
+const listDeposits = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/deposits',
+  summary: 'List the payouts and paying-in that reached the bank, latest first',
+  query: depositQuerySchema,
+  responses: { 200: depositListSchema },
+});
+
+const getDeposit = defineRoute({
+  ...read,
+  ...deposit,
+  method: 'GET',
+  path: '/console/deposits/:depositId',
+  summary: 'Read how a payout or a paying-in adds up',
+  responses: { 200: depositSchema },
+});
+
+const listToPayIn = defineRoute({
+  ...give,
+  method: 'GET',
+  path: '/console/gifts-to-pay-in',
+  summary: 'List the gifts, such as cash and cheques, that have not reached the bank',
+  query: toPayInQuerySchema,
+  responses: { 200: toPayInSchema },
+});
+
+const payIn = defineRoute({
+  ...give,
+  method: 'POST',
+  idempotent: true,
+  path: '/console/deposits',
+  summary: 'Say that gifts reached the bank together as one amount',
+  body: paidInInputSchema,
+  responses: { 201: depositSchema },
+});
+
+const undoPayIn = defineRoute({
+  ...give,
+  ...deposit,
+  method: 'DELETE',
+  path: '/console/deposits/:depositId',
+  summary: 'Undo a paying-in that was made up by mistake',
+  responses: { 204: null },
 });
 
 const listPromises = defineRoute({
@@ -572,6 +798,24 @@ const removeClaimLine = defineRoute({
   responses: { 200: claimSchema },
 });
 
+const getSmallDonations = defineRoute({
+  ...read,
+  method: 'GET',
+  path: '/console/small-donations',
+  summary: 'Read what can be claimed on small cash and contactless donations, by tax year',
+  responses: { 200: smallDonationsSchema },
+});
+
+const setClaimSmallDonations = defineRoute({
+  ...claims,
+  ...claim,
+  method: 'PUT',
+  path: '/console/gift-aid-claims/:claimId/small-donations',
+  summary: 'Choose the tax years whose small donations go on a claim that has not been sent',
+  body: claimSmallDonationsSchema,
+  responses: { 200: claimSchema },
+});
+
 const downloadClaimSchedule = defineRoute({
   ...claims,
   ...claim,
@@ -674,6 +918,27 @@ export const fundraisingRoutes = {
   checkGiftImport,
   importGifts,
   listGiftImports,
+  takePaymentFile,
+  listPaymentFiles,
+  listPaymentSources,
+  connectPaymentSource,
+  getPaymentSource,
+  updatePaymentSource,
+  setPaymentSourceKey,
+  endPaymentSource,
+  readPaymentSource,
+  getPaymentSourceHistory,
+  listPayments,
+  recordPayments,
+  leavePaymentsOut,
+  givePaymentsBack,
+  matchPayment,
+  bringPaymentBack,
+  listDeposits,
+  getDeposit,
+  listToPayIn,
+  payIn,
+  undoPayIn,
   listPromises,
   createPromise,
   getPromise,
@@ -708,6 +973,8 @@ export const fundraisingRoutes = {
   getClaim,
   deleteClaim,
   removeClaimLine,
+  getSmallDonations,
+  setClaimSmallDonations,
   downloadClaimSchedule,
   sendClaim,
   settleClaim,

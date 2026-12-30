@@ -14,7 +14,7 @@ import { LIMITS } from '../../limits/definitions.ts';
 import type { CounterStore } from '../../limits/store.ts';
 import { createLogger } from '../../logger.ts';
 import { publicRoutes } from '../index.ts';
-import type { OpenRoundRow } from './open-rounds.ts';
+import type { OpenRoundRow, RoundCheckRow } from './open-rounds.ts';
 
 const ROUND = '0198a8d2-0000-7000-8000-000000000001';
 const OTHER = '0198a8d2-0000-7000-8000-000000000002';
@@ -38,11 +38,31 @@ const row = (id: string, overrides: Partial<OpenRoundRow> = {}): OpenRoundRow =>
 const rounds = vi.fn((slug: string): Promise<readonly OpenRoundRow[]> =>
   Promise.resolve(slug === 'tenant-a' ? [row(ROUND), row(OTHER)] : []),
 );
+const CHECK: RoundCheckRow = {
+  round_id: ROUND,
+  applicants: 'organisations',
+  area_words: 'The North East',
+  area_postcodes: ['NE'],
+  questions: [
+    {
+      label: 'Are you a charity?',
+      explanation: 'Only charities can apply.',
+      answers: [
+        { label: 'Yes', stops: false },
+        { label: 'No', stops: true },
+      ],
+    },
+  ],
+};
+const roundChecks = vi.fn((slug: string): Promise<readonly RoundCheckRow[]> =>
+  Promise.resolve(slug === 'tenant-a' ? [CHECK] : []),
+);
 const tenants: PublicTenants = {
   tenant: () => Promise.resolve(undefined),
   logo: () => Promise.resolve(undefined),
   portalCss: () => Promise.resolve(undefined),
   rounds,
+  roundChecks,
   embedOrigins: (slug) =>
     Promise.resolve(slug === 'tenant-a' ? ['https://funder.example.org'] : []),
 };
@@ -82,6 +102,42 @@ const shown = (response: LightMyRequestResponse) => ({
   status: response.statusCode,
   body: { ...response.json<Record<string, unknown>>(), requestId: undefined },
   headers: { ...response.headers, date: undefined, 'x-request-id': undefined },
+});
+
+describe('what each open round checks', () => {
+  it('maps each row to the public shape', async () => {
+    const { server } = await start();
+    const response = await server.inject({ url: url('tenant-a', 'round-checks') });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      checks: [
+        {
+          roundId: ROUND,
+          applicants: 'organisations',
+          area: { words: 'The North East', postcodes: ['NE'] },
+          questions: CHECK.questions,
+        },
+      ],
+    });
+    expect(roundChecks).toHaveBeenCalledExactlyOnceWith('tenant-a');
+  });
+
+  it('answers a funder with nothing open as one that does not exist', async () => {
+    const { server } = await start();
+    const checks = await server.inject({ url: url('tenant-b', 'round-checks') });
+    const list = await server.inject({ url: url('tenant-b') });
+    expect(checks.statusCode).toBe(404);
+    expect(shown(checks).body).toEqual(shown(list).body);
+  });
+
+  it('answers 500 for a row that breaks the contract, with nothing from it', async () => {
+    roundChecks.mockResolvedValueOnce([{ ...CHECK, area_postcodes: ['A private note'] }]);
+    const { server, logs } = await start();
+    const response = await server.inject({ url: url('tenant-a', 'round-checks') });
+    expect(response.statusCode).toBe(500);
+    expect(response.body).not.toContain('private note');
+    expect(logs.text()).not.toContain('private note');
+  });
 });
 
 describe('the open rounds list', () => {

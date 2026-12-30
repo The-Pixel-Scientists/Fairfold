@@ -150,6 +150,8 @@ export const api = {
   setReminders: `PUT /console/rounds/${ids.round}/reminder-setting`,
   reviewKinds: 'GET /console/review-kinds',
   nameReviewKind: 'PUT /console/review-kinds',
+  programmeArea: `GET /console/programmes/${ids.programme}/area`,
+  saveArea: `PUT /console/programmes/${ids.programme}/area`,
   programmeCase: `GET /console/programmes/${ids.programme}/case`,
   saveCase: `PUT /console/programmes/${ids.programme}/case`,
   submitCase: `POST /console/programmes/${ids.programme}/case/submit`,
@@ -189,6 +191,7 @@ export const reads = {
   [api.stages]: ok({ stages }),
   [api.roundHistory]: ok(history),
   [api.reviewKinds]: ok({ kinds: [] }),
+  [api.programmeArea]: ok({ words: '', postcodes: [], updatedAt: null }),
   [api.programmeCase]: ok(noCase),
 };
 

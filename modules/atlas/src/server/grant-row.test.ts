@@ -47,6 +47,36 @@ describe('grantRow', () => {
       licence: null,
       licence_url: null,
       publisher: null,
+      recipient_charity: null,
+      recipient_company: null,
+      recipient_key: 'synthetic community trust',
+    });
+  });
+
+  it('keeps the numbers a recipient is matched by, and none for a person', () => {
+    expect(
+      row({
+        recipientOrganization: [
+          { id: 'GB-COH-1234567', name: 'The Made-up Trust Ltd', charityNumber: 1234567 },
+        ],
+      }),
+    ).toMatchObject({
+      recipient_charity: 'GB-CHC-1234567',
+      recipient_company: 'GB-COH-01234567',
+      recipient_key: 'made up trust',
+    });
+    expect(
+      row({
+        recipientOrganization: undefined,
+        recipientIndividual: [
+          { id: 'GB-CHC-1234567', name: 'Perpetua Winterbourne', charityNumber: '1234567' },
+        ],
+      }),
+    ).toMatchObject({
+      recipient_name: null,
+      recipient_charity: null,
+      recipient_company: null,
+      recipient_key: null,
     });
   });
 
@@ -135,6 +165,11 @@ describe('grantRow', () => {
     [{ awardDate: '2026-02-30' }, 'no_date'],
     [{ amountAwarded: null }, 'no_amount'],
     [{ amountAwarded: -5 }, 'no_amount'],
+    // Twelve and a half where a comma is the decimal point: never 1,250.
+    [{ amountAwarded: '12,50' }, 'no_amount'],
+    [{ amountAwarded: '1.234,50' }, 'no_amount'],
+    [{ amountAwarded: '' }, 'no_amount'],
+    [{ amountAwarded: '-' }, 'no_amount'],
     [{ currency: 'XXXX1' }, 'no_amount'],
     [{ awardDate: '2019-12-31' }, 'too_old'],
   ])('leaves out %j as %s', (change, reason) => {

@@ -89,6 +89,10 @@ describe('who can apply to a round', () => {
       INTEREST,
     );
     await user.type(screen.getByRole('textbox', { name: /^Months before/ }), '12');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /^Referees each applicant names/ }),
+      '2',
+    );
     await user.click(screen.getByRole('button', { name: 'Save who can apply' }));
 
     expect(await screen.findByText('Saved. Applicants see the change straight away.')).toBeTruthy();
@@ -98,6 +102,7 @@ describe('who can apply to a round', () => {
       reapplyAfterMonths: 12,
       applicants: 'organisations',
       host: 'none',
+      refereesWanted: 2,
     });
     expect(within(figures).getByText('Only organisations you invite')).toBeTruthy();
     expect(within(figures).getByText('Declined organisations wait 12 months')).toBeTruthy();

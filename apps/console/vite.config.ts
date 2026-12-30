@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import type { ProxyOptions } from 'vite';
 
+import { routesChecked } from '../../scripts/routes-checked.ts';
 import { fieldPhoneFiles } from './field-phone.ts';
 
 // Where `/api` goes, so the console reaches the API on its own origin, as it
@@ -38,7 +39,7 @@ const apiProxy: Record<string, ProxyOptions> | undefined = apiOrigin
 // cspNonce puts a placeholder on the <style> elements Vite writes into
 // index.html; the web server swaps in a fresh nonce on each response (ADR 0006).
 export default defineConfig({
-  plugins: [react(), tailwindcss(), fieldPhoneFiles()],
+  plugins: [react(), tailwindcss(), routesChecked(), fieldPhoneFiles()],
   html: { cspNonce: 'TPS_CSP_NONCE' },
   // scheme.js and the favicon, shared with the other app.
   publicDir: '../../packages/ui/src/public',

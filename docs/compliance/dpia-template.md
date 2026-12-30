@@ -50,7 +50,7 @@ children or vulnerable, and what they expect.
 
 The table below comes from the software's records of processing, built from
 the field classification map in `packages/db/src/records-of-processing.ts`.
-It describes v1.1.2 and every tool in it: 498 tables. Take out the rows for
+It describes v1.2.0 and every tool in it: 525 tables. Take out the rows for
 tools you do not switch on. If you run a later release, read this page at that
 release's tag, because it may add tables.
 
@@ -63,31 +63,35 @@ in section 6.
 | Account security (sign-in, sessions, authenticator apps) | Personal | Applicants, reviewers, staff, visitors | Contract; legitimate interests | Hosting, backup, email |
 | Running the organisation (members, invitations, settings; governance, bids, organisation profiles, API clients) | Personal | Applicants, applicant contacts, reviewers, staff | Contract; legitimate interests | Hosting, backup, email |
 | Shared record of organisations and people, with CRM (relationships, consent, interactions) | Personal | Applicants, applicant contacts, reviewers, staff | Legal obligation; legitimate interests | Hosting, backup, email |
-| Programme administration (programmes, rounds, forms, stages; the Funding Map) | Internal | None directly | Contract; legitimate interests | Hosting, backup |
-| Grant applications (answers, files, messages, notes, adjustments, monitoring answers) | Special category (explicit consent; substantial public interest) | Applicants, applicant contacts, reviewers, staff | Consent; contract; legal obligation; legitimate interests | Hosting, backup, email |
+| Programme administration (programmes, rounds, forms, stages; the Funding Map, and who else funds an organisation) | Internal | None directly | Contract; legitimate interests | Hosting, backup |
+| Grant applications (answers, files, messages, notes, references, adjustments, monitoring answers) | Special category (explicit consent; substantial public interest) | Applicants, applicant contacts, referees, reviewers, staff | Consent; contract; legal obligation; legitimate interests | Hosting, backup, email |
 | Assessment (scores, assignments, conflicts, eligibility) | Personal | Applicants, reviewers | Contract; legitimate interests | Hosting, backup |
-| Decisions (outcomes, decision emails, community votes) | Personal | Applicants, applicant contacts, visitors | Contract; legitimate interests | Hosting, backup, email |
+| Decisions (outcomes, reasons, feedback, decision emails, agreements and who signed them, community votes) | Personal | Applicants, applicant contacts, visitors | Contract; legitimate interests | Hosting, backup, email |
 | File storage | Personal | Applicants, reviewers, staff | Contract | Hosting, backup, malware scanning |
 | Audit (who did what, and when) | Personal | Applicants, applicant contacts, reviewers, staff, visitors | Legitimate interests | Hosting, backup |
 | Background jobs | Personal | Applicants, applicant contacts, reviewers, staff | Legitimate interests | Hosting, backup |
 | Service reliability (rate limits, repeat-request keys) | Personal | Applicants, reviewers, staff, visitors | Legitimate interests | Hosting, backup |
 | Due diligence (checklists, registry lookups, ratings) | Personal | Applicants, applicant contacts, organisation officers | Legitimate interests | Hosting, backup |
 | Sanctions screening | Personal | Applicants, applicant contacts, listed persons, organisation officers | Legal obligation | Hosting, backup |
-| Grant monitoring (visits, progress reports, outcomes, reports) | Special category (explicit consent) | Applicants, applicant contacts, staff | Contract; legal obligation; legitimate interests | Hosting, backup |
+| Grant monitoring (visits, progress reports, outcomes, reports, ratings) | Special category (explicit consent) | Applicants, applicant contacts, staff | Contract; legal obligation; legitimate interests | Hosting, backup |
 | Form responses | Special category (explicit consent) | Applicants, visitors | Legitimate interests | Hosting, backup |
 | Data protection (rights requests, breaches, legal holds) | Special category (legal claims) | Applicants, applicant contacts, reviewers, staff | Legal obligation | Hosting, backup, malware scanning |
 | Payments | Personal | Applicants | Contract | Hosting, backup |
-| Communications (mailings, events, stories) | Internal | Applicants, applicant contacts | Consent; legitimate interests | Hosting, backup, email |
-| Fund accounting | Internal | Donors | Legal obligation | Hosting, backup |
+| Communications (mailings, events, stories, the link to a mailing service) | Personal | Applicants, applicant contacts | Consent; legitimate interests | Hosting, backup, email, mailing service |
+| Fund accounting (funds, balances, charges, what a donor said about an award) | Personal | Donors | Legal obligation | Hosting, backup |
 | Volunteering | Personal | Volunteers | Legitimate interests | Hosting, backup, email, malware scanning |
 | Recruitment | Special category (explicit consent) | Candidates, referees | Consent; legitimate interests | Hosting, backup, email, malware scanning |
 | Membership | Personal | Members | Contract; legitimate interests | Hosting, backup, email, malware scanning |
 | Casework | Special category (substantial public interest) | Clients, clients' contacts, staff | Legitimate interests | Hosting, backup, email |
 | Charitable activities (projects, buying, contracts) | Personal | Applicants, suppliers | Legitimate interests | Hosting, backup |
-| Fundraising (gifts, pledges, Gift Aid) | Personal | Donors | Legal obligation; legitimate interests | Hosting, backup, email |
+| Fundraising (gifts, payments received, pledges, Gift Aid) | Personal | Donors | Legal obligation; legitimate interests | Hosting, backup, email |
 
 Notes on the table:
 
+- A mailing service is a processor only if you
+  [link your own](../admin/mailing-service.md). Mailchimp keeps the email
+  addresses, names and tags it is sent in the United States. **[Complete]** If
+  you link it, record the transfer, what it rests on and who agreed it.
 - The lawful bases are proposals in the software's map. Confirm or change
   each one for your organisation. **[Complete]**
 - Special category data sits in the rows marked so, with the condition the map
@@ -120,6 +124,7 @@ The map gives every column a retention rule. In plain English:
 | Due diligence lookups and screening records | Officers' names 12 months. Lookups, screening, decisions and ratings six years. Neither can be changed ([Due Diligence](modules/assure.md)). |
 | Form responses | As long as each form's own setting says. |
 | Volunteers, members and candidates | The time you set in that tool. **[Complete]** |
+| Who made a payment read from a payment service | Emptied once it is recorded as a gift, 90 days after it is found not to be one, or 365 days if nobody has said. |
 | Bank details no longer paid to | Seven years after the last payment, or a year if none was made. |
 | Backups | **[Complete]** Your backup schedule. The recommended design keeps daily copies for 35 days. |
 
@@ -138,6 +143,7 @@ only the roles.
 | Backup | **[Complete]** | **[Complete]** | **[Complete]** | |
 | Email sending | **[Complete]** | **[Complete]** | **[Complete]** | |
 | Malware scanning | Runs as a container beside the API, so usually your own host | **[Complete]** | **[Complete]** | |
+| Mailing service, if you link one | Mailchimp | United States | **[Complete]** | Only people who agreed are sent to it |
 | Sign-in provider, if you use single sign-on | **[Complete]** | **[Complete]** | **[Complete]** | |
 | Other | **[Complete]** | **[Complete]** | **[Complete]** | |
 

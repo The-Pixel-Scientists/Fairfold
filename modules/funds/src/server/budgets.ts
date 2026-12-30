@@ -61,7 +61,12 @@ export function budgetHandlers(deps: FundsDependencies) {
         .filter((fund) => fund.closedAt === null || book.budgetOf(fund.id, period.id) !== undefined)
         .map((fund) => {
           const now = position(book, fund.id, period);
-          const { id, name, code, type, currency, closedAt } = toFundRow(book, fund, now.figures);
+          const { id, name, code, type, currency, closedAt } = toFundRow(
+            book,
+            fund,
+            now.figures,
+            period,
+          );
           return {
             fund: { id, name, code, type, currency, closedAt },
             ...now,

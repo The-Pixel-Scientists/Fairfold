@@ -44,6 +44,13 @@ describe('a question, in words', () => {
       { type: 'currency', minMinor: 500_000, maxMinor: 2_500_000 },
       'An amount in pounds, between £5,000 and £25,000.',
     ],
+    [{ type: 'date' }, 'A date.'],
+    [
+      { type: 'date', earliest: '2027-04-01', latest: '2028-03-31' },
+      'A date from 1 April 2027 to 31 March 2028.',
+    ],
+    [{ type: 'date', earliest: '2027-04-01' }, 'A date, 1 April 2027 or later.'],
+    [{ type: 'date', latest: '2028-03-31' }, 'A date, 31 March 2028 or earlier.'],
     [{ type: 'yes_no' }, 'Yes or no.'],
     [{ type: 'dropdown', options }, 'Choose one:'],
     [{ type: 'multiple_choice', options }, 'Choose all that apply:'],

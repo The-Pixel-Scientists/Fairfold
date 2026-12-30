@@ -25,7 +25,11 @@
 // so the API can tell the console from the portal; any X-Forwarded-* or
 // Forwarded header the client sent is dropped, and the server sets its own.
 // The API's probes and OpenAPI document are not under /api/ and are never
-// forwarded.
+// forwarded. One kind of address outside /api/ is: where an agent looks for
+// a funder's sign-in, /.well-known/<document>/api/mcp/<slug>, which goes to
+// the API's own path for that document. Without --api, and for anything else
+// under /.well-known/ that is not a built file, the answer is 404, never the
+// page: an agent that is told 404 goes on to the address under /api/.
 //
 // --front-end is for a server that is itself behind a front end that
 // appends the client's address to X-Forwarded-For and sets
@@ -96,6 +100,8 @@ const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 
 /** Where the API's contract routes live (`apiBasePath` in packages/domain). */
 const API_PATH = '/api';
+/** Addresses that programs ask, never people (RFC 8615). No page of either app is under it. */
+const WELL_KNOWN = '/.well-known/';
 
 /** How long the API may take to answer before the request is dropped. */
 const API_TIMEOUT_MS = 60_000;
@@ -282,6 +288,25 @@ export function isApiRequest(url = '/'): boolean {
   return under(url.split('?', 1)[0] ?? '') && under(resolved);
 }
 
+/**
+ * Where an agent looks for a funder's sign-in. The funder's MCP endpoint is
+ * /api/mcp/<slug>, and RFC 8414, RFC 9728 and OpenID Connect Discovery each
+ * put their well-known part before the path of the address asked about, so
+ * the first address an agent tries is outside /api/. The API keeps each
+ * document under the endpoint instead. Captures the document and the slug,
+ * which is `slugPattern` in packages/domain.
+ */
+const DISCOVERY =
+  /^\/\.well-known\/(oauth-authorization-server|openid-configuration|oauth-protected-resource)\/api\/mcp\/([a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,39})$/;
+
+/** The API's own path for a sign-in document asked for at its well-known address, as sent. */
+export function discoveryPath(url = '/'): string | undefined {
+  const found = DISCOVERY.exec(url.split('?', 1)[0] ?? '');
+  return found === null
+    ? undefined
+    : `${API_PATH}/mcp/${found[2] ?? ''}/.well-known/${found[1] ?? ''}`;
+}
+
 /** The headers to pass on: none that belong to the connection, and none `drop` picks. */
 function endToEnd(
   headers: IncomingHttpHeaders,
@@ -336,19 +361,20 @@ function forwardedHeaders(request: IncomingMessage, options: ForwardOptions): Ou
   };
 }
 
-/** Pass a request to the API as it came, and its answer back. */
+/** Pass a request to the API as it came, or at `path` where it has another there, and its answer back. */
 function forward(
   request: IncomingMessage,
   response: ServerResponse,
   api: URL,
   options: ForwardOptions,
+  path = request.url,
 ): void {
   const upstream = httpRequest(
     {
       host: api.hostname,
       port: api.port,
       method: request.method,
-      path: request.url,
+      path,
       headers: forwardedHeaders(request, options),
       timeout: API_TIMEOUT_MS,
     },
@@ -398,6 +424,11 @@ export function createWebServer(root: string, api?: URL, options: ForwardOptions
       sendText(response, 405, 'Use GET or HEAD.');
       return;
     }
+    const document = discoveryPath(request.url);
+    if (api !== undefined && document !== undefined) {
+      forward(request, response, api, options, document);
+      return;
+    }
     const path = requestPath(request.url);
     if (path === undefined) {
       sendText(response, 400, 'The address is not valid.');
@@ -407,6 +438,9 @@ export function createWebServer(root: string, api?: URL, options: ForwardOptions
     const file = files.get(isFieldManifest(path) ? FIELD_MANIFEST_FILE : path);
     if (file && path !== '/index.html') {
       sendFile(request, response, file, contentSecurityPolicy());
+    } else if (path.startsWith(WELL_KNOWN)) {
+      // A program asks here, and must hear that there is nothing: the page would read as an answer.
+      sendText(response, 404, 'Not found.');
     } else if (file || extname(path) === '') {
       const nonce = randomBytes(16).toString('base64');
       send(response, 200, page.replaceAll(NONCE_PLACEHOLDER, nonce), {

@@ -3,7 +3,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
-import { funnelOf, lastDaysShare, narrowestStep, percent, roundRows } from './dashboards.ts';
+import {
+  bandRows,
+  daysWords,
+  decisionTakeaway,
+  funnelOf,
+  lastDaysShare,
+  narrowestStep,
+  percent,
+  roundRows,
+} from './dashboards.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${String(n)}`;
 
@@ -28,6 +37,24 @@ const dashboard: RoundDashboard = {
     askedMinor: 30_000_000,
     asking: 28,
     awardedMinor: 9_000_000,
+  },
+  decisionTimes: {
+    decided: 20,
+    medianDays: 42,
+    mostDays: 70,
+    longestDays: 95,
+    told: 9,
+    toldMedianDays: 49,
+    waiting: 9,
+    longestWaitDays: 60,
+    bands: [
+      { weeks: 4, decided: 3 },
+      { weeks: 8, decided: 12 },
+      { weeks: 12, decided: 4 },
+      { weeks: 16, decided: 1 },
+      { weeks: 26, decided: 0 },
+      { weeks: null, decided: 0 },
+    ],
   },
   stages: [
     { id: id(3), name: 'Intake', reached: 24 },
@@ -94,13 +121,36 @@ describe('the round dashboard in words', () => {
           awarded: 6,
           askedMinor: 30_000_000,
           awardedMinor: 9_000_000,
+          medianDays: 42,
         },
       ],
+      decisionTimes: dashboard.decisionTimes,
       years: [],
     };
     expect(roundRows(programme)[0]).toMatchObject({
       awardRate: '20%',
       oversubscribed: '3.0 times',
     });
+  });
+
+  it('says how long decisions take, in bands up to the longest', () => {
+    const times = dashboard.decisionTimes;
+    expect(daysWords(1)).toBe('1 day');
+    expect(daysWords(null)).toBe('–');
+    expect(bandRows(times).map(({ label }) => label)).toEqual([
+      'Up to 4 weeks',
+      '4 to 8 weeks',
+      '8 to 12 weeks',
+      '12 to 16 weeks',
+    ]);
+    expect(decisionTakeaway(times)).toBe(
+      'Half the applications were decided within 42 days of being sent. One still waiting has waited 60 days.',
+    );
+    expect(decisionTakeaway({ ...times, longestWaitDays: 10 })).toBe(
+      'Half the applications were decided within 42 days of being sent.',
+    );
+    expect(decisionTakeaway({ ...times, decided: 0, medianDays: null })).toBe(
+      'Nothing is decided yet. The longest wait so far is 60 days.',
+    );
   });
 });

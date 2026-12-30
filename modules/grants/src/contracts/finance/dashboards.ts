@@ -25,6 +25,34 @@ const count = z.int().nonnegative();
 const minor = z.int().nonnegative();
 const day = z.iso.date();
 
+/**
+ * How long decisions take, in whole days from when an application was sent.
+ * One the applicant withdrew is left out: nobody was deciding it. Days are
+ * what the applicant waited, weekends and holidays included.
+ */
+export const decisionTimesSchema = z.object({
+  /** Applications sent and decided, which the days below are of. */
+  decided: count,
+  /** Half were decided within this many days; null when none is decided. */
+  medianDays: count.nullable(),
+  /** Nine in ten were decided within this many days; null for fewer than ten, which it would mislead about. */
+  mostDays: count.nullable(),
+  /** The longest any of them took. */
+  longestDays: count.nullable(),
+  /** How many have been told. Fewer than `decided` while a decision waits to be sent. */
+  told: count,
+  /** Half were told the decision within this many days; null when nobody has been told. */
+  toldMedianDays: count.nullable(),
+  /** Sent, not withdrawn and not decided yet. */
+  waiting: count,
+  /** How long the one waiting longest has waited so far. */
+  longestWaitDays: count.nullable(),
+  /** The decided ones by how long they took. `weeks` is the most each band covers, or null for longer than the rest. */
+  bands: z.array(z.object({ weeks: count.nullable(), decided: count })),
+});
+
+export type DecisionTimes = z.infer<typeof decisionTimesSchema>;
+
 export const roundDashboardSchema = z.object({
   round: z.object({
     id: idSchema,
@@ -49,6 +77,7 @@ export const roundDashboardSchema = z.object({
     asking: count,
     awardedMinor: minor,
   }),
+  decisionTimes: decisionTimesSchema,
   /** Every stage in order, with the sent applications that have reached it or gone past it. */
   stages: z.array(z.object({ id: idSchema, name: z.string(), reached: count })),
   /** Each day from opening to closing, with the applications sent that day. Late ones count on their own day. */
@@ -76,8 +105,12 @@ export const programmeDashboardSchema = z.object({
       awarded: count,
       askedMinor: minor,
       awardedMinor: minor,
+      /** Half its applications were decided within this many days of being sent; null when none is decided. */
+      medianDays: count.nullable(),
     }),
   ),
+  /** Across every round of the programme. */
+  decisionTimes: decisionTimesSchema,
   /**
    * Each of the funder's financial years with an award or a payment, oldest
    * first (#349): `year` is the calendar year it starts in, `name` how the

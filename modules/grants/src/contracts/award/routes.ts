@@ -7,9 +7,10 @@
 //
 // - An agreement is the funder's terms, written for each award. Staff offer
 //   it once the decision is released, and may take an offer back while the
-//   grantee has not answered. The grantee accepts it in the portal. While an
-//   award has an agreement that is not accepted, none of its instalments is
-//   sent to be paid. An award with no agreement is paid as before.
+//   grantee has not answered. The grantee accepts it in the portal, with as
+//   many signatures as it asks for (ADR 0121, signatures.ts). While an award
+//   has an agreement that is not accepted, none of its instalments is sent
+//   to be paid. An award with no agreement is paid as before.
 // - A condition is something that must happen before money moves: about one
 //   instalment, or, with none named, every instalment. Staff mark it met, or
 //   waive it, and may reopen it. An instalment is not sent to Payments while
@@ -43,11 +44,19 @@ import { rejectionSchema } from '@pixel-scientists/domain/workflow';
 import { z } from 'zod';
 
 import { askedInSchema } from '../variation-requests/kinds.ts';
-import { currencySchema } from '@pixel-scientists/domain/platform';
+import { currencySchema, enteredDay } from '@pixel-scientists/domain/platform';
 import { budgetSchema, MAX_BUDGET_LINES, paymentsInputSchema } from '../finance/routes.ts';
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
 import { reportStateSchema } from '../reports/routes.ts';
 import { awardMessages, says, type AwardMessage } from './messages.ts';
+import {
+  getSigningSetting,
+  setSigningSetting,
+  signaturesNeededSchema,
+  signedConditionSchema,
+  signerRoleSchema,
+  signingShape,
+} from './signatures.ts';
 
 /** The most conditions one award holds. */
 export const MAX_CONDITIONS = 40;
@@ -150,6 +159,8 @@ export type RepaymentStatus = keyof typeof repaymentStatuses;
 
 export const agreementInputSchema = z.strictObject({
   terms: writing(20000, awardMessages.terms, awardMessages.termsTooLong),
+  /** Left out, it stays as it is, or is the organisation's own number for a new agreement. */
+  signaturesNeeded: signaturesNeededSchema.optional(),
 });
 
 export type AgreementInput = z.input<typeof agreementInputSchema>;
@@ -217,7 +228,8 @@ export const repaymentInputSchema = z.strictObject({
       (value) => value >= 1 && value <= MAX_AMOUNT_MINOR,
       says(awardMessages.repaymentAmount),
     ),
-  receivedOn: z.iso.date(says(awardMessages.receivedOn)),
+  // The column that keeps it takes no day before 2000.
+  receivedOn: enteredDay(awardMessages.receivedOn, '2000-01-01'),
   /** The funder's own reference for the money, such as a bank or ledger reference. */
   reference: z
     .string()
@@ -274,6 +286,7 @@ export const agreementSchema = z.object({
   state: agreementStateSchema,
   offeredAt: z.iso.datetime().nullable(),
   acceptedAt: z.iso.datetime().nullable(),
+  ...signingShape,
 });
 
 export type Agreement = z.infer<typeof agreementSchema>;
@@ -370,6 +383,17 @@ export const awardSchema = z.object({
   /** The underspend the budget shows, to start a closeout from. */
   budgetUnderspendMinor: z.int(),
   agreement: agreementSchema.nullable(),
+  /** Who signs its agreement for the grantee (ADR 0121). */
+  signing: z
+    .object({
+      /** How many people could sign it now. */
+      maySign: z.int(),
+      /** How many sign a new one: the organisation's own number. */
+      usual: z.int(),
+      /** Whether the grant is to one person, who signs alone. */
+      alone: z.boolean(),
+    })
+    .default({ maySign: 1, usual: 1, alone: false }),
   conditions: z.array(conditionSchema),
   /** The progress reports the award owes, which a condition may wait for. */
   reports: z.array(
@@ -390,11 +414,29 @@ export const applicantAgreementSchema = z.object({
   currency: currencySchema,
   awardMinor: z.int(),
   agreement: agreementSchema.omit({ id: true }).nullable(),
-  conditions: z.array(conditionSchema.omit({ paymentId: true, decidedAt: true })),
+  /** How the caller stands on it: whether they may sign, have signed, and have given their name. */
+  you: z
+    .object({ maySign: z.boolean(), signed: z.boolean(), named: z.boolean().default(true) })
+    .default({ maySign: true, signed: false, named: true }),
+  /** How many people at the organisation could sign it now. */
+  maySign: z.int().default(1),
+  /** What the agreement says now, as a hash. Send it back to sign what was read, and nothing newer. */
+  reads: z.string().nullable().default(null),
+  conditions: z.array(
+    conditionSchema
+      .omit({ paymentId: true, decidedAt: true })
+      // What signing covers besides its title. Left out by the API's previous version.
+      .extend(
+        signedConditionSchema.pick({ payment: true, report: true, reportDueOn: true }).partial()
+          .shape,
+      ),
+  ),
   payments: z.array(
     z.object({
       dueOn: z.iso.date(),
       amountMinor: z.int(),
+      /** What it depends on; empty where the funder is bound to pay it. */
+      condition: z.string().default(''),
       paid: z.boolean(),
       /** The day it was paid, or null while it is to come. */
       paidOn: z.iso.date().nullable().default(null),
@@ -420,6 +462,13 @@ export type ApplicantAgreement = z.infer<typeof applicantAgreementSchema>;
 export const acceptAgreementSchema = z.strictObject({
   /** The grantee's confirmation that their organisation accepts the terms. */
   confirm: z.literal(true, says(awardMessages.accept)),
+  /** What the signer read, as `reads` gave it. Needed where more than one person signs. */
+  reads: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/, says(awardMessages.agreementChanged))
+    .optional(),
+  /** Their role at the organisation. Needed where more than one person signs. */
+  role: signerRoleSchema.optional(),
 });
 
 export type AcceptAgreement = z.infer<typeof acceptAgreementSchema>;
@@ -475,8 +524,17 @@ export const spendReportSchema = z.object({
 
 export type SpendReport = z.infer<typeof spendReportSchema>;
 
+/** The days the work runs, which a plan for spending is spread over. Null where that is not known. */
+export const workDatesSchema = z.object({
+  startsOn: z.iso.date().nullable(),
+  endsOn: z.iso.date().nullable(),
+});
+
+export type WorkDates = z.infer<typeof workDatesSchema>;
+
 /** An award's spending reports, earliest first. */
 export const spendHistorySchema = z.object({
+  work: workDatesSchema,
   currency: currencySchema,
   reports: z.array(spendReportSchema),
 });
@@ -489,6 +547,7 @@ export type SpendHistory = z.infer<typeof spendHistorySchema>;
  */
 export const applicantSpendSchema = budgetSchema.extend({
   closed: z.boolean(),
+  work: workDatesSchema,
   history: z.array(spendReportSchema),
 });
 
@@ -694,7 +753,8 @@ export const acceptApplicantAgreement = defineRoute({
   ...own,
   method: 'POST',
   path: '/portal/applications/:applicationId/agreement/accept',
-  summary: "Accept the agreement offered with one of the caller's awards",
+  summary:
+    "Sign the agreement offered with one of the caller's awards. It is accepted once enough have",
   body: acceptAgreementSchema,
   responses: { 200: applicantAgreementSchema },
 });
@@ -718,6 +778,8 @@ export const reportApplicantSpend = defineRoute({
 
 export const awardRoutes = {
   getAward,
+  getSigningSetting,
+  setSigningSetting,
   setAgreement,
   offerAgreement,
   takeBackAgreement,

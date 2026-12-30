@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Field classification for the atlas schema (migrations 0439 and 0440, ADR
-// 0016, ADR 0086). Open grants data is what funders have published about
+// Field classification for the atlas schema (migrations 0439, 0440 and
+// 0560, ADR 0016, ADR 0086, ADR 0132). Open grants data is what funders have published about
 // organisations, so every column of it is public. A grant to an individual
 // keeps nothing that could say who, which a check in the database enforces.
 // A grant's rows go when the next load takes their place, or as soon as the
@@ -11,7 +11,9 @@
 // saved views and the gaps staff note. A gap's title, reason and notes are
 // staff's words about places and causes, which must not name a person, as
 // Impact's notes must not; the screens say so beside each box. Nothing is
-// personal or special category, and no table names a party.
+// personal or special category. One table names a party: which published
+// recipients an organisation in the shared record is (migration 0560). That is
+// an organisation and never a person, as a grant to a person keeps no name.
 
 import type {
   ClassificationRegistry,
@@ -90,6 +92,9 @@ export const atlas = {
     licence: open,
     licence_url: open,
     publisher: open,
+    recipient_charity: open,
+    recipient_company: open,
+    recipient_key: open,
     counted: open,
     words: open,
   },
@@ -115,6 +120,15 @@ export const atlas = {
     place_key: internal,
     place_name: internal,
     region_code: internal,
+    ...changed,
+  },
+  'atlas.recipient_match': {
+    ...key,
+    organisation_id: internal,
+    recipient_ref: internal,
+    recipient_key: internal,
+    recipient_name: internal,
+    same: internal,
     ...changed,
   },
   'atlas.gap_stage': {
@@ -178,6 +192,7 @@ export const atlasProcessing: ProcessingRegistry<typeof atlas> = {
   'atlas.setting': planning,
   'atlas.theme': planning,
   'atlas.place_choice': planning,
+  'atlas.recipient_match': planning,
   'atlas.gap_stage': planning,
   'atlas.gap': planning,
   'atlas.gap_note': planning,

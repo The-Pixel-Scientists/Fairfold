@@ -6,10 +6,9 @@ mail relay or virus scanner: you point it at yours. The chart's own
 [README](../../infra/helm/README.md) is the reference for every value,
 Secret and network policy; this page is the order to do things in.
 
-**Not yet rehearsed.** CI installs the chart on a small test cluster on every
-change. Nobody has yet taken it from nothing to a working install by following
-this page, as we have with Compose, so allow more time and tell us what you
-trip over.
+CI installs the chart on a small test cluster on every change. Allow more time
+than for Compose, go through it on a test cluster of your own first, and tell us
+what you trip over.
 
 Choose this route if you already run Kubernetes and a managed PostgreSQL.
 Otherwise [one server with Compose](install.md) is simpler.
@@ -41,7 +40,7 @@ digests. Check each before you use it.
 Bash, on your machine:
 
 ```bash
-version=v1.1.2
+version=v1.2.0
 identity="https://github.com/The-Pixel-Scientists/Fairfold/.github/workflows/release.yml@refs/tags/$version"
 for image in api console portal edge; do
   ref=ghcr.io/the-pixel-scientists/fairfold/$image:$version

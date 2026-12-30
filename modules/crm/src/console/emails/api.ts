@@ -2,15 +2,18 @@
 //
 // The calls behind emails logged against records (#212), and how they read.
 
-import { apiBasePath, call } from '@pixel-scientists/domain/api';
+import { apiBasePath, call, upload } from '@pixel-scientists/domain/api';
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
 import {
   changeMailLog,
+  fileDroppedEmail,
   getLoggedEmail,
   getMailLog,
+  joinIds,
   listGrantEmails,
   listPartyEmails,
+  readDroppedEmail,
   setLoggedEmailGrants,
   type AttachmentRefusal,
   type LoggedEmail,
@@ -39,6 +42,30 @@ export const saveEmailGrants = (emailId: string, applicationIds: readonly string
     body: { applicationIds: [...applicationIds] },
   });
 
+/** What emails are listed against, or filed on: a person or an organisation, or a grant. */
+export type Of = { readonly party: string } | { readonly application: string };
+
+/** Reads an email from a file. The server keeps none of it. */
+export const readEmail = (file: File) => upload(readDroppedEmail, {}, file);
+
+/** `again` is the key a lost attempt sent, so trying again files it once. */
+export const fileEmail = (
+  file: File,
+  { parties, grants }: { readonly parties: readonly string[]; readonly grants: readonly string[] },
+  again: Readonly<{ idempotencyKey: string }>,
+) =>
+  upload(
+    fileDroppedEmail,
+    {
+      query: {
+        ...(parties.length > 0 && { partyIds: joinIds(parties) }),
+        ...(grants.length > 0 && { applicationIds: joinIds(grants) }),
+      },
+    },
+    file,
+    again,
+  );
+
 /** Why a message was not logged, as the settings page says it. */
 export const problemWords: Record<MailLogProblem, string> = {
   not_a_member: 'Not sent by a member of the team',
@@ -63,12 +90,13 @@ export const roleWords: Record<LoggedEmail['parties'][number]['role'], string> =
   to: 'To',
   cc: 'Copied',
   organisation: 'Organisation',
+  chosen: 'Added by a member of the team',
 };
 
 export const matchWords: Record<LoggedEmail['grants'][number]['matchedBy'], string> = {
   link: 'A link to it is in the email',
   reference: 'Its reference is in the email',
-  only_grant: 'The only grant of the people in it',
+  only_grant: 'The only grant of the people it is about',
   staff: 'Added by a member of the team',
 };
 

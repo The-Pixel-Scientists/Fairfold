@@ -6,7 +6,7 @@
 // the latest entries. A failed save is tried again on the next change, or
 // when the reviewer asks.
 
-import type { SaveState } from '@pixel-scientists/ui';
+import { asProblem, type SaveState } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Criterion, ReviewQuestion } from '../../contracts/index.ts';
@@ -22,6 +22,8 @@ export const SAVE_DELAY = 800;
 export interface ReviewScores {
   entries: Entries;
   save: SaveState;
+  /** Why the server will not take them until the page is read again, in its words. Null while it will. */
+  refused: string | null;
   /** Whether what is on the page differs from what the server holds. */
   unsaved: boolean;
   change: (criterionId: string, entry: Entry) => void;
@@ -34,6 +36,8 @@ export function useReviewScores(
   criteria: readonly Criterion[],
   initial: Entries,
   questions: readonly ReviewQuestion[] = NO_QUESTIONS,
+  /** The mark of the rubric on the page, so the server can tell when it is out of date. */
+  rubric?: string,
 ): ReviewScores {
   const bodyOf = useCallback(
     (entries: Entries) => JSON.stringify(toInput(criteria, entries, questions)),
@@ -41,6 +45,7 @@ export function useReviewScores(
   );
   const [entries, setEntries] = useState(initial);
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
+  const [refused, setRefused] = useState<string | null>(null);
   const [held, setHeld] = useState(() => bodyOf(initial));
   const latest = useRef(entries);
   const heldBody = useRef(held);
@@ -55,11 +60,17 @@ export function useReviewScores(
       if (body === heldBody.current) return true;
       setSave({ status: 'saving' });
       try {
-        await saveScores(assignmentId, toInput(criteria, latest.current, questions));
-      } catch {
+        await saveScores(assignmentId, {
+          ...toInput(criteria, latest.current, questions),
+          ...(rubric === undefined ? {} : { rubric }),
+        });
+      } catch (error) {
+        const problem = asProblem(error);
+        setRefused(problem?.status === 409 ? problem.detail : null);
         setSave({ status: 'failed' });
         return false;
       }
+      setRefused(null);
       heldBody.current = body;
       setHeld(body);
       // A change made while this was saving is saved when the next in the queue runs.
@@ -68,7 +79,7 @@ export function useReviewScores(
     });
     queue.current = next;
     return next;
-  }, [assignmentId, criteria, questions, bodyOf]);
+  }, [assignmentId, criteria, questions, rubric, bodyOf]);
 
   const change = useCallback(
     (criterionId: string, entry: Entry) => {
@@ -90,5 +101,5 @@ export function useReviewScores(
     [],
   );
 
-  return { entries, save, unsaved: bodyOf(entries) !== held, change, saveNow };
+  return { entries, save, refused, unsaved: bodyOf(entries) !== held, change, saveNow };
 }

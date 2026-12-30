@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The page a referee's link opens (ADR 0095): axe checks of each state at
+// The page a referee's link opens, for a job (ADR 0095) and for a grant
+// (ADR 0117): axe checks of each state at
 // desktop width, at 320 px wide, at 200% zoom (ADR 0006) and in the dark
 // scheme, with the API's answers stubbed. In portal-production they run
 // under the production content security policy.
@@ -78,7 +79,36 @@ const states = [
       await expect(heading(browser, 'This link does not work any more')).toBeVisible();
     },
   },
+  {
+    name: 'a link that stopped working while they wrote',
+    open: async (browser: Page) => {
+      await open(browser, { 'POST /public/references/answers': problem(404, 'Not found.') });
+      const box = browser.getByLabel(/^How do you know them/);
+      await box.fill('I was their manager.');
+      await press(browser, 'Send my reference');
+      await expect(browser.getByText('Your link has stopped working')).toBeVisible();
+      await expect(box).toHaveValue('I was their manager.');
+      await expect(browser.getByRole('button', { name: 'Send my reference' })).toHaveCount(0);
+    },
+  },
 ];
+
+const GRANT = 'POST /public/applicant-references';
+
+async function openGrant(browser: Page) {
+  const { candidate, job, ...shared } = page;
+  await stubApi(browser, {
+    [`${GRANT}/page`]: {
+      status: 200,
+      body: { ...shared, applicant: candidate, programme: job, named: true },
+    },
+    [`${GRANT}/answers`]: { status: 200, body: { given: true } },
+  });
+  await browser.goto('/northfield/applicant-reference#token=fcg_a-made-up-key');
+  await expect(heading(browser, 'Give a reference for Tegan Gill')).toBeVisible();
+}
+
+states.push({ name: 'the questions about a grant applicant', open: openGrant });
 
 for (const variant of variants) {
   test.describe(`at ${variant.name}`, () => {

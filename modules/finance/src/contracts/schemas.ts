@@ -286,7 +286,7 @@ export const paymentRequestStatuses = {
 
 export type PaymentRequestStatus = keyof typeof paymentRequestStatuses;
 
-const sourceSchema = z.object({
+export const sourceSchema = z.object({
   /** The tool that asked, such as `grants`. */
   module: z.string(),
   /** What the payment is for there, such as `award_payment`. */
@@ -367,10 +367,34 @@ export const paymentRequestQuerySchema = z.strictObject({
   status: z.enum(keysOf(paymentRequestStatuses)).optional(),
 });
 
+/** The most payment requests a list answer holds. */
+export const MAX_LISTED_REQUESTS = 500;
+
+const requestAmountsSchema = z.array(z.object({ currency: currencySchema, totalMinor: z.int() }));
+
+/**
+ * Every request the filter matches, listed or not, counted by the database:
+ * how many and what they come to in the base currency each was recorded in.
+ */
+export const paymentRequestTotalsSchema = z.object({
+  payments: z.int(),
+  amounts: requestAmountsSchema,
+  /** Those due on or before 30 days from the funder's today, and how many are past their date. */
+  dueSoon: z.object({ amounts: requestAmountsSchema, overdue: z.int() }),
+  /** Those whose payee has no bank details in use, and how many payees that is. */
+  notPayable: z.object({ payments: z.int(), payees: z.int(), amounts: requestAmountsSchema }),
+});
+
+export type PaymentRequestTotals = z.infer<typeof paymentRequestTotalsSchema>;
+
 export const paymentRequestListSchema = z.object({
   currency: currencySchema,
   /** Soonest due first; at most 500. */
   requests: z.array(paymentRequestSchema),
+  /** True where more match than `requests` holds. */
+  truncated: z.boolean().optional(),
+  /** Given where the list is cut short, so no figure is added up from part of a list. */
+  totals: paymentRequestTotalsSchema.optional(),
 });
 
 export type PaymentRequestList = z.infer<typeof paymentRequestListSchema>;

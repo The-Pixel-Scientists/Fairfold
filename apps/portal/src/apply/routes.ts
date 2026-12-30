@@ -33,6 +33,7 @@ import {
   PROGRAMMES_PATH,
   PROGRAMME_PATH,
   QUESTIONS_PATH,
+  REFEREES_PATH,
   SECTION_PATH,
   SENT_PATH,
   START_APPLICATION_PATH,
@@ -119,6 +120,12 @@ export const applyRoutes: readonly RouteDefinition[] = [
     title: 'Countries',
     params: application,
     load: () => import('./CountriesPage.tsx'),
+  },
+  {
+    path: REFEREES_PATH,
+    title: 'Your referees',
+    params: application,
+    load: () => import('./RefereesPage.tsx'),
   },
   {
     path: COPY_ANSWERS_PATH,

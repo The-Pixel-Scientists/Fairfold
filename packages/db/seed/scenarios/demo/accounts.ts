@@ -2,8 +2,8 @@
 //
 // The demo funder's link to its accounts package (ADR 0073). It is linked to
 // practice accounts, which call nowhere, from the first day of the
-// financial year. What was awarded, paid and owed since then has been sent
-// each week, coded by programme and fund. That leaves the last fortnight
+// financial year. What was awarded, paid, owed and given since then has
+// been sent each week, coded by programme and fund. That leaves the last fortnight
 // ready to send, one record refused, one left out, one that someone voided
 // in the accounts, and two programmes with no account of their own.
 //
@@ -46,10 +46,12 @@ export const shippedPracticeItems = [
   { kind: 'bank', id: 'practice-current', parentId: null, name: 'Current account', class: 'bank' },
   { kind: 'bank', id: 'practice-grants', parentId: null, name: 'Grants account', class: 'bank' },
   account('200', 'Donations and legacies', 'revenue'),
+  account('210', 'Gift Aid', 'revenue'),
   account('260', 'Money returned by grantees', 'revenue'),
   account('300', 'Grants to organisations', 'expense'),
   account('310', 'Grants to people', 'expense'),
   account('320', 'Programme costs', 'expense'),
+  account('410', 'Payment processing fees', 'expense'),
   account('610', 'Loans and recoverable grants', 'asset'),
   account('840', 'Grants payable', 'liability'),
   ...category('programme', 'Programme', ['Communities', 'Young people', 'Research', 'Emergency']),
@@ -59,6 +61,11 @@ export const shippedPracticeItems = [
 const BANK = 'practice-grants';
 const PAYABLE = '840';
 const GRANTS = '300';
+const DONATIONS = '200';
+const GIFT_AID = '210';
+const FEES = '410';
+/** The one name every gift goes under, as no donor is named to the accounts. */
+const DONORS = 'Donations';
 
 /** Each programme's option. The two prizes have none yet, so the settings have something to do. */
 const programmeOptions: Readonly<Record<string, string>> = {
@@ -90,6 +97,8 @@ interface Line {
   amountMinor: number;
   about: string;
   options: ReturnType<typeof optionOf>;
+  /** The fund a part of some income is for. */
+  fundId?: string | null;
 }
 
 /** What is known of a grant that is needed to code anything on it. */
@@ -169,7 +178,7 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
         organisation_currency: 'GBP',
         status: 'working',
         start_on: startOn,
-        sends: ['awards', 'payments', 'returns', 'repayments', 'owed'],
+        sends: ['awards', 'payments', 'returns', 'repayments', 'owed', 'income'],
         payments_as: 'spend',
         arrive_as: 'approved',
         accounts: JSON.stringify({
@@ -178,9 +187,13 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
           payable: PAYABLE,
           bank: BANK,
           returned: '260',
+          donations: DONATIONS,
+          gift_aid: GIFT_AID,
+          fees: FEES,
         }),
         programme_category_id: 'programme',
         fund_category_id: 'fund',
+        donors_name: DONORS,
         refreshed_at: checkedAt,
         checked_at: checkedAt,
         created_at: linkedAt,
@@ -257,7 +270,9 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
       const record = async (values: {
         kind: string;
         sourceId: string;
-        party: string;
+        /** Null on income, which goes under the name `payer`. */
+        party: string | null;
+        payer?: string;
         dated: string;
         dueOn?: string | null;
         minor: number;
@@ -276,7 +291,7 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
         const sentAt = new Date(Math.min(monday.getTime(), now.getTime() - 2 * DAY));
         const number = numberOf();
         const sent = values.failed === undefined && values.leftOut === undefined;
-        if (sent && !contacts.has(values.party)) {
+        if (sent && values.party !== null && !contacts.has(values.party)) {
           contacts.add(values.party);
           await insert('finance.accounts_contact', {
             tenant_id: tenantId,
@@ -292,6 +307,7 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
           kind: values.kind,
           source_id: values.sourceId,
           party_id: values.party,
+          payer_name: values.payer ?? null,
           number,
           dated: values.dated,
           due_on: values.dueOn ?? null,
@@ -464,6 +480,182 @@ export async function writeAccountsLink(writer: PartWriter): Promise<void> {
           });
         }
       }
+
+      const typeOf = new Map(funds.map(({ id, type_key: type }) => [id, type]));
+      const { rows: own } = await client.query<{ id: string | null }>(
+        'SELECT income_fund_id AS id FROM funds.settings WHERE tenant_id = $1',
+        [tenantId],
+      );
+      for (const sum of await readMoneyIn(writer, startOn, until)) {
+        const net = sum.parts.reduce((total, part) => total + part.minor, 0);
+        const came = net > 0;
+        // One sort of thing needs no saying twice.
+        const mixed = new Set(sum.parts.map(({ kind }) => kind)).size > 1;
+        const lines = new Map<string, Line>();
+        for (const { kind, minor, fund } of sum.parts) {
+          const to = kind === 'fee' ? FEES : kind === 'gift_aid' ? GIFT_AID : DONATIONS;
+          const key = JSON.stringify([to, kind, minor < 0, fund]);
+          lines.set(key, {
+            account: to,
+            bank: false,
+            amountMinor: (lines.get(key)?.amountMinor ?? 0) + (came ? minor : -minor),
+            about: mixed ? `${partWords[kind]}, ${sum.detail}` : sum.detail,
+            options: optionOf(fundOptions[typeOf.get(fund ?? own[0]?.id ?? '') ?? '']),
+            fundId: fund,
+          });
+        }
+        await record({
+          kind: came ? 'income' : 'income_back',
+          sourceId: sum.id,
+          party: null,
+          payer: sum.payer ?? DONORS,
+          dated: sum.day,
+          minor: Math.abs(net),
+          currency: 'GBP',
+          detail: sum.detail,
+          path: sum.path,
+          lines: [...lines.values(), bankLine(Math.abs(net), sum.detail)],
+          ledger: 'reconciled',
+        });
+      }
     },
   );
+}
+
+const partWords = {
+  gift: 'Gifts',
+  gift_aid: 'Gift Aid',
+  refund: 'Refunds',
+  dispute: 'Disputed payments',
+  fee: 'Payment fees',
+} as const;
+
+interface MoneyIn {
+  readonly id: string;
+  readonly detail: string;
+  /** Who paid it in; null where donors did. */
+  readonly payer: string | null;
+  readonly day: string;
+  readonly path: string;
+  /** Below zero for what went out, such as a fee. */
+  readonly parts: readonly {
+    readonly kind: keyof typeof partWords;
+    readonly minor: number;
+    readonly fund: string | null;
+  }[];
+}
+
+/**
+ * Each sum that reached the bank or left it, as moneyIn() in
+ * modules/fundraising/src/server/income.ts tells them to the accounts: a
+ * payment service's payout with its fees and refunds, what was paid in
+ * together on one slip, each gift that came by itself, a gift paid back,
+ * and what HMRC paid on a claim.
+ */
+async function readMoneyIn(
+  { client, tenantId }: PartWriter,
+  from: string,
+  until: string,
+): Promise<readonly MoneyIn[]> {
+  const { rows: banked } = await client.query<MoneyIn>(
+    `WITH sum AS (
+       SELECT d.id, d.arrived_on, d.reference, d.fee_minor,
+              CASE d.platform WHEN 'stripe' THEN 'Stripe' WHEN 'gocardless' THEN 'GoCardless'
+                              WHEN 'justgiving' THEN 'JustGiving' END AS service
+         FROM fundraising.deposit d
+        WHERE d.tenant_id = $1 AND d.status = 'arrived' AND d.arrived_on BETWEEN $2 AND $3
+          AND (d.kind = 'paid_in' OR d.matched_at IS NOT NULL)
+     ), part AS (
+       SELECT p.deposit_id AS id, p.taken_on AS day, p.id AS part_id,
+              CASE p.kind WHEN 'payment' THEN 'gift' WHEN 'failure' THEN 'refund' ELSE p.kind END AS kind,
+              p.amount_minor AS minor, g.fund_id AS fund
+         FROM fundraising.payment p
+         LEFT JOIN fundraising.payment about
+           ON p.kind = 'gift_aid' AND about.tenant_id = p.tenant_id AND about.kind = 'payment'
+          AND about.platform = p.platform AND about.external_id = p.payment_ref
+         LEFT JOIN fundraising.gift g ON g.id = coalesce(p.gift_id, about.gift_id)
+        WHERE p.tenant_id = $1
+        UNION ALL
+       SELECT p.deposit_id, p.taken_on, p.id, 'fee', -p.fee_minor, NULL
+         FROM fundraising.payment p WHERE p.tenant_id = $1 AND p.fee_minor <> 0
+        UNION ALL
+       SELECT g.deposit_id, g.received_on, g.id, 'gift', g.amount_minor, g.fund_id
+         FROM fundraising.gift g WHERE g.tenant_id = $1
+        UNION ALL
+       SELECT sum.id, sum.arrived_on, sum.id, 'fee', -sum.fee_minor, NULL
+         FROM sum WHERE sum.fee_minor <> 0 AND sum.service IS NULL
+     )
+     SELECT s.id, s.service AS payer, s.arrived_on::text AS day, '/fundraising/bank/' || s.id AS path,
+            concat_ws(' ', coalesce(s.service || ' payout', 'Gifts paid in together'),
+                      nullif(s.reference, '')) AS detail,
+            jsonb_agg(jsonb_build_object('kind', p.kind, 'minor', p.minor, 'fund', p.fund)
+                      ORDER BY p.day, p.part_id) AS parts
+       FROM sum s JOIN part p ON p.id = s.id
+      GROUP BY s.id, s.service, s.arrived_on, s.reference
+      UNION ALL
+     SELECT g.id, NULL, g.received_on::text, '/fundraising/gifts/' || g.id, 'Gift',
+            jsonb_build_array(jsonb_build_object('kind', 'gift', 'minor', g.amount_minor, 'fund', g.fund_id))
+       FROM fundraising.gift g
+      WHERE g.tenant_id = $1 AND g.received_on BETWEEN $2 AND $3 AND g.deposit_id IS NULL
+        AND g.method_key IN ('transfer', 'standing_order')
+        AND (g.status = 'recorded' OR g.given_back_on IS NOT NULL)
+      UNION ALL
+     SELECT g.id, NULL, g.given_back_on::text, '/fundraising/gifts/' || g.id, 'Gift paid back',
+            jsonb_build_array(jsonb_build_object('kind', 'refund', 'minor', -g.amount_minor, 'fund', g.fund_id))
+       FROM fundraising.gift g
+      WHERE g.tenant_id = $1 AND g.given_back_on BETWEEN $2 AND $3
+        AND (g.deposit_id IS NOT NULL OR g.method_key IN ('transfer', 'standing_order'))
+      ORDER BY day, id`,
+    [tenantId, from, until],
+  );
+  // What HMRC paid goes where the gifts went, less the tax on any that were paid back.
+  const { rows: claims } = await client.query<{
+    id: string;
+    number: string;
+    reference: string;
+    day: string;
+    received: string;
+    given: { fund: string | null; minor: number }[];
+    back: { fund: string | null; minor: number }[];
+  }>(
+    `SELECT c.id, c.number, c.hmrc_reference AS reference, c.settled_on::text AS day,
+            c.received_minor AS received,
+            coalesce(jsonb_agg(jsonb_build_object('fund', l.fund_id, 'minor', l.minor)
+                     ORDER BY l.fund_id) FILTER (WHERE l.kind = 'gift'), '[]') AS given,
+            coalesce(jsonb_agg(jsonb_build_object('fund', l.fund_id,
+                       'minor', floor(l.minor * c.rate_percent / (100 - c.rate_percent)))
+                     ORDER BY l.fund_id) FILTER (WHERE l.kind = 'adjustment'), '[]') AS back
+       FROM fundraising.claim c
+       JOIN (SELECT l.claim_id, l.kind, g.fund_id, sum(l.donation_minor) AS minor
+               FROM fundraising.claim_line l JOIN fundraising.gift g ON g.id = l.gift_id
+              WHERE l.tenant_id = $1 GROUP BY 1, 2, 3) l ON l.claim_id = c.id
+      WHERE c.tenant_id = $1 AND c.status = 'settled' AND c.settled_on BETWEEN $2 AND $3
+      GROUP BY c.id
+      ORDER BY c.settled_on, c.id`,
+    [tenantId, from, until],
+  );
+  return [
+    ...banked,
+    ...claims.map(({ id, number, reference, day, received, given, back }): MoneyIn => {
+      const amounts = splitMinor(
+        back.reduce((sum, { minor }) => sum + minor, Number(received)),
+        given.map(({ minor }) => minor),
+      );
+      return {
+        id,
+        detail: `Gift Aid claim ${number} ${reference}`,
+        payer: 'HMRC',
+        day,
+        path: `/fundraising/gift-aid/claims/${id}`,
+        parts: [
+          ...given.map(({ fund }, index) => ({
+            kind: 'gift_aid' as const,
+            minor: amounts[index] ?? 0,
+            fund,
+          })),
+          ...back.map(({ fund, minor }) => ({ kind: 'gift_aid' as const, minor: -minor, fund })),
+        ],
+      };
+    }),
+  ];
 }

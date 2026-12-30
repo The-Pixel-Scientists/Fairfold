@@ -36,8 +36,10 @@ import {
   useNavigate,
   ValueMeanings,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { fileWords } from '@pixel-scientists/ui/tool';
 import { useMemo, useState } from 'react';
 import type { InputHTMLAttributes } from 'react';
 
@@ -579,7 +581,7 @@ function StartImport({
               choose(null);
               return;
             }
-            void picked.text().then((text) => {
+            void fileWords(picked).then((text) => {
               const read = readHistoryFile(text);
               if ('refusal' in read) {
                 setProblem(read.refusal);
@@ -645,6 +647,7 @@ function StartImport({
 }
 
 function ImportsTable({ imports }: { imports: readonly HistoryImport[] }) {
+  const tenantDay = useTenantDay();
   const columns: readonly Column<HistoryImport>[] = [
     {
       key: 'title',
@@ -656,7 +659,7 @@ function ImportsTable({ imports }: { imports: readonly HistoryImport[] }) {
           <span className="block text-sm text-muted">
             {historyKindLabels[item.kind]}
             {item.programme !== null && ` for ${item.programme.title}`}, started{' '}
-            {formatDate(item.createdAt.slice(0, 10))}
+            {formatDate(tenantDay(item.createdAt))}
             {item.createdBy.name !== null && ` by ${item.createdBy.name}`}
           </span>
         </span>

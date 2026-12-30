@@ -167,6 +167,31 @@ describe('the console home', () => {
     expect(screen.queryByRole('region', { name: 'Go to' })).toBeNull();
   });
 
+  it('writes its totals to the penny, as the Grants register does', async () => {
+    const totals = {
+      ...overview().totals,
+      awardedMinor: 476_680_050,
+      paidMinor: 456_345_000,
+      remainingMinor: 20_335_050,
+      dueSoonMinor: 700_050,
+    };
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession()),
+      'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
+      'GET /console/progress-reports': problem(403, 'Not yours.'),
+      'GET /console/grant-overview': ok({ ...overview(), totals }),
+    });
+    openConsole('/northfield/');
+
+    const figures = await screen.findByRole('group', { name: 'Grants at a glance' });
+    expect(figures.textContent).toContain('Awarded£4,766,800.50');
+    expect(figures.textContent).toContain('Paid£4,563,450');
+    expect(figures.textContent).toContain('£203,350.50');
+    expect(figures.textContent).toContain('£7,000.50 due in the next 90 days');
+    expect(figures.textContent).not.toContain('£4,766,801');
+  });
+
   it('says which form responses are the member’s to follow up, and which nobody has', async () => {
     const formId = '8c1f3a52-6f0e-4d2b-9a77-2f6f0c9d1e01';
     stubApi({
@@ -319,10 +344,13 @@ describe('the console home', () => {
           awardsUnfunded: 3,
           awardsUneven: 1,
           fundsOver: 1,
+          fundsShort: 2,
           fundsEnding: 1,
           fundsUnbudgeted: 0,
           movesWaiting: 0,
+          chargesDue: 2,
         },
+        strayIncome: [],
         warnDays: 90,
       }),
     });
@@ -331,10 +359,15 @@ describe('the console home', () => {
     const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
     const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
     expect(titles[0]).toContain('1 fund is over its budget');
-    expect(titles[1]).toContain('4 awards or projects need their funds put right');
-    expect(titles).toHaveLength(2);
+    expect(titles[1]).toContain('2 funds have promised more than is left in them');
+    expect(titles[2]).toContain('4 awards or projects need their funds put right');
+    expect(titles[3]).toContain('2 charges on funds are due');
+    expect(titles).toHaveLength(4);
     expect(waiting.getByRole('link', { name: 'Choose funds' }).getAttribute('href')).toBe(
       '/northfield/funds/awards',
+    );
+    expect(waiting.getByRole('link', { name: 'Check them' }).getAttribute('href')).toBe(
+      '/northfield/funds/charges',
     );
   });
 
@@ -525,6 +558,8 @@ describe('the console home', () => {
         unconfirmed: 0,
         undeclared: 40,
         lettersFailed: 0,
+        paymentsToCheck: 0,
+        sourcesStopped: 0,
       },
       coming: [
         {

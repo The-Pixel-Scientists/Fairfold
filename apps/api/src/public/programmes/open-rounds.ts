@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The one call behind browsing before sign-in (ADR 0035): the public fields
-// of a tenant's open rounds, by slug, from grants.public_open_rounds(). The
+// The calls behind browsing before sign-in: the public fields of a tenant's
+// open rounds, by slug, from grants.public_open_rounds() (ADR 0035), and what
+// each of them checks, from grants.public_round_checks() (ADR 0116). Each
 // function resolves the tenant inside itself, so no tenant is set on the
-// connection, and it returns nothing for every case that must read as not
+// connection, and returns nothing for every case that must read as not
 // found. The slug is a bound parameter and is compared exactly.
 
 import type { Kysely } from '@pixel-scientists/db';
@@ -27,6 +28,23 @@ export const readOpenRounds = (db: Kysely<unknown>, slug: string): Promise<OpenR
   db
     .selectFrom((eb) =>
       eb.fn<OpenRoundRow>('grants.public_open_rounds', [eb.val(slug)]).as('open_round'),
+    )
+    .selectAll()
+    .execute();
+
+/** The columns of `grants.public_round_checks()` (migration 0531, ADR 0116), a row for each open round. */
+export interface RoundCheckRow {
+  round_id: string;
+  applicants: string;
+  area_words: string;
+  area_postcodes: string[];
+  questions: unknown;
+}
+
+export const readRoundChecks = (db: Kysely<unknown>, slug: string): Promise<RoundCheckRow[]> =>
+  db
+    .selectFrom((eb) =>
+      eb.fn<RoundCheckRow>('grants.public_round_checks', [eb.val(slug)]).as('round_check'),
     )
     .selectAll()
     .execute();

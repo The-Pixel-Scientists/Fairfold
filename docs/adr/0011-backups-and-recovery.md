@@ -128,6 +128,10 @@ Isolated tenants, with a dedicated database or instance, get the same design.
 | Monthly | The snapshot of the 1st of the month | 12 months |
 | Yearly  | The snapshot of 1 January            | 7 years   |
 
+- An install that several clients share keeps the daily tier alone
+  (`TPS_BACKUP_TIERS=daily`). Its keys open every client's backups, so they
+  cannot be destroyed when one client leaves, and the lock's end is the only
+  thing that removes that client's data from the copies.
 - That is at most 54 full snapshots: 5.4 TB at 100 GB each, 54 TB at 1 TB.
 - Every object is written with its own compliance-mode retain-until date,
   dated from the snapshot's start in UTC. A lock can be lengthened and never

@@ -1,6 +1,6 @@
 # Your accounts package
 
-The link to your accounts package saves typing awards and payments in twice.
+The link to your accounts package saves typing awards, payments and gifts in twice.
 Fairfold lists what is not in your accounts yet, you send it, and each record
 then shows where it stands there.
 
@@ -10,8 +10,8 @@ marked paid because your accounts say so.
 
 There are three ways to do it:
 
-- **Xero** is linked directly. Records go to it, and come back with where they
-  stand.
+- **Xero, QuickBooks Online and Sage Intacct** are linked directly. Records go
+  to them, and come back with where they stand.
 - **A file to import** is for every other package. Fairfold makes a file of
   journals laid out the way your package wants it, you import it, and say so.
 - **Practice accounts** are made up and send nothing anywhere. Use them to try
@@ -20,9 +20,8 @@ There are three ways to do it:
 The [ledger export](ledger-export.md) is something else: a plain list of
 payments between two dates, which does not remember what you exported before.
 
-> The link to Xero is new and has been tested against a copy of how Xero
-> answers, not yet against a live organisation. Try it on Xero's demo company
-> first, with **As drafts** chosen, and check a few of each kind.
+> Link a demo or test company first, with **As drafts** chosen where it is
+> offered, and check a few records of each kind before you link your own.
 
 ## Who can do what
 
@@ -54,6 +53,89 @@ whoever runs your Fairfold server must have set `TPS_CONNECT_SECRET`.
 
 Fairfold reads your accounts, which takes a few seconds.
 
+## Link QuickBooks Online
+
+You need an app of your own on Intuit's developer site, someone who can sign
+in to your QuickBooks company as an administrator, and `TPS_CONNECT_SECRET` set
+on your Fairfold server.
+
+1. In Fairfold choose **Payments**, **Your accounts package**, then
+   **QuickBooks Online**. Copy the redirect address it shows.
+2. At `developer.intuit.com`, make an app with the **Accounting** scope and add
+   the redirect address to it, exactly as copied. Intuit also asks for an
+   address people go to when they have to connect again. Give it the address of
+   this page in Fairfold.
+3. Intuit gives an app one pair of keys for its test companies and another for
+   real ones, which it asks you some questions for. Copy the client ID and
+   client secret of the pair you want.
+4. Enter both in Fairfold, with the date to start from. Tick **This is one of
+   Intuit's test companies** if you are using that pair.
+5. Choose **Sign in to QuickBooks Online**, sign in there and choose the
+   company. You come back to Fairfold, where you choose **Finish linking**. Do
+   all of this within 15 minutes.
+
+If another company runs Fairfold for you, ask them before you make an app.
+Intuit has terms about who may hold an app's client ID and secret.
+
+What is different about QuickBooks:
+
+- It keeps no drafts of these records, so whatever you send counts in your
+  accounts at once.
+- Everything has to be in your home currency. Anything else is held for you to
+  enter by hand.
+- Its own debtors and creditors accounts want a customer or a supplier on each
+  line, so Fairfold does not offer them. Use another liability account for
+  grants payable.
+- Its one category is **Class**, and only if your company uses a class on each
+  line. Locations are not sent.
+- Payments and bills name a supplier, and money owed names a customer.
+  QuickBooks does not let the two share a name, so someone who is both appears
+  a second time, with "(customer)" or "(supplier)" after it.
+- For money owed, QuickBooks invoices for a service. Fairfold makes one for
+  each account it needs, named "Fairfold" and a number. QuickBooks can show an
+  invoice's note, which is Fairfold's number and what the money is for, on the
+  customer's statement.
+- No tax is worked out. Each record says it is outside tax, except an award: a
+  QuickBooks journal entry has no place to say so, and carries no tax code.
+
+A sign-in ends if someone disconnects the app in QuickBooks, if it goes unused
+for about 100 days, or when Intuit's own limit is reached. The page then asks
+you to sign in again, and what was waiting goes afterwards. It has to be the
+same company. For a different one, end the link and make another.
+
+## Link Sage Intacct
+
+You need a client ID and secret for an app registered with Sage, which takes a
+Web Services developer licence, and `TPS_CONNECT_SECRET` set on your Fairfold
+server.
+
+1. In Sage Intacct, make a Web Services user for Fairfold. It needs to read
+   general ledger accounts and journals, and add and read journal entries. To
+   offer your bank accounts and dimensions it needs to read those too.
+2. Under **Company**, **Setup**, **Company**, **Security**, add the client ID
+   to the authorised client applications.
+3. In Fairfold choose **Payments**, **Your accounts package**, then **Sage
+   Intacct**. Enter the client ID, the secret and whom it signs in as: the
+   user, then the company, such as `fairfold@your-company`. To work in one
+   entity add it at the end, as in `fairfold@your-company|entity`.
+4. Choose your base currency, because Intacct does not tell Fairfold what it
+   is, and the date to start from.
+5. Under **Settings**, choose the **journal** the entries go in.
+
+What is different about Sage Intacct:
+
+- Everything is a journal entry in the general ledger. Fairfold makes no bills
+  or invoices there, so nothing it sends can be paid a second time from
+  Intacct.
+- Entries arrive as drafts for someone to post, or posted, as you choose.
+- Everything has to be in your base currency.
+- Accounts and journals that take no entries directly are not offered.
+- Departments, locations, classes, projects and dimensions of your own can be
+  matched to programmes and to funds.
+- An entry does not say how it was reversed. If something is taken back in
+  Fairfold after it was sent, correct Intacct and then choose **It has been put
+  right** on the record.
+
 ## Link by a file to import
 
 This needs nothing from your accounts package and nothing set up on the server.
@@ -76,8 +158,7 @@ This needs nothing from your accounts package and nothing set up on the server.
 
 There are layouts to start from for Sage 50, QuickBooks Online, Xero and Sage
 Intacct, and a plain one for anything else. They follow what each publishes
-about importing journals, and have not been imported into a live copy of each.
-Try one small file first. In particular:
+about importing journals. Try one small file first. In particular:
 
 - **Sage 50**: check that `T9` is your code for transactions outside VAT.
 - **QuickBooks Online**: it goes by account names. It also wants a customer or
@@ -94,17 +175,20 @@ you import it.
 
 Open **Settings** on the same page.
 
-- **Send these**: awards, payments, payments sent back, money paid back and
-  money owed to you. Leave awards out if you record the cost of a grant when
+- **Send these**: awards, payments, payments sent back, money paid back, money
+  owed to you, and [donations and Gift Aid](#send-donations-and-gift-aid). Leave awards out if you record the cost of a grant when
   you pay it.
 - **How a payment arrives**: as money spent once it is paid, or as a bill
   first and then a payment against it.
 - **How journals, bills and invoices arrive**: as drafts someone approves in
-  your accounts, or ready to use.
+  your accounts, or ready to use. QuickBooks Online has no drafts, so it is not
+  asked.
 - **Where it goes**: an account each for grants awarded, work you run
-  yourselves, grants payable, the bank and money paid back. With a file there
-  is one more, for money owed to you.
-- **Tracking categories** for programmes and for funds, if you use them.
+  yourselves, grants payable, the bank and money paid back. With a file or Sage
+  Intacct there is one more, for money owed to you. Donations, Gift Aid and
+  payment fees have theirs when you send donations.
+- **Categories** for programmes and for funds, if you use them: tracking
+  categories in Xero, classes in QuickBooks and dimensions in Sage Intacct.
 
 Under **Programmes, funds and kinds** you can give any of them an account of
 its own, and choose its tracking option. A fund's account comes first, then
@@ -113,9 +197,45 @@ the programme's, then the general one.
 If an account or option is missing, add it in your accounts package and
 choose **Read the accounts again**. With a file, add it to your codes.
 
-With a file, how a payment arrives and whether things arrive as drafts are not
-asked. Every record is a journal, and your package decides what importing one
-does.
+You can rename a tracking option in Xero and records still go to it. If you
+archive or delete one, a record that uses it is refused here and not sent,
+because Xero would post it with no category and not tell you. Read the accounts
+again, choose another option, then try the record again.
+
+With a file or Sage Intacct every record is a journal, so how a payment arrives
+is not asked. With a file neither are drafts, because your package decides what
+importing one does.
+
+## Send donations and Gift Aid
+
+This needs [Fundraising](fundraising.md). Tick **Donations and Gift Aid** under
+**Send these**, choose an account for each, and save.
+
+- Each sum that reached your bank is one record, so it can be matched to your
+  bank statement. If a payment service kept a fee, the gifts are at their full
+  value, with the fee on a line of its own.
+- Gift Aid is one record for each claim, dated the day HMRC paid it and shared
+  between the funds the gifts were for.
+- A gift you paid back is a record of its own, for money going out.
+- **No donor is named.** Every gift goes under one name, which is "Donations"
+  until you change **Name for donors**. Only HMRC goes under its own name.
+- A fund can have an income account of its own: under **Programmes, funds and
+  kinds**, choose **Change** beside it, then **Account for gifts and Gift Aid**.
+- A gift with no fund is coded as the fund you chose for those in
+  [Fund Accounting](funds.md).
+
+Check your start date first. If you already type gifts into your accounts,
+Fairfold will list every gift since that date. Leave out those that are there.
+
+If a gift that was sent then has a different amount, day, currency or fund, its
+record shows as **different**. Open it to see what it was and what it is now.
+Correct your accounts, then choose **It has been put right**. A move between two
+funds that share an account and a category does not show, because your accounts
+are right as they are. If the gift changes again after that, the record shows as different
+again.
+
+You can move the start date later. Gifts already sent stay as they are, and
+Fairfold goes on watching them for changes.
 
 ## Send records
 
@@ -128,6 +248,10 @@ want, up to 200 at a time, and choose **Send**.
 - **Leave out** is for something already in your accounts. Say why. You can
   put it back later.
 - If an award changes after you sent it, the difference shows as ready.
+- An award is sent at what you are bound to pay. An instalment that depends on
+  a condition is left out, so the figure can be lower than the award on the
+  grant's own page, and the record says so. When the condition is met, the
+  instalment shows as a change to the award, ready to send.
 
 ## Make a file
 
@@ -178,13 +302,24 @@ If the link stops, the page says why. A new secret goes in under
 
 **End the link** deletes the credentials and stops everything. What was sent
 stays in your accounts. With a file, import or take back every file first,
-because you cannot open them afterwards. If you link again, start from a later date, or the
-same records will be offered a second time.
+because you cannot open them afterwards. With QuickBooks, disconnect the app
+there as well. Fairfold forgets its sign-in but does not tell Intuit.
+
+A new link starts empty. It does not know what an earlier one sent, and the
+records of the earlier one no longer show in Fairfold. Before you end a link,
+note anything still waiting or shown as **different**.
+
+When you link again, Fairfold says how many records went before and the day of
+the last, and suggests starting the day after. If you choose an earlier day, the
+same records are offered a second time. To move to another package, bring your
+accounts across yourself, then start from that day. Look for anything dated
+earlier that was never sent, and enter it by hand.
 
 ## Personal data
 
 A person or organisation you pay becomes a contact in your accounts package,
-with their name and nothing else. Erasing them in Fairfold does not erase that
+with their name and nothing else. In Sage Intacct, and on a journal or deposit
+in QuickBooks, the name is in the entry's description instead. Erasing them in Fairfold does not erase that
 contact. If someone asks to be erased, look there too.
 
 A file names who was paid. Once downloaded it is yours to look after, so delete

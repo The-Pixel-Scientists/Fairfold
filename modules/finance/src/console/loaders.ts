@@ -26,7 +26,10 @@ import type {
   AccountsLinkSettings,
   AccountsMappingInput,
   AccountsPick,
+  AccountsSignInAnswer,
   BankDetailsInput,
+  BankMatches,
+  BankQuery,
   CloseReason,
   FileLayout,
   PaymentLedgerQuery,
@@ -61,18 +64,38 @@ export async function loadPayments(now = new Date()) {
   // The two tools beside payment runs only add a line or two here, so one
   // that cannot be read is left out and never stops the page.
   const beside = <T>(read: Promise<T>): Promise<T | null> => read.catch(() => null);
-  const [runs, open, paid, { requests }, owed, accounts] = await Promise.all([
+  const [runs, open, paid, waiting, owed, accounts] = await Promise.all([
     loadRuns({}),
     loadRuns({ status: 'open' }),
     loadRuns({ status: 'paid', paidFrom: shift(today(now), -365) }),
-    call(routes.listPaymentRequests, { query: { status: 'waiting' } }),
+    loadWaiting(),
     beside(call(routes.getOwedOverview, {})),
     beside(call(routes.getAccountsOverview, {})),
   ]);
-  return { runs, open: open.runs, paid: paid.totals, requests, owed, accounts };
+  return { runs, open: open.runs, paid: paid.totals, ...waiting, owed, accounts };
+}
+
+/**
+ * The payments waiting for a run, soonest due first. Where there are more
+ * than a list holds, `totals` counts every one, so no figure on the page is
+ * added up from part of the list.
+ */
+export async function loadWaiting() {
+  const { requests, totals } = await call(routes.listPaymentRequests, {
+    query: { status: 'waiting' },
+  });
+  return { requests, totals: totals ?? null };
 }
 
 export const loadLedger = (query: PaymentLedgerQuery) => call(routes.listPaymentLedger, { query });
+
+export const loadBank = (query: BankQuery) => call(routes.getBank, { query });
+/** The last 90 days, which the page opens with. */
+export const loadRecentBank = () => loadBank({});
+export const matchBankLines = (body: BankMatches, options: { readonly idempotencyKey: string }) =>
+  call(routes.matchBankLines, { body }, options);
+export const undoBankLine = (lineId: string) =>
+  call(routes.unmatchBankLine, { params: { lineId } });
 
 export const loadRun = (runId: string) => call(routes.getPaymentRun, { params: { runId } });
 export const loadPayees = () => call(routes.listPayees, {});
@@ -207,6 +230,9 @@ export const loadAccounts = () => call(routes.getAccountsOverview, {});
 export const linkAccounts = (body: AccountsLinkInput) => call(routes.createAccountsLink, { body });
 export const saveCredentials = (body: AccountsCredentials) =>
   call(routes.setAccountsCredentials, { body });
+export const startSignIn = () => call(routes.startAccountsSignIn, {});
+export const finishSignIn = (body: AccountsSignInAnswer) =>
+  call(routes.finishAccountsSignIn, { body });
 export const saveAccountsSettings = (body: AccountsLinkSettings) =>
   call(routes.setAccountsSettings, { body });
 export const endAccounts = () => call(routes.endAccountsLink, {});

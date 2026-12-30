@@ -6,6 +6,7 @@
 // schemas. A cell that holds a formula or hidden characters is refused and
 // never stored.
 
+import { searchKey } from '@pixel-scientists/domain/platform';
 import type { NewParty, PartyKind } from '@pixel-scientists/party/contracts';
 
 import {
@@ -45,13 +46,15 @@ export function readStored(
 /** What identifies a new record within its file, to refuse the same one twice. */
 function sameRecord(target: PartyKind, cells: Cells): string {
   const text = (value: string | undefined) => (value ?? '').trim().toLowerCase();
+  // "St Mary’s  Hall" is "St Mary's Hall": the apostrophe and the spacing are how it was typed.
+  const name = (value: string | undefined) => searchKey(value ?? '');
   if (target === 'organisation') {
-    return `${text(cells.name)}|${text(cells.postcode).replace(/\s+/g, '')}`;
+    return `${name(cells.name)}|${text(cells.postcode).replace(/\s+/g, '')}`;
   }
   // Without an address, the same name and phone number is the same person twice.
   return (
     text(cells.email) ||
-    [cells.given_name, cells.family_name, cells.phone].map((cell) => text(cell)).join('|')
+    [name(cells.given_name), name(cells.family_name), text(cells.phone)].join('|')
   );
 }
 

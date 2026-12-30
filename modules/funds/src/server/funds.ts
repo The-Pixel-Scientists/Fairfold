@@ -25,6 +25,7 @@ import {
   budgetMinor,
   isEnding,
   isOver,
+  isShort,
   lifeFigures,
   periodFigures,
   readBook,
@@ -69,6 +70,9 @@ const written = (body: FundInput) => ({
   uses: [...body.uses],
   spend_from: body.spendFrom,
   spend_by: body.spendBy,
+  keeps_capital: body.keepsCapital,
+  gifts_to_capital: body.giftsToCapital,
+  ask_donor: body.askDonor,
 });
 
 /** In words or about a person, so an audit event names the field and never its value. */
@@ -89,9 +93,14 @@ export function fundHandlers(deps: FundsDependencies) {
         case 'fund_move_waiting':
           throw deps.refuse(409, fundsRefusals.moveWaiting);
         case 'budget_tenant_id_fund_id_currency_fkey':
+        case 'accounts_figure_tenant_id_fund_id_currency_fkey':
         case 'allocation_tenant_id_fund_id_currency_fkey':
         case 'budget_move_tenant_id_from_fund_id_currency_fkey':
         case 'budget_move_tenant_id_to_fund_id_currency_fkey':
+        case 'charge_rule_tenant_id_to_fund_id_currency_fkey':
+        case 'fund_charge_tenant_id_fund_id_currency_fkey':
+        case 'entry_tenant_id_fund_id_currency_fkey':
+        case 'entry_tenant_id_to_fund_id_currency_fkey':
           throw deps.refuse(409, fundsRefusals.currencyFixed);
         default:
           throw error;
@@ -113,7 +122,7 @@ export function fundHandlers(deps: FundsDependencies) {
       donor === null ? undefined : ((await deps.partyNames(tx, [donor])).get(donor) ?? '');
     const titles = new Map((await deps.programmes(tx)).map(({ id, title }) => [id, title]));
     return {
-      ...toFundRow(book, fund, lifeFigures(book, fundId)),
+      ...toFundRow(book, fund, lifeFigures(book, fundId), null),
       description: row.description,
       restriction: row.restriction,
       donor: donor === null ? null : { id: donor, name: name ?? '' },
@@ -123,6 +132,9 @@ export function fundHandlers(deps: FundsDependencies) {
         return title === undefined ? [] : [{ id, title }];
       }),
       spendFrom: fund.spendFrom,
+      keepsCapital: fund.keepsCapital,
+      giftsToCapital: fund.giftsToCapital,
+      askDonor: fund.askDonor,
       createdAt: iso(row.created_at),
       updatedAt: iso(row.updated_at),
     };
@@ -137,12 +149,13 @@ export function fundHandlers(deps: FundsDependencies) {
     const rows = [...book.funds.values()]
       .filter((fund) => type === '' || fund.typeKey === type)
       .filter((fund) => holdsWords(q, fund.name, fund.code))
-      .map((fund) => toFundRow(book, fund, periodFigures(book, fund.id, period)))
+      .map((fund) => toFundRow(book, fund, periodFigures(book, fund.id, period), period))
       .filter((row) => {
         if (show === 'all') return true;
         if (show === 'closed') return row.closedAt !== null;
         if (row.closedAt !== null) return false;
         if (show === 'over') return isOver(row);
+        if (show === 'short') return isShort(row);
         if (show === 'ending') return isEnding(row, book.settings.warnDays);
         return show === 'open' || row.figures.budgetMinor === null;
       });
@@ -249,6 +262,9 @@ export function fundHandlers(deps: FundsDependencies) {
         'uses',
         eb.cast<string | null>('spend_from', 'text').as('spend_from'),
         eb.cast<string | null>('spend_by', 'text').as('spend_by'),
+        'keeps_capital',
+        'gifts_to_capital',
+        'ask_donor',
         'closed_at',
       ])
       .where('id', '=', fundId)
@@ -257,6 +273,9 @@ export function fundHandlers(deps: FundsDependencies) {
     if (before === undefined) throw deps.notFound();
     if (before.closed_at !== null) throw deps.refuse(409, fundsRefusals.fundClosed);
     await check(tx, input.body, before.type_key);
+    if (input.body.giftsToCapital && (await readSettings(tx)).incomeFundId === fundId) {
+      throw deps.refuse(409, fundsRefusals.incomeCapital);
+    }
     const values = written(input.body);
     const changes = changesBetween('funds.fund', before, values, UNKEPT);
     const programmes = await db
@@ -296,6 +315,9 @@ export function fundHandlers(deps: FundsDependencies) {
         .executeTakeFirst();
       if (before === undefined) throw deps.notFound();
       if ((before.closed_at !== null) === closed) return readFund(tx, fundId);
+      if (closed && (await readSettings(tx)).incomeFundId === fundId) {
+        throw deps.refuse(409, fundsRefusals.incomeFund);
+      }
       await refused(() =>
         db
           .updateTable('funds.fund')
@@ -327,7 +349,7 @@ export function fundHandlers(deps: FundsDependencies) {
         period === null
           ? lifeFigures(book, fundId).budgetMinor
           : budgetMinor(book.budgetOf(fundId, period.id)),
-      months: byMonth(book.flowsOf(fundId), period ?? undefined),
+      months: byMonth(book.flowsOf(fundId), book.incomeOf(fundId), period ?? undefined),
     };
   }
 

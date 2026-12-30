@@ -544,6 +544,16 @@ describe('the warehouse columns the classification map lets through', () => {
         'created_at',
       ],
       funds_budget: ['id', 'fund_id', 'period_id', 'amount_minor', 'currency'],
+      funds_accounts_figure: [
+        'id',
+        'fund_id',
+        'as_at',
+        'amount_minor',
+        'overdrawn',
+        'promised_minor',
+        'currency',
+        'created_at',
+      ],
       funds_allocation: [
         'id',
         'fund_id',

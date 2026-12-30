@@ -9,7 +9,7 @@
 
 import { currencyOf, isCurrency, minorDigitsOf } from '@pixel-scientists/domain/platform';
 
-import type { LeftOutReason } from '../contracts/index.ts';
+import { nameKey, recipientNumbers, type LeftOutReason } from '../contracts/index.ts';
 import { placeOf, type PlaceGiven } from './places.ts';
 
 /** The columns atlas.add_open_grants() reads. */
@@ -34,6 +34,10 @@ export interface GrantRow {
   readonly licence: string | null;
   readonly licence_url: string | null;
   readonly publisher: string | null;
+  /** What the recipient is matched to an organisation's record by (ADR 0132). */
+  readonly recipient_charity: string | null;
+  readonly recipient_company: string | null;
+  readonly recipient_key: string | null;
 }
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -127,11 +131,18 @@ function awardDay(value: unknown): string | null {
   return !Number.isNaN(read.getTime()) && read.toISOString().startsWith(day) ? day : null;
 }
 
+/**
+ * An amount as a file of text writes it. A comma only ever sets off
+ * thousands: "12,50" is twelve and a half where a comma is the decimal point,
+ * and is not read as 1,250.
+ */
+const AMOUNT = /^-?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?|\.\d+)$/;
+
 function amountMinor(value: unknown, currency: string): number | null {
   const amount =
     typeof value === 'number'
       ? value
-      : typeof value === 'string' && /^-?[\d,]*\.?\d+$/.test(value.trim())
+      : typeof value === 'string' && AMOUNT.test(value.trim())
         ? Number(value.replaceAll(',', ''))
         : Number.NaN;
   const minor = Math.round(amount * 10 ** minorDigitsOf(currencyOf(currency)));
@@ -171,6 +182,13 @@ export function grantRow(item: unknown, since?: string): ReadGrant {
         .filter((title) => title !== null),
     ),
   ].join('; ');
+  const recipientName = line(recipient['name'], 300);
+  const recipientRef = line(recipient['id'], 200);
+  const numbers = recipientNumbers({
+    ref: recipientRef,
+    charityNumber: line(recipient['charityNumber'], 50),
+    companyNumber: line(recipient['companyNumber'], 50),
+  });
   const metadata = fields(fields(grant['additional_data'])['metadata']);
   return {
     row: {
@@ -179,8 +197,8 @@ export function grantRow(item: unknown, since?: string): ReadGrant {
         line(funder['id'], 200) ?? line(`name:${funderName.toLowerCase()}`, 200) ?? funderName,
       funder_name: funderName,
       recipient_kind: toIndividual ? 'individual' : 'organisation',
-      recipient_name: line(recipient['name'], 300),
-      recipient_ref: line(recipient['id'], 200),
+      recipient_name: recipientName,
+      recipient_ref: recipientRef,
       title: toIndividual ? null : line(grant['title'], 300),
       description: toIndividual ? null : line(grant['description'], 1000),
       programme: line(list(grant['grantProgramme'])[0]?.['title'], 300),
@@ -195,6 +213,9 @@ export function grantRow(item: unknown, since?: string): ReadGrant {
       licence: line(metadata['source_license_name'], 200),
       licence_url: webAddress(metadata['source_license']),
       publisher: line(metadata['publisher_name'], 300),
+      recipient_charity: numbers.charity,
+      recipient_company: numbers.company,
+      recipient_key: recipientName === null ? null : nameKey(recipientName),
     },
   };
 }

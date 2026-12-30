@@ -77,8 +77,20 @@ describe('a programme page', () => {
             awarded: 5,
             askedMinor: 30_000_000,
             awardedMinor: 10_000_000,
+            medianDays: 42,
           },
         ],
+        decisionTimes: {
+          decided: 12,
+          medianDays: 42,
+          mostDays: 70,
+          longestDays: 95,
+          told: 0,
+          toldMedianDays: null,
+          waiting: 7,
+          longestWaitDays: 30,
+          bands: [],
+        },
         years: [
           {
             year: 2026,
@@ -153,6 +165,7 @@ describe('a programme page', () => {
       new Set([
         'GET /auth/session',
         api.programme,
+        api.programmeArea,
         api.programmeCase,
         `GET /console/documents?programme=${programme.id}`,
         api.rounds,

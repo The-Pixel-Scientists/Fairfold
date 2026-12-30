@@ -70,9 +70,12 @@ export function stubFetch(handlers: Record<string, Handler | { status: number; b
 
 /**
  * Replaces the XMLHttpRequest a file upload goes through: each upload is
- * answered at once with `reply`. Returns the uploads sent, by URL and file.
+ * answered at once with `reply`, or what it gives for the URL. Returns the
+ * uploads sent, by URL and file.
  */
-export function stubUploads(reply: { status: number; body: unknown }) {
+export function stubUploads(
+  reply: { status: number; body: unknown } | ((url: string) => { status: number; body: unknown }),
+) {
   const sent: { url: string; file: File }[] = [];
   vi.stubGlobal(
     'XMLHttpRequest',
@@ -96,8 +99,9 @@ export function stubUploads(reply: { status: number; body: unknown }) {
       }
       send(file: File) {
         sent.push({ url: this.url, file });
-        this.status = reply.status;
-        this.responseText = JSON.stringify(reply.body);
+        const { status, body } = typeof reply === 'function' ? reply(this.url) : reply;
+        this.status = status;
+        this.responseText = JSON.stringify(body);
         this.responseURL = `${window.location.origin}${this.url}`;
         queueMicrotask(() => this.onload?.());
       }

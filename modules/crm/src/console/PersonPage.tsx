@@ -52,6 +52,11 @@ function Loaded({ personId }: { personId: string }) {
   const may = useCan('party.records.manage');
   const [editing, setEditing] = useState(false);
   const [said, setSaid] = useState('');
+  /** How many emails were filed here: each is on the timeline too, which then loads again. */
+  const [emailsFiled, setEmailsFiled] = useState(0);
+  const emailFiled = () => {
+    setEmailsFiled((count) => count + 1);
+  };
   const found = state.status === 'ready' && state.value.state === 'current' ? state.value : null;
   useRecordTitle(found === null ? null : personName(found.person));
   return (
@@ -180,8 +185,8 @@ function Loaded({ personId }: { personId: string }) {
                 }}
               />
               <ValueHistory kind="person" id={person.id} />
-              <EmailsPanel partyId={person.id} />
-              <Timeline partyId={person.id} active={record.status === 'active'} />
+              <EmailsPanel partyId={person.id} onFiled={emailFiled} />
+              <Timeline key={emailsFiled} partyId={person.id} active={record.status === 'active'} />
             </>
           );
         }}

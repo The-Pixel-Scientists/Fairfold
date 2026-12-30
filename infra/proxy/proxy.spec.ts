@@ -163,6 +163,39 @@ test('keeps its internal routes to itself', async () => {
   }
 });
 
+test("sends an agent's search for a funder's sign-in to the API, and nothing else under /.well-known/", async () => {
+  // The API answers these, whatever it says: only it gives a request id.
+  for (const document of [
+    'oauth-authorization-server',
+    'openid-configuration',
+    'oauth-protected-resource',
+  ]) {
+    const path = `/.well-known/${document}/api/mcp/northfield`;
+    const answer = await call(consoleSite, head(consoleSite, 'GET', path));
+    expect.soft(answer.headers.has('x-request-id'), path).toBe(true);
+    expect.soft(answer.headers.get('content-type') ?? '', path).not.toContain('text/html');
+  }
+  // The web server answers the rest, and never with the page, which an agent would read as an answer.
+  for (const path of [
+    '/.well-known/oauth-authorization-server',
+    '/.well-known/oauth-authorization-server/api/mcp/Northfield',
+    '/.well-known/oauth-authorization-server/api/mcp/northfield/more',
+    '/.well-known/jwks.json/api/mcp/northfield',
+    '/.well-known/openid-configuration/api/console/session',
+  ]) {
+    const answer = await call(consoleSite, head(consoleSite, 'GET', path));
+    expect.soft(answer.status, path).toBe(404);
+    expect.soft(answer.headers.has('x-request-id'), path).toBe(false);
+  }
+  const posted = await call(
+    consoleSite,
+    head(consoleSite, 'POST', '/.well-known/oauth-authorization-server/api/mcp/northfield', {
+      'content-length': '0',
+    }),
+  );
+  expect(posted.status).toBe(403);
+});
+
 test('refuses an upload with no session before reading its body', async () => {
   const answer = await call(
     consoleSite,

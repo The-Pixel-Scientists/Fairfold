@@ -76,6 +76,11 @@ the schema, so it may drop anything in it.
 
 - Migrations that add or change a definer function follow the two patterns
   above; review checks that `CREATE` is revoked in the same migration.
+- One owner has two functions: `owner_grants_public_open_rounds` owns
+  `grants.public_open_rounds()` and `grants.public_round_checks()`, which read
+  for the same public pages ([ADR 0116](0116-checking-which-grant-fits.md)).
+  Each can read what the other needs. The rights check names that pair, and
+  refuses any other owner with more than one.
 - `migrator` can act as any function owner. That adds little: it already
   owns every table the owners read and every grant they hold comes from it.
 - The roles script stays at version 2, which first creates the owner roles.

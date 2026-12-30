@@ -10,16 +10,17 @@
 import { call } from '@pixel-scientists/domain/api';
 import {
   formatNumber,
+  csvDay,
+  csvMoment,
   csvText,
   formatMoney,
   type CsvCell,
 } from '@pixel-scientists/domain/platform';
-import { asProblem, Button, useTenantTimeZone, useWording } from '@pixel-scientists/ui';
+import { asProblem, Button, foldText, useTenantTimeZone, useWording } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { exportResponses, MAX_SUMMARY_RESPONSES } from '../../contracts/index.ts';
 import type { FollowUpState, ResponseExport } from '../../contracts/index.ts';
-import { formatMoment } from '../format.ts';
 import { followUpKeys, nameOf, placeWords, routeWords, spamWords } from '../words.ts';
 import type { Filters } from './filters.ts';
 import { queryOf } from './filters.ts';
@@ -81,7 +82,8 @@ export function downloadText(
       ...download.fields.map((field) => field.label),
     ],
     download.responses.map((response) => [
-      formatMoment(response.submittedAt, zone),
+      // A date and time a spreadsheet reads and sorts, where the funder is.
+      csvMoment(response.submittedAt, zone),
       response.version,
       routeWords[response.route],
       response.spamReason === null
@@ -111,14 +113,29 @@ function saveText(name: string, text: string): void {
   URL.revokeObjectURL(url);
 }
 
+/**
+ * `responses-volunteer-sign-up-2026-12-29.csv`: the form's title in plain
+ * letters, so two forms' files saved on one day do not share a name.
+ */
+export function responsesFileName(title: string, day: string): string {
+  const slug = foldText(title)
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 60)
+    .replace(/^-|-$/g, '');
+  return `responses-${slug === '' ? '' : `${slug}-`}${day}.csv`;
+}
+
 /** Downloads the responses that match the filters, with the answers staff may read. */
 export function DownloadResponses({
   formId,
+  title,
   filters,
   followedUp,
   limited,
 }: {
   formId: string;
+  /** The form's title, which names the file. */
+  title: string;
   filters: Filters;
   followedUp: boolean;
   limited: boolean;
@@ -138,7 +155,7 @@ export function DownloadResponses({
         query: queryOf(filters, zone),
       });
       saveText(
-        `responses-${new Date().toISOString().slice(0, 10)}.csv`,
+        responsesFileName(title, csvDay(new Date(), zone)),
         downloadText(
           found,
           zone,

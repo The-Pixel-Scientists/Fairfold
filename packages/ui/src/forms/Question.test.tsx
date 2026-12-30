@@ -544,4 +544,60 @@ describe('Question', () => {
       expect(screen.getByText('Enter a real postcode, like SW1A 1AA.')).toBeTruthy();
     });
   });
+
+  describe('a scale', () => {
+    const steps = [
+      { value: 'agree', label: 'Agree' },
+      { value: 'neither', label: 'Neither' },
+      { value: 'disagree', label: 'Disagree' },
+    ];
+    const label = 'The grant helped';
+
+    it('is a named group of radio buttons in the order of the scale', async () => {
+      const user = userEvent.setup();
+      const onAnswer = vi.fn();
+      render(
+        <SectionHarness
+          onAnswer={onAnswer}
+          fields={[
+            question({ id: 'f_a', type: 'single_choice', label, options: steps, scale: true }),
+          ]}
+        />,
+      );
+      const group = screen.getByRole('group', { name: /The grant helped/ });
+      const radios = within(group).getAllByRole<HTMLInputElement>('radio');
+      expect(radios.map((radio) => radio.value)).toEqual(['agree', 'neither', 'disagree']);
+
+      await user.click(within(group).getByLabelText('Neither'));
+      expect(onAnswer).toHaveBeenLastCalledWith('f_a', 'neither');
+      expect(radios[1]?.checked).toBe(true);
+    });
+  });
+
+  describe('a date with limits', () => {
+    const shown = (limits: object) => {
+      render(
+        <SectionHarness
+          fields={[question({ id: 'f_when', type: 'date', label: 'When?', ...limits })]}
+        />,
+      );
+      const group = screen.getByRole('group', { name: /When\?/ });
+      return document.getElementById(group.getAttribute('aria-describedby') ?? '')?.textContent;
+    };
+
+    it.each([
+      [
+        { earliest: '2027-04-01', latest: '2028-03-31' },
+        'Any date from 1 April 2027 to 31 March 2028.For example, 1 4 2027',
+      ],
+      [{ earliest: '2027-04-01' }, '1 April 2027 or later.For example, 1 4 2027'],
+      [
+        { latest: '2028-03-31', hint: 'The day you open.' },
+        'The day you open.31 March 2028 or earlier.For example, 31 3 2028',
+      ],
+      [{}, 'For example, 27 3 2027'],
+    ])('describes the boxes with the dates it takes: %j', (limits, words) => {
+      expect(shown(limits)).toBe(words);
+    });
+  });
 });

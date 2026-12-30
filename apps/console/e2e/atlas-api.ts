@@ -24,13 +24,20 @@ import type {
 } from '@pixel-scientists/atlas/contracts';
 import type { Page } from '@playwright/test';
 
+import { funding, inCrm, ORGANISATION } from '../src/atlas/funding-fixtures.ts';
 import { consoleSession, stubApi } from './auth-api.ts';
 import type { Handler, Reply, SentRequest } from './auth-api.ts';
 
 const ok = (body: unknown): Reply => ({ status: 200, body });
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-export const ids = { gap: uuid(1), funder: uuid(2), grant: uuid(3), person: uuid(4) };
+export const ids = {
+  gap: uuid(1),
+  funder: uuid(2),
+  grant: uuid(3),
+  person: uuid(4),
+  organisation: ORGANISATION,
+};
 
 const STAMP = '2026-11-03T09:00:00.000Z';
 const from = { year: 2022, name: '2022/23' };
@@ -396,8 +403,15 @@ export function stubAtlas(
   return stubApi(page, {
     'GET /auth/session': ok(
       consoleSession({
-        modules: ['grants', 'atlas'],
-        permissions: ['atlas.map.read', 'atlas.gaps.manage', 'atlas.settings.manage'],
+        modules: ['grants', 'atlas', 'crm'],
+        permissions: [
+          'atlas.map.read',
+          'atlas.gaps.manage',
+          'atlas.matches.manage',
+          'atlas.settings.manage',
+          'crm.records.read',
+          'party.records.read',
+        ],
       }),
     ),
     [at]: ok(empty ? nothing : overview),
@@ -435,6 +449,12 @@ export function stubAtlas(
     [`${at}/stages`]: ok({ stages }),
     [`${at}/views`]: ok({ views }),
     [`${at}/settings`]: ok(settings),
+    [`${at}/organisations/${ORGANISATION}`]: ok(funding),
+    [`${at}/organisations/${ORGANISATION}/grants`]: ok({
+      grants: funding.recent,
+      nextCursor: 'NTA',
+    }),
+    ...inCrm,
     ...more,
   });
 }

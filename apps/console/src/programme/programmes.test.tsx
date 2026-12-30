@@ -86,7 +86,7 @@ describe('the programmes page', () => {
     });
     openConsole('/northfield/programmes');
 
-    await screen.findByRole('columnheader', { name: 'Awarded' });
+    await screen.findByRole('columnheader', { name: 'Awarded, all rounds' });
     const fund = within(rowFor('Community Spaces Fund'));
     expect(fund.getByText('£96,000')).toBeTruthy();
     expect(fund.getByText('3 live grants')).toBeTruthy();
@@ -116,9 +116,9 @@ describe('the programmes page', () => {
       'descending',
     );
 
-    await user.click(screen.getByRole('button', { name: 'Round budget' }));
+    await user.click(screen.getByRole('button', { name: 'Latest round’s budget' }));
     expect(titles()).toEqual(['Youth Futures', 'Community Spaces Fund']);
-    await user.click(screen.getByRole('button', { name: 'Round budget' }));
+    await user.click(screen.getByRole('button', { name: 'Latest round’s budget' }));
     expect(titles()).toEqual(['Community Spaces Fund', 'Youth Futures']);
   });
 

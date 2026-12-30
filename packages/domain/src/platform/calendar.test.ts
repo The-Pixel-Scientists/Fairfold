@@ -66,6 +66,58 @@ describe('a calendar file', () => {
     expect(open.filter((line) => line.startsWith('DTEND'))).toEqual([]);
   });
 
+  it('writes a time as the moment it is in the organisation’s zone when a calendar reads a link', () => {
+    const read = (when: CalendarEntry['when'], timeZone = 'Europe/London') =>
+      lines(
+        calendarFile([{ id: 'event-1', title: 'Summer fair', when }], {
+          host: 'portal.example.org',
+          now,
+          feed: { name: 'The Example Trust', everyHours: 1, timeZone },
+        }),
+      ).filter((line) => line.startsWith('DT') && !line.startsWith('DTSTAMP'));
+    // Ten in the morning in July is nine by UTC, and ten again once the clocks go back.
+    expect(read({ startsOn: '2027-07-14', startsTime: '10:00', endsTime: '12:30' })).toEqual([
+      'DTSTART:20270714T090000Z',
+      'DTEND:20270714T113000Z',
+    ]);
+    expect(read({ startsOn: '2027-01-14', startsTime: '10:00', endsTime: null })).toEqual([
+      'DTSTART:20270114T100000Z',
+    ]);
+    // Either side of the last Sundays of March and October.
+    expect(read({ startsOn: '2027-03-27', startsTime: '10:00' })).toEqual([
+      'DTSTART:20270327T100000Z',
+    ]);
+    expect(read({ startsOn: '2027-03-28', startsTime: '10:00' })).toEqual([
+      'DTSTART:20270328T090000Z',
+    ]);
+    expect(read({ startsOn: '2027-10-30', startsTime: '10:00' })).toEqual([
+      'DTSTART:20271030T090000Z',
+    ]);
+    expect(read({ startsOn: '2027-10-31', startsTime: '10:00' })).toEqual([
+      'DTSTART:20271031T100000Z',
+    ]);
+    // Over the night the clocks change, each end by its own day.
+    expect(
+      read({
+        startsOn: '2027-03-27',
+        endsOn: '2027-03-28',
+        startsTime: '22:00',
+        endsTime: '08:00',
+      }),
+    ).toEqual(['DTSTART:20270327T220000Z', 'DTEND:20270328T070000Z']);
+    expect(read({ startsOn: '2027-07-14', startsTime: '10:00' }, 'America/New_York')).toEqual([
+      'DTSTART:20270714T140000Z',
+    ]);
+    // Whole days stay days, and a zone nobody knows reads as UK time, as it does on screen.
+    expect(read({ startsOn: '2027-07-14' })).toEqual([
+      'DTSTART;VALUE=DATE:20270714',
+      'DTEND;VALUE=DATE:20270715',
+    ]);
+    expect(read({ startsOn: '2027-07-14', startsTime: '10:00' }, 'Nowhere/Much')).toEqual([
+      'DTSTART:20270714T090000Z',
+    ]);
+  });
+
   it('escapes what people wrote, so their words cannot end a line or start another', () => {
     const text = file({
       when: instants,

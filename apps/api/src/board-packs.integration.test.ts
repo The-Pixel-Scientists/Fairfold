@@ -30,6 +30,7 @@ import {
   submit,
 } from '../../../packages/db/test/grants/application-fixtures.ts';
 import { decisionRow, release } from '../../../packages/db/test/grants/decision-fixtures.ts';
+import { aVariationRequest } from '../../../packages/db/test/grants/variation-fixtures.ts';
 import {
   addMember,
   asMigratorIn,
@@ -542,6 +543,47 @@ describe('the job', () => {
     });
     // Nothing broke, so the log gets the code alone.
     expect(failures.at(-1)).toEqual(['precondition_failed', undefined]);
+  });
+
+  it('gives the award as the grants register shows it, after a variation, as the worker role', async () => {
+    const funder = await addFunder();
+    const application = funder.applications[0] ?? '';
+    const approval = await aVariationRequest(funder.tenant);
+    await asMigratorIn(funder.tenant.id, async (client) => {
+      const id = await insertRow(
+        client,
+        'grants.decision',
+        decisionRow(
+          funder.tenant,
+          { parts: {} as never, application, programme: '', manager: funder.member },
+          { recorded_by: funder.member },
+        ),
+      );
+      await release(client, id, funder.member);
+      const variation = await insertRow(client, 'grants.variation', {
+        tenant_id: funder.tenant.id,
+        application_id: application,
+        reason: 'The project grew.',
+        award_before_minor: 1_500_000,
+        award_after_minor: 1_750_000,
+        payments: JSON.stringify([]),
+        approval_request_id: approval,
+        created_by: funder.member,
+      });
+      await client.query(
+        "UPDATE grants.variation SET status = 'applied', settled_by = $2 WHERE id = $1",
+        [variation, funder.member],
+      );
+    });
+    stored.length = 0;
+    const { requestId } = await request(funder, [application]);
+
+    expect(await runJob(funder, requestId)).toBe('done');
+
+    expect(await status(funder, requestId)).toMatchObject({ status: 'ready' });
+    const words = JSON.stringify(stored[0]?.model);
+    expect(words).toContain('£17,500');
+    expect(words).not.toContain('£15,000');
   });
 
   it('ends failed with a code only, and no file, when the renderer or writer fails', async () => {

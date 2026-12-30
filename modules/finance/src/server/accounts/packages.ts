@@ -5,29 +5,50 @@
 // adapter that answers `AccountsClient`. The file a member imports by hand
 // has none: files.ts makes it, and the worker has nothing to do for it.
 
-import type { AccountsKind, AccountsPackageKey } from '../../contracts/index.ts';
-import { AccountsFailure, type OpenPackage } from './package.ts';
+import type { AccountsKind, AccountsLink, AccountsPackageKey } from '../../contracts/index.ts';
+import { intacctClient } from './intacct.ts';
+import { AccountsFailure, type OpenPackage, type OpenSignIn } from './package.ts';
 import { practiceClient } from './practice.ts';
+import { quickbooksClient, quickbooksLink, quickbooksSignIn } from './quickbooks.ts';
 import { xeroClient, xeroLink } from './xero.ts';
 
 /** Opens a package, whose calls go out through `fetch`. */
 export const openPackages =
   (fetch: typeof globalThis.fetch): OpenPackage =>
-  (key, credentials) => {
+  (key, credentials, signedIn) => {
     if (key === 'practice') return practiceClient;
     if (key === 'file') throw new Error('A package that takes a file is asked nothing.');
     if (credentials === null) throw new AccountsFailure('no_secret', 'stops');
-    return xeroClient({ credentials, fetch });
+    if (key === 'xero') return xeroClient({ credentials, fetch });
+    if (key === 'intacct') return intacctClient({ credentials, fetch });
+    if (signedIn === undefined) throw new AccountsFailure('sign_in_again', 'stops');
+    return quickbooksClient({ ...signedIn, testCompany: credentials.testCompany, fetch });
+  };
+
+/** What a member's sign-in to a package is swapped for, and renewed with. */
+export const openSignIns =
+  (fetch: typeof globalThis.fetch): OpenSignIn =>
+  (key, credentials) => {
+    if (key !== 'quickbooks') throw new Error('No one signs in to this package.');
+    return quickbooksSignIn({ credentials, fetch });
   };
 
 const links: Readonly<
-  Record<AccountsPackageKey, (kind: AccountsKind, id: string, settles: boolean) => string | null>
-> = { xero: xeroLink, file: () => null, practice: () => null };
+  Partial<
+    Record<
+      AccountsPackageKey,
+      (kind: AccountsKind, id: string, settles: boolean, testCompany: boolean) => string | null
+    >
+  >
+> = {
+  xero: xeroLink,
+  quickbooks: (_kind, id, _settles, testCompany) => quickbooksLink(id, testCompany),
+};
 
 /** A record's own page in the package, where it has one. */
 export const packageLink = (
-  key: AccountsPackageKey,
+  link: Pick<AccountsLink, 'package' | 'testCompany'>,
   kind: AccountsKind,
   externalId: string,
   settles: boolean,
-): string | null => links[key](kind, externalId, settles);
+): string | null => links[link.package]?.(kind, externalId, settles, link.testCompany) ?? null;

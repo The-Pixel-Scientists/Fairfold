@@ -21,7 +21,12 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { Config } from './config.ts';
 import { counterStore, type CounterStore, type UploadCounters } from './limits/store.ts';
 import { readEmbedOrigins } from './public/embed-origins/read.ts';
-import { readOpenRounds, type OpenRoundRow } from './public/programmes/open-rounds.ts';
+import {
+  readOpenRounds,
+  readRoundChecks,
+  type OpenRoundRow,
+  type RoundCheckRow,
+} from './public/programmes/open-rounds.ts';
 
 /**
  * The transaction a request runs in, with its tenant set. A module types it to
@@ -49,6 +54,8 @@ export interface PublicTenants {
   /** The CSS the funder wrote for its portal, as stored, or the draft that has the id. */
   portalCss(slug: string, draftId: string | null): Promise<string | undefined>;
   rounds(slug: string): Promise<readonly OpenRoundRow[]>;
+  /** What each open round checks, in the same order. */
+  roundChecks(slug: string): Promise<readonly RoundCheckRow[]>;
   embedOrigins(slug: string): Promise<readonly string[]>;
 }
 
@@ -58,6 +65,7 @@ export function publicTenantsOn(db: Kysely<unknown>): PublicTenants {
     logo: (slug) => publicTenantLogo(db, slug),
     portalCss: (slug, draftId) => publicPortalCss(db, slug, draftId),
     rounds: (slug) => readOpenRounds(db, slug),
+    roundChecks: (slug) => readRoundChecks(db, slug),
     embedOrigins: (slug) => readEmbedOrigins(db, slug),
   };
 }

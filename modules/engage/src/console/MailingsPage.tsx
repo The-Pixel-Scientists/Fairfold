@@ -4,15 +4,17 @@ import {
   DataTable,
   EmptyState,
   Link,
+  Notice,
   PageHeader,
   Tag,
   useCan,
   useListView,
+  useTenantTimeZone,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { formatNumber } from '@pixel-scientists/domain/platform';
+import { csvMoment, formatNumber } from '@pixel-scientists/domain/platform';
 
 import type { MailingSummary } from '../contracts/index.ts';
 import { loadMailings } from './loaders.ts';
@@ -96,6 +98,7 @@ const columns: readonly Column<MailingSummary>[] = [
 const states = Object.keys(stateWords) as MailingSummary['state'][];
 
 function MailingList({ mailings }: { mailings: readonly MailingSummary[] }) {
+  const timeZone = useTenantTimeZone();
   const view = useListView({
     list: 'mailings',
     noun: { one: 'mailing', other: 'mailings' },
@@ -125,8 +128,11 @@ function MailingList({ mailings }: { mailings: readonly MailingSummary[] }) {
         value: (row) =>
           row.state === 'draft' ? '' : row.deliveries.skipped + row.deliveries.failed,
       },
-      { header: 'Sending started', value: (row) => row.queuedAt ?? '' },
-      { header: 'Last changed', value: (row) => row.updatedAt },
+      {
+        header: 'Sending started',
+        value: (row) => (row.queuedAt === null ? '' : csvMoment(row.queuedAt, timeZone)),
+      },
+      { header: 'Last changed', value: (row) => csvMoment(row.updatedAt, timeZone) },
     ],
   });
   return (
@@ -168,7 +174,7 @@ function Mailings() {
       <Overview />
       <Section title="All mailings">
         <WhenLoaded state={state} label="Loading mailings" retry={retry}>
-          {({ mailings }) =>
+          {({ mailings, truncated }) =>
             mailings.length === 0 ? (
               <EmptyState
                 title="No mailings yet"
@@ -181,7 +187,15 @@ function Mailings() {
                 </p>
               </EmptyState>
             ) : (
-              <MailingList mailings={mailings} />
+              <>
+                {truncated === true && (
+                  <Notice tone="warning" title="Only the newest mailings are listed">
+                    There are more than {formatNumber(mailings.length)} mailings. The list and its
+                    download hold the {formatNumber(mailings.length)} made most recently.
+                  </Notice>
+                )}
+                <MailingList mailings={mailings} />
+              </>
             )
           }
         </WhenLoaded>

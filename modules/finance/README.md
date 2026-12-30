@@ -23,16 +23,20 @@ a ledger, card details or anyone's money
   Approvals. Each ships at two and may go down to one, where the person who
   asked still cannot approve.
 
+- Payments matched to the bank's own export: which left the account, which did
+  not, and which may have left twice. The file is read in the browser and only
+  the lines a person matches are sent, as a day, an amount and the payments
+  ([ADR 0122](../../docs/adr/0122-matching-payments-to-the-banks-export.md)).
 - Money owed back: what someone agreed to repay, the dates, what came in, who
   chased it and any write-off, which a second person approves. Nothing is ever
   added to a debt.
-- A link to an accounts package: Xero, a file any other package can import
+- A link to an accounts package: Xero, QuickBooks Online, Sage Intacct
+  ([ADR 0120](../../docs/adr/0120-quickbooks-online-and-sage-intacct.md)), a file any other package can import
   ([ADR 0088](../../docs/adr/0088-a-file-any-accounts-package-can-import.md)), or
   practice accounts to try it out on.
-  It lists the awards, payments and money owed that are not in the accounts
-  yet, sends the ones a person picks, and reads back where each stands
-  ([ADR 0073](../../docs/adr/0073-accounts-link-and-money-owed.md)). The Xero
-  adapter has been tested against a stand-in, not a live organisation.
+  It lists the awards, payments, money owed, gifts and Gift Aid that are not in
+  the accounts yet, sends the ones a person picks, and reads back where each stands
+  ([ADR 0073](../../docs/adr/0073-accounts-link-and-money-owed.md)).
 
 It needs a key to seal bank details, `TPS_BANK_DETAILS_SECRET`
 (`secrets.bankDetailsSecret` in the Helm chart). Without it the tool keeps
@@ -42,8 +46,6 @@ or practice accounts can be linked.
 
 ## What comes later
 
-- Links to Sage Intacct and QuickBooks Online. Each is another adapter for
-  `src/server/accounts/package.ts`.
 - Confirmation of Payee, once a provider is connected.
 
 Like every Fairfold tool, Payments works on its own or alongside
@@ -62,7 +64,7 @@ default roles group them, and a member may hold any mix:
 
 | Role             | What it allows                                                                                                                          |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Prepare payments | Enter changes to bank details, make payment runs, look after money owed, and send records to the accounts                               |
+| Prepare payments | Enter changes to bank details, make payment runs, match them to the bank, look after money owed, and send records to the accounts        |
 | Approve payments | Approve changes to bank details, payment runs and write-offs, see full bank details, and set up the link to the accounts                 |
 | Release payments | Download an approved run's payment file and record it paid                                                                              |
 

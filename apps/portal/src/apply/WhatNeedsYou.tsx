@@ -29,7 +29,7 @@ import {
   reportPath,
 } from '../paths.ts';
 import { dateOf, deadlineOf } from './format.ts';
-import { hasGrant, reportWaiting } from './grantLink.tsx';
+import { hasGrant, reportWaiting, toSign } from './grantLink.tsx';
 import { maybe } from './maybe.ts';
 import { reportDate, reportStanding } from './reportStanding.ts';
 
@@ -96,15 +96,16 @@ async function forAward(
     maybe(callApi(getApplicantFigures, { params }), missed),
   ]);
   const waiting: Waiting[] = [];
-  if (agreement?.agreement?.state === 'offered') {
-    const { offeredAt } = agreement.agreement;
+  if (agreement?.agreement && toSign(agreement)) {
+    const { offeredAt, signaturesNeeded } = agreement.agreement;
+    const several = signaturesNeeded > 1;
     waiting.push({
       key: `${application.id}-agreement`,
       to: agreementPath(application.id),
-      label: `Accept your ${agreementName}`,
+      label: `${several ? 'Sign' : 'Accept'} your ${agreementName}`,
       about,
       detail: offeredAt ? `Offered ${dateOf(offeredAt)}` : 'Offered',
-      tag: { words: 'To accept', tone: 'warning' },
+      tag: { words: several ? 'To sign' : 'To accept', tone: 'warning' },
       first: true,
       due: 0,
     });

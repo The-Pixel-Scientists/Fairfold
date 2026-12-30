@@ -6,6 +6,7 @@
 // the organisation's to choose. A type is archived, never removed, so a
 // fund never loses its type.
 
+import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { fundsMessages, says } from './messages.ts';
@@ -65,6 +66,8 @@ export const fundSettingsInputSchema = z
       .max(MAX_FUND_TYPES, says(fundsMessages.typeLimit)),
     /** Days ahead that a fund's last day to spend counts as coming up. */
     warnDays: whole(1, 730, fundsMessages.warnDays),
+    /** Where income goes that nobody named a fund for. None leaves it in no fund. */
+    incomeFundId: idSchema.nullable(),
   })
   .superRefine(({ types }, ctx) => {
     const once = (path: 'key' | 'label', read: (type: FundType) => string) => {
@@ -98,6 +101,7 @@ export type FundSettingsInput = z.infer<typeof fundSettingsInputSchema>;
 export const fundSettingsSchema = z.object({
   types: z.array(fundTypeSchema),
   warnDays: z.int(),
+  incomeFundId: idSchema.nullable(),
 });
 
 export type FundSettings = z.infer<typeof fundSettingsSchema>;
@@ -112,4 +116,5 @@ export type SavedFundSettings = z.infer<typeof savedFundSettingsSchema>;
 export const shippedFundSettings: FundSettings = {
   types: [...shippedFundTypes],
   warnDays: DEFAULT_WARN_DAYS,
+  incomeFundId: null,
 };

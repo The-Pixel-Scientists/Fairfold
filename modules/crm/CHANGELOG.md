@@ -4,6 +4,25 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+### Added
+
+- An email dragged onto a person or an organisation is kept there with its
+  attachments, and is on its writer's timeline too. The words are kept, not the
+  original file (ADR 0110).
+- A Relationships page: when somebody last spoke to each group of organisations,
+  how they are linked, and who is known but was never funded
+  ([guide](../../docs/admin/relationships.md)).
+
+### Fixed
+
+- An import takes a CSV saved by Excel on Windows, with its accents and pound
+  signs, leaves out empty rows, and spots the same record twice in one file
+  whichever apostrophe it has.
+- A row in a file that names a record exactly is matched to that record. It could
+  be offered as a change to another with a similar name.
+
 ## Up to v1.1.2
 
 ### Added

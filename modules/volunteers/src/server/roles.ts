@@ -6,6 +6,7 @@
 import { addDays } from '@pixel-scientists/domain/platform';
 import { funderToday } from '@pixel-scientists/db';
 
+import { MAX_LISTED_ROLES } from '../contracts/index.ts';
 import type {
   Role,
   RoleChoices,
@@ -178,13 +179,22 @@ export function roleHandlers(deps: VolunteersDependencies) {
   }
 
   async function listVolunteerRoles({ tx }: Args<unknown>): Promise<RoleList> {
-    const rows = await readRows(tx).orderBy('title').orderBy('id').limit(1000).execute();
+    // One more than a list holds, to know whether it is cut short.
+    const found = await readRows(tx)
+      .orderBy('title')
+      .orderBy('id')
+      .limit(MAX_LISTED_ROLES + 1)
+      .execute();
+    const rows = found.slice(0, MAX_LISTED_ROLES);
     const people = await peopleIn(tx);
     const names = await deps.memberNames(
       tx,
       rows.flatMap((row) => (row.lead_id === null ? [] : [row.lead_id])),
     );
-    return { roles: rows.map((row) => summary(row, people.get(row.id), names)) };
+    return {
+      roles: rows.map((row) => summary(row, people.get(row.id), names)),
+      truncated: found.length > MAX_LISTED_ROLES,
+    };
   }
 
   async function getVolunteerRoleChoices({ tx }: Args<unknown>): Promise<RoleChoices> {

@@ -38,6 +38,8 @@ export interface ApplicantDecision {
   readonly released: boolean;
   /** Whether a released award has since been closed out (migration 0215). */
   readonly closed?: boolean;
+  /** What the funder wrote for the applicant (migration 0530); empty when nothing. */
+  readonly feedback?: string;
 }
 
 export interface ApplicantStatusInput {
@@ -73,11 +75,17 @@ export function applicantStatus({
   return inFirstStage ? 'submitted' : 'under_review';
 }
 
-/** A released decision as the applicant sees it: the outcome and, for an award, the amount. */
+/** What the funder wrote for the applicant (ADR 0115); left out when nothing was. */
+const feedback = { feedback: z.string().optional() } as const;
+
+/**
+ * A released decision as the applicant sees it: the outcome, the amount of an award, and any
+ * feedback. The reasons staff gave are never among them.
+ */
 export const applicantOutcomeSchema = z.discriminatedUnion('result', [
-  z.object({ result: z.literal('accepted'), amount: moneySchema }),
-  z.object({ result: z.literal('waitlisted') }),
-  z.object({ result: z.literal('declined') }),
+  z.object({ result: z.literal('accepted'), amount: moneySchema, ...feedback }),
+  z.object({ result: z.literal('waitlisted'), ...feedback }),
+  z.object({ result: z.literal('declined'), ...feedback }),
 ]);
 
 export type ApplicantOutcome = z.infer<typeof applicantOutcomeSchema>;
@@ -85,7 +93,8 @@ export type ApplicantOutcome = z.infer<typeof applicantOutcomeSchema>;
 /** Null until the decision is released. */
 export function applicantOutcome(decision: ApplicantDecision | null): ApplicantOutcome | null {
   if (decision?.released !== true) return null;
-  if (decision.outcome !== 'accepted') return { result: decision.outcome };
+  const said = decision.feedback ? { feedback: decision.feedback } : {};
+  if (decision.outcome !== 'accepted') return { result: decision.outcome, ...said };
   if (decision.amount === null) throw new Error('An award needs its amount.');
-  return { result: 'accepted', amount: decision.amount };
+  return { result: 'accepted', amount: decision.amount, ...said };
 }

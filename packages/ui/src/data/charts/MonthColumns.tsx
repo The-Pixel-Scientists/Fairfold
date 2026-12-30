@@ -8,8 +8,8 @@ import { cx } from '../../cx.ts';
 export interface MonthSeries {
   key: string;
   label: string;
-  /** The colour of its blocks and its key: success, info, warning or muted. */
-  tone: 'success' | 'info' | 'warning' | 'muted';
+  /** The colour of its blocks and its key. Red and amber are for ratings alone. */
+  tone: 'success' | 'info' | 'warning' | 'muted' | 'red' | 'amber';
 }
 
 export interface MonthColumn {
@@ -26,6 +26,8 @@ export interface MonthColumnsProps {
   columns: readonly MonthColumn[];
   /** How an amount reads, such as "£1,250". */
   format: (value: number) => string;
+  /** The amounts are counts, so the scale's middle is a whole number too. */
+  whole?: boolean;
   /** How a month reads under its column, such as "Apr". */
   formatMonth: (month: string) => string;
   /** How a month is said in full on its button, such as "April 2027"; formatMonth where left out. */
@@ -46,6 +48,8 @@ const tones: Record<MonthSeries['tone'], string> = {
   info: 'bg-info',
   warning: 'bg-warning',
   muted: 'bg-edge',
+  red: 'bg-(--rating-red)',
+  amber: 'bg-(--rating-amber)',
 };
 
 /** A round top for the scale: 1, 2 or 5 times a power of ten, at or above `value`. */
@@ -53,6 +57,14 @@ export function roundTop(value: number): number {
   if (value <= 0) return 1;
   const power = 10 ** Math.floor(Math.log10(value));
   const step = [1, 2, 5, 10].find((times) => times * power >= value) ?? 10;
+  return step * power;
+}
+
+/** A round top for counts, whose half is a whole number: 2, 4, 6, 8 or 10 times a power of ten. */
+export function wholeTop(count: number): number {
+  if (count <= 2) return 2;
+  const power = 10 ** Math.floor(Math.log10(count));
+  const step = [1, 2, 4, 6, 8, 10].find((times) => times * power >= count) ?? 10;
   return step * power;
 }
 
@@ -76,6 +88,7 @@ export function MonthColumns({
   series,
   columns,
   format,
+  whole = false,
   formatMonth,
   nameMonth = formatMonth,
   now,
@@ -85,7 +98,7 @@ export function MonthColumns({
   className,
 }: MonthColumnsProps) {
   const titleId = useId();
-  const top = roundTop(Math.max(0, ...columns.map(total)));
+  const top = (whole ? wholeTop : roundTop)(Math.max(0, ...columns.map(total)));
   // A label may run past its own column, so only as many are written as fit
   // side by side: fewer on a phone, and fewer the longer they are.
   const longest = Math.max(1, ...columns.map(({ month }) => formatMonth(month).length));
@@ -95,7 +108,10 @@ export function MonthColumns({
   const nowIndex = now === undefined ? -1 : columns.findIndex(({ month }) => month === now);
 
   return (
-    <figure aria-labelledby={titleId} className={cx('flex flex-col gap-3', className)}>
+    <figure
+      aria-labelledby={titleId}
+      className={cx('flex flex-col gap-3 print:break-inside-avoid', className)}
+    >
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <span id={titleId} className="text-body font-semibold text-ink">
           {title}
@@ -105,7 +121,10 @@ export function MonthColumns({
             <span key={part.key} className="inline-flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className={cx('inline-block size-2.5 rounded-sm', tones[part.tone])}
+                className={cx(
+                  'inline-block size-2.5 rounded-sm print:[print-color-adjust:exact]',
+                  tones[part.tone],
+                )}
               />
               {part.label}
             </span>
@@ -138,7 +157,10 @@ export function MonthColumns({
                   return value > 0 ? (
                     <span
                       key={part.key}
-                      className={cx('block w-full last:rounded-t-sm', tones[part.tone])}
+                      className={cx(
+                        'block w-full last:rounded-t-sm print:[print-color-adjust:exact]',
+                        tones[part.tone],
+                      )}
                       style={{ height: `${String((value / sum) * 100)}%` }}
                     />
                   ) : null;

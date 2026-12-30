@@ -6,6 +6,7 @@ import type { z } from 'zod';
 
 import { openRoundSchema } from '../applications/answers.ts';
 import { MAX_AMOUNT_MINOR } from '../programme/inputs.ts';
+import { listPublicRoundChecks } from './checks.ts';
 import { getPublicRound, listPublicRounds, publicRoundRoutes } from './routes.ts';
 import {
   MAX_PUBLIC_ELIGIBILITY_ITEMS,
@@ -180,7 +181,7 @@ describe('public round routes', () => {
   });
 
   it('are public GET routes with no session, permission, scope, query or body', () => {
-    expect(routes).toEqual([listPublicRounds, getPublicRound]);
+    expect(routes).toEqual([listPublicRounds, getPublicRound, listPublicRoundChecks]);
     for (const route of routes) {
       expect(route).toMatchObject({
         audience: 'public',

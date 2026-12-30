@@ -37,8 +37,17 @@ export {
   type PlatformAuditAction,
 } from './audit.ts';
 export { productName, suiteName } from './brand.ts';
-export { columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
-export type { CsvRow } from './csv.ts';
+export {
+  cellWords,
+  columnsNamed,
+  commaFileProblem,
+  csvRecords,
+  distinctCells,
+  otherSeparator,
+  readCsvRows,
+  readDay,
+} from './csv.ts';
+export type { CsvRow, CsvSeparator } from './csv.ts';
 export {
   foundBy,
   readFullDay,
@@ -67,6 +76,8 @@ export {
   headingAt,
   meaningOf,
   meaningOfBlank,
+  groupedByFullStop,
+  otherCurrencyIn,
   readAmount,
   readDate,
   readNumber,
@@ -90,6 +101,8 @@ export {
 export {
   CSV_BYTE_ORDER_MARK,
   csvCell,
+  csvDay,
+  csvMoment,
   csvLine,
   csvText,
   listDownloadSchema,
@@ -97,6 +110,7 @@ export {
   listKeySchema,
   MAX_LIST_DOWNLOAD_ROWS,
   MAX_LIST_FILTERS,
+  recordedFilter,
   recordListDownload,
   type CsvCell,
   type ListDownload,
@@ -183,7 +197,18 @@ export {
   splitMinor,
 } from './money.ts';
 export { addDays, addMonths, todayIn } from './today.ts';
-export { holdsWords, likeContaining, searchKey } from './search-words.ts';
+export {
+  EARLIEST_ANY_DAY,
+  EARLIEST_DAY,
+  EARLIEST_FILTER_DAY,
+  enteredDay,
+  isEnteredDay,
+  isRestatedDay,
+  LATEST_DAY,
+  restatedDay,
+} from './entered-day.ts';
+export { holdsWords, likeContaining, searchKey, visibleWords } from './search-words.ts';
+export { greeting, GREETED_NAME_MAX, holdsAddress } from './typed-names.ts';
 export { instantAt, localAt } from './clock.ts';
 export {
   CALENDAR_TYPE,

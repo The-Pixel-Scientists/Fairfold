@@ -2,6 +2,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  csvDay,
   formatNumber,
   recordListDownload,
   type CustomField,
@@ -19,11 +20,13 @@ import {
   Select,
   Stats,
   Tag,
+  buttonClassName,
   saveText,
   useCan,
   useLoad,
   useNavigate,
   useSearch,
+  useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, SortState } from '@pixel-scientists/ui';
@@ -35,6 +38,10 @@ import {
   grantSortSchema,
   grantStatuses,
   grantStatusSchema,
+  ratingChecks,
+  ratings,
+  ratingWords,
+  scorecardMeasures,
 } from '../../contracts/index.ts';
 import type { GrantQuery, GrantRegister, GrantRow } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
@@ -44,10 +51,12 @@ import { ReadPage } from '../submissions/ReadPage.tsx';
 import { formatDay } from '../submissions/words.tsx';
 import { useCaseOfficerWord } from '../wording.ts';
 import { pounds } from './drafts.ts';
+import { Reasons } from '../ratings/parts.tsx';
+import { RatingTag } from '../ratings/RatingTag.tsx';
 import { registerCsv } from './registerCsv.ts';
 import { AwardedPaidYears } from './AwardedPaidYears.tsx';
 import { loadGrants, loadGrantYears, statusTones } from './grants.ts';
-import { GRANTS_PATH, grantPath } from './paths.ts';
+import { GRANT_PROGRESS_PATH, GRANTS_PATH, grantPath } from './paths.ts';
 
 const NO_QUERY: GrantQuery = {};
 
@@ -108,15 +117,27 @@ const filterable = (fields: readonly CustomField[]) =>
 
 /** The filters chosen, as the download records them: never the search words. */
 const chosenFilters = (query: GrantQuery) =>
-  (['organisation', 'programme', 'status', 'officer', 'late', 'field', 'value'] as const).flatMap(
-    (key) => {
-      const value = query[key];
-      return value === undefined ? [] : [`${key}=${value}`];
-    },
-  );
+  (
+    [
+      'organisation',
+      'programme',
+      'status',
+      'officer',
+      'late',
+      'rating',
+      'check',
+      'measure',
+      'field',
+      'value',
+    ] as const
+  ).flatMap((key) => {
+    const value = query[key];
+    return value === undefined ? [] : [`${key}=${value}`];
+  });
 
 function DownloadRegister({ query, total }: { query: GrantQuery; total: number }) {
   const allowed = useCan('platform.lists.download');
+  const timeZone = useTenantTimeZone();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
   if (!allowed || total === 0) return null;
   return (
@@ -144,8 +165,11 @@ function DownloadRegister({ query, total }: { query: GrantQuery; total: number }
             .then(() => loadGrants(every))
             .then(
               (register) => {
-                const stamp = new Date().toISOString().slice(0, 10);
-                saveText(`grants-${stamp}.csv`, registerCsv(register), 'text/csv;charset=utf-8');
+                saveText(
+                  `grants-${csvDay(new Date(), timeZone)}.csv`,
+                  registerCsv(register, timeZone),
+                  'text/csv;charset=utf-8',
+                );
                 setState('idle');
               },
               () => {
@@ -154,7 +178,10 @@ function DownloadRegister({ query, total }: { query: GrantQuery; total: number }
             );
         }}
       >
-        Download CSV <span className="sr-only">of {formatNumber(total)} grants</span>
+        Download CSV{' '}
+        <span className="sr-only">
+          of {formatNumber(total)} {total === 1 ? 'grant' : 'grants'}
+        </span>
       </Button>
     </div>
   );
@@ -182,6 +209,22 @@ const columns: readonly Column<GrantRow>[] = [
     header: 'Status',
     sortable: true,
     cell: (row) => <Tag tone={statusTones[row.status]}>{grantStatuses[row.status]}</Tag>,
+  },
+  {
+    key: 'rating',
+    header: 'Rating',
+    sortable: true,
+    cell: ({ rating }) =>
+      rating === null ? (
+        <span className="text-muted">Not live</span>
+      ) : (
+        <span className="flex flex-col">
+          <RatingTag rating={rating.rating} byHand={rating.byHand} />
+          <span className="text-sm text-muted">
+            <Reasons reasons={rating.reasons} />
+          </span>
+        </span>
+      ),
   },
   {
     key: 'awarded',
@@ -332,6 +375,23 @@ function Filters({ query, register }: { query: GrantQuery; register: GrantRegist
           ))}
         </Select>
       </FormField>
+      <FormField id="grants-rating" label="Rating" className="w-44">
+        <Select
+          value={query.rating ?? ''}
+          onChange={(event) => {
+            const chosen = grantQuerySchema.shape.rating.safeParse(event.currentTarget.value);
+            go({ rating: chosen.success ? chosen.data : undefined });
+          }}
+        >
+          <option value="">Any rating</option>
+          {ratings.map((rating) => (
+            <option key={rating} value={rating}>
+              {ratingWords[rating].name}
+            </option>
+          ))}
+          <option value="none">Not rated</option>
+        </Select>
+      </FormField>
       {filterable(register.fields).length > 0 && (
         <FormField id="grants-field" label="Your own fields" className="w-56">
           <Select
@@ -406,6 +466,22 @@ const filtered = (query: GrantQuery) =>
       grantsSearch({ [key]: query[key as keyof GrantQuery] }) !== '',
   );
 
+/** Which grants a figure on the scorecard opened, or null for a list that no figure did. */
+function behindWords({ check, measure }: GrantQuery): string | null {
+  if (check !== undefined)
+    return `Grants red or amber on ${ratingChecks[check].label.toLowerCase()}`;
+  switch (measure) {
+    case undefined:
+      return null;
+    case 'spending':
+      return `Grants counted in “${scorecardMeasures.spending.label}”`;
+    case 'reports_on_time':
+      return 'Grants with a report that was late in the last 12 months';
+    case 'payments_on_time':
+      return 'Grants with a payment that was late in the last 12 months';
+  }
+}
+
 interface RegisterProps {
   query: GrantQuery;
   register: GrantRegister;
@@ -477,6 +553,21 @@ function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) 
           Only this organisation&apos;s grants are shown.
         </Notice>
       )}
+      {behindWords(query) !== null && (
+        <Notice
+          tone="info"
+          title={behindWords(query) ?? ''}
+          action={
+            <Link
+              to={`${GRANTS_PATH}${grantsSearch({ ...query, check: undefined, measure: undefined, page: undefined })}`}
+            >
+              Show every grant
+            </Link>
+          }
+        >
+          The rating column says what was found on each.
+        </Notice>
+      )}
       <Filters query={query} register={register} />
       {register.grants.length === 0 ? (
         <EmptyState title={filtered(query) ? 'No grants match' : 'No grants yet'} headingLevel="h2">
@@ -545,6 +636,9 @@ function Grants() {
         description="Every grant you have made: what it is worth, what has been paid, what is due next and what is late. Open a grant to see it whole."
         actions={
           <>
+            <Link to={GRANT_PROGRESS_PATH} className={buttonClassName()}>
+              How grants are doing
+            </Link>
             <WaitingLink />
             <AsksLink />
           </>
@@ -572,7 +666,7 @@ function Grants() {
 /** The grants register, for anyone who can read submissions. */
 export default function GrantsPage() {
   return (
-    <ReadPage title="Grants">
+    <ReadPage title="Grants" what="grants">
       <Grants />
     </ReadPage>
   );

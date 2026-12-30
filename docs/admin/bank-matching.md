@@ -1,0 +1,91 @@
+# Matching payments to your bank
+
+Fairfold knows which payments you recorded as paid. Your bank knows which ones
+left the account. **Match to your bank**, under Payments, puts the two side by
+side so you can see that each payment left once, for the right amount.
+
+You choose a CSV file from your online banking. Fairfold finds the payments in
+it, and you check each line before it is matched.
+
+## Who can do what
+
+| Task | Permission | Roles that have it |
+| --- | --- | --- |
+| See what is matched | View payment requests and payment runs | Prepare payments, Approve payments, Release payments |
+| Match lines and undo a match | Make payment runs | Prepare payments |
+
+Each match and each undo is in the [audit log](audit-log.md) with the day, the
+amount and the payments. For a line that paid more than 20 payments, the log names
+the payment runs they were in.
+
+## What happens to the file
+
+The file is read in your browser. It is not sent to Fairfold, so payroll, gifts
+and everything else on it stay on your computer. For each line you match,
+Fairfold keeps the day, the amount and the payments it was for. It does not keep
+the bank's description.
+
+## Match a file
+
+1. Download the account's transactions as a CSV file from your online banking.
+   It can cover up to a year.
+2. Open **Payments**, then **Match to your bank**, and choose the file.
+3. Check the columns that Fairfold guessed. There is one for the day, one for
+   money going out and one for the description. Some banks have a column that
+   holds only money going out. Others have one column of amounts with a minus
+   sign on what went out. Say which yours is.
+4. Choose **Find the payments**.
+5. Go through the lines. For each, you can choose another payment or leave it
+   out.
+6. Choose **Match**.
+
+If you use more than one currency, say which one the account is in. A line in
+another currency is left out, and listed with the lines that could not be read.
+Fairfold knows it from the amount, such as "EUR 50.00" or "€50.00", from the
+heading over the amounts, or from a column that gives each line's currency.
+
+## How it finds a payment
+
+- **It shows our reference.** The payment file gives each payment a reference
+  that starts with FF. If your bank shows it on the line, that is the payment.
+- **Same payee and amount.** The line names the payee and the amount is right,
+  within 10 days of the day recorded.
+- **It is the total of the run.** Some banks take a whole payment run as one
+  sum. That one line is matched to every payment in the run.
+- **Same amount only.** Nothing on the line names the payee, but only one payment
+  has that amount around that day. Fairfold says which, and leaves you to choose
+  it.
+
+## What to look into
+
+| What it says | What it means |
+| --- | --- |
+| Matched already | You matched this line before, from this file or another. It shows our reference or names the payee. |
+| May be matched already | A line of the same day and amount was matched before, and nothing on this one says whether it is the same. Look for it under **Matched in the last 90 days** before you match it to anything. |
+| May have been paid twice | Another line, here or matched before, already paid this payment. Ask your bank. |
+| Not recorded as paid | The line is for a run that was released, and nobody has recorded that the bank paid it. Whoever releases runs does that first. |
+| More, or less, than we asked for | The amounts differ, perhaps by a bank charge. Tick that you have checked it, or choose another payment. |
+| Days apart | The bank took it more than 10 days from the day recorded. |
+| Payments not in this file | You recorded these as paid in the days the file covers, and no line is matched to them. They may have left a day or two later, or from another account. |
+
+## Undo a match
+
+**Matched in the last 90 days** lists each line with an **Undo** button. For one
+matched longer ago, choose the bank's file again, find the line and choose
+**Undo the match**. That is offered only where the line shows our reference or
+names the payee, because otherwise it could be another line. Undoing a match leaves the payment as it was and lets you
+match it again.
+
+Matching never changes a payment, a payment run, the date you recorded or a
+fund. If the date recorded for a run was wrong, the match still shows the day
+the bank gave.
+
+## What it does not do
+
+- It does not connect to your bank. You download the file yourself.
+- It does not look at money coming in. Money owed to you, gifts and membership
+  payments are recorded in their own places.
+- It cannot read a file where the amounts have no sign and a separate column
+  says DR or CR.
+- Banks lay out their files differently. If yours is not read properly, tell us
+  the headings, and never send us the file itself.

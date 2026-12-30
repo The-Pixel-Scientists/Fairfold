@@ -19,6 +19,7 @@ const fresh: Item = {
   weight: '4',
   scaleMin: '1',
   scaleMax: '5',
+  words: {},
 };
 
 const assessment: ReviewSettings = {

@@ -22,6 +22,9 @@ import { applicantNames } from '../applicants.ts';
 import type {
   GrantQuery,
   GrantRegister,
+  GrantCheckCounts,
+  GrantProgress,
+  GrantProgressQuery,
   GrantRow,
   GrantSort,
   GrantOverview,
@@ -30,12 +33,22 @@ import type {
   GrantYears,
   ProgrammeFigures,
 } from '../../contracts/index.ts';
-import { GRANT_PAGE_SIZE, grantSorts, grantStatuses } from '../../contracts/index.ts';
+import {
+  GRANT_PAGE_SIZE,
+  grantSorts,
+  grantStatuses,
+  ratings,
+  reasonsFor,
+  type GrantRating,
+} from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
 import { tenantFields } from '../award/fields.ts';
 import { baseConverter } from '../currency.ts';
 import { yearEndOf } from './commitments.ts';
+import { ratedOn, behindMeasure } from '../ratings/scorecard.ts';
+import { ratingsOf, readRatingFacts, readRules } from '../ratings/read.ts';
 import { officersOf } from './officers.ts';
+import { checksOf, checksRaised, latestReports, owedReports } from './progress.ts';
 import { yearName, yearOfDay, yearStartMonth } from './years.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -145,6 +158,14 @@ interface Built {
     amountMinor: number;
     basis: 'liability' | 'contingent';
   }[];
+  /** Each instalment neither paid nor sent to Payments; none once the grant is closed. */
+  readonly unsent: readonly { id: string; dueOn: string }[];
+}
+
+/** A live grant, with what needs somebody on it. */
+export interface LiveGrant {
+  readonly row: GrantRow;
+  readonly checks: GrantCheckCounts;
 }
 
 const STATUS_ORDER = Object.keys(grantStatuses);
@@ -160,6 +181,8 @@ const sortValues: Record<GrantSort, (row: GrantRow) => string | number | null> =
   next_payment: (row) => row.nextPayment?.dueOn ?? null,
   next_report: (row) => row.nextReport?.dueOn ?? null,
   officer: (row) => row.officer?.name ?? null,
+  rating: (row) =>
+    row.rating === null || row.rating.rating === null ? null : ratings.indexOf(row.rating.rating),
 };
 
 /** Grants in the order asked for, those with nothing to sort by last, and equal ones by id. */
@@ -206,6 +229,42 @@ function fieldFilter(
     default:
       return () => true;
   }
+}
+
+/** Whether a check rates a grant red or amber. */
+const foundBy = (rating: GrantRating | undefined, check: GrantQuery['check']) =>
+  rating?.checks.some(
+    (result) => result.check === check && (result.rating === 'red' || result.rating === 'amber'),
+  ) ?? false;
+
+const NOT_RATED = { rating: null, reasons: [], byHand: false };
+
+/** A rating as a row shows it: with what the figure or check asked about found, or else the checks that gave it. */
+function shownRating(
+  rating: GrantRating | undefined,
+  { check }: GrantQuery,
+  behind: string | undefined,
+): GrantRow['rating'] {
+  if (behind !== undefined) {
+    return {
+      rating: rating?.rating ?? null,
+      reasons: [behind],
+      byHand: (rating?.byHand ?? null) !== null,
+    };
+  }
+  if (rating === undefined) return null;
+  const checked =
+    check === undefined
+      ? reasonsFor(rating.checks)
+      : rating.checks.filter((result) => result.check === check);
+  return {
+    rating: rating.rating,
+    reasons:
+      check === undefined && rating.byHand !== null
+        ? [rating.byHand.reason]
+        : checked.map(({ words }) => words),
+    byHand: rating.byHand !== null,
+  };
 }
 
 export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
@@ -445,6 +504,12 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
               amountMinor: Number(row.amount_minor),
               basis: row.basis === 'contingent' ? ('contingent' as const) : ('liability' as const),
             })),
+        unsent: isClosed
+          ? []
+          : unpaid
+              // One that Payments cancelled, or the bank sent back, is not on its way either.
+              .filter((row) => row.requested_at === null || !states.has(row.id))
+              .map((row) => ({ id: row.id, dueOn: row.due_on })),
         dueSoonMinor: isClosed
           ? 0
           : sum(unpaid.filter((row) => row.due_on <= soon).map((row) => Number(row.amount_minor))),
@@ -479,6 +544,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
             firstAwardMinor: Number(decision.amount_minor),
           },
           decidedAt: decision.recorded_at.toISOString(),
+          rating: null,
           custom: shownCustomValues(fields, 'grant', decision.custom),
         },
       };
@@ -492,7 +558,18 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
   }: Args<{ query: GrantQuery }>): Promise<GrantRegister> {
     const { query } = input;
     const fields = fieldsFor(await tenantFields(tx), 'grant');
-    const grants = await allGrants(tx, fields);
+    const day = await today(tx);
+    const { rules } = await readRules(tx);
+    const facts = await readRatingFacts(tx, deps);
+    const rated = ratedOn(facts, rules, day);
+    const behind = behindMeasure(facts, rated, rules, query.measure, day);
+    const grants = (await allGrants(tx, fields)).map((grant): Built => ({
+      ...grant,
+      row: {
+        ...grant.row,
+        rating: shownRating(rated.get(grant.row.id), query, behind.get(grant.row.id)),
+      },
+    }));
     const holds = fieldFilter(fields, query);
     const programmes = [
       ...new Map(grants.map(({ row }) => [row.programme.id, row.programme])).values(),
@@ -508,6 +585,10 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           (query.status === undefined || grant.row.status === query.status) &&
           (officer === undefined || grant.officerId === officer) &&
           (query.late === undefined || grant.row.reportsLate > 0) &&
+          (query.rating === undefined ||
+            (grant.row.rating !== null && (grant.row.rating.rating ?? 'none') === query.rating)) &&
+          (query.measure === undefined || behind.has(grant.row.id)) &&
+          (query.check === undefined || foundBy(rated.get(grant.row.id), query.check)) &&
           holds(grant.row.custom),
       )
       .sort(inOrder(query));
@@ -666,7 +747,71 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     };
   }
 
-  return { listGrants, getProgrammeFigures, getGrantYears, getGrantOverview, grantMakingYear };
+  /** Every grant as the register lists it, for the scorecard to add up. */
+  const registerRows = async (tx: Tx): Promise<readonly GrantRow[]> =>
+    (await allGrants(tx, [])).map(({ row }) => row);
+
+  /** Every live grant, as the register counts them, with its checks (progress.ts). */
+  async function liveGrants(tx: Tx): Promise<readonly LiveGrant[]> {
+    const grants = (await allGrants(tx, [])).filter(({ row }) => row.status === 'live');
+    const checks = await checksOf(tx, grants, await today(tx));
+    return grants.flatMap(({ row }) => {
+      const own = checks.get(row.id);
+      return own === undefined ? [] : [{ row, checks: own }];
+    });
+  }
+
+  /** How every live grant is doing, those with the most to act on first. */
+  async function getGrantProgress({
+    tx,
+    input,
+  }: Args<{ query: GrantProgressQuery }>): Promise<GrantProgress> {
+    const live = await liveGrants(tx);
+    const ids = live.map(({ row }) => row.id);
+    const { reports, questions } = await latestReports(tx, ids, input.query.question);
+    const day = await today(tx);
+    const owed = await owedReports(tx, ids, day);
+    const rated = await ratingsOf(tx, deps, day);
+    return {
+      today: day,
+      questions,
+      grants: [...live]
+        .sort(
+          (a, b) =>
+            checksRaised(b.checks) - checksRaised(a.checks) ||
+            a.row.organisation.name.localeCompare(b.row.organisation.name, LANGUAGE) ||
+            a.row.id.localeCompare(b.row.id),
+        )
+        .map(({ row, checks }) => ({
+          id: row.id,
+          organisation: row.organisation,
+          programme: row.programme,
+          round: row.round,
+          officer: row.officer,
+          currency: row.currency,
+          awardMinor: row.awardMinor,
+          paidMinor: row.paidMinor,
+          startsOn: row.terms?.startsOn ?? null,
+          endsOn: row.terms?.endsOn ?? null,
+          checks,
+          lateReport: owed.get(row.id)?.lateReport ?? null,
+          sentBack: owed.get(row.id)?.sentBack ?? null,
+          rating: shownRating(rated.get(row.id), {}, undefined) ?? NOT_RATED,
+          latestReport: reports.get(row.id) ?? null,
+        })),
+    };
+  }
+
+  return {
+    listGrants,
+    getProgrammeFigures,
+    getGrantYears,
+    getGrantOverview,
+    grantMakingYear,
+    registerRows,
+    getGrantProgress,
+    liveGrants,
+  };
 }
 
 /** One programme's line in the year's grant-making (#347), in the base currency. */

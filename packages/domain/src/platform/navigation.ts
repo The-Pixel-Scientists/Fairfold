@@ -35,6 +35,8 @@ export const navigationPages = {
   programmes: 'grant_making',
   submissions: 'grant_making',
   grants: 'grant_making',
+  grant_progress: 'grant_making',
+  scorecard: 'grant_making',
   fellowships: 'grant_making',
   votes: 'grant_making',
   my_reviews: 'grant_making',

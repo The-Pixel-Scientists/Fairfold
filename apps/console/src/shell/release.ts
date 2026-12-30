@@ -19,7 +19,11 @@ let asked: Promise<string | null> | undefined;
 /** Asked once for each page load: a release does not change under an open page. */
 export function loadRelease(): Promise<string | null> {
   asked ??= fetch(RELEASE_PATH, { method: 'GET' })
-    .then(async (response) => (response.ok ? releaseIn(await response.text()) : null))
+    .then(async (response) => {
+      // Read even when the file is missing: an answer nobody reads leaves the request open.
+      const text = await response.text();
+      return response.ok ? releaseIn(text) : null;
+    })
     .catch(() => null);
   return asked;
 }

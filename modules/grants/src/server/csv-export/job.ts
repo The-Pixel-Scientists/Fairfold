@@ -16,6 +16,7 @@ import { attempt, tenantRoleRows, type AuditChanges } from '@pixel-scientists/db
 import {
   funderRolesFrom,
   permissionsFor,
+  todayIn,
   type Permission,
 } from '@pixel-scientists/domain/platform';
 import {
@@ -144,7 +145,8 @@ export function makeCsvExport(deps: CsvExportJobDependencies) {
         const fileId = await deps.store(tx, {
           heading: plan.heading,
           rows: cells,
-          fileName: `saved-view-${new Date().toISOString().slice(0, 10)}.csv`,
+          // The day in the file's name is the funder's own, as the times inside it are.
+          fileName: `saved-view-${todayIn(timeZone)}.csv`,
           requesterId: request.requested_by,
         });
         await db

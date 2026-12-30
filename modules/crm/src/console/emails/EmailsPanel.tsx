@@ -18,7 +18,7 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import type { LoggedEmailPage, LoggedEmailSummary } from '../../contracts/index.ts';
+import type { LoggedEmail, LoggedEmailPage, LoggedEmailSummary } from '../../contracts/index.ts';
 import {
   EMAIL_LOGGING_PATH,
   emailPath,
@@ -26,8 +26,8 @@ import {
   loadGrantEmails,
   loadPartyEmails,
 } from './api.ts';
-
-type Of = { readonly party: string } | { readonly application: string };
+import type { Of } from './api.ts';
+import { FileEmail } from './FileEmail.tsx';
 
 const load = (of: Of, cursor?: string): Promise<LoggedEmailPage> =>
   'party' in of ? loadPartyEmails(of.party, cursor) : loadGrantEmails(of.application, cursor);
@@ -97,7 +97,7 @@ function Emails({ of, first }: { of: Of; first: LoggedEmailPage }) {
         rowKey={(email) => email.id}
         empty={
           <p className="max-w-prose text-muted">
-            No emails logged yet. Your team logs one by copying it to the logging address
+            No emails here yet. Your team adds one here, or copies one to the logging address
             {settings ? (
               <>
                 {' '}
@@ -125,13 +125,36 @@ function Emails({ of, first }: { of: Of; first: LoggedEmailPage }) {
 }
 
 /** The emails logged against one record or grant. */
-export function EmailsPanel(props: { partyId: string } | { applicationId: string }) {
+export function EmailsPanel({
+  onFiled,
+  ...props
+}: ({ partyId: string } | { applicationId: string }) & {
+  /** After an email is filed here, for anything else on the page that shows it. */
+  onFiled?: () => void;
+}) {
   const key = 'partyId' in props ? `party:${props.partyId}` : `grant:${props.applicationId}`;
   const { state, retry } = useLoad(loadByKey, key);
+  const [filed, setFiled] = useState<LoggedEmail | null>(null);
   const of: Of =
     'partyId' in props ? { party: props.partyId } : { application: props.applicationId };
   return (
     <Panel title="Emails">
+      <p className="max-w-prose text-body text-muted">Only your team can see these.</p>
+      <FileEmail
+        of={of}
+        onFiled={(email) => {
+          setFiled(email);
+          retry();
+          onFiled?.();
+        }}
+      />
+      <p role="status" className="text-body font-medium text-success wrap-anywhere empty:hidden">
+        {filed !== null && (
+          <>
+            Filed: <Link to={emailPath(filed.id)}>{filed.subject || '(no subject)'}</Link>
+          </>
+        )}
+      </p>
       <WhenLoaded state={state} label="Loading the emails" retry={retry}>
         {(first) => <Emails key={key} of={of} first={first} />}
       </WhenLoaded>

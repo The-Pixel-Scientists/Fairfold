@@ -206,3 +206,94 @@
     --shadow-overlay: 0 24px 48px -12px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06);
   }
 }
+
+@layer theme {
+  /*
+   * HeatTable's steps, each with the ink its number is written in, at 4.5:1 or
+   * more. "One" runs from low to high in a single hue. "Two" runs either side
+   * of a middle: orange below, grey in the middle, blue above, which stay apart
+   * for the common kinds of colour blindness. They are for charts alone, so
+   * they are not in the colour theme and a funder's look does not change them.
+   */
+  :root {
+    --heat-one-1: #f2f7ff;
+    --heat-one-1-ink: #17181b;
+    --heat-one-2: #d9e9ff;
+    --heat-one-2-ink: #17181b;
+    --heat-one-3: #b9d6ff;
+    --heat-one-3-ink: #17181b;
+    --heat-one-4: #91bdfa;
+    --heat-one-4-ink: #17181b;
+    --heat-one-5: #6aa0eb;
+    --heat-one-5-ink: #17181b;
+    --heat-one-6: #2460b7;
+    --heat-one-6-ink: #ffffff;
+    --heat-one-7: #0e3e86;
+    --heat-one-7-ink: #ffffff;
+    --heat-two-1: #ee9b58;
+    --heat-two-1-ink: #17181b;
+    --heat-two-2: #fcc999;
+    --heat-two-2-ink: #17181b;
+    --heat-two-3: #ffedd7;
+    --heat-two-3-ink: #17181b;
+    --heat-two-4: #efefec;
+    --heat-two-4-ink: #17181b;
+    --heat-two-5: #dfecff;
+    --heat-two-5-ink: #17181b;
+    --heat-two-6: #afd0ff;
+    --heat-two-6-ink: #17181b;
+    --heat-two-7: #7badf3;
+    --heat-two-7-ink: #17181b;
+  }
+
+  :root[data-scheme='dark'] {
+    --heat-one-1: #1c222b;
+    --heat-one-1-ink: #ffffff;
+    --heat-one-2: #213147;
+    --heat-one-2-ink: #ffffff;
+    --heat-one-3: #274064;
+    --heat-one-3-ink: #ffffff;
+    --heat-one-4: #2b5083;
+    --heat-one-4-ink: #ffffff;
+    --heat-one-5: #3563a4;
+    --heat-one-5-ink: #ffffff;
+    --heat-one-6: #82adea;
+    --heat-one-6-ink: #111214;
+    --heat-one-7: #b4d3ff;
+    --heat-one-7-ink: #111214;
+    --heat-two-1: #854e2a;
+    --heat-two-1-ink: #ffffff;
+    --heat-two-2: #603f26;
+    --heat-two-2-ink: #ffffff;
+    --heat-two-3: #402f20;
+    --heat-two-3-ink: #ffffff;
+    --heat-two-4: #26272b;
+    --heat-two-4-ink: #ffffff;
+    --heat-two-5: #213147;
+    --heat-two-5-ink: #ffffff;
+    --heat-two-6: #2a466d;
+    --heat-two-6-ink: #ffffff;
+    --heat-two-7: #325e9a;
+    --heat-two-7-ink: #ffffff;
+  }
+}
+
+@layer theme {
+  /*
+   * Red, amber and green ratings: fills for a shape or a part of a chart,
+   * never for words. Each is 3:1 or more on the surface, and they stay apart
+   * for the common kinds of colour blindness. A rating means the same for
+   * every funder, so they are not in the colour theme either.
+   */
+  :root {
+    --rating-red: #b42318;
+    --rating-amber: #c77700;
+    --rating-green: #16703f;
+  }
+
+  :root[data-scheme='dark'] {
+    --rating-red: #d9453d;
+    --rating-amber: #cd9100;
+    --rating-green: #2a8f5a;
+  }
+}

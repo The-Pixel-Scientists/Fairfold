@@ -4,6 +4,16 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+- Who else funds an organisation, on its page in CRM, beside its applications
+  and on a page of its own, matched on charity and company number. A name alone
+  counts for nothing until somebody confirms it (#877).
+- The whole UK set fits: a source may be up to 4 GB and take an hour. It was
+  refused over 1 GB (#971).
+- An amount written 12,50 in a file of grants was read as 1,250. That
+  row now counts as having no amount.
+
 ## Up to v1.1.2
 
 - Open grants data in the 360Giving standard, from sources whoever runs the

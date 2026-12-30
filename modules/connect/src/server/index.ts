@@ -35,7 +35,9 @@ export {
   type GrantHandlers,
 } from './agent-grants.ts';
 export {
+  MCP_HANDSHAKE_VERSIONS,
   MCP_VERSION,
+  MCP_VERSIONS,
   answerMcp,
   type McpAnswer,
   type McpDependencies,

@@ -205,7 +205,8 @@ function Card({ application, status, onWithdrawn }: CardProps) {
       </Link>
     ) : application.outcome === null ? null : (
       <Link to={outcomePath(application.id)} {...buttonLook('secondary', 'w-full sm:w-auto')}>
-        Read your outcome <span className="sr-only">for {nameOf(application)}</span>
+        {application.outcome.feedback ? 'Read your outcome and feedback' : 'Read your outcome'}{' '}
+        <span className="sr-only">for {nameOf(application)}</span>
       </Link>
     );
 

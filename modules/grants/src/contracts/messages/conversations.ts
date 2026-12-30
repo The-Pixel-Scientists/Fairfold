@@ -77,6 +77,10 @@ export type ApplicantConversationList = z.infer<typeof applicantConversationList
 export const applicantConversationMessageSchema = z.strictObject({
   ...applicantMessageSchema.shape,
   byEmail: z.boolean(),
+  /** When its writer sent it, where the funder added it from an email they were sent; null for any other. */
+  addedByFunder: z.iso.datetime().nullable(),
+  /** The address that email came from, where it is not the one the person here has; otherwise null. */
+  fromOtherAddress: z.string().nullable(),
   files: z.array(emailedFileSchema),
 });
 
@@ -184,6 +188,8 @@ export const staffConversationMessageSchema = z.strictObject({
   ...staffMessageSchema.shape,
   /** The address an emailed message came from; null for one written in the portal or console. */
   fromAddress: z.string().nullable(),
+  /** Set when a member added it from an email file (ADR 0110): who, and when the email was sent. */
+  dropped: z.strictObject({ by: z.string().nullable(), emailedAt: z.iso.datetime() }).nullable(),
   files: z.array(emailedFileSchema),
   emailedTo: z.array(messageDeliverySchema),
   /** What it asked to change, each answered on its own. */

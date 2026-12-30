@@ -95,4 +95,126 @@ describe('the grant agreement page', () => {
       { key: `POST ${route}/accept`, body: { confirm: true } },
     ]);
   });
+
+  it('says which payment each condition holds back, and what a payment depends on (#800)', async () => {
+    const held = { number: 1, dueOn: '2027-02-01', amountMinor: 1_000_000 };
+    open(`${home}/agreement`, {
+      ...offered,
+      conditions: offered.conditions.map((one) => ({ ...one, payment: held, report: null })),
+      payments: offered.payments.map((one) => ({ ...one, condition: 'Match funding is agreed' })),
+    });
+    expect(
+      await screen.findByText('Holds back payment 1, £10,000 due 1 February 2027.'),
+    ).toBeTruthy();
+    expect(screen.getByText('It depends on this: Match funding is agreed')).toBeTruthy();
+  });
+
+  const READS = 'ab'.repeat(32);
+  const signature = {
+    id: '00000000-0000-4000-8000-000000000902',
+    name: 'Asha Rowe',
+    role: 'Chair of trustees',
+    // Half past midnight on 2 June in a British summer: still 1 June in UTC.
+    signedAt: '2027-06-01T23:30:00.000Z',
+    counts: true,
+  };
+  const forTwo = {
+    ...offered,
+    agreement: { ...offered.agreement, signaturesNeeded: 2, signatures: [signature] },
+    you: { maySign: true, signed: false },
+    maySign: 2,
+    reads: READS,
+  };
+
+  it('asks for a role where two people sign, and sends what was read', async () => {
+    const user = userEvent.setup();
+    const sent = open(`${home}/agreement`, forTwo, {
+      [`POST ${route}/accept`]: ok({
+        ...forTwo,
+        agreement: { ...forTwo.agreement, state: 'accepted', acceptedAt: '2027-01-06T10:00:00Z' },
+        you: { maySign: true, signed: true },
+        reads: null,
+      }),
+    });
+    expect(await screen.findByText(/1 signature is still needed/)).toBeTruthy();
+    // The day she signed where the funder is, not the day in UTC.
+    expect(screen.getByText('Asha Rowe, Chair of trustees, signed 2 June 2027')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Sign the agreement' }));
+    expect(
+      await screen.findByText('Enter your role at the organisation, such as chair of trustees.', {
+        selector: 'a',
+      }),
+    ).toBeTruthy();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Your role at the organisation' }),
+      'Treasurer',
+    );
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Sign the agreement' }));
+
+    expect(await screen.findByText('Agreement accepted. The funder has been told.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${route}/accept`)?.body).toEqual({
+      confirm: true,
+      reads: READS,
+      role: 'Treasurer',
+    });
+  });
+
+  it('says what is left to somebody who has signed, and how to add another signer', async () => {
+    open(`${home}/agreement`, { ...forTwo, you: { maySign: true, signed: true }, maySign: 1 });
+    expect(await screen.findByText('Waiting for others')).toBeTruthy();
+    expect(screen.getByText(/You have signed\./)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'invite a colleague' }).getAttribute('href')).toBe(
+      `${home}/people`,
+    );
+    expect(screen.queryByRole('button', { name: 'Sign the agreement' })).toBeNull();
+  });
+
+  it('shows the conditions that were signed where they have changed since', async () => {
+    open(`${home}/agreement`, {
+      ...forTwo,
+      agreement: {
+        ...forTwo.agreement,
+        state: 'accepted',
+        acceptedAt: '2027-01-06T10:00:00Z',
+        conditionsSigned: [
+          { title: 'Insurance certificate seen', payment: null, report: null },
+          {
+            title: 'Accounts seen',
+            payment: { number: 2, dueOn: '2027-08-01', amountMinor: 400_000 },
+            report: 'First report',
+          },
+        ],
+      },
+      reads: null,
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Conditions when it was signed' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Insurance certificate seen')).toBeTruthy();
+    expect(screen.getByText('Holds back every payment.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Holds back payment 2, £4,000 due 1 August 2027. Met when First report is accepted.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('asks somebody with no name on their record to add it before they sign', async () => {
+    open(`${home}/agreement`, {
+      ...forTwo,
+      you: { maySign: true, signed: false, named: false },
+    });
+    expect((await screen.findByRole('link', { name: 'your details' })).getAttribute('href')).toBe(
+      '/northfield/profile',
+    );
+    expect(screen.queryByRole('button', { name: 'Sign the agreement' })).toBeNull();
+  });
+
+  it('offers no signature to somebody who may not submit', async () => {
+    open(`${home}/agreement`, { ...forTwo, you: { maySign: false, signed: false } });
+    expect(await screen.findByText(/You cannot sign it yourself/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign the agreement' })).toBeNull();
+  });
 });

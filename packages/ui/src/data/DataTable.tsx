@@ -67,7 +67,7 @@ const CONTROLS = 'a[href], button, input, select, textarea';
 // Narrower side padding in a narrow table, such as one in a page's side column,
 // so a few short columns fit without a sideways scroll for a handful of pixels.
 const cell =
-  'px-2 py-2 whitespace-nowrap @xl:px-3 pointer-coarse:[&_a]:inline-block pointer-coarse:[&_a]:py-2.5';
+  'px-2 py-2 whitespace-nowrap @xl:px-3 print:px-1.5 print:whitespace-normal pointer-coarse:[&_a]:inline-block pointer-coarse:[&_a]:py-2.5';
 
 /** Which ends of a sideways-scrolling region have more to show. */
 interface Overflow {

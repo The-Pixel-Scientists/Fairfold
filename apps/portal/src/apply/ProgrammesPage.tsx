@@ -7,7 +7,7 @@ import { EmptyState, Link, buttonLook } from '@pixel-scientists/ui';
 import { callApi } from '../api.ts';
 import { ReadPage, homeCrumb } from '../party/parts.tsx';
 import { useRead } from '../party/useRead.ts';
-import { programmePath } from '../paths.ts';
+import { WHICH_GRANT_PATH, programmePath } from '../paths.ts';
 import { awardRange, closingTime } from './format.ts';
 import { ApplyScreen } from './parts.tsx';
 
@@ -72,7 +72,12 @@ function List() {
       title={TITLE}
       breadcrumbs={breadcrumbs}
       intro={
-        <p>These programmes are taking applications now. Choose one to read about it first.</p>
+        <>
+          <p>These programmes are taking applications now. Choose one to read about it first.</p>
+          <p>
+            Not sure which? <Link to={WHICH_GRANT_PATH}>Check which grants fit you</Link>.
+          </p>
+        </>
       }
       read={read}
       retry={retry}

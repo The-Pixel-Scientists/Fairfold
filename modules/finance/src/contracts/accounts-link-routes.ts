@@ -33,6 +33,8 @@ import {
   accountsRecordDetailSchema,
   accountsRecordListSchema,
   accountsRecordQuerySchema,
+  accountsSignInAnswerSchema,
+  accountsSignInSchema,
   leaveOutInputSchema,
   readyListSchema,
   readyQuerySchema,
@@ -72,6 +74,23 @@ const setAccountsCredentials = defineRoute({
   path: '/console/payments/accounts-link/credentials',
   summary: 'Enter new credentials for the accounts package',
   body: accountsCredentialsSchema,
+  responses: { 200: accountsOverviewSchema },
+});
+
+const startAccountsSignIn = defineRoute({
+  ...manage,
+  method: 'POST',
+  path: '/console/payments/accounts-link/sign-in',
+  summary: 'Begin signing in to an accounts package that asks a person to',
+  responses: { 200: accountsSignInSchema },
+});
+
+const finishAccountsSignIn = defineRoute({
+  ...manage,
+  method: 'POST',
+  path: '/console/payments/accounts-link/sign-in/finish',
+  summary: 'Take what the accounts package sent the member back with',
+  body: accountsSignInAnswerSchema,
   responses: { 200: accountsOverviewSchema },
 });
 
@@ -296,6 +315,8 @@ export const accountsLinkRoutes = {
   getAccountsOverview,
   createAccountsLink,
   setAccountsCredentials,
+  startAccountsSignIn,
+  finishAccountsSignIn,
   setAccountsSettings,
   endAccountsLink,
   refreshAccountsLink,

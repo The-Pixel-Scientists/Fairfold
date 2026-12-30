@@ -23,6 +23,10 @@
 //   names the board's decision, and a release refuses any award that is not
 //   ready. Asking again and naming the board's decision take
 //   `grants.decisions.record`.
+// - A decision with no award may give reasons from the organisation's own
+//   list, and any decision may have feedback (ADR 0115). Reasons are staff's
+//   alone. Feedback reaches the applicant with the release. Recording says
+//   which reasons changed, and never the feedback's words.
 
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
@@ -41,9 +45,14 @@ import {
 import {
   boardDecisionLinkSchema,
   bulkDecisionInputSchema,
-  decisionInputSchema,
+  oneDecisionInputSchema,
   releaseInputSchema,
 } from './inputs.ts';
+import {
+  decisionReasonsInputSchema,
+  reasonFiguresSchema,
+  savedDecisionReasonsSchema,
+} from './reasons.ts';
 
 const staff = { audience: 'console', module: 'grants', scope: 'tenant' } as const;
 
@@ -68,9 +77,10 @@ export const recordDecision = defineRoute({
   ...record,
   ...submission,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/submissions/:submissionId/decision',
   summary: "Record or change a submission's unreleased decision, without telling the applicant",
-  body: decisionInputSchema,
+  body: oneDecisionInputSchema,
   responses: { 200: decisionSchema },
 });
 
@@ -141,6 +151,35 @@ export const linkAwardBoardDecision = defineRoute({
   responses: { 200: awardAuthoritySchema },
 });
 
+export const getDecisionReasons = defineRoute({
+  ...staff,
+  permission: 'grants.programmes.manage',
+  method: 'GET',
+  path: '/console/decision-reasons',
+  summary: 'The reasons a decision may give for no award, as the organisation words them',
+  responses: { 200: savedDecisionReasonsSchema },
+});
+
+export const setDecisionReasons = defineRoute({
+  ...staff,
+  permission: 'grants.programmes.manage',
+  method: 'PUT',
+  path: '/console/decision-reasons',
+  summary: 'Name, order, add and switch off the reasons a decision may give',
+  body: decisionReasonsInputSchema,
+  refusesStale: true,
+  responses: { 200: savedDecisionReasonsSchema },
+});
+
+export const getReasonFigures = defineRoute({
+  ...record,
+  method: 'GET',
+  path: '/console/decision-reasons/figures',
+  summary: 'How often each reason was given, for a round, a programme or all of them',
+  query: z.strictObject({ programmeId: idSchema.optional(), roundId: idSchema.optional() }),
+  responses: { 200: reasonFiguresSchema },
+});
+
 export const decisionRoutes = {
   listDecisions,
   recordDecision,
@@ -151,4 +190,7 @@ export const decisionRoutes = {
   askAwardApproval,
   listAwardBoardDecisions,
   linkAwardBoardDecision,
+  getDecisionReasons,
+  setDecisionReasons,
+  getReasonFigures,
 } as const;

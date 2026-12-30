@@ -51,6 +51,7 @@ async function run(settings: Settings, scratch: string): Promise<void> {
     otherDatabases: settings.otherDatabases,
     keyId: settings.keyId,
     recipients,
+    tiers: settings.tiers,
     // Whole seconds, because some stores keep retention dates to the second.
     now: () => new Date(Math.floor(Date.now() / 1000) * 1000),
     suffix: randomBytes(4).toString('hex'),

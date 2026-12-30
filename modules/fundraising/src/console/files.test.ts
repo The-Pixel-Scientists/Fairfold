@@ -14,12 +14,26 @@ import { givenIn, writeLetter } from './thanks/letter.ts';
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 describe('the rows of a file', () => {
-  const read = (rows: string[][], headings = false) =>
+  const read = (rows: string[][], headings = false, currency = 'GBP') =>
     readRows(
       rows.map((cells, index) => ({ row: index + 1, cells })),
       { receivedOn: 0, amount: 1, name: 2, reference: 3, email: 4 },
-      { headings, digits: 2, today: '2026-12-22' },
+      { headings, currency, digits: 2, today: '2026-12-22' },
     );
+
+  it('are never taken for the file’s own currency where the amount says another', () => {
+    const amounts = ['€50.00', 'EUR 50.00', '$50', '50.00 XAG', '£50.00', 'GBP 50.00', '50.00'];
+    const rows = amounts.map((amount) => ['1/12/2026', amount]);
+    const pounds = read(rows);
+    expect(pounds.unread).toEqual([
+      { line: 1, why: 'It is in EUR, not GBP.' },
+      { line: 2, why: 'It is in EUR, not GBP.' },
+      { line: 3, why: 'It is in USD, not GBP.' },
+      { line: 4, why: 'It is in XAG, not GBP.' },
+    ]);
+    expect(pounds.read.map(({ amountMinor }) => amountMinor)).toEqual([5_000, 5_000, 5_000]);
+    expect(read(rows, false, 'EUR').read.map(({ line }) => line)).toEqual([1, 2, 7]);
+  });
 
   it('become gifts, with the same one twice marked', () => {
     const { read: gifts, unread } = read(
@@ -64,6 +78,32 @@ describe('the rows of a file', () => {
       { line: 3, why: '“0.00” is not an amount of money that came in.' },
       { line: 4, why: '“-5” is not an amount of money that came in.' },
       { line: 5, why: 'Its reference is too long, or has something odd in it.' },
+    ]);
+  });
+
+  it('are read where a cell is wrapped over two lines or holds marks nobody can see', () => {
+    const { read: gifts, unread } = read([
+      ['1/12/2026', '5', 'Ada\u200B Lovelace\u200E', 'GP-2', 'ada@example.org\u00A0'],
+      ['1/12/2026', '', 'No amount'],
+      ['', '5', 'No day'],
+    ]);
+    expect(gifts).toMatchObject([{ name: 'Ada Lovelace', email: 'ada@example.org' }]);
+    expect(unread).toEqual([
+      { line: 2, why: 'It has no amount.' },
+      { line: 3, why: 'It does not say which day it came in.' },
+    ]);
+  });
+
+  it('name the row of an amount larger than a gift can be', () => {
+    const { read: gifts, unread } = read([
+      ['1/12/2026', '1,000,000,000.00', 'Just fits'],
+      ['1/12/2026', '1,000,000,000.01', 'Too large'],
+      ['1/12/2026', '9999999999', 'Far too large'],
+    ]);
+    expect(gifts).toMatchObject([{ amountMinor: 100_000_000_000 }]);
+    expect(unread).toEqual([
+      { line: 2, why: '“1,000,000,000.01” is more than one gift can be recorded as.' },
+      { line: 3, why: '“9999999999” is more than one gift can be recorded as.' },
     ]);
   });
 

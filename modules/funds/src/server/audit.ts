@@ -3,7 +3,8 @@
 // The party the module's audit events are about (ADR 0027). A fund, a
 // budget and a period are the organisation's own plans, so their events
 // have no subject: a fund's event names the donor field when it changes,
-// and never who the donor is. Which funds an award draws on is a choice
+// and never who the donor is, and an event about what a donor said holds
+// the answer and never the donor or the note. Which funds an award draws on is a choice
 // about money, kept with the award.
 
 import type { FundsAuditAction } from '../contracts/index.ts';
@@ -26,6 +27,16 @@ export const fundsSubjectRules: Readonly<Record<FundsAuditAction, SubjectRule>> 
   'funds.fund.closed': plans,
   'funds.fund.reopened': plans,
   'funds.fund.budget_set': plans,
+  'funds.fund.figure_added': plans,
+  'funds.fund.figure_removed': plans,
+  'funds.fund.entry_added': plans,
+  'funds.fund.entry_removed': plans,
+  'funds.fund.charge_started': plans,
+  'funds.fund.charge_ended': plans,
+  'funds.fund.donor_view_added': plans,
+  'funds.fund.donor_view_removed': plans,
+  'funds.charge_rule.created': plans,
+  'funds.charge_rule.changed': plans,
   'funds.allocation.set': choice,
   'funds.budget_move.requested': plans,
   'funds.budget_move.applied': plans,

@@ -63,6 +63,7 @@ import type { ModuleJob } from '../worker/registry.ts';
 import { registrants, registrationForms } from './engage-events.ts';
 import { formInvitations } from './forms-invitations.ts';
 import { publicPageChange } from './last-changes.ts';
+import { serviceJobs, serviceParts } from './engage-service.ts';
 import type { ModuleDependencies, ModuleFactory } from './types.ts';
 
 /** The send queue (migration 0174): a mailing's id and nothing else. */
@@ -192,6 +193,7 @@ export const engageComposition: ModuleFactory = (deps) => {
       return platform.tenantTimeZone(tx, id);
     },
     canSend: settings.marketing !== undefined,
+    service: serviceParts(deps),
     queueSend: async (tx, mailingId, by) => {
       await sendJob(
         tx,
@@ -331,9 +333,19 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.changeAttendee, handlers.changeAttendee, { replay: handlers.getEvent }),
       route(engageRoutes.removeAttendee, handlers.removeAttendee),
       route(engageRoutes.takeRegistrations, handlers.takeRegistrations),
+      route(engageRoutes.getMailingService, handlers.getMailingService),
+      route(engageRoutes.linkMailingService, handlers.linkMailingService),
+      route(engageRoutes.setMailingServiceKey, handlers.setMailingServiceKey),
+      route(engageRoutes.setMailingServiceAudience, handlers.setMailingServiceAudience),
+      route(engageRoutes.estimateMailingServiceShare, handlers.estimateMailingServiceShare),
+      route(engageRoutes.addMailingServiceShare, handlers.addMailingServiceShare),
+      route(engageRoutes.endMailingServiceShare, handlers.endMailingServiceShare),
+      route(engageRoutes.updateMailingService, handlers.updateMailingService),
+      route(engageRoutes.endMailingService, handlers.endMailingService),
+      route(engageRoutes.listMailingServicePeople, handlers.listMailingServicePeople),
       ...fundingPublicRoutes(deps),
     ],
-    jobs: [sendJobHandler],
+    jobs: [sendJobHandler, ...serviceJobs(deps, audiences)],
     subjectData: [engageSubjectData],
     erasure: [engageErasure],
     warehouse: [engageWarehouse],

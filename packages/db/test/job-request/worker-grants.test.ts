@@ -16,6 +16,8 @@
 // reads the tenant's time zone, the publisher details and a released
 // award's round and programme, and erasure deletes monitoring answers by
 // application (migration 0120, test/job-request/worker-publication-erasure.test.ts).
+// It also reads which variation changed an award and each grant's status
+// (migration 0555).
 // The export reads a revision request, and its check runs as the worker
 // when the worker changes an application (migration 0300).
 // The cross-tenant tests of grants.decision, grants.decision_email,
@@ -123,6 +125,24 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'moved_at',
     'moved_by',
   ],
+  // Migration 0555: the publication job counts an award as the grants
+  // register shows it. A variation's reason and who recorded a status stay out.
+  'grants.variation': [
+    'tenant_id',
+    'id',
+    'application_id',
+    'status',
+    'award_after_minor',
+    'settled_at',
+  ],
+  'grants.grant_status': [
+    'tenant_id',
+    'id',
+    'application_id',
+    'status',
+    'effective_on',
+    'created_at',
+  ],
   'grants.application_file': [
     'tenant_id',
     'id',
@@ -189,6 +209,8 @@ const RELEASE_EMAIL_RIGHTS = [
   'EXECUTE on function party.erase_party(uuid,uuid)',
   // The erased-party guards call it on the worker's writes (migration 0033).
   'EXECUTE on function party.is_erased(uuid,uuid)',
+  // Recording an unsubscribe made at the funder's mailing service (migration 0565).
+  'EXECUTE on function party.record_unsubscribe(uuid,uuid,text,text,bytea,integer,uuid)',
   // The message notification job (migration 0052).
   'SELECT on grants.application_message',
   // The subject access export reads a revision request (migration 0300)
@@ -198,6 +220,10 @@ const RELEASE_EMAIL_RIGHTS = [
   // And who worked on an application, handovers and a grantee's variation
   // requests (migration 0381).
   'SELECT on grants.application_colleague',
+  // The agreements somebody signed, and clearing their role when they are erased (migration 0540).
+  'SELECT on grants.agreement_signature',
+  'UPDATE on column grants.agreement_signature.role',
+  'UPDATE on column grants.agreement_signature.signer_name',
   'SELECT on grants.application_handover',
   'SELECT on grants.variation_request',
   // A fellow's subject data, and erasing what a review says of them (migration 0403).
@@ -206,6 +232,25 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on grants.fellowship_review',
   'SELECT on grants.fellowship_change',
   'UPDATE on column grants.fellowship_review.note',
+  // The applicant's subject data, and erasing the feedback on a decision (migration 0530).
+  'SELECT on grants.decision_feedback',
+  'SELECT on grants.decision_reason_setting',
+  'UPDATE on column grants.decision_feedback.feedback',
+  // The people an applicant named, and erasing them with what they wrote (migration 0532). It
+  // never reads what a referee said.
+  'SELECT on grants.named_referee',
+  'DELETE on grants.named_referee',
+  ...['tenant_id', 'id', 'application_id'].map(
+    (name) => `SELECT on column grants.reference.${name}`,
+  ),
+  'DELETE on grants.reference',
+  ...['tenant_id', 'id', 'reference_id'].map(
+    (name) => `SELECT on column grants.reference_answer.${name}`,
+  ),
+  'DELETE on grants.reference_answer',
+  // And a rating set by hand on their grant, with why (migration 0544).
+  'SELECT on grants.rating_by_hand',
+  'UPDATE on column grants.rating_by_hand.explanation',
   // Emailing voters their links and reminders, and deleting a register once
   // its time is up (migration 0416). Never a ballot.
   'SELECT on grants.vote',
@@ -307,6 +352,8 @@ const RELEASE_EMAIL_RIGHTS = [
   'SELECT on column grants.progress_report.covers_to',
   // The notes on each section of a report sent back, for the export (0307).
   'SELECT on column grants.progress_report.return_notes',
+  // And when it first came in (migration 0544).
+  'SELECT on column grants.progress_report.first_submitted_at',
   // A funder's own name for a kind of review, in a decision email (0195).
   ...['tenant_id', 'id', 'key', 'name'].map(
     (column) => `SELECT on column grants.review_kind.${column}`,
@@ -353,6 +400,8 @@ const RELEASE_EMAIL_RIGHTS = [
   // What an import row is compared with, and how its own fields are read (0455).
   ...['custom_fields', 'base_currency'].map((column) => `SELECT on column app.tenant.${column}`),
   ...['website', 'custom'].map((column) => `SELECT on column party.organisation.${column}`),
+  // The currencies a payment read from a service may be in (0505).
+  'SELECT on column app.tenant.award_currencies',
   'SELECT on column app.tenant.name',
   // What the organisation calls its regulator, in a breach's reminder (migration 0484).
   'SELECT on column app.tenant.wording',

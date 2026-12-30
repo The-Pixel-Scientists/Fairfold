@@ -108,8 +108,7 @@ export default function AccountsRecordsPage() {
       />
       <WhenLoaded state={state} label="Loading the records" retry={retry}>
         {({ overview, list: found }) => {
-          const journals =
-            overview.link !== null && accountsPackages[overview.link.package].journals;
+          const byFile = overview.link !== null && accountsPackages[overview.link.package].file;
           // The address names a file where someone came from its page.
           const inFile = list.value('file') !== '';
           return found === null ? (
@@ -129,10 +128,10 @@ export default function AccountsRecordsPage() {
                     label: 'Show',
                     // Nobody refuses a file, and what is in one is not on its way.
                     options: Object.entries(recordShows)
-                      .filter(([value]) => !journals || value !== 'failed')
+                      .filter(([value]) => !byFile || value !== 'failed')
                       .map(([value, label]) => ({
                         value,
-                        label: journals ? (fileShows[value] ?? label) : label,
+                        label: byFile ? (fileShows[value] ?? label) : label,
                       })),
                   },
                   {

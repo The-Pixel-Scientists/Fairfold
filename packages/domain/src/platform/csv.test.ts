@@ -2,7 +2,16 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { columnsNamed, csvRecords, distinctCells, readCsvRows, readDay } from './csv.ts';
+import {
+  cellWords,
+  columnsNamed,
+  commaFileProblem,
+  csvRecords,
+  distinctCells,
+  otherSeparator,
+  readCsvRows,
+  readDay,
+} from './csv.ts';
 
 const cellsOf = (file: string) => readCsvRows(file).map(({ cells }) => cells);
 
@@ -23,6 +32,57 @@ describe('csvRecords', () => {
 
   it('reads an empty file as no records', () => {
     expect(csvRecords('')).toEqual([]);
+  });
+
+  it('reads a quotation mark in the middle of a value as the mark itself', () => {
+    expect(csvRecords('Imp 5" Pipe Club,Brantmoor\nNext,Row\n"A ""b""" c,"d"e\n')).toEqual([
+      ['Imp 5" Pipe Club', 'Brantmoor'],
+      ['Next', 'Row'],
+      ['A "b" c', 'de'],
+    ]);
+  });
+
+  it('reads columns separated by the mark it is given', () => {
+    expect(csvRecords('Name;Amount\r\n"Mill; Lane";12,50\r\n', ';')).toEqual([
+      ['Name', 'Amount'],
+      ['Mill; Lane', '12,50'],
+    ]);
+    expect(csvRecords('Name\tAmount\nMill, Lane\t12\n', '\t')).toEqual([
+      ['Name', 'Amount'],
+      ['Mill, Lane', '12'],
+    ]);
+  });
+});
+
+describe('a file that is not separated by commas', () => {
+  it('is known by its first two lines', () => {
+    expect(otherSeparator('\uFEFFName;Legal form;Town\r\nMill;Charity;Brantmoor\r\n')).toBe(';');
+    expect(otherSeparator('Name\tTown\n\nMill\tBrantmoor\n')).toBe('\t');
+    expect(otherSeparator('Name;Town\n')).toBe(';');
+    expect(otherSeparator('Name,Town\nMill,Brantmoor\n')).toBeNull();
+    expect(otherSeparator('')).toBeNull();
+  });
+
+  it('is not seen in a heading or a value that only holds the mark', () => {
+    expect(otherSeparator('Name; in full\nAda Mill\n')).toBeNull();
+    expect(otherSeparator('"Name; in full";"x"\nAda,Mill\n')).toBeNull();
+    expect(otherSeparator('Name,Notes; more,Town\nMill,a;b;c,Brantmoor\n')).toBeNull();
+  });
+
+  it('is put in words for whoever chose it', () => {
+    expect(commaFileProblem('Name;Town\nMill;Brantmoor\n')).toBe(
+      'This file uses semicolons between columns, where commas are needed. Save it again with commas between columns, then choose it again.',
+    );
+    expect(commaFileProblem('Name\tTown\nMill\tBrantmoor\n')).toMatch(/^This file uses tabs /);
+    expect(commaFileProblem('Name,Town\n"Mill, The","Brant""moor"\n,\n')).toBeNull();
+  });
+
+  it('names the row of a quotation mark a CSV file cannot hold as it is', () => {
+    expect(commaFileProblem('Name,Town\n"Two\nlines",x\nImp 5" Pipe Club,Brantmoor\n')).toBe(
+      'Row 3 has a quotation mark in the middle of a value. Take the mark out, or open the file in a spreadsheet and save it as CSV again, then choose it again.',
+    );
+    expect(commaFileProblem('Name,Town\nMill,"Brant"moor\n')).toMatch(/^Row 2 /);
+    expect(commaFileProblem('Name,Town\nMill,x\nAda,"12 inch\nBo,y\n')).toMatch(/^Row 3 /);
   });
 });
 
@@ -76,6 +136,46 @@ describe('a file someone chooses', () => {
       { row: 1, cells: ['a', 'b'] },
       { row: 4, cells: ['c\nd', 'e'] },
     ]);
+  });
+
+  it('reads a month by its name or the start of it, and nothing that only begins like one', () => {
+    for (const day of ['4 March 2026', '04-Mar-2026', '4 mar 26']) {
+      expect(readDay(day)).toBe('2026-03-04');
+    }
+    expect(readDay('1 Sept 2026')).toBe('2026-09-01');
+    for (const day of ['4 Marzipan 2026', '4 Ma 2026', '1 Febtember 2026']) {
+      expect(readDay(day)).toBeNull();
+    }
+  });
+
+  it('keeps the rows after a quotation mark that is never closed', () => {
+    expect(readCsvRows('Name,Note\nAda,"12 inch\nBo,fine\nCy,"a ""b"" c"\n')).toEqual([
+      { row: 1, cells: ['Name', 'Note'] },
+      { row: 2, cells: ['Ada', '"12 inch'] },
+      { row: 3, cells: ['Bo', 'fine'] },
+      { row: 4, cells: ['Cy', 'a "b" c'] },
+    ]);
+    expect(cellsOf('a,"')).toEqual([['a', '"']]);
+    expect(cellsOf('a,"b""')).toEqual([['a', '"b""']]);
+  });
+
+  it('finds what separates the values, whatever a quoted heading holds', () => {
+    expect(cellsOf('"Name, in full";Amount\nAda;12,50\n')).toEqual([
+      ['Name, in full', 'Amount'],
+      ['Ada', '12,50'],
+    ]);
+    expect(cellsOf('Name\tAmount\nAda\t1\n')).toEqual([
+      ['Name', 'Amount'],
+      ['Ada', '1'],
+    ]);
+  });
+
+  it('has the words of a cell on one line, without the marks nobody can see', () => {
+    expect(cellWords(' Thank you\r\nfor all\tyou do\u2028always ')).toBe(
+      'Thank you for all you do always',
+    );
+    expect(cellWords('Zero\u200Bwidth\u00AD \u200Eand\uFEFF\u00A0more')).toBe('Zerowidth and more');
+    expect(cellWords('Zoë O’Brien 🎉')).toBe('Zoë O’Brien 🎉');
   });
 
   it('has its columns found by the headings they are known by', () => {

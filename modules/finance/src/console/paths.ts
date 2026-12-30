@@ -6,6 +6,7 @@ export const PAYMENTS_PATH = '/payments';
 export const PAYEES_PATH = '/payments/payees';
 export const LEDGER_PATH = '/payments/ledger';
 export const LEDGER_EXPORT_PATH = '/payments/ledger-export';
+export const BANK_PATH = '/payments/bank';
 
 export const OWED_PATH = '/payments/owed';
 export const NEW_OWED_PATH = '/payments/owed/new';
@@ -15,6 +16,7 @@ export const ACCOUNTS_RECORDS_PATH = '/payments/accounts/records';
 export const ACCOUNTS_SETTINGS_PATH = '/payments/accounts/settings';
 export const ACCOUNTS_CODES_PATH = '/payments/accounts/codes';
 export const ACCOUNTS_LAYOUT_PATH = '/payments/accounts/layout';
+export { ACCOUNTS_CONNECTED_PATH } from '../contracts/index.ts';
 export const ACCOUNTS_FILES_PATH = '/payments/accounts/files';
 
 export const owedPath = (owedId: string) => `/payments/owed/${owedId}`;

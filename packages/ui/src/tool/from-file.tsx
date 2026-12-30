@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 
-import { Button, Checkbox, ChoiceField, DataTable, Panel } from '../index.ts';
+import { Button, Checkbox, ChoiceField, DataTable, Disclosure, Panel } from '../index.ts';
 import type { Column, UseSubmit } from '../index.ts';
 import { count, counted } from './words.ts';
 
@@ -93,6 +93,12 @@ export function FileColumns<Field extends string>({
   );
 }
 
+const unreadRow = ({ line, why }: { readonly line: number; readonly why: string }) => (
+  <li key={line}>
+    Line {String(line)}: {why}
+  </li>
+);
+
 /** The rows of a file that are left out because they could not be read, and why. */
 export function UnreadRows({
   rows,
@@ -109,13 +115,16 @@ export function UnreadRows({
         These are left out. Put them right in the file and choose it again, or {byHand}.
       </p>
       <ul className="flex flex-col gap-1 text-body">
-        {rows.slice(0, UNREAD_SHOWN).map(({ line, why }) => (
-          <li key={line}>
-            Line {String(line)}: {why}
-          </li>
-        ))}
-        {rows.length > UNREAD_SHOWN && <li>and {count(rows.length - UNREAD_SHOWN)} more</li>}
+        {rows.slice(0, UNREAD_SHOWN).map(unreadRow)}
       </ul>
+      {/* Every row is named, so each can be put right: the rest open when asked for. */}
+      {rows.length > UNREAD_SHOWN && (
+        <Disclosure label={`and ${count(rows.length - UNREAD_SHOWN)} more`}>
+          <ul className="flex flex-col gap-1 text-body">
+            {rows.slice(UNREAD_SHOWN).map(unreadRow)}
+          </ul>
+        </Disclosure>
+      )}
     </Panel>
   );
 }

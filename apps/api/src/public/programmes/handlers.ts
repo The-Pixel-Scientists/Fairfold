@@ -10,17 +10,20 @@
 import { idSchema } from '@pixel-scientists/domain';
 import {
   publicEligibilityItemSchema,
+  publicRoundCheckSchema,
   publicRoundSchema,
   type getPublicRound,
+  type listPublicRoundChecks,
   type listPublicRounds,
   type PublicRound,
+  type PublicRoundCheck,
 } from '@pixel-scientists/grants/contracts';
 import { z } from 'zod';
 
 import type { PublicTenants } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
-import type { OpenRoundRow } from './open-rounds.ts';
+import type { OpenRoundRow, RoundCheckRow } from './open-rounds.ts';
 
 const notFound = (): Error => new ApiError(404, undefined, { reason: 'not_found' });
 
@@ -58,6 +61,17 @@ function toPublicRound(row: OpenRoundRow): PublicRound {
   }
 }
 
+function toPublicRoundCheck(row: RoundCheckRow): PublicRoundCheck {
+  const checked = publicRoundCheckSchema.safeParse({
+    roundId: row.round_id,
+    applicants: row.applicants,
+    area: { words: row.area_words, postcodes: row.area_postcodes },
+    questions: row.questions,
+  });
+  if (!checked.success) throw new Error("A public round's checks did not pass their schema.");
+  return checked.data;
+}
+
 export function programmeHandlers(tenants: PublicTenants) {
   const listPublicRoundsHandler: Handler<typeof listPublicRounds> = async ({ input }) => {
     const rows = await tenants.rounds(input.params.slug);
@@ -72,5 +86,11 @@ export function programmeHandlers(tenants: PublicTenants) {
     return toPublicRound(row);
   };
 
-  return { listPublicRoundsHandler, getPublicRoundHandler };
+  const listPublicRoundChecksHandler: Handler<typeof listPublicRoundChecks> = async ({ input }) => {
+    const rows = await tenants.roundChecks(input.params.slug);
+    if (rows.length === 0) throw notFound();
+    return { checks: rows.map(toPublicRoundCheck) };
+  };
+
+  return { listPublicRoundsHandler, getPublicRoundHandler, listPublicRoundChecksHandler };
 }

@@ -25,6 +25,7 @@ import {
 import {
   budgetMinor,
   funded,
+  fundLeft,
   plainShare,
   readBook,
   toUse,
@@ -103,7 +104,14 @@ export function checkUse(
         );
       return [
         fundId,
-        useProblems(fund, { use: use.use, programmeId: use.programme?.id ?? null }, days, periods),
+        useProblems(
+          fund,
+          { use: use.use, programmeId: use.programme?.id ?? null },
+          days,
+          periods,
+          fundLeft(book, fundId, changed)?.afterMinor ?? null,
+          book.answerOf(fundId, use),
+        ),
       ];
     }),
   );

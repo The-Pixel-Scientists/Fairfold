@@ -10,12 +10,15 @@ import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   configDiff,
   reviewKinds,
+  type AdjustedScores,
+  type Criterion,
   type ReviewKindNameInput,
   type ReviewKindNameList,
   type RubricInput,
   type Stage,
   type StageList,
   type StagesInput,
+  type UsedRubricList,
 } from '../../contracts/index.ts';
 import { recordConfig } from './change.ts';
 import type { Args, GrantsDependencies, RoundParams } from './context.ts';
@@ -38,10 +41,53 @@ const NAME_TAKEN = 'Another kind of review already has this name. Choose a diffe
 const QUESTION_IN_USE =
   'Reviewers have already answered this question, so it cannot be removed. Keep it in the list, or change its wording.';
 
+const RUBRIC_USED =
+  'Reviewers have started scoring on this rubric, so its criteria, its weights, its scales and what each score means stay as they are. To score on a different rubric, add another stage.';
+
+const NO_RUBRIC =
+  'This stage has no rubric, so it has no scores to adjust. Add criteria to its rubric first.';
+
+/** The most rubrics the list to start from holds. */
+const MAX_RUBRICS = 200;
+
+type CriterionInput = RubricInput['criteria'][number];
+
+/** What each score means as it is stored: nothing at all when no score is described. */
+const wordsOf = ({ scoreWords = [] }: Pick<CriterionInput, 'scoreWords'>): string[] =>
+  scoreWords.some((words) => words !== '') ? scoreWords : [];
+
+/**
+ * A criterion with its score descriptions settled: those sent, or, where they
+ * were left out, those it already has while its scale is the same.
+ */
+function withWords(criterion: CriterionInput, before: Criterion | undefined): CriterionInput {
+  const same =
+    before?.scaleMin === criterion.scaleMin && before.scaleMax === criterion.scaleMax
+      ? before.scoreWords
+      : undefined;
+  return { ...criterion, scoreWords: wordsOf({ scoreWords: criterion.scoreWords ?? same }) };
+}
+
+/** Whether a total already given would come out differently, or rest on different words. */
+const scoresDifferently = (criterion: CriterionInput, before: Criterion | undefined): boolean =>
+  before === undefined ||
+  before.weight !== criterion.weight ||
+  before.scaleMin !== criterion.scaleMin ||
+  before.scaleMax !== criterion.scaleMax ||
+  JSON.stringify(before.scoreWords ?? []) !== JSON.stringify(criterion.scoreWords ?? []);
+
 const criterionColumns = (
-  { label, guidance, weight, scaleMin, scaleMax }: RubricInput['criteria'][number],
+  { label, guidance, weight, scaleMin, scaleMax, scoreWords = [] }: CriterionInput,
   position: number,
-) => ({ label, guidance, weight, scale_min: scaleMin, scale_max: scaleMax, position });
+) => ({
+  label,
+  guidance,
+  weight,
+  scale_min: scaleMin,
+  scale_max: scaleMax,
+  score_words: scoreWords,
+  position,
+});
 
 export function stageHandlers(deps: GrantsDependencies) {
   async function listStages({ tx, input }: Args<RoundParams>): Promise<StageList> {
@@ -77,6 +123,15 @@ export function stageHandlers(deps: GrantsDependencies) {
     const kept = new Set(stages.flatMap(({ id }) => id ?? []));
     const removed = before.filter(({ id }) => !kept.has(id)).map(({ id }) => id);
     if (removed.length > 0) {
+      // Asked first: the database refuses to take a scored rubric apart before it gets to the
+      // reviews. The round is held, so no reviewer can be assigned meanwhile.
+      const reviewed = await db
+        .selectFrom('grants.assignment')
+        .select('id')
+        .where('stage_id', 'in', removed)
+        .limit(1)
+        .executeTakeFirst();
+      if (reviewed !== undefined) throw deps.refuse(409, STAGE_IN_USE);
       await removing(STAGE_IN_USE, async () => {
         await db.deleteFrom('grants.rubric_criterion').where('stage_id', 'in', removed).execute();
         await db.deleteFrom('grants.review_question').where('stage_id', 'in', removed).execute();
@@ -143,8 +198,22 @@ export function stageHandlers(deps: GrantsDependencies) {
     const before = (await readStages(tx, roundId)).find(({ id }) => id === stageId);
     if (before === undefined) throw deps.notFound();
     const known = new Set(before.criteria.map(({ id }) => id));
-    const { criteria } = input.body;
-    if (criteria.some(({ id }) => id !== undefined && !known.has(id))) throw deps.notFound();
+    if (input.body.criteria.some(({ id }) => id !== undefined && !known.has(id))) {
+      throw deps.notFound();
+    }
+    const current = new Map(before.criteria.map((criterion) => [criterion.id, criterion]));
+    const beforeOf = ({ id }: CriterionInput) => (id === undefined ? undefined : current.get(id));
+    const criteria = input.body.criteria.map((criterion) =>
+      withWords(criterion, beforeOf(criterion)),
+    );
+    // The round's row is held, and saving a score waits for it, so none arrives meanwhile.
+    if (
+      before.scoredReviews !== undefined &&
+      (criteria.some((criterion) => scoresDifferently(criterion, beforeOf(criterion))) ||
+        before.criteria.some(({ id }) => !criteria.some((criterion) => criterion.id === id)))
+    ) {
+      throw deps.refuse(409, RUBRIC_USED);
+    }
 
     const { reviewKind, reviewsDueOn } = input.body;
     if (
@@ -207,15 +276,21 @@ export function stageHandlers(deps: GrantsDependencies) {
       questions: (await readQuestions(tx, [stageId])).get(stageId) ?? [],
     };
     const diff = configDiff(stageValues([before]), stageValues([after]));
-    if (diff.length > 0) {
-      await recordConfig(deps, tx, context, 'grants.round', roundId, diff);
-      await context.audit.record({
-        action: 'grants.stage.rubric_changed',
-        entityId: stageId,
-        changes: stageFields(diff),
-      });
-    }
-    return after;
+    if (diff.length === 0) return after;
+    // The stage's own time covers its rubric, so somebody saving an older copy is told (ADR 0089).
+    const { updated_at } = await db
+      .updateTable('grants.stage')
+      .set({ updated_by: actor })
+      .where('id', '=', stageId)
+      .returning('updated_at')
+      .executeTakeFirstOrThrow();
+    await recordConfig(deps, tx, context, 'grants.round', roundId, diff);
+    await context.audit.record({
+      action: 'grants.stage.rubric_changed',
+      entityId: stageId,
+      changes: stageFields(diff),
+    });
+    return { ...after, updatedAt: updated_at.toISOString() };
   }
 
   /** Makes the stage's questions answered in words exactly `questions`, in order. */
@@ -257,6 +332,95 @@ export function stageHandlers(deps: GrantsDependencies) {
           .execute();
       }
     }
+  }
+
+  /** The rubrics of the funder's stages, the latest rounds' first. Programmes carry no secrets between their managers. */
+  async function listRubrics({ tx }: Args<unknown>): Promise<UsedRubricList> {
+    const found = await grantsDb(tx)
+      .selectFrom('grants.stage as s')
+      .innerJoin('grants.round as r', 'r.id', 's.round_id')
+      .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
+      .select([
+        's.id',
+        's.name',
+        'r.id as round_id',
+        'r.title as round_title',
+        'p.id as programme_id',
+        'p.title as programme_title',
+      ])
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('grants.rubric_criterion as c')
+            .select('c.id')
+            .whereRef('c.stage_id', '=', 's.id'),
+        ),
+      )
+      .orderBy('r.opens_at', 'desc')
+      .orderBy('r.id')
+      .orderBy('s.position')
+      .limit(MAX_RUBRICS + 1)
+      .execute();
+    const stages = found.slice(0, MAX_RUBRICS);
+    const ids = stages.map((stage) => stage.id);
+    const criteria = await readCriteria(tx, ids);
+    const questions = await readQuestions(tx, ids);
+    return {
+      rubrics: stages.map((stage) => ({
+        stage: { id: stage.id, name: stage.name },
+        round: { id: stage.round_id, title: stage.round_title },
+        programme: { id: stage.programme_id, title: stage.programme_title },
+        criteria: criteria.get(stage.id) ?? [],
+        questions: questions.get(stage.id) ?? [],
+      })),
+      more: found.length > stages.length,
+    };
+  }
+
+  /**
+   * Switches a stage's adjusted scores on or off (ADR 0129). It writes to no
+   * score: what is adjusted is worked out each time scores are read. The
+   * round's history and the audit trail both keep the change.
+   */
+  async function setAdjustedScores({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { stageId: string }; body: AdjustedScores }>): Promise<AdjustedScores> {
+    const { stageId } = input.params;
+    const { on } = input.body;
+    const db = grantsDb(tx);
+    const stage = await db
+      .selectFrom('grants.stage')
+      .select('round_id')
+      .where('id', '=', stageId)
+      .executeTakeFirst();
+    if (stage === undefined) throw deps.notFound();
+    await readRound(tx, stage.round_id, true);
+    const before = (await readStages(tx, stage.round_id)).find(({ id }) => id === stageId);
+    if (before === undefined) throw deps.notFound();
+    const was = before.adjustScores ?? false;
+    if (was === on) return { on };
+    if (on && before.criteria.length === 0) throw deps.refuse(409, NO_RUBRIC);
+    await db
+      .updateTable('grants.stage')
+      .set({ adjust_scores: on, updated_by: context.membership.id })
+      .where('id', '=', stageId)
+      .execute();
+    await recordConfig(
+      deps,
+      tx,
+      context,
+      'grants.round',
+      stage.round_id,
+      configDiff(stageValues([before]), stageValues([{ ...before, adjustScores: on }])),
+    );
+    await context.audit.record({
+      action: 'grants.stage.adjusted_scores_changed',
+      entityId: stageId,
+      changes: { 'grants.stage.adjust_scores': { before: was, after: on } },
+    });
+    return { on };
   }
 
   async function listReviewKindNames({ tx }: Args<unknown>): Promise<ReviewKindNameList> {
@@ -321,5 +485,13 @@ export function stageHandlers(deps: GrantsDependencies) {
     return { key, name };
   }
 
-  return { listStages, setStages, setRubric, listReviewKindNames, nameReviewKind };
+  return {
+    listStages,
+    setStages,
+    setRubric,
+    listRubrics,
+    setAdjustedScores,
+    listReviewKindNames,
+    nameReviewKind,
+  };
 }

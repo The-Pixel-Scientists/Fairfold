@@ -3,6 +3,8 @@
 - **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** Aaron Gardner
+- **Amended by:** [ADR 0102](0102-income-and-what-is-left-in-a-fund.md): Fund
+  Accounting now reads what came in for each fund
 - **Builds on:** [ADR 0033](0033-consent-and-communications.md),
   [ADR 0041](0041-money-and-the-finance-boundary.md) and
   [ADR 0072](0072-funds-budgets-and-what-draws-on-them.md)
@@ -18,7 +20,9 @@ Fairfold already has that record of people and organisations, their consent,
 a tool that sends mailings and, in Fund Accounting, the funds a gift can be
 restricted to. Fundraising (`fundraising`) adds the giving. ADR 0041 sets its
 limits: it takes no card or Direct Debit payments, holds no money, runs no
-lotteries, and the accounts package stays the book of record.
+lotteries, and the accounts package stays the book of record. _Since [ADR
+0103](0103-payments-coming-in.md) it reads what a payment service took. It
+still takes nothing itself._
 
 Gift Aid needs the most care. A charity that claims wrongly pays the money
 back, sometimes with a penalty, and HMRC can ask for the declaration behind

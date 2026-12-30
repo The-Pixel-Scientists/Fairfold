@@ -6,16 +6,21 @@ import type { Column, RowSelection } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
 import type { DecisionRow } from '../../contracts/index.ts';
+import { withheldWords } from '../assessment/words.ts';
 import { submissionPath } from '../submissions/paths.ts';
-import { countOf } from './totals.ts';
+import { countOf, saidWords } from './totals.ts';
 import { Missing, OutcomeTag, ReleaseState } from './words.tsx';
 
 const isReleased = (row: DecisionRow) => (row.decision?.releasedAt ?? null) !== null;
+
+const twoPlaces = (score: number) =>
+  formatNumber(score, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** What a column sorts by. A submission with no score or amount sorts below those with one. */
 const sortKeys = {
   organisation: (row: DecisionRow) => row.organisation.name,
   score: (row: DecisionRow) => row.meanScore ?? -1,
+  adjusted: (row: DecisionRow) => row.adjustedScore ?? -1,
   outcome: (row: DecisionRow) => row.decision?.outcome ?? '',
   amount: (row: DecisionRow) => row.decision?.amount?.amountMinor ?? -1,
   release: (row: DecisionRow) => (isReleased(row) ? 1 : 0),
@@ -23,6 +28,8 @@ const sortKeys = {
 
 export interface DecisionsTableProps {
   rows: readonly DecisionRow[];
+  /** Whether the round uses adjusted scores and has enough to work them out, so they get a column beside the scores given. */
+  adjusted: boolean;
   selection: RowSelection<DecisionRow>;
   /** Shown when the filter leaves no rows. */
   empty: ReactNode;
@@ -34,6 +41,7 @@ export interface DecisionsTableProps {
 /** A round's submissions with their scores and decisions, in the order the API gave them until a heading is pressed. */
 export function DecisionsTable({
   rows,
+  adjusted,
   selection,
   empty,
   onRecord,
@@ -57,26 +65,49 @@ export function DecisionsTable({
     },
     {
       key: 'score',
-      header: 'Mean score',
+      header: adjusted ? 'Mean score as given' : 'Mean score',
       align: 'end',
       sortable: true,
       cell: (row) =>
-        row.meanScore === null ? (
+        row.withheld ? (
+          <Missing>{withheldWords(row.withheld)}</Missing>
+        ) : row.meanScore === null ? (
           <Missing>No reviews yet</Missing>
         ) : (
           <span className="flex flex-col items-end">
-            <span>
-              {formatNumber(row.meanScore, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
+            <span>{twoPlaces(row.meanScore)}</span>
             <span className="text-sm text-muted">{countOf(row.reviews, 'review')}</span>
           </span>
         ),
     },
+    ...(adjusted
+      ? [
+          {
+            key: 'adjusted',
+            header: 'Adjusted score',
+            align: 'end',
+            sortable: true,
+            cell: (row: DecisionRow) =>
+              row.withheld || (row.adjustedScore ?? null) === null ? (
+                <Missing>{row.withheld ? 'Hidden' : 'None'}</Missing>
+              ) : (
+                <span className="font-semibold">{twoPlaces(row.adjustedScore ?? 0)}</span>
+              ),
+          } as const,
+        ]
+      : []),
     {
       key: 'outcome',
       header: 'Outcome',
       sortable: true,
-      cell: (row) => <OutcomeTag decision={row.decision} />,
+      cell: (row) => (
+        <span className="flex flex-col items-start gap-1">
+          <OutcomeTag decision={row.decision} />
+          {saidWords(row.decision) !== '' && (
+            <span className="text-sm text-muted">{saidWords(row.decision)}</span>
+          )}
+        </span>
+      ),
     },
     {
       key: 'amount',

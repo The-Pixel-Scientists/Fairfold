@@ -2,7 +2,13 @@
 //
 // A file's rows read into members, in the browser, before anything is sent.
 
-import { addDays, addMonths, readFullDay, splitName } from '@pixel-scientists/domain/platform';
+import {
+  addDays,
+  addMonths,
+  cellWords,
+  readFullDay,
+  splitName,
+} from '@pixel-scientists/domain/platform';
 import type { CsvRow } from '@pixel-scientists/domain/platform';
 
 import { memberNumberSchema } from '../../contracts/index.ts';
@@ -98,12 +104,13 @@ export function readMembers(
     if (headings && index === 0) return;
     const cell = (field: MemberImportField) => {
       const at = columns[field];
-      return at === undefined ? '' : (cells[at] ?? '').trim();
+      return at === undefined ? '' : cellWords(cells[at] ?? '');
     };
     const given = { firstName: cell('firstName'), lastName: cell('lastName') };
     const name = cell('name') || `${given.firstName} ${given.lastName}`.trim();
     const email = cell('email').slice(0, 254);
-    const word = cell('grade');
+    // As the page lists the file's words, so that each is found by the one chosen for it.
+    const word = (cells[columns.grade ?? -1] ?? '').trim();
     const grade = gradeOf(word);
     const number = cell('number') === '' ? null : cell('number');
     if (name === '' && email === '') {

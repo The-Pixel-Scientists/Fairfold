@@ -3,6 +3,8 @@
 - **Status:** accepted
 - **Date:** 2026-12-22
 - **Deciders:** Aaron Gardner
+- **Amended by:** [ADR 0102](0102-income-and-what-is-left-in-a-fund.md), which
+  adds income and what is left in a fund
 - **Builds on:** [ADR 0041](0041-money-and-the-finance-boundary.md),
   [ADR 0038](0038-workflow-and-approvals.md) and
   [ADR 0016](0016-modular-suite-and-shared-warehouse.md)

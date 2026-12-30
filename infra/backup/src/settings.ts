@@ -9,6 +9,8 @@ import { isAbsolute } from 'node:path';
 import { readDatabaseName, readServer } from '../../../packages/db/scripts/settings.ts';
 import { isLoopbackHost, readSetting, type Env } from '../../../packages/db/src/settings.ts';
 
+import type { KeptTiers } from './tiers.ts';
+
 export interface StoreSettings {
   endpoint: string;
   region: string;
@@ -33,6 +35,7 @@ export interface Settings {
   source: StoreSettings;
   recipientsFile: string;
   keyId: string;
+  tiers: KeptTiers;
   scratchParent: string;
 }
 
@@ -83,6 +86,15 @@ function readProxy(env: Env, name: string): string | null {
   return url.origin;
 }
 
+/** A lock cannot be shortened, so a value that is not one of the two is refused, never guessed at. */
+function readTiers(env: Env): KeptTiers {
+  const tiers = env['TPS_BACKUP_TIERS'] || 'all';
+  if (tiers !== 'all' && tiers !== 'daily') {
+    throw new Error('TPS_BACKUP_TIERS must be all or daily.');
+  }
+  return tiers;
+}
+
 function readStore(env: Env, prefix: string, credentials: string): StoreSettings {
   return {
     endpoint: readEndpoint(env, `${prefix}_ENDPOINT`),
@@ -124,6 +136,7 @@ export function readSettings(env: Env): Settings {
     source: readStore(env, 'TPS_STORAGE', 'TPS_BACKUP_SOURCE_CREDENTIALS_FILE'),
     recipientsFile: readPath(env, 'TPS_BACKUP_RECIPIENTS_FILE'),
     keyId,
+    tiers: readTiers(env),
     scratchParent: readPath(env, 'TPS_BACKUP_SCRATCH_DIR'),
   };
 }

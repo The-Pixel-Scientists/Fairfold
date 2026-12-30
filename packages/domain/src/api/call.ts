@@ -331,7 +331,7 @@ export interface UploadOptions {
   request?: () => UploadRequest;
 }
 
-export type UploadInput<C extends RouteContract> = Part<'params', C>;
+export type UploadInput<C extends RouteContract> = Part<'params', C> & Part<'query', C>;
 
 function newRequest(): UploadRequest {
   const { XMLHttpRequest } = globalThis as unknown as { XMLHttpRequest: new () => UploadRequest };
@@ -373,16 +373,14 @@ export async function upload<const C extends UploadRouteContract>(
 ): Promise<CallResult<C>> {
   const basePath = options.basePath ?? apiBasePath;
   checkTarget(route, basePath);
-  if (
-    !isRawBody(route.body) ||
-    rawUploadProblems(route.body).length > 0 ||
-    route.query !== undefined
-  ) {
-    throw new TypeError('upload() sends a file to a route with a raw upload body and no query.');
+  if (!isRawBody(route.body) || rawUploadProblems(route.body).length > 0) {
+    throw new TypeError('upload() sends a file to a route with a raw upload body.');
   }
   const key = keyFor(route, options.idempotencyKey);
   const errors: FieldProblem[] = [];
-  const params = parsePart('params', route.params, (input as { params?: unknown }).params, errors);
+  const parts = input as { params?: unknown; query?: unknown };
+  const params = parsePart('params', route.params, parts.params, errors);
+  const query = parsePart('query', route.query, parts.query, errors);
   if (errors.length > 0) throw new ProblemError(400, messages.fixFields, { errors });
   const name = fileNameSchema.safeParse(file.name);
   if (!name.success) {
@@ -390,7 +388,7 @@ export async function upload<const C extends UploadRouteContract>(
   }
   if (file.size > route.body.maxBytes) throw new ProblemError(400, fileRefusalMessages.too_large);
 
-  const url = `${basePath}${fillPath(route.path, params)}`;
+  const url = `${basePath}${fillPath(route.path, params)}${queryString(query)}`;
   const { signal, onProgress } = options;
   if (signal?.aborted === true) throw abortReason(signal);
 
