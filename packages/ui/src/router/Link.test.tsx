@@ -201,4 +201,24 @@ describe('Router: links', () => {
     expect(current('Set section')).toBeNull();
     expect(current('Look section')).toBe('page');
   });
+
+  it('marks a link that filters a list only while that filter is on', () => {
+    function Page() {
+      return (
+        <>
+          <Link to="/fellowships">Fellowships</Link>
+          <Link to="/fellowships?cohort=2026">2026</Link>
+          <Link to="/fellowships?cohort=2025">2025</Link>
+        </>
+      );
+    }
+    window.history.replaceState(null, '', '/fellowships?cohort=2026&page=2');
+    render(<Router routes={[{ path: '/fellowships', title: 'Fellowships', component: Page }]} />);
+    const current = (name: string) =>
+      screen.getByRole('link', { name }).getAttribute('aria-current');
+    // The menu's own link has no filter, and still leads to the page that is open.
+    expect(current('Fellowships')).toBe('page');
+    expect(current('2026')).toBe('page');
+    expect(current('2025')).toBeNull();
+  });
 });

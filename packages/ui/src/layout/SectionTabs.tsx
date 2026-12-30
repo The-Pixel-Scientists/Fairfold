@@ -2,7 +2,7 @@
 
 import { cx } from '../cx.ts';
 import { tabLook, tabRowLook } from '../data/tab-look.ts';
-import { Link } from '../router/index.ts';
+import { Link, useLocation } from '../router/index.ts';
 
 export interface SectionTab {
   /** The section's own page, such as `/funds/budgets`. It may carry the filters the page opens with. */
@@ -31,6 +31,10 @@ export interface SectionTabsProps {
  * switch between panels of one page, use Tabs.
  */
 export function SectionTabs({ label, sections, current }: SectionTabsProps) {
+  const { pathname } = useLocation();
+  // A section stays open whatever its list is filtered by, so the filters it opens with are left out.
+  const open = (to: string) =>
+    current === undefined ? to.replace(/[?#].*$/, '') === pathname : to === current;
   // One section goes nowhere.
   if (sections.length < 2) return null;
   return (
@@ -40,9 +44,7 @@ export function SectionTabs({ label, sections, current }: SectionTabsProps) {
           <li key={to} className="flex">
             <Link
               to={to}
-              {...(current === undefined
-                ? {}
-                : { 'aria-current': to === current ? 'page' : undefined })}
+              aria-current={open(to) ? 'page' : undefined}
               className={cx(
                 tabLook,
                 'no-underline aria-[current=page]:font-semibold aria-[current=page]:text-ink',
