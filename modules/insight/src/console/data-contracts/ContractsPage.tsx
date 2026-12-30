@@ -26,7 +26,7 @@ const columns: readonly Column<Contract>[] = [
     key: 'version',
     header: 'Contract version',
     align: 'end',
-    cell: (row) => row.version ?? 'Not built yet',
+    cell: (row) => row.version ?? 'Gives no data',
   },
   { key: 'tables', header: 'Tables', align: 'end', cell: (row) => row.tables.length },
 ];
