@@ -316,7 +316,9 @@ function Agreement({ application, agreement: first }: Loaded) {
       )}
       {conditions.length > 0 && (
         <Block title="Conditions">
-          <p className="mb-3 max-w-prose text-body text-ink">The funder pays once these are met.</p>
+          <p className="mb-3 max-w-prose text-body text-ink">
+            A payment is made once the conditions that hold it back are met.
+          </p>
           <ul className="flex flex-col gap-2">
             {conditions.map((condition) => (
               <li key={condition.id} className="flex flex-col gap-1 text-body text-ink">
