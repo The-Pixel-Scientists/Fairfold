@@ -670,10 +670,10 @@ export function proposalHandlers<Context extends ConnectContext>(
         'The record could not be saved with this change alone. A person has to put the rest of it right first.',
       );
     }
-    const next = only(becomes, fields);
+    const [seen, next] = [only(now, fields), only(becomes, fields)];
     const waiting = await db
       .selectFrom(PROPOSAL)
-      .select(['id', 'tool', 'record_id', 'connection_id', 'becomes', 'expires_at'])
+      .select(['id', 'tool', 'record_id', 'connection_id', 'was', 'becomes', 'expires_at'])
       .where('state', '=', 'waiting')
       .where('expires_at', '>', deps.now())
       .where((eb) =>
@@ -685,9 +685,13 @@ export function proposalHandlers<Context extends ConnectContext>(
       .execute();
     const same = waiting.find(
       (row) =>
-        row.tool === asked.tool && row.record_id === record.id && sameValue(row.becomes, next),
+        row.tool === asked.tool &&
+        row.record_id === record.id &&
+        sameValue(row.becomes, next) &&
+        sameValue(row.was, seen),
     );
-    // Asked twice, it waits once.
+    // Asked twice, by one agent or two, it waits once. One asked before the record moved on can
+    // only be refused, so it does not stand in for this one.
     if (same !== undefined) {
       return { id: same.id, state: 'waiting', decideBy: iso(same.expires_at) };
     }
@@ -713,7 +717,7 @@ export function proposalHandlers<Context extends ConnectContext>(
         path: record.path,
         params: JSON.stringify(asked.params ?? {}),
         change: JSON.stringify(asked.change),
-        was: JSON.stringify(only(now, fields)),
+        was: JSON.stringify(seen),
         becomes: JSON.stringify(next),
         agent_reason: asked.reason.slice(0, MAX_PROPOSAL_REASON),
       })
