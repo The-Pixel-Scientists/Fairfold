@@ -701,6 +701,44 @@ describe('somebody else in a kept email', () => {
     expect(await exported(stranger)).not.toContain(secret);
   });
 
+  it('is left as it was where they worked for the funder and have left', async () => {
+    const ada = await person({ given_name: 'Ada' });
+    const { id } = await t.submitted();
+    const tom = await t.colleague(id);
+    const { id: conversation } = await t.staffStarted(id);
+    const work = address();
+    const words = `Synthetic ${randomUUID()}`;
+    // Kept before anybody had the address, as an email from before the team used Fairfold is.
+    const kept = await Promise.all(
+      [{ from: work }, { from: address(), to: work }].map((ends) =>
+        filed(eml({ ...ends, body: words }), { partyIds: [ada] }),
+      ),
+    );
+    await answer(addTo(id, conversation, tom.personId, eml({ from: work, body: words })), 201);
+
+    const officer = await addMember(t.tenantA, 'console', 'programme_manager');
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query("UPDATE app.membership SET status = 'removed' WHERE id = $1", [
+        officer.membershipId,
+      ]),
+    );
+    const left = await person({ given_name: 'Left', user_id: officer.userId, email: work });
+    // The same colleague, entered a second time as a contact with no account.
+    const again = await person({ given_name: 'Left', email: work });
+
+    for (const former of [again, left]) {
+      expect(await exported(former)).not.toContain(words);
+      await erased(former);
+    }
+    expect(
+      await t.rows('SELECT DISTINCT body, erased_at FROM crm.logged_email WHERE id = ANY ($1)', [
+        kept.map((email) => email.id),
+      ]),
+    ).toEqual([{ body: words, erased_at: null }]);
+    const { messages } = await t.staffRead(id, conversation);
+    expect(messages.at(-1)).toMatchObject({ body: words, fromAddress: work });
+  });
+
   it('is reached in a conversation, whether they were in the records then or came later', async () => {
     const { id } = await t.submitted();
     const tom = await t.colleague(id);

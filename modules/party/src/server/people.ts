@@ -139,25 +139,52 @@ export async function personAccounts(
 }
 
 /**
- * The address, in lower case, that finds an email kept about the person before they were in the
- * records. Null for one with no address, and for a member of the team, who is in every email the
- * funder sent.
+ * The address, in lower case, to look for in kept emails that somebody has no link to (ADR 0110).
+ * Null where there is none, and where it is the team's: the account, or anybody's with the address,
+ * holds a console role or held one until they left. A colleague's address is in every email they
+ * sent or received at work, and those are about the grantees.
  */
+export async function addressToFind(
+  tx: Tx,
+  { email, accountId }: { readonly email: string | null; readonly accountId: string | null },
+): Promise<string | null> {
+  if (email === null) return null;
+  const address = email.toLowerCase();
+  // Somebody who has left keeps their roles on a membership whose status is `removed`.
+  const members = await tx
+    .$extendTables<{
+      'app.membership': { user_id: string; roles: string[] };
+      'party.person': { user_id: string | null; email: string | null };
+    }>()
+    .selectFrom('app.membership as m')
+    .select('m.roles')
+    .where((eb) =>
+      eb.or([
+        ...(accountId === null ? [] : [eb('m.user_id', '=', accountId)]),
+        eb(
+          'm.user_id',
+          'in',
+          eb
+            .selectFrom('party.person as p')
+            .select('p.user_id')
+            .where('p.user_id', 'is not', null)
+            .where((q) => q(q.fn('lower', ['p.email']), '=', address)),
+        ),
+      ]),
+    )
+    .execute();
+  const team = members.some(({ roles }) =>
+    roles.some((role) => consoleRoleSchema.safeParse(role).success),
+  );
+  return team ? null : address;
+}
+
+/** addressToFind() for a person, by their address and account as they stand. */
 export async function addressInEmails(tx: Tx, personId: string): Promise<string | null> {
   const found = (await personAccounts(tx, [personId])).get(personId);
-  if (found === undefined || found.email === null) return null;
-  if (found.userId !== null) {
-    const member = await tx
-      .$extendTables<{ 'app.membership': { user_id: string; roles: string[]; status: string } }>()
-      .selectFrom('app.membership')
-      .select('roles')
-      .where('user_id', '=', found.userId)
-      .where('status', '<>', 'removed')
-      .execute();
-    if (member.some(({ roles }) => roles.some((role) => consoleRoleSchema.safeParse(role).success)))
-      return null;
-  }
-  return found.email.toLowerCase();
+  return found === undefined
+    ? null
+    : addressToFind(tx, { email: found.email, accountId: found.userId });
 }
 
 /** What an email to the person needs, or null where there is no such person or they have no address. */

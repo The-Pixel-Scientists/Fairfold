@@ -86,8 +86,10 @@ Two people can be missed by links made when an email is kept, and both are
 found another way (migration 0586):
 
 - **Somebody added to the records afterwards.** An export and an erasure also
-  look for emails from, to or copied to the person's address. An export leaves
-  this out for a member of the team, who is in most of what the funder sends.
+  look for emails from, to or copied to the person's address. Neither does so
+  for the address of anybody who works for the funder or used to. A colleague is
+  in most of what the funder sends, and erasing them would clear those emails
+  from every grantee's record.
 - **Somebody in an email filed as another person's message.** A conversation
   keeps the sender's address and the words. Anybody in the records whose address
   is in what it keeps is linked to the email. Somebody copied in is not, since

@@ -17,6 +17,7 @@
 
 export {
   addressInEmails,
+  addressToFind,
   contactDetails,
   personAccounts,
   ensurePersonForUser,

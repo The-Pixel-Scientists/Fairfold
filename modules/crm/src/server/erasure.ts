@@ -12,7 +12,11 @@
 // whether or not crm is switched on.
 
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
-import { fileErasureRequest, partyErasureTarget } from '@pixel-scientists/party/server';
+import {
+  addressToFind,
+  fileErasureRequest,
+  partyErasureTarget,
+} from '@pixel-scientists/party/server';
 
 import type { Tx } from './context.ts';
 import { emailsNaming } from './emails-naming.ts';
@@ -64,11 +68,14 @@ async function eraseAttachments(tx: Tx, partyIds: readonly string[]): Promise<nu
 export const crmErasure: ErasureContribution<'crm', Tx> = {
   module: 'crm',
   // Somebody added to the records after an email was kept is in it, and has no link to it yet.
+  // Nobody who works for the funder, or did, is linked: the emails are about whom they wrote to.
   async link(tx, subjects) {
     const db = tx.$extendTables<Tables>();
-    for (const { partyId, email } of subjects) {
-      if (email === null) continue;
-      const found = await emailsNaming(tx, partyId, email.toLowerCase());
+    for (const subject of subjects) {
+      const { partyId } = subject;
+      const address = await addressToFind(tx, subject);
+      if (address === null) continue;
+      const found = await emailsNaming(tx, partyId, address);
       if (found.length === 0) continue;
       await db
         .insertInto('crm.logged_email_party')

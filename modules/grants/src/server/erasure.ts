@@ -37,7 +37,11 @@ import { classifyAnswers, pinnedDefinitions } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/grants';
 import type { Answers } from '@pixel-scientists/domain/forms';
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
-import { fileErasureRequest, partyErasureTarget } from '@pixel-scientists/party/server';
+import {
+  addressToFind,
+  fileErasureRequest,
+  partyErasureTarget,
+} from '@pixel-scientists/party/server';
 
 import { defaultReportForm, storedReportForm } from '../contracts/index.ts';
 import { eraseMonitoringAnswers } from './monitoring/erase.ts';
@@ -251,10 +255,13 @@ async function emailedFiles(
 export const grantsErasure: ErasureContribution<'grants', Tx> = {
   module: 'grants',
   // An email kept before they were in the records is from their address, and not linked to them.
+  // Nobody who works for the funder, or did, is linked, as crm's step says.
   async link(tx, subjects) {
-    for (const { partyId, email } of subjects) {
-      if (email === null) continue;
-      const found = await emailsFrom(tx, partyId, email.toLowerCase());
+    for (const subject of subjects) {
+      const { partyId } = subject;
+      const address = await addressToFind(tx, subject);
+      if (address === null) continue;
+      const found = await emailsFrom(tx, partyId, address);
       if (found.length === 0) continue;
       await tx
         .$extendTables<Pick<DB, EmailTable>>()
