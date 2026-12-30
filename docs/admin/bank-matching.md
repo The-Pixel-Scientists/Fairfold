@@ -41,7 +41,7 @@ the bank's description.
 
 If you use more than one currency, say which one the account is in. A line in
 another currency is left out, and listed with the lines that could not be read.
-Fairfold knows it from the amount, such as "EUR 50.00" or "€50.00", from the
+Fairfold knows it from the amount, such as "EUR 50.00", "50.00 eur" or "€50.00", from the
 heading over the amounts, or from a column that gives each line's currency.
 
 ## How it finds a payment

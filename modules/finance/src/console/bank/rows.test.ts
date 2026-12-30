@@ -126,11 +126,22 @@ describe('a line in another currency (#795)', () => {
     ['-5,960.00 EUR', 'EUR'],
     ['-€5,440.00', 'EUR'],
     ['$-100.00', 'USD'],
+    // In small letters, beside the figure (#964).
+    ['-4160.00 eur', 'EUR'],
+    ['eur -4160.00', 'EUR'],
   ])('is left out where its amount says %s', (amount, other) => {
     const csv = `Date,Description,Amount\n04/03/2027,X,"${amount}"\n04/03/2027,Y,-£1.00`;
     expect(read(csv)).toMatchObject({
       read: [{ line: 3 }],
       unread: [{ line: 2, why: `It is in ${other}, not GBP.` }],
+    });
+  });
+
+  it('is read where the small letters are its own currency, or are no currency (#964)', () => {
+    const csv = 'Date,Description,Amount\n04/03/2027,X,-1.00 gbp\n04/03/2027,Y,-1.00 abc';
+    expect(read(csv)).toMatchObject({
+      read: [{ line: 2, amountMinor: 100 }],
+      unread: [{ line: 3, why: '“-1.00 abc” is not an amount we can read.' }],
     });
   });
 

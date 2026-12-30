@@ -163,6 +163,8 @@ describe('reading cells', () => {
     expect(readAmount('£12,500', 'GBP')).toBe(1_250_000);
     expect(readAmount('12500.5', 'GBP')).toBe(1_250_050);
     expect(readAmount('EUR 1,200.00', 'EUR')).toBe(120_000);
+    expect(readAmount('1,200.00 eur', 'EUR')).toBe(120_000);
+    expect(readAmount('1,200.00 eur', 'GBP')).toBeNull();
     expect(readAmount('1200', 'JPY')).toBe(1200);
     // One in another currency is not read as this one's (#795).
     expect(readAmount('EUR 1,200.00', 'GBP')).toBeNull();
