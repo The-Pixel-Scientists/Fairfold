@@ -36,6 +36,9 @@ import {
   chargeIn,
   entryInputSchema,
   entryMovement,
+  giftsChangedFrom,
+  giftsMovedTo,
+  giftsToCapitalOn,
   incomeMovement,
   mostToMove,
   spendable,
@@ -104,6 +107,7 @@ const autumn = entry('charge', '2026-10-05', 397.4);
 const held = (...entries: Entry[]): Held => ({
   keepsCapital: true,
   giftsToCapital: true,
+  giftsToCapitalChangedOn: [],
   moved: entries.map(entryMovement),
 });
 const all = held(
@@ -236,6 +240,7 @@ describe('a figure from the accounts and what they did not have yet', () => {
   const plain: Held = {
     keepsCapital: false,
     giftsToCapital: false,
+    giftsToCapitalChangedOn: [],
     moved: [entryMovement(charge)],
   };
 
@@ -330,12 +335,13 @@ describe('capital', () => {
     const [gift] = incomes;
     if (gift === undefined) throw new Error('There is no gift.');
     const to = (keepsCapital: boolean, giftsToCapital: boolean) =>
-      incomeMovement(gift, { keepsCapital, giftsToCapital }).capitalMinor;
+      incomeMovement(gift, { keepsCapital, giftsToCapital, giftsToCapitalChangedOn: [] })
+        .capitalMinor;
     expect([to(true, true), to(true, false), to(false, true)]).toEqual([pounds(10_000), 0, 0]);
     expect(
       incomeMovement(
         { ...gift, state: 'given_back' },
-        { keepsCapital: true, giftsToCapital: true },
+        { keepsCapital: true, giftsToCapital: true, giftsToCapitalChangedOn: [] },
       ),
     ).toEqual({
       kind: 'gift_back',
@@ -343,6 +349,54 @@ describe('capital', () => {
       totalMinor: pounds(-10_000),
       capitalMinor: pounds(-10_000),
     });
+  });
+});
+
+describe('a change to whether gifts add to the capital', () => {
+  const change = (
+    now: { giftsToCapital: boolean; giftsToCapitalChangedOn: string[] },
+    next: boolean,
+    from: string | null,
+  ) => ({ giftsToCapital: next, giftsToCapitalChangedOn: giftsChangedFrom(now, next, from) });
+  const never = { giftsToCapital: false, giftsToCapitalChangedOn: [] as string[] };
+  const answers = (rules: typeof never, ...days: string[]) =>
+    days.map((day) => giftsToCapitalOn(rules, day));
+
+  it('covers gifts from its first day, and leaves those before it', () => {
+    const on = change(never, true, '2026-06-01');
+    expect(answers(on, '2026-05-31', '2026-06-01', '2026-12-31')).toEqual([false, true, true]);
+    const off = change(on, false, '2026-09-01');
+    expect(off.giftsToCapitalChangedOn).toEqual(['2026-06-01', '2026-09-01']);
+    expect(answers(off, '2026-05-31', '2026-06-01', '2026-08-31', '2026-09-01')).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('replaces any change after its first day', () => {
+    const on = change(never, true, '2026-06-01');
+    expect(change(on, false, '2026-06-01')).toEqual(never);
+    expect(change(on, false, '2026-03-01')).toEqual(never);
+    const off = change(on, false, '2026-09-01');
+    expect(change(off, true, '2026-07-01').giftsToCapitalChangedOn).toEqual(['2026-06-01']);
+  });
+
+  it('can have its first day put right', () => {
+    const on = change(never, true, '2026-06-01');
+    expect(giftsMovedTo(on, '2026-07-01')).toEqual(['2026-07-01']);
+    expect(giftsMovedTo(on, '2026-06-01')).toEqual(['2026-06-01']);
+    const off = change(on, false, '2026-09-01');
+    expect(giftsMovedTo(off, '2026-08-01')).toEqual(['2026-06-01', '2026-08-01']);
+    // Before the change that went before it, that one never happened.
+    expect(giftsMovedTo(off, '2026-05-01')).toEqual([]);
+    expect(giftsMovedTo(never, '2026-05-01')).toEqual([]);
+  });
+
+  it('covers every gift where no day is given', () => {
+    const on = change(never, true, '2026-06-01');
+    expect(change(on, false, null)).toEqual(never);
   });
 });
 
@@ -404,7 +458,8 @@ describe('gifts taken by a payment service', () => {
   it('never take a fee from the capital', () => {
     const [, fee] = rows;
     if (fee === undefined) throw new Error('There is no fee.');
-    expect(incomeMovement(fee, { keepsCapital: true, giftsToCapital: true })).toMatchObject({
+    const rules = { keepsCapital: true, giftsToCapital: true, giftsToCapitalChangedOn: [] };
+    expect(incomeMovement(fee, rules)).toMatchObject({
       kind: 'fee',
       totalMinor: pounds(-3.1),
       capitalMinor: 0,

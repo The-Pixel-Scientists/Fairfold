@@ -193,6 +193,15 @@ describe('charges that are due', () => {
     expect(notice?.textContent).not.toContain('General fund');
   });
 
+  it('warns about the balance of the fund a charge is paid to', async () => {
+    stubFetch(page(dueCharge({ latestFigurePaidTo: '2026-12-22' })));
+    open('/funds/charges', manager);
+    await userEvent.click(await box('Coast fund'));
+    const notice = screen.getByText(/A newer balance/).closest<HTMLElement>('[data-part="notice"]');
+    expect(notice?.textContent).toContain('General fund, balance for 22 December 2026');
+    expect(notice?.textContent).not.toContain('Coast fund');
+  });
+
   it('shows the new amounts when what is due has changed, and keeps the rows that have not', async () => {
     const answers = [
       ok(dueCharges(dueCharge(), other())),

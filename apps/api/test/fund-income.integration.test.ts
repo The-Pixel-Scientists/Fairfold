@@ -130,6 +130,7 @@ const fundBody = (name: string, typeKey: string): FundInput => ({
   spendBy: null,
   keepsCapital: false,
   giftsToCapital: false,
+  giftsToCapitalFrom: null,
   askDonor: false,
 });
 

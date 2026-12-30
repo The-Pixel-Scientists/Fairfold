@@ -62,6 +62,7 @@ const body = (description: string): FundInput => ({
   spendBy: null,
   keepsCapital: false,
   giftsToCapital: false,
+  giftsToCapitalFrom: null,
   askDonor: false,
 });
 

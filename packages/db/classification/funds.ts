@@ -76,6 +76,7 @@ export const funds = {
     closed_at: internal,
     keeps_capital: internal,
     gifts_to_capital: internal,
+    gifts_to_capital_changed_on: internal,
     ask_donor: internal,
     ...changed,
   },

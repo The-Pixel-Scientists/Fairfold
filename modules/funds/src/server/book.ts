@@ -65,6 +65,7 @@ export interface FundRecord {
   readonly spendBy: string | null;
   readonly keepsCapital: boolean;
   readonly giftsToCapital: boolean;
+  readonly giftsToCapitalChangedOn: readonly string[];
   readonly askDonor: boolean;
   readonly donorId: string | null;
   readonly closedAt: Date | null;
@@ -175,6 +176,7 @@ export async function readFundRecords(tx: Tx): Promise<ReadonlyMap<string, FundR
       eb.cast<string | null>('spend_by', 'text').as('spend_by'),
       'keeps_capital',
       'gifts_to_capital',
+      eb.fn<string[]>('to_json', ['gifts_to_capital_changed_on']).as('gifts_to_capital_changed_on'),
       'ask_donor',
       'donor_party_id',
       'closed_at',
@@ -201,6 +203,7 @@ export async function readFundRecords(tx: Tx): Promise<ReadonlyMap<string, FundR
         spendBy: row.spend_by,
         keepsCapital: row.keeps_capital,
         giftsToCapital: row.gifts_to_capital,
+        giftsToCapitalChangedOn: row.gifts_to_capital_changed_on,
         askDonor: row.ask_donor,
         donorId: row.donor_party_id,
         closedAt: row.closed_at,
@@ -381,6 +384,17 @@ export const standingViews = (
 ): ReadonlyMap<string, ViewRecord> =>
   latestViews(views.filter(({ fundId, donorId }) => funds.get(fundId)?.donorId === donorId));
 
+/** The latest day each fund has a figure from the accounts for. */
+export async function readLatestFigures(tx: Tx): Promise<ReadonlyMap<string, string>> {
+  const rows = await fundsDb(tx)
+    .selectFrom('funds.accounts_figure')
+    .select((eb) => ['fund_id', eb.cast<string>(eb.fn.max('as_at'), 'text').as('as_at')])
+    .where('removed_at', 'is', null)
+    .groupBy('fund_id')
+    .execute();
+  return new Map(rows.map((row) => [row.fund_id, row.as_at]));
+}
+
 /** The figures copied from the accounts, latest day first, but for those taken out. */
 async function readFigures(tx: Tx, entries: readonly EntryRecord[]): Promise<FigureRecord[]> {
   const db = fundsDb(tx);
@@ -528,6 +542,7 @@ export const heldIn = (book: Book, fundId: string): Held => {
   return {
     keepsCapital: fund?.keepsCapital ?? false,
     giftsToCapital: fund?.giftsToCapital ?? false,
+    giftsToCapitalChangedOn: fund?.giftsToCapitalChangedOn ?? [],
     moved: book.entriesOf(fundId).map((entry) => movedIn(fundId, entry)),
   };
 };

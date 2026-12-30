@@ -6,8 +6,6 @@
 // a payment and a grant that is live are what the grants register says they
 // are, so a rating never disagrees with the list it opens.
 
-import { todayIn } from '@pixel-scientists/domain/platform';
-
 import {
   checksOn,
   liveOn,
@@ -23,6 +21,7 @@ import {
 } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
 import type { GrantsPayments } from '../programme/context.ts';
+import { funderDays, type DayOf } from '../programme/days.ts';
 import type { Tx } from '../programme/tables.ts';
 import { ratingDb } from './tables.ts';
 
@@ -85,14 +84,6 @@ function groupBy<T extends { application_id: string }>(
 function endedEarly(endedAt: Date | null, until: string, dayOf: (instant: Date) => string) {
   if (endedAt === null || dayOf(endedAt) > until) return { endedOn: null, endedAt: null };
   return { endedOn: dayOf(endedAt), endedAt: endedAt.toISOString() };
-}
-
-type DayOf = (instant: Date) => string;
-
-/** Which day an instant is where the funder is. */
-async function funderDays(tx: Tx): Promise<DayOf> {
-  const tenant = await ratingDb(tx).selectFrom('app.tenant').select('timezone').executeTakeFirst();
-  return (instant) => todayIn(tenant?.timezone ?? 'Europe/London', instant);
 }
 
 /** Every grant released and agreed at some time, or those of them named. */
