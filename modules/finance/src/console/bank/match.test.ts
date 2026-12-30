@@ -276,6 +276,20 @@ describe('the amount and the name', () => {
     ]);
   });
 
+  it('does not name a payment for a line that names another payee more fully, or that is far out', () => {
+    const [library, parks] = ['Library', 'Parks'].map((of, index) =>
+      payment(index + 1, { amountMinor: 1000, payeeName: `Friends of Hackney ${of}` }),
+    );
+    if (library === undefined || parks === undefined) throw new Error('two payments');
+    // £1 more than the library's payment, with the other payee's whole name on it.
+    const more = line(1100, 'FRIENDS OF HACKNEY PARKS');
+    expect(find([more], [library, { ...parks, amountMinor: 900_000 }])).toEqual([['none']]);
+    expect(find([more], [library, parks])).toEqual([['close']]);
+    // £4 more than a payment of £10 is a little out, and £6 more is not.
+    expect(find([line(1400, 'FRIENDS OF HACKNEY PARKS')], [parks])).toEqual([['close']]);
+    expect(find([line(1600, 'FRIENDS OF HACKNEY PARKS')], [parks])).toEqual([['none']]);
+  });
+
   it('finds a payment by the amount alone only where nothing else has it', () => {
     expect(find([line(1000, 'TRANSFER')], [payment(1)])).toEqual([['amount', 1]]);
     expect(find([line(1000, 'TRANSFER')], [payment(1), payment(2, { amountMinor: 1000 })])).toEqual(

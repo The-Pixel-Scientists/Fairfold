@@ -17,8 +17,12 @@ import type { ReadLine } from './rows.ts';
 /** How long after a payment's day, or before it, its line may be dated. */
 export const NEAR_DAYS = BANK_NEAR_DAYS;
 
-/** The most a bank's charge or a slip is taken to have moved an amount by: a tenth, or this in minor units. */
+/** What a bank's charge or a slip may have moved an amount by, in minor units, where a tenth is less. */
 const NEAR_AMOUNT = 5_000;
+
+/** The most an amount may be out and still be "a little out": never half of a small payment. */
+const mostOut = (amountMinor: number): number =>
+  Math.max(amountMinor / 10, Math.min(NEAR_AMOUNT, amountMinor / 2));
 
 /** How far from a payment's day a line of its payee and amount is still named to a person. */
 const FAR_DAYS = 60;
@@ -347,9 +351,9 @@ export function findPayments(
         !offered.has(payment) &&
         (payment.amountMinor === line.amountMinor
           ? daysApart(line.leftOn, payment.paidOn ?? '') <= FAR_DAYS
-          : Math.abs(payment.amountMinor - line.amountMinor) <=
-              Math.max(NEAR_AMOUNT, payment.amountMinor / 10) &&
-            daysApart(line.leftOn, payment.paidOn ?? '') <= NEAR_DAYS),
+          : Math.abs(payment.amountMinor - line.amountMinor) < mostOut(payment.amountMinor) &&
+            daysApart(line.leftOn, payment.paidOn ?? '') <= NEAR_DAYS) &&
+        mayBeFor(line, payment),
     );
     const [payment] = namedOn(line.all, close).sort(
       (one, other) =>
