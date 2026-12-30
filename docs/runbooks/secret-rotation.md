@@ -156,6 +156,7 @@ it is needed.
 | --- | --- | --- |
 | Database role passwords | `TPS_DB_<ROLE>_PASSWORD_FILE` for each login role the roles script creates | See below |
 | SMTP password | `TPS_SMTP_PASSWORD_FILE` | API and worker |
+| Charity Commission and Companies House keys | `TPS_CHARITY_COMMISSION_API_KEY_FILE`, `TPS_COMPANIES_HOUSE_API_KEY_FILE` | API and worker. A new key can take a couple of minutes to work, so remove the old one at the register afterwards |
 | File store keys, one per purpose | `TPS_STORAGE_WRITE_SECRET_ACCESS_KEY_FILE`, `TPS_STORAGE_READ_SECRET_ACCESS_KEY_FILE`, `TPS_STORAGE_SCANNER_SECRET_ACCESS_KEY_FILE` (with their key ids) | API and worker |
 | Platform key for subject keys | `TPS_SUBJECT_KEK_FILE`, `TPS_SUBJECT_KEK_VERSION` | Do not rotate by hand. Every version stays in escrow, and no rotation command exists yet |
 | Backup store keys and the live-store read key | `TPS_BACKUP_STORE_CREDENTIALS_FILE`, `TPS_BACKUP_SOURCE_CREDENTIALS_FILE` | The backup job's next run |
