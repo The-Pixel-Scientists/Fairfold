@@ -22,7 +22,8 @@ of the parts that exist for resilience or for traffic at scale:
   the demo says that files cannot be added because it has no scanner
   (`TPS_SCANNER=off`, [ADR 0094](../../../docs/adr/0094-running-with-no-virus-scanner.md)).
   The seed's own documents still open: each is a page naming the document.
-- The smallest database, `db-f1-micro`, in one zone, with no backups.
+- A small shared-processor database, `db-g1-small`, in one zone, with no
+  backups. The smallest, `db-f1-micro`, turned visitors away ([#1019](https://github.com/The-Pixel-Scientists/Fairfold/issues/1019)).
 - One person is its operator: a project outside an organisation has no
   Cloud Identity groups. The backup and monitoring roots are not applied.
 
@@ -37,11 +38,11 @@ the first week.
 
 | What                                                         | Running | Paused  |
 | ------------------------------------------------------------ | ------- | ------- |
-| Cloud SQL, `db-f1-micro`, zonal, 10 GB SSD, no backups       | £9      | £2      |
+| Cloud SQL, `db-g1-small`, zonal, 10 GB SSD, no backups       | £20     | £2      |
 | Secret Manager, 15 secrets                                   | £1      | £1      |
 | Cloud Run, while people use it (mostly within the free tier) | pennies | £0      |
 | Registry, state bucket, logs, Cloud Build, Cloud Scheduler   | pennies | pennies |
-| **Total**                                                    | **£10** | **£3**  |
+| **Total**                                                    | **£21** | **£3**  |
 
 Both services are billed only while they answer somebody
 ([ADR 0101](../../../docs/adr/0101-a-demo-that-starts-quickly.md)). `cell.sh
