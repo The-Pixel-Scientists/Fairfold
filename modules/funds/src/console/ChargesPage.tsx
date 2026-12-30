@@ -323,7 +323,7 @@ function DueNow({ loaded, action }: { loaded: DueChargeList; action: Action }) {
       header: 'Fund',
       rowHeader: true,
       cell: ({ fund, rule }) => (
-        <span className="block min-w-36 whitespace-normal">
+        <span className="block min-w-36 whitespace-normal wrap-anywhere">
           <Link to={fundPath(fund.id)}>{fund.name}</Link>
           <span className="block text-sm font-normal text-muted">{rule.name}</span>
         </span>
@@ -333,14 +333,14 @@ function DueNow({ loaded, action }: { loaded: DueChargeList; action: Action }) {
       key: 'days',
       header: 'For the days',
       cell: (charge) => (
-        <span className="block min-w-32 whitespace-normal">{daysWords(charge)}</span>
+        <span className="block min-w-32 whitespace-normal wrap-anywhere">{daysWords(charge)}</span>
       ),
     },
     {
       key: 'worked',
       header: 'How it is worked out',
       cell: (charge) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 whitespace-normal wrap-anywhere">
           {isWorked(charge) ? (
             <>
               {workedWords(charge)}
@@ -390,7 +390,7 @@ function DueNow({ loaded, action }: { loaded: DueChargeList; action: Action }) {
           </span>
         );
         return (
-          <div className="flex w-56 flex-col gap-2 whitespace-normal">
+          <div className="flex w-56 min-w-56 flex-col gap-2 whitespace-normal wrap-anywhere">
             <FormField
               id={amountId(key)}
               label={<>Amount{about}</>}
@@ -710,7 +710,7 @@ function Rules({ loaded, action }: { loaded: ChargeRuleList; action: Action }) {
       header: 'Charge',
       rowHeader: true,
       cell: (rule) => (
-        <span className="block min-w-36 whitespace-normal">
+        <span className="block min-w-36 whitespace-normal wrap-anywhere">
           {rule.name} {rule.archived && <Tag tone="neutral">Archived</Tag>}
         </span>
       ),
@@ -718,7 +718,9 @@ function Rules({ loaded, action }: { loaded: ChargeRuleList; action: Action }) {
     {
       key: 'works',
       header: 'How it works',
-      cell: (rule) => <span className="block min-w-60 whitespace-normal">{ruleWords(rule)}</span>,
+      cell: (rule) => (
+        <span className="block min-w-60 whitespace-normal wrap-anywhere">{ruleWords(rule)}</span>
+      ),
     },
     { key: 'funds', header: 'Charged on', cell: (rule) => count(rule.funds, 'fund') },
     ...(canManage

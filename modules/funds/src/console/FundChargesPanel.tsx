@@ -150,7 +150,7 @@ export function FundChargesPanel({
       header: 'Charge',
       rowHeader: true,
       cell: ({ rule }) => (
-        <span className="block min-w-64 whitespace-normal">
+        <span className="block min-w-64 whitespace-normal wrap-anywhere">
           {rule.name}
           <span className="block text-sm font-normal text-muted">{ruleWords(rule)}</span>
         </span>

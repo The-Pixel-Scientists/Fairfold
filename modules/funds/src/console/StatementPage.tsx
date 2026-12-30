@@ -315,7 +315,7 @@ const lineColumns = (statement: Statement): readonly Column<Row>[] => {
       cell: (row) => (
         <span
           className={cx(
-            'block min-w-40 whitespace-normal',
+            'block min-w-40 whitespace-normal wrap-anywhere',
             row.standing ? 'font-semibold' : 'font-normal',
           )}
         >
@@ -351,7 +351,9 @@ const chargeColumns = (currency: string): readonly Column<Charge>[] => [
     key: 'name',
     header: 'Charge',
     rowHeader: true,
-    cell: ({ name }) => <span className="block min-w-32 whitespace-normal">{name}</span>,
+    cell: ({ name }) => (
+      <span className="block min-w-32 whitespace-normal wrap-anywhere">{name}</span>
+    ),
   },
   {
     key: 'days',
@@ -360,7 +362,9 @@ const chargeColumns = (currency: string): readonly Column<Charge>[] => [
       from === null || to === null ? (
         <None words="No days given" />
       ) : (
-        <span className="block min-w-32 whitespace-normal">{daysWords({ from, to })}</span>
+        <span className="block min-w-32 whitespace-normal wrap-anywhere">
+          {daysWords({ from, to })}
+        </span>
       ),
   },
   {
@@ -379,7 +383,7 @@ const awardColumns = (currency: string): readonly Column<Award>[] => [
     header: 'Awarded to',
     rowHeader: true,
     cell: (award) => (
-      <span className="block min-w-36 whitespace-normal">
+      <span className="block min-w-36 whitespace-normal wrap-anywhere">
         {awardedTo(award)}
         {award.programme !== null && (
           <span className="block text-sm font-normal text-muted">{award.programme}</span>
