@@ -120,6 +120,7 @@ function handlersWith(extra: RepointParty<Tx>[] = [], now = NOW) {
       'finder',
       'dca',
       'fundraising',
+      'atlas',
     ] as const
   )
     .filter((module) => !others.includes(module as never))

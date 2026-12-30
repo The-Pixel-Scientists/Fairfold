@@ -129,6 +129,7 @@ function merges(...extra: RepointParty<Tx>[]) {
       'finder',
       'dca',
       'fundraising',
+      'atlas',
     ] as const
   )
     .filter((module) => !others.includes(module))
