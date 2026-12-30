@@ -631,9 +631,11 @@ const screens: { name: string; search: string; ready: (page: Page) => Promise<vo
     },
   },
   {
-    name: 'the report form with a filter',
+    name: 'the report form with a filter and a date to group by',
     search: `?view=report-edit&id=${AWARDS}`,
     ready: async (page) => {
+      await page.getByLabel('First by').selectOption('submitted_at');
+      await expect(page.getByLabel('Submitted at, by')).toHaveValue('month');
       await expect(page.getByRole('list', { name: 'Filters' })).toBeVisible();
     },
   },

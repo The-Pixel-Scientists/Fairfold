@@ -7,7 +7,7 @@
 import { warehouseTables } from '@pixel-scientists/domain/warehouse';
 import type { WarehouseTableName } from '@pixel-scientists/domain/warehouse';
 
-import { monitoringBreakdowns } from '../../contracts/index.ts';
+import { monitoringBreakdowns, namesRecords } from '../../contracts/index.ts';
 import type {
   MonitoringBreakdown,
   MonitoringFilter,
@@ -84,6 +84,41 @@ export function columnsOf(source: string): [string, { type: string }][] {
   ];
   return Object.entries(table?.columns ?? {}).filter(([name]) => name !== 'source_module');
 }
+
+const isNumber = (type: string) => ['integer', 'bigint', 'numeric'].includes(type);
+
+/** Numbers that place, date or rate a row. Added up they mean nothing. */
+const notAddedUp: ReadonlySet<string> = new Set([
+  'year',
+  'quarter',
+  'month',
+  'fiscal_year',
+  'fiscal_quarter',
+  'position',
+  'number',
+  'version',
+  'weight',
+  'quorum',
+  'likelihood',
+  'impact',
+  'target_likelihood',
+  'target_impact',
+  'severity',
+  'fit_score',
+  'time_percent',
+]);
+
+/** Whether the form offers the column to add up. */
+export const canAddUp = (column: string, type: string): boolean =>
+  isNumber(type) && !notAddedUp.has(column);
+
+/**
+ * Whether the form offers the column to group by: not an id that names no
+ * record, nor an amount, which would make a group of nearly every row.
+ */
+export const canGroupBy = (column: string, type: string): boolean =>
+  !(column === 'id' || (column.endsWith('_id') && !namesRecords(column))) &&
+  !(type === 'numeric' || column.endsWith('_minor') || column === 'position');
 
 export const isWarehouseTable = (source: string): source is WarehouseTableName =>
   Object.hasOwn(warehouseTables, source);

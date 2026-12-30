@@ -29,11 +29,13 @@ open any saved report. Dashboards are not. Each one says who sees it.
 5. In **Count or add up**, choose from 1 to 10 figures. **How many** counts
    rows. **Sum of amount** and the other sums add up a column. Money is
    stored in pence and shown in pounds.
-6. In **Group by**, choose up to 3 columns to break the figures down. A
-   column that holds a date or a time can also be grouped by month, quarter,
-   year or financial year, such as **Committed on, by quarter**. A financial
-   year starts in the month your organisation's year starts, April unless it
-   is set otherwise, and reads as "April 2025 to March 2026".
+6. Under **Group by**, choose a column in **First by** to break the figures
+   down, then up to two more. **Nothing** takes one out. A column that holds a
+   date asks for its period too: month, quarter, year, financial year, or day
+   where it holds no time. A financial year starts in the month your
+   organisation's year starts, April unless it is set otherwise, and reads as
+   "April 2025 to March 2026". Amounts, and ids that name nothing, are not in
+   the list.
 7. Under **Only count rows where**, add a filter if you want some of the
    rows and not all of them. [Count some rows and not others](#count-some-rows-and-not-others)
    says how.

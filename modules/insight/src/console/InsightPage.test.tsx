@@ -921,6 +921,58 @@ describe('filtering a report', () => {
     ]);
   });
 
+  it('groups by up to three columns, a date by its period, and drops one set to nothing', async () => {
+    const groupId = '00000000-0000-4000-8000-000000000008';
+    const grouped = { ...report, groupBy: { [groupId]: 'month.due_on' } };
+    const sent = stubApi({
+      [`GET /api/console/reports/${REPORT}`]: { status: 200, body: grouped },
+      [`PUT /api/console/reports/${REPORT}`]: { status: 200, body: grouped },
+    });
+    openInsight(`?view=report-edit&id=${REPORT}`);
+    const user = userEvent.setup();
+    const groups = within(await screen.findByRole('group', { name: 'Group by' }));
+    const menu = (label: string) => groups.getByLabelText<HTMLSelectElement>(label);
+    const offered = (label: string) => [...menu(label).options].map(({ value }) => value);
+    expect(menu('First by').value).toBe('due_on');
+    expect(menu('Due on, by').value).toBe('month');
+    // Ids that name nothing, amounts and a column already chosen are not offered.
+    expect(offered('Then by')).toContain('currency');
+    for (const column of ['id', 'application_id', 'amount_minor', 'position', 'due_on'])
+      expect(offered('Then by')).not.toContain(column);
+
+    await user.selectOptions(menu('Due on, by'), 'financial_year');
+    await user.selectOptions(menu('Then by'), 'currency');
+    await user.selectOptions(menu('And then by'), 'basis');
+    // Taking one out moves the next up into its place.
+    await user.selectOptions(menu('Then by'), 'Nothing');
+    expect(menu('Then by').value).toBe('basis');
+    expect(menu('And then by').value).toBe('');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => {
+      expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(true);
+    });
+    const body = sent.find(({ key }) => key.startsWith('PUT'))?.body as { groupBy: object };
+    expect(Object.values(body.groupBy)).toEqual(['financial_year.due_on', 'basis']);
+  });
+
+  it('still offers a column that only an older report uses', async () => {
+    stubApi({
+      [`GET /api/console/reports/${REPORT}`]: {
+        status: 200,
+        body: {
+          ...report,
+          measures: { [filterId]: 'sum.position' },
+          groupBy: { [filterId]: 'application_id' },
+        },
+      },
+    });
+    openInsight(`?view=report-edit&id=${REPORT}`);
+    expect((await screen.findByLabelText<HTMLSelectElement>('First by')).value).toBe(
+      'application_id',
+    );
+    expect(screen.getByLabelText<HTMLInputElement>('Sum of position').checked).toBe(true);
+  });
+
   it('says on the report which rows it counts', async () => {
     stubApi({
       [`GET /api/console/reports/${REPORT}`]: { status: 200, body: report },
