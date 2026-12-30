@@ -135,7 +135,6 @@ next one.
 - Every gift recorded on its own is a record on its own in the accounts. That
   suits bank transfers, and is long for a charity that pays in many cheques at
   once. Payments that arrive together are for the next ADR.
-- Income has been sent to a stand-in that answers as Xero does, and not to a live
-  organisation. How Xero shows a bank entry with a line below nothing, such as a
-  fee, is the first thing to check there.
-- An accountant has not reviewed the entries.
+- How Xero shows a bank entry with a line below nothing, such as a fee, is the
+  first thing to check in an organisation's own Xero.
+- An organisation agrees the entries with its accountant before it sends them.
