@@ -80,10 +80,17 @@ describe('open roles', () => {
     expect(screen.queryByText('Page not found')).toBeNull();
   });
 
-  it('shows the not found page for a role that has closed', async () => {
+  it('says a role that is not there may have closed, and leads to the open ones', async () => {
     stub({ 'GET /auth/session': signedOut, [PUBLIC_ROLE]: problem(404, 'Not found.') });
     openPortal(`/northfield/volunteer/${ROLE}`);
-    expect(await heading('Page not found')).toBeTruthy();
+    expect(await heading('Volunteering role')).toBeTruthy();
+    expect(
+      screen.getByText('This volunteering role is not open now. It may have closed.'),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'See the volunteer roles open now' }).getAttribute('href'),
+    ).toBe('/northfield/volunteer');
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull();
   });
 });
 

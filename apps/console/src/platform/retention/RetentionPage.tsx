@@ -12,6 +12,7 @@ import {
   PageHeader,
   WhenLoaded,
   useLoad,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
@@ -64,9 +65,7 @@ function Policies({ initial }: { initial: RetentionPolicy[] }) {
 
   return (
     <>
-      <p role="status" className="min-h-6 text-body font-medium text-success">
-        {saved?.message}
-      </p>
+      <SaidNotice>{saved?.message ?? ''}</SaidNotice>
       {editing !== null && (
         <ChangeForm
           key={editing.policyId}

@@ -6,7 +6,16 @@
 // the framework's page.
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
-import { Button, DataTable, Link, Panel, Tag, useCan, useLoad } from '@pixel-scientists/ui';
+import {
+  Button,
+  DataTable,
+  Link,
+  Panel,
+  SaidNotice,
+  Tag,
+  useCan,
+  useLoad,
+} from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -32,7 +41,7 @@ const indicatorColumns: readonly Column<Indicator>[] = [
     header: 'Indicator',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         {row.name}
         <span className="block text-sm font-normal text-muted">{row.outcome}</span>
       </span>
@@ -72,7 +81,7 @@ export function ProjectOutcomesPanel({ projectId }: { projectId: string }) {
       header: 'Indicator',
       rowHeader: true,
       cell: (row) => (
-        <span className="block min-w-48 max-w-96 whitespace-normal">
+        <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
           {indicatorOf(row)?.name ?? 'An indicator'}
         </span>
       ),
@@ -106,9 +115,7 @@ export function ProjectOutcomesPanel({ projectId }: { projectId: string }) {
       <p className="text-body text-muted">
         What this project achieved, measured against the same frameworks as your grants.
       </p>
-      <p role="status" className="text-sm text-muted empty:hidden">
-        {recorded > 0 && 'The result is recorded.'}
-      </p>
+      <SaidNotice>{recorded > 0 ? 'The result is recorded.' : ''}</SaidNotice>
       {problem !== null && (
         <p role="alert" className="text-body font-medium text-danger">
           {problem}

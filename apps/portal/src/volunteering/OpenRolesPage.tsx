@@ -20,10 +20,11 @@ import { PageIntro } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { volunteerRolePath } from '../paths.ts';
 import { useTenantSlug } from '../tenant.ts';
-import { Card, startCrumb } from '../own/parts.tsx';
+import { Card } from '../own/parts.tsx';
+import { homeCrumb } from '../party/parts.tsx';
 
 const TITLE = 'Volunteer';
-const breadcrumbs = [startCrumb, { label: TITLE }];
+const breadcrumbs = [homeCrumb, { label: TITLE }];
 
 const NONE: PublicVolunteerRoleList = { intro: '', roles: [] };
 

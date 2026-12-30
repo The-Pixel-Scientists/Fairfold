@@ -42,7 +42,7 @@ function useColumns(): readonly Column<EventSummary>[] {
       rowHeader: true,
       sortable: true,
       cell: (row) => (
-        <span className="flex min-w-48 max-w-96 flex-col whitespace-normal">
+        <span className="flex min-w-48 max-w-96 flex-col wrap-anywhere whitespace-normal">
           <Link to={eventPath(row.id)}>{row.title}</Link>
           {row.programme !== null && (
             <span className="text-sm text-muted">{row.programme.title}</span>
@@ -64,7 +64,9 @@ function useColumns(): readonly Column<EventSummary>[] {
         row.place === '' ? (
           <None words="Not set" />
         ) : (
-          <span className="block max-w-56 whitespace-normal break-words">{row.place}</span>
+          <span className="block max-w-56 wrap-anywhere whitespace-normal break-words">
+            {row.place}
+          </span>
         ),
     },
     { key: 'booked', header: 'Booked', align: 'end', cell: placesText },

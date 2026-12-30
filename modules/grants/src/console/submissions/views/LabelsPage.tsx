@@ -19,6 +19,7 @@ import {
   useLoad,
   useSubmit,
   WhenLoaded,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -103,7 +104,7 @@ function Manager({ initial }: { initial: readonly Label[] }) {
   const [labels, setLabels] = useState(initial);
   const [action, setAction] = useState<Action | null>(null);
   const [notice, setNotice] = useState({ text: '', count: 0 });
-  const status = useRef<HTMLParagraphElement>(null);
+  const status = useRef<HTMLElement>(null);
   const [failure, setFailure] = useState<string[]>([]);
   const announce = (text: string) => {
     setNotice((current) => ({ text, count: current.count + 1 }));
@@ -181,9 +182,7 @@ function Manager({ initial }: { initial: readonly Label[] }) {
           }}
         />
       </section>
-      <p ref={status} role="status" tabIndex={-1} className="text-body text-ink empty:hidden">
-        {notice.text}
-      </p>
+      <SaidNotice ref={status}>{notice.text}</SaidNotice>
       <DataTable
         caption="Labels"
         columns={columns}

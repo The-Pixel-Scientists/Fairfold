@@ -60,9 +60,9 @@ describe('the programmes page', () => {
     );
     expect(fund.getByText('Grants for places where neighbours meet.')).toBeTruthy();
     expect(fund.getByText('Draft')).toBeTruthy();
-    expect(fund.getByRole('link', { name: 'Autumn 2026' }).getAttribute('href')).toBe(
-      `/northfield/rounds/${round.id}`,
-    );
+    expect(
+      fund.getByRole('link', { name: 'Autumn 2026 of Community Spaces Fund' }).getAttribute('href'),
+    ).toBe(`/northfield/rounds/${round.id}`);
     expect(fund.getByText('2 November 2026')).toBeTruthy();
     expect(fund.getByText('£150,000')).toBeTruthy();
     const youth = within(rowFor('Youth Futures'));

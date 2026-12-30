@@ -258,7 +258,7 @@ export function DataTable<Row>({
               'caption-top text-start',
               captionHidden
                 ? 'sr-only'
-                : 'w-[100cqw] pb-2 text-lg font-semibold tracking-tight text-ink',
+                : 'w-[100cqw] pb-2 text-lg font-semibold tracking-tight wrap-anywhere text-ink',
             )}
           >
             {caption}

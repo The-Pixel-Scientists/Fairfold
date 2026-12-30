@@ -18,6 +18,7 @@ import {
   PageHeader,
   Panel,
   RadioGroup,
+  SaidNotice,
   Select,
   Stats,
   useBaseCurrency,
@@ -304,13 +305,11 @@ function LayoutPanel({ loaded }: { loaded: LedgerLayoutAnswer }) {
           uses this layout.
           {!loaded.saved && ' This is the layout Fairfold ships with until you save your own.'}
         </p>
-        <p role="status" className="text-body text-ink empty:hidden">
-          {said}
-        </p>
+        <SaidNotice>{said}</SaidNotice>
         {problem !== null && (
-          <p role="alert" className="font-medium text-danger">
-            {problem}
-          </p>
+          <div role="alert">
+            <Notice tone="danger" title={problem} />
+          </div>
         )}
         <ol className="flex flex-col divide-y divide-divider rounded-md border border-divider">
           {layout.columns.map((key, index) => (

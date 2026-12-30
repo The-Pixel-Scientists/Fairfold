@@ -152,11 +152,11 @@ export function MonthsPanel({ months }: { months: Scorecard['months'] }) {
   );
 }
 
-const wrap = 'block min-w-40 max-w-72 whitespace-normal';
+const wrap = 'block min-w-40 max-w-72 whitespace-normal wrap-anywhere';
 
 /** Why a grant is rated as it is, one reason to a line. */
 export const Reasons = ({ reasons }: { reasons: readonly string[] }): ReactNode => (
-  <span className="block min-w-40 max-w-80 whitespace-normal">
+  <span className="block min-w-40 max-w-80 whitespace-normal wrap-anywhere">
     {reasons.map((reason) => (
       <span key={reason} className="block">
         {reason}

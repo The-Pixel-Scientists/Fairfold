@@ -18,6 +18,7 @@ import {
   PageHeader,
   Panel,
   RecordHistory,
+  SaidNotice,
   Select,
   SummaryList,
   Tag,
@@ -544,9 +545,7 @@ function ShiftView({ initial }: { initial: Shift }) {
           )
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <Meter
         label="Places taken"
         value={Math.min(shift.taken, shift.places)}

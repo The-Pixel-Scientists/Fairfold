@@ -15,6 +15,8 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -62,9 +64,12 @@ export function ReadBy({ read, asked }: { read: number; asked: number }) {
       <span>
         {read} of {asked}
       </span>
-      <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-divider">
+      <span
+        aria-hidden="true"
+        className="forced-outline block h-1.5 overflow-hidden rounded-full bg-divider"
+      >
         <span
-          className="block h-full rounded-full bg-success"
+          className="forced-mark block h-full rounded-full bg-success"
           style={{ width: `${String(Math.round((read / asked) * 100))}%` }}
         />
       </span>
@@ -78,7 +83,7 @@ const columns: readonly Column<PolicyRow>[] = [
     header: 'Policy',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-96 whitespace-normal">
+      <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
         <Link to={policyPath(row.id)}>{row.title}</Link>
         <span className="block text-sm font-normal text-muted">{row.category}</span>
       </span>
@@ -107,6 +112,7 @@ const columns: readonly Column<PolicyRow>[] = [
 ];
 
 function Register({ list, query }: { list: PolicyList; query: PolicyQuery }) {
+  const navigate = useNavigate();
   const { figures } = list;
   const href = (change: PolicyQuery) => addressOf(POLICIES_PATH, change);
   return (
@@ -199,9 +205,12 @@ function Register({ list, query }: { list: PolicyList; query: PolicyQuery }) {
         />
         {list.policies.length === 0 ? (
           <EmptyState title="No policies match" headingLevel="h3">
-            <p>
-              <Link to={POLICIES_PATH}>Clear the search and filters</Link>
-            </p>
+            <ClearList
+              search
+              onClear={() => {
+                navigate(POLICIES_PATH);
+              }}
+            />
           </EmptyState>
         ) : (
           <>
@@ -225,6 +234,15 @@ function Policies() {
   const search = useSearch(policyQuerySchema);
   const query = search.success ? search.data : {};
   const { state, retry } = useLoad(loadPolicies, new URLSearchParams(query).toString());
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify({ ...query, page: undefined }),
+    found &&
+      (found.policies.length === 0
+        ? 'No policies match'
+        : plural(found.total, 'policy', 'policies')),
+  );
   const navigate = useNavigate();
   const [adding, setAdding] = useState<{
     choices: RegisterChoices;

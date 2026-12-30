@@ -25,7 +25,10 @@ const PolicyCards = ({ policies }: { policies: readonly LibraryPolicy[] }) => (
     {policies.map((policy) => (
       <li key={policy.id} className={card}>
         <h3 className="text-lg font-semibold">
-          <Link to={boardPolicyPath(policy.id)} className={standaloneLink}>
+          <Link
+            to={boardPolicyPath(policy.id)}
+            className={`${standaloneLink} [overflow-wrap:anywhere]`}
+          >
             {policy.title}
           </Link>
         </h3>

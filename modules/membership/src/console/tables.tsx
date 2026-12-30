@@ -28,7 +28,7 @@ import {
 /** A member's name, as a link to their page, with their number under it. */
 export function MemberLink({ member }: { member: MemberLabel }) {
   return (
-    <span className="block max-w-64 whitespace-normal">
+    <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
       <Link to={memberPath(member.id)}>{nameOf(member.party)}</Link>
       <span className="block text-sm text-muted">
         {[
@@ -50,7 +50,11 @@ export const memberColumns = (currency: string): readonly Column<MemberSummary>[
   {
     key: 'grade',
     header: 'Grade',
-    cell: (row) => <span className="block max-w-48 whitespace-normal">{row.grade.name}</span>,
+    cell: (row) => (
+      <span className="block max-w-48 min-w-32 wrap-anywhere whitespace-normal">
+        {row.grade.name}
+      </span>
+    ),
   },
   {
     key: 'standing',
@@ -95,7 +99,7 @@ export const applicationColumns = (timeZone: string): readonly Column<Applicatio
     header: 'From',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-64 whitespace-normal">
+      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
         <Link to={applicationPath(row.id)}>{nameOf(row.member.party)}</Link>
         {row.member.party.kind === 'organisation' && (
           <span className="block text-sm text-muted">organisation</span>
@@ -107,7 +111,7 @@ export const applicationColumns = (timeZone: string): readonly Column<Applicatio
     key: 'for',
     header: 'For',
     cell: (row) => (
-      <span className="block max-w-64 whitespace-normal">
+      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
         {row.grade.name}
         {row.fromGrade !== null && (
           <span className="block text-sm text-muted">{`from ${row.fromGrade.name}`}</span>
@@ -139,8 +143,17 @@ export const chargeColumns = (withMember: boolean): readonly Column<ChargeSummar
     header: 'For',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-72 whitespace-normal">
-        <Link to={chargePath(row.id)}>{chargeWords(row)}</Link>
+      <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
+        <Link to={chargePath(row.id)}>
+          {chargeWords(row)}
+          {/* Members share a kind of charge, so the link says whose this one is. */}
+          {withMember && (
+            <>
+              {' '}
+              <span className="sr-only">for {nameOf(row.member.party)}</span>
+            </>
+          )}
+        </Link>
         <span className="block text-sm text-muted">{chargeKindWords[row.kind]}</span>
       </span>
     ),
@@ -191,7 +204,7 @@ export const eventColumns = (currency: string): readonly Column<MemberEventSumma
     header: 'Event',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-72 whitespace-normal">
+      <span className="block max-w-72 min-w-32 wrap-anywhere whitespace-normal">
         <Link to={eventPath(row.id)}>{row.title}</Link>
         {row.place !== '' && <span className="block text-sm text-muted">{row.place}</span>}
       </span>
@@ -200,7 +213,11 @@ export const eventColumns = (currency: string): readonly Column<MemberEventSumma
   {
     key: 'when',
     header: 'When',
-    cell: (row) => <span className="block max-w-56 whitespace-normal">{formatWhen(row)}</span>,
+    cell: (row) => (
+      <span className="block max-w-56 min-w-32 wrap-anywhere whitespace-normal">
+        {formatWhen(row)}
+      </span>
+    ),
   },
   {
     key: 'booking',

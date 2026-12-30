@@ -23,7 +23,7 @@ import {
   UnreadRows,
   useRequestKey,
 } from '@pixel-scientists/ui/tool';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   formatDay,
@@ -158,7 +158,7 @@ export function Checked({
       key: 'who',
       header: 'In the file',
       cell: (row) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {row.name === '' ? <span className="text-muted">No name</span> : row.name}
           {row.email !== '' && (
             <span className="block text-sm break-all text-muted">{row.email}</span>
@@ -170,7 +170,7 @@ export function Checked({
       key: 'role',
       header: 'Role',
       cell: (row) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {row.role.title}
           <span className="block text-sm text-muted">Since {formatDay(row.sinceOn)}</span>
         </span>
@@ -209,7 +209,7 @@ export function Checked({
       key: 'notes',
       header: 'What we found',
       cell: (row) => (
-        <span className="flex min-w-44 flex-col items-start gap-1 text-sm whitespace-normal">
+        <span className="flex min-w-44 flex-col items-start gap-1 text-sm wrap-anywhere whitespace-normal">
           {row.stop !== null && <Tag tone="warning">{row.stop}</Tag>}
           {row.found.by === 'name' && <Tag tone="warning">Same name only, so check</Tag>}
           {row.found.by === 'several' && (
@@ -235,29 +235,37 @@ export function Checked({
   ];
 
   const volunteers = counted(peopleIn(body.rows), 'volunteer', 'volunteers');
+  // The button that checked the file has gone with its form, so the keyboard
+  // goes to what the file holds, which is then read.
+  const summary = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    summary.current?.focus();
+  }, []);
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
       <ErrorSummary key={form.attempt} errors={form.errors} />
-      <Notice tone="info" title={kept.length === 0 ? 'Nobody to add' : `${volunteers} to add`}>
-        {[
-          kept.length > 0 ? `Each goes in at the stage “${file.stage.name}”.` : '',
-          newcomers > 0 ? `${counted(newcomers, 'person', 'people')} will be added to CRM.` : '',
-          guesses > 0
-            ? `${counted(guesses, 'row', 'rows')} matched by name alone, so check ${guesses === 1 ? 'it' : 'them'}.`
-            : '',
-          rows.length > kept.length
-            ? `${counted(rows.length - kept.length, 'row', 'rows')} will be left out.`
-            : '',
-          strangers > 0
-            ? `${counted(strangers, 'row is for someone', 'rows are for people')} not in CRM, and you cannot add people there. Ask someone who can to add them or to bring in the file.`
-            : '',
-          kept.length > 0
-            ? 'Nobody is added until you say so, and adding them sends no email. Anything a role asks for shows as missing until you record it.'
-            : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      </Notice>
+      <div ref={summary} tabIndex={-1}>
+        <Notice tone="info" title={kept.length === 0 ? 'Nobody to add' : `${volunteers} to add`}>
+          {[
+            kept.length > 0 ? `Each goes in at the stage “${file.stage.name}”.` : '',
+            newcomers > 0 ? `${counted(newcomers, 'person', 'people')} will be added to CRM.` : '',
+            guesses > 0
+              ? `${counted(guesses, 'row', 'rows')} matched by name alone, so check ${guesses === 1 ? 'it' : 'them'}.`
+              : '',
+            rows.length > kept.length
+              ? `${counted(rows.length - kept.length, 'row', 'rows')} will be left out.`
+              : '',
+            strangers > 0
+              ? `${counted(strangers, 'row is for someone', 'rows are for people')} not in CRM, and you cannot add people there. Ask someone who can to add them or to bring in the file.`
+              : '',
+            kept.length > 0
+              ? 'Nobody is added until you say so, and adding them sends no email. Anything a role asks for shows as missing until you record it.'
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </Notice>
+      </div>
       <UnreadRows rows={file.unread} byHand="add them by hand" called="Row" />
       <div id="rows" tabIndex={-1}>
         <Panel title="Check each row">

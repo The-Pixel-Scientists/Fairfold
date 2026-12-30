@@ -34,7 +34,8 @@ release.
 
 ## Manual and screen-reader checks
 
-One pass is recorded, on 23 December 2026, with Orca and Chromium on Linux. A
+One full pass is recorded, on 23 December 2026, with Orca and Chromium on
+Linux, and a shorter one on 30 December 2026 on what changed for v1.2.1. A
 script pressed the keys and what Orca spoke was read from its log. What it
 covered, and what it did not, is in the
 [script](../accessibility/screen-reader-script.md#passes-so-far). NVDA and

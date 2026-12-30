@@ -182,8 +182,12 @@ function RequestsPart({ overview, linked }: { overview: RequestOverview; linked:
             <li key={request.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <To to={viewPath('request', request.id)} linked={linked}>
                 {kindWords[request.kind]} request
+                {/* Two requests of one kind would be two links with one name, so each carries its date. */}
+                <span className="sr-only">, due {formatDate(request.dueOn)}</span>
               </To>
-              <span className="text-body text-muted">due {formatDate(request.dueOn)}</span>
+              <span aria-hidden="true" className="text-body text-muted">
+                due {formatDate(request.dueOn)}
+              </span>
               <Tag
                 tone={
                   request.daysLeft < 0 ? 'danger' : request.daysLeft <= 7 ? 'warning' : 'neutral'
@@ -340,7 +344,7 @@ function ConsentPart({ overview }: { overview: ConsentOverview }) {
                 <td className="py-2 pr-4 text-right tabular-nums">{formatNumber(month.holding)}</td>
                 <td className="py-2" aria-hidden="true">
                   <div
-                    className="h-2 rounded-full bg-accent"
+                    className="forced-mark h-2 rounded-full bg-accent"
                     style={{ width: `${String(Math.round((month.holding / most) * 100))}%` }}
                   />
                 </td>

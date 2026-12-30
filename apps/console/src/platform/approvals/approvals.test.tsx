@@ -88,9 +88,12 @@ describe('the approvals inbox', () => {
     await heading('Approvals');
 
     const row = within(await screen.findByRole('row', { name: /Payment approval/ }));
-    expect(row.getByRole('link', { name: 'Payment approval' }).getAttribute('href')).toBe(
-      `/northfield/approvals/${REQUEST}`,
-    );
+    // The link says who asked and when, so two requests of one kind do not read the same.
+    expect(
+      row
+        .getByRole('link', { name: /^Payment approval, requested by Pat Okafor on \d/ })
+        .getAttribute('href'),
+    ).toBe(`/northfield/approvals/${REQUEST}`);
     expect(row.getByText('Pat Okafor')).toBeTruthy();
     expect(row.getByText('1 of 2')).toBeTruthy();
     expect(row.getByText('20 November 2026, 2:05pm')).toBeTruthy();
@@ -117,7 +120,9 @@ describe('the approvals inbox', () => {
     });
     openConsole('/northfield/approvals');
     await user.click(await screen.findByRole('button', { name: 'Load more' }));
-    expect(await screen.findByRole('link', { name: 'Refund approval' })).toBeTruthy();
+    expect(
+      await screen.findByRole('link', { name: /^Refund approval, requested by / }),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
 

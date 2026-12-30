@@ -49,6 +49,8 @@ const interestedNames = (pool: ReviewerPool['reviewers'], ids: readonly string[]
 function AssignForm({ target, submissionIds, exclude, pool, onClose, onAssigned }: FormProps) {
   const [chosen, setChosen] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
+  /** The button was pressed with no reviewer ticked: the list says so. */
+  const [missing, setMissing] = useState(false);
   const [failure, setFailure] = useState<readonly string[]>([]);
   /** Those the server says have declared an interest, once it has asked. */
   const [interested, setInterested] = useState<readonly string[]>([]);
@@ -79,7 +81,12 @@ function AssignForm({ target, submissionIds, exclude, pool, onClose, onAssigned 
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || chosen.length === 0 || tooMany || (asked && !confirmed)) return;
+    if (pending || tooMany || (asked && !confirmed)) return;
+    if (chosen.length === 0) {
+      setMissing(true);
+      event.currentTarget.querySelector<HTMLInputElement>('input[name="reviewers"]')?.focus();
+      return;
+    }
     setPending(true);
     setFailure([]);
     try {
@@ -127,6 +134,7 @@ function AssignForm({ target, submissionIds, exclude, pool, onClose, onAssigned 
           values={chosen}
           onValuesChange={(values) => {
             setChosen(values);
+            setMissing(false);
             setInterested([]);
             setConfirmed(false);
           }}
@@ -144,7 +152,9 @@ function AssignForm({ target, submissionIds, exclude, pool, onClose, onAssigned 
           error={
             tooMany
               ? `Choose no more than ${String(MAX_REVIEWERS_PER_SUBMISSION)} reviewers`
-              : undefined
+              : missing
+                ? 'Choose at least one reviewer.'
+                : undefined
           }
         />
       )}
@@ -172,9 +182,7 @@ function AssignForm({ target, submissionIds, exclude, pool, onClose, onAssigned 
         <Button
           type="submit"
           variant="primary"
-          aria-disabled={
-            chosen.length === 0 || tooMany || pending || (asked && !confirmed) || undefined
-          }
+          aria-disabled={tooMany || pending || (asked && !confirmed) || undefined}
         >
           {chosen.length === 0
             ? 'Assign reviewers'

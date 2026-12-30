@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { identifierSchemeIds, partyMessages } from '@pixel-scientists/party/contracts';
-import { messages } from '@pixel-scientists/domain/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -201,7 +200,8 @@ describe('adding an organisation', () => {
     const problems = await summary();
     for (const message of [
       partyMessages.organisationName,
-      messages.chooseAllowedValue,
+      // In words about the list, not "Choose one of the allowed values".
+      partyMessages.legalForm,
       partyMessages.charityNumber,
       partyMessages.addressLine,
       partyMessages.town,

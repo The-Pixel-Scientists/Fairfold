@@ -18,6 +18,7 @@ import {
   useLoad,
   useSubmit,
   WhenLoaded,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -462,9 +463,7 @@ function PaymentsView({
   }
   return (
     <div className="flex flex-col gap-4">
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
+      <SaidNotice>{notice}</SaidNotice>
       {problem !== '' && (
         <p role="alert" className="text-body text-danger">
           {problem}

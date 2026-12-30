@@ -16,7 +16,8 @@ export interface BreadcrumbsProps {
 /**
  * Where the page sits: each ancestor links to its page, and the last item is
  * the current page, in plain text. The separators are decoration, so a screen
- * reader hears an ordered list of links. It wraps on narrow screens.
+ * reader hears an ordered list of links. It wraps on narrow screens, and a
+ * long name with no spaces breaks rather than widening the page.
  */
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
@@ -25,17 +26,17 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
         {items.map((item, index) => {
           const last = index === items.length - 1;
           return (
-            <li key={index} className="flex min-h-target items-center gap-1.5">
+            <li key={index} className="flex min-h-target min-w-0 items-center gap-1.5">
               {last ? (
-                <span aria-current="page" className="font-medium text-ink">
+                <span aria-current="page" className="font-medium wrap-anywhere text-ink">
                   {item.label}
                 </span>
               ) : item.to === undefined ? (
-                <span>{item.label}</span>
+                <span className="wrap-anywhere">{item.label}</span>
               ) : (
                 <Link
                   to={item.to}
-                  className="inline-flex min-h-target items-center text-muted hover:text-ink"
+                  className="inline-flex min-h-target items-center wrap-anywhere text-muted hover:text-ink"
                 >
                   {item.label}
                 </Link>

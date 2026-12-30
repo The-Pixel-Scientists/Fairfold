@@ -22,7 +22,11 @@ function Segments() {
       key: 'name',
       header: 'Name',
       rowHeader: true,
-      cell: (segment) => <Link to={segmentPath(segment.id)}>{segment.name}</Link>,
+      cell: (segment) => (
+        <span className="block max-w-96 min-w-48 wrap-anywhere whitespace-normal">
+          <Link to={segmentPath(segment.id)}>{segment.name}</Link>
+        </span>
+      ),
     },
     { key: 'version', header: 'Version', align: 'end', cell: (segment) => String(segment.version) },
     {

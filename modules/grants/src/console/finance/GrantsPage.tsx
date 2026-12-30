@@ -28,6 +28,8 @@ import {
   useSearch,
   useTenantTimeZone,
   WhenLoaded,
+  ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column, SortState } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -94,7 +96,7 @@ export function sortedBy(query: GrantQuery, { key, direction }: SortState): Gran
   };
 }
 
-const wrap = 'block min-w-40 max-w-64 whitespace-normal';
+const wrap = 'block min-w-40 max-w-64 wrap-anywhere whitespace-normal';
 
 /** The own fields the register can filter by: list fields and yes-or-no fields. */
 const filterable = (fields: readonly CustomField[]) =>
@@ -316,6 +318,12 @@ function useColumns(): readonly Column<GrantRow>[] {
 function Filters({ query, register }: { query: GrantQuery; register: GrantRegister }) {
   const navigate = useNavigate();
   const [words, setWords] = useState(query.q ?? '');
+  // The words follow the address, so a search cleared from elsewhere on the page empties the box too.
+  const [searched, setSearched] = useState(query.q ?? '');
+  if (searched !== (query.q ?? '')) {
+    setSearched(query.q ?? '');
+    setWords(query.q ?? '');
+  }
   const go = (change: Partial<GrantQuery>) => {
     // A new filter starts again from the first page.
     navigate(`${GRANTS_PATH}${grantsSearch({ ...query, page: undefined, ...change })}`);
@@ -504,6 +512,7 @@ interface RegisterProps {
 }
 
 function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) {
+  const navigate = useNavigate();
   const { totals } = register;
   const table = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -590,11 +599,20 @@ function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) 
       <Filters query={query} register={register} />
       {register.grants.length === 0 ? (
         <EmptyState title={filtered(query) ? 'No grants match' : 'No grants yet'} headingLevel="h2">
-          <p>
-            {filtered(query)
-              ? 'Clear a filter to see more grants.'
-              : 'A grant appears here once a decision awards an application an amount.'}
-          </p>
+          {filtered(query) ? (
+            <>
+              <p>Change the search or a filter to see more grants.</p>
+              {/* The way the list is sorted stays as the member left it. */}
+              <ClearList
+                search
+                onClear={() => {
+                  navigate(`${GRANTS_PATH}${grantsSearch({ sort: query.sort, dir: query.dir })}`);
+                }}
+              />
+            </>
+          ) : (
+            <p>A grant appears here once a decision awards an application an amount.</p>
+          )}
         </EmptyState>
       ) : (
         <>
@@ -643,6 +661,15 @@ function Grants() {
   const query = search.success ? search.data : NO_QUERY;
   // Keyed by the address's own text, so the list reloads when a filter changes and not otherwise.
   const { state, retry } = useLoad(loadGrantsFor, grantsSearch(query));
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    grantsSearch({ ...query, sort: undefined, dir: undefined, page: undefined }),
+    found &&
+      (found.grants.length === 0
+        ? 'No grants match'
+        : `${formatNumber(found.totals.grants)} ${found.totals.grants === 1 ? 'grant' : 'grants'}`),
+  );
   const navigate = useNavigate();
   const [sortedTo, setSortedTo] = useState<string | null>(null);
   const settled = useCallback(() => {

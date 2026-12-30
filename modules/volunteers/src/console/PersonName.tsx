@@ -12,9 +12,15 @@ export const nameOf = (person: Person): string =>
 /** A volunteer's name, linked to their page, with a note when they are no longer on record. */
 export function VolunteerLink({ volunteerId, person }: { volunteerId: string; person: Person }) {
   // Their time was up and their record was cleared, so there is no page to open.
-  if (person.personId === null) return <span>{nameOf(person)}</span>;
+  if (person.personId === null) {
+    return (
+      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">
+        {nameOf(person)}
+      </span>
+    );
+  }
   return (
-    <span className="flex flex-col">
+    <span className="flex max-w-64 min-w-32 flex-col wrap-anywhere whitespace-normal">
       <Link to={volunteerPath(volunteerId)}>{nameOf(person)}</Link>
       {!person.current && <span className="text-sm text-muted">No longer on record</span>}
     </span>

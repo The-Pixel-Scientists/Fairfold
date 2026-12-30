@@ -93,7 +93,7 @@ function TodoList({ todo, onConfirm }: { todo: readonly Todo[]; onConfirm: (() =
               <p className="text-body font-medium break-words text-ink">
                 {to === null ? title : <Link to={to}>{title}</Link>}
               </p>
-              <p className="text-sm text-muted">{detail}</p>
+              <p className="text-sm wrap-anywhere text-muted">{detail}</p>
             </div>
             {item.kind === 'not_confirmed' && onConfirm !== null && (
               <Button onClick={onConfirm}>It is all right today</Button>

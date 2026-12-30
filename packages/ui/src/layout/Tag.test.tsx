@@ -29,6 +29,14 @@ describe('Tag', () => {
     expect(dot?.textContent).toBe('');
   });
 
+  it('keeps its outline and its dot in forced colours, where backgrounds and rings are not painted', () => {
+    render(<Tag tone="success">Live</Tag>);
+
+    const tag = screen.getByText('Live');
+    expect(tag.className.split(' ')).toContain('forced-outline');
+    expect(tag.querySelector('span')?.className.split(' ')).toContain('forced-mark');
+  });
+
   it('is neutral unless you set a tone', () => {
     render(<Tag>Draft</Tag>);
 

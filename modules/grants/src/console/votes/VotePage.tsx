@@ -22,6 +22,7 @@ import {
   useLoad,
   useRecordTitle,
   WhenLoaded,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -333,7 +334,7 @@ function Whole({ loaded }: { loaded: VoteDetail }) {
   const [saves, setSaves] = useState(0);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const status = useRef<HTMLParagraphElement>(null);
+  const status = useRef<HTMLElement>(null);
   // The button or form that saved is often gone, so the keyboard goes to the
   // line that says what happened.
   useEffect(() => {
@@ -418,9 +419,7 @@ function Whole({ loaded }: { loaded: VoteDetail }) {
         actions={canManage ? <Link to={roundPath(vote.round.id)}>Go to the round</Link> : undefined}
       />
       <div className="flex flex-col gap-6">
-        <p ref={status} tabIndex={-1} role="status" className="text-body text-ink empty:hidden">
-          {said}
-        </p>
+        <SaidNotice ref={status}>{said}</SaidNotice>
         {problem !== '' && (
           <p role="alert" className="text-body text-danger">
             {problem}

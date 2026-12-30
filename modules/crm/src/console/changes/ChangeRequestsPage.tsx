@@ -54,7 +54,7 @@ const columns: readonly Column<ChangeRequestSummary>[] = [
     header: 'Organisation',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-40 max-w-72 whitespace-normal">
+      <span className="block min-w-40 max-w-72 wrap-anywhere whitespace-normal">
         <Link to={changePath(row.id)}>{row.organisation.name || 'Unnamed organisation'}</Link>
         <span className="block text-sm text-muted">
           {row.changedFields.map((field) => organisationChangeFields[field]).join(', ')}

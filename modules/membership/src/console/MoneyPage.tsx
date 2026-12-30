@@ -8,6 +8,7 @@ import {
   Button,
   EmptyState,
   PageHeader,
+  SaidNotice,
   Stats,
   useCan,
   useLoad,
@@ -85,6 +86,8 @@ function List({ choices }: { choices: MemberChoices }) {
   return (
     <div className="flex flex-col gap-4">
       <SearchForm
+        filters={filters}
+        onFilters={change}
         what="Money"
         label="Member’s name or number"
         onSearch={(next) => {
@@ -126,9 +129,7 @@ function List({ choices }: { choices: MemberChoices }) {
           ]}
         />
       )}
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {collect && (
         <BulkActionBar
           count={selected.size}

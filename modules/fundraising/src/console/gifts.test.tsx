@@ -227,6 +227,13 @@ describe('a gift', () => {
     open(`/fundraising/gifts/${GIFT}`, fundraiser);
     expect(await screen.findByText(words)).toBeTruthy();
     expect(screen.getByText('£12.50')).toBeTruthy();
+    // The button says what it takes out, as the question it opens does.
+    await userEvent.click(screen.getByRole('button', { name: 'Take out gift' }));
+    expect(
+      within(screen.getByRole('dialog', { name: 'Take out this gift' })).getByRole('button', {
+        name: 'Take out gift',
+      }),
+    ).toBeTruthy();
   });
 
   it('that is taken out asks for the day the money went back, unless it was a mistake', async () => {
@@ -236,7 +243,7 @@ describe('a gift', () => {
       [path]: ok(gift({ aid: 'none', voidReason: 'bounced', givenBackOn: today() })),
     });
     open(`/fundraising/gifts/${GIFT}`, fundraiser);
-    await userEvent.click(await screen.findByRole('button', { name: 'Take out' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Take out gift' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Take out this gift' }));
     const why = dialog.getByLabelText('Why');
     await userEvent.selectOptions(why, 'Recorded by mistake');
@@ -276,7 +283,7 @@ describe('a gift', () => {
       `/fundraising/gift-aid/claims/${id(61)}`,
     );
     expect(screen.queryByText(aidStandingHelp.none ?? '')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Take out' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Take out gift' })).toBeNull();
   });
 });
 
@@ -315,7 +322,10 @@ describe('importing gifts', () => {
     await userEvent.selectOptions(screen.getByLabelText('How they were paid'), 'Cash');
     await userEvent.click(screen.getByRole('button', { name: 'Check the file' }));
 
-    expect(await screen.findByText('3 gifts to record, £70 in all')).toBeTruthy();
+    const found = await screen.findByText('3 gifts to record, £70 in all');
+    // The button that checked the file has gone, so the keyboard goes to what was found.
+    expect(document.activeElement?.contains(found)).toBe(true);
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
     expect(screen.getByText('Row 6: “soon” is not a day we can read.')).toBeTruthy();
     const choice = (line: number) =>
       screen.getByLabelText<HTMLSelectElement>(`Row ${String(line)}, record it as from`);

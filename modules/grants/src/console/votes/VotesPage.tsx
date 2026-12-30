@@ -23,6 +23,8 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  ClearList,
+  useAnnounceFound,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -109,6 +111,12 @@ function Needs({ query, list }: { query: VoteQuery; list: VoteList }) {
 function Filters({ query, list }: { query: VoteQuery; list: VoteList }) {
   const navigate = useNavigate();
   const [typed, setTyped] = useState(query.q ?? '');
+  // The words follow the address, so a search cleared from elsewhere on the page empties the box too.
+  const [searched, setSearched] = useState(query.q ?? '');
+  if (searched !== (query.q ?? '')) {
+    setSearched(query.q ?? '');
+    setTyped(query.q ?? '');
+  }
   const go = (change: Partial<VoteQuery>) => {
     const next = { ...query, page: undefined, ...change };
     navigate(
@@ -197,7 +205,7 @@ const columns: readonly Column<VoteRow>[] = [
     header: 'Vote',
     rowHeader: true,
     cell: (row) => (
-      <span className="block max-w-72 min-w-40 whitespace-normal">
+      <span className="block max-w-72 min-w-40 wrap-anywhere whitespace-normal">
         <Link to={votePath(row.id)}>{row.title}</Link>
         <span className="block text-sm font-normal text-muted">
           {row.programme.title}, {row.round.title}
@@ -314,6 +322,7 @@ function Pager({ query, list }: { query: VoteQuery; list: VoteList }) {
 }
 
 function ListView({ query, list }: { query: VoteQuery; list: VoteList }) {
+  const navigate = useNavigate();
   if (list.totals.votes === 0) {
     return (
       <EmptyState title="You have not held a vote yet" headingLevel="h2">
@@ -347,9 +356,12 @@ function ListView({ query, list }: { query: VoteQuery; list: VoteList }) {
         <Filters query={query} list={list} />
         {list.votes.length === 0 ? (
           <EmptyState title="No votes match" headingLevel="h3">
-            <p>
-              <Link to={votesAddress({})}>Clear the search and filters</Link>
-            </p>
+            <ClearList
+              search
+              onClear={() => {
+                navigate(votesAddress({}));
+              }}
+            />
           </EmptyState>
         ) : (
           <>
@@ -383,6 +395,12 @@ function Votes() {
   const { state, retry } = useLoad(
     loadFor,
     new URLSearchParams(query as Record<string, string>).toString(),
+  );
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify({ ...query, page: undefined }),
+    found && (found.votes.length === 0 ? 'No votes match' : countOf(found.matching, 'vote')),
   );
   return (
     <>

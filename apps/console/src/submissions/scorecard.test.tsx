@@ -157,11 +157,12 @@ describe('the scorecard', () => {
     expect(last?.textContent).toContain('Every programme');
     const cells = within(first as HTMLElement);
     expect(first?.textContent).toContain('3 months ago: 80%');
-    expect(hrefOf(cells.getByRole('link', { name: '50%' }))).toBe(
+    expect(hrefOf(cells.getByRole('link', { name: '50%, Reports on time, Community Fund' }))).toBe(
       `/northfield/grants?measure=reports_on_time&programme=${ids.programme}`,
     );
+    expect(cells.getByRole('link', { name: '2 red, Community Fund' })).toBeTruthy();
     // Nothing was late behind 100%, so there is no list to open.
-    expect(cells.queryByRole('link', { name: '100%' })).toBeNull();
+    expect(cells.queryByRole('link', { name: /^100%/ })).toBeNull();
 
     const map = screen.getByRole('table', { name: /^Live grants that each check finds/ });
     const cell = within(map).getByRole('link', { name: '3 of 6, Reports, Community Fund' });
@@ -187,10 +188,10 @@ describe('the scorecard', () => {
       '/northfield/grant-progress?rating=red',
     );
     const table = screen.getByRole('table', { name: /^Each programme/ });
-    expect(hrefOf(within(table).getAllByRole('link', { name: '67%' })[0] as HTMLElement)).toBe(
+    expect(hrefOf(within(table).getByRole('link', { name: '67%, On track, Community Fund' }))).toBe(
       `/northfield/grant-progress?sort=rating&programme=${ids.programme}`,
     );
-    expect(within(table).queryByRole('link', { name: '50%' })).toBeNull();
+    expect(within(table).queryByRole('link', { name: /^50%/ })).toBeNull();
     expect(table.textContent).toContain('Community Fund');
     expect(within(table).queryByRole('link', { name: 'Community Fund' })).toBeNull();
 

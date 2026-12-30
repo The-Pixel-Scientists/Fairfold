@@ -57,7 +57,7 @@ function Source({ source }: { source: OpenSource }) {
             term: 'Licence',
             value: (
               <a href={source.licenceUrl} target="_blank" rel="noreferrer">
-                {source.licence}
+                {source.licence} <span className="sr-only">(opens in a new tab)</span>
               </a>
             ),
           },
@@ -99,7 +99,7 @@ const licenceColumns: readonly Column<SourceList['licences'][number]>[] = [
         row.licence
       ) : (
         <a href={row.licenceUrl} target="_blank" rel="noreferrer">
-          {row.licence}
+          {row.licence} <span className="sr-only">(opens in a new tab)</span>
         </a>
       ),
   },

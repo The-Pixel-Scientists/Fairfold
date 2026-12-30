@@ -117,12 +117,26 @@ function Table({ first, status }: { first: Page; status: MatchQuery['status'] })
           navigate(matchPath(row.id));
         }}
         empty={
-          <EmptyState title="No matches to review" headingLevel="h2">
-            <p>
-              When a screening run finds a name that looks like a listed one, it appears here for a
-              member to review.
-            </p>
-          </EmptyState>
+          status === 'open' ? (
+            <EmptyState title="No matches to review" headingLevel="h2">
+              <p>
+                When a screening run finds a name that looks like a listed one, it appears here for
+                a member to review.
+              </p>
+            </EmptyState>
+          ) : (
+            // Under another choice of Show, nothing listed does not mean nothing to review.
+            <EmptyState
+              title={status === undefined ? 'No matches yet' : 'No matches with this decision'}
+              headingLevel="h2"
+            >
+              <p>
+                {status === undefined
+                  ? 'When a screening run finds a name that looks like a listed one, it appears here.'
+                  : 'Choose Open under Show to see the matches still to review.'}
+              </p>
+            </EmptyState>
+          )
         }
       />
       <p role="status" className="sr-only">

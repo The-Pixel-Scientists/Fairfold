@@ -310,7 +310,7 @@ const comingColumns: readonly Column<Coming>[] = [
     header: 'What',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 whitespace-normal">
+      <span className="block min-w-48 wrap-anywhere whitespace-normal">
         <Link to={recordPaths[row.kind](row.recordId)}>{row.title}</Link>
         {row.about !== '' && (
           <span className="block text-sm font-normal text-muted">{row.about}</span>
@@ -351,7 +351,7 @@ function Campaigns({ overview: { campaigns } }: { overview: FundraisingOverview 
         <ul className="grid gap-5 md:grid-cols-2">
           {campaigns.map((campaign) => (
             <li key={campaign.id} className="flex min-w-0 flex-col gap-1">
-              <Link to={campaignPath(campaign.id)} className="font-semibold">
+              <Link to={campaignPath(campaign.id)} className="font-semibold wrap-anywhere">
                 {campaign.name}
               </Link>
               {campaign.targetMinor === null ? (

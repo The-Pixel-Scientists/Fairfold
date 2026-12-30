@@ -64,6 +64,7 @@ export const messages = {
     'This has been changed since you opened it, so your changes are not saved yet. Open it in another tab to see what is there now. If you save again, yours replace it.',
 
   // Accounts and sign-in.
+  enterEmail: 'Enter an email address.',
   email: 'Enter an email address in the correct format, like name@example.com.',
   emailTooLong: 'Enter an email address of 254 characters or fewer.',
   enterPassword: 'Enter your password.',

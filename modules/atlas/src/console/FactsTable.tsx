@@ -38,7 +38,7 @@ export function FactsTable({ facts, choices }: { facts: Facts; choices: MapView 
       header: words.one,
       rowHeader: true,
       cell: (row) => (
-        <span className="block max-w-80 min-w-32 whitespace-normal">
+        <span className="block max-w-80 min-w-32 wrap-anywhere whitespace-normal">
           {by === 'funder' ? <Link to={funderPath(row.key)}>{row.label}</Link> : row.label}
         </span>
       ),

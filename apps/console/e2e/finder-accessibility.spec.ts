@@ -98,7 +98,7 @@ const states: readonly { name: string; open: (page: Page) => Promise<unknown> }[
     name: 'the move a bid dialog on a win',
     open: async (page) => {
       await go(page, BID, TITLE);
-      const opened = await press(page, 'Move', `Move ${TITLE}`);
+      const opened = await press(page, 'Move to another stage', `Move ${TITLE}`);
       await opened.getByLabel('Stage').selectOption('Won');
       await expect(opened.getByLabel('How much was awarded')).toBeVisible();
     },
@@ -125,7 +125,7 @@ const states: readonly { name: string; open: (page: Page) => Promise<unknown> }[
     name: 'the change a funder dialog',
     open: async (page) => {
       await go(page, `/funders/${ids.funder}`, 'People there');
-      await press(page, 'Change', 'Change Merrowdale Trust');
+      await press(page, 'Change the funder', 'Change Merrowdale Trust');
     },
   },
   { name: 'find funders', open: (page) => list(page, '/find-funders', 'Find funders') },
@@ -135,7 +135,7 @@ const states: readonly { name: string; open: (page: Page) => Promise<unknown> }[
     name: 'the change a fund dialog',
     open: async (page) => {
       await go(page, `/funds/${ids.fund}`, 'Does it fit?');
-      await press(page, 'Change', 'Change People First programme');
+      await press(page, 'Change the fund', 'Change People First programme');
     },
   },
   {

@@ -31,7 +31,7 @@ export const paymentColumns: readonly Column<PaymentRow>[] = [
     header: 'Paid',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-28 whitespace-normal">
+      <span className="block min-w-28 whitespace-normal wrap-anywhere">
         {formatDate(row.takenOn)}
         <span className="block text-sm font-normal text-muted">{cameFrom(row)}</span>
         {row.kind !== 'payment' && (
@@ -57,7 +57,7 @@ export const paymentColumns: readonly Column<PaymentRow>[] = [
     key: 'payer',
     header: 'What the service says',
     cell: (row) => (
-      <span className="block min-w-44 whitespace-normal">
+      <span className="block min-w-44 whitespace-normal wrap-anywhere">
         {row.payerName !== '' && <span className="block">{row.payerName}</span>}
         {row.payerEmail !== '' && (
           <span className="block text-sm break-all text-muted">{row.payerEmail}</span>
@@ -75,7 +75,7 @@ export const paymentStateColumn: Column<PaymentRow> = {
   key: 'state',
   header: 'Where it stands',
   cell: (row) => (
-    <span className="flex min-w-36 flex-col items-start gap-1 whitespace-normal">
+    <span className="flex min-w-36 flex-col items-start gap-1 whitespace-normal wrap-anywhere">
       <Tag tone={paymentTones[row.status]}>{paymentStatusLabels[row.status]}</Tag>
       {row.gift !== null && <Link to={giftPath(row.gift.id)}>{giftWords(row.gift)}</Link>}
     </span>

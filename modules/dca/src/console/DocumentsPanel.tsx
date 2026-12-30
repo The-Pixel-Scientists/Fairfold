@@ -109,7 +109,7 @@ export function DocumentsPanel({
       header: 'Document',
       rowHeader: true,
       cell: (document) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           <a
             className="text-ink underline decoration-current/45 underline-offset-[0.22em]"
             href={documentHref(place.projectId, document.id)}

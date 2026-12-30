@@ -9,6 +9,7 @@ import {
   Button,
   EmptyState,
   PageHeader,
+  SaidNotice,
   Tag,
   useCan,
   useLoad,
@@ -267,7 +268,7 @@ function Table({
       key: 'role',
       header: 'Role',
       cell: (row) => (
-        <span className="block max-w-80 min-w-44 whitespace-normal">
+        <span className="block max-w-80 min-w-44 wrap-anywhere whitespace-normal">
           {row.role.title}
           {row.fromShift && <span className="text-sm text-muted"> (from a shift)</span>}
           {row.note !== '' && <span className="block text-sm text-muted">{row.note}</span>}
@@ -278,7 +279,7 @@ function Table({
       key: 'status',
       header: 'Status',
       cell: (row) => (
-        <span className="flex max-w-64 flex-col gap-1 whitespace-normal">
+        <span className="flex max-w-64 flex-col gap-1 min-w-32 wrap-anywhere whitespace-normal">
           <span>
             <Tag tone={hoursWords[row.status].tone}>{hoursWords[row.status].label}</Tag>
           </span>
@@ -434,9 +435,7 @@ function List({ roles }: { roles: readonly RoleSummary[] }) {
           </Button>
         )}
       </div>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {paged.first !== null && paged.status === 'ready' && paged.items.length > 0 && (
         <p className="text-body text-ink">
           {`${hoursText(paged.first.minutes)} in all, across ${counted(paged.first.total, 'entry', 'entries')}.`}

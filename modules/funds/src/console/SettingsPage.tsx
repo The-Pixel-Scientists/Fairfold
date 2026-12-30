@@ -172,7 +172,7 @@ function Types({
       header: 'Type',
       rowHeader: true,
       cell: (type) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {type.label} {type.archived && <Tag tone="neutral">Archived</Tag>}
           <span className="block text-sm font-normal text-muted">{type.description}</span>
         </span>

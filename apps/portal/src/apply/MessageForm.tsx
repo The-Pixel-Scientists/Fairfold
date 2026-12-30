@@ -55,6 +55,13 @@ function lengthNote(length: number): string {
   return '';
 }
 
+/** Shown under the box as the person types: "You have 9,940 characters left", or how many too many. */
+function lengthLeft(length: number): string {
+  const difference = Math.abs(MAX_MESSAGE_LENGTH - length);
+  const unit = difference === 1 ? 'character' : 'characters';
+  return `You have ${formatNumber(difference)} ${unit} ${length > MAX_MESSAGE_LENGTH ? 'too many' : 'left'}`;
+}
+
 interface Problems {
   readonly subject?: string;
   readonly body?: string;
@@ -177,8 +184,15 @@ export function MessageForm({
           }}
         />
       </FormField>
-      <p className="text-sm text-muted">
-        {formatNumber(text.length)} of {limit()} characters
+      {/* The same words as the count under a form's answer, so one product counts one way. */}
+      <p
+        className={
+          text.length > MAX_MESSAGE_LENGTH
+            ? 'text-body font-medium text-danger'
+            : 'text-body text-muted'
+        }
+      >
+        {lengthLeft(text.length)}
       </p>
       <p role="status" className="sr-only">
         {lengthNote(text.length)}

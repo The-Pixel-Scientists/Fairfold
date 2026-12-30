@@ -21,6 +21,7 @@ import { LoadFailed } from './LoadFailed.tsx';
 import { retryKeyOf } from './problems.ts';
 import { keepKnown } from './progress.ts';
 import { useAutosave } from './useAutosave.tsx';
+import { TabTitle } from './TabTitle.tsx';
 import { useLoad } from './useLoad.ts';
 
 type Portal = Awaited<ReturnType<typeof readForm>>;
@@ -123,10 +124,12 @@ export interface SignedInFormViewProps {
   formId: string;
   /** Called once the answers are sent, for a page where that is one step of several. */
   onSent?: () => void;
+  /** Names the form in the title of the browser tab, for a page that is about this form alone. */
+  named?: boolean;
 }
 
 /** The form itself, for a page of any tool that asks someone to answer one. */
-export function SignedInFormView({ formId, onSent }: SignedInFormViewProps) {
+export function SignedInFormView({ formId, onSent, named = false }: SignedInFormViewProps) {
   const { call } = useFormsHost();
   const read = useCallback(() => readForm(call, formId), [call, formId]);
   const { load, retry } = useLoad(read, formId);
@@ -137,36 +140,43 @@ export function SignedInFormView({ formId, onSent }: SignedInFormViewProps) {
   if (load.status === 'missing') return <NotFoundPage />;
   const [form, draft] = load.data;
   const { state, formVersionId, definition } = form;
+  const tab = named ? <TabTitle title={form.title} /> : null;
   if (state !== 'open' || formVersionId === null || definition === null) {
     return (
-      <FormOver
-        title={form.title}
-        state={state === 'open' ? 'closed' : state}
-        message={form.closedMessage}
-        responseId={form.responseId}
-        late={late}
-      />
+      <>
+        {tab}
+        <FormOver
+          title={form.title}
+          state={state === 'open' ? 'closed' : state}
+          message={form.closedMessage}
+          responseId={form.responseId}
+          late={late}
+        />
+      </>
     );
   }
   return (
-    <SignedInForm
-      key={formVersionId}
-      formId={formId}
-      form={form}
-      formVersionId={formVersionId}
-      definition={definition}
-      draft={draft}
-      reload={retry}
-      onFormOver={() => {
-        setLate(true);
-        retry();
-      }}
-      onSent={onSent}
-    />
+    <>
+      {tab}
+      <SignedInForm
+        key={formVersionId}
+        formId={formId}
+        form={form}
+        formVersionId={formVersionId}
+        definition={definition}
+        draft={draft}
+        reload={retry}
+        onFormOver={() => {
+          setLate(true);
+          retry();
+        }}
+        onSent={onSent}
+      />
+    </>
   );
 }
 
 export default function SignedInFormPage() {
   const { formId = '' } = useParams();
-  return <SignedInFormView formId={formId} />;
+  return <SignedInFormView formId={formId} named />;
 }

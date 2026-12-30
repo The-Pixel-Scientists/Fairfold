@@ -12,6 +12,7 @@ import {
   Link,
   PageHeader,
   Panel,
+  SaidNotice,
   Stats,
   SummaryList,
   Tag,
@@ -387,9 +388,7 @@ function EventView({ initial }: { initial: MemberEvent }) {
           )
         }
       />
-      <p role="status" className="text-body text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       <Stats
         label="Places"
         items={[

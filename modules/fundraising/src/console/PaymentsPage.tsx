@@ -303,7 +303,7 @@ function ItIsFor({
   const fund = nameOf(fundId, choices.funds, match?.fund);
   if (campaign === undefined && fund === undefined) return null;
   return (
-    <span className="text-sm whitespace-normal">
+    <span className="block min-w-36 text-sm whitespace-normal wrap-anywhere">
       {campaign !== undefined && <span className="block">Campaign: {campaign}</span>}
       {fund !== undefined && <span className="block">Fund: {fund}</span>}
     </span>
@@ -350,7 +350,7 @@ function BackWords({
     ),
   }[effect];
   return (
-    <span className="flex min-w-56 flex-col gap-1 whitespace-normal">
+    <span className="flex min-w-56 flex-col gap-1 whitespace-normal wrap-anywhere">
       <span>{words}</span>
       {claimed && (effect === 'take_out' || effect === 'reduce') && (
         <span className="text-sm text-muted">
@@ -361,11 +361,20 @@ function BackWords({
   );
 }
 
+/** Which payment a button in the list acts on, for somebody who hears the button on its own. */
+function ForPayment({ row }: { row: PaymentRow }) {
+  return (
+    <span className="sr-only">
+      : {money(row.amountMinor, row.currency)} on {formatDate(row.takenOn)}
+    </span>
+  );
+}
+
 function Found({ row }: { row: PaymentRow }) {
   const { match } = row;
   if (match === null) return null;
   return (
-    <span className="flex flex-col items-start gap-1 text-sm whitespace-normal">
+    <span className="flex min-w-36 flex-col items-start gap-1 text-sm whitespace-normal wrap-anywhere">
       {match.same !== null && <Tag tone="warning">Looks recorded already</Tag>}
       {row.beforeStart && match.same === null && (
         <>
@@ -506,6 +515,7 @@ function List({
                   }}
                 >
                   Choose somebody else, or what it is for
+                  <ForPayment row={row} />
                 </Button>
               </>
             )}
@@ -516,6 +526,7 @@ function List({
               }}
             >
               Choose a gift you have recorded
+              <ForPayment row={row} />
             </Button>
           </span>
         );

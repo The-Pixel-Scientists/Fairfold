@@ -213,7 +213,7 @@ test('files an email dropped anywhere on a person’s page', async ({ page }) =>
   await filing(page).getByRole('button', { name: 'File it' }).click();
 
   await expect(filing(page)).toBeHidden();
-  await expect(page.getByRole('status').filter({ hasText: 'Filed:' })).toContainText(
+  await expect(page.getByRole('status').filter({ hasText: 'Email filed.' })).toContainText(
     'Starting later',
   );
   await expect(page.getByRole('table', { name: 'Emails logged here' })).toContainText(

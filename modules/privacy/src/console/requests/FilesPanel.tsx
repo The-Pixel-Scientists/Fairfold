@@ -14,6 +14,7 @@ import {
   FormField,
   Input,
   Panel,
+  SaidNotice,
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -193,9 +194,7 @@ function Files({
           Check who they are and record it on this request before you hand them a file.
         </p>
       )}
-      <p role="status" className="text-body font-medium text-ink empty:hidden">
-        {said}
-      </p>
+      <SaidNotice>{said}</SaidNotice>
       {adding && (
         <AddDialog
           requestId={request.id}

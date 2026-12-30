@@ -32,6 +32,7 @@ import {
   useLeaveGuard,
   useSubmit,
   useTenantTimeZone,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import { useId, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
@@ -317,7 +318,7 @@ function Editor({ initial }: { initial: PortalCssSettings }) {
   const { tenant } = useTenantLook();
   const name = tenant?.name ?? slug;
   const picker = useRef<HTMLInputElement>(null);
-  const status = useRef<HTMLParagraphElement>(null);
+  const status = useRef<HTMLElement>(null);
   const [saved, setSaved] = useState(initial);
   const [chosen, setChosen] = useState<{ name: string; css: string } | null>(null);
   const [fileProblem, setFileProblem] = useState<string | null>(null);
@@ -423,9 +424,7 @@ function Editor({ initial }: { initial: PortalCssSettings }) {
           {failed}
         </p>
       )}
-      <p ref={status} role="status" tabIndex={-1} className="text-body font-medium text-success">
-        {done}
-      </p>
+      <SaidNotice ref={status}>{done}</SaidNotice>
       {allowed && (
         <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
           <ErrorSummary key={`${String(attempt)}-${String(form.attempt)}`} errors={errors} />

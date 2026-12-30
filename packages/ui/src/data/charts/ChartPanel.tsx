@@ -41,7 +41,7 @@ export function ChartPanel({
 }: ChartPanelProps) {
   return (
     <Panel title={title} headingLevel={headingLevel} className={className}>
-      <p className="-mt-2 max-w-prose text-body text-ink">{takeaway}</p>
+      <p className="-mt-2 max-w-prose text-body wrap-anywhere text-ink">{takeaway}</p>
       {summary === undefined ? (
         children
       ) : (

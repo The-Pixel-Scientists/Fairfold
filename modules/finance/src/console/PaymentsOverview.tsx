@@ -329,7 +329,13 @@ export function PaymentsOverview({
                 <Notice
                   tone={step.tone}
                   title={step.title}
-                  action={<Link to={step.action.to}>{step.action.label}</Link>}
+                  action={
+                    // "See which" twice in a list of links says nothing, so the link carries its notice's title.
+                    <Link to={step.action.to}>
+                      {step.action.label}
+                      <span className="sr-only">: {step.title}</span>
+                    </Link>
+                  }
                 >
                   {step.detail}
                 </Notice>

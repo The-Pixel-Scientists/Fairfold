@@ -379,7 +379,7 @@ function ClaimRecord({ claim, onChanged }: { claim: Claim; onChanged: () => void
       header: 'Donor',
       rowHeader: true,
       cell: (line) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {line.donor === null ? (
             <span className="text-muted">Name removed when its time was up</span>
           ) : (
@@ -392,7 +392,16 @@ function ClaimRecord({ claim, onChanged }: { claim: Claim; onChanged: () => void
     {
       key: 'on',
       header: 'Gift',
-      cell: (line) => <Link to={giftPath(line.giftId)}>{formatDate(line.givenOn)}</Link>,
+      // The date alone, many times over, tells a list of links nothing: say whose gift it is.
+      cell: (line) => (
+        <Link to={giftPath(line.giftId)}>
+          <span className="sr-only">Gift of </span>
+          {formatDate(line.givenOn)}
+          <span className="sr-only">
+            {` from ${line.donor ?? 'a donor whose name was removed'}`}
+          </span>
+        </Link>
+      ),
     },
     { key: 'amount', header: 'Given', align: 'end', cell: (line) => pounds(line.donationMinor) },
     {

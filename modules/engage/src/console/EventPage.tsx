@@ -289,7 +289,7 @@ function PeopleTable({
         row.organisationId === null ? (
           <None words="None" />
         ) : (
-          <span className="block max-w-56 whitespace-normal">
+          <span className="block max-w-56 wrap-anywhere whitespace-normal">
             {crm ? (
               <Link to={crmOrganisationPath(row.organisationId)}>
                 {row.organisationName ?? 'Unnamed organisation'}

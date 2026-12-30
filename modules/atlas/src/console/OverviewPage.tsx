@@ -107,7 +107,7 @@ function TodoPanel({ items }: { items: readonly Todo[] }) {
             <p className="text-body font-medium break-words text-ink">
               <Link to={to}>{title}</Link>
             </p>
-            <p className="text-sm text-muted">{detail}</p>
+            <p className="text-sm wrap-anywhere text-muted">{detail}</p>
           </li>
         ))}
       </ul>

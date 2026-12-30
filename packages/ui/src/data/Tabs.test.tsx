@@ -48,6 +48,12 @@ describe('Tabs', () => {
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
   });
 
+  it('keeps the line under the open tab in forced colours, where backgrounds are not painted', () => {
+    render(<Example />);
+
+    expect(tab('Answers').className).toContain('aria-selected:after:forced-mark');
+  });
+
   it('opens the tab named by defaultTab', () => {
     render(<Example defaultTab="notes" />);
 

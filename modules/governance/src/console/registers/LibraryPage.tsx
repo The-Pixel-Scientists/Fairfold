@@ -39,7 +39,7 @@ const columns: readonly Column<LibraryPolicy>[] = [
     header: 'Policy',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-48 max-w-prose whitespace-normal">
+      <span className="block min-w-48 max-w-prose wrap-anywhere whitespace-normal">
         <Link to={libraryPath(row.id)}>{row.title}</Link>
         {row.summary !== '' && (
           <span className="block text-sm font-normal text-muted">{row.summary}</span>

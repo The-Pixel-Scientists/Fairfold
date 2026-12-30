@@ -208,7 +208,7 @@ describe('a draft', () => {
     expect(screen.getByRole('region', { name: 'In use on your portal' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Draft' })).toBeNull();
     await waitFor(() => {
-      expect(document.activeElement).toBe(words);
+      expect(document.activeElement?.contains(words)).toBe(true);
     });
   });
 

@@ -547,7 +547,7 @@ describe('insight data contracts', () => {
     openInsight('?view=contracts');
 
     expect(await screen.findByRole('link', { name: 'Grants' })).toBeTruthy();
-    expect(screen.getByText('Not built yet')).toBeTruthy();
+    expect(screen.getByText('Gives no data')).toBeTruthy();
   });
 
   it("lists a module's columns with their class in words", async () => {

@@ -2,8 +2,7 @@
 
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 
-import { startCrumb } from '../own/parts.tsx';
-import { ReadPage } from '../party/parts.tsx';
+import { homeCrumb, ReadPage } from '../party/parts.tsx';
 import type { ReadPageProps } from '../party/parts.tsx';
 import { VOLUNTEERING_PATH } from '../paths.ts';
 
@@ -17,7 +16,7 @@ export function VolunteerPage<T>({
   return (
     <ReadPage
       {...page}
-      breadcrumbs={[startCrumb, ...(top ? [] : [volunteeringCrumb]), { label: page.title }]}
+      breadcrumbs={[homeCrumb, ...(top ? [] : [volunteeringCrumb]), { label: page.title }]}
     />
   );
 }

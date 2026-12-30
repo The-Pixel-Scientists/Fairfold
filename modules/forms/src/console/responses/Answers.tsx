@@ -50,7 +50,7 @@ function Bars({ question }: { question: QuestionSummary }) {
           </span>
           <span
             aria-hidden="true"
-            className="h-3 rounded-full bg-accent"
+            className="forced-mark h-3 rounded-full bg-accent"
             style={{ width: `${String(Math.max(1, (option.count / most) * 100))}%` }}
           />
         </li>

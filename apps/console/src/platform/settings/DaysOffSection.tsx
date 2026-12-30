@@ -6,7 +6,14 @@
 // list at once, so there is no separate Save button to forget.
 
 import { dateFormatOf, getDaysOff, updateDaysOff } from '@pixel-scientists/domain/platform';
-import { asProblem, Button, DataTable, DateInput, useTenantToday } from '@pixel-scientists/ui';
+import {
+  asProblem,
+  Button,
+  DataTable,
+  DateInput,
+  SaidNotice,
+  useTenantToday,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -136,9 +143,7 @@ function DaysOffForm({ initial, today }: { initial: readonly string[]; today: st
           Add day off
         </Button>
       </div>
-      <p role="status" className="text-body font-medium text-success">
-        {status}
-      </p>
+      <SaidNotice>{status}</SaidNotice>
     </div>
   );
 }

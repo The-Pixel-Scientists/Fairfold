@@ -280,12 +280,27 @@ describe('a draft', () => {
     await user.click(await screen.findByRole('button', { name: 'Send mailing' }));
     const dialog = await screen.findByRole('dialog', { name: 'Send this mailing?' });
     expect(dialog.textContent).toContain('Newsletter readers');
+    // The count on the page behind is said in the question too.
+    expect(dialog.textContent).toContain(`Sent now, that is ${String(estimate.allowed)} people.`);
     await user.click(within(dialog).getByRole('button', { name: 'Send mailing' }));
 
     expect(await screen.findByText('This mailing is going out')).toBeTruthy();
     expect(sent.find(({ key }) => key === api.send)?.body).toEqual({ sendAt: null });
     expect(screen.getByRole('button', { name: 'Stop sending' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Edit draft' })).toBeNull();
+  });
+
+  it('says once who a mailing to everyone goes to', async () => {
+    const user = userEvent.setup();
+    stubApi({ ...session(), ...pageReads({ ...draft, audience: { kind: 'everyone' } }) });
+    openConsole(page);
+
+    await user.click(await screen.findByRole('button', { name: 'Send mailing' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Send this mailing?' });
+    expect(dialog.textContent).toContain(
+      'It goes by email to everyone who has agreed to hear about',
+    );
+    expect(dialog.textContent).not.toContain('Everyone who agreed');
   });
 
   it('says the server’s reason in the dialog when it cannot be sent', async () => {

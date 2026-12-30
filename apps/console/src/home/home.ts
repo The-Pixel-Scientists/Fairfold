@@ -133,6 +133,22 @@ export interface HomeDashboard {
 /** The most years the home charts; the grants register has the rest. */
 export const HOME_YEARS = 5;
 
+/** How many things waiting for the member the home lists before "Show all". */
+export const HOME_TASKS = 8;
+
+/**
+ * How many rows of a list of things waiting show before the member asks for
+ * all of them. Every row that is late or over a limit always shows, and a
+ * list only a few rows longer than the limit shows whole: a button that
+ * uncovers two rows is more work than reading them.
+ */
+export function tasksShownFirst(tasks: readonly Task[]): number {
+  if (tasks.length <= HOME_TASKS + 2) return tasks.length;
+  const urgent = tasks.filter((task) => task.tone === 'danger').length;
+  const first = Math.max(HOME_TASKS, urgent);
+  return tasks.length - first <= 2 ? tasks.length : first;
+}
+
 /** The most dashboards the home names; the rest are a link away. */
 export const HOME_DASHBOARDS = 4;
 

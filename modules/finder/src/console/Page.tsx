@@ -8,6 +8,7 @@ import {
   EmptyState,
   ErrorSummary,
   Link,
+  Notice,
   PageHeading,
   useCan,
   useParams,
@@ -200,16 +201,20 @@ export function FormDialog({
   );
 }
 
-/** What a page has just done, read out politely, and what went wrong, read out at once. */
+/**
+ * What a page has just done, as a notice with a tick, read out politely, and
+ * what went wrong, read out at once. Both live regions are always on the
+ * page, so a screen reader hears the words that arrive in them.
+ */
 export function Said({ notice, problem }: { notice: string; problem: string }) {
   return (
     <>
-      <p role="status" className="text-body text-ink empty:hidden">
-        {notice}
-      </p>
-      <p role="alert" className="text-body font-medium text-danger empty:hidden">
-        {problem}
-      </p>
+      <div role="status" className="empty:hidden">
+        {notice !== '' && <Notice tone="success" title={notice} />}
+      </div>
+      <div role="alert" className="empty:hidden">
+        {problem !== '' && <Notice tone="danger" title={problem} />}
+      </div>
     </>
   );
 }

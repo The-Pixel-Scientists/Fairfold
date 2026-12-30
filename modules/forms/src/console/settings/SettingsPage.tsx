@@ -8,16 +8,17 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  NotFoundPage,
   Notice,
   PageHeader,
   RadioGroup,
+  SaidNotice,
   Textarea,
   useCan,
   useLoad,
   useTenantTimeZone,
   useWording,
   WhenLoaded,
-  NotFoundPage,
   zoneWords,
 } from '@pixel-scientists/ui';
 import type { ErrorSummaryItem } from '@pixel-scientists/ui';
@@ -355,13 +356,11 @@ function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void
         checked={followUp}
         onChange={setFollowUp}
       />
-      <div className="flex flex-wrap items-center gap-3">
+      <SaidNotice>{saved}</SaidNotice>
+      <div>
         <Button type="submit" variant="primary" aria-disabled={busy || undefined}>
           Save settings
         </Button>
-        <p role="status" className="text-body text-muted">
-          {saved}
-        </p>
       </div>
     </form>
   );

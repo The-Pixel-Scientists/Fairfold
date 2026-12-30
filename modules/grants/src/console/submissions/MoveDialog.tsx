@@ -49,13 +49,20 @@ interface MoveFormProps {
 function MoveForm({ selected, stages, onClose, onMoved, onExclude }: MoveFormProps) {
   const [stageId, setStageId] = useState('');
   const [pending, setPending] = useState(false);
+  /** The button was pressed with no stage chosen: the field says so. */
+  const [missing, setMissing] = useState(false);
   const [failure, setFailure] = useState<{ message: string; refused: Refusal[] } | null>(null);
   const stage = stages.find(({ id }) => id === stageId);
   const already = selected.filter((submission) => submission.stage.id === stageId).length;
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || stage === undefined) return;
+    if (pending) return;
+    if (stage === undefined) {
+      setMissing(true);
+      event.currentTarget.querySelector<HTMLSelectElement>('#move-stage')?.focus();
+      return;
+    }
     setPending(true);
     setFailure(null);
     try {
@@ -107,7 +114,9 @@ function MoveForm({ selected, stages, onClose, onMoved, onExclude }: MoveFormPro
         </div>
       )}
       <FormField
+        id="move-stage"
         label="Stage"
+        error={missing ? 'Choose a stage to move them to.' : undefined}
         hint={
           already > 0
             ? `${countOf(already)} already in ${stage?.name ?? 'it'} will stay there.`
@@ -118,6 +127,7 @@ function MoveForm({ selected, stages, onClose, onMoved, onExclude }: MoveFormPro
           value={stageId}
           onChange={(event) => {
             setStageId(event.currentTarget.value);
+            setMissing(false);
           }}
         >
           <option value="">Choose a stage</option>
@@ -130,11 +140,7 @@ function MoveForm({ selected, stages, onClose, onMoved, onExclude }: MoveFormPro
       </FormField>
       <div className="flex flex-wrap justify-end gap-2">
         <Button onClick={onClose}>Cancel</Button>
-        <Button
-          type="submit"
-          variant="primary"
-          aria-disabled={stage === undefined || pending || undefined}
-        >
+        <Button type="submit" variant="primary" aria-disabled={pending || undefined}>
           {stage === undefined
             ? 'Move to stage'
             : `Move ${countOf(selected.length)} to ${stage.name}`}

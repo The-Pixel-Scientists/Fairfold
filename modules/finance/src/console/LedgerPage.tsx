@@ -28,7 +28,7 @@ import { bankReferenceOf, MAX_LEDGER_ROWS, paymentLedgerQuerySchema } from '../c
 import type { PaymentLedger, PaymentLedgerQuery, PaymentRequest } from '../contracts/index.ts';
 import { loadLedger } from './loaders.ts';
 import { EVER, LEDGER_PATH, PAYMENTS_PATH, payeePath } from './paths.ts';
-import { formatDate, paymentsCount, plainAmount, pounds, sourceWords } from './words.ts';
+import { formatDate, nameCell, paymentsCount, plainAmount, pounds, sourceWords } from './words.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
 
 const NO_QUERY: PaymentLedgerQuery = {};
@@ -94,7 +94,9 @@ const columns: readonly Column<PaymentRequest>[] = [
     sortable: true,
     cell: (payment) => (
       <>
-        <Link to={payeePath(payment.payeePartyId)}>{payment.payeeName}</Link>
+        <span className={nameCell}>
+          <Link to={payeePath(payment.payeePartyId)}>{payment.payeeName}</Link>
+        </span>
         {payment.cameBack !== null && (
           // Paid that day, then sent back by the bank (#285).
           <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">

@@ -45,7 +45,7 @@ export function FilterTabs<Value extends string>({
             'transition-colors duration-(--motion-fast) ease-standard hover:text-ink',
             'aria-pressed:font-semibold aria-pressed:text-ink focus-visible:-outline-offset-2',
             "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:content-['']",
-            'aria-pressed:after:bg-accent',
+            'aria-pressed:after:bg-accent aria-pressed:after:forced-mark',
           ].join(' ')}
         >
           {option.label}

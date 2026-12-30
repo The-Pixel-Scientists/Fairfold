@@ -22,6 +22,7 @@ import {
   useCan,
   useSubmit,
   useWording,
+  SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -180,9 +181,7 @@ export function RepaymentsPanel({
             { label: 'Paid, less paid back', value: money(award.paidMinor - award.repaidMinor) },
           ]}
         />
-        <p role="status" className="text-body text-ink empty:hidden">
-          {said}
-        </p>
+        <SaidNotice>{said}</SaidNotice>
         {problem !== '' && (
           <p role="alert" className="text-body text-danger">
             {problem}

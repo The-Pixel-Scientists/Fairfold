@@ -16,6 +16,7 @@ import {
   Notice,
   Panel,
   RadioGroup,
+  SaidNotice,
   Select,
   Textarea,
   useCan,
@@ -277,7 +278,7 @@ export function FormFiguresPanel({ formId }: { formId: string }) {
       header: 'Indicator',
       rowHeader: true,
       cell: (row) => (
-        <span className="block min-w-48 max-w-96 whitespace-normal">
+        <span className="block min-w-48 max-w-96 wrap-anywhere whitespace-normal">
           {row.name}
           <span className="block text-sm font-normal text-muted">
             <Link to={frameworkPath(row.frameworkId)}>{row.framework}</Link>
@@ -328,7 +329,7 @@ export function FormFiguresPanel({ formId }: { formId: string }) {
       header: 'Indicator',
       rowHeader: true,
       cell: (row) => (
-        <span className="block min-w-36 max-w-96 whitespace-normal">
+        <span className="block min-w-36 max-w-96 wrap-anywhere whitespace-normal">
           <Link to={frameworkPath(row.frameworkId)}>
             {indicatorOf(row)?.name ?? 'An indicator'}
           </Link>
@@ -358,9 +359,7 @@ export function FormFiguresPanel({ formId }: { formId: string }) {
       <p className="text-body text-muted">
         {`What people have answered so far to the questions that ask for an indicator. Nothing counts towards your outcomes until you record it.${more ? ' This form has a lot of responses, so these figures are of the newest.' : ''}`}
       </p>
-      <p role="status" className="text-sm text-muted empty:hidden">
-        {recorded > 0 && 'The result is recorded.'}
-      </p>
+      <SaidNotice>{recorded > 0 ? 'The result is recorded.' : ''}</SaidNotice>
       <DataTable
         caption="What the answers come to"
         captionHidden

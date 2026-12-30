@@ -319,3 +319,25 @@ describe('governance for a reviewer', () => {
     expect(screen.queryByText('Read 1 June 2027')).toBeNull();
   });
 });
+
+describe('my interests', () => {
+  it('says once that they are confirmed, in the notice that asked', async () => {
+    const interests = { today: '2026-12-22', interests: [], confirmedOn: null, dueOn: null };
+    stubApi({
+      'GET /auth/session': ok(
+        consoleSession({ modules: ['grants', 'governance'], roles: ['reviewer'] }),
+      ),
+      'GET /console/own-interests': ok(interests),
+      'POST /console/own-interests/confirm': ok({
+        ...interests,
+        confirmedOn: '2026-12-22',
+        dueOn: '2027-12-22',
+      }),
+    });
+    openConsole('/northfield/governance/my-interests');
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm I have none' }));
+    expect(await screen.findByText('Confirmed on 22 December 2026')).toBeTruthy();
+    // One green notice, not two: the thanks is read out, not shown above it.
+    expect(screen.queryByText('Confirmed. Thank you.', { selector: 'main *' })).toBeNull();
+  });
+});

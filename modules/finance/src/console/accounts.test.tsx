@@ -596,7 +596,11 @@ describe('a file for the accounts package', () => {
     await userEvent.click(screen.getByLabelText('Options of Department'));
     await userEvent.paste('10, Arts');
     await userEvent.click(screen.getByRole('button', { name: 'Save the codes' }));
-    expect(await screen.findByText(/^Saved\. Next,/)).toBeTruthy();
+    // The result is a notice, with what to do next inside it.
+    const saved = await screen.findByText('Saved');
+    expect(saved.closest('[role="status"]')?.textContent).toContain(
+      'Next, choose where each part goes',
+    );
     expect(bodyOf(sent, 'PUT')).toEqual({
       currency: 'GBP',
       accounts: [{ code: '4000', name: 'Grants' }],
@@ -613,6 +617,8 @@ describe('a file for the accounts package', () => {
     });
     open('/payments/accounts/layout', manager);
     await userEvent.click(await screen.findByRole('button', { name: /^Down\s*Date$/ }));
+    // Where it moved to is a quiet line: nothing is saved yet, so it does not wear the tick.
+    expect(screen.getByText(/^Moved to 2 of \d+\.$/).tagName).toBe('P');
     await userEvent.click(screen.getByRole('button', { name: 'Add a column' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.selectOptions(within(dialog).getByLabelText('What it holds'), 'payee');
@@ -631,6 +637,7 @@ describe('a file for the accounts package', () => {
     expect(screen.getAllByRole('cell', { name: 'T9' }).length).toBeGreaterThan(1);
     await userEvent.click(screen.getByRole('button', { name: 'Save the layout' }));
     expect(await screen.findByText(/^Layout saved/)).toBeTruthy();
+    expect(screen.queryByText(/^Moved to/)).toBeNull();
     expect(bodyOf(sent, 'PUT')).toMatchObject({
       columns: [
         { heading: 'Account' },

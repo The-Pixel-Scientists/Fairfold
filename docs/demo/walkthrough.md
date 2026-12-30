@@ -45,7 +45,8 @@ being planned.
 
 - **Waiting for you** lists what needs him, most urgent first, each with the
   one link that does it: chase late reports, review a report, release a
-  decision, make a payment run.
+  decision, make a payment run. He works in many tools, so the list starts
+  with the eight most urgent and **Show all** opens the rest.
 - **Your grants** gives the headline figures: live grants, awarded, paid,
   still to pay and late reports. Under them, **Awarded and paid in recent
   years** charts the last five years across every programme, with the

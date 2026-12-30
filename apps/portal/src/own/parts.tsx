@@ -7,14 +7,11 @@
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { messages } from '@pixel-scientists/domain/platform';
 import { Button, Dialog } from '@pixel-scientists/ui';
-import type { BreadcrumbItem } from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { Screen } from '../auth/Screen.tsx';
-import { HOME_PATH } from '../paths.ts';
 
-export const startCrumb: BreadcrumbItem = { label: 'Start page', to: HOME_PATH };
 /** A page for someone signed in as themselves, not as a member of staff. */
 export function OwnScreen({ children }: { children: ReactNode }) {
   return <Screen kind="applicant">{children}</Screen>;

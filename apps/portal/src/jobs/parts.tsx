@@ -7,9 +7,8 @@ import { formatInstant, formatSalary } from '@pixel-scientists/people/contracts'
 import type { PublicJob } from '@pixel-scientists/people/contracts';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
 
-import { startCrumb } from '../own/parts.tsx';
 import type { Fact } from '../own/parts.tsx';
-import { ReadPage } from '../party/parts.tsx';
+import { homeCrumb, ReadPage } from '../party/parts.tsx';
 import type { ReadPageProps } from '../party/parts.tsx';
 import { JOB_APPLICATIONS_PATH } from '../paths.ts';
 
@@ -26,7 +25,7 @@ export function JobPageFrame<T>({
   return (
     <ReadPage
       {...page}
-      breadcrumbs={[startCrumb, ...(top ? [] : [applicationsCrumb]), { label: page.title }]}
+      breadcrumbs={[homeCrumb, ...(top ? [] : [applicationsCrumb]), { label: page.title }]}
     />
   );
 }

@@ -252,7 +252,7 @@ function Quotes({
       header: 'Supplier',
       rowHeader: true,
       cell: (quote) => (
-        <span className="block min-w-48 whitespace-normal">
+        <span className="block min-w-48 wrap-anywhere whitespace-normal">
           {quote.supplier.name}{' '}
           {purchase.quoteList.length > 1 && quote.amountMinor === lowest && (
             <Tag tone="success">Lowest</Tag>
@@ -387,7 +387,7 @@ const approvalColumns = (purchase: Purchase): readonly Column<PurchaseApproval>[
     header: 'Supplier',
     rowHeader: true,
     cell: (row) => (
-      <span className="block min-w-56 whitespace-normal">
+      <span className="block min-w-56 wrap-anywhere whitespace-normal">
         {row.supplier.name}, {money(row.amountMinor, purchase.currency)}
         <span className="block text-sm font-normal text-muted">{row.reason}</span>
         {row.warnings.length > 0 && (
@@ -470,19 +470,19 @@ function PurchaseRecord({ loaded }: { loaded: Purchase }) {
               </LinkButton>
             )}
             {waiting?.canWithdraw === true && (
-              <Button
-                onClick={() =>
-                  void action.run(
-                    () => withdrawPurchase(purchase.id, waiting.id),
-                    (settled) => {
-                      setPurchase(settled);
-                      return 'Withdrawn. You can put a supplier forward again.';
-                    },
-                  )
-                }
-              >
-                Withdraw
-              </Button>
+              // Once withdrawn nobody can approve it: a supplier has to be put forward again.
+              <ConfirmButton
+                label="Withdraw from approval"
+                title="Withdraw this purchase from approval?"
+                detail="Nobody will be asked to approve the supplier. To go ahead after all, you would have to put a supplier forward again."
+                submit="Withdraw from approval"
+                action={() => withdrawPurchase(purchase.id, waiting.id)}
+                stepUp={stepUp}
+                onDone={(settled) => {
+                  setPurchase(settled);
+                  action.say('Withdrawn. You can put a supplier forward again.');
+                }}
+              />
             )}
             {waiting?.canDecide === true && (
               <>

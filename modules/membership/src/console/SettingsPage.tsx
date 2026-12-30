@@ -13,6 +13,7 @@ import {
   ErrorSummary,
   PageHeader,
   Panel,
+  SaidNotice,
   useLeaveGuard,
   useLoad,
   useSubmit,
@@ -882,9 +883,7 @@ function Body() {
       {(settings) =>
         settings.setUp ? (
           <>
-            <p role="status" className="text-body text-ink empty:hidden">
-              {saved !== null && 'The settings are saved.'}
-            </p>
+            <SaidNotice>{saved === null ? '' : 'The settings are saved.'}</SaidNotice>
             <SettingsForm
               key={saved?.round ?? 0}
               settings={saved?.settings ?? settings}

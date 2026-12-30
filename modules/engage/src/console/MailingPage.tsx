@@ -18,7 +18,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import {
@@ -63,8 +63,20 @@ const reasonColumns = <Row extends { people: number }>(
 ];
 
 /** Who a draft would reach if it were sent now. Only sending decides: people may agree or withdraw before then. */
-function Reach({ mailing }: { mailing: Mailing }) {
+function Reach({
+  mailing,
+  onFound,
+}: {
+  mailing: Mailing;
+  /** Told how many would be sent it, so the question before sending can say so too. */
+  onFound: (allowed: number | null) => void;
+}) {
   const { state, retry } = useLoad(loadEstimate, mailing.id);
+  const allowed =
+    state.status === 'ready' && !('problem' in state.value) ? state.value.estimate.allowed : null;
+  useEffect(() => {
+    onFound(allowed);
+  }, [allowed, onFound]);
   return (
     <WhenLoaded state={state} label="Checking who this would reach" retry={retry}>
       {(found) =>
@@ -312,6 +324,8 @@ function MailingView({ initial }: { initial: MailingPageData }) {
   const navigate = useNavigate();
   const [mailing, setMailing] = useState(initial.mailing);
   const [asking, setAsking] = useState<Asking>(null);
+  /** How many people the count on the page says would be sent it, once it has loaded. */
+  const [reach, setReach] = useState<number | null>(null);
   const [savedTemplate, setSavedTemplate] = useState(false);
   const manage = useCan('engage.mailings.manage');
   const send = useCan('engage.mailings.send');
@@ -483,7 +497,7 @@ function MailingView({ initial }: { initial: MailingPageData }) {
       </Section>
       {draft && ready && (
         <Section title="Who this would reach">
-          <Reach mailing={mailing} />
+          <Reach mailing={mailing} onFound={setReach} />
         </Section>
       )}
       {!draft && (
@@ -537,7 +551,17 @@ function MailingView({ initial }: { initial: MailingPageData }) {
       <MailingHistory mailingId={mailing.id} />
       {asking === 'send' && (
         <SendDialog
-          description={`It goes to ${audience ?? 'its audience'} by email, to each person who has agreed to hear about ${(purpose ?? 'this').toLowerCase()}. Once it is queued you cannot change the words.`}
+          description={`${
+            // "It goes to Everyone who agreed by email, to each person who has agreed" said it twice.
+            mailing.audience?.kind === 'everyone'
+              ? `It goes by email to everyone who has agreed to hear about ${(purpose ?? 'this').toLowerCase()}.`
+              : `It goes to ${audience ?? 'its audience'} by email, to each person who has agreed to hear about ${(purpose ?? 'this').toLowerCase()}.`
+          }${
+            // The page behind says how many; the question is where the decision is made.
+            reach === null
+              ? ''
+              : ` Sent now, that is ${count(reach)} ${reach === 1 ? 'person' : 'people'}.`
+          } Once it is queued you cannot change the words.`}
           onClose={close}
           send={async (sendAt) => {
             setMailing(await call(sendMailing, { params, body: { sendAt } }));

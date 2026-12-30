@@ -91,7 +91,7 @@ import {
   PAYMENTS_PATH,
 } from './paths.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
-import { count, formatDate, linkTones, pounds } from './words.ts';
+import { count, formatDate, linkTones, nameCell, pounds } from './words.ts';
 
 const TITLE = 'Your accounts package';
 
@@ -381,9 +381,7 @@ const readyColumns = (journals: boolean): readonly Column<ReadyRecord>[] => [
     key: 'party',
     header: 'Who',
     cell: (record) => (
-      <span className="block min-w-40 whitespace-normal">
-        {record.partyName ?? <None words="Unknown" />}
-      </span>
+      <span className={nameCell}>{record.partyName ?? <None words="Unknown" />}</span>
     ),
   },
   { key: 'dated', header: 'Dated', cell: (record) => formatDate(record.dated) },

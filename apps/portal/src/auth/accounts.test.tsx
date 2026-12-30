@@ -241,6 +241,10 @@ describe.each([
       openPortal(address);
 
       await heading('This link does not work');
+      // The browser tab says so too, before the name of the form the link was for.
+      await waitFor(() => {
+        expect(document.title).toMatch(/^This link does not work – /);
+      });
 
       expect(screen.getByText(`lasts ${lasts}`, { exact: false })).toBeTruthy();
       expect(screen.queryByRole('textbox')).toBeNull();

@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
-import { Button, DataTable, EmptyState, Link, PageHeader, Select, Tag } from '@pixel-scientists/ui';
+import {
+  Button,
+  DataTable,
+  EmptyState,
+  Link,
+  PageHeader,
+  Select,
+  Tag,
+  ClearList,
+  useAnnounceFound,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import {
@@ -23,6 +33,7 @@ import {
   stateTone,
   stateWords,
   todayIn,
+  foundWords,
 } from '../words.ts';
 import { RecordRequestDialog } from './RecordRequestDialog.tsx';
 import { PrivacySections } from '../PrivacySections.tsx';
@@ -61,6 +72,12 @@ export function RequestsPage() {
         ({ requests, nextCursor }) => ({ items: requests, next: nextCursor }),
       ),
     JSON.stringify(filters),
+  );
+  const found = state.status === 'ready' ? state.value : null;
+  useAnnounceFound(
+    found,
+    JSON.stringify(filters),
+    found && foundWords(found.items.length, found.next !== null, 'request', 'requests'),
   );
 
   const filtered = Object.values(filters).some((value) => value !== '');
@@ -156,6 +173,10 @@ export function RequestsPage() {
                       className="font-medium text-ink underline"
                     >
                       {kindWords[row.kind]}
+                      {/* Several rows are of one kind, so the link also says which: the day it came. */}
+                      <span className="sr-only">
+                        {` request received ${formatDate(row.receivedOn)}`}
+                      </span>
                     </Link>
                   ),
                 },
@@ -182,13 +203,11 @@ export function RequestsPage() {
                   title={filtered ? 'No requests match' : 'No requests yet'}
                   action={
                     filtered ? (
-                      <Button
-                        onClick={() => {
+                      <ClearList
+                        onClear={() => {
                           setFilters(NO_FILTERS);
                         }}
-                      >
-                        Clear filters
-                      </Button>
+                      />
                     ) : (
                       <Button variant="primary" onClick={record}>
                         Record request

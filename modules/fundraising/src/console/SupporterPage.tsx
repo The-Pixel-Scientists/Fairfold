@@ -108,11 +108,20 @@ function Years({ years, currency }: { years: readonly Year[]; currency: string }
 const yesNo = (may: boolean) => (may ? <Tag tone="success">Yes</Tag> : 'No');
 
 const contactColumns: readonly Column<ContactChoice>[] = [
-  { key: 'who', header: 'Who', rowHeader: true, cell: (row) => row.name },
+  {
+    key: 'who',
+    header: 'Who',
+    rowHeader: true,
+    cell: (row) => (
+      <span className="block max-w-64 min-w-32 wrap-anywhere whitespace-normal">{row.name}</span>
+    ),
+  },
   {
     key: 'purpose',
     header: 'About',
-    cell: (row) => <span className="block min-w-40 whitespace-normal">{row.purpose}</span>,
+    cell: (row) => (
+      <span className="block min-w-40 wrap-anywhere whitespace-normal">{row.purpose}</span>
+    ),
   },
   { key: 'email', header: 'Email', cell: (row) => yesNo(row.email) },
   { key: 'post', header: 'Post', cell: (row) => yesNo(row.post) },

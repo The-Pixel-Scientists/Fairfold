@@ -211,7 +211,7 @@ function Payments({
       header: 'Due',
       rowHeader: true,
       cell: (payment) => (
-        <span className="block min-w-40 whitespace-normal">
+        <span className="block min-w-40 wrap-anywhere whitespace-normal">
           {formatDate(payment.dueOn)} {payment.late && <Tag tone="danger">Late</Tag>}
           {payment.description !== '' && (
             <span className="block text-sm font-normal text-muted">{payment.description}</span>

@@ -315,25 +315,32 @@ export function FormRunner({
               }
             >
               <ul role="list" className="mt-2 flex flex-col gap-3">
-                {reviewProblems.map((item) => (
-                  <li key={item.field} className="flex flex-col items-start gap-1">
-                    <span className="text-body text-ink">
-                      {labelOf(questionOf(item.field))}
-                      {item.message}
-                    </span>
-                    <Button
-                      onClick={() => {
-                        goTo.current = controlId(item.field);
-                        setStep({
-                          name: 'section',
-                          index: Math.max(sectionOf(questionOf(item.field)), 0),
-                        });
-                      }}
-                    >
-                      Go to this question
-                    </Button>
-                  </li>
-                ))}
+                {reviewProblems.map((item) => {
+                  const asked = labelOf(questionOf(item.field));
+                  return (
+                    <li key={item.field} className="flex flex-col items-start gap-1">
+                      <span className="text-body text-ink">
+                        {asked}
+                        {item.message}
+                      </span>
+                      <Button
+                        onClick={() => {
+                          goTo.current = controlId(item.field);
+                          setStep({
+                            name: 'section',
+                            index: Math.max(sectionOf(questionOf(item.field)), 0),
+                          });
+                        }}
+                      >
+                        Go to this question
+                        {/* Several buttons with one name tell a screen reader nothing, so each names its question. */}
+                        {asked !== '' && (
+                          <span className="sr-only">{`: ${asked.replace(/: $/, '')}`}</span>
+                        )}
+                      </Button>
+                    </li>
+                  );
+                })}
               </ul>
             </Notice>
           </div>

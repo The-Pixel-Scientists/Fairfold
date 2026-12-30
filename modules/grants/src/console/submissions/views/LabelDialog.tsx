@@ -88,9 +88,9 @@ function LabelForm({ mode, submissionIds, labels, onClose, onChanged }: FormProp
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 text-body font-medium text-ink">Labels</legend>
         {offered.map((label) => (
-          <div key={label.id} className="flex items-center gap-2">
+          <div key={label.id}>
             <Checkbox
-              label={label.name + (label.archived ? ' (archived)' : '')}
+              label={<LabelChip label={label} />}
               checked={chosen.has(label.id)}
               onCheckedChange={(checked) => {
                 const next = new Set(chosen);
@@ -99,7 +99,6 @@ function LabelForm({ mode, submissionIds, labels, onClose, onChanged }: FormProp
                 setChosen(next);
               }}
             />
-            <LabelChip label={label} />
           </div>
         ))}
       </fieldset>

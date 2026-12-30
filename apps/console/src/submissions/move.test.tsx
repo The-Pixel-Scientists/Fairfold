@@ -116,8 +116,12 @@ describe('moving submissions to a stage', () => {
       'Northfield Lunch Club',
     ]);
     expect(within(dialog).getByText(/Choose the stage to move 3 submissions to/)).toBeTruthy();
-    const confirm = within(dialog).getByRole('button', { name: 'Move to stage' });
-    expect(confirm.getAttribute('aria-disabled')).toBe('true');
+    // Pressed with no stage chosen, it says what to choose and goes to the field.
+    await user.click(within(dialog).getByRole('button', { name: 'Move to stage' }));
+    const stage = within(dialog).getByRole('combobox', { name: 'Stage' });
+    expect(within(dialog).getByText('Choose a stage to move them to.')).toBeTruthy();
+    expect(stage.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(stage);
 
     await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Stage' }), 'Review');
     expect(
@@ -133,7 +137,8 @@ describe('moving submissions to a stage', () => {
       '2 submissions moved to Review. 1 submission already in Review stayed there.',
     );
     await waitFor(() => {
-      expect(document.activeElement).toBe(notice);
+      expect(document.activeElement?.contains(notice)).toBe(true);
+      expect(document.activeElement?.getAttribute('role')).toBe('status');
     });
     expect(sent.find(({ key }) => key === api.move(ids.review))?.body).toEqual({
       submissionIds: submissions.map(({ id }) => id),

@@ -11,6 +11,7 @@ import {
   Notice,
   PageHeader,
   Tag,
+  useAnnounce,
   useLoad,
   useSubmit,
   WhenLoaded,
@@ -93,14 +94,27 @@ function Interests({ initial }: { initial: OwnInterests }) {
     setStatus(said);
     close();
   };
+  const announce = useAnnounce();
+  // The notice below turns green and says "Confirmed on" the day, so a second green notice
+  // above it would say the same thing twice. A screen reader is told instead.
   const confirm = useSubmit([], async () => {
-    saved(await call(confirmOwnInterests, {}), 'Confirmed. Thank you.');
+    saved(await call(confirmOwnInterests, {}), '');
+    announce('Confirmed. Thank you.');
   });
   const due = held.dueOn === null || held.dueOn <= held.today;
   const current = held.interests.filter((row) => row.endedOn === null || row.endedOn > held.today);
 
   const columns: readonly Column<Row>[] = [
-    { key: 'nature', header: 'Kind', rowHeader: true, cell: (row) => row.nature },
+    {
+      key: 'nature',
+      header: 'Kind',
+      rowHeader: true,
+      cell: (row) => (
+        <span className="block max-w-64 min-w-24 wrap-anywhere whitespace-normal">
+          {row.nature}
+        </span>
+      ),
+    },
     {
       key: 'summary',
       header: 'Interest',
@@ -155,9 +169,9 @@ function Interests({ initial }: { initial: OwnInterests }) {
       >
         <SectionNav />
       </PageHeader>
-      <p role="status" className="text-body font-medium text-success empty:hidden">
-        {status}
-      </p>
+      <div role="status" className="empty:hidden">
+        {status !== '' && <Notice tone="success" title={status} />}
+      </div>
       <Notice
         tone={due ? 'warning' : 'success'}
         title={

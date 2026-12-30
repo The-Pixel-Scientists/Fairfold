@@ -14,10 +14,12 @@ import type { TrusteeProposal, VoteChoice } from '@pixel-scientists/governance/c
 import {
   Button,
   Checkbox,
+  ErrorSummary,
   Notice,
   RadioGroup,
   useLeaveGuard,
   useParams,
+  useRecordTitle,
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
@@ -64,6 +66,8 @@ function Answer({ proposal, onSaved }: Props) {
   const conflictError = form.errorFor('conflictConfirmed');
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
+      {/* Takes focus, so a screen reader hears what is wrong: the button used to keep it. */}
+      <ErrorSummary key={form.attempt} errors={form.errors} />
       {conflict !== null && (
         <Notice tone="warning" title="You declared an interest in this">
           {conflict === 'stop'
@@ -90,8 +94,8 @@ function Answer({ proposal, onSaved }: Props) {
       {conflict === 'warn' && voting && (
         <div id="conflictConfirmed" tabIndex={-1} className="flex flex-col gap-1">
           {conflictError !== undefined && (
-            <p role="alert" className="text-body font-medium text-danger">
-              {conflictError}
+            <p className="text-body font-medium text-danger">
+              <span className="sr-only">Error:</span> {conflictError}
             </p>
           )}
           <Checkbox
@@ -111,13 +115,6 @@ function Answer({ proposal, onSaved }: Props) {
         >
           {proposal.choice === null ? 'Send your answer' : 'Change your answer'}
         </Button>
-        {form.errors[0] !== undefined &&
-          form.errorFor('choice') === undefined &&
-          conflictError === undefined && (
-            <p role="alert" className="text-body font-medium text-danger">
-              {form.errors[0].message}
-            </p>
-          )}
       </div>
     </form>
   );
@@ -204,6 +201,8 @@ function LoadedProposal({ proposalId }: { proposalId: string }) {
   const { read: state, retry } = useRead(read);
   const proposal = state.status === 'ready' ? state.data : null;
   const title = proposal?.title ?? 'A decision for your group';
+  // Which decision, in the title of the browser tab.
+  useRecordTitle(proposal?.title);
   return (
     <ReadPage
       title={title}

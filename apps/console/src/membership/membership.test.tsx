@@ -103,7 +103,10 @@ describe('bringing in the members there are already', () => {
     await user.selectOptions(screen.getByLabelText(/“Standard” means/), 'Friend');
     await user.click(screen.getByRole('button', { name: 'Check the file' }));
 
-    expect(await screen.findByText('3 members to add')).toBeTruthy();
+    const summary = await screen.findByText('3 members to add');
+    // The button that checked the file has gone, so the keyboard goes to what was found.
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement?.contains(summary)).toBe(true);
     expect(sent.find(({ key }) => key === CHECK)?.body).toEqual({
       kind: 'person',
       rows: [
@@ -513,6 +516,14 @@ describe('money', () => {
     await waitFor(() => {
       expect(asked().at(-1)?.body).not.toHaveProperty('status');
     });
+  });
+
+  it('names the member in each link to what they were asked for', async () => {
+    stub();
+    openConsole('/northfield/membership/money');
+    const table = await screen.findByRole('table');
+    const links = within(table).getAllByRole('link', { name: / for \S/ });
+    expect(links.length).toBe(within(table).getAllByRole('row').length - 1);
   });
 
   const pay = `POST ${BASE}/charges/${CHARGE}/payments`;

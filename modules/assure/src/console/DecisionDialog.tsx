@@ -94,7 +94,7 @@ export function DecisionDialog({ matchId, open, onOpenChange, onDecided }: Decis
               Cancel
             </Button>
             <Button type="submit" variant="primary" aria-disabled={form.pending || undefined}>
-              Confirm decision
+              Record decision
             </Button>
           </div>
         </form>

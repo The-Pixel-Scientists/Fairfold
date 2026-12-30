@@ -226,19 +226,31 @@ describe('a move between budgets', () => {
 
   it('is only withdrawn by whoever asked for it', async () => {
     const mine = { approvals: 0, requiredApprovals: 1, canDecide: false, canWithdraw: true };
-    stubFetch({
+    const withdraw = `POST /fund-moves/${MOVE}/withdraw`;
+    const sent = stubFetch({
       [page]: ok(move({ approval: mine })),
-      [`POST /fund-moves/${MOVE}/withdraw`]: ok(
-        move({ status: 'withdrawn', approval: { ...mine, canWithdraw: false } }),
-      ),
+      [withdraw]: ok(move({ status: 'withdrawn', approval: { ...mine, canWithdraw: false } })),
     });
     open(`/funds/moves/${MOVE}`, manager);
     expect(
       await screen.findByText('You asked for this, so someone else must approve it.'),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Approve move' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
+    // It asks first, and cancelling sends nothing.
+    await userEvent.click(screen.getByRole('button', { name: 'Withdraw move' }));
+    const question = await screen.findByRole('dialog', { name: 'Withdraw the move of £3,000?' });
+    expect(within(question).getByText(/you would have to ask again\.$/)).toBeTruthy();
+    await userEvent.click(within(question).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sent.to(withdraw)).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Withdraw move' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Withdraw move' }),
+    );
     expect(await screen.findByText(/^Move withdrawn/)).toBeTruthy();
+    expect(sent.to(withdraw)).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Withdraw move' })).toBeNull();
   });
 });
 

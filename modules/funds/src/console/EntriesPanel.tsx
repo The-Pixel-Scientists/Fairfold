@@ -194,7 +194,7 @@ function EntryDialog({
 function What({ entry, currency }: { entry: EntryRow; currency: string }) {
   const { charge, otherFund } = entry;
   return (
-    <span className="block min-w-56 whitespace-normal">
+    <span className="block min-w-56 whitespace-normal wrap-anywhere">
       {entryLabel(entry.kind)}
       {entry.leftOut && (
         <>

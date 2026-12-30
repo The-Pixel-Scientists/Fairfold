@@ -192,6 +192,10 @@ describe('a claim', () => {
     stubFetch({ [readClaim]: ok(claim({ status: 'settled', receivedMinor: 900 })) });
     open(claimPath, session());
     expect(await screen.findByText('HMRC paid a different amount')).toBeTruthy();
+    // A gift's link says whose gift it is, not only its date.
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toContain(
+      'Gift of 10 December 2026 from Ms Ada Morgan',
+    );
     expect(screen.queryByRole('button', { name: 'Download the gifts' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Undo the payment' })).toBeNull();
   });

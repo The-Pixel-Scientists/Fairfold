@@ -34,6 +34,11 @@ export default function StoryPage() {
       breadcrumbs={crumbs('What we fund', 'Story')}
       read={read}
       retry={retry}
+      gone={{
+        text: 'This story is not on this site now. It may have been taken down.',
+        to: FUNDED_STORIES_PATH,
+        link: 'See the stories',
+      }}
     >
       {({ heading, story }) => (
         <>
