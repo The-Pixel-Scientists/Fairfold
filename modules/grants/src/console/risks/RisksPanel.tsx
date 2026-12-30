@@ -23,6 +23,7 @@ import {
   useLoad,
   WhenLoaded,
   useTenantDay,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
@@ -44,7 +45,7 @@ import type {
   RiskReview,
   RiskStatus,
 } from '../../contracts/index.ts';
-import { formatDate, today } from '../assessment/words.ts';
+import { formatDate } from '../assessment/words.ts';
 import { loadMentionable } from '../submissions/notes/loaders.ts';
 import { RiskMatrix } from './RiskMatrix.tsx';
 import {
@@ -516,6 +517,7 @@ function RiskItem({
   canChange: boolean;
   onSaved: (next: RiskList, done: string) => void;
 }) {
+  const today = useTenantToday();
   const tenantDay = useTenantDay();
   const categoryWord = useRiskCategoryWord();
   const [editing, setEditing] = useState<'review' | 'details' | null>(null);
@@ -523,7 +525,7 @@ function RiskItem({
   const previous = history[1]?.rating ?? null;
   const trend = trendText(current.rating, previous);
   const overdue =
-    current.status !== 'closed' && current.reviewOn !== null && current.reviewOn < today();
+    current.status !== 'closed' && current.reviewOn !== null && current.reviewOn < today;
   const columns: readonly Column<RiskReview>[] = [
     {
       key: 'when',

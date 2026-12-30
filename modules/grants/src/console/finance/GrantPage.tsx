@@ -23,6 +23,7 @@ import {
   useRecordTitle,
   WhenLoaded,
   useTenantDay,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import { RecordTasksPanel } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -38,7 +39,7 @@ import {
 } from '../../contracts/index.ts';
 import { applicationTaskRoutes } from '../../contracts/index.ts';
 import type { Award, Terms, TermsPayment, TermsReport, Variation } from '../../contracts/index.ts';
-import { formatDate, today as todayOnCalendar } from '../assessment/words.ts';
+import { formatDate } from '../assessment/words.ts';
 import { useParam } from '../programme/Page.tsx';
 import { ConversationsPanel } from '../submissions/messages/ConversationsPanel.tsx';
 import { loadSubmissionFields, saveSubmissionFields } from '../submissions/loaders.ts';
@@ -600,7 +601,7 @@ function GrantView({
   const setAward = (next: Award) => {
     setCurrent((now) => ({ ...now, award: next }));
   };
-  const today = todayOnCalendar();
+  const today = useTenantToday();
   const extensions = useGrantExtensions();
   if (grant.award.awardMinor === null) {
     return (

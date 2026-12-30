@@ -10,6 +10,7 @@ import {
   Input,
   Tag,
   useSubmit,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { PersonField } from '@pixel-scientists/ui/tool';
@@ -33,14 +34,9 @@ const FIELDS = ['personId', 'role', 'startedOn', 'endedOn', 'termEndsOn'];
 
 const DAY = 86_400_000;
 
-/** Whole days from today, in the browser's calendar, to `date`. */
+/** Whole days from `today` to `date`. */
 const daysUntil = (date: string, today: string) =>
   Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY);
-
-const localToday = () => {
-  const now = new Date();
-  return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
 
 /** When an open seat's term ends, with a warning as it comes near or once it has passed. */
 export function TermEnds({ member, today }: { member: Member; today: string }) {
@@ -201,7 +197,7 @@ export function MembersSection({
   reload: () => Promise<void>;
 }) {
   const [open, setOpen] = useState<'new' | { change: Member } | { remove: Member } | null>(null);
-  const today = localToday();
+  const today = useTenantToday();
   const close = () => {
     setOpen(null);
   };

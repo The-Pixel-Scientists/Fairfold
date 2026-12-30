@@ -17,7 +17,6 @@ import {
   readyQuerySchema,
 } from '../contracts/index.ts';
 import { shift } from './PaymentsOverview.tsx';
-import { today } from './words.ts';
 import type {
   AccountsCodes,
   AccountsCredentials,
@@ -58,16 +57,17 @@ export const loadRuns = (query: PaymentRunQuery) => call(routes.listPaymentRuns,
 
 /**
  * The payments waiting for a run, the first page of runs, and for the figures
- * the runs not yet paid and the totals of those the bank paid in the last year.
+ * the runs not yet paid and the totals of those the bank paid in the year to
+ * `today`, the organisation's day.
  */
-export async function loadPayments(now = new Date()) {
+export async function loadPayments(today: string) {
   // The two tools beside payment runs only add a line or two here, so one
   // that cannot be read is left out and never stops the page.
   const beside = <T>(read: Promise<T>): Promise<T | null> => read.catch(() => null);
   const [runs, open, paid, waiting, owed, accounts] = await Promise.all([
     loadRuns({}),
     loadRuns({ status: 'open' }),
-    loadRuns({ status: 'paid', paidFrom: shift(today(now), -365) }),
+    loadRuns({ status: 'paid', paidFrom: shift(today, -365) }),
     loadWaiting(),
     beside(call(routes.getOwedOverview, {})),
     beside(call(routes.getAccountsOverview, {})),

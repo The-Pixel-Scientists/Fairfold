@@ -6,7 +6,7 @@
 // list at once, so there is no separate Save button to forget.
 
 import { dateFormatOf, getDaysOff, updateDaysOff } from '@pixel-scientists/domain/platform';
-import { asProblem, Button, DataTable, DateInput } from '@pixel-scientists/ui';
+import { asProblem, Button, DataTable, DateInput, useTenantToday } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -143,18 +143,13 @@ function DaysOffForm({ initial, today }: { initial: readonly string[]; today: st
   );
 }
 
-/** Today in the browser's own calendar, which is close enough to sort days off by. */
-const todayHere = () => {
-  const now = new Date();
-  return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
-
 export function DaysOffSection() {
+  const today = useTenantToday();
   const { state, retry } = useLoad(loadDaysOff);
   return (
     <SettingsCard title="Days off">
       <WhenLoaded state={state} label="Loading days off" retry={retry}>
-        {({ dates }) => <DaysOffForm initial={dates} today={todayHere()} />}
+        {({ dates }) => <DaysOffForm initial={dates} today={today} />}
       </WhenLoaded>
     </SettingsCard>
   );

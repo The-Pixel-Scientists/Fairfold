@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { todayIn } from '@pixel-scientists/domain/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +19,9 @@ import {
   version,
 } from './harness.test.tsx';
 import { shift } from './PaymentsOverview.tsx';
-import { today } from './words.ts';
+
+/** Today where the organisation is, which a session in these tests puts in the UK. */
+const today = () => todayIn('Europe/London');
 
 const preparer = session(['finance.payment_runs.prepare']);
 const approver = session(['finance.payment_runs.approve']);

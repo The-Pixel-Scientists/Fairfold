@@ -19,6 +19,7 @@ import {
   useNavigate,
   useSearch,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
@@ -27,7 +28,7 @@ import { MAX_LEDGER_ROWS, paymentLedgerQuerySchema } from '../contracts/index.ts
 import type { PaymentLedger, PaymentLedgerQuery, PaymentRequest } from '../contracts/index.ts';
 import { loadLedger } from './loaders.ts';
 import { EVER, LEDGER_PATH, PAYMENTS_PATH, payeePath } from './paths.ts';
-import { formatDate, paymentsCount, plainAmount, pounds, sourceWords, today } from './words.ts';
+import { formatDate, paymentsCount, plainAmount, pounds, sourceWords } from './words.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
 
 const NO_QUERY: PaymentLedgerQuery = {};
@@ -116,12 +117,13 @@ const columns: readonly Column<PaymentRequest>[] = [
 ];
 
 function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedgerQuery }) {
+  const today = useTenantToday();
   const navigate = useNavigate();
   const canSeePayees = useCan('finance.payees.read');
   const go = (next: PaymentLedgerQuery) => {
     navigate(`${LEDGER_PATH}${ledgerSearch(next)}`);
   };
-  const offered = spans(today());
+  const offered = spans(today);
   const chosen =
     Object.entries(offered).find(
       ([, span]) => span.from === query.from && span.to === query.to,

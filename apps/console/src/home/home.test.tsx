@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { todayIn } from '@pixel-scientists/domain/platform';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -708,7 +709,7 @@ describe('the console home', () => {
   });
 
   it('shows someone who does due diligence the checks, the matches and the next visit', async () => {
-    const { from, to } = visitWindow();
+    const { from, to } = visitWindow(todayIn('Europe/London'));
     const visit = (n: number, visitedOn: string, planned = true) => ({
       id: `7a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${String(n)}`,
       organisationId: ids.programme,

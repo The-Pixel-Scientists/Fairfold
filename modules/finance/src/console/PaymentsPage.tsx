@@ -23,6 +23,7 @@ import {
   useNavigate,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
 import { formatTime } from '@pixel-scientists/ui';
@@ -515,7 +516,7 @@ function Payments({
 
 /** Payments' first page: what is waiting to be paid, and the runs that pay it. */
 export default function PaymentsPage() {
-  const { state, retry } = useLoad(loadPayments);
+  const { state, retry } = useLoad(loadPayments, useTenantToday());
   const canSeePayments = useCan('finance.payments.read');
   return (
     <div className="flex flex-col gap-stack">

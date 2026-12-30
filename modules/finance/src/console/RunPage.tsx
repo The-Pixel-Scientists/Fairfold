@@ -30,6 +30,7 @@ import {
   useSession,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column, SummaryItem } from '@pixel-scientists/ui';
 import { ProblemError } from '@pixel-scientists/domain/api';
@@ -66,7 +67,6 @@ import {
   releaseProblemWords,
   runRejections,
   sourceWords,
-  today,
 } from './words.ts';
 
 /** What to do about a payment recorded as come back. */
@@ -200,8 +200,9 @@ function ReturnDialog({
   onReturned: (item: PaymentRunItem) => void;
   stepUp: StepUp;
 }) {
+  const today = useTenantToday();
   const [requestId, setRequestId] = useState('');
-  const [returnedOn, setReturnedOn] = useState<string | null>(today());
+  const [returnedOn, setReturnedOn] = useState<string | null>(today);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   // The answers live here, not in the dialog, so a round trip to confirm sign-in keeps them.
@@ -324,7 +325,8 @@ interface StepProps {
 
 /** Records the day the bank paid, which closes the run and marks each payment paid. */
 function RecordPaid({ run, setRun, action, stepUp }: StepProps) {
-  const [paidOn, setPaidOn] = useState<string | null>(today());
+  const today = useTenantToday();
+  const [paidOn, setPaidOn] = useState<string | null>(today);
   const form = useSubmit(['paidOn'], async () => {
     const paid = await stepUp.run(() => markRunPaid(run.id, paidOn ?? ''));
     if (paid === null) return;

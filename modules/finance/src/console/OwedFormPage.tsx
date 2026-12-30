@@ -23,6 +23,7 @@ import {
   usePagedList,
   useSubmit,
   WhenLoaded,
+  useTenantToday,
 } from '@pixel-scientists/ui';
 import type { FoundParty } from '@pixel-scientists/ui';
 import { currencyName } from '@pixel-scientists/domain/platform';
@@ -36,7 +37,7 @@ import { DatesEditor } from './DatesEditor.tsx';
 import { addOwed, loadOwedChoices, loadOwedForm } from './loaders.ts';
 import { minorOf, PaymentsScreen, refuse } from './owed-parts.tsx';
 import { OWED_PATH, owedPath, PAYMENTS_PATH } from './paths.ts';
-import { formatDate, pounds, today } from './words.ts';
+import { formatDate, pounds } from './words.ts';
 
 const TITLE = 'Record money owed';
 
@@ -54,6 +55,7 @@ const FIELDS = [
 type Loaded = Awaited<ReturnType<typeof loadOwedForm>>;
 
 function OwedForm({ loaded, from }: { loaded: Loaded; from: string }) {
+  const today = useTenantToday();
   const navigate = useNavigate();
   const { choices, kinds } = loaded;
   const [payer, setPayer] = useState<FoundParty | null>(choices.payer);
@@ -65,7 +67,7 @@ function OwedForm({ loaded, from }: { loaded: Loaded; from: string }) {
   // Money back on a grant is in the grant's own currency.
   const currency = grant?.currency ?? picked;
   const [amount, setAmount] = useState<unknown>(null);
-  const [agreedOn, setAgreedOn] = useState<string | null>(today());
+  const [agreedOn, setAgreedOn] = useState<string | null>(today);
   const [reason, setReason] = useState('');
   const [reference, setReference] = useState('');
   const [dates, setDates] = useState([draftDue()]);

@@ -11,6 +11,7 @@ export {
   useCan,
   useSession,
   useTenantDay,
+  useTenantToday,
   useTenantTimeZone,
   useWording,
 } from './SessionProvider.tsx';
