@@ -270,7 +270,9 @@ describe('the payments page', () => {
       screen.getByText('3 payments would go to the same bank details they came back from'),
     ).toBeTruthy();
     expect(
-      screen.getByText(/3 of those go to the same details they came back from\./),
+      screen.getByText(
+        /That is 505 ready to pay and 3 that would go to the same details they came back from\./,
+      ),
     ).toBeTruthy();
   });
 
@@ -385,7 +387,9 @@ describe('the payments page', () => {
 
     await user.click(within(group).getByRole('checkbox', { name: /Riverside Trust/ }));
     await user.click(screen.getByRole('button', { name: 'Make a payment run' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Payment run' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /^Payment run made/ }),
+    ).toBeTruthy();
     expect(sent.find(({ key }) => key === 'POST /runs')?.body).toEqual({ requestIds: [id(10)] });
   });
 
