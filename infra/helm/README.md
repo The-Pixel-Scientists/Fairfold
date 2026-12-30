@@ -90,7 +90,7 @@ refuses an install that leaves one out, except the optional ones below.
 | `appWorkerPassword`       | migrate, worker, first-run | The `app_worker` role's password                                                                          |
 | `appQueuePassword`        | migrate, worker            | The `app_queue` role's password                                                                           |
 | `backupReaderPassword`    | migrate, backup            | The `backup_reader` role's password                                                                       |
-| `authSecret`              | api                        | Seals sessions and tokens; at least 32 random bytes                                                       |
+| `authSecret`              | api                        | Seals sessions and tokens; at least 32 random bytes. `authRotation` holds its later versions while you [change it](../../docs/runbooks/secret-rotation.md#rotate-the-auth-secret) |
 | `requestLimitKey`         | api                        | Keys the request limit counters                                                                           |
 | `subjectKek`              | api, worker                | Wraps each data subject's key; its version is `subjectKekVersion`                                         |
 | `storageWriteSecretKey`   | api, worker                | The write key pair's secret                                                                               |
@@ -109,10 +109,10 @@ private mail relay, come from ConfigMaps, since a certificate is not secret.
 
 The modules' features are optional. Each stays off while its Secrets are
 left empty, and the API alone mounts them, except `suppressionSecret`,
-`unsubscribeSecret`, `connectSecret` and `warehouseSecret`, which the worker
-mounts too. Each
-value is at least 32 random bytes; the API refuses to start with a shorter
-one.
+`unsubscribeSecret`, `connectSecret`, `warehouseSecret` and the two register
+keys, which the worker mounts too. Each
+value is at least 32 random bytes, apart from the register keys, which come
+from the registers; the API refuses to start with a shorter one.
 
 | Value               | What it turns on                                                                                                                            |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -124,14 +124,17 @@ one.
 | `bankDetailsSecret` | Payee bank details and the payment file in Payments ([ADR 0043](../../docs/adr/0043-payee-bank-details-and-payment-controls.md))            |
 | `connectSecret`     | Integrations' signed webhooks ([ADR 0055](../../docs/adr/0055-integrations-as-built.md)), in the API and the worker                         |
 | `warehouseSecret`   | Scheduled feeds to your own BigQuery or PostgreSQL ([ADR 0061](../../docs/adr/0061-warehouse-feeds.md)), in the API and worker              |
+| `charityCommissionKey` | Charity Commission lookups in Due Diligence ([how to get a key](../../docs/self-hosting/install.md#charity-and-company-lookups)), in the API and the worker |
+| `companiesHouseKey` | Companies House lookups in Due Diligence, in the same way                                                                                    |
 | `mailLogSecret`     | Emails logged against records ([ADR 0062](../../docs/adr/0062-logged-email.md)) and replies by email, with `mailLog.domain` and `mailLog.authservId`, in the API |
 
 `forms.proofDifficulty` (8 to 24) and `forms.noProofFallback` set public
 forms' browser check. `openGrants.sources` names where the Funding Map's
 [open grants data](../../docs/self-hosting/open-grants.md) comes from, and
-lets the worker out to public addresses on 443. The registry keys and the sanctions list are not in
-the chart until [ADR 0031](../../docs/adr/0031-registry-lookups-and-sanctions-data.md)
-confirms the registers' terms.
+lets the worker out to public addresses on 443. `publicLists` holds the addresses
+of the UK Sanctions List and the Scottish and Northern Irish charity registers
+([how to turn them on](../../docs/self-hosting/install.md#sanctions-screening)),
+and lets the worker out in the same way.
 
 ## Values that differ between cells
 
@@ -176,7 +179,8 @@ the policies are a second layer
 While `connectSecret` is set, the worker may also reach public addresses
 over HTTPS, to send webhooks
 ([ADR 0055](../../docs/adr/0055-integrations-as-built.md)). Without it the
-worker has no way out to the internet. While `warehouseSecret` is set, the
+worker has no way out to the internet, unless a register key is set, which
+opens the same way for lookups. While `warehouseSecret` is set, the
 worker may reach public addresses on 443 (BigQuery) and 5432 (PostgreSQL),
 to send warehouse feeds
 ([ADR 0061](../../docs/adr/0061-warehouse-feeds.md)). A feed to a database

@@ -58,6 +58,14 @@ spec:
             - name: TPS_WAREHOUSE_SECRET_FILE
               value: /run/secrets/warehouse_secret
             {{- end }}
+            {{- if .Values.secrets.charityCommissionKey }}
+            - name: TPS_CHARITY_COMMISSION_API_KEY_FILE
+              value: /run/secrets/charity_commission_key
+            {{- end }}
+            {{- if .Values.secrets.companiesHouseKey }}
+            - name: TPS_COMPANIES_HOUSE_API_KEY_FILE
+              value: /run/secrets/companies_house_key
+            {{- end }}
             {{- if .Values.secrets.mailLogSecret }}
             # Replies to the emails it sends (ADR 0096): the relay's domain and name, never its secret.
             - name: TPS_MAIL_LOG_DOMAIN
@@ -66,6 +74,22 @@ spec:
               value: {{ required "Set mailLog.authservId with secrets.mailLogSecret" .Values.mailLog.authservId | quote }}
             - name: TPS_MAIL_LOG_LOCAL_PART
               value: {{ .Values.mailLog.localPart | quote }}
+            {{- end }}
+            {{- with .Values.publicLists.sanctionsList }}
+            - name: TPS_SANCTIONS_LIST_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.publicLists.oscrRegister }}
+            - name: TPS_OSCR_REGISTER_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.publicLists.oscrFormerRegister }}
+            - name: TPS_OSCR_FORMER_REGISTER_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.publicLists.ccniRegister }}
+            - name: TPS_CCNI_REGISTER_URL
+              value: {{ . | quote }}
             {{- end }}
             {{- with .Values.openGrants.sources }}
             - name: TPS_OPEN_GRANTS_SOURCES
@@ -91,4 +115,6 @@ spec:
         {{- if .Values.secrets.suppressionSecret }}{{ $_ := set $files "suppression_secret" "suppressionSecret" }}{{ $_ := set $files "unsubscribe_secret" "unsubscribeSecret" }}{{ end }}
         {{- if .Values.secrets.connectSecret }}{{ $_ := set $files "connect_secret" "connectSecret" }}{{ end }}
         {{- if .Values.secrets.warehouseSecret }}{{ $_ := set $files "warehouse_secret" "warehouseSecret" }}{{ end }}
+        {{- if .Values.secrets.charityCommissionKey }}{{ $_ := set $files "charity_commission_key" "charityCommissionKey" }}{{ end }}
+        {{- if .Values.secrets.companiesHouseKey }}{{ $_ := set $files "companies_house_key" "companiesHouseKey" }}{{ end }}
         {{- include "tps.secretsVolume" (dict "root" . "files" $files) | nindent 8 }}

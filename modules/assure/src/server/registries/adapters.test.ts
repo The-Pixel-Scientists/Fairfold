@@ -125,6 +125,23 @@ describe('Charity Commission', () => {
     expect(outcome).toMatchObject({ ok: true, result: { status } });
   });
 
+  it.each(['insolvent', 'in_administration', 'interim_manager_ind'])(
+    'asks for a look at the register where a registered charity is marked %s',
+    async (mark) => {
+      const read = async (code: string, value: boolean | null) => {
+        const entry = fixture('charity-commission') as object;
+        const body = { ...entry, reg_status: code, [mark]: value };
+        const outcome = await adaptersWith(() => json(body)).adapters.charity_commission?.lookUp(
+          CHARITY,
+        );
+        return outcome?.ok === true ? outcome.result.status : outcome?.failure;
+      };
+      expect(await read('R', true)).toBe('other');
+      expect(await read('R', null)).toBe('registered');
+      expect(await read('RM', true)).toBe('removed');
+    },
+  );
+
   it('reads the day the last accounts ended from the financial year, or says there are none', async () => {
     const none = {
       ...(fixture('charity-commission') as object),

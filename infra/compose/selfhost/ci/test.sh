@@ -17,7 +17,8 @@
 #      old API keeps answering until it is replaced; after that the database
 #      refuses a plain connection and one that trusts another certificate.
 #      The file store takes up the new kit's keys (#461), which step 8 uses.
-#      Check a certificate challenge is served.
+#      Change the auth secret as the runbook does, and check a certificate
+#      challenge is served.
 #   5. Turn on forms on other websites with TPS_EMBED_HOST: the embed host
 #      answers for one organisation's public routes and nothing else.
 #   6. Turn on the outgoing proxy with TPS_EGRESS_PROXY: the API has no way
@@ -257,6 +258,29 @@ wait_for_mail it@fairfold.test 1
   --admin-email admin@second-fund.test --modules grants,crm) || fail "create-tenant after the upgrade"
 # The mail check, then the invitation.
 wait_for_mail admin@second-fund.test 2
+
+step "Change the auth secret"
+# As docs/runbooks/secret-rotation.md does it: the new version beside the
+# old one, then the switch, the re-encryption, and the old version taken away.
+auth_versions() { (cd "$kit" && ./fairfold compose exec -T api sh -c 'env | grep "^TPS_AUTH_SECRET.*=." | sort | tr "\n" " "'); }
+rotate_to() { sed -i '/^TPS_AUTH_SECRET_CURRENT=/d' "$kit/fairfold.env"; echo "TPS_AUTH_SECRET_CURRENT=$1" >>"$kit/fairfold.env"; }
+(umask 077 && openssl rand -base64 48 >"$kit/secrets/auth_secret_2")
+if (cd "$kit" && ./fairfold up) >/dev/null 2>"$work/rotation.err"; then fail "Two versions of the auth secret were accepted with neither named."; fi
+grep -q 'so set TPS_AUTH_SECRET_CURRENT' "$work/rotation.err" || fail "The two versions failed for another reason: $(cat "$work/rotation.err")"
+rotate_to 1
+(cd "$kit" && ./fairfold up) || fail "./fairfold up with a second version of the auth secret"
+rotate_to 2
+(cd "$kit" && ./fairfold up) || fail "./fairfold up with the second version current"
+[ "$(auth_versions)" = 'TPS_AUTH_SECRET_2_FILE=/run/secrets/auth_secret_2 TPS_AUTH_SECRET_CURRENT=2 TPS_AUTH_SECRET_FILE=/run/secrets/auth_secret ' ] ||
+  fail "The API was given: $(auth_versions)"
+sealed="$(cd "$kit" && ./fairfold compose exec -T api node apps/api/src/auth/rotation/reencrypt-secrets.ts)" || fail "The re-encryption command"
+grep -q '^Re-encrypted 0 TOTP secrets to key version 2' <<<"$sealed" || fail "The re-encryption command said: $sealed"
+mv "$kit/secrets/auth_secret" "$work/auth_secret.old"
+(cd "$kit" && ./fairfold install && ./fairfold up) || fail "./fairfold up without the first version"
+[ ! -e "$kit/secrets/auth_secret" ] || fail "./fairfold install made the retired auth secret again."
+[ "$(auth_versions)" = 'TPS_AUTH_SECRET_2_FILE=/run/secrets/auth_secret_2 TPS_AUTH_SECRET_CURRENT=2 ' ] ||
+  fail "The API was given: $(auth_versions)"
+api_ready || fail "The API is not ready on the second version alone."
 
 step "Certificate challenges on plain HTTP"
 token=ci-token-0123456789abcdef

@@ -17,6 +17,8 @@
     "forms",
     "mailLog",
     "openGrants",
+    "publicLists",
+    "authRotation",
     "api",
     "worker",
     "console",
@@ -281,6 +283,8 @@
         "bankDetailsSecret",
         "connectSecret",
         "warehouseSecret",
+        "charityCommissionKey",
+        "companiesHouseKey",
         "mailLogSecret",
         "backupStoreCredentials",
         "backupSourceCredentials"
@@ -293,7 +297,7 @@
         "appWorkerPassword": { "$ref": "#/definitions/name" },
         "appQueuePassword": { "$ref": "#/definitions/name" },
         "backupReaderPassword": { "$ref": "#/definitions/name" },
-        "authSecret": { "$ref": "#/definitions/name" },
+        "authSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "requestLimitKey": { "$ref": "#/definitions/name" },
         "subjectKek": { "$ref": "#/definitions/name" },
         "storageWriteSecretKey": { "$ref": "#/definitions/name" },
@@ -312,6 +316,8 @@
         "bankDetailsSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "connectSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "warehouseSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "charityCommissionKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
+        "companiesHouseKey": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "mailLogSecret": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "backupStoreCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
         "backupSourceCredentials": { "anyOf": [{ "const": "" }, { "$ref": "#/definitions/name" }] },
@@ -330,6 +336,32 @@
         "authservId": { "type": "string", "pattern": "^$|^[a-z0-9.-]{1,253}$" },
         "localPart": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9._-]{0,30}[a-z0-9])?$" }
       }
+    },
+    "authRotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["current", "versions"],
+      "properties": {
+        "current": { "type": "integer", "minimum": 0, "maximum": 999 },
+        "versions": {
+          "type": "object",
+          "propertyNames": { "pattern": "^([2-9]|[1-9][0-9]{1,2})$" },
+          "additionalProperties": { "$ref": "#/definitions/name" }
+        }
+      }
+    },
+    "publicLists": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sanctionsList", "oscrRegister", "oscrFormerRegister", "ccniRegister"],
+      "properties": {
+        "sanctionsList": { "type": "string", "pattern": "^$|^https://[^/@\\s]+(/\\S*)?$" },
+        "oscrRegister": { "type": "string", "pattern": "^$|^https://[^/@\\s]+(/\\S*)?$" },
+        "oscrFormerRegister": { "type": "string", "pattern": "^$|^https://[^/@\\s]+(/\\S*)?$" },
+        "ccniRegister": { "type": "string", "pattern": "^$|^https://[^/@\\s]+(/\\S*)?$" }
+      },
+      "if": { "properties": { "oscrRegister": { "const": "" } } },
+      "then": { "properties": { "oscrFormerRegister": { "const": "" } } }
     },
     "openGrants": {
       "type": "object",
@@ -516,6 +548,23 @@
     }
   },
   "allOf": [
+    {
+      "description": "The auth secret is version 1 until a later version has replaced it.",
+      "if": {
+        "properties": {
+          "authRotation": { "properties": { "versions": { "maxProperties": 0 } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "secrets": { "properties": { "authSecret": { "minLength": 1 } } },
+          "authRotation": { "properties": { "current": { "maximum": 1 } } }
+        }
+      },
+      "else": {
+        "properties": { "authRotation": { "properties": { "current": { "minimum": 1 } } } }
+      }
+    },
     {
       "if": { "properties": { "smtp": { "properties": { "mailingUser": { "const": "" } } } } },
       "then": {
