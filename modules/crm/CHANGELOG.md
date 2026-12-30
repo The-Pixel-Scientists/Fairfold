@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.2
+
+### Changed
+
+- The page that erases somebody says first that every kept email they are in is
+  emptied for everyone, and the emptied email no longer says they asked for it.
+
 ## v1.2.1
 
 ### Added

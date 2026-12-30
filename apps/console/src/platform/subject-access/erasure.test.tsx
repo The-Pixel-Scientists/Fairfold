@@ -62,6 +62,8 @@ describe('the erasure confirmation', () => {
     expect(screen.getByText('What happens when you erase Amara Okafor')).toBeTruthy();
     expect(screen.getByText(/including tools that are switched off/)).toBeTruthy();
     expect(screen.getByText(/record is kept but marked as erased/)).toBeTruthy();
+    // An email empties for everybody in it, so it is said before and not after (#886).
+    expect(screen.getByText(/even one they were only copied in on/)).toBeTruthy();
     expect(screen.getByText(/audit trail are kept, with ids and codes only/)).toBeTruthy();
     expect(screen.getByText(/No outcome changes/)).toBeTruthy();
     expect(screen.getByText(/restoring a backup does not bring the data back/)).toBeTruthy();
