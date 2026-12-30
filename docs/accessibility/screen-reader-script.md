@@ -220,6 +220,7 @@ check" as how it was found, and file an issue for the fix.
 | Date             | Build                                                      | Screen reader and browser                    | Result                                                                     |
 | ---------------- | ---------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
 | 23 December 2026 | `release/1.0` after v0.12.3, with this pass's fixes, local | Orca 46.1 with Chrome for Testing 159, Linux | Nine faults found and fixed, four smaller ones left open (A11Y-031 to 043) |
+| 30 December 2026 | The branch for v1.2.1, local                              | Orca 46.1 with Chrome for Testing 159, Linux | One fault found and fixed (A11Y-049). Part of the script only              |
 
 ### 23 December 2026, Orca
 
@@ -239,6 +240,22 @@ What was done:
 
 What it did not cover: NVDA and VoiceOver, neither of which was run; Firefox
 and Safari; phones; and reading a page from top to bottom by ear.
+
+### 30 December 2026, Orca
+
+A shorter run, on what changed for v1.2.1. A script pressed the keys and what
+Orca spoke was read from its log, as before. It covered:
+
+- My tasks: marking a task as done, the count of what is left, and the next
+  Tab going to the task that took its place.
+- Grants: a search that finds nothing, and clearing it.
+- Submissions: choosing a row and adding a label to it.
+- The portal: moving between the sections of an application by name, and back
+  to the start page.
+
+One thing to know when you listen: after a row goes, focus is put on the next
+row, and Orca said nothing for the row itself until the next key was pressed.
+No whole journey was walked, and NVDA and VoiceOver were again not run.
 
 ### A first run with Orca
 

@@ -127,6 +127,15 @@ browser, not checked on Windows itself.
 | A11Y-047 | Platform | Search and other pickers with suggestions               | 2.4.7 Focus visible      | AA    | Chromium with forced colours emulated | manual check | Fixed: the highlighted suggestion looked like the others  | #923 | 29 December 2026 |
 | A11Y-048 | Insight  | Charts in a report and on a dashboard                   | 1.4.11 Non-text contrast | AA    | Chromium with forced colours emulated | manual check | Open: the bars are not drawn; the numbers beside them are | #910 | 29 December 2026 |
 
+### Found in the screen reader run of 30 December 2026
+
+What was tested, and how, is in the
+[script](screen-reader-script.md#30-december-2026-orca).
+
+| Id       | Area     | Journey or screen      | WCAG 2.2 criterion | Level | Browsers and assistive technology | Found by     | Status                                                                                     | Task | Date             |
+| -------- | -------- | ---------------------- | ------------------ | ----- | --------------------------------- | ------------ | ------------------------------------------------------------------------------------------ | ---- | ---------------- |
+| A11Y-049 | Platform | Portal: the start page | 2.4.2 Page titled  | A     | Orca with Chromium on Linux       | manual check | Fixed: its title, and what was said on arriving, were not the name the page and links use | #812 | 30 December 2026 |
+
 ## Grants <a id="grants"></a>
 
 No grants-specific rows yet. The grants screens are covered by the axe specs
