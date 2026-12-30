@@ -236,7 +236,7 @@ auth_versions() {
   for path in "$SECRETS_DIR"/auth_secret_*; do
     version=${path##*/auth_secret_}
     [[ -e "$path" && "$version" =~ ^[0-9]+$ ]] || continue
-    [[ "$version" =~ ^[2-9]$ ]] || die "$path is not a key version. Name it auth_secret_2 to auth_secret_9."
+    [[ "$version" =~ ^[2-9]$ ]] || die "$path is not a key version: those are auth_secret_2 to auth_secret_9. If it is a copy, move it out of secrets/."
     echo "$version"
   done
 }
@@ -1046,8 +1046,12 @@ cmd_upgrade() {
 cmd_rollback() {
   [ -f "$SETTINGS.previous" ] || die "There is no earlier pin to go back to."
   say "Going back to $(grep -E '^TPS_VERSION=' "$SETTINGS.previous" | tail -n 1 | cut -d= -f2), if the newer release added no migration."
+  # secrets/ stays as it is now, so the key version it goes by does too.
+  local current
+  current=$(setting TPS_AUTH_SECRET_CURRENT)
   cp "$SETTINGS" "$SETTINGS.rolled-back"
   cp "$SETTINGS.previous" "$SETTINGS"
+  [ "$(setting TPS_AUTH_SECRET_CURRENT)" = "$current" ] || set_setting TPS_AUTH_SECRET_CURRENT "$current"
   require_settings
   load_secrets
   if ! migrate_first; then

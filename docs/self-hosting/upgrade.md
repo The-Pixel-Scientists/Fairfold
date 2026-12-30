@@ -162,7 +162,9 @@ step:
   new release added a migration, the old images refuse the database:
   `rollback` then says so and changes nothing. It also puts `fairfold.env`
   back as it was before the upgrade, so an outgoing proxy you turned on since
-  is off again. Your newer settings are in `fairfold.env.rolled-back`.
+  is off again. It keeps `TPS_AUTH_SECRET_CURRENT` as it is now, because
+  `secrets/` does not go back. Your newer settings are in
+  `fairfold.env.rolled-back`.
 - **Otherwise,** go back to the old release's folder, pull its images again
   with `./fairfold pull --version <old release>`, and restore the backup taken
   at step 1 with `./fairfold restore --replace`

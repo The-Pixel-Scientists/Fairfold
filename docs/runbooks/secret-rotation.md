@@ -42,6 +42,12 @@ set. A new version must differ from every other version.
 
 ### Add the new version
 
+These steps show the first rotation, from version 1 to version 2. At every later
+one, use the next number: from 2 to 3, `TPS_AUTH_SECRET_CURRENT` stays at 2 until
+step 5 and the new secret is version 3. Never write over a version you hold: it
+opens what is stored now, and nobody with two-factor or single sign-on could sign
+in without it.
+
 1. **Make the new secret.** On a machine you trust, make 32 or more random
    bytes, for example `openssl rand -base64 48`. Do not type it into a
    command line or a ticket.
@@ -53,19 +59,24 @@ set. A new version must differ from every other version.
      mount it as a file, and name it `TPS_AUTH_SECRET_2_FILE`. The Terraform
      for this is in `infra/terraform/gcp/`. **Waits for staging:** no
      environment has Secret Manager yet.
-   - Self-hosted with Compose (v1.2.2 or later): set `TPS_AUTH_SECRET_CURRENT=1`
-     in `fairfold.env` first, then put the new secret in `secrets/auth_secret_2`.
-     `secrets/auth_secret` is version 1. Later versions go up to
-     `secrets/auth_secret_9`. Bash, in the kit's folder on the server:
+   - Self-hosted with Compose (v1.2.2 or later): `secrets/auth_secret` is version
+     1, and `secrets/auth_secret_2` to `secrets/auth_secret_9` are the later ones.
+     Run `ls secrets/auth_secret*` to see which you hold. If
+     `TPS_AUTH_SECRET_CURRENT` is not in `fairfold.env` yet, set it to 1. If it is
+     there, leave it. Then make the next version. Bash, in the kit's folder on the
+     server, for version 2:
 
      ```bash
-     (umask 077 && openssl rand -base64 48 > secrets/auth_secret_2)
+     (umask 077 && set -o noclobber && openssl rand -base64 48 > secrets/auth_secret_2)
      ```
 
-     Copy the file to your escrow before you go on (step 2).
+     If it says `cannot overwrite existing file`, you already hold that version:
+     use the next number. Copy the new file to your escrow, under its own version
+     number and beside the others, before you go on (step 2).
    - Self-hosted on Kubernetes (v1.2.2 or later): put the new secret in a Secret
-     under `value`, name it in `authRotation.versions` under its version, and set
-     `authRotation.current`. `secrets.authSecret` is version 1:
+     under `value`, and add it to `authRotation.versions` under the next version,
+     beside any that are there. Keep `authRotation.current` at the version in use.
+     `secrets.authSecret` is version 1, so the first time:
 
      ```yaml
      authRotation:
@@ -78,10 +89,10 @@ set. A new version must differ from every other version.
      it is, because it is version 1.
 4. **Keep version 1 as the current version for now.** Set
    `TPS_AUTH_SECRET_CURRENT=1` and restart every API instance: `./fairfold up`
-   with Compose, or `helm upgrade` on Kubernetes, here and in every step below. Success: the API
-   starts. If it refuses, it names the setting that is wrong (too short, a
-   published value, a repeat of another version, or `TPS_AUTH_SECRET_CURRENT`
-   missing). Fix it and restart. Nothing has changed for users.
+   with Compose, or `helm upgrade` on Kubernetes, here and in every step below.
+   Success: the API starts. If it refuses, it names the setting that is wrong
+   (too short, a published value, a repeat of another version, or
+   `TPS_AUTH_SECRET_CURRENT` missing). Fix it and restart. Nothing has changed for users.
 
    Why not switch straight away: while instances restart one at a time, an
    instance that does not know version 2 cannot read a value another instance
@@ -89,8 +100,8 @@ set. A new version must differ from every other version.
    before any instance writes one.
 
 5. **Switch the current version.** Set `TPS_AUTH_SECRET_CURRENT=2` (or
-   `authRotation.current: 2`) and restart every API instance. New values are now sealed with version 2; old values
-   still open with version 1. People who were part-way through signing in may
+   `authRotation.current: 2`) and restart every API instance. New values are now
+   sealed with version 2; old values still open with version 1. People who were part-way through signing in may
    have to start again.
 
 ### Re-encrypt what is already stored
