@@ -12,6 +12,7 @@ import {
   getEmailTemplates,
   getProgramme,
   getProgrammeArea,
+  getProgrammeTerms,
   getProgrammeCase,
   getProgrammeFigures,
   getProgrammeFields,
@@ -86,6 +87,18 @@ export async function loadAreaPage(programmeId: string) {
     loadProgrammeArea(programmeId),
   ]);
   return { programme, area };
+}
+
+export const loadProgrammeTerms = (programmeId: string) =>
+  call(getProgrammeTerms, { params: { programmeId } });
+
+/** A programme and its standard terms, for the terms' own page. */
+export async function loadTermsPage(programmeId: string) {
+  const [programme, terms] = await Promise.all([
+    call(getProgramme, { params: { programmeId } }),
+    loadProgrammeTerms(programmeId),
+  ]);
+  return { programme, terms };
 }
 
 export const loadProgrammeCase = (programmeId: string) =>

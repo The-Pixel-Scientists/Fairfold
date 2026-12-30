@@ -6,8 +6,9 @@
 // transaction, so they never disagree. A repayment made here is voided only
 // from Payments.
 
+import { funderDays } from '@pixel-scientists/db';
+
 import type { GrantsContext, GrantsDependencies } from '../programme/context.ts';
-import { funderDays } from '../programme/days.ts';
 import type { Tx } from '../programme/tables.ts';
 import { submittedApplication } from '../notes/application.ts';
 import { awardDb } from '../award/tables.ts';

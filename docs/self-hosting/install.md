@@ -69,13 +69,13 @@ else but SSH. Port 80 only redirects to HTTPS and answers Let's Encrypt.
 
 Pick the release you are installing from the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases),
-such as `v1.2.1`, and fetch the kit at that tag.
+such as `v1.2.2`, and fetch the kit at that tag.
 
 Bash, on the server:
 
 ```bash
 sudo mkdir -p /opt/fairfold && sudo chown "$USER": /opt/fairfold
-git clone --depth 1 --branch v1.2.1 https://github.com/The-Pixel-Scientists/Fairfold.git /opt/fairfold/release
+git clone --depth 1 --branch v1.2.2 https://github.com/The-Pixel-Scientists/Fairfold.git /opt/fairfold/release
 cd /opt/fairfold/release/infra/compose/selfhost
 ./fairfold install
 ```
@@ -136,7 +136,7 @@ authority, set `TPS_EXTRA_CA_FILE` to that authority's certificate.
 Bash, on the server:
 
 ```bash
-./fairfold pull --version v1.2.1
+./fairfold pull --version v1.2.2
 ```
 
 For each of the five images (api, console, portal, backup and edge) this
@@ -425,6 +425,8 @@ Add a host for each of these an organisation uses:
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [Single sign-on](../admin/single-sign-on.md) with OpenID Connect | The provider's host and any other its discovery document names: `login.microsoftonline.com` for Microsoft Entra ID; `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com` for Google |
 | Webhooks, in Integrations                                        | The host of each webhook's address                                                                                                                                                                     |
+| Sanctions screening, in Due Diligence                            | `sanctionslist.fcdo.gov.uk`, or the host of the address you set |
+| Scottish and Northern Irish charity registers, in Due Diligence  | `www.oscr.org.uk`, `www.charitycommissionni.org.uk` |
 | Companies House and Charity Commission checks, in Due Diligence  | `api.company-information.service.gov.uk`, `api.charitycommission.gov.uk`                                                                                                                               |
 | [An accounts package](../admin/accounts-package.md), in Payments | `identity.xero.com` and `api.xero.com` for Xero; `oauth.platform.intuit.com` and `quickbooks.api.intuit.com` for QuickBooks Online, with `sandbox-quickbooks.api.intuit.com` for a test company; `api.intacct.com` for Sage Intacct                                                                                                                                                        |
 | [Mailchimp](../admin/mailing-service.md), in Communications | `<data centre>.api.mailchimp.com`, where the data centre is the last part of the organisation's API key, such as `us21.api.mailchimp.com` |
@@ -453,6 +455,89 @@ letsencrypt`. To turn the proxy off, set `TPS_EGRESS_PROXY=off` and run
 This is the way out of Fairfold's containers. It does not limit the server
 itself, which is your firewall's job. On Kubernetes, use the chart's network
 policies ([Kubernetes](kubernetes.md)).
+
+## Sanctions screening
+
+Due Diligence compares names with the UK Sanctions List once the worker can
+download it. Until then every screening says "No list loaded".
+
+1. Open [The UK Sanctions List](https://www.gov.uk/government/publications/the-uk-sanctions-list)
+   on GOV.UK and copy the link to the CSV file. On 30 December 2026 it was
+   `https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv`.
+2. Set it as `TPS_SANCTIONS_LIST_URL` in `fairfold.env`. With the outgoing proxy
+   on, [allow its host](#choose-which-hosts-fairfold-may-call) too. Then run
+   `./fairfold up`.
+3. The worker downloads the list every morning at 06:15, UK time. After that,
+   open an organisation in CRM and choose **Screen now**. "No list loaded" has
+   gone once the list is in.
+
+If it is still there the next day, see
+[why the job failed](#find-out-why-a-job-failed): the queue is
+`assure.sanctions_list_refresh`. On Kubernetes, the setting is
+`publicLists.sanctionsList`. [What screening does and does not
+do](../../modules/assure/docs/sanctions-screening.md) is worth reading before
+anyone relies on it.
+
+## Charity and company lookups
+
+Due Diligence can look an organisation up at the Charity Commission for
+England and Wales and at Companies House. Each needs a free key of your own,
+and stays "Not set up" until it has one.
+
+1. For the Charity Commission, sign up at its
+   [API portal](https://api-portal.charitycommission.gov.uk/), subscribe to the
+   Register of Charities API and copy the primary key.
+2. For Companies House, sign in to its
+   [developer hub](https://developer.company-information.service.gov.uk/), add an
+   application for the **live** environment, and create a REST API key in it. A
+   test application does not reach the real register.
+3. Put each key in a file of its own. Press Enter on its own to leave a
+   register off.
+
+   Bash, on the server:
+
+   ```bash
+   touch secrets/charity_commission_key secrets/companies_house_key
+   chmod 600 secrets/charity_commission_key secrets/companies_house_key
+   read -rs -p 'Charity Commission key: ' key && printf '%s' "$key" > secrets/charity_commission_key && unset key
+   read -rs -p 'Companies House key: ' key && printf '%s' "$key" > secrets/companies_house_key && unset key
+   ./fairfold up
+   ```
+
+4. In Due Diligence, open an organisation whose record holds its charity or
+   company number, and choose **Look up**.
+
+With the outgoing proxy on, [allow both hosts](#choose-which-hosts-fairfold-may-call)
+first.
+
+A new key can take a couple of minutes to work. Until it does, nothing comes
+back and the page says the refresh is taking longer than expected, so wait and
+try again. If it goes on, see
+[why the job failed](#find-out-why-a-job-failed). Companies House also refuses
+some cloud networks, whatever key they send, with a 403.
+
+To replace a key, write the new one to the same file and run
+`./fairfold compose up --detach --force-recreate api worker`. On Kubernetes, put
+each key in a Secret under `value` and name them in
+`secrets.charityCommissionKey` and `secrets.companiesHouseKey`.
+
+The Scottish and Northern Irish registers need no key. The worker downloads each
+one every morning at 06:30, UK time, once `fairfold.env` gives its address:
+
+```bash
+TPS_OSCR_REGISTER_URL=https://www.oscr.org.uk/download/charity-register
+TPS_CCNI_REGISTER_URL='https://www.charitycommissionni.org.uk/api/charity-search/exportSearchResultsToCsv/?pageNumber=1&include=Linked&include=Removed'
+```
+
+Check the first on
+[OSCR's download page](https://www.oscr.org.uk/about-charities/search-the-register/download-the-scottish-charity-register/),
+where you accept its terms, and the second against the download on
+[CCNI's search page](https://www.charitycommissionni.org.uk/charity-search/).
+Run `./fairfold up` after a change. On Kubernetes they are
+`publicLists.oscrRegister` and `publicLists.ccniRegister`.
+[Registry lookups](../../modules/assure/docs/registry-lookups.md#set-up-the-scottish-and-northern-irish-registers)
+says what a file must hold, and how to add charities that have left the Scottish
+register.
 
 ## Forms on other websites
 

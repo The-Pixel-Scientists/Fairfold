@@ -816,6 +816,17 @@ export interface GrantsProgrammeCase {
   updated_by: string;
 }
 
+export interface GrantsProgrammeTerms {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  programme_id: string;
+  tenant_id: string;
+  terms: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface GrantsProgressReport {
   answers: Generated<Json>;
   answers_saved_at: Timestamp | null;
@@ -1458,6 +1469,7 @@ export interface DB {
   'grants.programme': GrantsProgramme;
   'grants.programme_area': GrantsProgrammeArea;
   'grants.programme_case': GrantsProgrammeCase;
+  'grants.programme_terms': GrantsProgrammeTerms;
   'grants.progress_report': GrantsProgressReport;
   'grants.publisher_setting': GrantsPublisherSetting;
   'grants.rating_by_hand': GrantsRatingByHand;

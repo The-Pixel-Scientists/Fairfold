@@ -844,6 +844,8 @@ export function differencesIn(
       return null;
     }
     const now = changed(record);
+    // With Fundraising off there is nothing to say whether income still is what it was put right to.
+    if (now === null && facts.income === null && record.kind.startsWith('income')) return null;
     // The accounts are as they were sent, unless they were corrected since.
     if (putRightFor === null || putRightFor === 'back_here') return now;
     if (now !== putRightFor) return now ?? 'back_here';

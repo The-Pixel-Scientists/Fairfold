@@ -179,6 +179,7 @@ grants.label | grants | programme_administration | contract | internal | tenant_
 grants.programme | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme_area | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.programme_case | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
+grants.programme_terms | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.publisher_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.rating_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -
 grants.reference_setting | grants | programme_administration | contract | internal | tenant_lifetime - | - | -

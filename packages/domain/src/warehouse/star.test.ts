@@ -158,6 +158,7 @@ describe('the star schema', () => {
       'fct_promised_gift',
       'fct_legacy',
       'fct_gift',
+      'fct_gift_given_back',
       'fct_gift_aid_claim',
     ]);
   });

@@ -1351,8 +1351,14 @@ describe('an instalment of an award', () => {
       csv: string;
     }
     const today = new Date().toISOString().slice(0, 10);
+    const due = new Date(Date.now() - 12 * 86_400_000).toISOString().slice(0, 10);
     const id = await awarded(tenantA, trust);
-    const due = '2026-01-15';
+    const late = async () => {
+      const { grants } = await ok<{ grants: { id: string; checks: { payments_late: number } }[] }>(
+        call(lead, 'GET', '/grant-progress', undefined, false, '/api/console'),
+      );
+      return grants.find((grant) => grant.id === id)?.checks.payments_late;
+    };
     const saved = await ok(schedule(lead, 'PUT', '', { payments: [fresh(due, 7_500)] }, id));
     const instalment = saved.payments[0]?.id ?? '';
     await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
@@ -1377,6 +1383,7 @@ describe('an instalment of an award', () => {
     await ok(call(signer, 'POST', `/runs/${run.id}/approve`));
     await ok(call(releaser, 'POST', `/runs/${run.id}/release`));
     await ok(call(releaser, 'POST', `/runs/${run.id}/paid`, { paidOn: today }));
+    expect(await late()).toBe(0);
 
     const back = { returnedOn: today, reason: 'account_closed', note: 'Closed in March' };
     // Only those who record runs paid record what came back.
@@ -1414,6 +1421,7 @@ describe('an instalment of an award', () => {
       // The payee's details in use are those the money came back from.
       paysAgain: { requestId, cameBackOn: today, sameDetails: true },
     });
+    expect(await late()).toBe(1);
     // With 500 payments due sooner the list stops before this one, and the
     // count of those going back to the same details still includes it (#761).
     await committedAs(tenantA.id, { id: clerk.id, token: clerk.token }, (client) =>
@@ -1496,6 +1504,7 @@ describe('an instalment of an award', () => {
     const undone = await ok<Returned>(call(releaser, 'POST', `/requests/${requestId}/return/undo`));
     expect(undone).toMatchObject({ status: 'paid', paidOn: today, cameBack: null });
     expect(await ofInstalment('waiting')).toEqual([]);
+    expect(await late()).toBe(0);
     await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'notReturned');
     const paidAgain = await ok(schedule(lead, 'GET', '', undefined, id));
     expect(paidAgain.payments[0]).toMatchObject({ paidOn: today, sent: { status: 'paid' } });
@@ -1509,6 +1518,8 @@ describe('an instalment of an award', () => {
       201,
     );
     expect(second.totalMinor).toBe(7_500);
+    // On its way again.
+    expect(await late()).toBe(0);
     // Its approvers see that it goes to the account the money came back from.
     expect(second.items).toMatchObject([
       {

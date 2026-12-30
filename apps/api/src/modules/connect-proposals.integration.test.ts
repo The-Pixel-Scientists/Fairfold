@@ -430,6 +430,11 @@ describe('deciding on a proposed change', () => {
     const seen = await read(colleague, proposal);
     expect(seen).toMatchObject({ state: 'waiting', blocked: 'changed', canDecline: true });
     expect(seen.rows?.[0]?.now).toEqual({ value: 'Jetty Group' });
+    // Asked again of the record as it stands now, it is kept, and the old one does not stand in for it.
+    const again = await propose(ORGANISATION, { organisationId: id, name: 'Pier Group' });
+    expect(again).not.toBe(proposal);
+    expect(await propose(ORGANISATION, { organisationId: id, name: 'Pier Group' })).toBe(again);
+    expect(await read(colleague, again)).toMatchObject({ state: 'waiting', blocked: null });
     // A part the change does not touch may have moved on freely.
     const other = await propose(ORGANISATION, { organisationId: id, name: 'Slip Group' });
     await asMigratorIn(a.id, (client) =>

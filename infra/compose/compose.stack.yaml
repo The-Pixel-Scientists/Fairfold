@@ -216,8 +216,8 @@ services:
       # and its unsubscribe link (ADR 0033), public forms (ADR 0036), and
       # payee bank details with the payment file (ADR 0043), and connect's
       # webhook signing secrets (ADR 0055), and warehouse feeds (ADR 0061).
-      # The worker has the marketing secrets and the last two as well. The registry keys and the sanctions list stay unset until ADR
-      # 0031 is amended.
+      # The worker has the marketing secrets and the last two as well. The registry keys and the sanctions list (ADR
+      # 0031) stay unset, so no test calls a real register.
       TPS_CRM_PREVIEW_SECRET_FILE: /run/secrets/crm_preview_secret
       TPS_SUPPRESSION_SECRET_FILE: /run/secrets/suppression_secret
       TPS_UNSUBSCRIBE_SECRET_FILE: /run/secrets/unsubscribe_secret

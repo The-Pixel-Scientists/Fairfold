@@ -133,6 +133,8 @@ export interface RatingFacts {
     /** The day it was sent to Payments, which has it from then on. */
     readonly sentOn: string | null;
     readonly paidOn: string | null;
+    /** The day the bank sent it back, while no payment run holds it again. */
+    readonly returnedOn?: string | null;
   }[];
   readonly conditions: readonly {
     /** The payment it holds, or null for one that holds them all. */
@@ -205,8 +207,8 @@ function reports({ reports: all }: RatingFacts, day: string): Found | null {
 
 /**
  * The payments due before a day that staff had neither paid nor sent to
- * Payments by it, as the grant's own page calls them late, each with whether
- * a condition held it that day.
+ * Payments by it, as the grant's own page calls them late, and those the bank
+ * had sent back, each with whether a condition held it that day.
  */
 function overdue({ payments: all, conditions }: RatingFacts, day: string) {
   const open = conditions.filter(({ decidedOn }) => decidedOn === null || decidedOn > day);
@@ -214,8 +216,10 @@ function overdue({ payments: all, conditions }: RatingFacts, day: string) {
     open,
     late: all
       .filter(
-        ({ dueOn, sentOn, paidOn }) =>
-          dueOn < day && (paidOn === null || paidOn > day) && (sentOn === null || sentOn > day),
+        ({ dueOn, sentOn, paidOn, returnedOn = null }) =>
+          dueOn < day &&
+          (paidOn === null || paidOn > day) &&
+          (sentOn === null || sentOn > day || (returnedOn !== null && returnedOn <= day)),
       )
       .map(({ id, dueOn }) => ({
         days: daysFromTo(dueOn, day),

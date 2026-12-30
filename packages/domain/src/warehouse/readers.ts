@@ -145,6 +145,7 @@ export const warehouseReaders: Readonly<Record<WarehouseTableName, readonly Perm
   fundraising_promise: ['fundraising.records.read'],
   fundraising_legacy: ['fundraising.records.read'],
   fundraising_gift: ['fundraising.records.read'],
+  fundraising_given_back: ['fundraising.records.read'],
   fundraising_claim: ['fundraising.records.read'],
 };
 

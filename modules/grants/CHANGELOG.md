@@ -4,6 +4,22 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.2
+
+### Added
+
+- Standard agreement terms for a programme, which each new agreement starts from
+  (migration 0592).
+- The payments, agreement, conditions, changes, dates and repayments of a grant
+  made to a person are in the copy of their data (migration 0595).
+
+### Fixed
+
+- A payment the bank sent back stays late in the grant's checks and rating until
+  a payment run holds it again.
+- An award counts in the financial year of the day it was released where the
+  funder is.
+
 ## v1.2.1
 
 ### Added

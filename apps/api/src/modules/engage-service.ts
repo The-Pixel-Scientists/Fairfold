@@ -111,25 +111,41 @@ export function serviceParts(deps: ModuleDependencies): ServiceParts {
   };
 }
 
-/** Records an unsubscribe at the service as one made here: consent withdrawn and the address suppressed. */
+/**
+ * Records an unsubscribe at the service as one made here: consent withdrawn, and the address
+ * suppressed where they still have one. Somebody erased a moment ago has neither left to record,
+ * and Communications forgets them as soon as the erasure reaches it.
+ */
 async function recordUnsubscribe(
   tx: Transaction<unknown>,
   keys: SuppressionKeys | undefined,
-  { personId, address, purpose }: { personId: string; address: string; purpose: string },
+  {
+    personId,
+    address,
+    purpose,
+  }: { personId: string; address: string | undefined; purpose: string },
   requestId: string,
 ): Promise<void> {
   // The secrets went after the link was made. Failing keeps the person to be dealt with later.
   if (keys === undefined) throw new JobError('precondition_failed');
-  const { tenantId } = await tx
-    .selectNoFrom((eb) => eb.fn<string>('app.current_tenant_id', []).as('tenantId'))
+  const { tenantId, erased } = await tx
+    .selectNoFrom((eb) => {
+      const tenant = eb.fn<string>('app.current_tenant_id', []);
+      const person = eb.cast<string>(eb.val(personId), 'uuid');
+      return [
+        tenant.as('tenantId'),
+        eb.fn<boolean>('party.is_erased', [tenant, person]).as('erased'),
+      ];
+    })
     .executeTakeFirstOrThrow();
+  if (erased) return;
   const code = await unsubscribeStoreOn(tx).record(
     {
       tenantId,
       personId,
       purpose,
       channel: 'email',
-      address: addressHash(keys, tenantId, address),
+      address: address === undefined ? null : addressHash(keys, tenantId, address),
     },
     requestId,
   );

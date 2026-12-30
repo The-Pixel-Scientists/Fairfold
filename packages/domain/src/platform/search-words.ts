@@ -53,8 +53,9 @@ export function holdsWords(
  * The pattern for SQL's `LIKE` that finds the words anywhere in a column.
  * `%`, `_` and `\` in the words stand for themselves. An apostrophe or a
  * hyphen of any kind matches any one character, so that it finds every kind.
- * It tells "cafe" from "café": use it only where the search needs a trigram
- * index, as Atlas's open data does, and `searchPattern` everywhere else.
+ * It tells "cafe" from "café": use it only beside `searchPattern`, where a
+ * table is too large to give every row to that, as Atlas's open data is, and
+ * `searchPattern` alone everywhere else.
  */
 export function likeContaining(words: string): string {
   const literal = visibleWords(words).replace(/[\\%_]/g, (char) => `\\${char}`);

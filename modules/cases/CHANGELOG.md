@@ -4,6 +4,12 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.2
+
+### Fixed
+
+- A client is reminded again when an appointment moves back to an earlier plan.
+
 ## Up to v1.2.0
 
 - Cases from referral to close: intake by staff or from a public form, a

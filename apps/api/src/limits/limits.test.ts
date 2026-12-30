@@ -620,6 +620,41 @@ describe('one client flooding the counters', () => {
 });
 
 describe('when the counters cannot be reached', () => {
+  it('answers 503 to a request that has waited too long for its turn', async () => {
+    const answers: Array<() => void> = [];
+    const slow: CounterStore = {
+      count: () =>
+        new Promise((resolve) => {
+          answers.push(() => {
+            resolve({ count: 1, retryAfter: RETRY_AFTER });
+          });
+        }),
+    };
+    const { server } = await start({ store: slow });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const ask = (host: number) =>
+        server.inject({ url: '/openapi.json', remoteAddress: `203.0.113.${String(host)}` });
+      const first = [1, 2, 3, 4].map(ask);
+      await vi.waitUntil(() => answers.length === 4);
+      const late = ask(5);
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect((await late).statusCode).toBe(503);
+
+      // Nobody's turn was lost by it: those before it are answered, and so is the next.
+      for (const answer of answers.splice(0)) answer();
+      expect((await Promise.all(first)).map(({ statusCode }) => statusCode)).toEqual([
+        200, 200, 200, 200,
+      ]);
+      const next = ask(6);
+      await vi.waitUntil(() => answers.length === 1);
+      answers[0]?.();
+      expect((await next).statusCode).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('answers /health promptly when the counters never answer, and logs a security event', async () => {
     const never: CounterStore = { count: () => new Promise(() => undefined) };
     const { server, logs } = await start({ store: never });

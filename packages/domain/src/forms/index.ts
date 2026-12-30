@@ -82,7 +82,7 @@ export {
   type FormDefinition,
 } from './rules.ts';
 export { askableFields, questionFromField, savedValues, savesToOf } from './saves.ts';
-export { tableTotals, type TableTotal } from './table.ts';
+export { canCompare, tableTotals, type TableTotal } from './table.ts';
 export { validateAnswers, type ValidationMode } from './validate.ts';
 export { visibleFields, type Answers } from './visibility.ts';
 export { countCharacters, countWords } from './words.ts';

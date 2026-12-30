@@ -111,6 +111,25 @@ export const fundraisingTables = {
       ask_id: nullable('uuid', 'fundraising.gift.ask_id'),
     },
   },
+  fundraising_given_back: {
+    module: 'fundraising',
+    // Added to the gifts by the day they came in, and taken off by the day it
+    // went back, it gives what each year raised as Fundraising counts it.
+    rows: 'Each time all or part of a gift was given back, leaving out gifts recorded by mistake.',
+    key: 'id',
+    columns: {
+      // The gift's own id. Its return is named first, as each table's key comes from a column of its own.
+      id: column('uuid', 'fundraising.gift.given_back_on', 'fundraising.gift.id'),
+      donor_party_id: nullable('uuid', 'fundraising.gift.donor_party_id'),
+      received_on: column('date', 'fundraising.gift.received_on'),
+      given_back_on: column('date', 'fundraising.gift.given_back_on', 'fundraising.gift.voided_at'),
+      // What went back: where part of a gift was kept, only the rest.
+      amount_minor: column('bigint', 'fundraising.gift.amount_minor'),
+      currency: column('text', 'fundraising.gift.currency'),
+      campaign_id: nullable('uuid', 'fundraising.gift.campaign_id'),
+      fund_id: nullable('uuid', 'fundraising.gift.fund_id'),
+    },
+  },
   fundraising_claim: {
     module: 'fundraising',
     rows: 'Each Gift Aid claim, in pounds.',

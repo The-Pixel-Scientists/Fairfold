@@ -114,6 +114,22 @@ zip of one CSV. CCNI serves its own, removed charities included, at
 `https://www.charitycommissionni.org.uk/api/charity-search/exportSearchResultsToCsv/?pageNumber=1&include=Linked&include=Removed`,
 a CSV. The lookup screen shows the credit the Open Government Licence asks for.)
 
+(Amended again 30 December 2026: both keyed registers have been read live by
+Fairfold's own readers. At the Charity Commission, a registered charity and a
+removed one were read, a number nobody has answered 404 and a wrong key 401.
+Dates come as `2026-03-31T00:00:00`, income and expenditure as whole numbers,
+and no answer states a rate limit. At Companies House, a company and its 75
+officers were read, a number nobody has answered 404 and a wrong key 401, and
+the rate limit in its headers is the 600 requests in five minutes above. A key
+made a moment ago can answer 401 for a couple of minutes. From one cloud
+network Companies House answered 403 with an HTML page before looking at a
+key, so an operator should try one lookup from where Fairfold runs. A charity
+that is registered but marked `insolvent`, `in_administration` or
+`interim_manager_ind` is shown as "Other, so check the register". The
+self-hosting kit and the Helm chart now take both keys, since a self-hoster
+uses their own for one organisation. Whether one key may serve many funders
+is still open, for shared hosting alone.)
+
 ### Keys
 
 - One key per source per deployment (option 6), held by the operator: the

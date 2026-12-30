@@ -8,7 +8,8 @@
 //     question on this form, or to a question not shown, is refused.
 //   - Each answer must already be of its field's type: nothing is converted.
 //   - `draft` checks the answers given; `submit` also needs every shown
-//     required question answered.
+//     required question answered, and each table's total equal to the answer
+//     it is held to, where both are given.
 // No answer is `null` or an absent key for any field, a blank string for a
 // field whose answer is a string, or an empty list for multiple choice or a
 // table. Any other value, empty or not, is checked against the field's type.
@@ -40,6 +41,7 @@ import {
 import { formMessages as m, type AnswerWords } from './messages.ts';
 import type { FormDefinition } from './rules.ts';
 import { visibleFields, type Answers } from './visibility.ts';
+import { totalProblems } from './table.ts';
 import { countCharacters, countWords } from './words.ts';
 
 export type ValidationMode = 'draft' | 'submit';
@@ -317,6 +319,28 @@ function requiredMessage(field: Question): string {
   return choice ? m.chooseAnswer : m.enterAnswer;
 }
 
+interface Answer {
+  readonly field: Question;
+  readonly value: unknown;
+}
+
+/** Tables whose total is not the answer it must equal (#733), where neither has a problem already. */
+function comparedTotals(
+  answered: ReadonlyMap<string, Answer>,
+  problems: readonly FieldProblem[],
+): FieldProblem[] {
+  const wrong = new Set(problems.map(({ field }) => field.split('.')[0]));
+  const sound = new Map([...answered].filter(([id]) => !wrong.has(id)));
+  return [...sound.values()].flatMap(({ field, value }) =>
+    field.type === 'table'
+      ? totalProblems(field, value as Record<string, unknown>[], sound).map((message) => ({
+          field: field.id,
+          message,
+        }))
+      : [],
+  );
+}
+
 /**
  * Every problem with these answers, each naming its field id, or a part of
  * it such as `f_address.postcode`. A key that is not a field id is named
@@ -338,6 +362,7 @@ export function validateAnswers(
     const field = fieldIdSchema.safeParse(key).success ? key : '*';
     problems.push({ field, message: m.notOnForm });
   }
+  const answered = new Map<string, Answer>();
   const shown = new Set(visibleFields(definition, given).map((field) => field.id));
   for (const field of questions.values()) {
     const value = Object.hasOwn(given, field.id) ? given[field.id] : undefined;
@@ -350,7 +375,9 @@ export function validateAnswers(
       problems.push({ field: field.id, message: m.notShown });
     } else {
       problems.push(...answerProblems(field, value, mode));
+      answered.set(field.id, { field, value });
     }
   }
+  if (mode === 'submit') problems.push(...comparedTotals(answered, problems));
   return problems;
 }

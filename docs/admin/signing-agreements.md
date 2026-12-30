@@ -28,6 +28,19 @@ payment on a grant with no agreement is told so first, and has to choose **Send 
 an agreement**. The [audit log](audit-log.md) records that they did. A grant to one
 person is not asked about.
 
+## Write a programme's terms once
+
+1. Open the programme and find **Standard agreement terms**.
+2. Choose **Write standard terms**, write them and save.
+
+**Write the agreement** on each of the programme's grants then starts from these
+words, with the award, its payments, reports and conditions above them. Change
+the words to suit the grant. Leave amounts and dates out of the standard terms:
+the grantee reads the payments and conditions with the agreement. Agreements
+already written keep the terms they have.
+
+A Programme manager can do this. It needs **Manage programmes**.
+
 ## Ask for a different number on one agreement
 
 1. Open the grant and find **Grant agreement**, beside its payments.

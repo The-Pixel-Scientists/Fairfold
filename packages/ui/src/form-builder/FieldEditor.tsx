@@ -37,6 +37,8 @@ export interface FieldEditorProps {
   field: FormField;
   /** The questions before this one that a condition can read. */
   sources: readonly Question[];
+  /** Every question on the form that takes a number or an amount, which a table's total can equal. */
+  figures?: readonly Question[];
   /** Where it sits in its section, from 0, and how many questions the section has. */
   position: number;
   count: number;
@@ -278,10 +280,12 @@ function DateSettings({
 
 function TypeSettings({
   question,
+  figures,
   errors,
   onChange,
 }: {
   question: Question;
+  figures: readonly Question[];
   errors: Errors;
   onChange: (question: Question) => void;
 }) {
@@ -325,7 +329,9 @@ function TypeSettings({
     return <AmountSettings question={question} errors={errors} onChange={onChange} />;
   }
   if (question.type === 'table') {
-    return <TableSettings question={question} errors={errors} onChange={onChange} />;
+    return (
+      <TableSettings question={question} figures={figures} errors={errors} onChange={onChange} />
+    );
   }
   if (question.type === 'file') {
     return <FileSettings question={question} errors={errors} onChange={onChange} />;
@@ -336,6 +342,7 @@ function TypeSettings({
 export function FieldEditor({
   field,
   sources,
+  figures = [],
   position,
   count,
   section,
@@ -436,7 +443,7 @@ export function FieldEditor({
         ]}
         error={errors.get('required')}
       />
-      <TypeSettings question={field} errors={errors} onChange={onChange} />
+      <TypeSettings question={field} figures={figures} errors={errors} onChange={onChange} />
       <Visibility question={field} errors={errors} onChange={onChange} purpose={purpose} />
       <Conditions field={field} sources={sources} errors={errors} onChange={onChange} />
       {purpose === 'application' && (field.type === 'yes_no' || field.type === 'single_choice') && (

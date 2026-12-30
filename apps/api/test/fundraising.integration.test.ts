@@ -11,7 +11,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
 
-import { createDatabase, withTenant } from '@pixel-scientists/db';
+import { asWarehouseReader, createDatabase, withTenant } from '@pixel-scientists/db';
 import {
   benefitLimit,
   fundraisingMessages,
@@ -50,7 +50,7 @@ import {
   type SupporterList,
   type ThanksList,
 } from '@pixel-scientists/fundraising/contracts';
-import { fundraisingErasure } from '@pixel-scientists/fundraising/server';
+import { fundraisingErasure, fundraisingWarehouse } from '@pixel-scientists/fundraising/server';
 import type { Fund } from '@pixel-scientists/funds/contracts';
 import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -1552,6 +1552,29 @@ describe('the landing page', () => {
       yearBeforeMinor: (month(before)?.yearBeforeMinor ?? 0) + 12_300,
     });
 
+    // Reporting has what went back in a table of its own, by both days (#1020).
+    const inReporting = () =>
+      withTenant(worker, trustedTenantId(t.tenantA.id), (tx) =>
+        asWarehouseReader(tx, (reader) =>
+          fundraisingWarehouse.tables.fundraising_given_back(reader, {
+            timezone: 'Europe/London',
+            fiscalYearStartMonth: 4,
+          }),
+        ),
+      );
+    expect((await inReporting()).filter(({ id }) => id === gift.id)).toEqual([
+      {
+        id: gift.id,
+        donor_party_id: donor.id,
+        received_on: lastYear,
+        given_back_on: before.today,
+        amount_minor: 12_300,
+        currency: 'GBP',
+        campaign_id: null,
+        fund_id: null,
+      },
+    ]);
+
     // One recorded by mistake was never money, so it leaves every year.
     const wrong = await aGift(donor.id, { amountMinor: 4_500, receivedOn: lastYear });
     await post<Gift>(`/gifts/${wrong.id}/void`, { reason: 'mistake' });
@@ -1559,6 +1582,7 @@ describe('the landing page', () => {
       raisedMinor: back.raisedMinor,
       lastYearToDateMinor: back.lastYearToDateMinor,
     });
+    expect((await inReporting()).map(({ id }) => id)).not.toContain(wrong.id);
   });
 
   it('adds up the year and counts what needs doing, each as its list does', async () => {

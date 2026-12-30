@@ -1358,6 +1358,7 @@ export interface Routes {
                         readonly wholeNumber: boolean;
                         readonly min?: number;
                         readonly max?: number;
+                        readonly mustEqual?: string;
                       }
                     | {
                         readonly id: string;
@@ -1423,6 +1424,7 @@ export interface Routes {
                           | 'PEN';
                         readonly minMinor: number;
                         readonly maxMinor?: number;
+                        readonly mustEqual?: string;
                       }
                     | {
                         readonly id: string;

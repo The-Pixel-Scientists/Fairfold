@@ -4,7 +4,8 @@
 // rows there may be, and its columns. A column's id is made when the column is
 // added and never shown or changed, because every answer is kept under it.
 
-import { CELL_MAX_CHARACTERS, TABLE_MAX_ROWS } from '@pixel-scientists/domain/forms';
+import { canCompare, CELL_MAX_CHARACTERS, TABLE_MAX_ROWS } from '@pixel-scientists/domain/forms';
+import type { Question } from '@pixel-scientists/domain/forms';
 import { Button, CheckboxGroup, FieldGroup, FormField, Input, Select } from '../index.ts';
 import { useBaseCurrency } from '../session/index.ts';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -19,8 +20,55 @@ import type { Errors } from './Settings.tsx';
 import { useRespondents } from './respondents.tsx';
 import { columnTypes } from './words.ts';
 
+/** "Must equal the answer to": another question a column's total is held to (#733). */
+function MustEqual({
+  id,
+  column,
+  figures,
+  error,
+  onChange,
+}: {
+  id: string;
+  column: Extract<Column, { type: 'number' | 'currency' }>;
+  figures: readonly Question[];
+  error: string | undefined;
+  onChange: (question: string | undefined) => void;
+}) {
+  const { many } = useRespondents();
+  const offered = figures.filter((question) => canCompare(column, question));
+  const chosen = column.mustEqual;
+  // Nothing to choose, and nothing chosen that is no longer there.
+  if (offered.length === 0 && chosen === undefined) return null;
+  const lost = chosen !== undefined && !offered.some((question) => question.id === chosen);
+  return (
+    <FormField
+      id={id}
+      label="The total must equal the answer to"
+      hint={`${many} cannot send the form until the two are the same.`}
+      error={error}
+    >
+      <Select
+        value={chosen ?? ''}
+        onChange={(event) => {
+          const next = event.currentTarget.value;
+          onChange(next === '' ? undefined : next);
+        }}
+      >
+        <option value="">Nothing, any total will do</option>
+        {lost && <option value={chosen}>A question that cannot be compared</option>}
+        {offered.map((question) => (
+          <option key={question.id} value={question.id}>
+            {question.label === '' ? 'Untitled question' : question.label}
+          </option>
+        ))}
+      </Select>
+    </FormField>
+  );
+}
+
 function ColumnEditor({
   column,
+  figures,
   index,
   count,
   errors,
@@ -29,6 +77,7 @@ function ColumnEditor({
   onRemove,
 }: {
   column: Column;
+  figures: readonly Question[];
   /** From 0. */
   index: number;
   count: number;
@@ -94,10 +143,22 @@ function ColumnEditor({
             name={`${id}-total`}
             values={column.total ? ['total'] : []}
             onValuesChange={(values) => {
-              onChange({ ...column, total: values.includes('total') });
+              const total = values.includes('total');
+              onChange({ ...column, total, ...(!total && { mustEqual: undefined }) });
             }}
             options={[{ value: 'total', label: 'Add up this column under the table' }]}
             error={errors.get(`${path}.total`)}
+          />
+        )}
+        {canTotal && column.total && (
+          <MustEqual
+            id={`${id}-mustEqual`}
+            column={column}
+            figures={figures}
+            error={errors.get(`${path}.mustEqual`)}
+            onChange={(mustEqual) => {
+              onChange({ ...column, mustEqual });
+            }}
           />
         )}
         {column.type === 'currency' && (
@@ -107,7 +168,13 @@ function ColumnEditor({
             value={column.currency}
             error={errors.get(`${path}.currency`)}
             onChange={(next) => {
-              onChange({ ...column, currency: next, minMinor: 0, maxMinor: undefined });
+              onChange({
+                ...column,
+                currency: next,
+                minMinor: 0,
+                maxMinor: undefined,
+                mustEqual: undefined,
+              });
             }}
           />
         )}
@@ -157,10 +224,12 @@ function ColumnEditor({
 /** A table question's rows and columns, which can be added, removed and moved with buttons. */
 export function TableSettings({
   question,
+  figures,
   errors,
   onChange,
 }: {
   question: TableQuestion;
+  figures: readonly Question[];
   errors: Errors;
   onChange: (question: TableQuestion) => void;
 }) {
@@ -231,6 +300,7 @@ export function TableSettings({
           <ColumnEditor
             key={column.id}
             column={column}
+            figures={figures}
             index={index}
             count={columns.length}
             errors={errors}

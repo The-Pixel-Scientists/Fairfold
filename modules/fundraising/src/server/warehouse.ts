@@ -9,6 +9,7 @@ import type { WarehouseContribution } from '@pixel-scientists/domain/warehouse';
 
 import { taxOn } from '../contracts/index.ts';
 import { fundraisingDb, isoOrNull, type Tx } from './context.ts';
+import { givenBack } from './income.ts';
 import { askStageOf, legacyStageOf, readWords, wordOf } from './settings.ts';
 
 const minorOrNull = (amount: string | null): number | null =>
@@ -159,6 +160,18 @@ export const fundraisingWarehouse: WarehouseContribution<'fundraising', Tx> = {
         ...row,
         amount_minor: Number(row.amount_minor),
         method: wordOf(settings, 'methods', method).label,
+      }));
+    },
+    async fundraising_given_back(tx, { timezone }) {
+      return (await givenBack(tx, timezone)).map(({ gift, on, amountMinor }) => ({
+        id: gift.id,
+        donor_party_id: gift.donorPartyId,
+        received_on: gift.receivedOn,
+        given_back_on: on,
+        amount_minor: amountMinor,
+        currency: gift.currency,
+        campaign_id: gift.campaignId,
+        fund_id: gift.fundId,
       }));
     },
     async fundraising_claim(tx) {

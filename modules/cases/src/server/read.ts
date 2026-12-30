@@ -183,7 +183,8 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
           .where('case_id', '=', caseId)
           // One no longer wanted by the time it would have gone told them nothing.
           .where('status', '<>', 'skipped')
-          .orderBy('created_at')
+          // The one settled last: an appointment that moved back is reminded of its first time again.
+          .orderBy('updated_at')
           .orderBy('id')
           .execute()
       ).map((one) => [one.appointment_id, one]),

@@ -243,6 +243,9 @@ describe('income', () => {
     expect(now(gift(2_000), right).difference).toBe('changed_here');
     // The accounts hold what it was put right to, so what was sent is wrong now.
     expect(now({}, right).difference).toBe('back_here');
+    // With Fundraising switched off nothing says what it is now, so there is nothing to undo.
+    const off = differencesIn({ ...facts(0), income: null }, [right], false, (id) => id ?? '');
+    expect(off.differenceOf(right)).toBeNull();
     expect(now(gift(2_000), { ...right, putRightTo: now(gift(2_000)).to }).difference).toBeNull();
 
     // Another fund is no change to the accounts where both go to the same place there.

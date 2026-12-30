@@ -127,7 +127,8 @@ count_rows() { # sets $tables, $tenants and $rows
   query -c "$counts_sql" >"$work/counts.sql"
   query <"$work/counts.sql" >"$work/counts"
   tables=$(cut -d'|' -f1 "$work/counts" | sort -u | wc -l)
-  tenants=$(cut -d'|' -f2 "$work/counts" | sort -u | wc -l)
+  # A row can belong to no organisation, such as the audit of a change of the auth secret.
+  tenants=$(awk -F'|' '$2 != "" && !seen[$2]++ { found++ } END { print found + 0 }' "$work/counts")
   rows=$(awk -F'|' '{ total += $3 } END { print total + 0 }' "$work/counts")
 }
 

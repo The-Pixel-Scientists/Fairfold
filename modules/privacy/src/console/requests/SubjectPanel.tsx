@@ -290,7 +290,7 @@ export function SubjectPanel({ request, person, onStarted }: Props) {
         open={dialog === 'erase'}
         onClose={close}
         title="Erase this person's data"
-        description={`Personal data about ${who} is removed or anonymised in every tool, including tools that are switched off. Records needed for the audit trail keep only ids and codes. This cannot be undone.`}
+        description={`Personal data about ${who} is removed or anonymised in every tool, including tools that are switched off. Every email kept in CRM that they are in is emptied for everyone, even one they were only copied in on, unless they work, or worked, for you. Records needed for the audit trail keep only ids and codes. This cannot be undone.`}
         submit={person === null ? "Erase this person's data" : `Erase ${person}'s data`}
         variant="danger"
         fields={['confirm']}

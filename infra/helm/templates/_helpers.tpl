@@ -101,7 +101,8 @@ automountServiceAccountToken: false
 {{/*
 The pod's secrets, as files under /run/secrets readable by group 1000 alone
 (mode 0440). `files` maps each file name to its key under .Values.secrets;
-each Secret holds its value under `value`.
+each Secret holds its value under `value`. `authVersions`, for the API alone,
+maps a later key version of the auth secret to its Secret's name.
 */}}
 {{- define "tps.secretsVolume" -}}
 - name: secrets
@@ -115,6 +116,24 @@ each Secret holds its value under `value`.
             - key: value
               path: {{ $file }}
       {{- end }}
+      {{- range $version, $secret := .authVersions }}
+      - secret:
+          name: {{ $secret }}
+          items:
+            - key: value
+              path: auth_secret_{{ $version }}
+      {{- end }}
+{{- end }}
+
+{{/* The auth secret's key version that seals new values, which must be one the API is given. */}}
+{{- define "tps.authCurrent" -}}
+{{- $current := .Values.authRotation.current | int | toString -}}
+{{- $held := keys .Values.authRotation.versions -}}
+{{- if .Values.secrets.authSecret }}{{ $held = append $held "1" }}{{ end -}}
+{{- if not (has $current $held) -}}
+{{- fail (printf "authRotation.current is %s, which names no key version of the auth secret that is set." $current) -}}
+{{- end -}}
+{{ $current }}
 {{- end }}
 
 {{/* CA certificates, which are not secret: the database's, and any extra ones. */}}

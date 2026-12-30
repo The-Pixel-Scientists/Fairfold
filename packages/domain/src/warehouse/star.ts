@@ -510,6 +510,12 @@ export const starTables = {
     refs: { campaign_id: 'fundraising_campaign', fund_id: 'funds_fund' },
     at: 'received_on',
   },
+  fundraising_given_back: {
+    kind: 'fct',
+    entity: 'gift_given_back',
+    refs: { campaign_id: 'fundraising_campaign', fund_id: 'funds_fund' },
+    at: 'given_back_on',
+  },
   fundraising_claim: { kind: 'fct', entity: 'gift_aid_claim', at: 'to_on' },
 } as const satisfies Record<WarehouseTableName, StarTable>;
 

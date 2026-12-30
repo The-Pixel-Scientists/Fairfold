@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.2
+
+### Added
+
+- A table of gifts given back, so that a report can count each gift in the year
+  it came in and take it off in the year it went back (model version 31).
+
 ## v1.2.1
 
 ### Added

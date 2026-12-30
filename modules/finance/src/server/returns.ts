@@ -3,8 +3,8 @@
 // A payment the bank sends back (issue 285, migration 0384). A paid request
 // is marked returned with the day the money came back and why, and the same
 // payment is asked for again in the same step: a new request that names the
-// returned one, for the same payee, amount and source, which waits for a
-// run like any other. The source's tool reads the new request as the
+// returned one, for the same payee, amount, due day and source, which waits
+// for a run like any other. The source's tool reads the new request as the
 // source's own, so its instalment is no longer paid.
 //
 // A return recorded in error is undone while the payment made again is
