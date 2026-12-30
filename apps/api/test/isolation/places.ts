@@ -1112,7 +1112,7 @@ export const places: Readonly<Record<string, Place>> = {
   '/console/team/members/:membershipId': of(
     'app.membership',
     { membershipId: 'id' },
-    "roles = ARRAY['analyst']",
+    "'analyst' = ANY (roles)",
   ),
   '/console/team/roles/:roleId': of('app.tenant_role', { roleId: 'id' }, "key LIKE 'custom\\_%'"),
   '/console/teams/:teamId': of('app.team', { teamId: 'id' }),
