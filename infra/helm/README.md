@@ -90,7 +90,7 @@ refuses an install that leaves one out, except the optional ones below.
 | `appWorkerPassword`       | migrate, worker, first-run | The `app_worker` role's password                                                                          |
 | `appQueuePassword`        | migrate, worker            | The `app_queue` role's password                                                                           |
 | `backupReaderPassword`    | migrate, backup            | The `backup_reader` role's password                                                                       |
-| `authSecret`              | api                        | Seals sessions and tokens; at least 32 random bytes                                                       |
+| `authSecret`              | api                        | Seals sessions and tokens; at least 32 random bytes. `authRotation` holds its later versions while you [change it](../../docs/runbooks/secret-rotation.md#rotate-the-auth-secret) |
 | `requestLimitKey`         | api                        | Keys the request limit counters                                                                           |
 | `subjectKek`              | api, worker                | Wraps each data subject's key; its version is `subjectKekVersion`                                         |
 | `storageWriteSecretKey`   | api, worker                | The write key pair's secret                                                                               |

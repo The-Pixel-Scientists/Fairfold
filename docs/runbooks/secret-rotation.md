@@ -53,12 +53,32 @@ set. A new version must differ from every other version.
      mount it as a file, and name it `TPS_AUTH_SECRET_2_FILE`. The Terraform
      for this is in `infra/terraform/gcp/`. **Waits for staging:** no
      environment has Secret Manager yet.
-   - Self-hosted: write the new secret to a file only the service can read, and
-     set `TPS_AUTH_SECRET_2_FILE` to its path. If your old setting is
-     `TPS_AUTH_SECRET_FILE`, rename it to `TPS_AUTH_SECRET_1_FILE`: you cannot
-     set `TPS_AUTH_SECRET` and `TPS_AUTH_SECRET_1` together.
+   - Self-hosted with Compose (v1.2.2 or later): set `TPS_AUTH_SECRET_CURRENT=1`
+     in `fairfold.env` first, then put the new secret in `secrets/auth_secret_2`.
+     `secrets/auth_secret` is version 1. Later versions go up to
+     `secrets/auth_secret_9`. Bash, in the kit's folder on the server:
+
+     ```bash
+     (umask 077 && openssl rand -base64 48 > secrets/auth_secret_2)
+     ```
+
+     Copy the file to your escrow before you go on (step 2).
+   - Self-hosted on Kubernetes (v1.2.2 or later): put the new secret in a Secret
+     under `value`, name it in `authRotation.versions` under its version, and set
+     `authRotation.current`. `secrets.authSecret` is version 1:
+
+     ```yaml
+     authRotation:
+       current: 1
+       versions: { '2': tps-auth-secret-2 }
+     ```
+
+   - Any other set-up: write the new secret to a file only the service can read,
+     and set `TPS_AUTH_SECRET_2_FILE` to its path. Leave `TPS_AUTH_SECRET_FILE` as
+     it is, because it is version 1.
 4. **Keep version 1 as the current version for now.** Set
-   `TPS_AUTH_SECRET_CURRENT=1` and restart every API instance. Success: the API
+   `TPS_AUTH_SECRET_CURRENT=1` and restart every API instance: `./fairfold up`
+   with Compose, or `helm upgrade` on Kubernetes, here and in every step below. Success: the API
    starts. If it refuses, it names the setting that is wrong (too short, a
    published value, a repeat of another version, or `TPS_AUTH_SECRET_CURRENT`
    missing). Fix it and restart. Nothing has changed for users.
@@ -68,8 +88,8 @@ set. A new version must differ from every other version.
    sealed with it. Adding the version first means every instance can read both
    before any instance writes one.
 
-5. **Switch the current version.** Set `TPS_AUTH_SECRET_CURRENT=2` and restart
-   every API instance. New values are now sealed with version 2; old values
+5. **Switch the current version.** Set `TPS_AUTH_SECRET_CURRENT=2` (or
+   `authRotation.current: 2`) and restart every API instance. New values are now sealed with version 2; old values
    still open with version 1. People who were part-way through signing in may
    have to start again.
 
@@ -83,6 +103,10 @@ set. A new version must differ from every other version.
    ```
    node apps/api/src/auth/rotation/reencrypt-secrets.ts
    ```
+
+   With Compose, in the kit's folder on the server, put
+   `./fairfold compose exec api` in front of it. On Kubernetes, put
+   `kubectl exec deploy/api --` in front, with your `--namespace`.
 
    It refuses to start, with exit code 2, if the settings fail the API's own
    checks or only one version is configured. It re-encrypts one row at a time,
@@ -120,8 +144,11 @@ set. A new version must differ from every other version.
 11. **Escrow the new state.** The escrow record must now list version 2 as
     current and version 1 as retired.
 12. **Only then remove version 1** from the running services: delete
-    `TPS_AUTH_SECRET_1_FILE` and restart the API. Do this only when the second
-    run showed zero and no user has backup codes on version 1.
+    `TPS_AUTH_SECRET_FILE` and restart the API. Do this only when the second
+    run showed zero and no user has backup codes on version 1. With Compose, move
+    `secrets/auth_secret` into your escrow, off the server, and leave
+    `TPS_AUTH_SECRET_CURRENT=2` in place. On Kubernetes, set `secrets.authSecret`
+    to `''`.
 13. **Keep version 1 in escrow for 7 years**, or until the last backup that holds
     values it sealed has expired, whichever is later. A restore from an old
     snapshot needs it ([Restore the service from a backup](restore.md#restore-the-auth-secret)).

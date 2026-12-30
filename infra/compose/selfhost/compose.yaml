@@ -231,7 +231,10 @@ services:
       TPS_API_TRUST_PROXY: ${TPS_WEB_SUBNET:-172.31.250.0/28}
       TPS_DB_APP_API_PASSWORD_FILE: /run/secrets/app_api_password
       TPS_DB_APP_AUTH_PASSWORD_FILE: /run/secrets/app_auth_password
-      TPS_AUTH_SECRET_FILE: /run/secrets/auth_secret
+      # Set by ./fairfold, empty once a later key version has replaced it
+      # (compose.auth-secrets.yaml).
+      TPS_AUTH_SECRET_FILE: ${TPS_AUTH_SECRET_FILE-/run/secrets/auth_secret}
+      TPS_AUTH_SECRET_CURRENT: ${TPS_AUTH_SECRET_CURRENT:-}
       # SAML single sign-on, off until fairfold.env turns it on
       # (docs/self-hosting/install.md).
       TPS_AUTH_SAML: ${TPS_AUTH_SAML:-off}

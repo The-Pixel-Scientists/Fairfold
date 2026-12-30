@@ -171,6 +171,15 @@ secrets:
   # drill, if your escrow rules allow it in the cluster at all.
   drillIdentity: ''
 
+# Only to change the auth secret (docs/runbooks/secret-rotation.md):
+# secrets.authSecret is key version 1, `versions` names a Secret for each
+# later one, such as { '2': tps-auth-secret-2 }, and `current` is the version
+# that seals new values, needed while `versions` holds any. Once version 1 is
+# no longer needed, empty secrets.authSecret.
+authRotation:
+  current: 0
+  versions: {}
+
 # Public forms' browser check (ADR 0036), used once the forms keys are set:
 # its difficulty in leading zero bits, 8 to 24, and whether a response may be
 # sent without it.

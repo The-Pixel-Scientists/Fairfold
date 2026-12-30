@@ -228,11 +228,31 @@ check_private() { # path
   esac
 }
 
+# The auth secret's key versions here (docs/runbooks/secret-rotation.md):
+# auth_secret is version 1, and auth_secret_2 to auth_secret_9 come later.
+auth_versions() {
+  local path version
+  [ ! -e "$SECRETS_DIR/auth_secret" ] || echo 1
+  for path in "$SECRETS_DIR"/auth_secret_*; do
+    version=${path##*/auth_secret_}
+    [[ -e "$path" && "$version" =~ ^[0-9]+$ ]] || continue
+    [[ "$version" =~ ^[2-9]$ ]] || die "$path is not a key version. Name it auth_secret_2 to auth_secret_9."
+    echo "$version"
+  done
+}
+
+# Version 1 is gone on purpose once a later version has replaced it, so
+# nothing asks for it or makes another.
+is_retired() { # name
+  [ "$1" = auth_secret ] && [ ! -e "$SECRETS_DIR/auth_secret" ] &&
+    compgen -G "$SECRETS_DIR/auth_secret_[0-9]*" >/dev/null
+}
+
 # The secrets ./fairfold install makes that this folder does not hold yet.
 missing_secrets() {
   local name
   for name in "${GENERATED[@]}" "${DATABASE_CERTIFICATE[@]}"; do
-    [ -f "$SECRETS_DIR/$name" ] || printf '%s ' "$name"
+    [ -f "$SECRETS_DIR/$name" ] || is_retired "$name" || printf '%s ' "$name"
   done
 }
 
@@ -313,15 +333,46 @@ storage_security() {
   printf '[jwt.filer_signing.read]\nkey = "%s"\n' "${SECRET[storage_jwt_filer_read_key]}"
 }
 
+# Every key version of the auth secret, and the one that seals new values.
+# The API refuses to start without a clear answer; this says so first.
+load_auth_versions() {
+  local held current version
+  held=$(auth_versions) || exit 1
+  current=$(setting TPS_AUTH_SECRET_CURRENT)
+  if [ -n "$current" ]; then
+    grep -qxF -e "$current" <<<"$held" ||
+      die "TPS_AUTH_SECRET_CURRENT is $current, and secrets/ does not hold that key version. It holds: ${held//$'\n'/ }."
+  elif [ "$held" != 1 ]; then
+    die "secrets/ holds the auth secret's key versions ${held//$'\n'/ }, so set TPS_AUTH_SECRET_CURRENT in $SETTINGS to the one that seals new values (docs/runbooks/secret-rotation.md)."
+  fi
+  export TPS_AUTH_SECRET_FILE=
+  [ ! -e "$SECRETS_DIR/auth_secret" ] || TPS_AUTH_SECRET_FILE=/run/secrets/auth_secret
+  for version in 2 3 4 5 6 7 8 9; do
+    if [ -e "$SECRETS_DIR/auth_secret_$version" ]; then
+      keep_secret "auth_secret_$version"
+      export_secret "auth_secret_$version" "${SECRET[auth_secret_$version]}"
+      export "TPS_AUTH_SECRET_${version}_FILE=/run/secrets/auth_secret_$version"
+    else
+      export_secret "auth_secret_$version" unused
+      export "TPS_AUTH_SECRET_${version}_FILE="
+    fi
+  done
+}
+
 # Every secret Compose declares gets a value, so any command can run; one a
 # command does not use stays a placeholder that no service accepts.
 load_secrets() {
   require_secrets
   local name
   for name in "${GENERATED[@]}" "${DATABASE_CERTIFICATE[@]}"; do
+    if is_retired "$name"; then
+      export_secret "$name" unused
+      continue
+    fi
     keep_secret "$name"
     export_secret "$name" "${SECRET[$name]}"
   done
+  load_auth_versions
   TPS_DATABASE_CERTIFICATE_ID=$(sha256sum "$SECRETS_DIR/database_certificate" | cut -c 1-16)
   export TPS_DATABASE_CERTIFICATE_ID
   export_secret storage_identities "$(storage_identities)"
@@ -392,6 +443,7 @@ compose() {
   [ -z "$(setting TPS_EMBED_HOST)" ] || files+=(--file "$here/compose.embed.yaml")
   [ "$(setting TPS_EGRESS_PROXY off)" != on ] || files+=(--file "$here/compose.egress.yaml")
   [ -z "$(setting TPS_BACKUP_STORE_CA_FILE)" ] || files+=(--file "$here/compose.backup-ca.yaml")
+  [[ "$(auth_versions)" =~ ^1?$ ]] || files+=(--file "$here/compose.auth-secrets.yaml")
   # Only for this kit's own tests (ci/test.sh).
   [ -z "${TPS_COMPOSE_TEST_FILE:-}" ] || files+=(--file "$TPS_COMPOSE_TEST_FILE")
   docker compose --project-directory "$here" "${files[@]}" --env-file "$SETTINGS" "$@"
@@ -427,6 +479,7 @@ cmd_install() {
   local name made=()
   for name in "${GENERATED[@]}"; do
     [ ! -e "$SECRETS_DIR/$name" ] || continue
+    ! is_retired "$name" || continue
     (set -o noclobber && random_secret >"$SECRETS_DIR/$name") || die "Could not write $SECRETS_DIR/$name."
     made+=("$name")
   done

@@ -180,6 +180,24 @@ none=$(lookups)
 if grep --quiet --fixed-strings --regexp="$out" --regexp=TPS_SANCTIONS_LIST_URL --regexp=_REGISTER_URL <<< "$none"; then
   fail 'The worker has a way out, or an address, with nothing turned on.'
 fi
+# The auth secret's rotation (docs/runbooks/secret-rotation.md): a second
+# version beside the first, then the second alone, in the API and nowhere else.
+second=(--set authRotation.versions.2=tps-auth-secret-2)
+versions_of() { # helm arguments
+  lookups "$@" | sed --quiet --regexp-extended \
+    's|.*(name: TPS_AUTH_SECRET.*)|\1|p; s|.*(path: auth_secret.*)|\1|p' | tr '\n' ' '
+}
+[ "$(versions_of "${second[@]}" --set authRotation.current=1)" = \
+  'name: TPS_AUTH_SECRET_FILE name: TPS_AUTH_SECRET_2_FILE name: TPS_AUTH_SECRET_CURRENT path: auth_secret path: auth_secret_2 ' ] \
+  || fail 'The API does not get both versions of the auth secret.'
+[ "$(versions_of "${second[@]}" --set authRotation.current=2 --set secrets.authSecret=)" = \
+  'name: TPS_AUTH_SECRET_2_FILE name: TPS_AUTH_SECRET_CURRENT path: auth_secret_2 ' ] \
+  || fail 'The API does not get the second version of the auth secret alone.'
+refuses "${second[@]}"
+refuses "${second[@]}" --set authRotation.current=3
+refuses "${second[@]}" --set authRotation.current=1 --set secrets.authSecret=
+refuses --set authRotation.current=2
+refuses --set authRotation.versions.1=tps-auth-secret-1 --set authRotation.current=1
 refuses --set publicLists.sanctionsList=http://lists.fairfold.test/file
 refuses --set publicLists.oscrFormerRegister=https://lists.fairfold.test/file
 if grep --quiet --extended-regexp 'TPS_(CRM|SUPPRESSION|UNSUBSCRIBE|FORMS|BANK|CONNECT|WAREHOUSE|MAIL_LOG|OPEN_GRANTS|CHARITY_COMMISSION|COMPANIES_HOUSE)_|tps-(crm|suppression|unsubscribe|forms|bank|connect|warehouse|mail-log)-' <<< "$without"; then
