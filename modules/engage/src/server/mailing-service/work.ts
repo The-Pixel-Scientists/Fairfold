@@ -98,10 +98,17 @@ export interface ServiceDeps {
     personIds: readonly string[],
     purpose: string,
   ) => Promise<ReadonlyMap<string, Date>>;
-  /** Records that they unsubscribed: consent withdrawn, and the address kept from any other send. */
+  /**
+   * Records that they unsubscribed: consent withdrawn, and the address, where they still have one
+   * here, kept from any other send.
+   */
   readonly unsubscribed: (
     tx: Tx,
-    person: { readonly personId: string; readonly address: string; readonly purpose: string },
+    person: {
+      readonly personId: string;
+      readonly address: string | undefined;
+      readonly purpose: string;
+    },
   ) => Promise<void>;
   /**
    * Whether Communications is switched on. While it is off nobody new is
@@ -316,9 +323,7 @@ async function recordLeft(
   const agreed = (await deps.agreedAt(tx, [row.person_id], purpose)).get(row.person_id);
   if (stillAgrees(row, agreed, leaving)) return { state: 'left', code: 'agreed_since' };
   const address = (await deps.details(tx, [row.person_id])).get(row.person_id)?.email;
-  if (address !== undefined) {
-    await deps.unsubscribed(tx, { personId: row.person_id, address, purpose });
-  }
+  await deps.unsubscribed(tx, { personId: row.person_id, address, purpose });
   return { state: 'left', code: row.state === 'waiting' ? 'left_before' : null };
 }
 

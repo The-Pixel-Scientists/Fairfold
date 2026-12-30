@@ -111,11 +111,18 @@ export function serviceParts(deps: ModuleDependencies): ServiceParts {
   };
 }
 
-/** Records an unsubscribe at the service as one made here: consent withdrawn and the address suppressed. */
+/**
+ * Records an unsubscribe at the service as one made here: consent withdrawn, and the address
+ * suppressed where they still have one.
+ */
 async function recordUnsubscribe(
   tx: Transaction<unknown>,
   keys: SuppressionKeys | undefined,
-  { personId, address, purpose }: { personId: string; address: string; purpose: string },
+  {
+    personId,
+    address,
+    purpose,
+  }: { personId: string; address: string | undefined; purpose: string },
   requestId: string,
 ): Promise<void> {
   // The secrets went after the link was made. Failing keeps the person to be dealt with later.
@@ -129,7 +136,7 @@ async function recordUnsubscribe(
       personId,
       purpose,
       channel: 'email',
-      address: addressHash(keys, tenantId, address),
+      address: address === undefined ? null : addressHash(keys, tenantId, address),
     },
     requestId,
   );

@@ -541,6 +541,23 @@ describe('somebody who leaves', () => {
     expect(mailchimp.member(person.email)?.status).toBe('unsubscribed');
   });
 
+  it('there, after their address was removed here, loses their consent all the same (#980)', async () => {
+    const person = await aPerson('given');
+    await linked();
+    await share({ kind: 'everyone' }, 'All');
+    await asMigratorIn(tenant.id, (client) =>
+      client.query('UPDATE party.person SET email = NULL WHERE id = $1', [person.id]),
+    );
+    mailchimp.become(person.email, 'unsubscribed');
+    await hourly();
+    expect(await latestConsent(person.id)).toEqual({ state: 'withdrawn', source: 'unsubscribe' });
+    expect(
+      await rowsOf(tenant, 'SELECT reason FROM party.suppression WHERE person_id = $1', [
+        person.id,
+      ]),
+    ).toEqual([]);
+  });
+
   it('here, is unsubscribed there', async () => {
     const person = await aPerson('given');
     await linked();
