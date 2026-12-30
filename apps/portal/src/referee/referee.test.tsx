@@ -98,9 +98,9 @@ describe('a referee', () => {
     ).toBeTruthy();
     status = 404;
     await user.click(screen.getByRole('button', { name: 'Send my reference' }));
-    expect(
-      await screen.findByText(/may not be needed any more.*the first one may have arrived/),
-    ).toBeTruthy();
+    expect(await screen.findByText('Your link has stopped working')).toBeTruthy();
+    expect(screen.getByText(/There is nothing more you need to do/)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
     expect(box.value).toBe('I was their manager.');
   });
 });

@@ -15,7 +15,7 @@ import type {
 } from '@pixel-scientists/party/contracts';
 import type { PartyRequest } from '@pixel-scientists/party/server';
 
-import type { CrmAuditAction, SegmentChange } from '../contracts/index.ts';
+import type { CrmAuditAction, SegmentChange, Standing } from '../contracts/index.ts';
 import type { PartyReads } from './parties.ts';
 
 /** The caller's request transaction, which already has its tenant set. */
@@ -188,7 +188,8 @@ export interface CrmContext {
     /** Set when an API client makes the request (ADR 0066). */
     readonly client?: { readonly id: string };
   };
-  readonly membership: { readonly id: string };
+  /** The member, with their rights where a person's request is being answered. */
+  readonly membership: { readonly id: string; readonly permissions?: ReadonlySet<string> };
   /** The request's id, which a job it queues carries for tracing. */
   readonly requestId: string;
 }
@@ -201,6 +202,11 @@ export interface CrmDependencies {
   readonly refuse: (status: 400 | 409, detail: string) => Error;
   /** What crm reads of party's records. */
   readonly parties: PartyReads;
+  /**
+   * What each organisation is to the funder, from grants, with those that never applied left out;
+   * null while grants is switched off.
+   */
+  readonly standings: (tx: Tx) => Promise<ReadonlyMap<string, Exclude<Standing, 'never'>> | null>;
   /** Party's merge contract, over every module's registered re-point (ADR 0025). */
   readonly merges: PartyMerges<PartyRequest>;
   /**

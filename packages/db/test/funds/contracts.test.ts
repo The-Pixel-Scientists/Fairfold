@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The checks in migrations 0409 and 0500 copy lists and caps from the funds
-// contracts. This reads each check back from the database and compares it
+// The checks in migrations 0409, 0500 and 0563 copy lists and caps from the
+// funds contracts. This reads each check back from the database and compares it
 // with what it copies, so neither can change alone. packages/db has no
 // dependency on a module, so the contracts are loaded by path at run time
 // rather than imported.
@@ -16,6 +16,12 @@ interface FundsContracts {
   readonly moveStatuses: readonly string[];
   readonly MOVE_WORKFLOW: string;
   readonly MOVE_STEP: string;
+  readonly entryKinds: readonly string[];
+  readonly chargeBases: readonly string[];
+  readonly chargeMeasures: readonly string[];
+  readonly chargeEvery: readonly string[];
+  readonly donorAnswers: readonly string[];
+  readonly MAX_RATE: number;
 }
 
 const CONTRACTS = new URL('../../../../modules/funds/src/contracts/index.ts', import.meta.url);
@@ -61,6 +67,31 @@ describe('the funds checks in migration 0409', () => {
       'budget_move_amount',
       'accounts_figure_amount',
       'accounts_figure_promised',
+    ]) {
+      expect(check(name)).toContain(`<= '${String(MAX_MONEY_MINOR)}'::bigint`);
+    }
+  });
+});
+
+describe('the funds checks in migration 0563', () => {
+  it('copy the kinds of entry, how a charge is worked out and what a donor can say', () => {
+    expect(literals('entry_kind')).toEqual(funds.entryKinds);
+    expect(literals('charge_rule_basis')).toEqual(funds.chargeBases);
+    expect(literals('charge_rule_measured')).toEqual(funds.chargeMeasures);
+    expect(literals('charge_rule_every')).toEqual(funds.chargeEvery);
+    expect(literals('donor_view_answer')).toEqual(funds.donorAnswers);
+  });
+
+  it('cap a rate at 100%, and every amount as every other amount is', () => {
+    expect(check('charge_rule_rate')).toMatch(
+      new RegExp(`rate >= 1\\).*rate <= ${String(funds.MAX_RATE)}\\)`),
+    );
+    for (const name of [
+      'accounts_figure_capital',
+      'charge_rule_amount',
+      'entry_amount',
+      'entry_base',
+      'entry_worked',
     ]) {
       expect(check(name)).toContain(`<= '${String(MAX_MONEY_MINOR)}'::bigint`);
     }

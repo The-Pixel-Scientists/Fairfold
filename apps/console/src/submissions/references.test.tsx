@@ -112,6 +112,23 @@ describe('an application’s references', () => {
     });
   });
 
+  it('asks for the same tick where the address is not the one the applicant gave', async () => {
+    const [named] = list.named;
+    const { user } = await openTab({
+      [`GET ${at}`]: ok({ ...list, named: [{ ...named, askFirst: false }] }),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Ask for a reference from Desmond Achterberg' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Ask for a reference' });
+    expect(within(dialog).queryByRole('checkbox')).toBeNull();
+    await user.type(within(dialog).getByRole('textbox', { name: /email/i }), '.uk');
+    expect(within(dialog).getByText('The applicant did not give this address')).toBeTruthy();
+    expect(
+      within(dialog).getByRole('checkbox', { name: /I have told the applicant/ }),
+    ).toBeTruthy();
+  });
+
   it('asks someone they did not name only once the applicant knows', async () => {
     const told = referenceRefusals.told;
     const { user } = await openTab({
@@ -140,6 +157,18 @@ describe('an application’s references', () => {
     expect(screen.queryByText(/Link works until/)).toBeNull();
     expect(screen.queryByRole('button', { name: /Send a new link/ })).toBeNull();
     expect(screen.getByText(/asks each applicant to name 2 people/)).toBeTruthy();
+  });
+
+  it('takes out someone nobody has asked, after asking', async () => {
+    const gone = `DELETE /console/submissions/${submission.id}/referees/${uuid(952)}`;
+    const { user, sent } = await openTab({ [gone]: ok({ ...list, named: [] }) });
+    await user.click(await screen.findByRole('button', { name: 'Take out Desmond Achterberg' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out Desmond Achterberg?' });
+    expect(within(dialog).getByText(/The applicant is not told/)).toBeTruthy();
+    expect(sent.some(({ key }) => key === gone)).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Take out' }));
+    expect(await screen.findByText('Desmond Achterberg is taken out.')).toBeTruthy();
+    expect(screen.queryByText('Named by the applicant')).toBeNull();
   });
 
   it('leads to the questions where there are none to ask', async () => {

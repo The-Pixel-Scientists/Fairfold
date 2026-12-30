@@ -10,6 +10,8 @@ import { engageDb, type Args, type EngageDependencies, type Tx } from './context
 import { agreedStories, storyPeople } from './live.ts';
 
 const MONTHS = 12;
+/** The mailing service is brought up to date hourly, so this many hours late is a fault. */
+const BEHIND_MS = 6 * 3_600_000;
 
 /** `count` months ending with the one `today` is in, oldest first, as YYYY-MM. */
 function monthsTo(today: string, count: number): string[] {
@@ -120,6 +122,20 @@ export function overviewHandlers(deps: EngageDependencies) {
     }));
   }
 
+  /** Nobody looks at a link that has worked for months, so one that is not working is said here. */
+  async function mailingService(tx: Tx): Promise<EngageOverview['mailingService']> {
+    const link = await engageDb(tx)
+      .selectFrom('engage.service_link')
+      .select(['status', 'audience_id', 'synced_at'])
+      .where('status', '<>', 'ended')
+      .executeTakeFirst();
+    if (link === undefined) return null;
+    if (link.status === 'stopped') return 'stopped';
+    const since = (deps.now?.() ?? new Date()).getTime() - BEHIND_MS;
+    const behind = link.synced_at !== null && link.synced_at.getTime() < since;
+    return behind && link.audience_id !== null ? 'behind' : null;
+  }
+
   async function getEngageOverview({ tx }: Args<unknown>): Promise<EngageOverview> {
     const timeZone = await deps.timeZone(tx);
     const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(deps.now?.() ?? new Date());
@@ -138,6 +154,7 @@ export function overviewHandlers(deps: EngageDependencies) {
       },
       events: await events(tx, today),
       page: page?.published === true ? 'published' : 'off',
+      mailingService: await mailingService(tx),
       months: await sentByMonth(tx, today, timeZone),
     };
   }

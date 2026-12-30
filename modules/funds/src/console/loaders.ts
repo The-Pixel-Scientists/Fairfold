@@ -17,12 +17,19 @@ import {
 } from '../contracts/index.ts';
 import type {
   BudgetInput,
+  ChargeRuleChange,
+  ChargeRuleInput,
+  DonorViewInput,
+  EntryInput,
   FigureInput,
+  FundChargeEnd,
+  FundChargeInput,
   FundInput,
   FundSettingsInput,
   MoveInput,
   PeriodInput,
   SavedFundSettings,
+  TakeCharges,
   UseInput,
 } from '../contracts/index.ts';
 
@@ -97,6 +104,42 @@ export const addFigure = (fundId: string, body: FigureInput) =>
   call(routes.addAccountsFigure, { params: { fundId }, body });
 export const removeFigure = (fundId: string, figureId: string) =>
   call(routes.removeAccountsFigure, { params: { fundId, figureId } });
+
+export const loadEntries = (fundId: string) => call(routes.listFundEntries, { params: { fundId } });
+export const addEntry = (fundId: string, body: EntryInput) =>
+  call(routes.addFundEntry, { params: { fundId }, body });
+export const removeEntry = (fundId: string, entryId: string) =>
+  call(routes.removeFundEntry, { params: { fundId, entryId } });
+
+/** A donor's statement, by `fundId/from/to`, both days in it. */
+export const loadStatement = (key: string) => {
+  const [fundId = '', from = '', to = ''] = key.split('/');
+  return call(routes.getFundStatement, { params: { fundId }, query: { from, to } });
+};
+
+export const loadFundCharges = (fundId: string) =>
+  call(routes.listFundCharges, { params: { fundId } });
+export const startFundCharge = (fundId: string, body: FundChargeInput) =>
+  call(routes.startFundCharge, { params: { fundId }, body });
+export const endFundCharge = (fundId: string, fundChargeId: string, body: FundChargeEnd) =>
+  call(routes.endFundCharge, { params: { fundId, fundChargeId }, body });
+
+export const loadChargeRules = () => call(routes.listChargeRules, {});
+export const createChargeRule = (body: ChargeRuleInput) => call(routes.createChargeRule, { body });
+export const changeChargeRule = (ruleId: string, body: ChargeRuleChange) =>
+  call(routes.changeChargeRule, { params: { ruleId }, body });
+
+/** What is due on one fund, or on every fund when `fundId` is empty. */
+export const loadDueCharges = (fundId: string) =>
+  call(routes.listDueCharges, { query: fundId === '' ? {} : { fund: fundId } });
+export const takeDueCharges = (body: TakeCharges) => call(routes.takeDueCharges, { body });
+
+export const loadDonorViews = (awardId: string) =>
+  call(routes.listDonorViews, { params: { awardId } });
+export const addDonorView = (awardId: string, body: DonorViewInput) =>
+  call(routes.addDonorView, { params: { awardId }, body });
+export const removeDonorView = (awardId: string, viewId: string) =>
+  call(routes.removeDonorView, { params: { awardId, viewId } });
 
 export async function loadBudgets(period: string) {
   const [budgets, { periods }] = await Promise.all([

@@ -42,6 +42,7 @@ const spend = (lines: object[], closed = false) => ({
     underspendMinor: 0,
   },
   closed,
+  work: { startsOn: null, endsOn: null },
   history: [],
 });
 

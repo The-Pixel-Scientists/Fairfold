@@ -69,6 +69,7 @@ import type { Tx } from '../programme/tables.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import { makeTemplateTasks } from '../tasks/make.ts';
 import { dateChanges, settleStale, variationWaits } from '../terms/changes.ts';
+import { workDates } from '../ratings/read.ts';
 import { grantDates, writeGrantDates } from '../terms/dates.ts';
 import { keepOriginal, originalTerms } from '../terms/original.ts';
 import { askedInBy } from '../variation-requests/read.ts';
@@ -1304,6 +1305,7 @@ export function awardHandlers(
         state: row.state,
         payment: row.payment,
         report: row.report,
+        reportDueOn: row.reportDueOn,
       })),
       payments: schedule.payments.map((payment) => ({
         dueOn: payment.dueOn,
@@ -1345,6 +1347,7 @@ export function awardHandlers(
     return {
       ...(await deps.schedule.readBudget(tx, applicationId)),
       closed: await isClosed(tx, applicationId),
+      work: await workDates(tx, applicationId),
       history: await spendReports(tx, applicationId),
     };
   }
@@ -1353,6 +1356,7 @@ export function awardHandlers(
     const application = await staffApplication(tx, input.params.submissionId);
     return {
       currency: await applicationCurrency(tx, application.id),
+      work: await workDates(tx, application.id),
       reports: await spendReports(tx, application.id),
     };
   }

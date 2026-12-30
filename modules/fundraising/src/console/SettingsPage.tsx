@@ -2,6 +2,7 @@
 
 import {
   Link,
+  LinkButton,
   Notice,
   PageHeader,
   useAction,
@@ -15,11 +16,13 @@ import { useState } from 'react';
 import { loadFormChoices } from './loaders.ts';
 import type { FormChoices } from './loaders.ts';
 import { FundraisingScreen, FundraisingSections } from './parts.tsx';
-import { declarationWaiting, FUNDRAISING_PATH } from './paths.ts';
+import { declarationWaiting, FUNDRAISING_PATH, SERVICES_PATH } from './paths.ts';
 import { Days } from './settings/Days.tsx';
 import { GiftAidWords } from './settings/GiftAidWords.tsx';
 import { Letters } from './settings/Letters.tsx';
 import { Purposes } from './settings/Purposes.tsx';
+import { Receipts } from './settings/Receipts.tsx';
+import { Small } from './settings/Small.tsx';
 import { WordLists } from './settings/WordLists.tsx';
 
 const TITLE = 'Fundraising settings';
@@ -48,7 +51,9 @@ function Settings({ loaded }: { loaded: FormChoices }) {
           </Notice>
         ))}
       <GiftAidWords {...part} />
+      <Small {...part} />
       <Letters {...part} />
+      <Receipts {...part} />
       <Purposes {...part} purposes={loaded.choices.purposes} />
       <WordLists {...part} />
       <Days {...part} />
@@ -64,6 +69,7 @@ export default function SettingsPage() {
       <PageHeader
         title={TITLE}
         breadcrumbs={[{ label: 'Fundraising', to: FUNDRAISING_PATH }, { label: TITLE }]}
+        actions={<LinkButton to={SERVICES_PATH}>Payment services</LinkButton>}
       >
         <FundraisingSections />
       </PageHeader>

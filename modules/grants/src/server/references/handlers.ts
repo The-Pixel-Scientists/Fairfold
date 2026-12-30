@@ -11,7 +11,7 @@
 // answered, and never who they are or what they wrote.
 
 import { funderFormats } from '@pixel-scientists/db';
-import { momentWords } from '@pixel-scientists/domain/platform';
+import { greeting, momentWords } from '@pixel-scientists/domain/platform';
 
 import {
   MAX_APPLICANT_REFERENCES,
@@ -90,7 +90,7 @@ export function applicantRefereeEmail(facts: {
   return {
     subject: `${organisation} would like a reference from you`,
     text: [
-      `Hello ${referee},`,
+      greeting(referee),
       ...(again
         ? [
             'We have emailed you about this before. The link in that email has stopped working. Use this one instead.',
@@ -102,6 +102,12 @@ export function applicantRefereeEmail(facts: {
     ].join('\n\n'),
   };
 }
+
+/** The same name, however it is spaced or capitalised. */
+const sameName = (one: string, other: string): boolean => {
+  const plain = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+  return plain(one) === plain(other);
+};
 
 /** Why nobody can be asked or named any more. */
 const closed = (about: About) => (about.erased ? referenceRefusals.erased : referenceRefusals.over);
@@ -151,6 +157,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
         'expires_at',
         'answered_at',
         'created_by',
+        'applicant_told',
         eb('expires_at', '<=', eb.fn<Date>('now', [])).as('expired'),
       ])
       .where('application_id', '=', about.id)
@@ -181,6 +188,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
               : (row.status as ApplicantReference['state']),
           askedAt: row.asked_at.toISOString(),
           askedBy: members.get(row.created_by) ?? null,
+          applicantTold: row.applicant_told,
           asks: row.asks,
           linkEndsAt: waiting ? row.expires_at.toISOString() : null,
           answeredAt: row.answered_at?.toISOString() ?? null,
@@ -256,14 +264,17 @@ export function referenceHandlers(deps: ReferenceDependencies) {
   /**
    * Keeps who the applicant named in step with an address staff corrected, so
    * the name reads as asked. Nobody may update one, so it is written again.
+   * With another name as well as another address it is somebody else, whom the
+   * applicant did not name, and who they did name stays as they gave them.
+   * Answers whether the address changed on the person they named.
    */
   async function correctNamed(
     tx: Tx,
     context: Pick<SubmissionContext, 'audit'>,
     submissionId: string,
     refereeId: string,
-    address: string,
-  ): Promise<void> {
+    { name, email: address }: Pick<AskRefereeInput, 'name' | 'email'>,
+  ): Promise<boolean> {
     const db = referenceDb(tx);
     const found = await db
       .selectFrom('grants.named_referee')
@@ -272,7 +283,8 @@ export function referenceHandlers(deps: ReferenceDependencies) {
       .where('application_id', '=', submissionId)
       .executeTakeFirst();
     if (found === undefined) throw deps.notFound();
-    if (found.email.toLowerCase() === address.toLowerCase()) return;
+    if (found.email.toLowerCase() === address.toLowerCase()) return false;
+    if (!sameName(found.name, name)) return false;
     await removeNamed(tx, context, submissionId, found.email);
     const written = await db
       .insertInto('grants.named_referee')
@@ -289,6 +301,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     if (written !== undefined) {
       await context.audit.record({ action: 'grants.named_referee.added', entityId: written.id });
     }
+    return true;
   }
 
   /** Takes out who the applicant named by this address, if they named anyone by it. */
@@ -336,11 +349,12 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     if ((await mailboxesOn(tx, about)).has(mailboxOf(address))) {
       throw field('email', referenceRefusals.applying);
     }
-    if (namedRefereeId !== undefined) {
-      await correctNamed(tx, context, submissionId, namedRefereeId, address);
-    }
+    const corrected =
+      namedRefereeId !== undefined &&
+      (await correctNamed(tx, context, submissionId, namedRefereeId, input.body));
     const named = await namedAs(tx, submissionId, address);
-    if ((named === undefined || named.askFirst) && applicantTold !== true) {
+    // Nobody the applicant would not expect: an address they never gave is one of those.
+    if ((named === undefined || named.askFirst || corrected) && applicantTold !== true) {
       throw field('applicantTold', referenceRefusals.told);
     }
     const by = context.membership.id;
@@ -354,6 +368,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
         email: address,
         capacity,
         token_hash: link.hash,
+        applicant_told: applicantTold === true,
         created_by: by,
         updated_by: by,
       }))
@@ -373,7 +388,11 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     await context.audit.record({
       action: 'grants.reference.asked',
       entityId: made.id,
-      changes: { 'grants.reference.name': {}, 'grants.reference.email': {} },
+      changes: {
+        'grants.reference.name': {},
+        'grants.reference.email': {},
+        ...(applicantTold === true ? { 'grants.reference.applicant_told': { after: true } } : {}),
+      },
     });
     await email(tx, context, { name, email: address }, link, made.expires_at, {
       named: named !== undefined,
@@ -459,6 +478,22 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     return toList(tx, about);
   }
 
+  /** For someone who asks to be left out, whether or not the application is over. */
+  async function removeNamedReferee({
+    tx,
+    context,
+    input: { params },
+  }: SubmissionArgs<{
+    params: { submissionId: string; refereeId: string };
+  }>): Promise<ApplicantReferenceList> {
+    const about = await submission(tx, params.submissionId, true);
+    const found = (await namedOn(tx, about.id)).find(({ id }) => id === params.refereeId);
+    if (found === undefined) throw deps.notFound();
+    if (found.asked) throw deps.refuse(409, referenceRefusals.asked);
+    await removeNamed(tx, context, about.id, found.email);
+    return toList(tx, about);
+  }
+
   const getReferenceQuestions = ({ tx }: { readonly tx: Tx }): Promise<ReferenceQuestions> =>
     readQuestions(tx);
 
@@ -526,7 +561,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
       throw field('email', referenceRefusals.named);
     }
     if ((await mailboxesOn(tx, about)).has(mailboxOf(address))) {
-      throw field('email', referenceRefusals.applying);
+      throw field('email', referenceRefusals.working);
     }
     const { id } = await referenceDb(tx)
       .insertInto('grants.named_referee')
@@ -576,6 +611,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     askReferee,
     askRefereeAgain,
     removeApplicantReference,
+    removeNamedReferee,
     getReferenceQuestions,
     setReferenceQuestions,
     getMyReferees,

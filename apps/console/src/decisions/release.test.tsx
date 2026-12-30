@@ -103,6 +103,30 @@ describe('releasing the decisions of a round', () => {
     expect(await screen.findByText('We could not fund your project this time.')).toBeTruthy();
   });
 
+  it('offers an email with feedback beside one without, for the same outcome', async () => {
+    const told = decision('declined', { feedback: 'A clearer budget next time.' });
+    const rows = [
+      row(1, { decision: decision('declined', {}) }),
+      row(2, { decision: told }),
+      row(3, { decision: told }),
+    ];
+    stubApi({
+      ...pageReads(list(rows)),
+      [api.email(rows[0]?.submissionId ?? '')]: ok({ subject: 'Declined', body: 'Not this time.' }),
+    });
+    openConsole(PATH);
+
+    const select = await screen.findByRole('combobox', { name: /Preview the email for/ });
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
+      `Declined: ${rows[0]?.organisation.name ?? ''}`,
+      `Declined: ${rows[1]?.organisation.name ?? ''}, with feedback`,
+    ]);
+  });
+
   it('shows an award over the budget in words', async () => {
     const big = (n: number) => row(n, { decision: decision('accepted', {}, 90_000) });
     stubApi({

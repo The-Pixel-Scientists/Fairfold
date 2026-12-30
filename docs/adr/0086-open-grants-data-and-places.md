@@ -68,7 +68,8 @@ Options 1 and 4.
 - A licence that forbids commercial use or changed copies stops start-up.
 - The worker fetches each source once a day, one at a time, with a client
   pinned to that source's host. It asks only for a newer copy where the server
-  can say. A file may be up to 1 GB and take 30 minutes. It is read as it
+  can say. A file may be up to 4 GB and take an hour
+  (1 GB and 30 minutes until v1.2, too little for the whole UK set). It is read as it
   arrives and never held whole or stored. An Excel workbook is a zip, whose
   directory comes last, so it is held in memory, up to 30 MB, and each sheet
   is read as it unpacks. Fairfold reads it with code of its own that knows only

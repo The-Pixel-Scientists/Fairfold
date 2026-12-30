@@ -25,6 +25,17 @@ export async function funderToday(
   return todayIn(row?.timezone ?? 'Europe/London', now);
 }
 
+/** The day each of some moments falls on for the funder, asked for once and used many times. */
+export async function funderDays(tx: Transaction<unknown>): Promise<(at: Date) => string> {
+  const row = await tx
+    .$extendTables<TenantSettings>()
+    .selectFrom('app.tenant')
+    .select('timezone')
+    .executeTakeFirst();
+  const timezone = row?.timezone ?? 'Europe/London';
+  return (at) => todayIn(timezone, at);
+}
+
 /**
  * Whose formats an email, a document or a message to many people uses: the
  * funder's, never the signed-in member's own. Pass it to formatMoney(),

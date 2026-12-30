@@ -94,6 +94,7 @@ describe('the Communications page', () => {
         stories: { drafts: 1, ready: 1, published: 4 },
         events: { upcoming: 3, toRecord: 0 },
         page: 'published',
+        mailingService: null,
         months: [
           { month: '2026-10', sent: 120, notSent: 1 },
           { month: '2026-11', sent: 1200, notSent: 4 },

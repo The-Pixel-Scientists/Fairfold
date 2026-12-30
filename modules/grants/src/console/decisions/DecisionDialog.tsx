@@ -7,7 +7,7 @@ import { useOpened } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
 
-import type { Decision, DecisionReason, DecisionRow } from '../../contracts/index.ts';
+import type { Decision, DecisionReason, DecisionRow, Outcome } from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
 import { withheldWords } from '../assessment/words.ts';
 import { checkDraft, draftOf, rangeHint, reasonsOffered } from './draft.ts';
@@ -83,13 +83,17 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
     ...(problems.feedback ? [{ fieldId: FEEDBACK_ID, message: problems.feedback }] : []),
   ];
 
-  /** The box still holds what was written for the outcome before. */
-  const oldWords =
-    row.decision !== null &&
-    draft.outcome !== '' &&
-    draft.outcome !== row.decision.outcome &&
-    draft.feedback !== '' &&
-    draft.feedback === row.decision.feedback;
+  const written = row.decision?.feedback ?? '';
+  /** There is feedback for the outcome before, which goes out with a new one only if it is asked for. */
+  const otherOutcome =
+    written !== '' && draft.outcome !== '' && draft.outcome !== row.decision?.outcome;
+
+  function choose(outcome: Outcome) {
+    // Emptied for a new outcome and put back with the old one, unless it has been written over.
+    const back = outcome === row.decision?.outcome;
+    const own = draft.feedback !== written && draft.feedback !== '';
+    setDraft({ ...draft, outcome, feedback: own ? draft.feedback : back ? written : '' });
+  }
 
   return (
     <form
@@ -106,9 +110,7 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
         id={OUTCOME_ID}
         value={draft.outcome}
         error={problems.outcome}
-        onChange={(outcome) => {
-          setDraft({ ...draft, outcome });
-        }}
+        onChange={choose}
       />
       {draft.outcome === 'accepted' && (
         <AmountField
@@ -144,7 +146,24 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
           }}
         />
       )}
-      {oldWords && (
+      {otherOutcome && draft.feedback === '' && (
+        <Notice
+          tone="warning"
+          title="Feedback written for another outcome"
+          action={
+            <Button
+              onClick={() => {
+                setDraft({ ...draft, feedback: written });
+              }}
+            >
+              Use it for this one
+            </Button>
+          }
+        >
+          It is removed when you record this decision.
+        </Notice>
+      )}
+      {otherOutcome && draft.feedback === written && (
         <Notice tone="warning" title="Feedback written for another outcome">
           Check it still makes sense, or change it. The applicant reads it with the new outcome.
         </Notice>

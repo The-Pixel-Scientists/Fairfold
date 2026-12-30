@@ -11,9 +11,10 @@ import { factsHandlers } from './facts.ts';
 import { gapHandlers } from './gaps.ts';
 import { grantHandlers } from './grants.ts';
 import { overviewHandlers } from './overview.ts';
+import { recipientHandlers } from './recipients.ts';
 import { workspaceHandlers } from './workspace.ts';
 
-export type { AtlasContext, AtlasDependencies, OwnGrant } from './context.ts';
+export type { AtlasContext, AtlasDependencies, OrganisationRecord, OwnGrant } from './context.ts';
 export { atlasSubjectRules } from './audit.ts';
 export { openFunderKnown, suggestFunders } from './grants.ts';
 export {
@@ -22,6 +23,7 @@ export {
   type RefreshDependencies,
   type RefreshOutcome,
 } from './refresh.ts';
+export { atlasRepoint } from './repoint.ts';
 export { readSources, SOURCES, type GrantsSource } from './sources.ts';
 export { atlasWarehouse } from './warehouse.ts';
 
@@ -32,6 +34,7 @@ export function atlasHandlers(deps: AtlasDependencies) {
     ...factsHandlers(deps),
     ...grantHandlers(deps),
     ...gapHandlers(deps),
+    ...recipientHandlers(deps),
     ...workspace,
     ...overview,
     /** Writes the usual themes and stages once, and answers with the first page. */

@@ -14,7 +14,9 @@ import {
   demoLegacies,
   demoLetters,
   demoPledges,
+  demoReceipts,
   demoReminders,
+  demoSmallDonations,
   fundDonors,
   givers,
   SUPPORTER_PURPOSE,
@@ -38,6 +40,8 @@ describe("the demo's fundraising", () => {
       giftAid: demoGiftAid,
       contactPurposes: [SUPPORTER_PURPOSE.key],
       ...demoReminders,
+      receipts: demoReceipts,
+      smallDonations: demoSmallDonations,
     };
     expect(fundraisingSettingsInputSchema.parse(settings)).toEqual(settings);
   });

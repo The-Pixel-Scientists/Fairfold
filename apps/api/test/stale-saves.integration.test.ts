@@ -60,6 +60,9 @@ const body = (description: string): FundInput => ({
   programmeIds: [],
   spendFrom: null,
   spendBy: null,
+  keepsCapital: false,
+  giftsToCapital: false,
+  askDonor: false,
 });
 
 const aFund = () => answer<Fund>(t.send(first, 'POST', '/console/funds', body('As it was.')), 201);

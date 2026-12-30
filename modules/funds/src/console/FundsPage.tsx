@@ -34,6 +34,7 @@ import {
 import {
   AWARDS_PATH,
   BUDGETS_PATH,
+  CHARGES_PATH,
   fundPath,
   FUNDS_PATH,
   MOVES_PATH,
@@ -94,6 +95,14 @@ function stepsFor({ todo, warnDays, period, strayIncome }: FundsOverview): TodoI
       title: `${usesCount(todo.awardsUneven)} whose funds do not add up`,
       detail: 'The funds cover less than it is worth, or more, often because its amount changed.',
       to: AWARDS_PATH,
+    });
+  }
+  if (todo.chargesDue > 0) {
+    steps.push({
+      tone: 'info',
+      title: `${count(todo.chargesDue, 'charge')} ${todo.chargesDue === 1 ? 'is' : 'are'} due`,
+      detail: 'Each one is worked out for you. Nothing is taken until someone has checked it.',
+      to: CHARGES_PATH,
     });
   }
   if (todo.fundsEnding > 0) {

@@ -13,7 +13,12 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { emailSchema } from '@pixel-scientists/domain/auth';
-import { catalogueParams, inOurWords, LANGUAGE } from '@pixel-scientists/domain/platform';
+import {
+  catalogueParams,
+  holdsAddress,
+  inOurWords,
+  LANGUAGE,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 /** References one application can have. */
@@ -60,6 +65,8 @@ export const referenceRefusals = {
   asked: 'We have already asked them, so they cannot be taken out now.',
   self: 'Give the email address of someone else, not your own.',
   applying: 'This is the address of someone who works on this application. Ask somebody else.',
+  working:
+    'This is an address of someone who works on this application, so it cannot be a referee’s. Give somebody else’s.',
   erased: 'The applicant’s details have been erased, so nobody can be asked about them.',
   named: 'You have already named someone with this email address.',
 } as const;
@@ -84,9 +91,9 @@ export const referenceTasks = {
   declined: 'Find another referee: one has said no',
 } as const;
 
-/** It opens the email we send them, so it cannot carry a link. */
+/** A name is a name: it holds no web or email address. */
 const refereeName = needed(200, referenceMessages.nameTooLong, referenceMessages.name).refine(
-  (value) => !/[@/]|www\./i.test(value),
+  (value) => !holdsAddress(value),
   inOurWords(referenceMessages.nameOnly),
 );
 
@@ -189,6 +196,8 @@ export const applicantReferenceSchema = z.object({
   state: z.enum(applicantReferenceStates),
   askedAt: z.iso.datetime(),
   askedBy: z.string().nullable(),
+  /** Whoever asked said that they had told the applicant. Absent from an older server. */
+  applicantTold: z.boolean().optional(),
   /** How many links they have been sent. */
   asks: z.int(),
   /** When their link stops working, while one is out. */
@@ -219,11 +228,16 @@ export const askRefereeInputSchema = z.strictObject({
   email: emailSchema,
   /** How they know the applicant. */
   capacity: words(200, referenceMessages.knowsTooLong),
-  /** Who the applicant named, where that is who is asked. A corrected address is kept on the name too. */
+  /**
+   * Who the applicant named, where that is who is asked. A corrected address
+   * is kept on the name too. With another name and another address, it is
+   * someone the applicant did not name.
+   */
   namedRefereeId: idSchema.optional(),
   /**
    * Whoever asks has told the applicant. Needed for someone the applicant did
-   * not name, and for someone they asked to hear about first.
+   * not name, for someone they asked to hear about first, and for an address
+   * they did not give.
    */
   applicantTold: z.boolean().optional(),
 });
@@ -275,6 +289,15 @@ export const removeApplicantReference = defineRoute({
   path: `${list}/:referenceId`,
   params: ofReference,
   summary: 'Remove a reference, what it says and who gave it',
+  responses: { 200: applicantReferenceListSchema },
+});
+
+export const removeNamedReferee = defineRoute({
+  ...triage,
+  method: 'DELETE',
+  path: '/console/submissions/:submissionId/referees/:refereeId',
+  params: z.strictObject({ submissionId: idSchema, refereeId: idSchema }),
+  summary: 'Take out someone an applicant named, whom nobody has asked',
   responses: { 200: applicantReferenceListSchema },
 });
 
@@ -339,6 +362,7 @@ export const applicantReferenceRoutes = {
   askReferee,
   askRefereeAgain,
   removeApplicantReference,
+  removeNamedReferee,
   getReferenceQuestions,
   setReferenceQuestions,
   getMyReferees,
