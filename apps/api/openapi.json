@@ -7963,6 +7963,7 @@
                         "party.records.read",
                         "grants.programmes.manage",
                         "grants.applications.read",
+                        "grants.progress.read",
                         "grants.applications.triage",
                         "grants.applications.export",
                         "grants.reviews.assign",
@@ -8477,6 +8478,7 @@
                         "party.records.read",
                         "grants.programmes.manage",
                         "grants.applications.read",
+                        "grants.progress.read",
                         "grants.applications.triage",
                         "grants.applications.export",
                         "grants.reviews.assign",
@@ -8910,6 +8912,7 @@
                         "party.records.read",
                         "grants.programmes.manage",
                         "grants.applications.read",
+                        "grants.progress.read",
                         "grants.applications.triage",
                         "grants.applications.export",
                         "grants.reviews.assign",
@@ -157530,13 +157533,23 @@
                           },
                           "startedLately": {
                             "anyOf": [
-                              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              {
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  { "type": "string", "enum": ["few", "some", "most"] }
+                                ]
+                              },
                               { "type": "null" }
                             ]
                           },
                           "changedLately": {
                             "anyOf": [
-                              { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                              {
+                                "anyOf": [
+                                  { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                  { "type": "string", "enum": ["few", "some", "most"] }
+                                ]
+                              },
                               { "type": "null" }
                             ]
                           },
@@ -564881,6 +564894,7 @@
                                 "grants.programmes.manage",
                                 "grants.applications.apply",
                                 "grants.applications.read",
+                                "grants.progress.read",
                                 "grants.applications.triage",
                                 "grants.reviews.assign",
                                 "grants.reviews.score",
@@ -565464,6 +565478,7 @@
                           "grants.programmes.manage",
                           "grants.applications.apply",
                           "grants.applications.read",
+                          "grants.progress.read",
                           "grants.applications.triage",
                           "grants.reviews.assign",
                           "grants.reviews.score",
@@ -566049,6 +566064,7 @@
                           "grants.programmes.manage",
                           "grants.applications.apply",
                           "grants.applications.read",
+                          "grants.progress.read",
                           "grants.applications.triage",
                           "grants.reviews.assign",
                           "grants.reviews.score",
@@ -566627,6 +566643,7 @@
                           "grants.programmes.manage",
                           "grants.applications.apply",
                           "grants.applications.read",
+                          "grants.progress.read",
                           "grants.applications.triage",
                           "grants.reviews.assign",
                           "grants.reviews.score",
@@ -567164,6 +567181,7 @@
                           "grants.programmes.manage",
                           "grants.applications.apply",
                           "grants.applications.read",
+                          "grants.progress.read",
                           "grants.applications.triage",
                           "grants.reviews.assign",
                           "grants.reviews.score",
@@ -567701,6 +567719,7 @@
                           "grants.programmes.manage",
                           "grants.applications.apply",
                           "grants.applications.read",
+                          "grants.progress.read",
                           "grants.applications.triage",
                           "grants.reviews.assign",
                           "grants.reviews.score",
@@ -568699,6 +568718,7 @@
                               "grants.programmes.manage",
                               "grants.applications.apply",
                               "grants.applications.read",
+                              "grants.progress.read",
                               "grants.applications.triage",
                               "grants.reviews.assign",
                               "grants.reviews.score",

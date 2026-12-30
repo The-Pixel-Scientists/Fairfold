@@ -18,10 +18,13 @@ export const loadRules = () => call(getRatingRules, {});
 export const saveRules = (body: RatingRulesInput, options: { readonly openedAt?: string }) =>
   call(setRatingRules, { body }, options);
 
-/** The scorecard with the thresholds behind it: of every programme, or of one where its id is given. */
+/** Every programme's scorecard, for anyone who may see the figures. */
+export const loadScorecards = () => call(getScorecard, { query: {} });
+
+/** One programme's scorecard with the thresholds behind it. */
 export async function loadScorecard(programmeId: string) {
   const [scorecard, rules] = await Promise.all([
-    call(getScorecard, { query: programmeId === '' ? {} : { programme: programmeId } }),
+    call(getScorecard, { query: { programme: programmeId } }),
     loadRules(),
   ]);
   return { scorecard, rules };

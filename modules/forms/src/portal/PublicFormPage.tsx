@@ -152,7 +152,7 @@ function PublicForm({
       setTouched(true);
       setKept(saveProgress(formId, formVersionId, next));
     },
-    status: (
+    status: () => (
       <p role="status" className="text-body text-muted">
         {touched &&
           (kept

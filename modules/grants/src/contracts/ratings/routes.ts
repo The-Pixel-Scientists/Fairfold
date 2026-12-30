@@ -150,8 +150,10 @@ const staff = { audience: 'console', module: 'grants', scope: 'tenant' } as cons
 const read = { ...staff, permission: 'grants.applications.read' } as const;
 const submission = z.strictObject({ submissionId: idSchema });
 
+/** Totals and no grant's name or reason, so it needs no more than How grants are doing (issue 569). */
 export const getScorecard = defineRoute({
-  ...read,
+  ...staff,
+  permission: 'grants.progress.read',
   method: 'GET',
   path: '/console/scorecard',
   summary: "Every programme's live grants by rating, what each check found and how it measures up",

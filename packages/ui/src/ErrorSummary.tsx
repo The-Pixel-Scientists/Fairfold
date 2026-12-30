@@ -30,6 +30,19 @@ export function labelledProblem(label: string, message: string): string {
   return /[?!.:]$/u.test(trimmed) ? `${trimmed} ${message}` : `${trimmed}: ${message}`;
 }
 
+/** Sends focus to the field a problem's link names. */
+export function goToField(event: MouseEvent<HTMLAnchorElement>, fieldId: string) {
+  const field = document.getElementById(fieldId);
+  if (!field) return;
+  event.preventDefault();
+  // A field around a search box sends focus to what can be used in it.
+  const inside =
+    field.dataset.focus === 'inside'
+      ? field.querySelector<HTMLElement>('[role="combobox"], button')
+      : null;
+  focusElement(inside ?? field);
+}
+
 /**
  * Lists everything wrong with a form, at the top of the form. When errors
  * first appear it takes focus, so a screen reader reads it straight away.
@@ -52,18 +65,6 @@ export function ErrorSummary({
   }, [hasErrors]);
 
   if (!hasErrors) return null;
-
-  function goToField(event: MouseEvent<HTMLAnchorElement>, fieldId: string) {
-    const field = document.getElementById(fieldId);
-    if (!field) return;
-    event.preventDefault();
-    // A field around a search box sends focus to what can be used in it.
-    const inside =
-      field.dataset.focus === 'inside'
-        ? field.querySelector<HTMLElement>('[role="combobox"], button')
-        : null;
-    focusElement(inside ?? field);
-  }
 
   return (
     <div

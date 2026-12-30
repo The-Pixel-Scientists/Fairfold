@@ -194,6 +194,10 @@ describe('what needs doing on a grant', () => {
       'Send the next payment to Payments',
     ]);
     expect(stepsFor(g, TODAY)[0]?.detail).toBe('It was due on 20 April 2027. 1 reminder sent.');
+    const back = grant({ reports: [report(1, { state: 'returned', dueOn: '2027-04-20' })] });
+    expect(stepsFor(back, TODAY)[0]?.detail).toBe(
+      'You sent it back, and it has not come in again. It was due on 20 April 2027. No reminder has been sent.',
+    );
   });
 
   it('asks for the decision to be sent, then for an agreement, before any payment', () => {
