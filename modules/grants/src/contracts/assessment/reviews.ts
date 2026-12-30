@@ -68,6 +68,11 @@ export const reviewSchema = reviewSummarySchema.extend({
   replies: z.array(replySchema).optional(),
   /** A mark of the criteria and questions as shown here, which a submission sends back. Absent from an older server. */
   rubric: z.string().optional(),
+  /**
+   * The criteria and questions changed since the caller last saved a score or
+   * an answer on them, by id, in a review still open. Absent when none has.
+   */
+  changedSince: z.array(idSchema).optional(),
 });
 
 export type Review = z.infer<typeof reviewSchema>;
@@ -76,6 +81,8 @@ export type Review = z.infer<typeof reviewSchema>;
 export const reviewScoresSchema = z.object({
   scores: z.array(scoreSchema),
   replies: z.array(replySchema).optional(),
+  /** The mark of the rubric as it is now, so a page can tell that the one it shows is out of date. */
+  rubric: z.string().optional(),
 });
 
 export type ReviewScores = z.infer<typeof reviewScoresSchema>;

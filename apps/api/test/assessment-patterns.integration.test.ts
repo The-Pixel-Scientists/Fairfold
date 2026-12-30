@@ -257,6 +257,48 @@ describe('a rubric with a description for each score', () => {
     );
   });
 
+  it('tells a reviewer which criteria changed since they scored them (#965)', async () => {
+    const round = await t.reviewRound();
+    const id = await t.submission(round);
+    await answer(t.pool(round.open, t.grace));
+    await answer(t.assign(round.review.id, [id], t.grace));
+    const assignment = (await t.assignmentsOf(id)).get(t.grace.membershipId) ?? '';
+    const need = { ...criterionBody('Need', { weight: 2 }), id: round.need.id };
+    const impact = { ...criterionBody('Impact', { weight: 1 }), id: round.impact.id };
+    const scores = (first: number) => [
+      { criterionId: round.need.id, score: first, comment: '' },
+      { criterionId: round.impact.id, score: 3, comment: '' },
+    ];
+    const save = (first: number, rubric?: string) =>
+      answer<{ rubric: string }>(
+        t.send(t.grace, 'PUT', `/console/reviews/${assignment}/scores`, {
+          scores: scores(first),
+          ...(rubric === undefined ? {} : { rubric }),
+        }),
+      );
+    const opened = await t.readReview(t.grace, assignment);
+    expect((await save(4, opened.rubric)).rubric).toBe(opened.rubric);
+    // Saving the rubric as it stands changes nothing for them.
+    await answer(
+      t.send(t.managerA, 'PUT', rubricUrl(round), { criteria: [need, impact], reviewsDueOn: null }),
+    );
+    expect(await t.readReview(t.grace, assignment)).not.toHaveProperty('changedSince');
+
+    await answer(
+      t.send(t.managerA, 'PUT', rubricUrl(round), {
+        criteria: [{ ...need, label: 'Risk to the applicant' }, impact],
+      }),
+    );
+    expect((await t.readReview(t.grace, assignment)).changedSince).toEqual([round.need.id]);
+    // Saved again with the same score from the page they had open: told there, and still told here.
+    expect((await save(4, opened.rubric)).rubric).not.toBe(opened.rubric);
+    const now = await t.readReview(t.grace, assignment);
+    expect(now.changedSince).toEqual([round.need.id]);
+    // Once they give a score under the new words, there is nothing left to check.
+    await save(2, now.rubric);
+    expect(await t.readReview(t.grace, assignment)).not.toHaveProperty('changedSince');
+  });
+
   it('keeps a stage whose reviewer has scored only part of a draft, and says why (#920)', async () => {
     const round = await t.reviewRound();
     const id = await t.submission(round);

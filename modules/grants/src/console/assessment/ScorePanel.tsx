@@ -8,6 +8,7 @@ import {
   Link,
   LongText,
   Meter,
+  Notice,
   SaveStatus,
   Textarea,
   useLeaveGuard,
@@ -84,7 +85,7 @@ export function ScorePanel({ review, onSubmitted, onStarted, onNavigate }: Score
   const root = useRef<HTMLElement>(null);
   const confirmation = useRef<HTMLParagraphElement>(null);
   const started = useRef(false);
-  const { entries, save, refused, unsaved, change, saveNow } = useReviewScores(
+  const { entries, save, refused, outOfDate, unsaved, change, saveNow } = useReviewScores(
     review.id,
     criteria,
     startingEntries(criteria, review.scores, questions, review.replies),
@@ -94,6 +95,9 @@ export function ScorePanel({ review, onSubmitted, onStarted, onNavigate }: Score
 
   useLeaveGuard(unsaved && phase === 'scoring' && !leaving);
 
+  const changedSince = [...criteria, ...questions].filter(({ id }) =>
+    review.changedSince?.includes(id),
+  );
   const missing = unscored(criteria, entries);
   const missingAnswers = unanswered(questions, entries);
   const total = weightedTotal(criteria, entries);
@@ -315,6 +319,20 @@ export function ScorePanel({ review, onSubmitted, onStarted, onNavigate }: Score
               </ul>
             </div>
           )}
+          {(changedSince.length > 0 || outOfDate) && (
+            <Notice
+              tone="warning"
+              title={
+                outOfDate
+                  ? 'The wording here has changed since you opened this page'
+                  : 'Some of the wording has changed since you gave your scores'
+              }
+            >
+              {outOfDate
+                ? 'Your scores are saved. Reload the page to read the new wording before you go on.'
+                : `Check that what you gave still fits: ${changedSince.map(({ label }) => label).join(', ')}.`}
+            </Notice>
+          )}
           <div>
             {criteria.map((criterion) => (
               <CriterionScore
@@ -322,6 +340,7 @@ export function ScorePanel({ review, onSubmitted, onStarted, onNavigate }: Score
                 criterion={criterion}
                 entry={entries[criterion.id] ?? { score: null, comment: '' }}
                 failed={attempts > 0}
+                changed={review.changedSince?.includes(criterion.id) === true}
                 onChange={(entry) => {
                   change(criterion.id, entry);
                 }}

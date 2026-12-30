@@ -31,7 +31,10 @@ From the first score a reviewer saves, the weights, the scales and what each
 score means are fixed, and no criterion can be added or removed. A review saves
 as the reviewer works, so this can be well before anyone submits. That way no
 score already given can change. You can still correct a criterion's name, its
-guidance and the order. To score on something different, add another stage.
+guidance and the order. Keep the meaning the same: the scores already given stay
+as they are, under the new words. The page asks you to check that before it saves,
+and a reviewer who has not submitted sees which criteria changed since they
+scored them. To score on something different, add another stage.
 
 Settle the descriptions before you assign the first review: they can't be added
 once scoring has started. If the rubric changes while somebody has a review open,

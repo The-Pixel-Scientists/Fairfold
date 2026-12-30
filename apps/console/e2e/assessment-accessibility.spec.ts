@@ -532,6 +532,15 @@ const states: State[] = [
     },
   },
   {
+    name: 'the scoring workspace where a criterion changed after it was scored',
+    options: { as: 'reviewer', reworded: true },
+    open: async (page) => {
+      await page.goto('/northfield/reviews');
+      await reviewRows(page).nth(1).getByRole('rowheader').getByRole('link').click();
+      await expect(page.getByText('Changed since you scored it')).toBeVisible();
+    },
+  },
+  {
     name: 'the scoring workspace with every criterion scored',
     options: reviewer,
     open: async (page) => {

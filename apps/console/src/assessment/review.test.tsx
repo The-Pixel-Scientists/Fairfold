@@ -65,6 +65,31 @@ describe('the scoring workspace', () => {
     expect(within(panel()).getByText('1 of 3 scored', { exact: false })).toBeTruthy();
   });
 
+  it('says which criteria changed since they were scored (#965)', async () => {
+    stubApi(reads(review({ ...started, changedSince: [ids.need] })));
+    openConsole(PATH);
+
+    await heading();
+    expect(
+      within(panel()).getByText('Some of the wording has changed since you gave your scores'),
+    ).toBeTruthy();
+    expect(within(panel()).getByText('Check that what you gave still fits: Need.')).toBeTruthy();
+    expect(within(panel()).getAllByText('Changed since you scored it')).toHaveLength(1);
+  });
+
+  it('says when the wording changed while the page was open, once a score is saved (#965)', async () => {
+    const user = userEvent.setup();
+    const found = review({ ...started, rubric: 'before' });
+    stubApi(reads(found, { [api.save(found.id)]: ok({ scores: [], rubric: 'after' }) }));
+    openConsole(PATH);
+
+    await heading();
+    await user.click(score('Need', 5));
+    expect(
+      await screen.findByText('The wording here has changed since you opened this page'),
+    ).toBeTruthy();
+  });
+
   it('asks the reviewer to confirm they have no conflict before any scoring, with declaring as an equal choice', async () => {
     const user = userEvent.setup();
     stubApi(reads(review()));

@@ -439,6 +439,31 @@ describe('the rubric of a stage', () => {
     expect(screen.queryByRole('textbox', { name: /^\d.*for Need$/ })).toBeNull();
   });
 
+  it('asks before new wording goes under scores already given (#965)', async () => {
+    const user = userEvent.setup();
+    const stage = { ...described, scoredReviews: 3 };
+    const sent = await open(ids.review, { ...withStage(stage), [api.setRubric]: ok(stage) });
+    const box = nth(await screen.findAllByDisplayValue<HTMLInputElement>('Need'), 0);
+    await user.clear(box);
+    await user.type(box, 'Risk');
+    const saves = () => sent.filter(({ key }) => key === api.setRubric).length;
+    const save = () => user.click(screen.getByRole('button', { name: 'Save rubric' }));
+
+    await save();
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Does each score already given still fit?',
+    });
+    expect(within(dialog).getByText('“Need” becomes “Risk”')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+    expect(saves()).toBe(0);
+    expect(box.value).toBe('Risk');
+
+    await save();
+    await user.click(await screen.findByRole('button', { name: 'Save the new wording' }));
+    expect(await screen.findByText('Rubric saved.')).toBeTruthy();
+    expect(saves()).toBe(1);
+  });
+
   it("starts from another stage's rubric, as new criteria that are not saved until asked", async () => {
     const user = userEvent.setup();
     const other = {
