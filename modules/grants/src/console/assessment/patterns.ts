@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What the score patterns page works out from the server's answer: places in
-// the order, the cells of its two heat maps, and the words for a difference.
+// What the score patterns page works out from the server's answer: changes of
+// place, the cells of its two heat maps, and the words for a difference.
 // The server has already done every sum on the scores themselves.
 
 import type { HeatCell } from '@pixel-scientists/ui';
@@ -16,11 +16,7 @@ export type Reading = 'given' | 'adjusted';
 export const reviewedIn = ({ applications }: StagePatterns): ApplicationPattern[] =>
   applications
     .filter(({ submitted }) => submitted > 0)
-    .sort((a, b) => (b.mean ?? -1) - (a.mean ?? -1));
-
-/** Each value's place from the highest, 1 first. Equal values share a place. */
-export const placesOf = (values: readonly number[]): number[] =>
-  values.map((value) => 1 + values.filter((other) => other > value).length);
+    .sort((a, b) => (a.place ?? Infinity) - (b.place ?? Infinity) || 0);
 
 export interface PlacedApplication {
   application: ApplicationPattern;
@@ -32,18 +28,12 @@ export interface PlacedApplication {
 
 /** Every application the reader can see, with its place as given and adjusted. Empty when nothing is adjusted. */
 export function placedIn(stage: StagePatterns): PlacedApplication[] {
-  const seen = reviewedIn(stage).flatMap((application) =>
-    application.mean === null || application.adjustedMean === null
+  return reviewedIn(stage).flatMap((application) => {
+    const { mean, adjustedMean: adjusted, place, adjustedPlace } = application;
+    return mean === null || adjusted === null || place === null || adjustedPlace === null
       ? []
-      : [{ application, mean: application.mean, adjusted: application.adjustedMean }],
-  );
-  const places = placesOf(seen.map(({ mean }) => mean));
-  const adjustedPlaces = placesOf(seen.map(({ adjusted }) => adjusted));
-  return seen.map((row, index) => ({
-    ...row,
-    place: places[index] ?? 0,
-    adjustedPlace: adjustedPlaces[index] ?? 0,
-  }));
+      : [{ application, mean, adjusted, place, adjustedPlace }];
+  });
 }
 
 /** "Up 2 places", "Down 1 place", "No change". */
@@ -126,7 +116,6 @@ export function reviewerCells(
   const mean = (reading === 'adjusted' ? application.adjustedMean : application.mean) ?? 0;
   const read = (review: ApplicationPattern['reviews'][number]) =>
     reading === 'adjusted' ? (review.adjusted ?? review.total) : review.total;
-  const totals = application.reviews.map(read);
   return [
     ...reviewers.map(({ reviewer }): HeatCell => {
       const review = application.reviews.find(
@@ -145,8 +134,8 @@ export function reviewerCells(
     reading === 'adjusted' && application.mean !== null
       ? { ...figure(mean), detail: `${formatInLine(application.mean)} as given` }
       : figure(application.mean),
-    totals.length < 2
+    application.reviews.length < 2
       ? empty('One review')
-      : figure(Math.round((Math.max(...totals) - Math.min(...totals)) * 100) / 100),
+      : figure(reading === 'adjusted' ? application.adjustedRange : application.range),
   ];
 }

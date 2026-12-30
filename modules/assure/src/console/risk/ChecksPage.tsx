@@ -17,12 +17,14 @@ import {
   WhenLoaded,
   useLoad,
   useListView,
+  useLocation,
   useTenantTimeZone,
   useWording,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 
-import type { CheckQueue } from '../../contracts/index.ts';
+import { checkStatuses } from '../../contracts/index.ts';
+import type { CheckQueue, CheckStatus } from '../../contracts/index.ts';
 import { Gate } from '../Gate.tsx';
 import { loadCheckQueue } from '../loaders.ts';
 import { applicationPath, organisationLookupsPath } from '../paths.ts';
@@ -33,9 +35,29 @@ type Check = CheckQueue['checks'][number];
 
 const load = () => loadCheckQueue();
 
+/**
+ * The checks at one stage, asked of the server: the queue it answers holds
+ * only the first few hundred, so the rest of a stage are not in the rows
+ * the page has. Nothing where no stage is asked for.
+ */
+const loadStage = (status: CheckStatus | ''): Promise<CheckQueue | null> =>
+  status === '' ? Promise.resolve(null) : loadCheckQueue(status);
+
+/** The stage chosen in "Where it stands", which the list keeps in the address. */
+function stageIn(search: string): CheckStatus | '' {
+  const value = new URLSearchParams(search).get('status');
+  return checkStatuses.find((status) => status === value) ?? '';
+}
+
 function Queue({ queue }: { queue: CheckQueue }) {
   const words = useWording();
   const { counts } = queue;
+  // A whole queue is narrowed here; one cut short is asked again for the stage chosen.
+  const stage = stageIn(useLocation().search);
+  const asked = queue.truncated ? stage : '';
+  const { state: narrowed } = useLoad(loadStage, asked);
+  const listed =
+    asked !== '' && narrowed.status === 'ready' && narrowed.value !== null ? narrowed.value : queue;
   const columns: readonly Column<Check>[] = [
     {
       key: 'organisation',
@@ -95,7 +117,7 @@ function Queue({ queue }: { queue: CheckQueue }) {
     list: 'due_diligence_checks',
     noun: { one: 'check', other: 'checks' },
     fileName: 'due-diligence-checks',
-    rows: queue.checks,
+    rows: listed.checks,
     search: {
       label: 'Organisation or checklist',
       text: (check) => `${check.organisationName} ${check.checklistName}`,
@@ -168,9 +190,11 @@ function Queue({ queue }: { queue: CheckQueue }) {
           {next.expiresOn === null ? '.' : `, which runs out on ${formatDay(next.expiresOn)}.`}
         </p>
       )}
-      {queue.truncated && (
+      {listed.truncated && (
         <p className="text-body text-muted">
-          Showing the first {String(queue.checks.length)} checks. Filter to see the rest.
+          {listed === queue
+            ? `Showing the first ${String(queue.checks.length)} checks. Choose one under “Where it stands” to see the rest of those.`
+            : `Showing the first ${String(listed.checks.length)} of these checks, those running out first.`}
         </p>
       )}
       <section className="flex flex-col gap-3">

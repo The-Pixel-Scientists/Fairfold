@@ -7,7 +7,7 @@
 
 import { getApplication, listApplicantReports } from '@pixel-scientists/grants/contracts';
 import type { ApplicantReport, Application } from '@pixel-scientists/grants/contracts';
-import { Link, Tag, buttonLook, useParams } from '@pixel-scientists/ui';
+import { Link, Tag, buttonLook, useParams, useTenantDay } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
 import { callApi } from '../api.ts';
@@ -32,6 +32,7 @@ function action(report: ApplicantReport): string | null {
 }
 
 function ReportRow({ application, report }: { application: Application; report: ApplicantReport }) {
+  const tenantDay = useTenantDay();
   const { words, tone } = reportStanding(report);
   const go = action(report);
   return (
@@ -43,7 +44,7 @@ function ReportRow({ application, report }: { application: Application; report: 
           <Tag tone={tone}>{words}</Tag>
         </p>
         {report.submittedAt !== null && (
-          <p className="text-sm text-muted">Sent {reportDate(report.submittedAt)}</p>
+          <p className="text-sm text-muted">Sent {reportDate(tenantDay(report.submittedAt))}</p>
         )}
       </div>
       {go !== null && (

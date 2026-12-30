@@ -58,6 +58,10 @@ const attendee: SubjectRule = {
     )?.person_id ?? null,
 };
 
+const mailingService: SubjectRule = {
+  none: "The funder's link to its mailing service, and which lists go there; who went is each service person row.",
+};
+
 export const engageSubjectRules: Readonly<Record<EngageAuditAction, SubjectRule>> = {
   'engage.mailing.created': mailing,
   'engage.mailing.changed': mailing,
@@ -91,4 +95,11 @@ export const engageSubjectRules: Readonly<Record<EngageAuditAction, SubjectRule>
   'engage.event_attendee.added': attendee,
   'engage.event_attendee.changed': attendee,
   'engage.event_attendee.removed': attendee,
+  'engage.service_link.created': mailingService,
+  'engage.service_link.key_changed': mailingService,
+  'engage.service_link.audience_chosen': mailingService,
+  'engage.service_link.stopped': mailingService,
+  'engage.service_link.ended': mailingService,
+  'engage.service_share.created': mailingService,
+  'engage.service_share.ended': mailingService,
 };

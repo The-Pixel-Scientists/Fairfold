@@ -134,6 +134,15 @@ export function webhookHandlers(deps: ConnectDependencies, clients: ClientHandle
     }
   }
 
+  /** Refuses, at the field, an address no delivery could reach: better said now than in the log of failed sends. */
+  function checkAddress(url: string): void {
+    if (!deps.couldDeliverTo(url)) {
+      throw deps.refuse(400, connectMessages.urlPublic, [
+        { field: 'url', message: connectMessages.urlPublic },
+      ]);
+    }
+  }
+
   async function unlessUrlTaken<T>(write: () => Promise<T>): Promise<T> {
     try {
       return await write();
@@ -170,6 +179,7 @@ export function webhookHandlers(deps: ConnectDependencies, clients: ClientHandle
       ]);
     }
     if (client.revoked_at !== null) throw deps.refuse(409, connectRefusals.revoked);
+    checkAddress(url);
     checkEvents(eventTypes, client.permissions);
     const db = connectDb(tx);
     const { count } = await db
@@ -221,6 +231,8 @@ export function webhookHandlers(deps: ConnectDependencies, clients: ClientHandle
     const row = await readRow(tx, webhookId, true);
     const client = await clients.liveRow(tx, row.client_id);
     const { url, eventTypes, paused } = input.body;
+    // Only a new address is checked, so a webhook made before the check can still be paused.
+    if (url !== row.url) checkAddress(url);
     checkEvents(eventTypes, client.permissions);
     const switchOn = !paused && row.disabled_at !== null;
     const changes = {

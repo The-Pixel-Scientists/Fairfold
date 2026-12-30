@@ -6,7 +6,7 @@
 // by name alone has lines with no code, and each is given one made from its
 // name.
 
-import { csvRecords } from '@pixel-scientists/domain/platform';
+import { readCsvRows } from '@pixel-scientists/domain/platform';
 
 import type { FileCode } from '../contracts/index.ts';
 
@@ -103,23 +103,16 @@ const NAME_HEADINGS = new Set([
 
 const squash = (text: string) => text.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
 
-/** The rows of a file whose values are separated by commas, semicolons or tabs. */
-function rowsOf(text: string): string[][] {
-  const [first = ''] = text.split(/\r|\n/, 1);
-  const times = (mark: string) => first.split(mark).length;
-  const mark = ['\t', ';'].find((each) => times(each) > times(','));
-  return mark === undefined
-    ? csvRecords(text)
-    : text.split(/\r\n?|\n/).map((line) => line.split(mark).map(unquoted));
-}
-
 /**
  * The codes in a file a package exported, as text for the box. Where the
  * first row names its columns the code and the name are found by their
  * headings, and otherwise they are the first two.
  */
 export function codesFromFile(text: string): string {
-  const rows = rowsOf(text).slice(0, MAX_LINES);
+  // The shared reader keeps a comma, semicolon or tab inside quotation marks in its name.
+  const rows = readCsvRows(text)
+    .slice(0, MAX_LINES)
+    .map(({ cells }) => cells);
   const headings = (rows[0] ?? []).map(squash);
   const codeAt = headings.findIndex((heading) => CODE_HEADINGS.has(heading));
   const nameAt = headings.findIndex((heading) => NAME_HEADINGS.has(heading));
@@ -133,14 +126,4 @@ export function codesFromFile(text: string): string {
     codes.push({ code: code === '' ? codeFrom(name) : code, name: name === '' ? code : name });
   }
   return writeCodes(codes);
-}
-
-/** A file's words. One saved by an older Windows program is not in UTF-8. */
-export async function wordsOf(file: Blob): Promise<string> {
-  const bytes = await file.arrayBuffer();
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    return new TextDecoder('windows-1252').decode(bytes);
-  }
 }

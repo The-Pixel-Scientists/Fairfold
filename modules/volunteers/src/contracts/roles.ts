@@ -73,7 +73,14 @@ export const roleSummarySchema = z.object(roleShape);
 
 export type RoleSummary = z.infer<typeof roleSummarySchema>;
 
-export const roleListSchema = z.object({ roles: z.array(roleSummarySchema) });
+/** The most roles a list answer holds. */
+export const MAX_LISTED_ROLES = 1000;
+
+export const roleListSchema = z.object({
+  roles: z.array(roleSummarySchema),
+  /** True where there are more than the list holds: the first by title are listed. */
+  truncated: z.boolean().optional(),
+});
 
 export type RoleList = z.infer<typeof roleListSchema>;
 

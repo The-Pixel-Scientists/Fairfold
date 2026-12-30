@@ -1926,3 +1926,21 @@ describe('the person behind it', () => {
     expect(JSON.stringify(rows)).not.toContain('Synthetic');
   });
 });
+
+describe('more roles than a list holds', () => {
+  it('answers the first 1,000 by title and says the list is cut short', async () => {
+    const other = await signedMember(t.tenantB, 'volunteer_coordinator');
+    await rowsOf(
+      t.tenantB,
+      `INSERT INTO volunteers.role (tenant_id, title, created_by, updated_by)
+       SELECT $1, 'Role ' || to_char(n, 'FM0000'), $2, $2 FROM generate_series(1, 1001) AS n`,
+      [t.tenantB.id, other.membershipId],
+    );
+    const cut = await get<{ roles: { title: string }[]; truncated: boolean }>('/roles', other);
+    expect(cut.roles).toHaveLength(1000);
+    expect(cut.roles.at(-1)?.title).toBe('Role 1000');
+    expect(cut.truncated).toBe(true);
+    const whole = await get<{ truncated: boolean }>('/roles');
+    expect(whole.truncated).toBe(false);
+  });
+});

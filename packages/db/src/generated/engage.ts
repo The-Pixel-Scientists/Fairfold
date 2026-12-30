@@ -9,6 +9,18 @@ export type Generated<T> =
     ? ColumnType<S, I | undefined, U>
     : ColumnType<T, T | undefined, T>;
 
+export type Json = JsonValue;
+
+export type JsonArray = JsonValue[];
+
+export type JsonObject = {
+  [x: string]: JsonValue | undefined;
+};
+
+export type JsonPrimitive = boolean | number | string | null;
+
+export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface EngageDelivery {
@@ -108,6 +120,60 @@ export interface EngagePublicPage {
   updated_by: string;
 }
 
+export interface EngageServiceLink {
+  account_name: string | null;
+  audience_id: string | null;
+  audience_name: string | null;
+  audiences: Generated<Json>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  id: Generated<string>;
+  key_version: number | null;
+  problem: string | null;
+  purpose: string | null;
+  read_to: Timestamp | null;
+  sealed_secret: Buffer | null;
+  service: string;
+  status: Generated<string>;
+  synced_at: Timestamp | null;
+  tenant_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
+export interface EngageServicePerson {
+  checked_at: Timestamp | null;
+  code: string | null;
+  created_at: Generated<Timestamp>;
+  external_id: string | null;
+  id: Generated<string>;
+  link_id: string;
+  person_id: string;
+  sent_at: Timestamp | null;
+  share_ids: Generated<string[]>;
+  state: Generated<string>;
+  tenant_id: string;
+  todo: string | null;
+  updated_at: Generated<Timestamp>;
+  wanted_ids: Generated<string[]>;
+}
+
+export interface EngageServiceShare {
+  audience_id: string | null;
+  audience_kind: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  id: Generated<string>;
+  link_id: string;
+  problem: string | null;
+  tag: string;
+  tenant_id: string;
+}
+
 export interface EngageStory {
   body: Generated<string>;
   created_at: Generated<Timestamp>;
@@ -183,6 +249,9 @@ export interface DB {
   'engage.mailing': EngageMailing;
   'engage.mailing_template': EngageMailingTemplate;
   'engage.public_page': EngagePublicPage;
+  'engage.service_link': EngageServiceLink;
+  'engage.service_person': EngageServicePerson;
+  'engage.service_share': EngageServiceShare;
   'engage.story': EngageStory;
   'engage.story_consent': EngageStoryConsent;
   'engage.story_picture': EngageStoryPicture;

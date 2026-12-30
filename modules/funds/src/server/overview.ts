@@ -17,9 +17,10 @@ import {
   type Book,
 } from './book.ts';
 import { fundsDb, type Args, type FundsDependencies } from './context.ts';
+import { readDue } from './charges.ts';
 import { choosePeriod } from './periods.ts';
 
-/** What came in that no fund has, for each currency. */
+/** What came in that no fund has, for each currency. A fee is no income, so none is in it. */
 function strays({ stray }: Book): FundsOverview['strayIncome'] {
   return [...Map.groupBy(stray, ({ currency }) => currency)]
     .map(([currency, some]) => ({
@@ -58,6 +59,7 @@ export function overviewHandlers(deps: FundsDependencies) {
         fundsUnbudgeted:
           period === null ? 0 : open.filter((row) => row.figures.budgetMinor === null).length,
         movesWaiting: Number(count),
+        chargesDue: (await readDue(tx, book)).length,
       },
       strayIncome: strays(book),
       warnDays: book.settings.warnDays,

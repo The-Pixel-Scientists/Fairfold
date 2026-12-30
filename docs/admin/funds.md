@@ -4,8 +4,8 @@
 and promised from it, and what is left. It works the figures out from the
 gifts, awards, projects and payments in Fairfold.
 
-It is not your accounts. It does not know about salaries, investments or
-anything else you pay or receive outside Fairfold. What is left in a fund starts
+It is not your accounts. It does not know about salaries or anything else you pay
+or receive outside Fairfold, unless you record it. What is left in a fund starts
 from a balance you copy from your accounts, and your accounts stay the official
 record.
 
@@ -91,7 +91,8 @@ own.
 **Came in** is gifts and Gift Aid from Fundraising, less what went back. A gift
 counts on the day it arrived, and Gift Aid on the day HMRC paid it, shared
 between the funds the gifts were for. It is the full amount given, before any
-fee a payment service kept.
+fee a payment service kept. Fees are never taken off what came in for a period
+or a month.
 
 ## What is left in a fund
 
@@ -108,6 +109,15 @@ Fairfold can say what is left once it knows where to start.
 The page then shows:
 
 - **Left now**: that balance, plus what came in since, less what was paid since.
+  A gift has come in since if it reached your bank after the day of the balance,
+  whenever it was given. That is the day of the payout or the paying-in it was
+  in. A gift that is in neither counts on the day it was received, and one that
+  a payment service has yet to pay out counts as come in since. Money that went
+  back is taken off on the day it left your bank. A fee that a payment service
+  or your bank kept comes off what is left on the day the payout it was in
+  reached your bank, and one that was returned is added back. Fees come off the
+  fund that has gifts with no fund, as they do in your accounts, and off no fund
+  if you have not chosen one.
 - **Left after promises**: the same, less everything agreed and not yet paid.
   When more is promised than is left, it says how much the fund is **short by**.
 
@@ -119,6 +129,10 @@ is money one of the two does not know about, such as a salary, bank interest or
 a gift nobody recorded.
 
 If you copied a balance wrongly, choose **Take out** and add it again.
+
+If you keep capital in a fund, charge for looking after it, or hold it for a donor,
+see [Funds held for donors](donor-funds.md). What is left to spend then leaves the
+capital out.
 
 Funds that have promised more than is left are under **What needs doing**.
 Whoever chooses such a fund for an award is warned, and says why if they go
@@ -152,5 +166,5 @@ Every change is in the [audit log](audit-log.md) and in the history on the
 fund's page. The [warehouse snapshot](exports.md) has funds, periods,
 budgets, what draws on each fund, the moves and the balances you copied from
 your accounts, without the donor or what they asked for. What is left is not in
-it, because it is worked out when someone looks. A donor who is a person gets the funds recorded as theirs in
-a [subject access export](retention-and-subject-access.md).
+it, because it is worked out when someone looks. A donor who is a person gets the funds recorded as theirs,
+and what they said about awards, in a [subject access export](retention-and-subject-access.md).

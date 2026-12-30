@@ -23,6 +23,7 @@ import {
   useLoad,
   WhenLoaded,
   useBaseCurrency,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -123,6 +124,7 @@ function RecordForm({
 }
 
 function SampleView({ initial }: { initial: AuditSample }) {
+  const tenantDay = useTenantDay();
   const currency = useBaseCurrency();
   const canRecord = useCan('grants.decisions.record');
   const [sample, setSample] = useState(initial);
@@ -163,8 +165,7 @@ function SampleView({ initial }: { initial: AuditSample }) {
           {pick.note !== '' && <span className="mt-1 block text-sm">{pick.note}</span>}
           {pick.recordedAt !== null && (
             <span className="block text-sm text-muted">
-              {pick.recordedBy?.name ?? 'A former member'},{' '}
-              {formatDate(pick.recordedAt.slice(0, 10))}
+              {pick.recordedBy?.name ?? 'A former member'}, {formatDate(tenantDay(pick.recordedAt))}
             </span>
           )}
         </span>
@@ -261,7 +262,7 @@ function SampleView({ initial }: { initial: AuditSample }) {
           </dd>
           <dt className="font-semibold">Drawn by</dt>
           <dd>
-            {sample.drawnBy.name ?? 'A former member'}, {formatDate(sample.drawnAt.slice(0, 10))}
+            {sample.drawnBy.name ?? 'A former member'}, {formatDate(tenantDay(sample.drawnAt))}
           </dd>
         </dl>
       </Panel>

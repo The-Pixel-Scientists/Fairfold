@@ -1299,3 +1299,80 @@ describe('a story', () => {
     expect(after.consents.map(({ personId }) => personId)).toEqual([survivor.id]);
   });
 });
+
+describe('a list with more in it than it holds', () => {
+  const MANY = 501;
+  let manager: Member;
+  let person: string;
+
+  beforeAll(async () => {
+    manager = await addMember(t.tenantB, 'console', 'programme_manager');
+    person = await asMigratorIn(t.tenantB.id, (client) =>
+      addPerson(client, t.tenantB, { given_name: 'Synthetic' }),
+    );
+    const by = [t.tenantB.id, manager.membershipId];
+    await rowsOf(
+      t.tenantB,
+      `INSERT INTO engage.mailing (tenant_id, name, created_by, updated_by, created_at)
+       SELECT $1, 'Mailing ' || n, $2, $2, now()
+         FROM generate_series(1, ${String(MANY)}) AS n`,
+      by,
+    );
+    await rowsOf(
+      t.tenantB,
+      `INSERT INTO engage.story (tenant_id, title, created_by, updated_by, created_at)
+       SELECT $1, 'Story ' || n, $2, $2, now()
+         FROM generate_series(1, ${String(MANY)}) AS n`,
+      by,
+    );
+    await rowsOf(
+      t.tenantB,
+      `WITH made AS (
+         INSERT INTO engage.event (tenant_id, title, kind, starts_on, created_by, updated_by)
+         SELECT $1, 'Event ' || n, 'workshop', current_date - n, $2, $2
+           FROM generate_series(1, ${String(MANY)}) AS n
+         RETURNING id)
+       INSERT INTO engage.event_attendee
+         (tenant_id, event_id, person_id, status, created_by, updated_by)
+       SELECT $1, id, $3, 'attended', $2, $2 FROM made`,
+      [...by, person],
+    );
+  }, 60_000);
+
+  it('answers the newest 500 mailings, stories and events and says each is cut short', async () => {
+    const mailings = await answer<{ mailings: unknown[]; truncated: boolean }>(
+      send('GET', MAILINGS, undefined, manager),
+    );
+    expect(mailings.mailings).toHaveLength(500);
+    expect(mailings.truncated).toBe(true);
+
+    const stories = await answer<{ stories: unknown[]; truncated: boolean }>(
+      send('GET', STORIES, undefined, manager),
+    );
+    expect(stories.stories).toHaveLength(500);
+    expect(stories.truncated).toBe(true);
+
+    const events = await answer<{ events: unknown[]; truncated: boolean }>(
+      send('GET', '/console/events', undefined, manager),
+    );
+    expect(events.events).toHaveLength(500);
+    expect(events.truncated).toBe(true);
+  });
+
+  it('counts every event a person came to, though it lists the newest 500', async () => {
+    const attendance = await answer<{
+      events: number;
+      came: number;
+      spoke: number;
+      entries: unknown[];
+      truncated: boolean;
+    }>(send('GET', `/console/event-attendance?person=${person}`, undefined, manager));
+    expect(attendance.entries).toHaveLength(500);
+    expect(attendance).toMatchObject({ events: MANY, came: MANY, spoke: 0, truncated: true });
+  });
+
+  it('says a whole list is whole', async () => {
+    const mailings = await answer<{ truncated: boolean }>(send('GET', MAILINGS));
+    expect(mailings.truncated).toBe(false);
+  });
+});

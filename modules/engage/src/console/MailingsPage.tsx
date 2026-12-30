@@ -4,6 +4,7 @@ import {
   DataTable,
   EmptyState,
   Link,
+  Notice,
   PageHeader,
   Tag,
   useCan,
@@ -173,7 +174,7 @@ function Mailings() {
       <Overview />
       <Section title="All mailings">
         <WhenLoaded state={state} label="Loading mailings" retry={retry}>
-          {({ mailings }) =>
+          {({ mailings, truncated }) =>
             mailings.length === 0 ? (
               <EmptyState
                 title="No mailings yet"
@@ -186,7 +187,15 @@ function Mailings() {
                 </p>
               </EmptyState>
             ) : (
-              <MailingList mailings={mailings} />
+              <>
+                {truncated === true && (
+                  <Notice tone="warning" title="Only the newest mailings are listed">
+                    There are more than {formatNumber(mailings.length)} mailings. The list and its
+                    download hold the {formatNumber(mailings.length)} made most recently.
+                  </Notice>
+                )}
+                <MailingList mailings={mailings} />
+              </>
             )
           }
         </WhenLoaded>

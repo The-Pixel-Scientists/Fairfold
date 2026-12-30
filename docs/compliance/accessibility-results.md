@@ -4,7 +4,7 @@ This page says what accessibility checking the software has had. It does not
 claim that the software meets the Web Content Accessibility Guidelines (WCAG)
 2.2 at level AA.
 
-Last checked against the code: 29 December 2026, at v1.1.2.
+Last checked against the code: 30 December 2026, at v1.2.0.
 
 ## What the automated checks cover
 
@@ -13,7 +13,7 @@ end-to-end tests. Specs that carry the `@a11y` tag run with `pnpm test:a11y`.
 
 | Area             | Spec files with axe checks | Where               |
 | ---------------- | -------------------------- | ------------------- |
-| Staff console    | 60                         | `apps/console/e2e/` |
+| Staff console    | 64                         | `apps/console/e2e/` |
 | Applicant portal | 24                         | `apps/portal/e2e/`  |
 
 They cover the sign-in and account screens, the main screens of each tool in the

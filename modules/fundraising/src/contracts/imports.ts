@@ -6,7 +6,13 @@
 // already has, and records nothing until a person has looked.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { columnsNamed, currencySchema } from '@pixel-scientists/domain/platform';
+import {
+  columnsNamed,
+  currencyOf,
+  currencySchema,
+  groupedByFullStop,
+  otherCurrencyIn,
+} from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { supporterNameSchema } from './gifts.ts';
@@ -67,16 +73,32 @@ export const guessColumns = (row: readonly string[]): Partial<Record<ImportField
 /**
  * An amount as a file writes it, in minor units, or null. `digits` is the
  * currency's own. A comma only ever sets off thousands: "12,50" is how some
- * countries write twelve and a half, and is not read as 1,250.
+ * countries write twelve and a half, and is not read as 1,250. "25.000" is
+ * how the same countries write twenty-five thousand, and is not read as 25.
  */
 export function readAmount(value: string, digits = 2): number | null {
   const text = value.trim().replaceAll(/[£$€\s]|[A-Z]{3}/g, '');
   const found = /^\+?(\d{1,10}|\d{1,3}(?:,\d{3}){1,3})(?:\.(\d{1,6}))?$/.exec(text);
   if (found === null) return null;
   const [, grouped = '', rest = ''] = found;
+  // "25.000" is twenty-five thousand in a file from another country: refused.
+  if (groupedByFullStop(text.replace(/^\+/, ''), digits)) return null;
   const whole = grouped.replaceAll(',', '');
   if (/[1-9]/.test(rest.slice(digits))) return null;
   return Number(whole) * 10 ** digits + Number(rest.slice(0, digits).padEnd(digits, '0') || '0');
+}
+
+/**
+ * Says so where an amount is in another currency than the file was said to be
+ * in, by its sign or its code, or null. readAmount passes over both.
+ */
+export function inAnotherCurrency(value: string, currency: string): string | null {
+  if (!/\d/.test(value)) return null;
+  const other =
+    otherCurrencyIn(value, currencyOf(currency)) ??
+    // A code we do not know is no more the file's own currency than one we do.
+    value.match(/[A-Z]{3}/g)?.find((code) => code !== currency);
+  return other === undefined ? null : `It is in ${other}, not ${currency}.`;
 }
 
 /**

@@ -14,6 +14,7 @@ import {
   stopJobSender,
   type JobSender,
 } from '@pixel-scientists/db/jobs';
+import { MAX_ATTEMPTS, RETRY_WAITS_SECONDS } from '@pixel-scientists/connect/contracts';
 import { applicationSubmitted } from '@pixel-scientists/grants/contracts';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
@@ -480,6 +481,134 @@ describe('one attempt at a delivery', () => {
     await work('outbox.webhooks', a, { eventId: event.eventId, sequence: event.sequence });
     expect(await deliveries(a, made.webhook)).toHaveLength(1);
   });
+
+  it('tries eight times in all, a minute, 5 and 30 minutes, then 2, 6, 12 and 24 hours apart, and then stops', async () => {
+    expect(MAX_ATTEMPTS).toBe(8);
+    expect(RETRY_WAITS_SECONDS).toEqual([60, 300, 1800, 7200, 21_600, 43_200, 86_400]);
+    const made = await pending(a);
+    const sent = receiver(...Array.from({ length: 9 }, () => 500));
+
+    // The clock the job reads is moved to each attempt's time, as the queue would wait for it.
+    let now = Date.now();
+    for (let number = 1; number <= MAX_ATTEMPTS; number += 1) {
+      vi.useFakeTimers({ toFake: ['Date'], now });
+      await sendNow(a, made.delivery.id);
+      vi.useRealTimers();
+      const [delivery] = await deliveries(a, made.webhook);
+      const wait = RETRY_WAITS_SECONDS[number - 1];
+      if (wait === undefined) {
+        expect(delivery, `attempt ${number}`).toMatchObject({
+          state: 'failed',
+          code: 'http_error',
+          next_attempt_at: null,
+        });
+      } else {
+        expect(delivery, `attempt ${number}`).toMatchObject({ state: 'pending' });
+        const due = (delivery?.next_attempt_at?.getTime() ?? 0) - now;
+        expect(Math.abs(due - wait * 1000), `wait after attempt ${number}`).toBeLessThan(5000);
+        now += wait * 1000;
+      }
+      // One send queued by the consumer, and one for each attempt that is to follow: never more.
+      expect(await queuedSends(made.delivery.id), `sends after attempt ${number}`).toHaveLength(
+        Math.min(number + 1, MAX_ATTEMPTS),
+      );
+    }
+    // All eight fit inside the three days that switch a webhook off.
+    expect((await webhookState(a, made.webhook))?.disabled_at).toBeNull();
+    expect((await attempts(a, made.delivery.id)).map((attempt) => attempt.number)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8,
+    ]);
+
+    // A job that runs again finds the delivery settled.
+    await sendNow(a, made.delivery.id);
+    expect(sent).toHaveLength(MAX_ATTEMPTS);
+  });
+
+  it('works through a backlog of 3,000 events to one webhook: each sent once, in the order they happened', async () => {
+    const made = await parts(a);
+    const count = 3000;
+    const added = await rowsOf<{ id: string; sequence: string }>(
+      a,
+      `INSERT INTO app.event_outbox (tenant_id, id, type, payload, request_id, occurred_at, retain_until)
+       SELECT app.current_tenant_id(), gen_random_uuid(), $1,
+              jsonb_build_object('applicationId', gen_random_uuid()), gen_random_uuid(),
+              now(), now() + interval '90 days'
+         FROM generate_series(1, $2::int)
+       RETURNING id, sequence`,
+      [EVENT, count],
+    );
+    const events = added
+      .map((row) => ({ id: row.id, sequence: Number(row.sequence) }))
+      .sort((one, other) => one.sequence - other.sequence);
+    expect(events).toHaveLength(count);
+
+    // The relay hands events over in sequence order; a second copy of an event makes nothing new.
+    for (const event of events) {
+      await work('outbox.webhooks', a, { eventId: event.id, sequence: event.sequence });
+    }
+    const [repeated] = events;
+    if (repeated === undefined) throw new Error('No event was added.');
+    await work('outbox.webhooks', a, { eventId: repeated.id, sequence: repeated.sequence });
+    const waiting = await deliveries(a, made.webhook);
+    expect(waiting).toHaveLength(count);
+
+    const sent = receiver();
+    for (const delivery of waiting) await sendNow(a, delivery.id);
+
+    // One request an event, no more, and in the order the events happened.
+    expect(sent).toHaveLength(count);
+    const ids = sent.map(({ init }) => (init.headers as Record<string, string>)['webhook-id']);
+    expect(ids).toEqual(events.map((event) => event.id));
+    const sequences = sent.map(({ body }) => (JSON.parse(body) as { sequence: number }).sequence);
+    expect(sequences).toEqual(events.map((event) => event.sequence));
+    const settled = await rowsOf<{ state: string; deliveries: string; attempts: string }>(
+      a,
+      `SELECT d.state, count(DISTINCT d.id) AS deliveries, count(t.delivery_id) AS attempts
+         FROM connect.webhook_delivery d
+         LEFT JOIN connect.webhook_attempt t ON t.delivery_id = d.id
+        WHERE d.webhook_id = $1 GROUP BY d.state`,
+      [made.webhook],
+    );
+    expect(settled).toEqual([
+      { state: 'delivered', deliveries: String(count), attempts: String(count) },
+    ]);
+    expect((await webhookState(a, made.webhook))?.failing_since).toBeNull();
+  }, 600_000);
+
+  it('asks a receiver that is down once for each waiting event, and queues one retry each', async () => {
+    const made = await parts(a);
+    const count = 200;
+    const added = await rowsOf<{ id: string; sequence: string }>(
+      a,
+      `INSERT INTO app.event_outbox (tenant_id, id, type, payload, request_id, occurred_at, retain_until)
+       SELECT app.current_tenant_id(), gen_random_uuid(), $1,
+              jsonb_build_object('applicationId', gen_random_uuid()), gen_random_uuid(),
+              now(), now() + interval '90 days'
+         FROM generate_series(1, $2::int)
+       RETURNING id, sequence`,
+      [EVENT, count],
+    );
+    for (const row of added) {
+      await work('outbox.webhooks', a, { eventId: row.id, sequence: Number(row.sequence) });
+    }
+    const waiting = await deliveries(a, made.webhook);
+    const sent = receiver(...Array.from({ length: count * 2 }, () => 503));
+    for (const delivery of waiting) await sendNow(a, delivery.id);
+
+    expect(sent).toHaveLength(count);
+    const after = await deliveries(a, made.webhook);
+    expect(after.every(({ state, code }) => state === 'pending' && code === 'http_error')).toBe(
+      true,
+    );
+    // Every retry waits a minute from its own failure: none is due at once.
+    const soonest = Math.min(...after.map((row) => row.next_attempt_at?.getTime() ?? 0));
+    expect(soonest - Date.now()).toBeGreaterThan(30_000);
+    const queued = await jobRows(
+      `name = 'connect.webhook_send' AND data ->> 'deliveryId' = ANY($1)`,
+      [after.map(({ id }) => id)],
+    );
+    expect(queued).toHaveLength(count * 2);
+  }, 300_000);
 
   it("does nothing with another tenant's delivery", async () => {
     const made = await pending(a);

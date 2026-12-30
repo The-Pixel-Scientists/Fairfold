@@ -9,6 +9,7 @@ import {
   Select,
   Textarea,
   useSubmit,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -88,6 +89,7 @@ export function NotesSection({
   canChange: boolean;
   reload: () => Promise<void>;
 }) {
+  const tenantDay = useTenantDay();
   const [open, setOpen] = useState<'new' | LearningNote | null>(null);
   const close = () => {
     setOpen(null);
@@ -129,7 +131,7 @@ export function NotesSection({
                   ? 'The whole framework'
                   : (framework.outcomes[note.outcomeId]?.name ?? 'An outcome')}
                 {' · '}
-                {formatDay(note.createdAt)}
+                {formatDay(tenantDay(note.createdAt))}
               </p>
               <LongText lines={6} label="the note" className="text-body text-ink">
                 {note.text}
@@ -141,7 +143,10 @@ export function NotesSection({
                       setOpen(note);
                     }}
                   >
-                    Remove <span className="sr-only">note from {formatDay(note.createdAt)}</span>
+                    Remove{' '}
+                    <span className="sr-only">
+                      note from {formatDay(tenantDay(note.createdAt))}
+                    </span>
                   </Button>
                 </div>
               )}

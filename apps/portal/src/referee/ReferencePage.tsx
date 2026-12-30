@@ -13,6 +13,7 @@ import {
   ErrorSummary,
   FormField,
   LoadingState,
+  Notice,
   PageHeading,
   Textarea,
   useLeaveGuard,
@@ -62,8 +63,6 @@ export interface ReferencePageProps<T extends Asked> {
 const FAILED = 'We could not load this page. Check that you are online, then try again.';
 const LOST =
   'We could not tell whether your reference arrived. Check that you are online, then send it again.';
-const GONE =
-  'This link does not work any more, so nothing was sent. If you pressed the button twice, your first one may have arrived.';
 const big = 'w-full sm:w-auto';
 
 const answerId = (index: number) => `answers-${String(index)}`;
@@ -103,17 +102,27 @@ function Answers<T extends Asked>({
   const [answers, setAnswers] = useState<readonly string[]>(() => questions.map(() => ''));
   const [done, setDone] = useState<'given' | 'declined' | null>(null);
   const [sure, setSure] = useState(false);
+  const [gone, setGone] = useState(false);
+  const stopped = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (gone) stopped.current?.focus();
+  }, [gone]);
   useLeaveGuard(done === null && answers.some((words) => words !== ''));
 
   /** What went wrong, in the words of this page rather than of a missing record. */
-  const send = async (work: () => Promise<unknown>) => {
+  const send = async (work: () => Promise<unknown>, then: 'given' | 'declined') => {
     try {
       await work();
+      setDone(then);
     } catch (error) {
+      if (error instanceof ProblemError && error.status === 404) {
+        setGone(true);
+        return;
+      }
       if (!(error instanceof ProblemError) || error.status >= 500) {
         throw new ProblemError(500, LOST);
       }
-      throw error.status === 404 ? new ProblemError(404, GONE) : error;
+      throw error;
     }
   };
   const form = useSubmit(
@@ -124,13 +133,11 @@ function Answers<T extends Asked>({
           errors: [{ field: answerId(0), message: oneAnswer }],
         });
       }
-      await send(() => give(linkKey, [...answers]));
-      setDone('given');
+      await send(() => give(linkKey, [...answers]), 'given');
     },
   );
   const refusal = useSubmit([], async () => {
-    await send(() => decline(linkKey));
-    setDone('declined');
+    await send(() => decline(linkKey), 'declined');
   });
 
   if (done === 'given') {
@@ -145,7 +152,7 @@ function Answers<T extends Asked>({
     return (
       <Done
         title="Thank you for telling us"
-        words={`We have told ${organisation} that you cannot give a reference. Your link has stopped working.`}
+        words={`${organisation} can now see that you cannot give a reference. Your link has stopped working.`}
       />
     );
   }
@@ -160,6 +167,15 @@ function Answers<T extends Asked>({
           empty if you do not know. You can send your answers once.
         </p>
       </PageIntro>
+      <div ref={stopped} role="status" tabIndex={-1} className="max-w-prose empty:hidden">
+        {gone && (
+          <Notice title="Your link has stopped working">
+            Thank you. There is nothing more you need to do. The reference may not be needed any
+            more, or you may have sent it already. If you have a newer email from us, open the link
+            in that one. What you wrote is still below, so you can copy it first.
+          </Notice>
+        )}
+      </div>
       <section aria-labelledby="who-reads" className="flex max-w-prose flex-col gap-3">
         <h2 id="who-reads" className="text-2xl font-semibold tracking-tight text-ink">
           Who reads what you write
@@ -182,6 +198,7 @@ function Answers<T extends Asked>({
           >
             <Textarea
               rows={5}
+              readOnly={gone}
               maxLength={MAX_ANSWER}
               value={answers[index] ?? ''}
               onChange={(event) => {
@@ -191,22 +208,25 @@ function Answers<T extends Asked>({
             />
           </FormField>
         ))}
-        <div>
-          <Button
-            type="submit"
-            variant="primary"
-            className={big}
-            aria-disabled={form.pending || undefined}
-          >
-            Send my reference
-          </Button>
-        </div>
+        {!gone && (
+          <div>
+            <Button
+              type="submit"
+              variant="primary"
+              className={big}
+              aria-disabled={form.pending || undefined}
+            >
+              Send my reference
+            </Button>
+          </div>
+        )}
       </form>
       <form
         noValidate
+        hidden={gone}
         aria-label="If you cannot give a reference"
         onSubmit={refusal.onSubmit}
-        className="flex flex-col gap-4 border-t border-divider pt-6"
+        className="flex flex-col gap-4 border-t border-divider pt-6 [&[hidden]]:hidden"
       >
         <h2 className="text-2xl font-semibold tracking-tight text-ink">
           If you cannot give a reference
@@ -214,7 +234,7 @@ function Answers<T extends Asked>({
         <ErrorSummary key={refusal.attempt} errors={refusal.errors} />
         <p className="max-w-prose text-body text-ink">
           {sure
-            ? `We will tell ${organisation}, with no reason. You cannot change your mind on this page afterwards.`
+            ? `${organisation} will see that you cannot, with no reason. You cannot change your mind on this page afterwards.`
             : 'You do not have to give one, or say why.'}
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">

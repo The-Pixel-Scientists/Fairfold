@@ -322,6 +322,18 @@ describe('a file of gifts', () => {
       expect(readAmount(amount)).toBeNull();
     }
   });
+
+  // #864: "25.000" is twenty-five thousand where a full stop sets off thousands.
+  it('never reads a full stop that could be setting off thousands as a decimal point', () => {
+    for (const amount of ['25.000', '£25.000', '+25.000', '1.250.000', '250.000']) {
+      expect(readAmount(amount)).toBeNull();
+    }
+    expect(readAmount('25.000', 0)).toBeNull();
+    expect(readAmount('25.000', 3)).toBe(25_000);
+    expect(readAmount('0.500')).toBe(50);
+    expect(readAmount('25.00')).toBe(2_500);
+    expect(readAmount('2500.000')).toBe(250_000);
+  });
 });
 
 describe('a thank-you', () => {

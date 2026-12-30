@@ -25,6 +25,7 @@ import {
   useCan,
   useLoad,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
@@ -84,8 +85,6 @@ const hostWords: Record<RoundHost, { label: string; hint: string }> = {
     hint: 'Every applicant names the organisation hosting their work, such as a university.',
   },
 };
-
-const day = (iso: string) => formatDate(iso.slice(0, 10));
 
 function Rules({
   roundId,
@@ -273,6 +272,9 @@ function Invitations({
   entry: RoundEntry;
   onChange: (next: RoundEntry) => void;
 }) {
+  // The day each fell on where the organisation is, not the day in UTC.
+  const tenantDay = useTenantDay();
+  const day = (iso: string) => formatDate(tenantDay(iso));
   const canManage = useCan('grants.programmes.manage');
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');

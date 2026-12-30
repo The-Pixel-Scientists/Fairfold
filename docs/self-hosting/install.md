@@ -69,13 +69,13 @@ else but SSH. Port 80 only redirects to HTTPS and answers Let's Encrypt.
 
 Pick the release you are installing from the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases),
-such as `v1.1.2`, and fetch the kit at that tag.
+such as `v1.2.0`, and fetch the kit at that tag.
 
 Bash, on the server:
 
 ```bash
 sudo mkdir -p /opt/fairfold && sudo chown "$USER": /opt/fairfold
-git clone --depth 1 --branch v1.1.2 https://github.com/The-Pixel-Scientists/Fairfold.git /opt/fairfold/release
+git clone --depth 1 --branch v1.2.0 https://github.com/The-Pixel-Scientists/Fairfold.git /opt/fairfold/release
 cd /opt/fairfold/release/infra/compose/selfhost
 ./fairfold install
 ```
@@ -136,7 +136,7 @@ authority, set `TPS_EXTRA_CA_FILE` to that authority's certificate.
 Bash, on the server:
 
 ```bash
-./fairfold pull --version v1.1.2
+./fairfold pull --version v1.2.0
 ```
 
 For each of the five images (api, console, portal, backup and edge) this
@@ -427,6 +427,8 @@ Add a host for each of these an organisation uses:
 | Webhooks, in Integrations                                        | The host of each webhook's address                                                                                                                                                                     |
 | Companies House and Charity Commission checks, in Due Diligence  | `api.company-information.service.gov.uk`, `api.charitycommission.gov.uk`                                                                                                                               |
 | [An accounts package](../admin/accounts-package.md), in Payments | `identity.xero.com` and `api.xero.com` for Xero; `oauth.platform.intuit.com` and `quickbooks.api.intuit.com` for QuickBooks Online, with `sandbox-quickbooks.api.intuit.com` for a test company; `api.intacct.com` for Sage Intacct                                                                                                                                                        |
+| [Mailchimp](../admin/mailing-service.md), in Communications | `<data centre>.api.mailchimp.com`, where the data centre is the last part of the organisation's API key, such as `us21.api.mailchimp.com` |
+| [Payment services](../admin/fundraising.md), in Fundraising      | `api.stripe.com` for Stripe; `api-m.paypal.com` for PayPal; `api.gocardless.com` for GoCardless. Test accounts use `api-m.sandbox.paypal.com` and `api-sandbox.gocardless.com`                         |
 | A nightly copy to a warehouse of their own                       | The PostgreSQL server with its port, such as `db.example.org:5432`; or `bigquery.googleapis.com` and `oauth2.googleapis.com`                                                                           |
 
 Checking that an organisation owns a sign-in domain needs no entry: `egress`

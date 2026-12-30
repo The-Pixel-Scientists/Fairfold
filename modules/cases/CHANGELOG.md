@@ -4,7 +4,7 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
-## Up to v1.1.2
+## Up to v1.2.0
 
 - Cases from referral to close: intake by staff or from a public form, a
   waiting list, notes, goals and actions, appointments, concerns, documents and

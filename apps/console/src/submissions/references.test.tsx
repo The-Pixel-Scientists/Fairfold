@@ -5,13 +5,13 @@
 
 import { sessionSchema } from '@pixel-scientists/domain/auth';
 import type { ApplicantReferenceList } from '@pixel-scientists/grants/contracts';
-import { shippedReferenceQuestions } from '@pixel-scientists/grants/contracts';
+import { referenceRefusals, shippedReferenceQuestions } from '@pixel-scientists/grants/contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { SESSION } from '../programme/fixtures.ts';
-import { consoleSession, stubApi } from '../testing/api.ts';
+import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import {
   api,
@@ -98,8 +98,9 @@ describe('an application’s references', () => {
       await screen.findByRole('button', { name: 'Ask for a reference from Desmond Achterberg' }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Ask for a reference' });
-    expect(within(dialog).getByText('Tell the applicant first')).toBeTruthy();
+    expect(within(dialog).getByText('The applicant asked to know first')).toBeTruthy();
     expect(within(dialog).getByText(/The email does not say who it is about/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('checkbox', { name: /I have told the applicant/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Send the email' }));
     expect(await screen.findByText('We have emailed them a link.')).toBeTruthy();
     expect(sent.find(({ key }) => key === `POST ${at}`)?.body).toEqual({
@@ -107,7 +108,67 @@ describe('an application’s references', () => {
       email: 'desmond@example.org',
       capacity: 'Chair of a group we work with',
       namedRefereeId: uuid(952),
+      applicantTold: true,
     });
+  });
+
+  it('asks for the same tick where the address is not the one the applicant gave', async () => {
+    const [named] = list.named;
+    const { user } = await openTab({
+      [`GET ${at}`]: ok({ ...list, named: [{ ...named, askFirst: false }] }),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Ask for a reference from Desmond Achterberg' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Ask for a reference' });
+    expect(within(dialog).queryByRole('checkbox')).toBeNull();
+    await user.type(within(dialog).getByRole('textbox', { name: /email/i }), '.uk');
+    expect(within(dialog).getByText('The applicant did not give this address')).toBeTruthy();
+    expect(
+      within(dialog).getByRole('checkbox', { name: /I have told the applicant/ }),
+    ).toBeTruthy();
+  });
+
+  it('asks someone they did not name only once the applicant knows', async () => {
+    const told = referenceRefusals.told;
+    const { user } = await openTab({
+      [`POST ${at}`]: problem(400, told, [{ field: 'body.applicantTold', message: told }]),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Ask for a reference' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ask for a reference' });
+    expect(within(dialog).getByText('The applicant did not name them')).toBeTruthy();
+    await user.type(within(dialog).getByRole('textbox', { name: /name/i }), 'Tegan Gill');
+    await user.type(within(dialog).getByRole('textbox', { name: /email/i }), 'tegan@example.org');
+    await user.type(within(dialog).getByRole('textbox', { name: /know/i }), 'A neighbour');
+    await user.click(within(dialog).getByRole('button', { name: 'Send the email' }));
+    expect(await within(dialog).findByRole('link', { name: told })).toBeTruthy();
+  });
+
+  it('says a link still out is not needed once the application is over', async () => {
+    const waiting = {
+      ...given,
+      state: 'asked' as const,
+      linkEndsAt: '2027-01-19T10:00:00.000Z',
+      answeredAt: null,
+      answers: [],
+    };
+    await openTab({ [`GET ${at}`]: ok({ ...list, open: false, references: [waiting] }) });
+    expect(await screen.findByText('No longer needed')).toBeTruthy();
+    expect(screen.queryByText(/Link works until/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Send a new link/ })).toBeNull();
+    expect(screen.getByText(/asks each applicant to name 2 people/)).toBeTruthy();
+  });
+
+  it('takes out someone nobody has asked, after asking', async () => {
+    const gone = `DELETE /console/submissions/${submission.id}/referees/${uuid(952)}`;
+    const { user, sent } = await openTab({ [gone]: ok({ ...list, named: [] }) });
+    await user.click(await screen.findByRole('button', { name: 'Take out Desmond Achterberg' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out Desmond Achterberg?' });
+    expect(within(dialog).getByText(/The applicant is not told/)).toBeTruthy();
+    expect(sent.some(({ key }) => key === gone)).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Take out' }));
+    expect(await screen.findByText('Desmond Achterberg is taken out.')).toBeTruthy();
+    expect(screen.queryByText('Named by the applicant')).toBeNull();
   });
 
   it('leads to the questions where there are none to ask', async () => {
@@ -153,7 +214,7 @@ describe('the questions a referee is asked', () => {
     await user.clear(box);
     await user.type(box, 'Would you fund them?');
     await user.click(screen.getByRole('button', { name: 'Save the questions' }));
-    expect(await screen.findByText('Questions saved')).toBeTruthy();
+    expect(await screen.findByText('Questions saved.')).toBeTruthy();
     expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({
       questions: [...shippedReferenceQuestions, 'Would you fund them?'],
     });

@@ -448,6 +448,25 @@ describe('a gift', () => {
     expect((await get<GiftList>(`/gifts?donor=${donor.id}`)).total).toBe(1);
   });
 
+  it('is asked about when one like it is there already, even one entered in the same moment', async () => {
+    const [donor, other] = [await aPerson(), await aPerson()];
+    const slip = (change: Partial<GiftInput> = {}) =>
+      call(fundraiser, 'POST', '/gifts', giftBody(donor.id, { reference: 'Slip 7', ...change }));
+    const both = await Promise.all([slip(), slip()]);
+    expect(both.map(({ statusCode }) => statusCode).toSorted()).toEqual([201, 400]);
+    const told = both.find(({ statusCode }) => statusCode === 400);
+    expect(told?.json<Problem>().errors).toEqual([
+      { field: 'body.another', message: fundraisingMessages.giftAlike },
+    ]);
+    // Whoever left out the donor or the reference may well have the same gift.
+    await refused(slip({ reference: null }), fundraisingMessages.giftAlike, 400);
+    await refused(slip({ donorId: null }), fundraisingMessages.giftAlike, 400);
+    await answer(slip({ another: true }), 201);
+    await answer(slip({ donorId: other.id }), 201);
+    await answer(slip({ reference: 'Slip 8' }), 201);
+    await answer(slip({ receivedOn: inDays(-9) }), 201);
+  });
+
   it('needs a day that has come, a way to give in use and one source', async () => {
     const donor = await aPerson();
     for (const [change, message] of [
@@ -480,6 +499,9 @@ describe('a gift', () => {
         uses: ['costs'],
         spendFrom: null,
         spendBy: null,
+        keepsCapital: false,
+        giftsToCapital: false,
+        askDonor: false,
       },
       201,
       accountant,
@@ -834,6 +856,24 @@ describe('a file of gifts', () => {
       ['name', known.id],
     ]);
 
+    // An accent the file has and the record has not, or the other way about, is the same name.
+    const jose = await aPerson({ given_name: 'José', family_name: `Núñez${mark}` });
+    const zoe = await aPerson({ given_name: 'Zoe', family_name: `Angstrom${mark}` });
+    const accents = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [
+        row({ name: `Jose Nunez${mark}`, email: '' }),
+        row({ name: `ZOË Ångström${mark}`, email: '' }),
+        // The acute accent some keyboards give for an apostrophe is still an apostrophe.
+        row({ name: `Siobhan O´Brien-Shaw${mark}`, email: '' }),
+      ],
+    });
+    expect(accents.rows.map(({ by, donor }) => [by, donor?.id ?? null])).toEqual([
+      ['name', jose.id],
+      ['name', zoe.id],
+      ['name', known.id],
+    ]);
+
     // Their address with their name typed the other way is still theirs, not somebody else's.
     const typedDonor = {
       firstName: 'Siobhan',
@@ -887,6 +927,74 @@ describe('a file of gifts', () => {
       ],
     });
     expect(again.rows.map(({ duplicate }) => duplicate)).toEqual([true, false, false]);
+  });
+
+  it('takes a second gift of the same day and sum for another gift when neither has a name or a note', async () => {
+    // Two collectors' sheets for one day, each with a gift of the same sum from nobody known.
+    const bare = (amountMinor: number) => row({ name: '', note: '', email: '', amountMinor });
+    const kept = (amountMinor: number) =>
+      row({ note: '', amountMinor, donorId: null, newDonor: null, promiseId: null });
+    const first = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [bare(1_013), bare(2_750)],
+    });
+    expect(first.rows).toMatchObject([
+      { duplicate: false, donor: null },
+      { duplicate: false, donor: null },
+    ]);
+    await post<GiftImported>(
+      '/gift-imports',
+      { ...shared, fileName: 'monday-first-collector.csv', rows: [kept(1_013), kept(2_750)] },
+      201,
+    );
+
+    const second = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [bare(1_013), bare(4_100)],
+    });
+
+    expect(second.rows).toMatchObject([
+      { duplicate: false, donor: null },
+      { duplicate: false, donor: null },
+    ]);
+  });
+
+  // #865: rows with no name, note or reference have nothing of their own to be known by,
+  // so the same sheet sent twice is known by all of them together, counted.
+  it('knows a sheet of gifts with no name, note or reference when it is sent a second time', async () => {
+    const bare = (amountMinor: number) => row({ name: '', note: '', email: '', amountMinor });
+    const kept = (amountMinor: number) =>
+      row({ note: '', amountMinor, donorId: null, newDonor: null, promiseId: null });
+    // Two gifts of the same sum on the sheet: both must be in the earlier file.
+    const sheet = [5_021, 5_021, 6_377];
+    await post<GiftImported>(
+      '/gift-imports',
+      { ...shared, fileName: 'tuesday-collection.csv', rows: sheet.map(kept) },
+      201,
+    );
+
+    const again = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: sheet.map(bare),
+    });
+    expect(again.rows.map(({ duplicate }) => duplicate)).toEqual([true, true, true]);
+
+    // One more gift of a sum than the earlier file held: not the same sheet.
+    const longer = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [...sheet, 5_021].map(bare),
+    });
+    expect(longer.rows.map(({ duplicate }) => duplicate)).toEqual([false, false, false, false]);
+
+    // A named row beside them is judged on its own, as before.
+    const mixed = await post<ImportChecked>('/gift-imports/check', {
+      ...shared,
+      rows: [
+        ...sheet.map(bare),
+        row({ name: '', email: '', note: 'Raffle table', amountMinor: 900 }),
+      ],
+    });
+    expect(mixed.rows.map(({ duplicate }) => duplicate)).toEqual([true, true, true, false]);
   });
 
   it('takes a thousand gifts at once', async () => {
@@ -1299,7 +1407,7 @@ describe('Gift Aid', () => {
       const benefitMinor = benefitLimit(amountMinor);
       const [within, over] = [
         await aGift(donor.id, { amountMinor, benefitMinor }),
-        await aGift(donor.id, { amountMinor, benefitMinor: benefitMinor + 1 }),
+        await aGift(donor.id, { amountMinor, benefitMinor: benefitMinor + 1, another: true }),
       ];
       expect([within.aid, over.aid], String(amountMinor)).toEqual(['undeclared', 'benefit']);
     }

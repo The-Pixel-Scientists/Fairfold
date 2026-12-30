@@ -212,7 +212,7 @@ to download the uploaded files.
 from or later. Then, in place of the files `install` made, copy back from
 escrow the whole `secrets/` folder, `fairfold.env` and `backup-recipients.txt`,
 pull the images with `./fairfold pull --version vX.Y.Z`, and make the
-certificate again. A backup cannot be read without the secrets it A backup cannot be read without the secrets it was made
+certificate again. A backup cannot be read without the secrets it was made
 with, and the command checks they match before it goes any further.
 
 If your mail relay lets the server in by its IP address, ask for the new

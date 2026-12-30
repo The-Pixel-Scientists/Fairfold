@@ -22,6 +22,7 @@ const checks = {
 const report = (answer: object | null = null) => ({
   title: 'Year 1 report',
   sentAt: '2027-01-02T09:00:00.000Z',
+  asked: true,
   answer,
 });
 
@@ -37,6 +38,8 @@ const row = (n: number, change: object = {}) => ({
   startsOn: null,
   endsOn: '2027-09-30',
   checks,
+  lateReport: null,
+  sentBack: null,
   rating: { rating: 'green', reasons: [], byHand: false },
   latestReport: null,
   ...change,
@@ -51,6 +54,7 @@ const progress = (answer: object | null = null) => ({
   grants: [
     row(1, {
       checks: { ...checks, reports_late: 2, risks_high: 1 },
+      lateReport: { title: 'Mid-year', dueOn: '2027-01-24', sentBackAt: null, reminders: 1 },
       rating: { rating: 'red', reasons: ['2 reports are late, by 30 days'], byHand: false },
       latestReport: report(answer),
     }),
@@ -75,7 +79,9 @@ describe('how grants are doing', () => {
       'Live grants3Need attention133% of live grantsSomething late1A report or a paymentNothing outstanding2Up to date today',
     );
     expect(rows()).toHaveLength(3);
-    expect(rows()[0]?.textContent).toContain('2 reports lateHigh risk open');
+    expect(rows()[0]?.textContent).toContain(
+      '2 reports late“Mid-year”, 8 days late. 1 reminder sent.High risk open',
+    );
     expect(rows()[0]?.textContent).toContain('Red2 reports are late, by 30 days');
     expect(rows()[0]?.textContent).toContain('40%of £10,000');
     expect(rows()[1]?.textContent).toContain('Nothing2 January 2027Year 1 report');

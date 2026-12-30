@@ -5,8 +5,6 @@ import {
   AccessAdvice,
   Button,
   DataTable,
-  DateField,
-  FormDialog,
   Link,
   LinkButton,
   None,
@@ -18,9 +16,6 @@ import {
   Tag,
   useCan,
   useLoad,
-  useNavigate,
-  useStepUp,
-  useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
@@ -33,7 +28,8 @@ import {
   GIFT_AID_CURRENCY,
 } from '../contracts/index.ts';
 import type { ClaimRow, GiftAid } from '../contracts/index.ts';
-import { loadGiftAid, startClaim } from './loaders.ts';
+import { StartDialog } from './claims/StartDialog.tsx';
+import { loadGiftAid } from './loaders.ts';
 import { FundraisingScreen, FundraisingSections } from './parts.tsx';
 import {
   FUNDRAISING_PATH,
@@ -41,44 +37,14 @@ import {
   GIFTS_PATH,
   NEW_DECLARATION_PATH,
   SETTINGS_PATH,
+  SMALL_DONATIONS_PATH,
   withQuery,
 } from './paths.ts';
-import { claimTones, count, formatDate, money, today } from './words.ts';
+import { claimTones, count, formatDate, money } from './words.ts';
 
 const TITLE = 'Gift Aid';
 
 const pounds = (amountMinor: number) => money(amountMinor, GIFT_AID_CURRENCY);
-
-function StartDialog({ onClose }: { onClose: () => void }) {
-  const navigate = useNavigate();
-  const step = useStepUp();
-  const [toOn, setToOn] = useState<string | null>(today());
-  const form = useSubmit(['toOn'], async () => {
-    const claim = await step.run(() => startClaim(toOn ?? ''));
-    if (claim !== null) navigate(claimPath(claim.id));
-  });
-  return (
-    <>
-      <FormDialog
-        title="Start a claim"
-        description="It gathers every gift that is ready, for you to check. Nothing goes to HMRC from here."
-        submit="Start claim"
-        form={form}
-        onClose={onClose}
-        paused={step.asking}
-      >
-        <DateField
-          form={form}
-          id="toOn"
-          label="Claim on gifts up to"
-          value={toOn}
-          onChange={setToOn}
-        />
-      </FormDialog>
-      {step.dialog}
-    </>
-  );
-}
 
 type Held = GiftAid['held'][number];
 
@@ -129,7 +95,21 @@ const claimColumns: readonly Column<ClaimRow>[] = [
     cell: (row) => <Tag tone={claimTones[row.status]}>{claimStatusLabels[row.status]}</Tag>,
   },
   { key: 'gifts', header: 'Gifts', align: 'end', cell: (row) => formatNumber(row.gifts) },
-  { key: 'given', header: 'Given', align: 'end', cell: (row) => pounds(row.donationsMinor) },
+  {
+    key: 'given',
+    header: 'Given',
+    align: 'end',
+    cell: (row) => (
+      <>
+        {pounds(row.donationsMinor)}
+        {row.smallMinor !== 0 && (
+          <span className="block text-sm text-muted">
+            and {pounds(row.smallMinor)} of small donations
+          </span>
+        )}
+      </>
+    ),
+  },
   { key: 'tax', header: 'Claimed', align: 'end', cell: (row) => pounds(row.taxMinor) },
   {
     key: 'received',
@@ -243,7 +223,7 @@ function GiftAidOverview({ aid }: { aid: GiftAid }) {
                 {
                   label: 'To give back',
                   value: pounds(ready.adjustmentMinor),
-                  detail: 'On gifts taken out since they were claimed',
+                  detail: 'On gifts taken out, or claimed by a giving site, since you claimed',
                 },
               ]
             : []),
@@ -263,6 +243,13 @@ function GiftAidOverview({ aid }: { aid: GiftAid }) {
           rowKey={(row) => row.standing}
           empty={<Nothing>Nothing is held up.</Nothing>}
         />
+      </Panel>
+      <Panel title="Small cash donations">
+        <p className="max-w-prose text-body text-muted">
+          Cash and contactless donations of £30 or less can be claimed on without a declaration, up
+          to a limit for each tax year.{' '}
+          <Link to={SMALL_DONATIONS_PATH}>See what you can claim</Link>
+        </p>
       </Panel>
       <Panel title="Claims">
         {claimed.length > 0 && (

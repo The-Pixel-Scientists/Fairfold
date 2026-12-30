@@ -4,7 +4,8 @@
 - **Date:** 2026-10-27
 - **Deciders:** Aaron Gardner
 - **Amended by:** [ADR 0102](0102-income-and-what-is-left-in-a-fund.md), on what
-  is left in a fund
+  is left in a fund, and [ADR 0133](0133-funds-held-for-donors.md), on charges
+  and investments recorded on a fund
 
 ## Context
 
@@ -291,7 +292,10 @@ service cannot carry. We integrate with them instead:
 - Payee bank details and payment controls: ADR 0043 (being drafted).
 - The workflow engine and its approvals: ADR 0038.
 - Incoming payments, Direct Debit, reconciliation and the Gift Aid claim
-  route: a Q2 2027 ADR.
+  route: a Q2 2027 ADR. _Reading what came in, and matching it to the bank, was
+  settled by [ADR 0103](0103-payments-coming-in.md), and the claim by
+  [ADR 0075](0075-supporters-gifts-and-gift-aid.md). Taking payments is still
+  not decided._
 - Further ledgers through plugins: ADR 0044 (plugin API v1, being drafted).
 
 ## Consequences

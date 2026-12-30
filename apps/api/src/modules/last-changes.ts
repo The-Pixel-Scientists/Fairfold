@@ -114,6 +114,20 @@ export const formDraftChange: { lastChange: LastChange } = {
   },
 };
 
+/** A stage's rubric, whose time is the stage's own. Its round is locked first, as every save of its set-up does. */
+export const rubricChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { stageId = '' }) => {
+    const stage = await (tx as unknown as Transaction<GrantsTables>)
+      .selectFrom('grants.stage')
+      .select('round_id')
+      .where('id', '=', stageId)
+      .executeTakeFirst();
+    if (stage === undefined) return null;
+    await lockLastChange(tx, 'grants.round', stage.round_id);
+    return lockLastChange(tx, 'grants.stage', stageId);
+  },
+};
+
 /** A grant's dates, whose row is written the first time they are saved. The application is held as the save holds it. */
 export const grantDatesChange: { lastChange: LastChange } = {
   lastChange: async (tx, { submissionId = '' }) => {

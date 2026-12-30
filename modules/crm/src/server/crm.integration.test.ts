@@ -87,6 +87,7 @@ function stub(
     | 'finder'
     | 'dca'
     | 'fundraising'
+    | 'atlas'
     | 'membership',
   repoint: RepointParty<Tx>['repoint'] = () => Promise.resolve({ ok: true, rows: [] }),
 ): RepointParty<Tx> {
@@ -120,6 +121,7 @@ function handlersWith(extra: RepointParty<Tx>[] = [], now = NOW) {
       'finder',
       'dca',
       'fundraising',
+      'atlas',
     ] as const
   )
     .filter((module) => !others.includes(module as never))
@@ -128,6 +130,7 @@ function handlersWith(extra: RepointParty<Tx>[] = [], now = NOW) {
     notFound: () => new Error('Not found'),
     refuse: (status, detail) => refusal(status)(detail),
     parties: testPartyReads,
+    standings: () => Promise.resolve(null),
     merges: createPartyMerges({
       repoints: registerRepoints([partyRepoint, crmRepoint, ...extra, ...fillers]),
       notFound: () => new Error('Not found'),

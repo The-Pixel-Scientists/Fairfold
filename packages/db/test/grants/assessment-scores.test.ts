@@ -200,7 +200,7 @@ describe('grants.score', { timeout: 30_000 }, () => {
 });
 
 describe('a rubric that has been used (migration 0547)', { timeout: 30_000 }, () => {
-  it('keeps its weights, scales and descriptions from the first submitted review, and not its wording', async () => {
+  it('keeps its criteria, weights, scales and descriptions from the first score saved, and not its wording', async () => {
     await asRoleIn('app_api', tenant.id, async (client) => {
       const change = (columns: string) =>
         outcome(client, `UPDATE grants.rubric_criterion SET ${columns} WHERE id = $1`, [
@@ -211,12 +211,19 @@ describe('a rubric that has been used (migration 0547)', { timeout: 30_000 }, ()
         'scale_max = scale_max + 1',
         "score_words = array_fill('Said'::text, ARRAY[scale_max - scale_min + 1])",
       ];
-      // While the only review is open, all of it can change.
+      const remove = 'DELETE FROM grants.rubric_criterion WHERE id = $1';
+      const spare = await insertRow(
+        client,
+        'grants.rubric_criterion',
+        criterionRow(tenant, review.parts.stages[1], { position: 80 }),
+      );
+      // While the only review has no score, all of it can change.
       for (const columns of scoring) expect(await change(columns), columns).toBe('ok');
+      expect(await outcome(client, remove, [spare])).toBe('ok');
 
-      await client.query("UPDATE grants.assignment SET status = 'submitted' WHERE id = $1", [
-        assignment,
-      ]);
+      // One score saved, in a review not submitted, is enough.
+      await insertRow(client, 'grants.score', scoreRow(tenant, review, assignment));
+      expect(await outcome(client, remove, [spare])).toBe('55000');
       for (const columns of scoring) expect(await change(columns), columns).toBe('55000');
       const added = insertStatement(
         client,

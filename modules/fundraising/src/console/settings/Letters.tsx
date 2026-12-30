@@ -7,13 +7,19 @@ import {
   FormDialog,
   keyFor,
   Panel,
+  refuse,
   TextField,
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import { letterPlaceholders, MAX_LETTERS } from '../../contracts/index.ts';
+import {
+  fundraisingMessages,
+  isReceipt,
+  letterPlaceholders,
+  MAX_LETTERS,
+} from '../../contracts/index.ts';
 import type { SavedFundraisingSettings, LetterTemplate } from '../../contracts/index.ts';
 import { saveSettings } from '../loaders.ts';
 import type { SettingsPartProps } from './shared.ts';
@@ -43,6 +49,9 @@ function LetterDialog({
         letters.map((each) => each.key),
       );
     const saved: LetterTemplate = { key, name, subject, body };
+    if (key === settings.receipts.templateKey && !isReceipt(saved)) {
+      refuse(field('body'), fundraisingMessages.receiptLetter);
+    }
     onSaved(
       await saveSettings(settings, {
         letters:
@@ -122,7 +131,7 @@ export function Letters({ settings, canManage, action, onSaved }: SettingsPartPr
                 >
                   Change<span className="sr-only"> {letter.name}</span>
                 </Button>
-                {letters.length > 1 && (
+                {letters.length > 1 && letter.key !== settings.receipts.templateKey && (
                   <ConfirmButton
                     label="Take out"
                     about={letter.name}

@@ -195,7 +195,11 @@ export type SendInput = z.infer<typeof sendInputSchema>;
 export type Mailing = z.infer<typeof mailingSchema>;
 
 /** Newest first. */
-export const mailingListSchema = z.object({ mailings: z.array(mailingSummarySchema) });
+export const mailingListSchema = z.object({
+  mailings: z.array(mailingSummarySchema),
+  /** True where there are more than the list holds: the newest are listed. */
+  truncated: z.boolean().optional(),
+});
 
 export type MailingList = z.infer<typeof mailingListSchema>;
 

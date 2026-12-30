@@ -209,6 +209,8 @@ const RELEASE_EMAIL_RIGHTS = [
   'EXECUTE on function party.erase_party(uuid,uuid)',
   // The erased-party guards call it on the worker's writes (migration 0033).
   'EXECUTE on function party.is_erased(uuid,uuid)',
+  // Recording an unsubscribe made at the funder's mailing service (migration 0565).
+  'EXECUTE on function party.record_unsubscribe(uuid,uuid,text,text,bytea,integer,uuid)',
   // The message notification job (migration 0052).
   'SELECT on grants.application_message',
   // The subject access export reads a revision request (migration 0300)
@@ -232,6 +234,7 @@ const RELEASE_EMAIL_RIGHTS = [
   'UPDATE on column grants.fellowship_review.note',
   // The applicant's subject data, and erasing the feedback on a decision (migration 0530).
   'SELECT on grants.decision_feedback',
+  'SELECT on grants.decision_reason_setting',
   'UPDATE on column grants.decision_feedback.feedback',
   // The people an applicant named, and erasing them with what they wrote (migration 0532). It
   // never reads what a referee said.
@@ -402,6 +405,8 @@ const RELEASE_EMAIL_RIGHTS = [
   // What an import row is compared with, and how its own fields are read (0455).
   ...['custom_fields', 'base_currency'].map((column) => `SELECT on column app.tenant.${column}`),
   ...['website', 'custom'].map((column) => `SELECT on column party.organisation.${column}`),
+  // The currencies a payment read from a service may be in (0505).
+  'SELECT on column app.tenant.award_currencies',
   'SELECT on column app.tenant.name',
   // What the organisation calls its regulator, in a breach's reminder (migration 0484).
   'SELECT on column app.tenant.wording',

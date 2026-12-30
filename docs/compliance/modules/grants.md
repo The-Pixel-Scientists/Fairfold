@@ -6,8 +6,8 @@ private decisions, release and export. Read what it does in the
 
 ## Personal data it holds
 
-From the records of processing, at v1.1.2: 86 `grants` tables, of which 4 can
-hold special category data, 9 personal data and the rest internal. The special
+From the records of processing, at v1.2.0: 97 `grants` tables, of which 4 can
+hold special category data, 15 personal data and the rest internal. The special
 category tables are:
 
 | Table group | Data | Proposed condition |
@@ -19,8 +19,20 @@ category tables are:
 
 Confirm each condition in your own DPIA. Other data: applicant contacts,
 reviewer assignments, scores, conflict declarations, decisions and their
-emails, messages and emailed replies, fellows' reviews, the register of voters
-in a community vote, and application files.
+emails, the feedback written for an applicant, messages and emailed replies,
+fellows' reviews, the register of voters in a community vote, and application
+files. New in v1.2, and also about a person:
+
+- **Referees**: the names and email addresses an applicant gives, and what each
+  referee wrote. A referee did not give you their own details, so say in your
+  privacy notice where you got them. They are deleted when the applicant is
+  erased, and staff can remove a referee before then
+  ([ADR 0117](../../adr/0117-references-for-applicants.md)).
+- **Signatures** on an agreement: the signer's name as it was that day, their role
+  and when they signed ([guide](../../admin/signing-agreements.md)).
+- **Ratings set by hand**: the reason somebody wrote, which everyone who sees the
+  rating can read. It is cleared when the grantee is erased
+  ([guide](../../admin/ratings-and-scorecards.md)).
 
 ## Controls beyond the platform baseline
 
@@ -38,6 +50,14 @@ in a community vote, and application files.
   storage, no access for assessors, counts only. That ADR is still proposed.
   Check the code you run against it.
 - Reviewers declare conflicts of interest.
+- Scores can be adjusted for reviewers who mark high or low. It is off until a
+  programme manager chooses it for a stage, the scores as given stay beside the
+  adjusted ones, and a person still makes every decision:
+  [ADR 0129](../../adr/0129-allowing-for-harsh-and-generous-reviewers.md).
+- A red, amber or green rating is worked out from a grant's records and changes
+  nothing by itself: [ADR 0126](../../adr/0126-red-amber-and-green-ratings.md).
+- What a visitor types to check which grant fits stays in their browser:
+  [ADR 0116](../../adr/0116-checking-which-grant-fits.md).
 - The 360Giving export carries no applicant text.
 
 ## Row-level security and audit

@@ -35,7 +35,7 @@ function MeasuresPanel({ row, rules }: { row: ScorecardRow; rules: LoadedScoreca
       <div className="-mt-2 flex flex-col gap-2">
         <p className="max-w-prose text-body text-ink">
           The programme is as red as its reddest figure here. Open a figure to see the grants behind
-          it.
+          it. An earlier figure is worked out from your records as they are today.
         </p>
         <RatingKey />
       </div>

@@ -4,6 +4,61 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+### Added
+
+- What each score on a rubric means, shown to reviewers as they choose, and
+  starting from a rubric used before (ADR 0128).
+- Score patterns for a round: heat maps of where applications are strong and weak
+  and where reviewers disagree, and who marks high or low.
+- Adjusted scores, which allow for reviewers who mark high or low, beside the
+  scores as given. Off until a programme manager chooses them for a stage
+  (ADR 0129).
+- Reasons for declining or waitlisting an application, from the organisation's
+  own list and counted by programme and round, and feedback the applicant reads
+  once the decision is released (ADR 0115).
+- Where a programme funds, and a page in the portal that checks the open rounds
+  against what a visitor says before they sign in (ADR 0116).
+- References for applicants: how many referees a round asks each to name, the
+  organisation's own questions, and an emailed link that a referee answers once
+  without an account (ADR 0117). The applicant sees whether each has answered, and
+  can replace one who said no. Whoever asked gets a task when it arrives.
+- Agreements that more than one person signs, each as themselves with their name
+  and role. If the terms change before everybody has signed, they sign again
+  (ADR 0121).
+- How every live grant is doing, on one page: late reports and payments,
+  conditions holding a payment up, high risks, end dates gone by and reports to
+  review, with one answer from each grant's latest report.
+- How many applications are being written in each open round, as counts alone.
+- How long decisions take, on the dashboards of a round and a programme.
+- Red, amber and green ratings for live grants, worked out from their records by
+  thresholds each organisation sets, with the reason beside each and a way to set
+  one by hand for a time (ADR 0126).
+- A scorecard for every programme, with a heat map of what the checks find. Every
+  figure opens the grants behind it (ADR 0127).
+- An email dropped on a grant, an application or a conversation is kept there
+  with its attachments (ADR 0110).
+
+### Changed
+
+- A stage's weights, scales, criteria and score descriptions are fixed from the
+  first score a reviewer saves, even in a draft. Before, a new weight changed
+  totals already given.
+- An award's payments wait until its decision is released to the applicant.
+
+### Fixed
+
+- The 360Giving file and published figures show an award at the amount it was
+  changed to, and leave out one whose offer was taken back.
+- The board pack gives an award as it stands after a variation.
+- Withdrawing an application clears any reasons and feedback never released.
+- A saved view's CSV holds the same submissions as the list.
+- A new award is no longer called ready to close, and an application whose
+  decision is sent offers no way back and no extra time.
+- Decision emails queued moments ago are shown as on their way.
+- Changing an answer from Check your answers goes back there.
+
 ## Up to v1.1.2
 
 ### Added
@@ -27,24 +82,6 @@ release brought is on the
 - Notes for staff, and conversations with an applicant about an application or a
   grant: any number, with everyone who works on it or one of them, sent as email
   and answered by email or in the portal (ADR 0096).
-- Reasons for declining or waitlisting an application, from the organisation's
-  own list and counted by programme and round, and feedback the applicant reads
-  once the decision is released (ADR 0115).
-- Where a programme funds, and a page in the portal that checks the open rounds
-  against what a visitor says before they sign in (ADR 0116).
-- References for applicants: how many referees a round asks each to name, the
-  organisation's own questions, and an emailed link that a referee answers once
-  without an account (ADR 0117).
-- How every live grant is doing, on one page: late reports and payments,
-  conditions holding a payment up, high risks, end dates gone by and reports to
-  review, with one answer from each grant's latest report.
-- How many applications are being written in each open round, as counts alone.
-- How long decisions take, on the dashboards of a round and a programme.
-- Red, amber and green ratings for live grants, worked out from their records by
-  thresholds each organisation sets, with the reason beside each and a way to set
-  one by hand for a time (ADR 0126).
-- A scorecard for every programme, with a heat map of what the checks find. Every
-  figure opens the grants behind it (ADR 0127).
 - Owners, labels and saved views for the submissions list.
 - CSV exports and board packs.
 - Browsing programmes before signing in.

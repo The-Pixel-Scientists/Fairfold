@@ -94,6 +94,7 @@ describe('the Communications page', () => {
         stories: { drafts: 1, ready: 1, published: 4 },
         events: { upcoming: 3, toRecord: 0 },
         page: 'published',
+        mailingService: null,
         months: [
           { month: '2026-10', sent: 120, notSent: 1 },
           { month: '2026-11', sent: 1200, notSent: 4 },
@@ -188,6 +189,25 @@ function stubUploads(): string[] {
   vi.stubGlobal('XMLHttpRequest', Upload);
   return went;
 }
+
+describe('a list the server cut short', () => {
+  const summary = Object.fromEntries(
+    Object.entries(story).filter(([key]) => !['body', 'consents', 'pictures'].includes(key)),
+  );
+
+  it('says that only the newest stories are listed', async () => {
+    stubApi({ ...session(), [api.stories]: ok({ stories: [summary], truncated: true }) });
+    openConsole('/northfield/communications/stories');
+    expect(await screen.findByText('Only the newest stories are listed')).toBeTruthy();
+  });
+
+  it('says nothing when every story is listed', async () => {
+    stubApi({ ...session(), [api.stories]: ok({ stories: [summary], truncated: false }) });
+    openConsole('/northfield/communications/stories');
+    await screen.findByRole('link', { name: 'A harbour that sings again' });
+    expect(screen.queryByText('Only the newest stories are listed')).toBeNull();
+  });
+});
 
 describe('the stories as a file', () => {
   it('gives each time as a spreadsheet reads it, where the organisation is', async () => {

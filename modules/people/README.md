@@ -1,6 +1,6 @@
 # Recruitment
 
-**First version, new in v1.0.** It has been tested on synthetic data only.
+**First version, new in v1.0.**
 
 Fair recruitment, from the decision to recruit to an accepted offer.
 

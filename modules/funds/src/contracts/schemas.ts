@@ -5,7 +5,7 @@
 // list refuses a value with its own catalogue message, which a plain enum
 // cannot carry through messageForIssue().
 
-import { MAX_MONEY_MINOR } from '@pixel-scientists/domain/platform';
+import { MAX_MONEY_MINOR, visibleWords } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { fundsMessages, says, type FundsMessage } from './messages.ts';
@@ -75,6 +75,13 @@ export const pageSchema = z.coerce.number().int().min(1).max(100_000).default(1)
 /** Words to search by, in a query. */
 export const searchSchema = z
   .string()
+  .overwrite(visibleWords)
   .trim()
   .max(100, says(fundsMessages.searchTooLong))
   .default('');
+
+/** A day in the years the database keeps, so that a mistyped year is refused beside its field. */
+export const dayInRange = dateSchema.refine(
+  (day) => day >= '2000-01-01' && day < '2101-01-01',
+  says(fundsMessages.dayRange),
+);

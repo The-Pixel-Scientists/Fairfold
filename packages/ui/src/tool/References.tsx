@@ -9,6 +9,7 @@ import { useState } from 'react';
 
 import {
   Button,
+  CheckboxGroup,
   Link,
   Notice,
   Panel,
@@ -40,6 +41,8 @@ export interface ListedReference {
   readonly state: 'asked' | 'expired' | 'given' | 'declined';
   readonly askedAt: string;
   readonly askedBy: string | null;
+  /** Whoever asked said that they had told who it is about. */
+  readonly applicantTold?: boolean | undefined;
   /** How many links they have been sent. */
   readonly asks: number;
   readonly linkEndsAt: string | null;
@@ -53,7 +56,7 @@ export interface ReferencesShown {
   readonly questions: readonly string[];
 }
 
-type AskInput = { name: string; email: string; capacity: string };
+type AskInput = { name: string; email: string; capacity: string; applicantTold?: true };
 
 export interface ReferencesProps<L extends ReferencesShown> {
   /** What the tool calls whoever it is about. */
@@ -64,6 +67,12 @@ export interface ReferencesProps<L extends ReferencesShown> {
   example: string;
   initial: L;
   mayAsk: boolean;
+  /** Nothing more is wanted: a link still out has stopped working. */
+  over?: boolean;
+  /** Words above the list, such as how many were asked for. */
+  wanted?: string;
+  /** Whoever asks says they have told them, for someone they did not name or asked to hear about. */
+  mustTell?: boolean;
   limits: { readonly references: number; readonly asks: number; readonly days: number };
   /** Where the questions are set, or null for someone who cannot change them. */
   settings: { readonly to: string; readonly label: string } | null;
@@ -75,6 +84,8 @@ export interface ReferencesProps<L extends ReferencesShown> {
   ) => Promise<L>;
   askAgain: (referenceId: string) => Promise<L>;
   remove: (referenceId: string) => Promise<L>;
+  /** Takes out someone who was named and never asked. */
+  takeOut: (refereeId: string) => Promise<L>;
 }
 
 const states = {
@@ -83,6 +94,8 @@ const states = {
   given: { label: 'Given', tone: 'success' },
   declined: { label: 'Cannot give one', tone: 'neutral' },
 } as const;
+
+const capital = (word: string) => `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`;
 
 const dayOf = (instant: string, timeZone: string) => momentWords(new Date(instant), timeZone).day;
 
@@ -93,9 +106,10 @@ function AskDialog<L extends ReferencesShown>({
   ask,
   questions,
   named,
+  mustTell = false,
   onSaved,
   onClose,
-}: Pick<ReferencesProps<L>, 'who' | 'example' | 'ask'> & {
+}: Pick<ReferencesProps<L>, 'who' | 'example' | 'ask' | 'mustTell'> & {
   days: number;
   questions: readonly string[];
   /** Who they named, where that is who is being asked. */
@@ -106,18 +120,21 @@ function AskDialog<L extends ReferencesShown>({
   const [name, setName] = useState(named?.name ?? '');
   const [email, setEmail] = useState(named?.email ?? '');
   const [capacity, setCapacity] = useState(named?.capacity ?? '');
+  const [told, setTold] = useState(false);
+  const moved = named !== null && email.trim().toLowerCase() !== named.email.toLowerCase();
+  const asksTold = mustTell && (named === null || named.askFirst || moved);
   const requestKey = useRequestKey();
   const form = useSubmit(
-    ['name', 'email', 'capacity'],
+    ['name', 'email', 'capacity', 'applicantTold'],
     naming(topField, async () => {
-      const body = { name, email, capacity };
+      const body = { name, email, capacity, ...(told ? { applicantTold: true as const } : {}) };
       onSaved(await ask(body, requestKey(body), named));
     }),
   );
   return (
     <FormDialog
       title="Ask for a reference"
-      description={`We email them a link that works for ${String(days)} days. They need no account. The email does not say who it is about, and the page it opens does. Ask only someone the ${who} has named, once the ${who} knows you are about to.`}
+      description={`We email them a link that works for ${String(days)} days. They need no account. The email does not say who it is about, and the page it opens does. ${mustTell ? `Tell the ${who} before you ask anyone they did not name.` : `Ask only someone the ${who} has named, once the ${who} knows you are about to.`}`}
       submit="Send the email"
       form={form}
       onClose={onClose}
@@ -145,6 +162,25 @@ function AskDialog<L extends ReferencesShown>({
         value={capacity}
         onChange={setCapacity}
       />
+      {asksTold && (
+        <CheckboxGroup
+          id="applicantTold"
+          name="applicantTold"
+          legend={
+            named === null
+              ? `The ${who} did not name them`
+              : moved
+                ? `The ${who} did not give this address`
+                : `The ${who} asked to know first`
+          }
+          values={told ? ['told'] : []}
+          onValuesChange={(values) => {
+            setTold(values.includes('told'));
+          }}
+          error={form.errorFor('applicantTold')}
+          options={[{ value: 'told', label: `I have told the ${who} that we are asking them` }]}
+        />
+      )}
       <div className="flex flex-col gap-2 text-body text-ink">
         <p>They are asked:</p>
         <ul className="list-disc ps-5">
@@ -158,21 +194,26 @@ function AskDialog<L extends ReferencesShown>({
 }
 
 function ReferenceView({
+  who,
   reference,
   timeZone,
   mostAsks,
+  over,
   onAgain,
   onRemove,
 }: {
+  who: string;
   reference: ListedReference;
+  over: boolean;
   timeZone: string;
   mostAsks: number;
   onAgain: () => void;
   onRemove: () => void;
 }) {
   const { name, state, answers, linkEndsAt, answeredAt } = reference;
-  const said = states[state];
   const waiting = state === 'asked' || state === 'expired';
+  const said =
+    waiting && over ? ({ label: 'No longer needed', tone: 'neutral' } as const) : states[state];
   return (
     <li className="flex flex-col gap-4 border-b border-divider pb-6 last:border-b-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -181,7 +222,7 @@ function ReferenceView({
           <Tag tone={said.tone}>{said.label}</Tag>
         </h3>
         <div className="flex flex-wrap gap-3">
-          {waiting && reference.asks < mostAsks && (
+          {waiting && !over && reference.asks < mostAsks && (
             <Button onClick={onAgain}>
               Send a new link <span className="sr-only">to {name}</span>
             </Button>
@@ -202,9 +243,17 @@ function ReferenceView({
             : [{ term: 'How they know them', value: reference.capacity }]),
           {
             term: 'Asked',
-            value: `${dayOf(reference.askedAt, timeZone)} by ${reference.askedBy ?? 'someone no longer here'}`,
+            value: `${dayOf(reference.askedAt, timeZone)} by ${reference.askedBy ?? 'someone no longer here'}${waiting && !over ? `, link ${String(reference.asks)} of ${String(mostAsks)}` : ''}`,
           },
-          ...(linkEndsAt === null
+          ...(reference.applicantTold === true
+            ? [
+                {
+                  term: `${capital(who)} told`,
+                  value: `Yes, said by ${reference.askedBy ?? 'someone no longer here'}`,
+                },
+              ]
+            : []),
+          ...(linkEndsAt === null || over
             ? []
             : [
                 {
@@ -246,6 +295,7 @@ function ReferenceView({
 
 type Asking =
   | { kind: 'ask'; named: NamedReferee | null }
+  | { kind: 'takeOut'; named: NamedReferee }
   | { kind: 'again' | 'remove'; reference: ListedReference };
 
 /** One person's references, for a tool's page about them. */
@@ -255,11 +305,15 @@ export function References<L extends ReferencesShown>({
   example,
   initial,
   mayAsk,
+  over = false,
+  wanted,
+  mustTell = false,
   limits,
   settings,
   ask,
   askAgain,
   remove,
+  takeOut,
 }: ReferencesProps<L>) {
   const timeZone = useTenantTimeZone();
   const [list, setList] = useState(initial);
@@ -292,6 +346,7 @@ export function References<L extends ReferencesShown>({
     >
       <div className="flex flex-col gap-5">
         <p className="max-w-prose text-body text-muted">{about}</p>
+        {wanted !== undefined && <p className="text-body text-ink">{wanted}</p>}
         <p role="status" className="text-body text-ink empty:hidden">
           {said}
         </p>
@@ -324,15 +379,24 @@ export function References<L extends ReferencesShown>({
                       <p className="text-muted">The {who} asks to be told first.</p>
                     )}
                   </div>
-                  {mayAsk && !noQuestions && references.length < limits.references && (
+                  <div className="flex flex-wrap gap-3">
+                    {mayAsk && !noQuestions && references.length < limits.references && (
+                      <Button
+                        onClick={() => {
+                          setAsking({ kind: 'ask', named: referee });
+                        }}
+                      >
+                        Ask for a reference <span className="sr-only">from {referee.name}</span>
+                      </Button>
+                    )}
                     <Button
                       onClick={() => {
-                        setAsking({ kind: 'ask', named: referee });
+                        setAsking({ kind: 'takeOut', named: referee });
                       }}
                     >
-                      Ask for a reference <span className="sr-only">from {referee.name}</span>
+                      Take out <span className="sr-only">{referee.name}</span>
                     </Button>
-                  )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -345,9 +409,11 @@ export function References<L extends ReferencesShown>({
             {references.map((reference) => (
               <ReferenceView
                 key={reference.id}
+                who={who}
                 reference={reference}
                 timeZone={timeZone}
                 mostAsks={limits.asks}
+                over={over}
                 onAgain={() => {
                   setAsking({ kind: 'again', reference });
                 }}
@@ -367,6 +433,7 @@ export function References<L extends ReferencesShown>({
           ask={ask}
           questions={questions}
           named={asking.named}
+          mustTell={mustTell}
           onSaved={saved('We have emailed them a link.')}
           onClose={close}
         />
@@ -379,6 +446,17 @@ export function References<L extends ReferencesShown>({
           onClose={close}
           action={async () => {
             saved('We have emailed them a new link.')(await askAgain(asking.reference.id));
+          }}
+        />
+      )}
+      {asking?.kind === 'takeOut' && (
+        <ConfirmDialog
+          title={`Take out ${asking.named.name}?`}
+          description={`Their name and email address are deleted. The ${who} is not told, so let them know if they need to name someone else.`}
+          submit="Take out"
+          onClose={close}
+          action={async () => {
+            saved(`${asking.named.name} is taken out.`)(await takeOut(asking.named.id));
           }}
         />
       )}

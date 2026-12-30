@@ -81,12 +81,27 @@ export const grantProgressRowSchema = z.object({
   checks: grantCheckCountsSchema,
   /** Its rating today, by the organisation's own thresholds (ADR 0126). */
   rating: rowRatingSchema,
-  /** The latest report the grantee sent. */
+  /** The report that has been late the longest, one sent back and still due again included. */
+  lateReport: z
+    .object({
+      title: z.string(),
+      dueOn: z.iso.date(),
+      /** When staff sent it back, where they did. */
+      sentBackAt: z.iso.datetime().nullable(),
+      /** How many reminders staff have sent about it. */
+      reminders: count,
+    })
+    .nullable(),
+  /** The report staff sent back last, while the grantee puts it right. */
+  sentBack: z.object({ title: z.string(), at: z.iso.datetime() }).nullable(),
+  /** The latest report the grantee sent, less any sent back. */
   latestReport: z
     .object({
       title: z.string(),
       sentAt: z.iso.datetime(),
-      /** The answer to the question chosen, or null where it was not asked or not answered. */
+      /** Whether this report asked the question chosen. */
+      asked: z.boolean(),
+      /** The answer to it, or null where it was not asked or not answered. */
       answer: reportedAnswerSchema.nullable(),
     })
     .nullable(),

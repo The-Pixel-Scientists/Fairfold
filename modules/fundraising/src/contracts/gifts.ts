@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import { aidStandingSchema, aidStandings, giftAidBars } from './gift-aid.ts';
 import { fundraisingMessages, says } from './messages.ts';
+import { giftPaymentSchema } from './platforms.ts';
 import {
   allSchema,
   amount,
@@ -79,6 +80,8 @@ export const giftInputSchema = z
     giftAidBar: choice(giftAidBars, fundraisingMessages.giftAidBar).nullable(),
     thanksWanted: z.boolean(),
     note: paragraphs(2000),
+    /** Record it although one just like it is there already. */
+    another: z.boolean().optional(),
   })
   .refine(
     ({ promiseId, legacyId, askId }) =>
@@ -92,7 +95,7 @@ export const giftInputSchema = z
 
 export type GiftInput = z.infer<typeof giftInputSchema>;
 
-export const voidReasons = ['mistake', 'refunded', 'bounced'] as const;
+export const voidReasons = ['mistake', 'refunded', 'bounced', 'disputed'] as const;
 
 export type VoidReason = (typeof voidReasons)[number];
 
@@ -100,10 +103,13 @@ export const voidReasonLabels: Readonly<Record<VoidReason, string>> = {
   mistake: 'Recorded by mistake',
   refunded: 'Paid back to the donor',
   bounced: 'The payment did not go through',
+  disputed: 'The donor’s bank took it back',
 };
 
 export const voidGiftSchema = z.strictObject({
   reason: choice(voidReasons, fundraisingMessages.voidReason),
+  /** The day the money went back; today where nobody says. A mistake was never money, so it has none. */
+  givenBackOn: day(fundraisingMessages.givenBackOn).optional(),
 });
 
 export type VoidGift = z.infer<typeof voidGiftSchema>;
@@ -141,6 +147,9 @@ export type GiftSource = z.infer<typeof giftSourceSchema>;
 export const giftLetterSchema = z.object({
   id: idSchema,
   way: z.string(),
+  status: z.string(),
+  /** Whether it is the gift's receipt, and not a thank-you alone. */
+  receipt: z.boolean(),
   sentOn: dateSchema,
 });
 
@@ -155,6 +164,8 @@ export const giftSchema = giftRowSchema.extend({
   claimBy: dateSchema.nullable(),
   declarationId: idSchema.nullable(),
   claim: z.object({ id: idSchema, number: z.int(), status: z.string() }).nullable(),
+  /** The claims it is on as a small donation, each with how much of it. */
+  smallClaims: z.array(z.object({ id: idSchema, number: z.int(), amountMinor: z.int() })),
   /** The claim that gives back the tax on it, once it was taken out. */
   givenBack: z.object({ id: idSchema, number: z.int() }).nullable(),
   thanksWanted: z.boolean(),
@@ -167,13 +178,29 @@ export const giftSchema = giftRowSchema.extend({
   updatedAt: timestampSchema,
   voidedBy: staffSchema.nullable(),
   voidedAt: timestampSchema.nullable(),
+  /** The day the money went back, as a payment service or a person said. */
+  givenBackOn: dateSchema.nullable(),
+  /** The payment it was, where it came through a service or a giving site. */
+  payment: giftPaymentSchema.nullable(),
+  /** The payout or paying-in that took it to the bank. */
+  deposit: z.object({ id: idSchema, on: dateSchema, coming: z.boolean() }).nullable(),
+  /** The gift it stands in place of, and the one that stands in its own, after part went back. */
+  replaces: idSchema.nullable(),
+  replacedBy: idSchema.nullable(),
   /** Its amount, day and benefit are fixed, because it is on a claim. */
   fixed: z.boolean(),
 });
 
 export type Gift = z.infer<typeof giftSchema>;
 
-export const giftShows = ['all', 'unthanked', 'unnamed', 'restricted', 'voided'] as const;
+export const giftShows = [
+  'all',
+  'unthanked',
+  'unnamed',
+  'unfunded',
+  'restricted',
+  'voided',
+] as const;
 
 export type GiftShow = (typeof giftShows)[number];
 
@@ -181,6 +208,7 @@ export const giftShowLabels: Readonly<Record<GiftShow, string>> = {
   all: 'Every gift',
   unthanked: 'Not thanked yet',
   unnamed: 'Imported with no donor',
+  unfunded: 'No fund chosen',
   restricted: 'For a purpose the donor chose',
   voided: 'Taken out',
 };
@@ -196,6 +224,8 @@ export const giftQuerySchema = z.strictObject({
   promise: idSchema.optional(),
   legacy: idSchema.optional(),
   ask: idSchema.optional(),
+  /** A payment, for the gifts recorded by hand that could be the same money. */
+  payment: idSchema.optional(),
   from: dateSchema.optional(),
   to: dateSchema.optional(),
   page: pageSchema,

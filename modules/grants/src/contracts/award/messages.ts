@@ -32,6 +32,8 @@ export const awardMessages = {
     'This application has no award. Record an award in its decision and release it first.',
   notReleased:
     'The decision has not been released to the applicant yet. Release it before you offer the agreement.',
+  paymentNotReleased:
+    'The applicant has not been told of this decision yet. Release it before you send a payment.',
   agreementOffered:
     'The agreement has been offered, so its terms cannot change. Take the offer back first.',
   agreementAccepted: 'The grantee has accepted the agreement, so it can no longer change.',

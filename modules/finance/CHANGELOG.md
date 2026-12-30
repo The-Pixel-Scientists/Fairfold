@@ -4,13 +4,34 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
-## Up to v1.1.2
+## v1.2.0
 
 ### Added
 
 - **Donations and Gift Aid** go to the accounts package, a record for each sum
   that reached the bank, coded to its fund, with any fee on a line of its own. No
   donor is named. A record whose gift has since changed shows as different.
+- **Your accounts package** links straight to QuickBooks Online and Sage Intacct
+  too. In QuickBooks a member signs in and picks the company. Sage Intacct gets
+  journal entries, as drafts or posted (ADR 0120).
+- **Match to your bank**: a CSV file from online banking shows which payments
+  left the account, which did not and which may have left twice. The browser reads
+  the file and never sends it to Fairfold (ADR 0122).
+
+### Fixed
+
+- The figures over Waiting to be paid count every payment, where they stopped at
+  the first 500. Making a run says that it takes the 500 due soonest, and that the
+  rest need another.
+- Remittance advice leaves out of its total a payment the bank sent back, and
+  names no account once its bank details are deleted.
+- The link to Xero never sends a record without its fund, nor to an account that
+  Xero keeps for itself.
+
+## Up to v1.1.2
+
+### Added
+
 - **Money owed to you**: record what someone has to pay back, with one date or
   instalments. The page shows what is late, what to chase and what came in.
   Reminders are written from your own wording and sent by a person. A write-off
@@ -20,10 +41,6 @@ release brought is on the
   what is not in your accounts yet, send up to 200 records at a time, and see
   where each stands there. Programmes, funds and kinds of money owed can go to
   accounts and tracking categories of their own.
-- **Your accounts package** links straight to QuickBooks Online and Sage Intacct
-  too. In QuickBooks a member signs in and picks the company. Sage Intacct gets
-  journal entries, as drafts or posted. Neither has been tried with the package
-  itself yet.
 - Payments under a contract in Activities can be asked for, approved and
   released like a grant payment. In the accounts they go to an account of their
   own, never to grants.

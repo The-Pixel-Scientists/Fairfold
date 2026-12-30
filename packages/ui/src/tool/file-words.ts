@@ -22,6 +22,17 @@ function read(bytes: Uint8Array): Read {
   try {
     return { words: new TextDecoder('utf-8', { fatal: true }).decode(bytes), rewrite: false };
   } catch {
+    // Not all of it is UTF-8. A file that is UTF-8 but for a stray byte or two keeps its
+    // letters, with a mark where each stray byte was; only a file with more bytes that are
+    // not UTF-8 than letters that are was saved the way older Windows programs save text.
+    const lenient = new TextDecoder('utf-8').decode(bytes);
+    let letters = 0;
+    let strays = 0;
+    for (const letter of lenient) {
+      if (letter === '\uFFFD') strays += 1;
+      else if (letter > '\u007F') letters += 1;
+    }
+    if (letters > strays) return { words: lenient, rewrite: true };
     // A workbook or a picture has bytes no text file holds: it is left as it is, to be refused.
     return { words: new TextDecoder('windows-1252').decode(bytes), rewrite: !bytes.includes(0) };
   }

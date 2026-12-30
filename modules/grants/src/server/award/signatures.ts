@@ -10,6 +10,7 @@ import { peopleByIds, personAccounts } from '@pixel-scientists/party/server';
 import type {
   AgreementSignature,
   AgreementState,
+  SignedCondition,
   SigningSetting,
   SigningSettingInput,
 } from '../../contracts/index.ts';
@@ -40,18 +41,88 @@ export async function agreementReads(tx: Tx, agreementId: string): Promise<strin
   return reads.toString('hex');
 }
 
+/** An award's conditions in the order staff gave them, with the payment and report of each. */
+export async function awardConditions(tx: Tx, applicationId: string) {
+  const rows = await awardDb(tx)
+    .selectFrom('grants.award_condition as c')
+    .leftJoin('grants.payment as p', 'p.id', 'c.payment_id')
+    .leftJoin('grants.progress_report as r', 'r.id', 'c.report_id')
+    .select((eb) => [
+      'c.id',
+      'c.title',
+      'c.payment_id',
+      'c.report_id',
+      'c.state',
+      'c.decided_at',
+      'p.position',
+      eb.cast<string | null>('p.due_on', 'text').as('due_on'),
+      'p.amount_minor',
+      'r.title as report',
+      eb.cast<string | null>('r.due_on', 'text').as('reportDueOn'),
+    ])
+    .where('c.application_id', '=', applicationId)
+    .orderBy('c.position')
+    .execute();
+  return rows.map(({ position, due_on: dueOn, amount_minor: amountMinor, ...row }) => ({
+    ...row,
+    payment:
+      position === null || dueOn === null
+        ? null
+        : { number: position, dueOn, amountMinor: Number(amountMinor) },
+  }));
+}
+
+/** What an accepted agreement keeps of its conditions. */
+export interface Agreed {
+  readonly conditions:
+    readonly (Omit<SignedCondition, 'reportDueOn'> & { readonly reportDueOn?: string })[] | null;
+  /** The payment and report behind each, from migration 0567 on. */
+  readonly held?: readonly {
+    readonly title: string;
+    readonly paymentId: string | null;
+    readonly reportId: string | null;
+  }[];
+}
+
 /**
  * The conditions it was accepted with, where they are not the ones the award
- * has now. Null while they are, and for one accepted before this was kept.
+ * has now. Null while they are, and for one accepted before this was kept. A
+ * payment and a report are known by their ids, since a variation may agree
+ * another day, amount or place in the schedule for a payment, and a report's
+ * day may move. One accepted before the ids were kept goes by the number.
  */
 export function conditionsSigned(
-  agreed: { readonly conditions: readonly string[] | null } | null,
-  now: readonly { readonly title: string }[],
-): string[] | null {
-  if (agreed === null) return null;
-  const signed = [...(agreed.conditions ?? [])];
-  const inOrder = (titles: readonly string[]) => JSON.stringify([...titles].sort());
-  return inOrder(signed) === inOrder(now.map(({ title }) => title)) ? null : signed;
+  agreed: Agreed | null,
+  now: Awaited<ReturnType<typeof awardConditions>>,
+): SignedCondition[] | null {
+  // A build of 0540 before v1.2 kept only the titles, which say too little to compare.
+  if (agreed === null || agreed.conditions?.some((one) => typeof one !== 'object')) return null;
+  const signed = (agreed.conditions ?? []).map((condition) => ({
+    reportDueOn: null,
+    ...condition,
+  }));
+  const same = (one: readonly unknown[][], other: readonly unknown[][]) => {
+    const inOrder = (rows: readonly unknown[][]) =>
+      JSON.stringify(rows.map((row) => JSON.stringify(row)).sort());
+    return inOrder(one) === inOrder(other);
+  };
+  const byPlace = ({
+    title,
+    payment,
+    report,
+  }: Pick<SignedCondition, 'title' | 'payment' | 'report'>) => [
+    title,
+    payment?.number ?? null,
+    report,
+  ];
+  const isSame =
+    agreed.held === undefined
+      ? same(signed.map(byPlace), now.map(byPlace))
+      : same(
+          agreed.held.map(({ title, paymentId, reportId }) => [title, paymentId, reportId]),
+          now.map((row) => [row.title, row.payment_id, row.report_id]),
+        );
+  return isSame ? null : signed;
 }
 
 /** One person's latest signature on the offer that stands. */

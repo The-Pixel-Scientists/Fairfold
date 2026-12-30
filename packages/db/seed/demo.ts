@@ -52,6 +52,7 @@ import { writeAccountsLink } from './scenarios/demo/accounts.ts';
 import { writeActivities } from './scenarios/demo/activities.ts';
 import { writeFundraising } from './scenarios/demo/fundraising.ts';
 import { writeFundBalances } from './scenarios/demo/fund-balances.ts';
+import { writeHeldFunds } from './scenarios/demo/held-funds.ts';
 import { writeFunds } from './scenarios/demo/funds.ts';
 import { writeMoneyOwed } from './scenarios/demo/owed.ts';
 import { writeFiledEmails } from './scenarios/demo/emails.ts';
@@ -72,9 +73,11 @@ import { writeInterimReports } from './scenarios/demo/interim.ts';
 import { writeStanding } from './scenarios/demo/standing.ts';
 import { writeSurvey } from './scenarios/demo/survey.ts';
 import { writePaymentRuns } from './scenarios/demo/runs.ts';
+import { writeMailingService } from './scenarios/demo/mailing-service.ts';
 import { writeProposals } from './scenarios/demo/proposals.ts';
 import { writeTools } from './scenarios/demo/tools.ts';
 import { writeFundingMap } from './scenarios/demo/openGrants.ts';
+import { publishedToOurs, writeWhoIsWho } from './scenarios/demo/fundedElsewhere.ts';
 import { digitalDen, writeProfiles } from './scenarios/demo/workspace.ts';
 import { writeTerms } from './scenarios/demo/terms.ts';
 import { writeVolunteers } from './scenarios/demo/volunteers.ts';
@@ -170,13 +173,18 @@ export async function writeDemo(
     await writeBankMatches(writer);
     // After every application is in, because each one is screened as it arrives.
     await writeScreening(writer);
-    await writeFundingMap(writer);
+    await writeFundingMap(writer, await publishedToOurs(writer));
+    await writeWhoIsWho(writer);
     const den = await writeTenant(client, charity, password);
     await writeProfiles(writer, partWriter(client, charity, den, {}, insert));
     await writeRecruitment(writer);
     await writeMembership(writer);
     await writeCases(writer);
     await writeProposals(writer);
+    // Its charges go by what was paid out of a fund, so every payment is settled before it.
+    await writeHeldFunds(writer);
+    // Last, because it sends everyone the rest has agree.
+    await writeMailingService(writer);
     await client.query('COMMIT');
     return { ...shell, rows };
   } catch (error) {

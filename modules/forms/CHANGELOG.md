@@ -4,6 +4,19 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+### Added
+
+- Questions that run from agree to disagree, on a scale whose words you choose,
+  and an earliest and a latest date on a date question. Application and progress
+  report forms have both too.
+
+### Fixed
+
+- The file of responses gives when each came in as a date and time that a
+  spreadsheet can sort.
+
 ## Up to v1.1.2
 
 ### Added
@@ -15,9 +28,6 @@ release brought is on the
 - Three feedback templates to start from.
 - A list of responses to filter and read, with counts and spam marking.
 - How long responses are kept, set for each form.
-- Questions that run from agree to disagree, on a scale whose words you choose,
-  and an earliest and a latest date on a date question. Application and progress
-  report forms have both too.
 
 ### Security
 

@@ -45,7 +45,7 @@ import {
 import {
   boardDecisionLinkSchema,
   bulkDecisionInputSchema,
-  decisionInputSchema,
+  oneDecisionInputSchema,
   releaseInputSchema,
 } from './inputs.ts';
 import {
@@ -80,7 +80,7 @@ export const recordDecision = defineRoute({
   refusesStale: true,
   path: '/console/submissions/:submissionId/decision',
   summary: "Record or change a submission's unreleased decision, without telling the applicant",
-  body: decisionInputSchema,
+  body: oneDecisionInputSchema,
   responses: { 200: decisionSchema },
 });
 

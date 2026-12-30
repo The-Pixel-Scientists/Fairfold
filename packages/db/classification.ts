@@ -220,9 +220,16 @@ export type Article9Condition = (typeof ARTICLE_9_CONDITIONS)[number];
 
 /**
  * What a processor does, never who it is (rule 1, ADR 0012): each deployment
- * maps these roles to its own providers.
+ * maps these roles to its own providers. `mailing_service` is the one the
+ * tenant links for itself (ADR 0131).
  */
-export const PROCESSOR_ROLES = ['hosting', 'backup', 'email', 'malware_scanning'] as const;
+export const PROCESSOR_ROLES = [
+  'hosting',
+  'backup',
+  'email',
+  'malware_scanning',
+  'mailing_service',
+] as const;
 export type ProcessorRole = (typeof PROCESSOR_ROLES)[number];
 
 /**

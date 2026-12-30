@@ -4,12 +4,18 @@
 // tests and its browser specs: three reviewers, five applications each, one
 // of whom marks low. Not part of the app.
 
-import type { Criterion, StagePatterns } from '@pixel-scientists/grants/contracts';
+import type {
+  ApplicationPattern,
+  Criterion,
+  StagePatterns,
+  Withheld,
+} from '@pixel-scientists/grants/contracts';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const mean = (values: readonly number[]) =>
   round2(values.reduce((sum, value) => sum + value, 0) / values.length);
+const range = (values: readonly number[]) => round2(Math.max(...values) - Math.min(...values));
 
 const criteria: Criterion[] = [
   { id: uuid(31), label: 'Need', guidance: '', weight: 1, scaleMin: 1, scaleMax: 5 },
@@ -30,6 +36,14 @@ const given: readonly { name: string; scores: Readonly<Record<number, [number, n
   { name: 'Eastgate Music Trust', scores: { 0: [2, 2], 1: [1, 1], 2: [2, 3] } },
 ];
 
+/** Each application with its place by both means, 1 for the highest. No two here are level. */
+const placed = <T extends { mean: number; adjustedMean: number }>(rows: readonly T[]) =>
+  rows.map((row) => ({
+    ...row,
+    place: 1 + rows.filter((other) => other.mean > row.mean).length,
+    adjustedPlace: 1 + rows.filter((other) => other.adjustedMean > row.adjustedMean).length,
+  }));
+
 export function stagePatterns(
   stage: { id: string; name: string },
   change: Partial<StagePatterns> = {},
@@ -38,7 +52,8 @@ export function stagePatterns(
     stage,
     adjusting: false,
     enough: true,
-    needs: { reviewers: 3, shared: 5 },
+    tooMany: false,
+    needs: { reviewers: 3, shared: 5, most: 150 },
     groups: 1,
     sameForAll: false,
     scale: { min: 1, max: 5 },
@@ -50,36 +65,59 @@ export function stagePatterns(
       difference: points > 0 ? -1.2 : 0.6,
       adjustment: points,
     })),
-    applications: given.map(({ name, scores }, index) => {
-      const pairs = Object.entries(scores).map(([place, pair]) => ({ place: Number(place), pair }));
-      const reviews = pairs.map(({ place, pair }) => ({
-        membershipId: reviewers[place]?.membershipId ?? uuid(0),
-        total: mean(pair),
-        adjusted: round2(mean(pair) + (reviewers[place]?.points ?? 0)),
-      }));
-      return {
-        submissionId: uuid(101 + index),
-        organisation: { id: uuid(201 + index), name },
-        assigned: pairs.length,
-        submitted: pairs.length,
-        withheld: false,
-        criteria: criteria.map(({ id }, at) => {
-          const marks = pairs.map(({ pair }) => pair[at] ?? 1);
-          return {
-            criterionId: id,
-            mean: mean(marks),
-            lowest: Math.min(...marks),
-            highest: Math.max(...marks),
-          };
-        }),
-        reviews,
-        mean: mean(reviews.map(({ total }) => total)),
-        adjustedMean: mean(reviews.map(({ adjusted }) => adjusted)),
-      };
-    }),
+    applications: placed(
+      given.map(({ name, scores }, index) => {
+        const pairs = Object.entries(scores).map(([place, pair]) => ({
+          place: Number(place),
+          pair,
+        }));
+        const reviews = pairs.map(({ place, pair }) => ({
+          membershipId: reviewers[place]?.membershipId ?? uuid(0),
+          total: mean(pair),
+          adjusted: round2(mean(pair) + (reviewers[place]?.points ?? 0)),
+        }));
+        return {
+          submissionId: uuid(101 + index),
+          organisation: { id: uuid(201 + index), name },
+          assigned: pairs.length,
+          submitted: pairs.length,
+          criteria: criteria.map(({ id }, at) => {
+            const marks = pairs.map(({ pair }) => pair[at] ?? 1);
+            return {
+              criterionId: id,
+              mean: mean(marks),
+              lowest: Math.min(...marks),
+              highest: Math.max(...marks),
+            };
+          }),
+          reviews,
+          mean: mean(reviews.map(({ total }) => total)),
+          adjustedMean: mean(reviews.map(({ adjusted }) => adjusted)),
+          range: range(reviews.map(({ total }) => total)),
+          adjustedRange: range(reviews.map(({ adjusted }) => adjusted)),
+        };
+      }),
+    ),
     ...change,
   };
 }
+
+/** An application whose scores are kept from the reader. */
+export const keptBack = (
+  application: ApplicationPattern,
+  withheld: Withheld,
+): ApplicationPattern => ({
+  ...application,
+  withheld,
+  criteria: [],
+  reviews: [],
+  mean: null,
+  adjustedMean: null,
+  range: null,
+  adjustedRange: null,
+  place: null,
+  adjustedPlace: null,
+});
 
 /** The same stage before it has enough scores for an adjustment. */
 export const tooFew = (stage: { id: string; name: string }): StagePatterns => {
@@ -92,6 +130,8 @@ export const tooFew = (stage: { id: string; name: string }): StagePatterns => {
       ...row,
       reviews: row.reviews.map((review) => ({ ...review, adjusted: null })),
       adjustedMean: null,
+      adjustedRange: null,
+      adjustedPlace: null,
     })),
   };
 };

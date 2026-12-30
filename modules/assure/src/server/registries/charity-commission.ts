@@ -2,12 +2,13 @@
 //
 // Charity Commission for England and Wales (ADR 0031): the Register of
 // Charities API, one charity per request, with the key in the
-// Ocp-Apim-Subscription-Key header. The path, header and field names are
-// what ADR 0031 records from general knowledge (GK), which is not yet
-// confirmed against the register or a live key, and neither are its rate
-// limit or whether one deployment key may serve many funders. Give this
-// adapter no key until the ADR is amended with those facts; a change then
-// belongs in this file alone.
+// Ocp-Apim-Subscription-Key header. The path and the field names are the
+// ones in the Commission's own data definition for GetAllCharityDetailsV2
+// (version 1.2, read 29 December 2026): `reg_status` is "R" for a
+// registered charity and "RM" for a removed one, and the last accounts end
+// on `latest_acc_fin_year_end_date`. Not yet seen from a live answer: how a
+// date is written, the rate limit, and whether one deployment key may serve
+// many funders. A change to any of those belongs in this file alone.
 
 import { MAX_OFFICERS, type LookupOutcome, type RegistryAdapter } from '../../contracts/index.ts';
 import { day, list, parsed, pence, raw, refuse, required, text } from './parse.ts';
@@ -16,7 +17,10 @@ import { finish, isIdentifier, type Transport } from './transport.ts';
 
 const HOST = 'https://api.charitycommission.gov.uk';
 
+// The register's codes, and the words in case an answer spells them out.
 const statuses: Readonly<Record<string, 'registered' | 'removed'>> = {
+  r: 'registered',
+  rm: 'removed',
   registered: 'registered',
   removed: 'removed',
 };
@@ -40,7 +44,7 @@ export function normaliseCharity(body: unknown, identifier: string, at: Date): L
     const postcode = text(entry, 'address_post_code', 16);
     const [first, ...rest] = lines;
     const town = rest.pop();
-    const periodEnd = day(entry, 'latest_acc_fin_period_end_date');
+    const periodEnd = day(entry, 'latest_acc_fin_year_end_date');
     const money = (key: string) => {
       const amountMinor = pence(entry, key);
       return amountMinor === null ? null : { amountMinor, currency: 'GBP' as const };
@@ -49,8 +53,7 @@ export function normaliseCharity(body: unknown, identifier: string, at: Date): L
       {
         registry: 'charity_commission',
         identifier,
-        status:
-          statuses[required(entry, 'charity_registration_status', 40).toLowerCase()] ?? 'other',
+        status: statuses[required(entry, 'reg_status', 40).toLowerCase()] ?? 'other',
         registeredName: required(entry, 'charity_name', 300),
         registeredAddress:
           first === undefined || town === undefined || postcode === null
@@ -72,6 +75,8 @@ export function normaliseCharity(body: unknown, identifier: string, at: Date): L
                 income: money('latest_income'),
                 expenditure: money('latest_expenditure'),
               },
+        // The register's `reporting_status` could fill this, but a snapshot keeps
+        // "accounts overdue" for Companies House alone (migration 0054).
         accountsOverdue: null,
         officers: list(entry, 'trustee_names', MAX_OFFICERS).flatMap((trustee) => {
           const name = text(trustee, 'trustee_name', 200);

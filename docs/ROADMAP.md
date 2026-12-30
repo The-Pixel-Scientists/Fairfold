@@ -7,11 +7,11 @@ into a [milestone](https://github.com/The-Pixel-Scientists/Fairfold/milestones)
 for each release. This page is the summary. These are plans, and dates can
 move. When one does, the milestone changes first and this page follows.
 
-Last updated 29 December 2026.
+Last updated 30 December 2026.
 
 ## In one minute
 
-- **Done:** Fairfold runs a whole funding round on synthetic data
+- **Done:** the demo of a whole funding round, from application to outcome
   ([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/tree/v0.1.0),
   October 2026). The shared platform, first versions of the five wave 1 tools
   (CRM, Due Diligence, Forms, Data Protection and Reporting) and the five wave 2
@@ -19,17 +19,17 @@ Last updated 29 December 2026.
   the repository, and the latest releases are on the
   [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 - **Now:**
-  [v1.1.2](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.1.2)
+  [v1.2.0](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.0)
   is twenty-two tools in a signed release that an organisation can install on
-  its own server and domain, with [what v1.1 adds](#new-in-v11) to v1.0. The
+  its own server and domain, with [what v1.2 adds](#new-in-v12) to v1.1. The
   eleven above have each had a depth pass:
   dashboards, history over time, lists that scale, fields and forms each funder
   defines, and payments in more than one currency, in the UK and abroad. The
   other eleven are first versions: Fund Accounting, Volunteers, Recruitment,
   Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
   Activities, Fundraising and Membership.
-- **Next:** trying the links to accounts packages and to HMRC with the real
-  thing, and fixing what that finds. Fixes come out as v1.1.3 and so on.
+- **Next:** what the first organisations to use it ask for, and fixes as we find
+  them. Fixes come out as v1.2.1 and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -55,7 +55,10 @@ deployed to the demo and checked as every persona on the same day.
 v1.1.1, released on 29 December 2026, is the first full release after it. It takes
 the place of v1.0.1 and v1.0.2, which were never published, and holds their fixes.
 v1.1.0 came out earlier the same day, but its release run stopped at the licence
-review. v1.1.2 followed that evening with fixes, so use v1.1.2.
+review. v1.1.2 followed that evening with fixes.
+
+v1.2.0, released on 30 December 2026, adds what is [new in v1.2](#new-in-v12)
+and about 85 fixes to exports and imports, so use v1.2.0.
 
 ## Self-hosting, alongside every release
 
@@ -159,9 +162,8 @@ What v1.0 adds to v0.12.3, beside the fixes:
   funds, budgets, which funds each award draws on, and moves between budgets
   with approval.
 - **Payments** keeps money owed back, such as unspent grants and recoverable
-  grants, and links to the organisation's accounts package: Xero, QuickBooks
-  Online or Sage Intacct, or a file any package can import. The three links and
-  the layouts of the file still need checking against live organisations.
+  grants, and links to the organisation's accounts package, starting with
+  Xero, or by a file any package can import.
 - **Activities** has its first version: a charity's own projects with their
   budgets, partners and milestones, buying with quotes and approval,
   contracts, help given to grantees, outcomes in Impact, and a report that
@@ -171,12 +173,86 @@ What v1.0 adds to v0.12.3, beside the fixes:
   pipeline of funders and major donors, thank-you letters, and Gift Aid claims
   that a person sends to HMRC.
 
-## Coming in v1.2
+## New in v1.2
 
+What v1.2 adds to v1.1, beside the fixes:
+
+- **Reasons and feedback.** A decision can say why there was no award, from the
+  funder's own list, with a count of each. The applicant reads the feedback
+  written for them once the decision is released
+  ([guide](admin/releasing-decisions.md)).
+- **Fairer scoring.** A rubric can say what each score means, shown to reviewers
+  as they choose, and start from one used before. Heat maps show where reviewers
+  disagree. Scores can allow for reviewers who mark high or low, with the
+  originals always beside them ([guide](admin/scoring.md)).
+- **Which grant fits.** Anyone can check the open grants against who they are,
+  where they work and how much they need, before they sign up. Nothing they
+  type leaves their browser
+  ([guide](admin/first-round.md#6-help-people-find-the-right-grant)).
+- **What is left in each fund.** Fund Accounting starts from a balance copied
+  from the accounts, adds what came in, and takes off what was paid and
+  promised ([guide](admin/funds.md#what-is-left-in-a-fund)).
+- **Funds held for donors.** A foundation that keeps money for a donor can work
+  out its charges, keep capital apart from what may be spent, record what the
+  donor said about an award, and print a statement that adds up
+  ([guide](admin/donor-funds.md)).
+- **Donations and Gift Aid in the accounts.** The link to the accounts package
+  sends them, coded to their funds, without naming a donor
+  ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
+- **Payments coming in.** Fundraising reads a charity's own Stripe, PayPal or
+  GoCardless account and never takes a payment, and it takes in files from
+  JustGiving and Enthuse. Each payout is matched to the gifts, fees and refunds in
+  it, and cash and cheques are paid in together. Refunds, disputed cards and
+  failed payments put the gift and its Gift Aid right
+  ([guide](admin/fundraising.md#connect-stripe-paypal-or-gocardless)).
+- **Receipts and small donations.** Donors can be emailed a receipt when their
+  payment is recorded, and a Gift Aid claim can take in small cash and
+  contactless donations that have no declaration
+  ([guide](admin/fundraising.md#claim-on-small-cash-donations)).
+- **QuickBooks Online and Sage Intacct,** linked beside Xero. Start with a
+  test company, then move to your own
+  ([guide](admin/accounts-package.md)).
+- **Payments matched to the bank.** A CSV file from online banking shows which
+  payments left the account, which did not and which may have left twice. The
+  browser reads it and never sends it to Fairfold
+  ([guide](admin/bank-matching.md)).
+- **References for applicants.** A round can ask applicants to name people who
+  can speak for them. Staff email one a link when they want a reference, and
+  the referee answers the funder's own questions without an account
+  ([guide](admin/first-round.md#7-ask-for-references)).
+- **Ratings and a scorecard.** Every live grant is red, amber or green from its
+  own records, by thresholds the funder sets, and says why. Each programme has a
+  scorecard, and every figure opens the grants behind it
+  ([guide](admin/ratings-and-scorecards.md)).
+- **More to ask on a form.** Questions that run from agree to disagree, in your
+  own words, and an earliest and a latest date on a date question, in every form
+  ([guide](admin/first-round.md)).
+- **Agreements signed by more than one person.** A funder says how many people
+  at the grantee must sign. Each signs in as themselves, and signs again if the
+  terms change before everybody has ([guide](admin/signing-agreements.md)).
 - **Emails, dropped in.** Drag an email from a mail program onto a person, an
   organisation, a grant or an application and it is kept there with its
   attachments. Dropped on a conversation, it becomes a message in it
   ([guide](admin/keep-an-email.md)).
+- **Who else funds an organisation.** The grants other funders have published for
+  it, in CRM and beside its application. They are matched on charity and company
+  number, and a name alone counts for nothing until somebody confirms it
+  ([guide](admin/funding-map.md#see-who-else-funds-an-organisation)).
+- **Who you speak to.** A page in CRM shows when somebody last spoke to each group
+  of organisations, how they are linked, and who you know but have never funded
+  ([guide](admin/relationships.md)).
+- **How every grant is doing.** Each live grant on one page: what is late, what
+  is waiting for you, and what the grantee answered in their latest report
+  ([guide](admin/keeping-track.md)).
+- **Applications under way.** How many are being written in each open round, and
+  how many changed this week. Counts only: never what is in one, or who is
+  writing it ([guide](admin/keeping-track.md#applications-under-way)).
+- **How long decisions take.** From sent to decided and told, for each round and
+  programme, with how many still wait and for how long
+  ([guide](admin/keeping-track.md#how-long-decisions-take)).
+- **Your mailing service.** Link your own Mailchimp account. Lists and segments
+  go there as tags, for the people who agreed, and unsubscribes and erasures
+  cross both ways ([guide](admin/mailing-service.md)).
 
 ## New in v1.1
 
@@ -213,49 +289,6 @@ What v1.1 adds to v1.0, beside the fixes:
 - **Speed.** Case Management copes with thousands of cases, and CRM's possible
   duplicates with tens of thousands of records.
 
-## New in v1.2
-
-Being built now, and on `main` as each part is finished:
-
-- **Reasons and feedback.** A decision can say why there was no award, from the
-  funder's own list, with a count of each. The applicant reads the feedback
-  written for them once the decision is released
-  ([guide](admin/releasing-decisions.md)).
-- **Fairer scoring.** A rubric can say what each score means, shown to reviewers
-  as they choose, and start from one used before. Heat maps show where reviewers
-  disagree. Scores can allow for reviewers who mark high or low, with the
-  originals always beside them ([guide](admin/scoring.md)).
-- **Which grant fits.** Anyone can check the open grants against who they are,
-  where they work and how much they need, before they sign up. Nothing they
-  type leaves their browser
-  ([guide](admin/first-round.md#6-help-people-find-the-right-grant)).
-- **What is left in each fund.** Fund Accounting starts from a balance copied
-  from the accounts, adds what came in, and takes off what was paid and
-  promised ([guide](admin/funds.md#what-is-left-in-a-fund)).
-- **Donations and Gift Aid in the accounts.** The link to the accounts package
-  sends them, coded to their funds, without naming a donor
-  ([guide](admin/accounts-package.md#send-donations-and-gift-aid)).
-- **References for applicants.** A round can ask applicants to name people who
-  can speak for them. Staff email one a link when they want a reference, and
-  the referee answers the funder's own questions without an account
-  ([guide](admin/first-round.md#7-ask-for-references)).
-- **Ratings and a scorecard.** Every live grant is red, amber or green from its
-  own records, by thresholds the funder sets, and says why. Each programme has a
-  scorecard, and every figure opens the grants behind it
-  ([guide](admin/ratings-and-scorecards.md)).
-- **More to ask on a form.** Questions that run from agree to disagree, in your
-  own words, and an earliest and a latest date on a date question, in every form
-  ([guide](admin/first-round.md)).
-- **How every grant is doing.** Each live grant on one page: what is late, what
-  is waiting for you, and what the grantee answered in their latest report
-  ([guide](admin/keeping-track.md)).
-- **Applications under way.** How many are being written in each open round, and
-  how many changed this week. Counts only: never what is in one, or who is
-  writing it ([guide](admin/keeping-track.md#applications-under-way)).
-- **How long decisions take.** From sent to decided and told, for each round and
-  programme, with how many still wait and for how long
-  ([guide](admin/keeping-track.md#how-long-decisions-take)).
-
 ## What comes later
 
 [Parked issues](https://github.com/The-Pixel-Scientists/Fairfold/labels/parked)
@@ -266,7 +299,7 @@ Whoever hosts an organisation's copy of Fairfold holds its certification, such
 as Cyber Essentials, and its data protection impact assessment. The
 [hardening checklist](self-hosting/hardening.md) is where to start.
 
-[What v1.1 leaves out](demo/mvp1-known-gaps.md) lists every gap
+[What v1.2 leaves out](demo/mvp1-known-gaps.md) lists every gap
 we know about, in plain words.
 
 ## One tool for any funder

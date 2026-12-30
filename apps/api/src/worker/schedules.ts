@@ -33,6 +33,7 @@ import {
   fileFanOutQueue,
   finderFanOutQueue,
   financeFanOutQueue,
+  fundraisingFanOutQueue,
   mailLogFanOutQueue,
   warehouseFanOutQueue,
   reportFanOutQueue,
@@ -65,6 +66,7 @@ export const schedules: readonly JobSchedule[] = [
     also: 'cases.reminder_scan',
   }),
   defineSchedule(financeFanOutQueue, '10 5 * * *', { target: 'finance.accounts_scan' }),
+  defineSchedule(fundraisingFanOutQueue, '50 4 * * *', { target: 'fundraising.payment_scan' }),
   defineSchedule(openGrantsQueue, '45 4 * * *', {}),
   defineSchedule(sanctionsListQueue, '15 6 * * *', {}),
   defineSchedule(registerQueue, '30 6 * * *', {}),
@@ -73,7 +75,10 @@ export const schedules: readonly JobSchedule[] = [
     target: 'crm.mail_log',
     also: 'grants.reply_mail',
   }),
-  defineSchedule(reportFanOutQueue, '10 * * * *', { target: 'insight.report_schedule_scan' }),
+  defineSchedule(reportFanOutQueue, '10 * * * *', {
+    target: 'insight.report_schedule_scan',
+    also: 'engage.service_scan',
+  }),
   defineSchedule(privacyFanOutQueue, '45 7 * * *', {
     target: 'privacy.request_reminder_scan',
     also: 'platform.access_alert_scan',

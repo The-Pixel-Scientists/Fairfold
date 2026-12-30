@@ -21,7 +21,7 @@ import {
   type CustomField,
   type CustomValue,
 } from './fields.ts';
-import { minorDigitsOf, type Currency } from './money.ts';
+import { isCurrency, minorDigitsOf, type Currency } from './money.ts';
 import type { ModuleId } from './modules.ts';
 
 const idSchema = z.uuid();
@@ -88,16 +88,43 @@ export function readNumber(cell: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** An amount in `currency`'s minor units, zero included, or null. */
+/**
+ * "25.000": twenty-five thousand where a comma is the decimal mark and a full
+ * stop sets off thousands, as in a file with semicolons between its columns.
+ * No file writes pounds and pence to three places, so for a currency with
+ * fewer the amount could be either and is refused, not read as twenty-five.
+ */
+export const groupedByFullStop = (amount: string, minorDigits: number): boolean =>
+  minorDigits < 3 && /^[1-9]\d{0,2}(\.\d{3})+$/.test(amount);
+
+/** The currencies each sign can stand for, the likeliest first. */
+const SIGNS: Readonly<Record<string, readonly Currency[]>> = {
+  '£': ['GBP', 'EGP'],
+  '€': ['EUR'],
+  '¥': ['JPY', 'CNY'],
+  $: ['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'TWD', 'MXN', 'ARS', 'CLP', 'COP'],
+};
+
+/** The currency an amount says it is in where that is not `currency`, as its code, or null. */
+export function otherCurrencyIn(cell: string, currency: Currency): string | null {
+  const code = (cell.match(/[A-Z]{3}/g) ?? []).find((word) => isCurrency(word));
+  if (code !== undefined) return code === currency ? null : code;
+  const meant = SIGNS[/[£$€¥]/.exec(cell)?.[0] ?? ''];
+  return meant === undefined || meant.includes(currency) ? null : (meant[0] ?? null);
+}
+
+/** An amount in `currency`'s minor units, zero included, or null. One in another currency is null. */
 function minorOf(cell: string, currency: Currency): number | null {
-  const text = cell
+  if (otherCurrencyIn(cell, currency) !== null) return null;
+  const trimmed = cell.trim();
+  const after = trimmed.startsWith(currency) ? trimmed.slice(currency.length) : trimmed;
+  const text = (after.endsWith(currency) ? after.slice(0, -currency.length) : after)
     .trim()
-    .replace(/^[A-Z]{3}\s*/, '')
-    .replace(/\s*[A-Z]{3}$/, '')
     .replace(/^[£$€¥]\s*/, '');
   if (!PLAIN_NUMBER.test(text)) return null;
   const [whole = '0', fraction = ''] = text.replaceAll(',', '').split('.');
   const digits = minorDigitsOf(currency);
+  if (groupedByFullStop(text, digits)) return null;
   if (fraction.length > digits && /[1-9]/.test(fraction.slice(digits))) return null;
   const minor = Number(whole + fraction.slice(0, digits).padEnd(digits, '0'));
   return Number.isSafeInteger(minor) ? minor : null;
@@ -106,7 +133,8 @@ function minorOf(cell: string, currency: Currency): number | null {
 /**
  * The amount a cell holds in `currency`'s minor units, or null: "£25,000",
  * "25000.50", "EUR 1,200", "1 200,00" is refused (a comma is a thousands
- * separator only). Never negative or zero.
+ * separator only), and so is "25.000", which another country reads as
+ * twenty-five thousand. Never negative or zero.
  */
 export function readAmount(cell: string, currency: Currency): number | null {
   const minor = minorOf(cell, currency);

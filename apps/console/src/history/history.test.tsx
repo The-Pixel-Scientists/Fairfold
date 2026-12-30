@@ -60,6 +60,8 @@ const file = () =>
     [
       'Application ID,Organisation,Received,Status,Amount awarded,Project summary\n' +
         'OLD-1,Ashby Trust,03/04/2019,Approved,"£12,500",A new roof\n' +
+        // A blank line, as a spreadsheet leaves between two blocks of rows.
+        '\n' +
         'OLD-2,Nobody,2019-04-05,Rejected,,\n',
     ],
     'applications.csv',
@@ -151,8 +153,9 @@ describe('grants history', () => {
         'No organisation in the CRM has this identifier or name. Add it to the CRM first.',
       ),
     ).toBeTruthy();
-    // OLD-2 is the second row of history, which a spreadsheet shows as row 3 under the headings.
-    expect(within(rows).getByRole('cell', { name: '3' })).toBeTruthy();
+    // OLD-2 is the second row of history, sent as row 2, which the spreadsheet shows as row 4:
+    // under the headings, the first row and a blank line.
+    expect(within(rows).getByRole('cell', { name: '4' })).toBeTruthy();
   });
 
   it("leaves out the last import's round when it is another programme's", async () => {

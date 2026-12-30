@@ -11,13 +11,11 @@ import {
   fundraisingMessages,
   fundraisingRefusals,
   noteNaming,
-  promiseStanding,
   type GiftImport,
   type GiftImported,
   type GiftImportList,
   type ImportCheck,
   type ImportChecked,
-  type NewDonor,
 } from '../contracts/index.ts';
 import {
   fieldProblem,
@@ -25,12 +23,12 @@ import {
   iso,
   present,
   type Args,
-  type FundraisingContext,
   type FundraisingDependencies,
   type Tx,
 } from './context.ts';
 import { checkMoney } from './money.ts';
-import { isLive, readPromises, type PromiseWork } from './promises.ts';
+import { promiseFinder } from './matching.ts';
+import { addDonors, donorKey } from './new-donors.ts';
 import { mayUse, readSettings } from './settings.ts';
 
 const IMPORTS_SHOWN = 20;
@@ -42,6 +40,20 @@ interface Known {
   readonly reference: string | null;
   /** Its note, as names are compared, where it came from a file and names nobody. */
   readonly unnamed: string | null;
+  /** The file it came from, where it has no donor, no reference and no words at all. */
+  readonly bare: string | null;
+}
+
+/** How many gifts there are of each sum on each day. */
+function tally(
+  gifts: readonly { readonly receivedOn: string; readonly amountMinor: number }[],
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { receivedOn, amountMinor } of gifts) {
+    const key = `${receivedOn} ${String(amountMinor)}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /** The gifts already here on the days a file covers, or with its references. */
@@ -72,25 +84,20 @@ async function known(
     )
     .orderBy('received_on', 'desc')
     .execute();
-  return found.map((row) => ({
-    donorId: row.donor_party_id,
-    receivedOn: row.received_day,
-    amountMinor: Number(row.amount_minor),
-    reference: row.reference,
-    unnamed:
-      row.import_id !== null && row.donor_party_id === null && row.reference === null
-        ? searchKey(row.note)
-        : null,
-  }));
+  return found.map((row) => {
+    const nobody = row.import_id !== null && row.donor_party_id === null && row.reference === null;
+    const words = nobody ? searchKey(row.note) : '';
+    return {
+      donorId: row.donor_party_id,
+      receivedOn: row.received_day,
+      amountMinor: Number(row.amount_minor),
+      reference: row.reference,
+      // Only words tell one such gift from another: with none, see `bare`.
+      unnamed: words || null,
+      bare: nobody && words === '' ? row.import_id : null,
+    };
+  });
 }
-
-/** A name as it is compared: O’Brien is O'Brien, whichever apostrophe a file holds. */
-const fullName = ({ firstName, lastName }: NewDonor): string =>
-  searchKey(`${firstName} ${lastName}`);
-
-/** What tells one new donor of a file from another. */
-const donorKey = ({ firstName, lastName, email }: NewDonor): string =>
-  email === '' ? fullName({ firstName, lastName, email }) : email.toLowerCase();
 
 export function importHandlers(deps: FundraisingDependencies) {
   const field = fieldProblem(deps);
@@ -135,86 +142,58 @@ export function importHandlers(deps: FundraisingDependencies) {
       return { donorId, by };
     });
     const donors = await deps.supporters(tx, present(matched.map(({ donorId }) => donorId)));
-    const { lateDays } = await readSettings(tx);
-    const today = await deps.today(tx);
-    const live = new Map<string, PromiseWork[]>();
-    for (const work of await readPromises(tx, today, lateDays)) {
-      if (!isLive(work) || work.currency !== currency) continue;
-      live.set(work.donorId, [...(live.get(work.donorId) ?? []), work]);
+    const promises = await promiseFinder(deps, tx);
+    // A row with no donor, no reference and no words has nothing of its own to be known by.
+    // One such gift may be another of the same sum that day, as on two collectors' sheets,
+    // so a row is not taken for a repeat because one like it is here. A whole sheet sent
+    // twice is: every such row of the file, counted, is in one earlier file. Two sheets
+    // alike in every row cannot be told apart, and the person decides.
+    const isBare = (row: (typeof rows)[number], index: number): boolean =>
+      row.reference === null &&
+      (matched[index]?.donorId ?? null) === null &&
+      searchKey(noteNaming(row)) === '';
+    const bareRows = tally(rows.filter(isBare));
+    const earlier = new Map<string, Known[]>();
+    for (const gift of already) {
+      if (gift.bare !== null) earlier.set(gift.bare, [...(earlier.get(gift.bare) ?? []), gift]);
     }
-    // Each earlier row counts, so a year of one regular gift goes on filling it.
-    const counted = new Map<string, number>();
-    const promiseFor = (donorId: string, amountMinor: number): string | null => {
-      const work = (live.get(donorId) ?? []).find(({ id, facts }) => {
-        if (facts.kind === 'regular') return facts.amountMinor === amountMinor;
-        const receivedMinor = facts.receivedMinor + (counted.get(id) ?? 0);
-        const { next } = promiseStanding({ ...facts, receivedMinor }, today, lateDays);
-        return next?.amountMinor === amountMinor;
+    const sentBefore =
+      bareRows.size > 0 &&
+      [...earlier.values()].some((gifts) => {
+        const kept = tally(gifts);
+        return [...bareRows].every(([key, count]) => (kept.get(key) ?? 0) >= count);
       });
-      if (work === undefined) return null;
-      counted.set(work.id, (counted.get(work.id) ?? 0) + amountMinor);
-      return work.id;
-    };
     return {
       rows: rows.map((row, index) => {
         const { donorId, by } = matched[index] ?? { donorId: null, by: 'none' as const };
         const donor = donorId === null ? undefined : donors.get(donorId);
-        const duplicate = already.some(
-          (gift) =>
-            gift.receivedOn === row.receivedOn &&
-            gift.amountMinor === row.amountMinor &&
-            ((row.reference !== null && gift.reference === row.reference) ||
-              (donorId !== null && gift.donorId === donorId) ||
-              // A gift from nobody we know, with no reference: the same words in an earlier file.
-              (row.reference === null &&
-                donorId === null &&
-                gift.unnamed === searchKey(noteNaming(row)))),
-        );
+        const words = searchKey(noteNaming(row));
+        const duplicate =
+          (sentBefore && isBare(row, index)) ||
+          already.some(
+            (gift) =>
+              gift.receivedOn === row.receivedOn &&
+              gift.amountMinor === row.amountMinor &&
+              ((row.reference !== null && gift.reference === row.reference) ||
+                (donorId !== null && gift.donorId === donorId) ||
+                // A gift from nobody we know, with no reference: the same words in an
+                // earlier file.
+                (row.reference === null &&
+                  donorId === null &&
+                  words !== '' &&
+                  gift.unnamed === words)),
+          );
         return {
           donor: donor ?? null,
           by: donor === undefined && by !== 'several' ? 'none' : by,
           duplicate,
-          promiseId: donorId === null || duplicate ? null : promiseFor(donorId, row.amountMinor),
+          promiseId:
+            donorId === null || duplicate
+              ? null
+              : promises.find(donorId, currency, row.amountMinor),
         };
       }),
     };
-  }
-
-  /**
-   * The people to add, each once, so two rows from one person are one person:
-   * by email address, or by name for those without one.
-   */
-  async function addDonors(
-    tx: Tx,
-    context: FundraisingContext,
-    wanted: readonly NewDonor[],
-  ): Promise<ReadonlyMap<string, string>> {
-    // Two people can share an address, and a gift is never put down to the wrong one.
-    const people = new Map<string, NewDonor>();
-    for (const person of wanted) {
-      const earlier = people.get(donorKey(person));
-      if (earlier !== undefined && fullName(earlier) !== fullName(person)) {
-        throw deps.refuse(409, fundraisingRefusals.addressHeld);
-      }
-      people.set(donorKey(person), person);
-    }
-    if (people.size === 0) return new Map();
-    if (!deps.mayAddPeople(context)) throw deps.refuse(409, fundraisingRefusals.newPeople);
-    const ids = new Map(
-      await deps.byEmail(
-        tx,
-        [...people.values()].flatMap(({ email }) => (email === '' ? [] : [email.toLowerCase()])),
-      ),
-    );
-    const names = await deps.supporters(tx, [...ids.values()]);
-    for (const [key, person] of people) {
-      const holder = ids.get(key);
-      if (holder === undefined) ids.set(key, await deps.addPerson(tx, context, person));
-      else if (searchKey(names.get(holder)?.name ?? '') !== fullName(person)) {
-        throw deps.refuse(409, fundraisingRefusals.addressHeld);
-      }
-    }
-    return ids;
   }
 
   async function importGifts({
@@ -264,6 +243,7 @@ export function importHandlers(deps: FundraisingDependencies) {
       throw deps.refuse(409, fundraisingRefusals.importTaken);
     }
     const added = await addDonors(
+      deps,
       tx,
       context,
       rows.flatMap(({ newDonor }) => (newDonor === null ? [] : [newDonor])),
@@ -322,6 +302,7 @@ export function importHandlers(deps: FundraisingDependencies) {
     const rows = await fundraisingDb(tx)
       .selectFrom('fundraising.gift_import')
       .select(['id', 'file_name', 'gifts', 'created_at'])
+      .where('platform', 'is', null)
       .orderBy('created_at', 'desc')
       .orderBy('id')
       .limit(IMPORTS_SHOWN)

@@ -35,6 +35,10 @@ export const fundraisingMessages = {
   askCurrency: 'This ask is in another currency. Choose one in the same currency.',
   donor: 'Choose a person or an organisation from the search results.',
   receivedOn: 'Enter the day it came in, which cannot be after today.',
+  returnGift:
+    'Choose a gift this money could have gone back from: in the same currency, no smaller, and from before it went back.',
+  giftAlike:
+    'A gift like this is recorded already, with the same amount and day. If this is another one, say so below and record it again.',
   amount: 'Enter an amount above zero, up to 1,000,000,000.',
   benefit: 'Enter what the donor got back, from zero up to the size of the gift.',
   currency: 'Choose a currency your organisation uses.',
@@ -48,6 +52,7 @@ export const fundraisingMessages = {
   ask: 'Choose an ask from the list.',
   giftAidBar: 'Choose a reason from the list, or leave it empty.',
   voidReason: 'Say why it is being taken out.',
+  givenBackOn: 'Enter the day the money went back, from the day the gift came in up to today.',
   frequency: 'Choose how often it is paid.',
   startsOn: 'Enter the day of the first payment.',
   endsOn: 'Enter a last day that is on or after the first day, or leave it empty.',
@@ -93,6 +98,28 @@ export const fundraisingMessages = {
   importName: 'Choose a file with a name of up to 200 characters.',
   personName: 'Enter their first and last name.',
   personEmail: 'Enter an email address.',
+  sourceName: 'Enter a name for this connection.',
+  sourceSecret: 'Enter the whole key, as the service shows it, of the kind described here.',
+  sourceAccountName: 'Enter the client ID, as the service shows it.',
+  sourceTooOld: 'PayPal looks back three years at most. Choose a later day.',
+  sourceStartOn: 'Enter the first day to read payments from, which cannot be after today.',
+  paymentsChosen: 'Choose from 1 to 100 payments, each once.',
+  paymentGift:
+    'Choose a gift of the same amount, in the same currency, that has not been taken out.',
+  fileReference: 'Give a reference of up to 60 letters and numbers, as the file shows it.',
+  fileRows: 'Take in from 1 to 1,000 rows at a time.',
+  fileGiftAid:
+    'This file has Gift Aid the site paid. Say that the site claims the Gift Aid, so that nobody claims it again.',
+  fileGiftAidLeft:
+    'A row says the site has not claimed Gift Aid, and also gives an amount of Gift Aid. Take one of them out.',
+  fileRepeats: 'Two rows have the same reference. Choose the column that is different for each.',
+  receiptLetter:
+    'Choose a letter that names the gifts and your organisation, with {{gifts}} and {{organisation}} in its wording.',
+  smallMethods: 'Choose from your own ways to give, each once.',
+  smallYears: 'Choose tax years with small donations to claim on.',
+  paidInOn: 'Enter the day it reached the bank, which cannot be after today.',
+  paidInFee: 'Enter what was taken off, from zero up to less than the gifts come to.',
+  paidInGifts: 'Choose from 1 to 500 gifts, each once.',
 } as const;
 
 export type FundraisingMessage = (typeof fundraisingMessages)[keyof typeof fundraisingMessages];
@@ -125,7 +152,7 @@ export const fundraisingRefusals = {
   declarationClaimed:
     'Gift Aid was claimed on gifts after that day. End the declaration from a later day.',
   claimOneDraft: 'You already have a claim that has not been sent. Send it or delete it first.',
-  claimNothing: 'No gift up to that day is ready to claim.',
+  claimNothing: 'Nothing up to that day is ready to claim.',
   claimEmpty: 'There is nothing on this claim. Delete it instead.',
   claimSent: 'This claim has been sent, so what is on it stays as it is.',
   claimDraft: 'This claim has not been sent yet.',
@@ -134,6 +161,11 @@ export const fundraisingRefusals = {
   claimOver:
     'What is being given back comes to more than this claim. Tell HMRC instead, or wait for more gifts to claim on.',
   claimLate: 'A gift on this claim is now too old to claim on. Take it off the claim first.',
+  claimSmallLate:
+    'It is more than two years since the end of a tax year on this claim, so its small donations are too late. Take them off the claim first.',
+  claimSmallOver:
+    'This claim now asks for more small donations than HMRC allows for a tax year, because less Gift Aid is claimed for it. Choose the tax years again to put it right.',
+  smallOff: 'Small donations are switched off in the Fundraising settings.',
   claimEmptied:
     'The names and addresses on this claim were removed when their time was up, so its schedule cannot be made again.',
   claimLineGone: 'That gift is not on this claim.',
@@ -147,4 +179,63 @@ export const fundraisingRefusals = {
   importTaken: 'One of these rows matches a gift that is already recorded. Check the file again.',
   addressHeld:
     'Somebody else has the email address of a person you asked to add. Take the address out of the file for one of them, or leave their rows out. Then check the file again.',
+  sourceNameTaken: 'You already have a connection with this name.',
+  sourceNoKeys:
+    'This server has no key to keep credentials with, so it cannot connect to a payment service. Ask whoever runs the server to set TPS_CONNECT_SECRET.',
+  sourceDemo:
+    'Anyone can sign in to this demo, so it takes no key to a real account. Use a key from the service’s own test account.',
+  sourceDemoPaypal:
+    'Anyone can sign in to this demo, and a PayPal key does not say whether it is to a real account. So the demo takes none.',
+  sourcePractice:
+    'Practice payments never become gifts, so they are not recorded by themselves and nobody is sent a receipt.',
+  practiceNotGifts:
+    'These payments are from a practice account, where no money moved. Say that they are not gifts.',
+  sourceEnded: 'This connection was ended, so it does not change. Set up another.',
+  sourceOtherPlace:
+    'A connection stays with real payments or with practice ones. Set up another connection instead.',
+  sourceStopped: 'Put the connection right before asking it for payments.',
+  sourceExample: 'This connection is an example, so there is no account behind it to read.',
+  paymentGone: 'One of these payments is no longer here. Open the list again.',
+  paymentDone:
+    'Somebody has already dealt with one of these payments. Open the list again to see what is left.',
+  paymentNotIn: 'Only money that came in can be recorded as a gift.',
+  paymentNotBack: 'Only money that went back can take a gift out.',
+  paymentCurrency:
+    'One of these payments is in a currency your organisation does not use. Add the currency in your organisation’s settings first.',
+  paymentFirst: 'Say what the payment itself was first. Then this can be dealt with.',
+  paymentUnknown:
+    'The payment this belongs to is not here. Change the gift by hand, then say this has been dealt with.',
+  paymentInDraft:
+    'This gift is on the Gift Aid claim you are making up. Take it off the claim first.',
+  paymentGiftTaken: 'That gift already belongs to another payment.',
+  paymentDiffers:
+    'What went back does not fit the gift, because it is more than the gift or in another currency. Take the gift out by hand, then put this right.',
+  paymentHasGift:
+    'The payment this went back from is here, so what it does to the gift is worked out. Put the gift right instead.',
+  paymentClaimed:
+    'You have claimed Gift Aid on that gift, and the giving site claims it too. Take the gift out, then record this payment instead.',
+  fileTaken: 'Every row of this file is here already.',
+  fileCurrency:
+    'Some rows of this file are here already in another currency. Check the currency you chose for the file.',
+  giftSiteClaims:
+    'The giving site has claimed Gift Aid on this gift, and HMRC pays it once. So it stays off your own claims.',
+  giftHasPayment:
+    'This gift came from a payment. If the donor or the details are wrong, change the gift. If it was never a gift, say so on the payment.',
+  giftPaidIn: 'This gift was paid in with others. Undo the paying-in first.',
+  paymentMatched:
+    'One of these payments is in a payout that has been matched, so what was said about it stays as it is. If the money went back since, take the gift out instead.',
+  paymentPutRight:
+    'This money went back from a gift that is still recorded. Put the gift right instead of leaving this out.',
+  giftAmountFixed:
+    'This gift is matched to money that reached the bank, so its amount and currency stay as they are.',
+  paidInTaken: 'One of these gifts has already been paid in, or came from a payment service.',
+  paidInCurrency: 'Gifts paid in together are all in the same currency.',
+  paidInBack:
+    'One of these gifts was taken out after it was paid in, so the paying-in stays as it is.',
+  paidInClaimed:
+    'Gift Aid was claimed on small donations in this paying-in, so it stays as it is. If the claim has not been sent, take them off it first.',
+  paidInSent:
+    'This paying-in has gone to your accounts package. If it went in an accounts file, take that file back first. If it went to a linked package, void it there. Fairfold looks once a day, and lets you undo it here once it has seen that.',
+  paidInMistake:
+    'A payout is the service’s own record, so it stays. Only a paying-in made up here can be undone.',
 } as const;

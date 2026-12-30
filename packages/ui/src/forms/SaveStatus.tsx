@@ -71,3 +71,25 @@ export function SaveStatus({ state, dated = false, className }: SaveStatusProps)
     </p>
   );
 }
+
+export interface HeldAnswersProps {
+  /** Each question whose answer cannot be saved as it stands, and what is wrong with it. */
+  answers: readonly { readonly id: string; readonly question: string; readonly problem: string }[];
+}
+
+/** Says which answers a form is holding back until they are put right. Nothing when there are none. */
+export function HeldAnswers({ answers }: HeldAnswersProps) {
+  if (answers.length === 0) return null;
+  return (
+    <div className="text-body text-danger">
+      <p className="font-medium">Some answers are not saved yet. Fix them to save them.</p>
+      <ul className="mt-1 list-disc pl-5">
+        {answers.map(({ id, question, problem }) => (
+          <li key={id}>
+            {question}: {problem}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

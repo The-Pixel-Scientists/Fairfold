@@ -23,6 +23,7 @@ import {
   useLeaveGuard,
   useLoad,
   useSubmit,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import { AddFile, useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
@@ -599,6 +600,7 @@ function Form({ visit }: { visit: Visit | null }) {
 }
 
 function Edit() {
+  const tenantDay = useTenantDay();
   const visitId = useParam('visitId');
   const { state, retry } = useLoad(loadVisit, visitId);
   return (
@@ -614,7 +616,7 @@ function Edit() {
                 { label: visit.organisationName },
               ]}
               title={`Visit to ${visit.organisationName}`}
-              description={`Recorded on ${formatDay(visit.recordedAt.slice(0, 10))}. Changes are saved under your name.`}
+              description={`Recorded on ${formatDay(tenantDay(visit.recordedAt))}. Changes are saved under your name.`}
             />
             <Form visit={visit} />
           </>

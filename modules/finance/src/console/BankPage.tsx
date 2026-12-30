@@ -26,7 +26,14 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { currencyName, isCurrency, readCsvRows, todayIn } from '@pixel-scientists/domain/platform';
 import type { Currency } from '@pixel-scientists/domain/platform';
-import { ChoiceField, columnId, count, counted, FileColumns } from '@pixel-scientists/ui/tool';
+import {
+  ChoiceField,
+  columnId,
+  count,
+  counted,
+  FileColumns,
+  fileWords,
+} from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import type { Bank, BankLine } from '../contracts/index.ts';
@@ -43,7 +50,6 @@ import {
   type Opened,
   type Sign,
 } from './bank/rows.ts';
-import { wordsOf } from './code-list.ts';
 import { loadBank, loadRecentBank, undoBankLine } from './loaders.ts';
 import { PAYMENTS_PATH } from './paths.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
@@ -124,7 +130,8 @@ function ChooseFile({
       setFile(null);
       return;
     }
-    const rows = readCsvRows(await wordsOf(picked));
+    // A bank's file is often saved the way older Windows programs save text.
+    const rows = readCsvRows(await fileWords(picked));
     setName(picked.name.slice(-200));
     setFile(openRows(rows));
   }

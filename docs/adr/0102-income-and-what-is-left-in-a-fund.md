@@ -5,6 +5,8 @@
 - **Deciders:** Aaron Gardner
 - **Amends:** [ADR 0041](0041-money-and-the-finance-boundary.md) ("No ledger")
   and [ADR 0072](0072-funds-budgets-and-what-draws-on-them.md)
+- **Amended by:** [ADR 0133](0133-funds-held-for-donors.md), on charges and
+  investments recorded on a fund
 - **Builds on:** [ADR 0073](0073-accounts-link-and-money-owed.md),
   [ADR 0075](0075-supporters-gifts-and-gift-aid.md) and
   [ADR 0088](0088-a-file-any-accounts-package-can-import.md)
@@ -76,6 +78,18 @@ Option 3 (migration 0500).
   chose none, the landing page says how much there is. The choice has no date of
   its own, so changing it moves old gifts too. The page says so first. A new
   balance on both funds settles what is left in each, as for anything else.
+- Since payments coming in (ADR 0103), a gift can reach the bank days after it
+  was given, with a fee taken off. A figure from the accounts has only what the
+  bank had by its day. So **what is left** goes by the day money reached the
+  bank, which is the day of the payout or the paying-in it was in, and takes off
+  the fees kept, on that same day and from the fund that has gifts with no fund.
+  **What came in** for a period still goes by the day a gift was received and is
+  never less a fee. A gift that a payment service has yet to pay out counts as
+  come in since the last figure. A gift that is on no paying-in and in no payout
+  keeps the day it was received, because nothing tells one recorded before
+  payments were kept from one still waiting to be paid in. A gift recorded by
+  mistake is in no period; only money paid back is taken off, on the day it left
+  the bank.
 
 ### Income in the accounts
 
@@ -121,7 +135,6 @@ next one.
 - Every gift recorded on its own is a record on its own in the accounts. That
   suits bank transfers, and is long for a charity that pays in many cheques at
   once. Payments that arrive together are for the next ADR.
-- Income has been sent to a stand-in that answers as Xero does, and not to a live
-  organisation. How Xero shows a bank entry with a line below nothing, such as a
-  fee, is the first thing to check there.
-- An accountant has not reviewed the entries.
+- How Xero shows a bank entry with a line below nothing, such as a fee, is the
+  first thing to check in an organisation's own Xero.
+- An organisation agrees the entries with its accountant before it sends them.

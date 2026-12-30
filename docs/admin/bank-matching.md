@@ -39,7 +39,10 @@ the bank's description.
    out.
 6. Choose **Match**.
 
-If you use more than one currency, say which one the account is in.
+If you use more than one currency, say which one the account is in. A line in
+another currency is left out, and listed with the lines that could not be read.
+Fairfold knows it from the amount, such as "EUR 50.00" or "€50.00", from the
+heading over the amounts, or from a column that gives each line's currency.
 
 ## How it finds a payment
 
@@ -57,6 +60,8 @@ If you use more than one currency, say which one the account is in.
 
 | What it says | What it means |
 | --- | --- |
+| Matched already | You matched this line before, from this file or another. It shows our reference or names the payee. |
+| May be matched already | A line of the same day and amount was matched before, and nothing on this one says whether it is the same. Look for it under **Matched in the last 90 days** before you match it to anything. |
 | May have been paid twice | Another line, here or matched before, already paid this payment. Ask your bank. |
 | Not recorded as paid | The line is for a run that was released, and nobody has recorded that the bank paid it. Whoever releases runs does that first. |
 | More, or less, than we asked for | The amounts differ, perhaps by a bank charge. Tick that you have checked it, or choose another payment. |
@@ -67,7 +72,8 @@ If you use more than one currency, say which one the account is in.
 
 **Matched in the last 90 days** lists each line with an **Undo** button. For one
 matched longer ago, choose the bank's file again, find the line and choose
-**Undo the match**. Undoing a match leaves the payment as it was and lets you
+**Undo the match**. That is offered only where the line shows our reference or
+names the payee, because otherwise it could be another line. Undoing a match leaves the payment as it was and lets you
 match it again.
 
 Matching never changes a payment, a payment run, the date you recorded or a
@@ -81,6 +87,5 @@ the bank gave.
   payments are recorded in their own places.
 - It cannot read a file where the amounts have no sign and a separate column
   says DR or CR.
-- We have tested it on made-up files, laid out as we understand the large UK
-  banks lay out theirs, and not yet on a real bank's file. If yours is not read properly, tell us the
-  headings, and never send us the file itself.
+- Banks lay out their files differently. If yours is not read properly, tell us
+  the headings, and never send us the file itself.

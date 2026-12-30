@@ -4,6 +4,11 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.0
+
+- A meeting pack downloads whatever is in its names and titles, and gives the day
+  minutes were approved where the organisation is.
+
 ## Up to v1.1.2
 
 - Trustees and staff ask and answer questions about a meeting's papers (migration

@@ -24,8 +24,10 @@ export type FoundBy = 'reference' | 'run' | 'name' | 'amount';
 export type Finding =
   /** Payments it looks like it paid. */
   | { readonly kind: 'found'; readonly by: FoundBy; readonly payments: readonly BankPayment[] }
-  /** Matched already, from this file or one like it. */
+  /** Matched already, from this file or one like it: it shows our reference or names the payee. */
   | { readonly kind: 'before'; readonly line: BankLine }
+  /** The day and amount of lines matched before, with nothing on it to say it is one of them. */
+  | { readonly kind: 'alike'; readonly lines: readonly BankLine[] }
   /** For a payment that another line has paid. */
   | {
       readonly kind: 'double';
@@ -107,10 +109,13 @@ export function names(text: string, payee: string): boolean {
 }
 
 /**
- * The payments a line names. Where it holds the whole of a payee's name, that
- * rules out one that only starts the same. More than one payee is nobody's.
+ * The payments whose payee a line names most fully. The whole of a name rules
+ * out one that only starts the same.
  */
-function namedOn(text: string, payments: readonly BankPayment[]): BankPayment[] {
+function fullest<Payment extends Pick<BankPayment, 'payeeName'>>(
+  text: string,
+  payments: readonly Payment[],
+): Payment[] {
   const line = wordsIn(text).join('');
   const lengths = new Map(
     payments
@@ -123,7 +128,12 @@ function namedOn(text: string, payments: readonly BankPayment[]): BankPayment[] 
       }),
   );
   const most = Math.max(0, ...lengths.values());
-  const best = [...lengths].filter(([, length]) => length === most).map(([payment]) => payment);
+  return [...lengths].filter(([, length]) => length === most).map(([payment]) => payment);
+}
+
+/** The payments a line names. More than one payee is nobody's. */
+function namedOn(text: string, payments: readonly BankPayment[]): BankPayment[] {
+  const best = fullest(text, payments);
   return new Set(best.map(({ payeePartyId }) => payeePartyId)).size > 1 ? [] : best;
 }
 
@@ -152,6 +162,9 @@ export function findPayments(
   const free = (payment: BankPayment) =>
     payment.paidOn !== null && payment.lineId === null && !claimed.has(payment.requestId);
   const waiting = (payment: BankPayment) => payment.paidOn === null;
+  /** Whether a line names this payee, and no other payee of ours more fully. */
+  const mayBeFor = (line: ReadLine, payment: Pick<BankPayment, 'payeeName'>) =>
+    fullest(line.all, [...payments, payment]).includes(payment);
   const claim = (line: ReadLine, by: FoundBy, of: readonly BankPayment[]) => {
     for (const { requestId } of of) claimed.set(requestId, line);
     found.set(line, { kind: 'found', by, payments: of });
@@ -189,24 +202,28 @@ export function findPayments(
     }
   }
 
-  // 2. The same day and amount as a line matched before, unless the words are another payee's.
+  // 2. The day and amount of a line matched before, and the name of its payee.
   for (const kept of bank.lines) {
     if (used.has(kept.id)) continue;
-    const same = open().filter((line) => sameAs(line, kept));
-    const theirs = same.find((line) => kept.payments.some((of) => names(line.all, of.payeeName)));
-    const nobodys = same.find(
-      (line) =>
-        !payments.some(
-          (payment) =>
-            free(payment) &&
-            payment.amountMinor === line.amountMinor &&
-            names(line.all, payment.payeeName),
-        ),
+    const theirs = open().find(
+      (line) => sameAs(line, kept) && kept.payments.some((of) => mayBeFor(line, of)),
     );
-    const line = theirs ?? nobodys;
-    if (line === undefined) continue;
+    if (theirs === undefined) continue;
     used.add(kept.id);
-    found.set(line, { kind: 'before', line: kept });
+    found.set(theirs, { kind: 'before', line: kept });
+  }
+  // With no name on it, a line may be one of those or may be for something
+  // else, since nothing of a bank's own words is kept. So a person is told,
+  // and is not offered to undo a match that may be another line's (#796).
+  for (const line of open()) {
+    const alike = bank.lines.filter((kept) => !used.has(kept.id) && sameAs(line, kept));
+    const isAnothers = payments.some(
+      (payment) =>
+        free(payment) &&
+        payment.amountMinor === line.amountMinor &&
+        names(line.all, payment.payeeName),
+    );
+    if (alike.length > 0 && !isAnothers) found.set(line, { kind: 'alike', lines: alike });
   }
 
   const near = () =>
@@ -229,7 +246,7 @@ export function findPayments(
         pairs.map(({ payment }) => payment),
       ),
     );
-    return pairs.filter(({ payment }) => theirs.has(payment));
+    return pairs.filter(({ payment }) => theirs.has(payment) && mayBeFor(line, payment));
   });
   const alike = Map.groupBy(
     byLine,
@@ -275,19 +292,18 @@ export function findPayments(
 
   // 5. For what is left, whatever says the money has gone twice or too soon.
   for (const line of open()) {
-    const twice = payments.find(
-      (payment) =>
-        payment.paidOn !== null &&
-        !free(payment) &&
-        payment.amountMinor === line.amountMinor &&
-        daysApart(line.leftOn, payment.paidOn) <= NEAR_DAYS &&
-        names(line.all, payment.payeeName),
-    );
+    const paid = (payment: BankPayment) =>
+      payment.paidOn !== null &&
+      payment.amountMinor === line.amountMinor &&
+      daysApart(line.leftOn, payment.paidOn) <= NEAR_DAYS &&
+      mayBeFor(line, payment);
+    // Not twice where the line may as well be a payment that has no line yet.
+    const twice = payments.some((payment) => free(payment) && paid(payment))
+      ? undefined
+      : payments.find((payment) => !free(payment) && paid(payment));
     const early = payments.find(
       (payment) =>
-        waiting(payment) &&
-        payment.amountMinor === line.amountMinor &&
-        names(line.all, payment.payeeName),
+        waiting(payment) && payment.amountMinor === line.amountMinor && mayBeFor(line, payment),
     );
     const run = runs.find((of) => of.every(waiting) && totalOf(of) === line.amountMinor);
     if (early !== undefined) found.set(line, { kind: 'released', payments: [early] });

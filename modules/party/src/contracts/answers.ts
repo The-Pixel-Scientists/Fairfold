@@ -108,6 +108,11 @@ export const consoleOrganisationSchema = organisationSummarySchema.extend({
   contacts: z.array(contactSchema),
   /** When it last changed, which a save sends back (ADR 0089). */
   updatedAt: z.iso.datetime(),
+  /**
+   * Only on a record that was merged into another: the record to read in
+   * its place. The list of organisations leaves a merged record out.
+   */
+  mergedInto: idSchema.optional(),
 });
 
 export type ConsoleOrganisation = z.infer<typeof consoleOrganisationSchema>;
@@ -124,6 +129,8 @@ export const consolePersonSchema = z.object({
   consents: z.array(consentSchema),
   /** When it last changed, which a save sends back (ADR 0089). */
   updatedAt: z.iso.datetime(),
+  /** Only on a record that was merged into another: the record to read in its place. */
+  mergedInto: idSchema.optional(),
 });
 
 export type ConsolePerson = z.infer<typeof consolePersonSchema>;

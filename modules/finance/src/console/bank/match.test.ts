@@ -96,10 +96,22 @@ describe('a line matched before', () => {
     expect(find([line(1000, reference(1))], [matched], [kept(1, [matched])])).toEqual([['before']]);
   });
 
-  it('is known by its day and amount, and only once', () => {
+  it('is known by its day, its amount and the payee it names, and only once', () => {
+    const named = () => line(1000, 'PAYEE BTOWN TRUST');
+    expect(find([named(), named()], [matched], [kept(1, [matched])])).toEqual([
+      ['before'],
+      ['double', 1],
+    ]);
+  });
+
+  it('is not said to be one that only has its day and amount (#796)', () => {
+    const other = payment(2, { amountMinor: 1000 });
+    const nameless = line(1000, 'BACS REF 99');
+    expect(find([nameless], [matched, other], [kept(1, [matched])])).toEqual([['alike']]);
+    // Nor is it, once the line that was matched is in the same file.
     expect(
-      find([line(1000, 'TRANSFER'), line(1000, 'TRANSFER')], [matched], [kept(1, [matched])]),
-    ).toEqual([['before'], ['none']]);
+      find([nameless, line(1000, 'PAYEE BTOWN TRUST')], [matched, other], [kept(1, [matched])]),
+    ).toEqual([['amount', 2], ['before']]);
   });
 
   it('is not taken for another payment of the same amount on the same day', () => {
@@ -207,6 +219,61 @@ describe('the amount and the name', () => {
     );
     expect(find([line(1000, 'FRIENDS OF HACKNEY PARKS')], friends)).toEqual([['name', 2]]);
     expect(find([line(1000, 'FRIENDS OF HACKNEY')], friends)).toEqual([['none']]);
+  });
+
+  it('does not take a line that names one payee in full for another, matched before, whose name starts the same', () => {
+    const [library, parks] = ['Library', 'Parks'].map((of, index) =>
+      payment(index + 1, { amountMinor: 1000, payeeName: `Friends of Hackney ${of}` }),
+    );
+    if (library === undefined || parks === undefined) throw new Error('two payments');
+    const matched = { ...library, lineId: uuid(401) };
+    // A line kept from before names its payments as the server does, with no payee's id.
+    const before = [kept(1, [matched])].map((line) => ({
+      ...line,
+      payments: line.payments.map(
+        ({ requestId, reference, payeeName, amountMinor, currency, paidOn }) => ({
+          requestId,
+          reference,
+          payeeName,
+          amountMinor,
+          currency,
+          paidOn,
+        }),
+      ),
+    }));
+    // The other payee's line is not the line matched before.
+    expect(find([line(1000, 'FRIENDS OF HACKNEY PARKS')], [matched, parks], before)).toEqual([
+      ['name', 2],
+    ]);
+    expect(
+      find(
+        [line(1000, 'FRIENDS OF HACKNEY PARKS'), line(1000, 'FRIENDS OF HACKNEY LIBRARY')],
+        [matched, parks],
+        before,
+      ),
+    ).toEqual([['name', 2], ['before']]);
+    // A second line for the payee matched before is theirs, not the other payee's.
+    expect(
+      find([line(1000, 'FRIENDS OF HACKNEY LIBRARY', '2027-03-08')], [matched, parks], before),
+    ).toEqual([['double', 1]]);
+    // A line for the other payee at an amount they were not paid is nobody's.
+    expect(
+      find(
+        [line(1000, 'FRIENDS OF HACKNEY PARKS', '2027-03-08')],
+        [matched, { ...parks, amountMinor: 5000 }],
+        before,
+      ),
+    ).toEqual([['none']]);
+    // A name cut short may be the payment that has no line yet, so it is not a second payment.
+    expect(
+      find(
+        [line(1000, 'FRIENDS OF HACKNEY'), line(1000, 'FRIENDS OF HACKNEY LIBRARY')],
+        [library, parks],
+      ),
+    ).toEqual([
+      ['amount', 2],
+      ['name', 1],
+    ]);
   });
 
   it('finds a payment by the amount alone only where nothing else has it', () => {

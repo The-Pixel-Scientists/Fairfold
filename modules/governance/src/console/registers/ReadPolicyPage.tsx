@@ -12,6 +12,7 @@ import {
   useLoad,
   useSubmit,
   WhenLoaded,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -26,6 +27,7 @@ import { sizeText } from './words.ts';
 const load = (policyId: string) => call(readPolicy, { params: { policyId } });
 
 function Reading({ initial }: { initial: PolicyToRead }) {
+  const tenantDay = useTenantDay();
   const [policy, setPolicy] = useState(initial);
   const form = useSubmit([], async () => {
     setPolicy(
@@ -73,7 +75,7 @@ function Reading({ initial }: { initial: PolicyToRead }) {
       )}
       <div role="status">
         {policy.readAt !== null && (
-          <Notice tone="success" title={`You read this on ${formatDay(policy.readAt)}`}>
+          <Notice tone="success" title={`You read this on ${formatDay(tenantDay(policy.readAt))}`}>
             You will be asked again when a new version comes into force.
           </Notice>
         )}

@@ -12,7 +12,7 @@ import {
 } from '@pixel-scientists/domain/platform';
 
 import { assignmentStatuses } from '../../contracts/index.ts';
-import type { AssignmentStatus, ReviewSummary } from '../../contracts/index.ts';
+import type { AssignmentStatus, ReviewSummary, Withheld } from '../../contracts/index.ts';
 
 /** "1 reviewer", "3 reviewers". */
 export function countOf(count: number, one: string, other = `${one}s`): string {
@@ -122,6 +122,12 @@ export const formatInLine = (value: number): string => mapFormat.format(value);
 
 /** A range of this much or more between reviewers is worth talking through before deciding. */
 export const WIDE_SPREAD = 1.5;
+
+/** Why an application's scores are not shown to the reader, for the place they would be. */
+export const withheldWords = (because: Withheld): string =>
+  because === 'conflict'
+    ? 'Hidden, as you declared a conflict'
+    : 'Hidden until you submit your review';
 
 /** Whether reviewers are far enough apart to flag. One review has no spread to speak of. */
 export const isWide = (row: { submitted: number; range: number | null }): boolean =>

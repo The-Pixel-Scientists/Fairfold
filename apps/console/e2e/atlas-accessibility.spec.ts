@@ -7,12 +7,15 @@
 import { expect as strictExpect, test } from '../../../scripts/e2e/fixtures.ts';
 import type { Page } from '@playwright/test';
 
+import { nothing } from '../src/atlas/funding-fixtures.ts';
 import { ids, stubAtlas } from './atlas-api.ts';
 import type { AtlasOptions } from './atlas-api.ts';
 import { expectNoHorizontalScroll, expectNoViolations, variants } from './auth-axe.ts';
 
 /** Each page loads its code when it is first opened, which a busy machine or a development server's first compile can slow past five seconds. */
 const expect = strictExpect.configure({ timeout: 15_000 });
+
+const ok = (body: unknown) => ({ status: 200, body });
 
 async function go(page: Page, path: string, shows: string, options?: AtlasOptions) {
   await stubAtlas(page, options);
@@ -127,6 +130,28 @@ const states: readonly { name: string; open: (page: Page) => Promise<unknown> }[
     name: 'the add a stage dialog',
     open: (page) =>
       dialog(page, '/settings', 'Stages a gap moves through', 'Add a stage', 'Add a stage'),
+  },
+  {
+    name: 'who else funds an organisation, with a name to settle',
+    open: async (page) => {
+      await go(page, `/organisations/${ids.organisation}`, 'Published under the same name');
+      await table(page, /./);
+    },
+  },
+  {
+    name: 'an organisation nobody has published a grant to',
+    open: (page) =>
+      go(page, `/organisations/${ids.organisation}`, 'Who else funds Riverside Trust', {
+        more: { [`GET /console/funding-map/organisations/${ids.organisation}`]: ok(nothing) },
+      }),
+  },
+  {
+    name: "who else funds them, on an organisation's page in CRM",
+    open: async (page) => {
+      await stubAtlas(page);
+      await page.goto(`/northfield/crm/organisations/${ids.organisation}`);
+      await expect(page.getByRole('region', { name: 'Who else funds them' })).toBeVisible();
+    },
   },
 ];
 

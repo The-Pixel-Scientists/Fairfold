@@ -1049,7 +1049,8 @@ describe('a result', () => {
       /^Better wellbeing,People taking part,people,.+,2027-04-01,2028-03-31,40,/,
     );
     expect(first).toContain(",A grantee's report,'=SUM(A1:A9) came from the register,1,");
-    expect(first).toMatch(/,1,\d{4}-\d{2}-\d{2}T[\d:.]+Z,\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
+    // Where the organisation is, as a spreadsheet reads a date and time.
+    expect(first).toMatch(/,1,\d{4}-\d{2}-\d{2} \d{2}:\d{2},\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
     expect(lines.slice(2).join('\n')).toContain(
       'New skills,Training hours,hours,All programmes,,,,,,2026-04-01,2027-03-31,7.5,Our own measurement,,0,',
     );
@@ -1057,13 +1058,21 @@ describe('a result', () => {
 
     const hours = await exported(`&indicatorId=${ids.hours}`);
     expect(hours.count).toBe(1);
+    // Half past eleven at night in UTC on 1 June is half past midnight on 2 June in a British summer.
+    await rowsOf(
+      t.tenantA,
+      `UPDATE impact.result SET created_at = '2026-06-01T23:30:00Z'
+        WHERE framework_id = $1 AND indicator_id = $2`,
+      [id, ids.hours],
+    );
+    expect((await exported(`&indicatorId=${ids.hours}`)).csv).toContain(',0,2026-06-02 00:30,');
     const programme = await exported(`&programmeId=${submission.programme}`);
     expect(programme.count).toBe(1);
 
     const audited = (await events(t.tenantA, 'impact.results.exported')).filter(
       (row) => row.entity_id === id,
     );
-    expect(audited).toHaveLength(3);
+    expect(audited).toHaveLength(4);
 
     const nothing = await aFramework();
     expect(

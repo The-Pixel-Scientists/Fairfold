@@ -19,6 +19,7 @@ import type {
   SubmissionCountriesInput,
   Budget,
   BudgetInput,
+  Payment,
   PaymentBasis,
   PaymentSchedule,
   PaymentsInput,
@@ -187,17 +188,17 @@ export function financeHandlers(
       tx,
       rows.filter((row) => row.requested_at !== null).map((row) => row.id),
     );
-    const [closed, agreement, open] = await Promise.all([
+    const [{ awardMinor, released }, closed, agreement, open] = await Promise.all([
+      currentAward(tx, applicationId),
       isClosed(tx, applicationId),
       agreementState(tx, applicationId),
       openConditions(tx, applicationId),
     ]);
-    const heldBy = (id: string): 'agreement' | 'conditions' | null =>
-      agreement !== null && agreement !== 'accepted'
-        ? 'agreement'
-        : open.whole || open.payments.has(id)
-          ? 'conditions'
-          : null;
+    const heldBy = (id: string): Payment['held'] => {
+      if (!released) return 'release';
+      if (agreement !== null && agreement !== 'accepted') return 'agreement';
+      return open.whole || open.payments.has(id) ? 'conditions' : null;
+    };
     const payments = rows.map((row) => {
       const state = states.get(row.id);
       const waiting = row.requested_at === null && row.paid_on === null;
@@ -220,7 +221,6 @@ export function financeHandlers(
         held: waiting && !closed ? heldBy(row.id) : null,
       };
     });
-    const awardMinor = await award(tx, applicationId);
     const scheduledMinor = sum(payments.map((payment) => payment.amountMinor));
     const currency = await applicationCurrency(tx, applicationId);
     // Payments another system made before Fairfold (#215) count as paid.
@@ -515,6 +515,7 @@ export function financeHandlers(
     if (await isClosed(tx, submissionId)) throw deps.refuse(409, awardMessages.closed);
     if (row.requested_at === null) {
       const hold = await paymentHold(tx, submissionId, row.id);
+      if (hold === 'release') throw deps.refuse(409, awardMessages.paymentNotReleased);
       if (hold === 'agreement') throw deps.refuse(409, awardMessages.notAccepted);
       if (hold === 'conditions') throw deps.refuse(409, awardMessages.conditionsOpen);
     }

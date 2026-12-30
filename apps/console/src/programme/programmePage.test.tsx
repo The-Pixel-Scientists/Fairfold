@@ -85,6 +85,7 @@ describe('a programme page', () => {
           medianDays: 42,
           mostDays: 70,
           longestDays: 95,
+          told: 0,
           toldMedianDays: null,
           waiting: 7,
           longestWaitDays: 30,

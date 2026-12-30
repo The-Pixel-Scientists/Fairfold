@@ -23,8 +23,12 @@ export const party: SchemaCatalogue = {
     // The guards on an erased party's data call it as the writing role.
     // So does the mail log job, as app_mail_log (ADR 0062).
     ['party.is_erased(uuid, uuid)', ['app_api', 'app_mail_log', 'app_worker']],
-    // The public unsubscribe route alone calls it (ADR 0033).
-    ['party.record_unsubscribe(uuid, uuid, text, text, bytea, integer, uuid)', ['app_api']],
+    // The public unsubscribe route calls it (ADR 0033), and the worker for
+    // somebody who left at the funder's mailing service (ADR 0131).
+    [
+      'party.record_unsubscribe(uuid, uuid, text, text, bytea, integer, uuid)',
+      ['app_api', 'app_worker'],
+    ],
   ],
   definerFunctions: [
     [

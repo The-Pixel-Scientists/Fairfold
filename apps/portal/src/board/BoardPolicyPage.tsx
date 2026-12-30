@@ -10,7 +10,7 @@ import {
   readTrusteePolicy,
 } from '@pixel-scientists/governance/contracts';
 import type { PolicyToRead } from '@pixel-scientists/governance/contracts';
-import { Button, Notice, useParams, useSubmit } from '@pixel-scientists/ui';
+import { Button, Notice, useParams, useSubmit, useTenantDay } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -25,6 +25,7 @@ const fileHref = (policyId: string) =>
   `${apiBasePath}${downloadTrusteePolicy.path.replace(':policyId', encodeURIComponent(policyId))}`;
 
 function Policy({ initial }: { initial: PolicyToRead }) {
+  const tenantDay = useTenantDay();
   const [policy, setPolicy] = useState(initial);
   const form = useSubmit([], async () => {
     setPolicy(
@@ -58,7 +59,7 @@ function Policy({ initial }: { initial: PolicyToRead }) {
       )}
       <div role="status">
         {policy.readAt !== null && (
-          <Notice tone="success" title={`You read this on ${dayOf(policy.readAt)}`}>
+          <Notice tone="success" title={`You read this on ${dayOf(tenantDay(policy.readAt))}`}>
             We will ask again when a new version comes into force.
           </Notice>
         )}

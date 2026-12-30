@@ -4,8 +4,8 @@ import { DataTable, Panel, RunningTotalChart, useLoad, WhenLoaded } from '@pixel
 import type { Column } from '@pixel-scientists/ui';
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
-import { plannedSeries, spentSeries } from '../../contracts/index.ts';
-import type { Budget, SpendReport } from '../../contracts/index.ts';
+import { plannedSeries, planWithin, spentSeries } from '../../contracts/index.ts';
+import type { Budget, SpendReport, WorkDates } from '../../contracts/index.ts';
 import { pounds } from './drafts.ts';
 import { loadSpendHistory } from './loaders.ts';
 
@@ -56,7 +56,15 @@ const columnsIn = (currency: string): readonly Column<Row>[] => [
   { key: 'reportedAt', header: 'Sent', align: 'end', cell: (row) => dateOf(row.reportedAt) },
 ];
 
-function History({ budget, reports }: { budget: Budget; reports: SpendReport[] }) {
+function History({
+  budget,
+  work,
+  reports,
+}: {
+  budget: Budget;
+  work: WorkDates;
+  reports: SpendReport[];
+}) {
   if (reports.length === 0) {
     return (
       <p className="text-body text-muted">
@@ -84,12 +92,16 @@ function History({ budget, reports }: { budget: Budget; reports: SpendReport[] }
         title="Spent so far, against the plan"
         points={spentSeries(reports)}
         pointsLabel="Spent"
-        plan={plannedSeries(
-          budget.lines.map((line) => ({
-            year: line.year,
-            quarter: line.quarter,
-            committedMinor: line.contractedMinor ?? line.plannedMinor,
-          })),
+        plan={planWithin(
+          plannedSeries(
+            budget.lines.map((line) => ({
+              year: line.year,
+              quarter: line.quarter,
+              committedMinor: line.contractedMinor ?? line.plannedMinor,
+            })),
+          ),
+          work.startsOn,
+          work.endsOn,
         )}
         planLabel="Planned"
         ceiling={{ value: committed, label: 'Committed' }}

@@ -84,6 +84,14 @@ describe('reviewer workload', () => {
     expect(within(table).getByText('Nothing to compare yet')).toBeTruthy();
   });
 
+  it('says when scores hidden from the reader are left out of the comparison', async () => {
+    stubApi({ ...manager(), [WORKLOAD]: ok({ ...workload, leftOut: 2 }) });
+    openConsole(PATH);
+
+    const title = await screen.findByText('Some scores are left out of the comparison');
+    expect(title.parentElement?.textContent).toContain('2 applications are hidden from you');
+  });
+
   it('is not there for a reviewer', async () => {
     stubApi(reviewer());
     openConsole(PATH);

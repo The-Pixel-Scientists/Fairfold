@@ -19,7 +19,11 @@ import {
   signaturesToCome,
   signerRoleSchema,
 } from '@pixel-scientists/grants/contracts';
-import type { ApplicantAgreement, Application } from '@pixel-scientists/grants/contracts';
+import type {
+  ApplicantAgreement,
+  Application,
+  SignedCondition,
+} from '@pixel-scientists/grants/contracts';
 import {
   Button,
   Checkbox,
@@ -30,6 +34,7 @@ import {
   Tag,
   buttonLook,
   useParams,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import { useCallback, useState } from 'react';
 
@@ -58,6 +63,25 @@ const formatDate = (date: string) => dateFormat.format(new Date(`${date.slice(0,
 const pounds = (amountMinor: number, currency: string) =>
   formatMoney({ amountMinor, currency: isCurrency(currency) ? currency : 'GBP' });
 
+/** What a condition holds back and what meets it, as the signer agrees to it. */
+function conditionTerms(
+  {
+    payment,
+    report,
+    reportDueOn = null,
+  }: Partial<Pick<SignedCondition, 'payment' | 'report' | 'reportDueOn'>>,
+  currency: string,
+): string {
+  if (payment === undefined) return '';
+  const held =
+    payment === null
+      ? 'Holds back every payment'
+      : `Holds back payment ${String(payment.number)}, ${pounds(payment.amountMinor, currency)} due ${formatDate(payment.dueOn)}`;
+  return report === null || report === undefined
+    ? `${held}.`
+    : `${held}. Met when ${report}${reportDueOn === null ? '' : `, due ${formatDate(reportDueOn)},`} is accepted.`;
+}
+
 const notSent = (several: boolean) =>
   several
     ? 'Your signature was not sent. Check your connection and select Sign again.'
@@ -73,6 +97,7 @@ function WhoSigns({
   applicationId: string;
   loaded: ApplicantAgreement;
 }) {
+  const tenantDay = useTenantDay();
   const { agreement, maySign, you } = loaded;
   if (agreement === null || agreement.signaturesNeeded === 1) return null;
   const { signaturesNeeded, signatures, state } = agreement;
@@ -94,7 +119,7 @@ function WhoSigns({
               <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span>
                   {name ?? 'Somebody whose record has been erased'}
-                  {role === '' ? '' : `, ${role}`}, signed {formatDate(signedAt)}
+                  {role === '' ? '' : `, ${role}`}, signed {formatDate(tenantDay(signedAt))}
                 </span>
                 {!counts && <Tag tone="warning">Needs to sign again</Tag>}
               </li>
@@ -245,6 +270,7 @@ function Accept({
 }
 
 function Agreement({ application, agreement: first }: Loaded) {
+  const tenantDay = useTenantDay();
   const [loaded, setLoaded] = useState(first);
   const [notice, setNotice] = useState('');
   const { agreement, conditions, dates, payments } = loaded;
@@ -265,7 +291,7 @@ function Agreement({ application, agreement: first }: Loaded) {
           <div className="flex flex-col gap-4">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink">
               {agreement.state === 'accepted' && agreement.acceptedAt !== null
-                ? `Accepted on ${formatDate(agreement.acceptedAt)}`
+                ? `Accepted on ${formatDate(tenantDay(agreement.acceptedAt))}`
                 : `Offered with a grant of ${pounds(loaded.awardMinor, loaded.currency)}`}
               <Tag tone={agreement.state === 'accepted' ? 'success' : 'warning'}>
                 {agreement.state !== 'offered'
@@ -293,14 +319,16 @@ function Agreement({ application, agreement: first }: Loaded) {
           <p className="mb-3 max-w-prose text-body text-ink">The funder pays once these are met.</p>
           <ul className="flex flex-col gap-2">
             {conditions.map((condition) => (
-              <li
-                key={condition.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink"
-              >
-                {condition.title}
-                <Tag tone={condition.state === 'open' ? 'neutral' : 'success'}>
-                  {conditionStates[condition.state]}
-                </Tag>
+              <li key={condition.id} className="flex flex-col gap-1 text-body text-ink">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {condition.title}
+                  <Tag tone={condition.state === 'open' ? 'neutral' : 'success'}>
+                    {conditionStates[condition.state]}
+                  </Tag>
+                </span>
+                <span className="text-sm text-muted empty:hidden">
+                  {conditionTerms(condition, loaded.currency)}
+                </span>
               </li>
             ))}
           </ul>
@@ -316,8 +344,13 @@ function Agreement({ application, agreement: first }: Loaded) {
           </p>
           {agreement.conditionsSigned.length > 0 && (
             <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-body text-ink">
-              {agreement.conditionsSigned.map((title, index) => (
-                <li key={`${String(index)} ${title}`}>{title}</li>
+              {agreement.conditionsSigned.map((condition, index) => (
+                <li key={`${String(index)} ${condition.title}`}>
+                  {condition.title}
+                  <span className="block text-sm text-muted">
+                    {conditionTerms(condition, loaded.currency)}
+                  </span>
+                </li>
               ))}
             </ul>
           )}
@@ -325,14 +358,20 @@ function Agreement({ application, agreement: first }: Loaded) {
       )}
       {payments.length > 0 && (
         <Block title="Payments">
-          <ul className="flex flex-col gap-2">
+          {/* Numbered, because a condition says which payment it holds back. */}
+          <ol className="flex list-decimal flex-col gap-2 pl-5">
             {payments.map((payment, index) => (
               <li key={String(index)} className="text-body text-ink">
                 {pounds(payment.amountMinor, loaded.currency)} due {formatDate(payment.dueOn)}
                 {payment.paid ? ', paid' : ''}
+                {payment.condition !== '' && (
+                  <span className="block text-sm text-muted">
+                    It depends on this: {payment.condition}
+                  </span>
+                )}
               </li>
             ))}
-          </ul>
+          </ol>
         </Block>
       )}
       <WhoSigns applicationId={application.id} loaded={loaded} />

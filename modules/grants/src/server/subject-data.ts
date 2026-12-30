@@ -27,6 +27,7 @@ import type {
 } from '@pixel-scientists/domain/platform/subject-access';
 import { addressInEmails } from '@pixel-scientists/party/server';
 
+import { namesOf, readReasons } from './decisions/reasons.ts';
 import { emailsFrom } from './messages/emails-from.ts';
 import type { Tx } from './programme/tables.ts';
 
@@ -763,6 +764,22 @@ async function emailsPersonIsIn(
   };
 }
 
+const FEEDBACK = 'grants.decision_feedback';
+const REASONS = 'grants.decision_feedback.reasons';
+
+/** What was said of decisions, with each reason by the name the organisation gives it. */
+async function withReasons(tx: Tx, columns: Columns, rows: StoredRow[]): Promise<SubjectDataRow[]> {
+  if (rows.length === 0) return [];
+  const named = namesOf((await readReasons(tx)).reasons);
+  return rows.map((row) => {
+    const made = toRow(FEEDBACK, columns, row);
+    const cell = made[REASONS];
+    return cell === undefined
+      ? made
+      : { ...made, [REASONS]: { ...cell, shown: named(row['reasons'] as string[]) } };
+  });
+}
+
 export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
   module: 'grants',
   async subjectData(tx, subjectPartyId) {
@@ -790,9 +807,11 @@ export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
       data[table] =
         table === 'grants.application'
           ? await withAnswers(tx, columns, rows)
-          : rows.map((row) =>
-              table === REPORT ? withReportAnswers(columns, row) : toRow(table, columns, row),
-            );
+          : table === FEEDBACK
+            ? await withReasons(tx, columns, rows)
+            : rows.map((row) =>
+                table === REPORT ? withReportAnswers(columns, row) : toRow(table, columns, row),
+              );
     }
     const alsoIn = await emailsPersonIsIn(
       tx,

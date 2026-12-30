@@ -63,7 +63,8 @@ yourself, that is whoever looks after your server.
 17. [Fellowships](fellowships.md): awards to people for a set time, with
     hosts, supervisors, reviews, pauses and a stipend.
 18. [Funds and budgets](funds.md): what each fund has to spend, and which
-    funds each award draws on.
+    funds each award draws on, and [funds held for donors](donor-funds.md): charges,
+    capital, and a statement for the donor.
 19. [Volunteers](volunteers.md): roles, checks, shifts, hours and expenses.
 20. [Field App](field-app.md): visits on a phone with no signal, what a phone
     may hold, and a lost phone.
@@ -95,7 +96,8 @@ yourself, that is whoever looks after your server.
 33. [Projects, buying and contracts](activities.md): run your own work beside
     your grants, and report the two together.
 34. [Supporters, gifts and Gift Aid](fundraising.md): record what people give,
-    thank them, run campaigns and claim Gift Aid.
+    read payments from Stripe, PayPal and GoCardless, thank donors, run campaigns
+    and claim Gift Aid.
 35. [Membership](membership.md): grades and prices, renewals, money, events,
     professional development and the directory.
 36. [Your dates in your own calendar](your-calendar.md): a private link that
@@ -119,6 +121,10 @@ yourself, that is whoever looks after your server.
     program onto a person, an organisation, a grant or an application.
 45. [Ratings and the scorecard](ratings-and-scorecards.md): how each live grant
     and programme is doing, in red, amber and green, by your own thresholds.
+46. [Who you speak to, and who you know](relationships.md): when you last spoke to
+    each organisation, how they are linked, and who you have never funded.
+47. [Your mailing service](mailing-service.md): send the people who agreed to
+    Mailchimp, and bring back who unsubscribes.
 
 ## What is not available yet
 
@@ -134,7 +140,7 @@ The gaps that matter most to an administrator:
 - [Account security](account-security.md) has no list of your signed-in
   sessions, and the [audit log](audit-log.md) cannot be searched by name.
 
-[What v1.1 leaves out](../demo/mvp1-known-gaps.md) has the rest.
+[What v1.2 leaves out](../demo/mvp1-known-gaps.md) has the rest.
 
 ## How the guide is written
 

@@ -45,6 +45,13 @@ const refusals = {
     'No decisions were released. Some awards are not yet approved under your delegated authority: release the others, or get these approved first.',
 } as const;
 
+/** The same times, however they are ordered. */
+function sameTimes(a: readonly number[], b: readonly number[]): boolean {
+  const inOrder = (times: readonly number[]) => times.toSorted((x, y) => x - y);
+  const other = inOrder(b);
+  return a.length === b.length && inOrder(a).every((time, index) => time === other[index]);
+}
+
 export function releaseHandlers(deps: DecisionDependencies) {
   async function releaseDecisions({
     tx,
@@ -93,20 +100,6 @@ export function releaseHandlers(deps: DecisionDependencies) {
           : [{ field: `body.submissionIds.${index}`, message: refusals.notReleasable }],
       );
       if (problems.length > 0) throw deps.refuse(409, refusals.none, problems);
-    }
-
-    const { readAt } = input.body;
-    if (readAt !== undefined) {
-      const said = await saidOf(
-        tx,
-        decisions.map((decision) => decision.id),
-      );
-      const since = decisions.some(
-        (decision) =>
-          readAt === null ||
-          lastChanged(decision.updated_at, said.get(decision.id) ?? nothingSaid) > readAt,
-      );
-      if (since) throw deps.refuse(409, refusals.since);
     }
 
     const awards = decisions.flatMap((decision) =>
@@ -164,6 +157,19 @@ export function releaseHandlers(deps: DecisionDependencies) {
           }),
         );
       }
+    }
+
+    // After the awards still held back: whoever read the page left those out, and is told of them first.
+    const { readAt } = input.body;
+    if (readAt !== undefined) {
+      const said = await saidOf(
+        tx,
+        decisions.map((decision) => decision.id),
+      );
+      const now = decisions.map((decision) =>
+        Date.parse(lastChanged(decision.updated_at, said.get(decision.id) ?? nothingSaid)),
+      );
+      if (!sameTimes(now, readAt.map(Date.parse))) throw deps.refuse(409, refusals.since);
     }
 
     if (decisions.length > 0) {

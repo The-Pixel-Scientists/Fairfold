@@ -39,6 +39,8 @@ export const decisionTimesSchema = z.object({
   mostDays: count.nullable(),
   /** The longest any of them took. */
   longestDays: count.nullable(),
+  /** How many have been told. Fewer than `decided` while a decision waits to be sent. */
+  told: count,
   /** Half were told the decision within this many days; null when nobody has been told. */
   toldMedianDays: count.nullable(),
   /** Sent, not withdrawn and not decided yet. */

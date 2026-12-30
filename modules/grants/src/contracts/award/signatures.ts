@@ -54,13 +54,38 @@ export const agreementSignatureSchema = z.object({
 
 export type AgreementSignature = z.infer<typeof agreementSignatureSchema>;
 
+/** The payment a condition holds back, by its place in the schedule. */
+export const heldPaymentSchema = z.object({
+  number: z.int(),
+  dueOn: z.iso.date(),
+  amountMinor: z.int(),
+});
+
+export type HeldPayment = z.infer<typeof heldPaymentSchema>;
+
+/** A condition as it stood when the agreement was signed. */
+export const signedConditionSchema = z.object({
+  title: z.string(),
+  /** Null where it held back every payment. */
+  payment: heldPaymentSchema.nullable(),
+  /** The progress report whose acceptance met it, by its title. */
+  report: z.string().nullable(),
+  /** The day that report was due, which tells two of one title apart. */
+  reportDueOn: z.iso.date().nullable().default(null),
+});
+
+export type SignedCondition = z.infer<typeof signedConditionSchema>;
+
 /** The part of an agreement that says who signs it. */
 export const signingShape = {
   signaturesNeeded: z.int().default(1),
   /** Who has signed the offer that stands, the first first. */
   signatures: z.array(agreementSignatureSchema).default([]),
-  /** The conditions it was accepted with, where the award has others now; null where it does not. */
-  conditionsSigned: z.array(z.string()).nullable().default(null),
+  /**
+   * The conditions it was accepted with, where the award has others now, or one
+   * that holds back another payment or is met another way; null where it does not.
+   */
+  conditionsSigned: z.array(signedConditionSchema).nullable().default(null),
 };
 
 /** How many more people must sign before the agreement is accepted. */
