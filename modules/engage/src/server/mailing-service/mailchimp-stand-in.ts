@@ -21,7 +21,10 @@ export interface StandInMember {
   merge: Json;
   tags: Set<string>;
   changed: Date;
+  /** When they last unsubscribed, which a list of those who left goes by. */
   left: Date | null;
+  /** The same, where a contact's own activity says it: only for one who left by a link in an email. */
+  said: Date | null;
 }
 
 export interface StandInCall {
@@ -77,21 +80,28 @@ export class MailchimpStandIn {
       tags: new Set(),
       changed: at,
       left: status === 'unsubscribed' ? at : null,
+      said: status === 'unsubscribed' ? at : null,
     };
     this.members.set(this.hashOf(email), member);
     return member;
   }
 
-  /** What a person, or somebody at the funder, does there. */
+  /**
+   * What a person, or somebody at the funder, does there. Mailchimp keeps no
+   * time for an unsubscribe by `staff`, as a real account showed (#1033).
+   */
   become(
     email: string,
     status: 'subscribed' | 'unsubscribed' | 'cleaned' | 'archived' | 'transactional',
+    by: 'themselves' | 'staff' = 'themselves',
   ) {
     const member = this.member(email);
     if (member === undefined) throw new Error('There is no such member.');
     member.status = status;
     member.changed = this.now();
-    if (status === 'unsubscribed') member.left = member.changed;
+    if (status !== 'unsubscribed') return;
+    member.left = member.changed;
+    if (by === 'themselves') member.said = member.changed;
   }
 
   /** Every request that would have changed something there. */
@@ -186,7 +196,7 @@ export class MailchimpStandIn {
     }
     if (method === 'GET' && rest === 'activity-feed') {
       return answer(200, {
-        activity: member.left === null ? [] : [{ created_at_timestamp: member.left.toISOString() }],
+        activity: member.said === null ? [] : [{ created_at_timestamp: member.said.toISOString() }],
       });
     }
     member.changed = this.now();

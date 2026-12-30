@@ -64,10 +64,11 @@ const codes: Readonly<Record<string, string>> = {
   agreed_since:
     'They have agreed here again since. Only they can sign up there again, on a sign-up form of yours.',
   left_before: 'They had already unsubscribed or bounced there, so they were not signed up again.',
-  archived: 'Somebody archived them there.',
+  archived:
+    'Somebody archived them there, and they may have unsubscribed first. No mailing from Fairfold on this subject goes to them either, until they agree again or you unarchive them there.',
   archived_here:
     'Fairfold archived this address when their record changed, and it is theirs again. Unarchive them there to carry on.',
-  gone: 'Somebody deleted them there.',
+  gone: 'Somebody deleted them there, and they may have unsubscribed first. No mailing from Fairfold on this subject goes to them either, until they agree again.',
   deleted_before: 'They were deleted for good there before, so only they can sign up again.',
   unconfirmed: 'They were asked there to confirm their address, and have not yet.',
   not_subscribed:

@@ -93,7 +93,7 @@ you want that before you send a list. New people may get it.
 | They unsubscribe here, or take their consent back | Unsubscribes them in Mailchimp within the hour |
 | Somebody rings and asks you to stop | Unsubscribe them in Mailchimp. Fairfold finds it and ends their consent here |
 | Their email bounces for good | Marks them “Email bounced”. Their consent stands, because they did not ask to leave |
-| You archive them in Mailchimp | Leaves them out. If they had unsubscribed first, their consent here ends |
+| You archive or delete them in Mailchimp | Leaves them out there. If Mailchimp says they had unsubscribed first, their consent here ends. If it can't say, their consent stands, but no mailing from Fairfold on that subject reaches them either |
 | Their email address changes here | Archives the old one in Mailchimp and sends the new one |
 | You [erase them](retention-and-subject-access.md) here | Deletes them in Mailchimp for good within the hour. Mailchimp never lets that address be added again except by them |
 
@@ -101,6 +101,13 @@ you want that before you send a list. New people may get it.
 in Mailchimp, been archived or been deleted there, only they can sign up again,
 on a sign-up form of yours. If they agree in Fairfold after leaving Mailchimp,
 their new consent here stands and the page says so.
+
+Mailchimp keeps no time when you unsubscribe somebody yourself, and once they are
+archived it no longer says that they had unsubscribed. So Fairfold holds back
+anybody who was archived or deleted before it saw them leave. Mailings to them
+start again when they agree again here, or within a day of being subscribed
+there again. The mailing says how many it left out and why. This lasts after the
+link ends.
 
 A subject access export says which service, account and audience somebody's
 address went to, and with which tags.

@@ -4,6 +4,12 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.2
+
+- Somebody archived or deleted in Mailchimp, where it can't say whether they had
+  unsubscribed first, gets no mailing from Fairfold on that subject either, until
+  they agree again or are subscribed there again (#1033).
+
 ## v1.2.0
 
 - A link to the funder's own Mailchimp account. Lists and segments go there as

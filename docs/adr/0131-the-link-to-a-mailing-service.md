@@ -48,6 +48,14 @@ purpose.
 - **Archived is not the same as left.** Funders archive people who unsubscribed,
   so the service is asked when an archived person unsubscribed before they are
   taken to have been tidied away.
+- **Where the service can't say, nobody is written to.** Mailchimp gives no time
+  for an unsubscribe made by staff or by another tool, and an archived or
+  deleted contact no longer shows that there was one (#1033). Recording a
+  withdrawal would say something the person may never have asked for, and a funder
+  who tidied a few thousand contacts away would lose their consent for good. So the consent
+  stands and a mailing leaves them out, until they agree again or are subscribed
+  there again. It is asked of the link's own rows as a mailing is sent, and
+  still holds once the link has ended.
 - **Leaving a list takes a tag off and no more.** The person has not asked to
   leave, and unsubscribing them could not be undone from here. The page says so,
   counts who has no tag and says to send campaigns to a tag.

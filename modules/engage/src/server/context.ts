@@ -194,6 +194,12 @@ export interface EngageDependencies {
       readonly message: MessageKind;
     },
   ) => Promise<ReadonlyMap<string, MayContact>>;
+  /** When each of these people last agreed to the purpose by email, for those who agree to it now. */
+  readonly agreedAt: (
+    tx: Tx,
+    personIds: readonly string[],
+    purpose: string,
+  ) => Promise<ReadonlyMap<string, Date>>;
   /**
    * Names by person id from the shared record, through the party module
    * (ADR 0016). An id the tenant has no person for is left out.

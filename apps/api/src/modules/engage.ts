@@ -36,6 +36,7 @@ import {
   consentedPeople,
   currentContacts,
   emailRecipient,
+  lastAgreed,
   mayContact,
   mayContactEach,
   organisationNames,
@@ -152,6 +153,7 @@ export const engageComposition: ModuleFactory = (deps) => {
     audiences,
     forms: formInvitations,
     mayContactEach,
+    agreedAt: lastAgreed,
     people: peopleByIds,
     organisations: async (tx, ids) => {
       const names = await organisationNames(tx, ids);
@@ -205,7 +207,7 @@ export const engageComposition: ModuleFactory = (deps) => {
     },
   });
 
-  const send = mailingSender(checkedSender(deps));
+  const send = mailingSender(checkedSender(deps), lastAgreed);
   const sendJobHandler: ModuleJob = {
     queue: mailingSendQueue,
     handler: async (trx, job) => {
