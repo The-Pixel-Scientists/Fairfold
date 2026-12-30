@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 
 import { cx } from './cx.ts';
 
 export interface CheckboxProps {
   id?: string;
-  /** What ticking it means, such as "Late only" or, for a box in a table row, "Select Riverside Lunch Club". */
-  label: string;
+  /**
+   * What ticking it means, such as "Late only" or, for a box in a table row,
+   * "Select Riverside Lunch Club". It can be more than plain words, such as a
+   * coloured label by its name, as long as it reads the same.
+   */
+  label: ReactNode;
   /** Keeps the label for screen readers only, for a box with no room for words. */
   labelHidden?: boolean;
   checked: boolean;
