@@ -9,10 +9,14 @@ import { z } from 'zod';
 export type Answers<T> = z.ZodType<T>;
 
 const tagSchema = z.object({ name: z.string() });
+/** A name as an account keeps it. Anything that is not words, as a field of another type sends, is no name. */
+const nameSchema = z.string().nullish().catch(null);
 export const memberSchema = z.object({
   status: z.string(),
   // An empty set of fields can come as an empty list.
-  merge_fields: z.union([z.record(z.string(), z.unknown()), z.array(z.unknown())]).nullish(),
+  merge_fields: z
+    .union([z.object({ FNAME: nameSchema, LNAME: nameSchema }), z.tuple([])])
+    .nullish(),
   tags: z.array(tagSchema).nullish(),
   last_changed: z.string().nullish(),
 });

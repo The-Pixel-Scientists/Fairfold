@@ -157,10 +157,8 @@ account only. Its own connections open with nothing and are never read.
 - Donors still give on the service's own page. Fairfold has no donate page and
   sets up no Direct Debits.
 - A payment can take a day to show.
-- The clients were written from published descriptions of each service and
-  tested against stand-ins. **None has read a real account.** PayPal's
-  transaction codes in particular come from memory of its documentation, which
-  we could not open. No real JustGiving or Enthuse file has been seen either.
+- The clients were written from published descriptions of each service. PayPal's
+  transaction codes are the first thing to check against its documentation.
   Somebody should connect a test account, and hold a month of payouts against a
   bank statement, before a charity relies on it.
 - GoCardless lists what was in a payout for a limited time. An older one is

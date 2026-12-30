@@ -27,7 +27,9 @@ export class CsvFailure extends Error {
 /**
  * Empty rows are not counted as rows, since a spreadsheet saves any number of
  * them under its records. They are still held, so that each record keeps its
- * row number: this many records in all for each row a file may have.
+ * row number: this many records in all for each row a file may have. The
+ * check on crm.import_row.row_number ends at the same row (migration 0559):
+ * change the two together.
  */
 const RECORDS_HELD_PER_ROW = 4;
 

@@ -85,6 +85,25 @@ Any of these can be unavailable in a deployment: a source with no key, or a
 download that has never succeeded, shows in the console as "Not set up" or
 "Not available", and nothing else changes.
 
+(Amended 29 December 2026: the Charity Commission row is no longer general
+knowledge alone. The Commission's own data definition for its API, version
+1.2, section GetAllCharityDetailsV2, was read and the reader now follows it.
+The route is `allcharitydetailsV2/{RegisteredNumber}/{suffix}`, where suffix
+0 is the main charity. The status is `reg_status`, a code: `R` for a
+registered charity and `RM` for a removed one. The last accounts end on
+`latest_acc_fin_year_end_date`. `reporting_status` says whether the latest
+return is overdue ("Submission Overdue", "Submission Double Default") or in
+("Submission Received", "Submission Received Late"). It is not read yet: a
+snapshot keeps "accounts overdue" for Companies House alone, by a check on
+`assure.lookup_snapshot`, so showing it for a charity needs a migration.
+The earlier reader asked for `charity_registration_status` and
+`latest_acc_fin_period_end_date`, which are in neither of the Commission's
+documents, so it refused every answer. Still to be seen from one lookup with
+a real key: how a date is written, what the service answers for a number it
+does not hold, its rate limit, and whether one deployment key may serve many
+funders. The Companies House, OSCR and CCNI rows are still general knowledge
+and are to be checked against their published documents in the same way.)
+
 ### Keys
 
 - One key per source per deployment (option 6), held by the operator: the

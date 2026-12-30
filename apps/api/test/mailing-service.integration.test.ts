@@ -76,15 +76,25 @@ const mail: Mail = {
 
 const connect = (role: 'app_worker' | 'app_api') => {
   const { host, port, database, password } = databaseSettings(role, 2);
-  return createDatabase<unknown>({
-    host,
-    port,
-    database,
-    password,
-    role,
-    maxConnections: 2,
-    applicationName: 'tps-api-tests',
-  });
+  return role === 'app_api'
+    ? createDatabase<unknown>({
+        host,
+        port,
+        database,
+        password,
+        role: 'app_api',
+        maxConnections: 2,
+        applicationName: 'tps-api-tests',
+      })
+    : createDatabase<unknown>({
+        host,
+        port,
+        database,
+        password,
+        role: 'app_worker',
+        maxConnections: 2,
+        applicationName: 'tps-api-tests',
+      });
 };
 const worker = connect('app_worker');
 const asApi = connect('app_api');

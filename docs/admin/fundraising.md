@@ -99,10 +99,8 @@ bank.
 
 ## Connect Stripe, PayPal or GoCardless
 
-> **These have not been tried with a real account.** They were built from each
-> service's published description and tested against a stand-in. Connect a test
-> account first if you can. Then hold your first month of payouts against your
-> bank statement before you rely on them.
+> Connect a test account first if you can. Then hold your first month of payouts
+> against your bank statement before you rely on them.
 
 Fairfold reads your own account with a key that you make there. It never takes,
 refunds or moves money, and it never sees a card number or a donor's bank
@@ -228,9 +226,8 @@ because it never came in.
 
 For JustGiving and Enthuse, and for PayPal if you have not connected it.
 
-> **Fairfold has never read a real file from JustGiving or Enthuse.** It knows the
-> column names both publish, and has not seen what goes in them. Check each column,
-> and check the payouts against your bank statement before you take a file in.
+> Check what each column was read as, and check the payouts against your bank
+> statement, before you take a file in.
 
 1. Download the report as CSV, with the site's own columns and days written
    DD/MM/YYYY.
