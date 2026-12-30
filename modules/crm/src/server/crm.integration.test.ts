@@ -87,6 +87,7 @@ function stub(
     | 'finder'
     | 'dca'
     | 'fundraising'
+    | 'atlas'
     | 'membership',
   repoint: RepointParty<Tx>['repoint'] = () => Promise.resolve({ ok: true, rows: [] }),
 ): RepointParty<Tx> {

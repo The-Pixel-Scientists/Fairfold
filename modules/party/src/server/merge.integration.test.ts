@@ -62,6 +62,7 @@ function stub(
     | 'finder'
     | 'dca'
     | 'fundraising'
+    | 'atlas'
     | 'membership',
   result: RepointResult = { ok: true, rows: [] },
   restored: RepointResult = result,
