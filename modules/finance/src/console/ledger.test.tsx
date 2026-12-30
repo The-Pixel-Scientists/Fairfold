@@ -77,6 +77,23 @@ describe('the payments ledger', () => {
     expect(sent.at(-1)?.key).toBe('GET /ledger?from=2026-11-01&to=2026-11-30');
   });
 
+  it('heads it with what stayed paid, beside what went out and what came back (#960)', async () => {
+    stubFetch({
+      'GET /ledger': {
+        status: 200,
+        body: ledger([paid(10, '2026-12-02'), paid(11, '2026-11-20')], {
+          totals: { payments: 2, paidMinor: 500_000, returned: 1, returnedMinor: 250_000 },
+        }),
+      },
+    });
+    open('/payments/ledger', reader);
+    const figures = await screen.findByRole('group', { name: 'Paid in this span' });
+    expect(figures.textContent).toContain('Paid£2,500');
+    expect(
+      within(figures).getByText('£5,000 went out and £2,500 came back from the bank (1 payment)'),
+    ).toBeTruthy();
+  });
+
   it('shows each payment in its own currency, and the total in the funder’s base currency', async () => {
     stubFetch({
       'GET /ledger': {

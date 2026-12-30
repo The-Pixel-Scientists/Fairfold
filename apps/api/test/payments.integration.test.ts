@@ -735,7 +735,10 @@ describe('payment runs', () => {
   it('list a page at a time, by where they stand, with totals over every match (#276)', async () => {
     interface RunList {
       runs: { id: string; status: string; totalMinor: number; currency: string }[];
-      totals: { runs: number; amounts: { currency: string; totalMinor: number }[] };
+      totals: {
+        runs: number;
+        amounts: { currency: string; totalMinor: number; returnedMinor: number }[];
+      };
       nextCursor: string | null;
     }
     const every = await ok<RunList>(call(clerk, 'GET', '/runs'));
@@ -749,6 +752,7 @@ describe('payment runs', () => {
       {
         currency: 'GBP',
         totalMinor: paid.runs.reduce((sum, { totalMinor }) => sum + totalMinor, 0),
+        returnedMinor: 0,
       },
     ]);
     const open = await ok<RunList>(call(clerk, 'GET', '/runs?status=open'));
@@ -1175,11 +1179,11 @@ describe('an instalment of an award', () => {
   it('comes back from the bank, waits to be paid again, and can be undone (#285)', async () => {
     interface Returned {
       id: string;
+      dueOn: string;
       status: string;
       paidOn: string | null;
       cameBack: { on: string; reason: string; note: string; againId: string | null } | null;
       paysAgain: { requestId: string; cameBackOn: string; sameDetails: boolean } | null;
-      dueOn: string;
     }
     interface Export {
       rows: { kind: string; status: string; amountMinor: number; paymentId: string | null }[];
@@ -1244,12 +1248,12 @@ describe('an instalment of an award', () => {
     expect(recorded.again).toMatchObject({
       status: 'waiting',
       paidOn: null,
+      // As late as it was before, because the payee is still without it (#962).
+      dueOn: due,
       // The payee's details in use are those the money came back from.
       paysAgain: { requestId, cameBackOn: today, sameDetails: true },
     });
     await refused(call(releaser, 'POST', `/requests/${requestId}/return`, back), 'notPaid');
-      // As late as it was before, because the payee is still without it (#962).
-      dueOn: due,
     expect(await events(tenantA, 'finance.payment_request.returned')).toMatchObject([
       { entity_id: requestId, actor_id: releaser.id },
     ]);
@@ -1261,6 +1265,17 @@ describe('an instalment of an award', () => {
       sent: { status: 'waiting', cameBackOn: today },
     });
     expect(seen.totals.paidMinor).toBe(0);
+
+    // The runs paid add up what went out, and say how much of it came back (#960).
+    const { totals } = await ok<{
+      totals: { amounts: { currency: string; returnedMinor: number }[] };
+    }>(call(clerk, 'GET', '/runs?status=paid'));
+    const ledgerNow = await ok<{ totals: { returnedMinor: number } }>(
+      call(clerk, 'GET', '/ledger'),
+    );
+    expect(totals.amounts).toMatchObject([
+      { currency: 'GBP', returnedMinor: ledgerNow.totals.returnedMinor },
+    ]);
 
     // The run shows it, and the ledger has it going out and coming back.
     const shown = await ok<{ items: { requestId: string; cameBack: { on: string } | null }[] }>(

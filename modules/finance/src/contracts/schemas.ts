@@ -551,10 +551,19 @@ export type PaymentRunQuery = z.infer<typeof paymentRunQuerySchema>;
 export const paymentRunListSchema = z.object({
   /** Newest first, a page at a time. */
   runs: z.array(paymentRunSummarySchema),
-  /** Every run the filter matches, not just this page's: how many, and their totals by currency. */
+  /**
+   * Every run the filter matches, not just this page's: how many, and their
+   * totals by currency, with what of each the bank has since sent back (#960).
+   */
   totals: z.object({
     runs: z.int(),
-    amounts: z.array(z.object({ currency: currencySchema, totalMinor: z.int() })),
+    amounts: z.array(
+      z.object({
+        currency: currencySchema,
+        totalMinor: z.int(),
+        returnedMinor: z.int().default(0),
+      }),
+    ),
   }),
   nextCursor: z.string().nullable(),
 });
