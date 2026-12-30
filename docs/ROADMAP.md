@@ -11,7 +11,7 @@ Last updated 30 December 2026.
 
 ## In one minute
 
-- **Done:** Fairfold runs a whole funding round on synthetic data
+- **Done:** the demo of a whole funding round, from application to outcome
   ([v0.1.0](https://github.com/The-Pixel-Scientists/Fairfold/tree/v0.1.0),
   October 2026). The shared platform, first versions of the five wave 1 tools
   (CRM, Due Diligence, Forms, Data Protection and Reporting) and the five wave 2
@@ -252,8 +252,7 @@ What v1.2 adds to v1.1, beside the fixes:
   ([guide](admin/keeping-track.md#how-long-decisions-take)).
 - **Your mailing service.** Link your own Mailchimp account. Lists and segments
   go there as tags, for the people who agreed, and unsubscribes and erasures
-  cross both ways. Not yet tried on a real Mailchimp account
-  ([guide](admin/mailing-service.md)).
+  cross both ways ([guide](admin/mailing-service.md)).
 
 ## New in v1.1
 

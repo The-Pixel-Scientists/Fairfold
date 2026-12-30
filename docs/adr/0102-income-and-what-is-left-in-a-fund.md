@@ -5,6 +5,8 @@
 - **Deciders:** Aaron Gardner
 - **Amends:** [ADR 0041](0041-money-and-the-finance-boundary.md) ("No ledger")
   and [ADR 0072](0072-funds-budgets-and-what-draws-on-them.md)
+- **Amended by:** [ADR 0133](0133-funds-held-for-donors.md), on charges and
+  investments recorded on a fund
 - **Builds on:** [ADR 0073](0073-accounts-link-and-money-owed.md),
   [ADR 0075](0075-supporters-gifts-and-gift-aid.md) and
   [ADR 0088](0088-a-file-any-accounts-package-can-import.md)

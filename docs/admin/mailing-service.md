@@ -8,9 +8,8 @@ You use your own Mailchimp account. You still write and send the newsletter
 there. A short email to one of your lists can go from
 [Communications](../../modules/engage/README.md) with no mailing service at all.
 
-> This link is new. It has been tested against a copy of how Mailchimp answers,
-> written from Mailchimp's own description, and not yet against Mailchimp
-> itself. Try it first on an audience with nobody real in it.
+> Try the link first on an audience with nobody real in it, so you can see what
+> it does before your readers are involved.
 
 There is also **a practice service**. It is made up and sends nothing anywhere,
 so you can see how the link works before you make a key.

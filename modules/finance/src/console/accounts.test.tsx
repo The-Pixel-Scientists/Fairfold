@@ -689,7 +689,7 @@ describe('QuickBooks Online and Sage Intacct', () => {
     open('/payments/accounts', manager);
     await userEvent.click(await screen.findByRole('radio', { name: /QuickBooks Online/ }));
     expect(screen.getByText(RETURN)).toBeTruthy();
-    expect(screen.getByText(/not yet against live accounts/)).toBeTruthy();
+    expect(screen.getByText(/Use a test company, or send one record and check it/)).toBeTruthy();
     await userEvent.type(screen.getByLabelText('Client ID'), 'ABC123');
     await userEvent.type(screen.getByLabelText('Client secret'), 'not-a-real-secret');
     await userEvent.click(screen.getByRole('checkbox', { name: /test companies/ }));
