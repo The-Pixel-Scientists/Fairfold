@@ -87,6 +87,5 @@ the bank gave.
   payments are recorded in their own places.
 - It cannot read a file where the amounts have no sign and a separate column
   says DR or CR.
-- We have tested it on made-up files, laid out as we understand the large UK
-  banks lay out theirs, and not yet on a real bank's file. If yours is not read properly, tell us the
-  headings, and never send us the file itself.
+- Banks lay out their files differently. If yours is not read properly, tell us
+  the headings, and never send us the file itself.

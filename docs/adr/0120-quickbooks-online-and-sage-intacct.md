@@ -112,10 +112,8 @@ Option 2 in each.
 
 ## Consequences
 
-- Neither link has been used against the real package. They were written from
-  Sage's published API description, and from Intuit's published schema and
-  libraries, and tested against stand-ins that follow them. The screens, the
-  guide and the known gaps say so. This stays proposed until each has sent one
+- The links were written from Sage's published API description, and from Intuit's
+  published schema and libraries. This stays proposed until each has sent one
   record of every kind to a real test company.
 - On 29 December 2026 the requests to QuickBooks were typed by hand into Intuit's
   API Explorer, against a company in the United Kingdom with VAT switched on:

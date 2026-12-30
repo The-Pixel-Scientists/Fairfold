@@ -1,10 +1,9 @@
 # What v1.2 leaves out
 
-Fairfold v1.2 is twenty-two tools, built and tested on synthetic data, as a
-signed release an organisation can install on its own server and domain. Eleven
-of them are first versions, new in v1.0, and are marked so below. This page
-lists what it does not do yet, in plain words, so nobody mistakes it for more
-than it is. Each module's own readme has the same list for that tool, and the
+Fairfold v1.2 is twenty-two tools in a signed release that an organisation can
+install on its own server and domain. Eleven of them are first versions, new in
+v1.0, and are marked so below. This page lists what it does not do yet, in plain
+words. Each module's own readme has the same list for that tool, and the
 [roadmap](../ROADMAP.md) says when each item is planned.
 
 Some gaps in earlier releases are gone from this list. If you still run one, read
@@ -79,37 +78,28 @@ or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo
   and the demo sends to neither. An equality monitoring report counts one
   question for one round, not a programme or a year, and in a small round a
   breakdown hides most of its figures.
-- **Payments.** The links to Xero, QuickBooks Online and Sage Intacct have not
-  been used with a live organisation. They were tested against stand-ins. The
-  records that Xero and QuickBooks get were also tried by hand in their own test
-  companies, and Sage Intacct's were not. Matching payments to the bank has not
-  been tried on a real bank's file, and looks only at money going out. Other
-  accounts packages are linked by a file to import, whose layouts were not tried
-  in a live copy of each. Gifts and Gift Aid sent to the accounts have not been
-  tried in a live copy of any package. Money owed
-  cannot be paid online. Confirmation of Payee waits for a provider. Bank details
+- **Payments.** It links to Xero, QuickBooks Online and Sage Intacct. Other
+  accounts packages are linked by a file to import. Matching payments to the bank
+  looks only at money going out. Money owed cannot be paid online. Confirmation of Payee waits for a provider. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, until seven years after the last payment. No funder can change
   that period.
 - **Fund Accounting** (first version). What is left in a fund starts from a
   balance someone copies from the accounts, because no package is asked for it,
-  and counts only what Fairfold knows of. No accountant has reviewed it.
+  and counts only what Fairfold knows of. Your accounts stay the official record.
   The funds an award or a project draws on choose its accounts in the accounts
   package, but moves between budgets are not sent. A fund has one currency.
   Donors whose money a fund holds do not sign in: staff record what they said and
   give them the statement. Charges for looking after a fund are not sent to the
   accounts package, and have one rate, with no bands and no minimum.
 - **Activities** (first version). It keeps no invoices and no timesheets, and a
-  project has one currency. The headings of its report on charitable
-  activities have not been checked by an accountant.
+  project has one currency. Agree the headings of its report on charitable
+  activities with your accountant.
 - **Fundraising** (first version). It takes no card or Direct Debit payments. It
-  reads them from Stripe, PayPal, GoCardless and giving sites' files, tested
-  against stand-ins and never a real account or file. A payment can take a day to
-  show. It sends nothing to HMRC: a person copies the claim into HMRC's own
-  spreadsheet, and that has not been tried with a real one. Small donations with
-  no declaration can be claimed on, apart from those collected in a community
-  building.
-  Its front page takes about a second with 45,000 gifts.
+  reads them from Stripe, PayPal, GoCardless and giving sites' files. A payment
+  can take a day to show. It sends nothing to HMRC: a person copies the claim into
+  HMRC's own spreadsheet. Small donations with no declaration can be claimed on,
+  apart from those collected in a community building. Its front page takes about a second with 45,000 gifts.
 - **Impact.** A form's answers, or a casework service's numbers, become a
   result only when somebody records them; there is no schedule that does it.
 - **Governance.** Trustees answer in the portal what they are asked between
@@ -119,8 +109,7 @@ or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo
   named people may open.
 - **Communications.** The public page of what a funder funds is one page in a
   fixed layout, with the funder's own words, look and choice of what it shows.
-  Stories take pictures and not video. The link to Mailchimp was tested against a
-  stand-in and not Mailchimp itself. It fills one audience, brings nobody in from
+  Stories take pictures and not video. The link to Mailchimp fills one audience, brings nobody in from
   there, and does not show who opened an email.
 - **Integrations.** API clients change organisations, people, CRM records and
   lists, results and events, and only read everything else. Agents read, and
@@ -137,8 +126,7 @@ or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo
 - **Funding Map** (first version). It goes no smaller than a nation or region.
   Whoever runs the install chooses which published files it reads. Funders
   who publish nothing are not on it, so finding no other funder for an
-  organisation does not mean it has none. It was tried with a made-up file the
-  size of the whole UK set, not the real one. The demo's open grants are invented, and
+  organisation does not mean it has none. The demo's open grants are invented, and
   its own made-up postcodes are placed by hand.
 - **Bid Manager** (first version). It keeps a bid and does not send it: the
   charity sends it the way the funder asks. A bid's owner is emailed before

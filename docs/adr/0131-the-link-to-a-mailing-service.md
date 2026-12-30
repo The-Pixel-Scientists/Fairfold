@@ -72,9 +72,8 @@ purpose.
 - Each run is short and one batch long, so a list of 50,000 takes a while the
   first time, and other tools on the same account keep half of Mailchimp's
   allowance.
-- It was built against a stand-in written from Mailchimp's published
-  description. What only a real account can show is in a check that runs the
-  same adapter.
+- The tests use a stand-in written from Mailchimp's published description, so
+  they need no account and no key.
 - Not covered: somebody who changes their own address there, and two people with
   one address, beyond what the guide says (#946). Staff still can't record that
   somebody asked to stop, except by unsubscribing them in the service (#947).

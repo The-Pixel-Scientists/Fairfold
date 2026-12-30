@@ -76,6 +76,7 @@ export {
   headingAt,
   meaningOf,
   meaningOfBlank,
+  groupedByFullStop,
   otherCurrencyIn,
   readAmount,
   readDate,
