@@ -108,7 +108,7 @@ describe('an address in a message', () => {
 
     expect((await screen.findByRole('link', { name: here })).getAttribute('href')).toBe(here);
     expect(screen.getByText(/example\.org\/elsewhere/)).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /example/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /elsewhere/ })).toBeNull();
   });
 });
 
