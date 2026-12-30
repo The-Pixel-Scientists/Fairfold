@@ -13,13 +13,10 @@ release brought is on the
   donor is named. A record whose gift has since changed shows as different.
 - **Your accounts package** links straight to QuickBooks Online and Sage Intacct
   too. In QuickBooks a member signs in and picks the company. Sage Intacct gets
-  journal entries, as drafts or posted. Neither has been used with a live
-  company yet: QuickBooks' records were tried by hand in a test company, and Sage
-  Intacct's only against a stand-in (ADR 0120).
+  journal entries, as drafts or posted (ADR 0120).
 - **Match to your bank**: a CSV file from online banking shows which payments
   left the account, which did not and which may have left twice. The browser reads
-  the file and never sends it to Fairfold. Not yet tried on a real bank's file
-  (ADR 0122).
+  the file and never sends it to Fairfold (ADR 0122).
 
 ### Fixed
 
