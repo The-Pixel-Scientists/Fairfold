@@ -75,6 +75,10 @@ export function daysLeftWords(days: number): string {
     : `${plural(-days, 'day', 'days')} overdue`;
 }
 
+/** "5 hours" or, from two days, "7 days". */
+const agoWords = (hours: number): string =>
+  hours < 48 ? plural(hours, 'hour', 'hours') : plural(Math.floor(hours / 24), 'day', 'days');
+
 const monthWords = dateFormatOf({
   month: 'short',
   year: 'numeric',
@@ -99,7 +103,10 @@ export function nextAction(parts: {
   const clock = breaches?.clockRunning[0];
   if (clock !== undefined) {
     return {
-      text: `${stepWords(regulator)[clock.step]}: the ${regulator} must hear of a breach within ${plural(clock.hoursRemaining, 'hour', 'hours')}.`,
+      text:
+        clock.hoursRemaining < 0
+          ? `${stepWords(regulator)[clock.step]}: the 72 hours to tell the ${regulator} of a breach ended ${agoWords(-clock.hoursRemaining)} ago.`
+          : `${stepWords(regulator)[clock.step]}: the ${regulator} must hear of a breach within ${plural(clock.hoursRemaining, 'hour', 'hours')}.`,
       to: viewPath('breach', clock.id),
     };
   }
@@ -232,7 +239,9 @@ function BreachesPart({ overview, linked }: { overview: BreachOverview; linked: 
                 Breach found at {formatMoment(breach.becameAwareAt, zone)}
               </To>
               <Tag tone={breach.hoursRemaining < 24 ? 'danger' : 'warning'}>
-                {plural(breach.hoursRemaining, 'hour', 'hours')} left to tell the {regulator}
+                {breach.hoursRemaining < 0
+                  ? `${agoWords(-breach.hoursRemaining)} past the deadline to tell the ${regulator}`
+                  : `${plural(breach.hoursRemaining, 'hour', 'hours')} left to tell the ${regulator}`}
               </Tag>
             </li>
           ))}

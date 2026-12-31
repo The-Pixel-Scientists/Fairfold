@@ -570,7 +570,10 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
         count: breaches.clockRunning.length,
         one: `breach may need reporting to the ${regulator}`,
         other: `breaches may need reporting to the ${regulator}`,
-        detail: `The ${regulator} has not been told, and the first has ${hours(first.hoursRemaining)} left of its 72.`,
+        detail:
+          first.hoursRemaining < 0
+            ? `The ${regulator} has not been told, and the 72 hours to do it have gone.`
+            : `The ${regulator} has not been told, and the first has ${hours(first.hoursRemaining)} left of its 72.`,
         to: viewOf('breach', first.id, breaches.clockRunning.length),
         action: 'Act on them',
       });
