@@ -163,10 +163,11 @@ describe('a budget', () => {
     });
 
     // A raised actual keeps what it was, with the line it is on, and nothing of the rest (#1071).
+    const equipment = saved.lines.find(({ category }) => category === 'Equipment');
     await answer<Budget>(
       t.send(t.managerA, 'PUT', budgetPath(id), {
-        lines: saved.lines.map(({ id: _, ...rest }) =>
-          rest.category === 'Equipment' ? { ...rest, actualMinor: 130_000 } : rest,
+        lines: saved.lines.map(({ id, ...rest }) =>
+          id === equipment?.id ? { ...rest, actualMinor: 130_000 } : rest,
         ),
       }),
     );
