@@ -6,6 +6,7 @@
 // feeds the warehouse snapshot. `grantsSubjectData` serves subject access.
 // `grantsErasure` serves erasure. `grantsRepoint` is grants' entry in the party re-point registry, registered whether or not a tenant has grants on. `readApplicantContact` is for assure's duplicate flags. `grantsTimelineReads` is for crm's timeline. `monitoringCounts` and `monitoringRounds` serve insight's reports. `publicationThreeSixtyGiving` and `publicationFigures` serve insight's publication preparation job. `sendReleaseEmail` is for the worker's release email job alone. `sendMessageNotification` is for the worker's message notification job alone. `scanReminders` and `sendReminder` are for the worker's reminder jobs alone. `votersToEmail`, `sendVoterLink` and `forgetVoters` are for the worker's jobs on votes alone, and `publicVoteHandlers` for the voting page's routes. `refereesToRemind` and `remindReferee` are for the worker's reminders to referees alone. `boardPackRequestHandlers`, `replayBoardPack` and `makeBoardPack` serve the board pack routes and job (S12-78), and `csvExportHandlers` and `makeCsvExport` the saved view CSV export (S12-49).
 
+export { moneyChange } from './finance/handlers.ts';
 export {
   grantsHandlers,
   grantsResolvers,

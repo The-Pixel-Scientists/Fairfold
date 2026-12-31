@@ -330,6 +330,7 @@ export {
   consentPurposeLabel,
   consentPurposesChangeProblem,
   consentPurposesSettingSchema,
+  consentPurposesResponseSchema,
   DEFAULT_CONSENT_PURPOSE,
   defaultConsentPurposes,
   MAX_CONSENT_PURPOSES,

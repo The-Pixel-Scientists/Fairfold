@@ -115,6 +115,44 @@ describe('who may use the settings routes', () => {
   });
 });
 
+describe('a save made from an older copy (#1123)', () => {
+  const purpose = {
+    key: 'future_funding',
+    label: 'Future funding',
+    description: 'News about funding',
+    archived: false,
+  };
+  const general = { name: 'Fund', timeZone: 'Europe/London', fiscalYearStartMonth: 9 };
+
+  it.each<[string, string, object, object]>([
+    ['the general settings', '', general, { ...general, fiscalYearStartMonth: 4 }],
+    ['the days off', '/days-off', { dates: ['2026-12-25'] }, { dates: ['2026-12-28'] }],
+    [
+      'the wording',
+      '/wording',
+      { words: [], defaultStages: ['Intake', 'Decision'] },
+      { words: [], defaultStages: ['Decision'] },
+    ],
+    [
+      'the contact purposes',
+      '/consent-purposes',
+      { purposes: [purpose] },
+      { purposes: [{ ...purpose, label: 'Funding news' }] },
+    ],
+  ])('is refused for %s, and changes nothing', async (_what, path, first, second) => {
+    const tenant = await createTestTenant();
+    const admin = await addMember(tenant, 'console', 'tenant_admin');
+    const opened = await ok<{ updatedAt: string }>(call(admin, 'GET', path));
+
+    const saved = await ok(call(admin, 'PUT', path, first, opened.updatedAt));
+    const stale = await call(admin, 'PUT', path, second, opened.updatedAt);
+
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json<{ type: string }>().type).toBe('/problems/record-changed');
+    expect(await ok(call(admin, 'GET', path))).toEqual(saved);
+  });
+});
+
 describe('general settings', () => {
   it('reads what the tenant has, and updates it with a version and an audit event', async () => {
     expect(await ok(call(adminA, 'GET', ''))).toEqual({
@@ -122,6 +160,7 @@ describe('general settings', () => {
       timeZone: 'Europe/London',
       fiscalYearStartMonth: 4,
       formats: 'en-GB',
+      updatedAt: expect.any(String) as string,
     });
 
     const changed = {
@@ -135,6 +174,7 @@ describe('general settings', () => {
       timeZone: 'America/New_York',
       fiscalYearStartMonth: 1,
       formats: 'en-US',
+      updatedAt: expect.any(String) as string,
     });
     expect(await ok(call(adminA, 'GET', ''))).toMatchObject({ name: 'Larkspur Fund' });
 
@@ -202,7 +242,7 @@ describe('general settings', () => {
     await ok(call(adminB, 'PUT', '', change));
 
     expect(await ok(call(adminA, 'GET', ''))).toMatchObject({ name: 'Larkspur Fund' });
-    expect(await ok(call(adminB, 'GET', ''))).toEqual({ ...change, formats: 'en-GB' });
+    expect(await ok(call(adminB, 'GET', ''))).toMatchObject({ ...change, formats: 'en-GB' });
     expect(await versions(tenantB, 'platform.tenant')).toHaveLength(1);
     expect(
       (await versions(tenantA, 'platform.tenant')).every((row) => row.entity_id === tenantA.id),

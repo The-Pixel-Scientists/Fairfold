@@ -7,16 +7,20 @@
 
 import type { IncomingHttpHeaders } from 'node:http';
 
-import { lockLastChange, type CheckedTable } from '@pixel-scientists/db';
+import { lockLastChange, lockTenantChange, type CheckedTable } from '@pixel-scientists/db';
 import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 
 import type { TenantTransaction } from '../database.ts';
 import { ApiError } from '../problems.ts';
 
-/** When a route's record last changed, holding it still for the save, or null where there is none. */
+/**
+ * When a route's record last changed, holding it still for the save, or null
+ * where there is none. `body` is for a record the path does not name.
+ */
 export type LastChange = (
   tx: TenantTransaction,
   params: Readonly<Record<string, string>>,
+  body: unknown,
 ) => Promise<Date | null>;
 
 /** The record whose id is the path parameter: `changeOf('funds.fund', 'fundId')`. */
@@ -28,6 +32,11 @@ export const changeOf = (table: CheckedTable, param: string): { lastChange: Last
   },
 });
 
+/** What the organisation itself is set up with: its name, words, days off and the rest, all in one row. */
+export const tenantChange: { lastChange: LastChange } = {
+  lastChange: (tx) => lockTenantChange(tx),
+};
+
 /** The header, which the route's schema has checked is a date and time. */
 export function openedAt(headers: IncomingHttpHeaders): string | undefined {
   const value = headers[openedAtHeader.toLowerCase()];
@@ -37,11 +46,11 @@ export function openedAt(headers: IncomingHttpHeaders): string | undefined {
 export async function refuseStale(
   tx: TenantTransaction,
   lastChange: LastChange,
-  params: unknown,
+  { params, body }: { readonly params?: unknown; readonly body?: unknown },
   opened: string | undefined,
 ): Promise<void> {
   if (opened === undefined) return;
-  const changed = await lastChange(tx, params as Readonly<Record<string, string>>);
+  const changed = await lastChange(tx, params as Readonly<Record<string, string>>, body);
   // A record that is not there is the handler's to answer.
   if (changed === null || changed.getTime() === Date.parse(opened)) return;
   throw new ApiError(staleProblem.status, staleProblem.detail, {

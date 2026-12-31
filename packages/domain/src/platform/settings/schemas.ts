@@ -51,6 +51,8 @@ export const settingsResponseSchema = z.object({
   fiscalYearStartMonth: z.int(),
   /** Left out by a server that does not report them. */
   formats: formatCountrySchema.optional(),
+  /** When any of the organisation's own settings last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 const hexColour = z.string().regex(/^#[0-9a-f]{6}$/);

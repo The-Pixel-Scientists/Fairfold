@@ -40,6 +40,7 @@ export { tenantRoleRows, type TenantRoleRow } from './tenant-roles.ts';
 export {
   lockLastChange,
   lockSettingsChange,
+  lockTenantChange,
   type CheckedTable,
   type SettingsTable,
 } from './last-change.ts';

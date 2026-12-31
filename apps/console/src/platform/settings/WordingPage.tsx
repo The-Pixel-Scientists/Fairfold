@@ -19,6 +19,7 @@ import {
   type ModuleId,
   type WordingGroup,
   type WordingKey,
+  type WordingSettings,
 } from '@pixel-scientists/domain/platform';
 import { getWording, updateWording } from '@pixel-scientists/domain/platform/settings';
 import {
@@ -35,6 +36,7 @@ import {
   useSession,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -46,7 +48,16 @@ type Words = Readonly<Record<WordingKey, string>>;
 interface Saved {
   readonly words: readonly { readonly key: WordingKey; readonly text: string }[];
   readonly defaultStages: readonly string[];
+  readonly updatedAt?: string | undefined;
 }
+
+const loadWording = () => callApi(getWording, {});
+
+const saveWording = keepingOthers<Saved, WordingSettings>({
+  load: loadWording,
+  input: ({ words, defaultStages }) => ({ words: [...words], defaultStages: [...defaultStages] }),
+  send: (body, options) => callApi(updateWording, { body }, options),
+});
 
 /** The shipped stages, shown as the placeholder; the server holds the list a new round really gets. */
 const SHIPPED_STAGES = 'Intake\nReview\nDecision';
@@ -178,11 +189,9 @@ function WordingForm({ initial }: { initial: Saved }) {
     const sent = wordingKeys.filter((key) => words[key].trim() !== '');
     let result: Saved;
     try {
-      result = await callApi(updateWording, {
-        body: {
-          words: sent.map((key) => ({ key, text: words[key].trim() })),
-          defaultStages: stageLines(stages),
-        },
+      result = await saveWording(saved, {
+        words: sent.map((key) => ({ key, text: words[key].trim() })),
+        defaultStages: stageLines(stages),
       });
     } catch (error) {
       // The box with the problem may be one the filter hides.
@@ -355,8 +364,6 @@ function remap(error: unknown, rename: (field: string) => string): unknown {
     errors: problem.errors.map(({ field, message }) => ({ field: rename(field), message })),
   };
 }
-
-const loadWording = () => callApi(getWording, {});
 
 function Wording() {
   const { state, retry } = useLoad(loadWording);

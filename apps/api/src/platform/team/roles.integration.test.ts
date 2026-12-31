@@ -59,6 +59,7 @@ function call(
   url: string,
   payload?: object,
   target = tenant,
+  openedAt?: string,
 ): Promise<LightMyRequestResponse> {
   return api.inject({
     method,
@@ -74,6 +75,7 @@ function call(
         }),
       }),
       'idempotency-key': randomUUID(),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
     },
     ...(payload === undefined ? {} : { payload }),
   });
@@ -170,6 +172,48 @@ describe("a funder's own roles", { timeout: 60_000 }, () => {
       'platform.role.created',
       'platform.role.changed',
     ]);
+  });
+
+  it('refuses a change made from an older copy, of a shipped role nobody had changed too (#1123)', async () => {
+    const made = await call(admin, 'POST', '/console/team/roles', {
+      name: 'Payments clerk',
+      permissions: ['grants.applications.read', 'grants.payments.request'],
+    });
+    const role = made.json<TeamRole>();
+    const listed = async (key: string) =>
+      (await call(admin, 'GET', '/console/team/roles'))
+        .json<{ roles: TeamRole[] }>()
+        .roles.find((each) => each.key === key);
+    const shipped = await listed('analyst');
+    const cases = [
+      {
+        key: role.key,
+        opened: role.updatedAt,
+        path: `/console/team/roles/${role.id ?? ''}`,
+        body: { name: 'Payments clerk' },
+      },
+      {
+        key: 'analyst',
+        opened: shipped?.updatedAt,
+        path: '/console/team/roles',
+        body: { key: 'analyst' },
+      },
+    ];
+    for (const { key, opened, path, body } of cases) {
+      const save = (permissions: string[]) =>
+        call(admin, 'PUT', path, { ...body, permissions }, tenant, opened);
+      const taken = await save(['grants.applications.read']);
+      expect(taken.statusCode, taken.body).toBe(200);
+      const stale = await save(['grants.applications.read', 'grants.payments.request']);
+      expect(stale.statusCode).toBe(409);
+      expect(stale.json<{ type: string }>().type).toBe('/problems/record-changed');
+      expect((await listed(key))?.permissions).toEqual(['grants.applications.read']);
+    }
+    await call(
+      admin,
+      'DELETE',
+      `/console/team/roles/${(await listed('analyst'))?.id ?? ''}`,
+    );
   });
 
   it('refuses to remove a role somebody holds, and removes it once nobody does', async () => {

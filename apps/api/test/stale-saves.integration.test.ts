@@ -16,6 +16,7 @@ import type { FormVersion, ProgrammeCase } from '@pixel-scientists/grants/contra
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { composeModules } from '../src/modules.ts';
+import { tenantChange } from '../src/routes/stale.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
 import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
@@ -291,7 +292,14 @@ it('every route that refuses one can say when its record last changed', async ()
       const params = Object.fromEntries(
         [...contract.path.matchAll(/:(\w+)/g)].map(([, name = '']) => [name, randomUUID()]),
       );
-      expect(await lastChange?.(tx, params), contract.path).toBeNull();
+      const changed = await lastChange?.(tx, params, { key: 'reviewer' });
+      // What the organisation itself is set up with is there from the start.
+      if (lastChange === tenantChange.lastChange) {
+        expect(changed, contract.path).toBeInstanceOf(Date);
+        continue;
+      }
+      // A shipped role nobody has changed says it never has, so its first change is checked too.
+      expect(changed === null ? 0 : changed?.getTime(), contract.path).toBe(0);
     }
   });
 });

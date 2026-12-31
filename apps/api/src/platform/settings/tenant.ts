@@ -18,7 +18,7 @@ import { settingsTables } from './tables.ts';
 async function readSettings(tx: TenantTransaction, tenant: string, lock = false) {
   const query = settingsTables(tx)
     .selectFrom('app.tenant')
-    .select(['name', 'timezone', 'fiscal_year_start_month', 'formats'])
+    .select(['name', 'timezone', 'fiscal_year_start_month', 'formats', 'updated_at'])
     .where('id', '=', tenant);
   const row = await (lock ? query.forUpdate() : query).executeTakeFirstOrThrow();
   return {
@@ -26,6 +26,7 @@ async function readSettings(tx: TenantTransaction, tenant: string, lock = false)
     timeZone: row.timezone,
     fiscalYearStartMonth: row.fiscal_year_start_month,
     formats: formatCountryOf(row.formats),
+    updatedAt: row.updated_at.toISOString(),
   };
 }
 
@@ -69,12 +70,13 @@ export const updateSettingsHandler: Handler<typeof updateSettings> = async ({
   }
   if (diff.length === 0) return before;
 
-  await settingsTables(tx)
+  const { updated_at: at } = await settingsTables(tx)
     .updateTable('app.tenant')
     .set({ name, timezone: timeZone, fiscal_year_start_month: fiscalYearStartMonth, formats })
     .where('id', '=', tenant)
-    .execute();
+    .returning('updated_at')
+    .executeTakeFirstOrThrow();
   await context.config.record('platform.tenant', tenant, diff);
   await context.audit.record({ action: 'platform.tenant.updated', entityId: tenant, changes });
-  return { name, timeZone, fiscalYearStartMonth, formats };
+  return { name, timeZone, fiscalYearStartMonth, formats, updatedAt: at.toISOString() };
 };

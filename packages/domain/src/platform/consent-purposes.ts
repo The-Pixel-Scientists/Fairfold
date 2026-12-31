@@ -70,6 +70,13 @@ export const consentPurposesSettingSchema = z
     }
   });
 
+/** What the API answers. */
+export const consentPurposesResponseSchema = z.object({
+  purposes: z.array(consentPurposeDefinitionSchema),
+  /** When any of the organisation's own settings last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
+});
+
 export type ConsentPurposesSetting = z.infer<typeof consentPurposesSettingSchema>;
 
 /** What a funder has before it saves its own. */

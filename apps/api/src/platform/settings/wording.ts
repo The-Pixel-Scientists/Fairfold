@@ -27,10 +27,14 @@ import { settingsTables } from './tables.ts';
 async function readStored(tx: TenantTransaction, tenant: string, lock = false) {
   const query = settingsTables(tx)
     .selectFrom('app.tenant')
-    .select(['wording', 'default_stages'])
+    .select(['wording', 'default_stages', 'updated_at'])
     .where('id', '=', tenant);
   const row = await (lock ? query.forUpdate() : query).executeTakeFirstOrThrow();
-  return { stored: row.wording, defaultStages: readDefaultStages(row.default_stages) };
+  return {
+    stored: row.wording,
+    defaultStages: readDefaultStages(row.default_stages),
+    updatedAt: row.updated_at,
+  };
 }
 
 /** The tenant's own words and default stages, for the session and the modules. */
@@ -42,14 +46,15 @@ export async function tenantWording(
   return { wording: readWording(stored), defaultStages };
 }
 
-const answer = (wording: Wording, defaultStages: readonly string[]) => ({
+const answer = (wording: Wording, defaultStages: readonly string[], updatedAt: Date) => ({
   words: wordingEntries(wording),
   defaultStages: [...defaultStages],
+  updatedAt: updatedAt.toISOString(),
 });
 
 export const getWordingHandler: Handler<typeof getWording> = async ({ tx, context }) => {
-  const { wording, defaultStages } = await tenantWording(tx, context.session.tenant);
-  return answer(wording, defaultStages);
+  const { stored, defaultStages, updatedAt } = await readStored(tx, context.session.tenant);
+  return answer(readWording(stored), defaultStages, updatedAt);
 };
 
 export const updateWordingHandler: Handler<typeof updateWording> = async ({
@@ -81,7 +86,7 @@ export const updateWordingHandler: Handler<typeof updateWording> = async ({
     diff.push({ field: 'defaultStages', from: before.defaultStages, to: stages });
     changes['app.tenant.default_stages'] = { before: before.defaultStages, after: stages };
   }
-  if (diff.length === 0) return answer(was, before.defaultStages);
+  if (diff.length === 0) return answer(was, before.defaultStages, before.updatedAt);
 
   // Words stored for keys the catalogue has dropped stay, in case the key returns.
   const kept =
@@ -92,12 +97,13 @@ export const updateWordingHandler: Handler<typeof updateWording> = async ({
           ),
         )
       : {};
-  await settingsTables(tx)
+  const { updated_at: updatedAt } = await settingsTables(tx)
     .updateTable('app.tenant')
     .set({ wording: JSON.stringify({ ...kept, ...now }), default_stages: JSON.stringify(stages) })
     .where('id', '=', tenant)
-    .execute();
+    .returning('updated_at')
+    .executeTakeFirstOrThrow();
   await context.config.record('platform.tenant', tenant, diff);
   await context.audit.record({ action: 'platform.tenant.updated', entityId: tenant, changes });
-  return answer(now, stages);
+  return answer(now, stages, updatedAt);
 };

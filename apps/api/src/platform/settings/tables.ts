@@ -21,6 +21,8 @@ type SettingsTables = {
     name: string;
     timezone: string;
     fiscal_year_start_month: number;
+    /** The database sets it. */
+    updated_at: Generated<Date>;
     /** A country's tag: read it with formatCountryOf(). */
     formats: string;
     /** Unchecked jsonb: read it with readWording() before use. Written as JSON text. */

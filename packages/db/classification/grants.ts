@@ -527,6 +527,7 @@ export const grants = {
     position: internal,
     created_at: internal,
     created_by: internal,
+    updated_at: internal,
   },
   'grants.application_country': {
     tenant_id: internal,
@@ -552,6 +553,7 @@ export const grants = {
     created_by: internal,
     requested_at: internal,
     requested_by: internal,
+    updated_at: internal,
   },
   // The reason a report was sent back is a message (app.message), as a report's
   // text was before report forms (migration 0231). Its answers are the

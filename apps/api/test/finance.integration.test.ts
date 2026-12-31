@@ -39,6 +39,7 @@ interface Budget {
     actualMinor: number | null;
   }[];
   totals: Record<string, number>;
+  updatedAt?: string;
 }
 
 interface Schedule {
@@ -95,6 +96,19 @@ const payment = (dueOn: string, amountMinor: number, change: object = {}) => ({
   ...change,
 });
 
+/** A save that says when the copy it was made from was last changed. */
+const saveOpened = (path: string, body: object, openedAt: string | undefined) =>
+  t.send(
+    t.managerA,
+    'PUT',
+    path,
+    body,
+    'console',
+    null,
+    undefined,
+    openedAt === undefined ? {} : { 'opened-at': openedAt },
+  );
+
 describe('a budget', () => {
   it('starts empty, is replaced whole in order, adds up, and audits no amounts', async () => {
     const { id } = await t.submitted();
@@ -102,6 +116,7 @@ describe('a budget', () => {
       currency: 'GBP',
       lines: [],
       totals: { plannedMinor: 0, contractedMinor: 0, actualMinor: 0, underspendMinor: 0 },
+      updatedAt: expect.any(String) as string,
     });
 
     const saved = await answer<Budget>(
@@ -147,6 +162,24 @@ describe('a budget', () => {
       }),
     );
     expect(await t.eventsOf('grants.application.budget_changed', id)).toHaveLength(1);
+  });
+
+  it('refuses a save from a page opened before somebody else’s, the first save included (#1123)', async () => {
+    const { id } = await t.submitted();
+    const save = (spent: number, openedAt: string | undefined) =>
+      saveOpened(budgetPath(id), { lines: [line('Equipment', { actualMinor: spent })] }, openedAt);
+    const empty = await answer<Budget>(t.send(t.managerA, 'GET', budgetPath(id)));
+
+    const first = await answer<Budget>(save(81_300, empty.updatedAt));
+    expect((await save(0, empty.updatedAt)).statusCode).toBe(409);
+    const second = await answer<Budget>(save(410_000, first.updatedAt));
+
+    const stale = await save(90_000, first.updatedAt);
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json<{ type: string }>().type).toBe('/problems/record-changed');
+    expect(await answer<Budget>(t.send(t.managerA, 'GET', budgetPath(id)))).toEqual(second);
+    // Told once, they may save it anyway.
+    expect((await save(90_000, undefined)).statusCode).toBe(200);
   });
 
   it('refuses a category twice in one period, a bad quarter and a blank category', async () => {

@@ -7,6 +7,7 @@ import { sql, type Transaction } from 'kysely';
 
 /** Every table whose saves are checked. Each is named here, and never built at run time. */
 const TABLES = {
+  'app.tenant_role': sql.table('app.tenant_role'),
   'assure.monitoring_visit': sql.table('assure.monitoring_visit'),
   'atlas.gap': sql.table('atlas.gap'),
   'cases.action': sql.table('cases.action'),
@@ -41,6 +42,7 @@ const TABLES = {
   'governance.board': sql.table('governance.board'),
   'governance.decision_record': sql.table('governance.decision_record'),
   'governance.declared_interest': sql.table('governance.declared_interest'),
+  'governance.delegation_rule': sql.table('governance.delegation_rule'),
   'governance.incident': sql.table('governance.incident'),
   'governance.meeting': sql.table('governance.meeting'),
   'governance.policy': sql.table('governance.policy'),
@@ -119,6 +121,14 @@ export async function lockSettingsChange<DB>(
 ): Promise<Date | null> {
   const { rows } = await sql<{ updated_at: Date }>`
     SELECT updated_at FROM ${SETTINGS[table]} WHERE tenant_id = app.current_tenant_id() FOR UPDATE
+  `.execute(trx);
+  return rows[0]?.updated_at ?? null;
+}
+
+/** The same for what the organisation itself is set up with, such as its name, words and days off: one row for all of it. */
+export async function lockTenantChange<DB>(trx: Transaction<DB>): Promise<Date | null> {
+  const { rows } = await sql<{ updated_at: Date }>`
+    SELECT updated_at FROM app.tenant WHERE id = app.current_tenant_id() FOR UPDATE
   `.execute(trx);
   return rows[0]?.updated_at ?? null;
 }

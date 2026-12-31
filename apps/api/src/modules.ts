@@ -80,6 +80,7 @@ import {
   voteRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
+  moneyChange,
   applicationTasksAbout,
   boardPackRequestHandlers,
   csvExportHandlers,
@@ -1058,9 +1059,13 @@ export function composeModules(
       route(assistedRoutes.checkAssistedEligibility, grants.checkAssistedEligibility),
       route(assistedRoutes.submitAssistedApplication, grants.submitAssistedApplication),
       route(financeRoutes.getBudget, grants.getBudget),
-      route(financeRoutes.setBudget, grants.setBudget),
+      route(financeRoutes.setBudget, grants.setBudget, {
+        lastChange: moneyChange('grants.budget_line'),
+      }),
       route(financeRoutes.getPayments, grants.getPayments),
-      route(financeRoutes.setPayments, grants.setPayments),
+      route(financeRoutes.setPayments, grants.setPayments, {
+        lastChange: moneyChange('grants.payment'),
+      }),
       route(financeRoutes.sendPayment, grants.sendPayment),
       route(financeRoutes.takeBackPayment, grants.takeBackPayment),
       route(financeRoutes.getCommitments, grants.getCommitments),
@@ -1622,7 +1627,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getDelegationRule({ tx, context, input: { params: { ruleId: created(id) } } }),
       }),
-      route(governanceRoutes.updateDelegationRule, governance.updateDelegationRule),
+      route(
+        governanceRoutes.updateDelegationRule,
+        governance.updateDelegationRule,
+        changeOf('governance.delegation_rule', 'ruleId'),
+      ),
       route(governanceRoutes.removeDelegationRule, governance.removeDelegationRule),
       route(governanceRoutes.checkDelegation, governance.checkDelegation),
       route(governanceRoutes.listMembers, governance.listMembers),

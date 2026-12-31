@@ -295,6 +295,7 @@ export interface GrantsBudgetLine {
   position: number;
   quarter: number | null;
   tenant_id: string;
+  updated_at: Generated<Timestamp>;
   year: number;
 }
 
@@ -764,6 +765,7 @@ export interface GrantsPayment {
   requested_at: Timestamp | null;
   requested_by: string | null;
   tenant_id: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface GrantsProgramme {

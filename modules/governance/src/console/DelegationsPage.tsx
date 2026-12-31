@@ -20,6 +20,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -96,6 +97,8 @@ function RuleDialog({
   const role = holderKind === 'role' ? holders.roles.find(({ id }) => id === holder) : undefined;
   const cannot = role !== undefined && action !== NO_ACTION && !role.approves.includes(action);
 
+  const opened = useOpened(rule);
+
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -124,7 +127,11 @@ function RuleDialog({
         endsOn: endsOn === '' ? null : endsOn,
       };
       if (rule === undefined) await call(createDelegationRule, { body });
-      else await call(updateDelegationRule, { params: { ruleId: rule.id }, body });
+      else {
+        await opened((options) =>
+          call(updateDelegationRule, { params: { ruleId: rule.id }, body }, options),
+        );
+      }
       onSaved();
     }),
   );

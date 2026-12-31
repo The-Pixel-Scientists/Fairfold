@@ -25,6 +25,7 @@ import {
 } from '@pixel-scientists/domain/platform/settings';
 
 import { route, type Route } from '../../routes/register.ts';
+import { tenantChange } from '../../routes/stale.ts';
 import { embedOriginRoutes } from './embed-origins/index.ts';
 import { LOGO_BODY_LIMIT_BYTES, removeLogoHandler, uploadLogoHandler } from './logo.ts';
 import { listModulesHandler, switchModuleHandler } from './modules.ts';
@@ -45,15 +46,15 @@ export const settingsRoutes = (options: {
   portalOrigin: string;
 }): readonly Route[] => [
   route(getSettings, getSettingsHandler),
-  route(updateSettings, updateSettingsHandler),
+  route(updateSettings, updateSettingsHandler, tenantChange),
   route(getWording, getWordingHandler),
-  route(updateWording, updateWordingHandler),
+  route(updateWording, updateWordingHandler, tenantChange),
   route(getNavigation, getNavigationHandler),
   route(updateNavigation, updateNavigationHandler),
   route(getCustomFields, getCustomFieldsHandler),
   route(updateCustomFields, updateCustomFieldsHandler),
   route(getConsentPurposes, getConsentPurposesHandler),
-  route(updateConsentPurposes, updateConsentPurposesHandler),
+  route(updateConsentPurposes, updateConsentPurposesHandler, tenantChange),
   route(getTheme, getThemeHandler),
   route(updateTheme, updateThemeHandler),
   route(updateThemeTokens, updateThemeTokensHandler),

@@ -15,6 +15,8 @@ export const MAX_DAYS_OFF = 400;
 export const daysOffSchema = z.strictObject({
   /** `YYYY-MM-DD`, in date order. */
   dates: z.array(z.string()).max(MAX_DAYS_OFF),
+  /** When any of the organisation's own settings last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type DaysOff = z.infer<typeof daysOffSchema>;
@@ -47,6 +49,7 @@ export const getDaysOff = defineRoute({
 export const updateDaysOff = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/days-off',
   summary: 'Replace the bank holidays and other days the funder is closed',
   body: daysOffInputSchema,
