@@ -12,8 +12,11 @@
 import { funderDays } from '@pixel-scientists/db';
 import { currencyOf } from '@pixel-scientists/domain/platform';
 
+import { asksEligibility } from '../../contracts/index.ts';
 import type { ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
 import { baseConverter } from '../currency.ts';
+import { publishedDefinitions } from '../forms/read.ts';
+import { amountsAsked, askedFor, budgetDiffers } from './asked.ts';
 import { decisionTimes, type DecisionTiming } from './decision-times.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -54,7 +57,6 @@ type DashboardTables = {
     status: string;
     settled_at: Date | null;
   };
-  'grants.budget_line': { application_id: string; planned_minor: string };
   'grants.application_country': { application_id: string; country_code: string };
   'grants.payment': {
     id: string;
@@ -203,18 +205,6 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
     );
   }
 
-  /** What each sent application asked for: the sum of its budget's planned lines. */
-  async function askedOf(tx: Tx, applicationIds: readonly string[]): Promise<Map<string, number>> {
-    if (applicationIds.length === 0) return new Map();
-    const rows = await dashboardDb(tx)
-      .selectFrom('grants.budget_line')
-      .select((eb) => ['application_id', eb.fn.sum<string>('planned_minor').as('planned')])
-      .where('application_id', 'in', applicationIds)
-      .groupBy('application_id')
-      .execute();
-    return new Map(rows.map((row) => [row.application_id, Number(row.planned)]));
-  }
-
   async function getRoundDashboard({
     tx,
     input,
@@ -257,7 +247,9 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
     ]);
     const sent = applications.filter((row) => row.submitted_at !== null);
     const sentIds = sent.map((row) => row.id);
-    const [eligible, awards, asked, countries] = await Promise.all([
+    // One withdrawn asks for nothing any more.
+    const live = sent.filter((row) => row.status !== 'withdrawn').map((row) => row.id);
+    const [eligible, awards, asks, forms, countries] = await Promise.all([
       sentIds.length === 0
         ? Promise.resolve([])
         : db
@@ -267,7 +259,8 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
             .orderBy('checked_at', 'asc')
             .execute(),
       awardsOf(tx, sentIds),
-      askedOf(tx, sentIds),
+      amountsAsked(tx, live),
+      publishedDefinitions(tx, round.id),
       sentIds.length === 0
         ? Promise.resolve([])
         : db
@@ -294,6 +287,9 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
           );
     // The latest check of each application is the one that stands.
     const lastCheck = new Map(eligible.map((row) => [row.application_id, row.outcome]));
+    const asked = [...asks.values()];
+    const amounts = asked.flatMap((one) => askedFor(one) ?? []);
+    const budgets = asked.flatMap(({ budget }) => budget ?? []);
 
     const zone = round.timezone;
     const opening = dayIn(round.opens_at, zone);
@@ -325,11 +321,16 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
         started: applications.length,
         submitted: sent.length,
         withdrawn: applications.filter((row) => row.status === 'withdrawn').length,
-        eligible: [...lastCheck.values()].filter((outcome) => outcome === 'eligible').length,
+        // Nobody stopped can submit, so one with no check on record passed all the same.
+        eligible: sentIds.filter((id) => lastCheck.get(id) !== 'stopped').length,
+        asksEligibility: forms.some(asksEligibility),
         decided,
         awarded: awards.length,
-        askedMinor: sum([...asked.values()]),
-        asking: asked.size,
+        askedMinor: sum(amounts),
+        asking: amounts.length,
+        budgetsMinor: sum(budgets),
+        budgets: budgets.length,
+        budgetsDiffer: asked.filter(budgetDiffers).length,
         awardedMinor: sum(awards.map((award) => award.minor)),
       },
       decisionTimes: decisionTimes([...(await timingsOf(tx, sent)).values()], new Date()),
@@ -372,7 +373,10 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
     const sentIds = sent.map((row) => row.id);
     const [awards, asked, payments] = await Promise.all([
       awardsOf(tx, sentIds),
-      askedOf(tx, sentIds),
+      amountsAsked(
+        tx,
+        sent.filter((row) => row.status !== 'withdrawn').map((row) => row.id),
+      ),
       sentIds.length === 0
         ? Promise.resolve([])
         : db
@@ -439,7 +443,7 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
         awarded: won.length,
         askedMinor: inBase(
           round.id,
-          sum([...asked].filter(([id]) => mine(id)).map(([, planned]) => planned)),
+          sum([...asked].flatMap(([id, one]) => (mine(id) ? (askedFor(one) ?? []) : []))),
         ),
         awardedMinor: inBase(round.id, sum(won.map((award) => award.minor))),
         medianDays: decisionTimes(

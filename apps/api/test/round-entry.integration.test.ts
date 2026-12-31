@@ -8,9 +8,10 @@
 // tenant reaches none of it.
 
 import { entryMessages } from '@pixel-scientists/grants/contracts';
+import type { Application, Submission } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { complete, fields, inDays } from './applications-api.ts';
+import { complete, fields, inDays, organisationBody } from './applications-api.ts';
 import { accepted, declined, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { answer, roundBody, type Problem, type Round } from './programme-api.ts';
 import { expectLooksMissing } from './support.ts';
@@ -181,6 +182,62 @@ describe('a draft started before the rules changed (#1171)', () => {
     await t.recorded(submissionId, declined);
     await answer(t.release(earlier.open.round.id));
     await refusedAs(draft, /can apply again from \d{1,2} [A-Z][a-z]+ \d{4}\.$/);
+  });
+
+  it('is let in for another record with the same number, and staff are told (#1116)', async () => {
+    const number = String(Math.floor(Math.random() * 100_000) + 1_100_000);
+    const added = async (name: string) =>
+      (
+        await answer<{ id: string }>(
+          t.send(t.ann, 'POST', '/portal/organisations', {
+            ...organisationBody(name),
+            identifiers: [{ scheme: 'GB-CHC', identifier: number }],
+          }),
+          201,
+        )
+      ).id;
+    const sent = async (roundId: string, organisationId: string) => {
+      const draft = await answer<Application>(start(roundId, organisationId), 201);
+      await answer(t.submit(t.ann, await t.saved(t.ann, draft, complete)));
+      return draft.id;
+    };
+    const earlier = await t.reviewRound();
+    const choir = await added('Birch Road Choir');
+    const declinedId = await sent(earlier.open.round.id, choir);
+    await t.recorded(declinedId, declined);
+    await answer(t.release(earlier.open.round.id));
+
+    const later = await roundIn(earlier.open.programmeId);
+    await setEntry(later, { reapplyAfterMonths: 12 });
+    expect((await start(later, choir)).statusCode).toBe(409);
+    const cic = await sent(later, await added('Birch Road Choir CIC'));
+    const third = await sent(later, await added('Birch Road Singers'));
+
+    const submission = await answer<Submission>(
+      t.send(t.managerA, 'GET', `/console/submissions/${cic}`),
+    );
+    const others = [
+      {
+        organisationId: choir,
+        name: 'Birch Road Choir',
+        identifier: number,
+        submissionId: null,
+        waitUntil: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as string,
+      },
+      expect.objectContaining({
+        name: 'Birch Road Singers',
+        submissionId: third,
+        waitUntil: null,
+      }),
+    ];
+    expect(submission.sameNumber).toHaveLength(2);
+    expect(submission.sameNumber).toEqual(expect.arrayContaining(others));
+    // One person sent both (#1177).
+    expect(submission.sentAlso).toEqual([
+      { submissionId: third, name: 'Birch Road Singers', withdrawn: false },
+    ]);
+    const row = (await t.list(later)).submissions.find(({ submissionId }) => submissionId === cic);
+    expect(row?.sameNumber).toEqual(submission.sameNumber);
   });
 });
 

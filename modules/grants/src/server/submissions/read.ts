@@ -49,6 +49,7 @@ import { newestApplicationForm } from '../forms/application-form.ts';
 import { definitionOf } from '../forms/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { decodeCursor, encodeCursor } from './cursor.ts';
+import { alsoSentBy, sameNumbers } from './connected.ts';
 import { submissionsDb, type SubmissionTables } from './tables.ts';
 
 const PAGE_SIZE = 50;
@@ -554,6 +555,12 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       ? await neverAsked(tx, row.round_id, row.form_version, definition)
       : [];
 
+  const sentAlso = await alsoSentBy(tx, row.round_id, row.applicant_person_id, id);
+  const sameNumber =
+    row.organisation_id === null
+      ? undefined
+      : (await sameNumbers(tx, row.round_id, [row.organisation_id])).get(row.organisation_id);
+
   // Order is the order things happened: a withdrawn application never moves again.
   const between: SubmissionEvent[] = [
     ...moves.map((move) => ({
@@ -621,6 +628,8 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
         applicant?.personId === row.applicant_person_id ? (applicant.familyName ?? null) : null,
       email: details.email,
     },
+    ...(sentAlso.length === 0 ? {} : { sentAlso }),
+    ...(sameNumber === undefined ? {} : { sameNumber }),
     submittedBy:
       row.submitted_by === null
         ? null

@@ -146,3 +146,13 @@ export const heldBack = (rows: readonly DecisionRow[]): readonly DecisionRow[] =
       row.authority !== null &&
       !row.authority.ready,
   );
+
+/** What they asked for and what their budget comes to, saying so where the two differ; nothing where they gave neither. */
+export function askedWords({ amountAsked, budget }: DecisionRow): string {
+  if (!amountAsked) return '';
+  if (budget === null) return `They asked for ${formatMoney(amountAsked)}.`;
+  if (budget === undefined || budget.amountMinor === amountAsked.amountMinor) {
+    return `Their budget comes to ${formatMoney(amountAsked)}.`;
+  }
+  return `They asked for ${formatMoney(amountAsked)}, but their budget comes to ${formatMoney(budget)}.`;
+}

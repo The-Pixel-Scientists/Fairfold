@@ -12,8 +12,10 @@ import { answersChangedAt } from '../applications/kept.ts';
 import { adjustedMeans } from '../assessment/patterns.ts';
 import { meanOf, shown, weightedTotal } from '../assessment/totals.ts';
 import { withheldFrom } from '../assessment/withheld.ts';
+import { amountsAsked, askedFor } from '../finance/asked.ts';
 import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
+import { sameNumbers } from '../submissions/connected.ts';
 import {
   authorityAsker,
   boardDecisionsOf,
@@ -189,11 +191,6 @@ export async function readDecisionList(
         .whereRef('c.decision_id', '=', 'd.id')
         .as('corrected_at'),
       eb
-        .selectFrom('grants.budget_line as b')
-        .select(({ fn }) => fn.sum<string | null>('b.planned_minor').as('asked'))
-        .whereRef('b.application_id', '=', 'a.id')
-        .as('asked'),
-      eb
         .selectFrom('grants.assignment as o')
         .select(({ fn }) => fn.countAll<string>().as('open'))
         .whereRef('o.application_id', '=', 'a.id')
@@ -204,6 +201,15 @@ export async function readDecisionList(
     .where('a.status', '=', 'submitted')
     .execute();
   const reviews = await reviewsOf(tx, roundId);
+  const asks = await amountsAsked(
+    tx,
+    rows.map((row) => row.id),
+  );
+  const shared = await sameNumbers(
+    tx,
+    roundId,
+    rows.map((row) => row.organisation_id),
+  );
   const kept = await withheldFrom(tx, membershipId);
   const adjusted = await adjustedMeans(tx, roundId);
   const names = new Map(
@@ -251,6 +257,8 @@ export async function readDecisionList(
   let unsentEmails = 0;
   /** What the list is ordered by: the mean in use before it is rounded, so that a hair's difference counts. */
   const order = new Map<string, number>();
+  const moneyOf = (amountMinor: number | null) =>
+    amountMinor === null ? null : { amountMinor, currency: round.budget.currency };
   const points = (mean: number | undefined) => (mean === undefined ? null : shown(mean));
   const submissions = rows.flatMap((row): DecisionRow[] => {
     const organisation = names.get(row.organisation_id);
@@ -279,6 +287,7 @@ export async function readDecisionList(
           );
     awarded += Number(row.amount_minor ?? 0);
     if (row.email_status === 'pending' || row.email_status === 'failed') unsentEmails++;
+    const asked = asks.get(row.id);
     const scored = reviews.get(row.id);
     const withheld = scored === undefined ? undefined : kept.any(row.id);
     const mean = withheld === undefined ? scored?.mean : undefined;
@@ -309,7 +318,9 @@ export async function readDecisionList(
                 reviews: scored.whenDecided.reviews,
               },
             }),
-        amountAsked: row.asked === null ? null : money(row.asked, round.budget.currency),
+        amountAsked: moneyOf(asked === undefined ? null : askedFor(asked)),
+        budget: moneyOf(asked?.budget ?? null),
+        ...(shared.has(row.organisation_id) ? { sameNumber: shared.get(row.organisation_id) } : {}),
         decision,
         email: row.email_status,
         authority: standings.get(row.id) ?? null,

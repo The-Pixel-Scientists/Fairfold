@@ -218,6 +218,38 @@ describe('a submission', () => {
     expect(within(rows[1] as HTMLElement).getByText('Not stopped')).toBeTruthy();
   });
 
+  it('says who else has the number, and what else the contact sent in the round (#1116, #1177)', async () => {
+    const other = '7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d';
+    stubApi(
+      reads(
+        detail({
+          sameNumber: [
+            {
+              organisationId: other,
+              name: 'Birch Road Choir CIC',
+              identifier: '1234567',
+              submissionId: other,
+              waitUntil: '2027-11-30',
+            },
+          ],
+          sentAlso: [{ submissionId: other, name: 'Cedar Court', withdrawn: false }],
+        }),
+      ),
+    );
+    openConsole(PATH);
+    await screen.findByRole('tabpanel', { name: 'Application' });
+
+    const organisation = within(screen.getByRole('region', { name: 'Organisation' }));
+    expect(organisation.getByText(/^Birch Road Choir CIC has the same number/).textContent).toBe(
+      'Birch Road Choir CIC has the same number, 1234567. It has applied to this round too. It was declined, and cannot apply again until 30 November 2027.',
+    );
+    const contact = within(screen.getByRole('region', { name: 'Contact' }));
+    expect(contact.getByText('Sent 1 other application in this round:')).toBeTruthy();
+    expect(contact.getByRole('link', { name: 'Cedar Court' }).getAttribute('href')).toBe(
+      `/northfield/submissions/${other}`,
+    );
+  });
+
   it('lists the questions the form asks now and the applicant was never asked (#1175)', async () => {
     stubApi(reads(detail({ notAsked: ['Do you have a safeguarding policy?'] })));
     openConsole(PATH);

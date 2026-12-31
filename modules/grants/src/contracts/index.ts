@@ -1017,6 +1017,10 @@ export {
   type SubmissionEvent,
   type SubmissionPage,
   type SubmissionSummary,
+  sameNumberSchema,
+  sentAlsoSchema,
+  type SameNumber,
+  type SentAlso,
 } from './submissions/answers.ts';
 export {
   MAX_STAGE_MOVE,

@@ -4,7 +4,7 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 import { Stats, useCan, useLoad } from '@pixel-scientists/ui';
 
 import type { RoundDashboard } from '../../contracts/index.ts';
-import { loadRoundDashboard, ONE_PLACE, percent } from './dashboards.ts';
+import { budgetsBeside, loadRoundDashboard, ONE_PLACE, percent } from './dashboards.ts';
 import { pounds } from './drafts.ts';
 import { FiguresToCome } from './FiguresToCome.tsx';
 
@@ -26,18 +26,22 @@ export function RoundFigures({ dashboard }: { dashboard: RoundDashboard }) {
           value: figures.submitted,
           detail: `of ${String(figures.started)} started${figures.withdrawn > 0 ? `, ${String(figures.withdrawn)} withdrawn` : ''}`,
         },
-        {
-          label: 'Eligible',
-          value: figures.eligible,
-          detail: `${percent(figures.eligible, figures.submitted)} of those sent`,
-        },
+        ...(figures.asksEligibility === false
+          ? []
+          : [
+              {
+                label: 'Eligible',
+                value: figures.eligible,
+                detail: `${percent(figures.eligible, figures.submitted)} of those sent`,
+              },
+            ]),
         {
           label: 'Asked for',
           value: pounds(figures.askedMinor, dashboard.currency),
           detail:
             budget > 0 && figures.askedMinor > 0
-              ? `${formatNumber(figures.askedMinor / budget, ONE_PLACE)} times the ${pounds(budget, dashboard.currency)} budget, from ${counted(figures.asking, 'budget', 'budgets')}`
-              : `${counted(figures.asking, 'application', 'applications')} gave a budget`,
+              ? `${formatNumber(figures.askedMinor / budget, ONE_PLACE)} times the ${pounds(budget, dashboard.currency)} budget, from ${counted(figures.asking, 'application', 'applications')}${budgetsBeside(dashboard)}`
+              : `${counted(figures.asking, 'application', 'applications')} gave an amount${budgetsBeside(dashboard)}`,
         },
         {
           label: 'Awarded',

@@ -29,7 +29,9 @@ release decisions".
 3. Choose the **Outcome**: Accepted, Waitlisted or Declined.
 4. For Accepted, enter the **Amount to award**. The form shows the range the
    round allows.
-   The box also shows what the applicant's budget comes to, if they sent one.
+   The box also shows how much the applicant asked for and what their budget
+   comes to, if they gave either. It says so where another organisation with the
+   same registered number has applied too, or was declined and has to wait.
 5. For Waitlisted or Declined, tick any **Reasons**. Applicants do not see
    them in the portal, but a copy of their data has them once it is released.
 6. Write any **Feedback for the applicant**. They read it in the portal, with

@@ -99,6 +99,33 @@ export const eligibilityCheckSchema = z.object({
 
 export type EligibilityCheck = z.infer<typeof eligibilityCheckSchema>;
 
+/**
+ * Another organisation's record with the same registered number, which has
+ * applied to the same round or was declined and still has to wait before it
+ * applies again. Applicants type the numbers, so one may be a mistake: this
+ * is for staff to look at, and refuses nobody.
+ */
+export const sameNumberSchema = z.object({
+  organisationId: idSchema,
+  name: z.string(),
+  identifier: z.string(),
+  /** Its application in the same round; null when it has none. */
+  submissionId: idSchema.nullable(),
+  /** The day it may apply again; null when it need not wait. */
+  waitUntil: z.iso.date().nullable(),
+});
+
+export type SameNumber = z.infer<typeof sameNumberSchema>;
+
+/** Another application the same person sent in the round, and the name it was sent for. */
+export const sentAlsoSchema = z.object({
+  submissionId: idSchema,
+  name: z.string(),
+  withdrawn: z.boolean(),
+});
+
+export type SentAlso = z.infer<typeof sentAlsoSchema>;
+
 /** A page in the console, within the funder's address: lower case segments only. */
 export const consoleHrefSchema = z.string().regex(/^(?:\/[a-z0-9-]+)+$/);
 
@@ -184,6 +211,10 @@ export const submissionSchema = submissionSummarySchema.extend({
     familyName: z.string().nullable(),
     email: z.string(),
   }),
+  /** The other applications the contact sent in this round. Absent when there are none. */
+  sentAlso: z.array(sentAlsoSchema).optional(),
+  /** Other organisations with the same registered number. Absent when there are none. */
+  sameNumber: z.array(sameNumberSchema).optional(),
   submittedBy: memberRefSchema.nullable().optional(),
   /**
    * What the applicant reads with their outcome (ADR 0115): only once it is

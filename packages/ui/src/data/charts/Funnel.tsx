@@ -8,11 +8,11 @@ export interface FunnelStep {
   count: number;
 }
 
-/** What a step keeps of the step before it. The first step has nothing before it. */
+/** What a step keeps of the step before it, never more than all of it: one can be reached without the step before. The first has nothing before it. */
 export function kept(steps: readonly FunnelStep[], index: number): number | null {
   const before = steps[index - 1];
   const step = steps[index];
-  return before && step && before.count > 0 ? step.count / before.count : null;
+  return before && step && before.count > 0 ? Math.min(1, step.count / before.count) : null;
 }
 
 /**

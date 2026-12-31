@@ -60,6 +60,11 @@ export function DecisionsTable({
         <span className="flex min-w-40 max-w-80 flex-col wrap-anywhere whitespace-normal">
           <Link to={submissionPath(row.submissionId)}>{row.organisation.name}</Link>
           <span className="text-sm font-normal text-muted">{row.stage.name}</span>
+          {row.sameNumber && (
+            <span className="text-sm font-normal text-warning">
+              Same number as {row.sameNumber.map(({ name }) => name).join(', ')}
+            </span>
+          )}
         </span>
       ),
     },
