@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
 
 import { asWarehouseReader, createDatabase, withTenant } from '@pixel-scientists/db';
+import { formatDay } from '@pixel-scientists/domain/platform';
 import {
   benefitLimit,
   fundraisingMessages,
@@ -594,6 +595,26 @@ describe('regular gifts, pledges and legacies', () => {
       fundraisingMessages.promise,
       400,
     );
+
+    // What was first promised is in its history, each amount with its day (#1106).
+    await put<PromiseRecord>(
+      `/promised-gifts/${pledge.id}`,
+      promiseBody(donor.id, {
+        kind: 'pledge',
+        frequency: null,
+        amountMinor: 45_050,
+        dates: [{ dueOn: inDays(10), amountMinor: 45_050 }],
+      }),
+    );
+    const { events: said } = await get<{ events: { changes: object }[] }>(
+      `/promised-gifts/${pledge.id}/history`,
+    );
+    expect(said[0]?.changes).toMatchObject({
+      'fundraising.promise_date.amount_minor': {
+        before: [`${formatDay(inDays(-40))}: £300`, `${formatDay(inDays(10))}: £600`],
+        after: [`${formatDay(inDays(10))}: £450.50`],
+      },
+    });
   });
 
   it('counts towards an ask only in the currency of that ask', async () => {
@@ -1113,6 +1134,36 @@ describe('saying thank you', () => {
       0,
     );
     expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
+  });
+
+  it('puts back a gift moved to another donor, or for another amount (#1108)', async () => {
+    const [first, second] = [await aPerson(), await aPerson()];
+    const gift = await aGift(first.id);
+    const thank = async (donorId: string) => {
+      await post('/supporter-thanks', {
+        way: 'print',
+        templateKey: 'thank_you',
+        letters: [letter(donorId, [gift.id], null)],
+      });
+      expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
+    };
+    const waiting = async (donorId: string) =>
+      (await get<ThanksList>(`/supporter-thanks?donor=${donorId}`)).total;
+    await thank(first.id);
+
+    // A new note leaves it thanked for.
+    await put<Gift>(`/gifts/${gift.id}`, giftBody(first.id, { note: 'By hand.' }));
+    expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
+    const moved = await put<Gift>(`/gifts/${gift.id}`, giftBody(second.id));
+    expect(moved.thanked).toBe(false);
+    expect(moved.letters).toHaveLength(1);
+    expect([await waiting(first.id), await waiting(second.id)]).toEqual([0, 1]);
+
+    await thank(second.id);
+    const more = await put<Gift>(`/gifts/${gift.id}`, giftBody(second.id, { amountMinor: 25_000 }));
+    expect(more.thanked).toBe(false);
+    expect(more.letters).toHaveLength(2);
+    expect(await waiting(second.id)).toBe(1);
   });
 
   it('puts an email on the queue for every donor thanked at once', async () => {

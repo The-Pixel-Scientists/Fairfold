@@ -40,7 +40,7 @@ import {
 } from './context.ts';
 import { campaignNames } from './gifts.ts';
 import { readSettings } from './settings.ts';
-import { lostBefore, NOT_SENT, statusOf, thankingLetters } from './thanking.ts';
+import { lostBefore, NOT_SENT, statusOf, stillThanks, thankingLetters } from './thanking.ts';
 
 export interface LetterParams {
   readonly params: { readonly letterId: string };
@@ -68,7 +68,8 @@ function giftsToThank(tx: Tx) {
               .selectFrom('fundraising.letter_gift as t')
               .innerJoin(thankingLetters(db).as('l'), 'l.id', 't.letter_id')
               .select('t.id')
-              .whereRef('t.gift_id', '=', 'g.id'),
+              .whereRef('t.gift_id', '=', 'g.id')
+              .where(stillThanks),
           ),
         ),
       )
@@ -150,9 +151,10 @@ export function notSent(tx: Tx) {
               inner.exists(
                 inner
                   .selectFrom('fundraising.letter_gift as o')
-                  .innerJoin(thankingLetters(db).as('n'), 'n.id', 'o.letter_id')
+                  .innerJoin(thankingLetters(db).as('l'), 'l.id', 'o.letter_id')
                   .select('o.id')
-                  .whereRef('o.gift_id', '=', 't.gift_id'),
+                  .whereRef('o.gift_id', '=', 't.gift_id')
+                  .where(stillThanks),
               ),
             ),
           ),
@@ -327,8 +329,10 @@ export function letterHandlers(deps: FundraisingDependencies) {
     const thanked = await db
       .selectFrom('fundraising.letter_gift as t')
       .innerJoin(thankingLetters(db).as('l'), 'l.id', 't.letter_id')
+      .innerJoin('fundraising.gift as g', 'g.id', 't.gift_id')
       .select('t.id')
       .where('t.gift_id', 'in', wanted)
+      .where(stillThanks)
       .limit(1)
       .executeTakeFirst();
     if (thanked !== undefined) throw deps.refuse(409, fundraisingRefusals.thanked);

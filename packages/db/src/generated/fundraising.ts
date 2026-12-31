@@ -190,6 +190,7 @@ export interface FundraisingGift {
   restriction: Generated<string>;
   status: Generated<string>;
   tenant_id: string;
+  thanks_due_since: Timestamp | null;
   thanks_wanted: Generated<boolean>;
   updated_at: Generated<Timestamp>;
   updated_by: string;
