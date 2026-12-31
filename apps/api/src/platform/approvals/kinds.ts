@@ -38,6 +38,11 @@ export interface ApprovalSubjects {
   ): Promise<ReadonlyMap<string, string>>;
   /** The party a subject is about, for the audit event (ADR 0027), where it is about one. */
   partyId?(tx: TenantTransaction, subjectId: string): Promise<string | null>;
+  /**
+   * Whether the subject pays `partyId`, where it is about many people, such
+   * as a payment run. Nobody decides a request that pays them.
+   */
+  pays?(tx: TenantTransaction, subjectId: string, partyId: string): Promise<boolean>;
 }
 
 export interface ApprovalKind {

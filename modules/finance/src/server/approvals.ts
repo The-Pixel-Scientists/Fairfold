@@ -114,6 +114,17 @@ export const financeApprovalKinds = [
           .execute();
         return new Map(rows.map((row) => [row.approval_request_id, row.payment_run_id]));
       },
+      async pays(tx: Tx, runId: string, partyId: string) {
+        const row = await financeDb(tx)
+          .selectFrom('finance.payment_run_item as i')
+          .innerJoin('finance.payment_request as r', 'r.id', 'i.request_id')
+          .select('r.id')
+          .where('i.run_id', '=', runId)
+          .where('r.payee_party_id', '=', partyId)
+          .limit(1)
+          .executeTakeFirst();
+        return row !== undefined;
+      },
     },
   },
   {

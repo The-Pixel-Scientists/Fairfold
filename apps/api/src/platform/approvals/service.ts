@@ -319,12 +319,38 @@ export function createWorkflowService(
     const authorityOf = (row: RequestRow): RequestAuthority | null =>
       row.authority === null ? null : requestAuthoritySchema.parse(row.authority);
 
-    /** Whether the member may decide the request, by its step and its delegated authority. */
-    const mayDecide = async (
-      step: ApprovalStep,
-      row: RequestRow,
-      decisions: readonly DecisionRow[],
-    ): Promise<{ allowed: true } | { allowed: false; reason: Refusal }> => {
+    /** The session member's own person record, read once. */
+    let self: Promise<string | null> | undefined;
+    const ownParty = (): Promise<string | null> =>
+      (self ??= db
+        .selectFrom('party.person')
+        .select('id')
+        .where('user_id', '=', session.userId)
+        .executeTakeFirst()
+        .then((row) => row?.id ?? null));
+
+    /** Whether the subject is about the member, or pays them. */
+    async function concernsSelf(kind: ApprovalKind, subjectId: string): Promise<boolean> {
+      const { partyId, pays } = kind.subjects;
+      if (partyId === undefined && pays === undefined) return false;
+      const own = await ownParty();
+      if (own === null) return false;
+      if ((await partyId?.(tx, subjectId)) === own) return true;
+      return (await pays?.(tx, subjectId, own)) ?? false;
+    }
+
+    /**
+     * Whether the member may decide the request, by its step and its
+     * delegated authority. Nobody decides what is about themselves, whoever
+     * asked for it.
+     */
+    const mayDecide = async ({
+      kind,
+      step,
+      row,
+      subjectId,
+      decisions,
+    }: Loaded): Promise<{ allowed: true } | { allowed: false; reason: Refusal }> => {
       const checked = checkApprovalDecision(
         step,
         requestState(row),
@@ -332,9 +358,12 @@ export function createWorkflowService(
         member,
       );
       if (!checked.allowed) return checked;
-      return holdsAuthority(authorityOf(row), await holdings())
-        ? { allowed: true }
-        : { allowed: false, reason: 'not_holder' };
+      if (!holdsAuthority(authorityOf(row), await holdings())) {
+        return { allowed: false, reason: 'not_holder' };
+      }
+      return (await concernsSelf(kind, subjectId))
+        ? { allowed: false, reason: 'own_interest' }
+        : { allowed: true };
     };
 
     /**
@@ -468,12 +497,8 @@ export function createWorkflowService(
         closeReason: row.close_reason,
       }) satisfies ApprovalRequest;
 
-    const detail = async ({
-      row,
-      step,
-      subjectId,
-      decisions,
-    }: Loaded): Promise<ApprovalRequestDetail> => {
+    const detail = async (loaded: Loaded): Promise<ApprovalRequestDetail> => {
+      const { row, subjectId, decisions } = loaded;
       const names = await memberNames(tx, [
         row.requested_by,
         ...decisions.map((d) => d.decided_by),
@@ -487,7 +512,7 @@ export function createWorkflowService(
           reasonCode: d.reason_code,
           decidedAt: d.decided_at.toISOString(),
         })),
-        canDecide: (await mayDecide(step, row, decisions)).allowed,
+        canDecide: (await mayDecide(loaded)).allowed,
         canWithdraw: row.status === 'pending' && row.requested_by === membership.id,
         authority: await authorityNames(authorityOf(row)),
       };
@@ -667,8 +692,8 @@ export function createWorkflowService(
         if (options?.inbox === true && loaded.kind.decidedInTool === true) {
           throw refusal('decide_in_tool');
         }
-        const { row, step, decisions } = loaded;
-        const checked = await mayDecide(step, row, decisions);
+        const { row, decisions } = loaded;
+        const checked = await mayDecide(loaded);
         if (!checked.allowed) throw refusal(refusedAs(checked.reason, row.status));
         const signedInAt = session.recentAuthAt?.getTime();
         const now = Date.now();
@@ -859,11 +884,14 @@ export function createWorkflowService(
             scanned = [cursor_at, row.id];
             const subjectId = reached.get(row.id);
             const step = stepOf(row.definition_key, row.step_id);
+            const kind = byKey.get(row.definition_key);
             const own = decisions.filter(({ request_id }) => request_id === row.id);
             const shown =
               subjectId !== undefined &&
               step !== undefined &&
-              (view === 'mine' || (await mayDecide(step, row, own)).allowed);
+              kind !== undefined &&
+              (view === 'mine' ||
+                (await mayDecide({ kind, step, row, subjectId, decisions: own })).allowed);
             if (shown) found.push([row, subjectId, own]);
             if (found.length === PAGE_SIZE) return page(writeCursor(scanned));
           }

@@ -64,5 +64,6 @@ export type ApprovalTables = {
     created_at: Date;
   };
   'app.membership': { id: string; roles: string[] };
+  'party.person': { id: string; user_id: string | null };
   'app.team_member': { team_id: string; membership_id: string; removed_at: Date | null };
 };

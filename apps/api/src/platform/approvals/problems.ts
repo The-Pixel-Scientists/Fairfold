@@ -19,6 +19,7 @@ export type Refusal =
   | 'too_few_approvers'
   | 'version_conflict'
   | 'not_holder'
+  | 'own_interest'
   | 'no_authority'
   | 'no_rate';
 
@@ -42,6 +43,7 @@ const refusals: Record<Refusal, readonly [status: 403 | 404 | 409, detail: strin
     403,
     'You do not hold the delegated authority this request needs, so someone who does must decide it.',
   ],
+  own_interest: [403, 'This is about you or pays you, so someone else must decide it.'],
   no_authority: [
     409,
     'No one holds delegated authority to approve this amount, or the authority has ended. Ask whoever keeps your scheme of delegation to add or renew a rule in Governance, then try again.',
