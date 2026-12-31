@@ -5,6 +5,8 @@
 // is taken out of use and kept, because people's history names it. Each save
 // is one configuration version (rule 10) and one audit event.
 
+import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
+
 import type {
   Keeping,
   ListItemInput,
@@ -15,7 +17,8 @@ import type {
   StageKind,
 } from '../contracts/index.ts';
 import { suggestedSettings } from '../contracts/index.ts';
-import { helpers, iso, tenantOf, volunteersDb, type Args, type Tx } from './context.ts';
+
+import { auditLines, helpers, iso, tenantOf, volunteersDb, type Args, type Tx } from './context.ts';
 import type { VolunteersContext, VolunteersDependencies } from './context.ts';
 
 const NEW = '00000000-0000-0000-0000-000000000000';
@@ -172,6 +175,27 @@ export async function toSettings(tx: Tx): Promise<Settings> {
 }
 
 type Table = 'volunteers.stage' | 'volunteers.requirement' | 'volunteers.list_item';
+
+/** What changed in what expenses are paid at, a line for each: none of it is said elsewhere. */
+function rateChanges(
+  before: Settings,
+  after: readonly ListItemInput[],
+): Record<string, { before: unknown; after: unknown }> {
+  const say = (item: ListItemInput) =>
+    item.rateMinor === null
+      ? 'as paid'
+      : `${formatMoney({ amountMinor: item.rateMinor, currency: before.currency as Currency })} a ${item.unit}`;
+  const lines = (items: readonly ListItemInput[], others: readonly ListItemInput[]) =>
+    items.flatMap((item) => {
+      if (item.list !== 'expense_kind') return [];
+      const other = others.find(({ id }) => id !== null && id === item.id);
+      return other !== undefined && say(other) === say(item) ? [] : [`${item.name}: ${say(item)}`];
+    });
+  const [was, is] = [lines(before.lists, after), lines(after, before.lists)];
+  return was.length + is.length === 0
+    ? {}
+    : { 'volunteers.list_item.rate_minor': { before: auditLines(was), after: auditLines(is) } };
+}
 
 export function settingsHandlers(deps: VolunteersDependencies) {
   const { refuse } = helpers(deps);
@@ -434,6 +458,7 @@ export function settingsHandlers(deps: VolunteersDependencies) {
           before: before.rules.keepYears,
           after: body.rules.keepYears,
         },
+        ...rateChanges(before, body.lists),
       },
     });
     return toSettings(tx);

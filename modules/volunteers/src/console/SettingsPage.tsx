@@ -5,6 +5,7 @@
 // own lists. Whatever is taken out keeps its history.
 
 import { call } from '@pixel-scientists/domain/api';
+import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
 import {
   Button,
   Checkbox,
@@ -96,6 +97,16 @@ const listWords: Readonly<Record<ListName, { title: string; about: string; one: 
     one: 'thank-you',
   },
 };
+
+/** More than this for a mile or a kilometre is more likely a slipped decimal point than a rate. */
+const HIGH_RATE = 100;
+
+const isHighRate = ({ unit, rate }: ItemDraft): boolean =>
+  /^(?:miles?|km|kilomet(?:re|er)s?)$/i.test(unit.trim()) &&
+  typeof rate === 'object' &&
+  rate !== null &&
+  'amountMinor' in rate &&
+  Number(rate.amountMinor) > HIGH_RATE;
 
 type StageDraft = Kept<SettingsInput['stages'][number]> & { readonly people: number };
 type RequirementDraft = Kept<
@@ -671,6 +682,9 @@ function Form({
                             <FormField
                               id={box('rateMinor')}
                               label="Rate for one (optional)"
+                              {...(isHighRate(each) && {
+                                hint: `This is more than ${formatMoney({ amountMinor: HIGH_RATE, currency: settings.currency as Currency })} for each ${each.unit.trim()}. Check the decimal point.`,
+                              })}
                               error={form.errorFor(box('rateMinor'))}
                             >
                               <CurrencyInput

@@ -627431,6 +627431,17 @@
                           },
                           "returnNote": { "type": "string" },
                           "fromShift": { "type": "boolean" },
+                          "shiftMinutes": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "beforeStart": { "type": "boolean" },
                           "waitsFor": {
                             "anyOf": [
                               {
@@ -627466,6 +627477,8 @@
                           "status",
                           "returnNote",
                           "fromShift",
+                          "shiftMinutes",
+                          "beforeStart",
                           "waitsFor",
                           "updatedAt"
                         ],
@@ -627790,6 +627803,17 @@
                     "status": { "type": "string", "enum": ["logged", "confirmed", "returned"] },
                     "returnNote": { "type": "string" },
                     "fromShift": { "type": "boolean" },
+                    "shiftMinutes": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "beforeStart": { "type": "boolean" },
                     "waitsFor": {
                       "anyOf": [
                         {
@@ -627825,6 +627849,8 @@
                     "status",
                     "returnNote",
                     "fromShift",
+                    "shiftMinutes",
+                    "beforeStart",
                     "waitsFor",
                     "updatedAt"
                   ],
@@ -628187,6 +628213,17 @@
                     "status": { "type": "string", "enum": ["logged", "confirmed", "returned"] },
                     "returnNote": { "type": "string" },
                     "fromShift": { "type": "boolean" },
+                    "shiftMinutes": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "beforeStart": { "type": "boolean" },
                     "waitsFor": {
                       "anyOf": [
                         {
@@ -628222,6 +628259,8 @@
                     "status",
                     "returnNote",
                     "fromShift",
+                    "shiftMinutes",
+                    "beforeStart",
                     "waitsFor",
                     "updatedAt"
                   ],
@@ -629415,6 +629454,47 @@
                         "additionalProperties": false
                       }
                     },
+                    "before": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "changedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "lines": { "type": "array", "items": { "type": "string" } },
+                            "returnNote": { "type": "string" }
+                          },
+                          "required": ["changedAt", "lines", "returnNote"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "repeated",
+                              "early",
+                              "old",
+                              "not_started",
+                              "above_usual",
+                              "above_others"
+                            ]
+                          },
+                          "line": { "type": ["string", "null"] }
+                        },
+                        "required": ["kind", "line"],
+                        "additionalProperties": false
+                      }
+                    },
                     "receipts": {
                       "type": "array",
                       "items": {
@@ -629518,6 +629598,8 @@
                     "note",
                     "returnNote",
                     "lines",
+                    "before",
+                    "warnings",
                     "receipts",
                     "paidReference",
                     "approval",
@@ -629915,6 +629997,47 @@
                         "additionalProperties": false
                       }
                     },
+                    "before": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "changedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "lines": { "type": "array", "items": { "type": "string" } },
+                            "returnNote": { "type": "string" }
+                          },
+                          "required": ["changedAt", "lines", "returnNote"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "repeated",
+                              "early",
+                              "old",
+                              "not_started",
+                              "above_usual",
+                              "above_others"
+                            ]
+                          },
+                          "line": { "type": ["string", "null"] }
+                        },
+                        "required": ["kind", "line"],
+                        "additionalProperties": false
+                      }
+                    },
                     "receipts": {
                       "type": "array",
                       "items": {
@@ -630018,6 +630141,8 @@
                     "note",
                     "returnNote",
                     "lines",
+                    "before",
+                    "warnings",
                     "receipts",
                     "paidReference",
                     "approval",
@@ -630415,6 +630540,47 @@
                         "additionalProperties": false
                       }
                     },
+                    "before": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "changedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "lines": { "type": "array", "items": { "type": "string" } },
+                            "returnNote": { "type": "string" }
+                          },
+                          "required": ["changedAt", "lines", "returnNote"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "repeated",
+                              "early",
+                              "old",
+                              "not_started",
+                              "above_usual",
+                              "above_others"
+                            ]
+                          },
+                          "line": { "type": ["string", "null"] }
+                        },
+                        "required": ["kind", "line"],
+                        "additionalProperties": false
+                      }
+                    },
                     "receipts": {
                       "type": "array",
                       "items": {
@@ -630518,6 +630684,8 @@
                     "note",
                     "returnNote",
                     "lines",
+                    "before",
+                    "warnings",
                     "receipts",
                     "paidReference",
                     "approval",
@@ -631665,6 +631833,47 @@
                         "additionalProperties": false
                       }
                     },
+                    "before": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "changedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "lines": { "type": "array", "items": { "type": "string" } },
+                            "returnNote": { "type": "string" }
+                          },
+                          "required": ["changedAt", "lines", "returnNote"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "repeated",
+                              "early",
+                              "old",
+                              "not_started",
+                              "above_usual",
+                              "above_others"
+                            ]
+                          },
+                          "line": { "type": ["string", "null"] }
+                        },
+                        "required": ["kind", "line"],
+                        "additionalProperties": false
+                      }
+                    },
                     "receipts": {
                       "type": "array",
                       "items": {
@@ -631768,6 +631977,8 @@
                     "note",
                     "returnNote",
                     "lines",
+                    "before",
+                    "warnings",
                     "receipts",
                     "paidReference",
                     "approval",
@@ -632140,6 +632351,47 @@
                         "additionalProperties": false
                       }
                     },
+                    "before": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "changedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "lines": { "type": "array", "items": { "type": "string" } },
+                            "returnNote": { "type": "string" }
+                          },
+                          "required": ["changedAt", "lines", "returnNote"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "repeated",
+                              "early",
+                              "old",
+                              "not_started",
+                              "above_usual",
+                              "above_others"
+                            ]
+                          },
+                          "line": { "type": ["string", "null"] }
+                        },
+                        "required": ["kind", "line"],
+                        "additionalProperties": false
+                      }
+                    },
                     "receipts": {
                       "type": "array",
                       "items": {
@@ -632243,6 +632495,8 @@
                     "note",
                     "returnNote",
                     "lines",
+                    "before",
+                    "warnings",
                     "receipts",
                     "paidReference",
                     "approval",
@@ -632605,6 +632859,47 @@
                         "additionalProperties": false
                       }
                     },
+                    "before": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "changedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "lines": { "type": "array", "items": { "type": "string" } },
+                            "returnNote": { "type": "string" }
+                          },
+                          "required": ["changedAt", "lines", "returnNote"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "repeated",
+                              "early",
+                              "old",
+                              "not_started",
+                              "above_usual",
+                              "above_others"
+                            ]
+                          },
+                          "line": { "type": ["string", "null"] }
+                        },
+                        "required": ["kind", "line"],
+                        "additionalProperties": false
+                      }
+                    },
                     "receipts": {
                       "type": "array",
                       "items": {
@@ -632708,6 +633003,8 @@
                     "note",
                     "returnNote",
                     "lines",
+                    "before",
+                    "warnings",
                     "receipts",
                     "paidReference",
                     "approval",
@@ -633057,6 +633354,47 @@
                         "additionalProperties": false
                       }
                     },
+                    "before": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "changedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "lines": { "type": "array", "items": { "type": "string" } },
+                            "returnNote": { "type": "string" }
+                          },
+                          "required": ["changedAt", "lines", "returnNote"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "repeated",
+                              "early",
+                              "old",
+                              "not_started",
+                              "above_usual",
+                              "above_others"
+                            ]
+                          },
+                          "line": { "type": ["string", "null"] }
+                        },
+                        "required": ["kind", "line"],
+                        "additionalProperties": false
+                      }
+                    },
                     "receipts": {
                       "type": "array",
                       "items": {
@@ -633160,6 +633498,8 @@
                     "note",
                     "returnNote",
                     "lines",
+                    "before",
+                    "warnings",
                     "receipts",
                     "paidReference",
                     "approval",
@@ -633529,6 +633869,47 @@
                         "additionalProperties": false
                       }
                     },
+                    "before": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "changedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "lines": { "type": "array", "items": { "type": "string" } },
+                            "returnNote": { "type": "string" }
+                          },
+                          "required": ["changedAt", "lines", "returnNote"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "repeated",
+                              "early",
+                              "old",
+                              "not_started",
+                              "above_usual",
+                              "above_others"
+                            ]
+                          },
+                          "line": { "type": ["string", "null"] }
+                        },
+                        "required": ["kind", "line"],
+                        "additionalProperties": false
+                      }
+                    },
                     "receipts": {
                       "type": "array",
                       "items": {
@@ -633632,6 +634013,8 @@
                     "note",
                     "returnNote",
                     "lines",
+                    "before",
+                    "warnings",
                     "receipts",
                     "paidReference",
                     "approval",
@@ -677715,6 +678098,27 @@
                         { "type": "null" }
                       ]
                     },
+                    "appliedBefore": { "type": "boolean" },
+                    "otherApplications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["id", "number"],
+                        "additionalProperties": false
+                      }
+                    },
                     "source": { "type": "string", "enum": ["portal", "staff"] },
                     "heard": {
                       "anyOf": [
@@ -681106,6 +681510,8 @@
                     "average",
                     "documentsMissing",
                     "person",
+                    "appliedBefore",
+                    "otherApplications",
                     "source",
                     "heard",
                     "message",
@@ -681763,6 +682169,27 @@
                         { "type": "null" }
                       ]
                     },
+                    "appliedBefore": { "type": "boolean" },
+                    "otherApplications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["id", "number"],
+                        "additionalProperties": false
+                      }
+                    },
                     "source": { "type": "string", "enum": ["portal", "staff"] },
                     "heard": {
                       "anyOf": [
@@ -685154,6 +685581,8 @@
                     "average",
                     "documentsMissing",
                     "person",
+                    "appliedBefore",
+                    "otherApplications",
                     "source",
                     "heard",
                     "message",
@@ -685540,6 +685969,27 @@
                         { "type": "null" }
                       ]
                     },
+                    "appliedBefore": { "type": "boolean" },
+                    "otherApplications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["id", "number"],
+                        "additionalProperties": false
+                      }
+                    },
                     "source": { "type": "string", "enum": ["portal", "staff"] },
                     "heard": {
                       "anyOf": [
@@ -688931,6 +689381,8 @@
                     "average",
                     "documentsMissing",
                     "person",
+                    "appliedBefore",
+                    "otherApplications",
                     "source",
                     "heard",
                     "message",
@@ -690037,6 +690489,27 @@
                         { "type": "null" }
                       ]
                     },
+                    "appliedBefore": { "type": "boolean" },
+                    "otherApplications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["id", "number"],
+                        "additionalProperties": false
+                      }
+                    },
                     "source": { "type": "string", "enum": ["portal", "staff"] },
                     "heard": {
                       "anyOf": [
@@ -693428,6 +693901,8 @@
                     "average",
                     "documentsMissing",
                     "person",
+                    "appliedBefore",
+                    "otherApplications",
                     "source",
                     "heard",
                     "message",
@@ -693844,6 +694319,27 @@
                         { "type": "null" }
                       ]
                     },
+                    "appliedBefore": { "type": "boolean" },
+                    "otherApplications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["id", "number"],
+                        "additionalProperties": false
+                      }
+                    },
                     "source": { "type": "string", "enum": ["portal", "staff"] },
                     "heard": {
                       "anyOf": [
@@ -697235,6 +697731,8 @@
                     "average",
                     "documentsMissing",
                     "person",
+                    "appliedBefore",
+                    "otherApplications",
                     "source",
                     "heard",
                     "message",
@@ -697622,6 +698120,27 @@
                         { "type": "null" }
                       ]
                     },
+                    "appliedBefore": { "type": "boolean" },
+                    "otherApplications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["id", "number"],
+                        "additionalProperties": false
+                      }
+                    },
                     "source": { "type": "string", "enum": ["portal", "staff"] },
                     "heard": {
                       "anyOf": [
@@ -701013,6 +701532,8 @@
                     "average",
                     "documentsMissing",
                     "person",
+                    "appliedBefore",
+                    "otherApplications",
                     "source",
                     "heard",
                     "message",
@@ -701375,6 +701896,27 @@
                         { "type": "null" }
                       ]
                     },
+                    "appliedBefore": { "type": "boolean" },
+                    "otherApplications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["id", "number"],
+                        "additionalProperties": false
+                      }
+                    },
                     "source": { "type": "string", "enum": ["portal", "staff"] },
                     "heard": {
                       "anyOf": [
@@ -704766,6 +705308,8 @@
                     "average",
                     "documentsMissing",
                     "person",
+                    "appliedBefore",
+                    "otherApplications",
                     "source",
                     "heard",
                     "message",
@@ -705104,9 +705648,10 @@
                         "additionalProperties": false
                       }
                     },
+                    "sameName": { "type": "array", "items": { "type": "string" } },
                     "questions": { "type": "array", "items": { "type": "string" } }
                   },
-                  "required": ["references", "named", "questions"],
+                  "required": ["references", "named", "sameName", "questions"],
                   "additionalProperties": false
                 }
               }
@@ -705457,9 +706002,10 @@
                         "additionalProperties": false
                       }
                     },
+                    "sameName": { "type": "array", "items": { "type": "string" } },
                     "questions": { "type": "array", "items": { "type": "string" } }
                   },
-                  "required": ["references", "named", "questions"],
+                  "required": ["references", "named", "sameName", "questions"],
                   "additionalProperties": false
                 }
               }
@@ -705838,9 +706384,10 @@
                         "additionalProperties": false
                       }
                     },
+                    "sameName": { "type": "array", "items": { "type": "string" } },
                     "questions": { "type": "array", "items": { "type": "string" } }
                   },
-                  "required": ["references", "named", "questions"],
+                  "required": ["references", "named", "sameName", "questions"],
                   "additionalProperties": false
                 }
               }
@@ -706171,9 +706718,10 @@
                         "additionalProperties": false
                       }
                     },
+                    "sameName": { "type": "array", "items": { "type": "string" } },
                     "questions": { "type": "array", "items": { "type": "string" } }
                   },
-                  "required": ["references", "named", "questions"],
+                  "required": ["references", "named", "sameName", "questions"],
                   "additionalProperties": false
                 }
               }
@@ -706504,9 +707052,10 @@
                         "additionalProperties": false
                       }
                     },
+                    "sameName": { "type": "array", "items": { "type": "string" } },
                     "questions": { "type": "array", "items": { "type": "string" } }
                   },
-                  "required": ["references", "named", "questions"],
+                  "required": ["references", "named", "sameName", "questions"],
                   "additionalProperties": false
                 }
               }
@@ -732705,6 +733254,11 @@
                         "late": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                         "over": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                         "overdue": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "paidAhead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
                         "attendance": {
                           "type": "integer",
                           "minimum": 0,
@@ -732725,6 +733279,7 @@
                         "late",
                         "over",
                         "overdue",
+                        "paidAhead",
                         "attendance",
                         "reviews",
                         "noContact"
@@ -736910,6 +737465,51 @@
                         "additionalProperties": false
                       }
                     },
+                    "leaving": {
+                      "type": "object",
+                      "properties": {
+                        "paid": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "words": { "type": "string" },
+                              "coversFrom": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "paidMinor": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["words", "coversFrom", "paidMinor"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "places": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": { "type": "string" },
+                              "startsOn": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "person": { "type": ["string", "null"] }
+                            },
+                            "required": ["title", "startsOn", "person"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["paid", "places"],
+                      "additionalProperties": false
+                    },
                     "listed": { "type": "boolean" },
                     "certificate": { "type": "boolean" },
                     "development": {
@@ -736978,6 +737578,7 @@
                     "renewalAsked",
                     "canRenew",
                     "places",
+                    "leaving",
                     "listed",
                     "certificate",
                     "development",
@@ -738235,6 +738836,51 @@
                         "additionalProperties": false
                       }
                     },
+                    "leaving": {
+                      "type": "object",
+                      "properties": {
+                        "paid": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "words": { "type": "string" },
+                              "coversFrom": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "paidMinor": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["words", "coversFrom", "paidMinor"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "places": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": { "type": "string" },
+                              "startsOn": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "person": { "type": ["string", "null"] }
+                            },
+                            "required": ["title", "startsOn", "person"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["paid", "places"],
+                      "additionalProperties": false
+                    },
                     "listed": { "type": "boolean" },
                     "certificate": { "type": "boolean" },
                     "development": {
@@ -738303,6 +738949,7 @@
                     "renewalAsked",
                     "canRenew",
                     "places",
+                    "leaving",
                     "listed",
                     "certificate",
                     "development",
@@ -738890,6 +739537,51 @@
                         "additionalProperties": false
                       }
                     },
+                    "leaving": {
+                      "type": "object",
+                      "properties": {
+                        "paid": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "words": { "type": "string" },
+                              "coversFrom": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "paidMinor": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["words", "coversFrom", "paidMinor"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "places": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": { "type": "string" },
+                              "startsOn": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "person": { "type": ["string", "null"] }
+                            },
+                            "required": ["title", "startsOn", "person"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["paid", "places"],
+                      "additionalProperties": false
+                    },
                     "listed": { "type": "boolean" },
                     "certificate": { "type": "boolean" },
                     "development": {
@@ -738958,6 +739650,7 @@
                     "renewalAsked",
                     "canRenew",
                     "places",
+                    "leaving",
                     "listed",
                     "certificate",
                     "development",
@@ -739795,6 +740488,51 @@
                         "additionalProperties": false
                       }
                     },
+                    "leaving": {
+                      "type": "object",
+                      "properties": {
+                        "paid": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "words": { "type": "string" },
+                              "coversFrom": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "paidMinor": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["words", "coversFrom", "paidMinor"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "places": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": { "type": "string" },
+                              "startsOn": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "person": { "type": ["string", "null"] }
+                            },
+                            "required": ["title", "startsOn", "person"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["paid", "places"],
+                      "additionalProperties": false
+                    },
                     "listed": { "type": "boolean" },
                     "certificate": { "type": "boolean" },
                     "development": {
@@ -739863,6 +740601,7 @@
                     "renewalAsked",
                     "canRenew",
                     "places",
+                    "leaving",
                     "listed",
                     "certificate",
                     "development",
@@ -740446,6 +741185,51 @@
                         "additionalProperties": false
                       }
                     },
+                    "leaving": {
+                      "type": "object",
+                      "properties": {
+                        "paid": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "words": { "type": "string" },
+                              "coversFrom": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "paidMinor": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["words", "coversFrom", "paidMinor"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "places": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": { "type": "string" },
+                              "startsOn": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "person": { "type": ["string", "null"] }
+                            },
+                            "required": ["title", "startsOn", "person"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["paid", "places"],
+                      "additionalProperties": false
+                    },
                     "listed": { "type": "boolean" },
                     "certificate": { "type": "boolean" },
                     "development": {
@@ -740514,6 +741298,7 @@
                     "renewalAsked",
                     "canRenew",
                     "places",
+                    "leaving",
                     "listed",
                     "certificate",
                     "development",
@@ -759251,7 +760036,7 @@
                   },
                   "status": {
                     "type": "string",
-                    "enum": ["open", "paid", "written_off", "cancelled", "overdue"]
+                    "enum": ["open", "paid", "written_off", "cancelled", "overdue", "ahead"]
                   },
                   "kind": {
                     "type": "string",
@@ -769103,7 +769888,27 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "sentBack": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "question": { "type": "string" },
+                                  "changes": { "type": "array", "items": { "type": "string" } }
+                                },
+                                "required": ["at", "question", "changes"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "pointedOut": { "type": "array", "items": { "type": "string" } }
                         },
                         "required": [
                           "id",
@@ -769117,7 +769922,9 @@
                           "answer",
                           "note",
                           "decidedBy",
-                          "decidedAt"
+                          "decidedAt",
+                          "sentBack",
+                          "pointedOut"
                         ],
                         "additionalProperties": false
                       }
@@ -769770,7 +770577,27 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "sentBack": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "question": { "type": "string" },
+                                  "changes": { "type": "array", "items": { "type": "string" } }
+                                },
+                                "required": ["at", "question", "changes"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "pointedOut": { "type": "array", "items": { "type": "string" } }
                         },
                         "required": [
                           "id",
@@ -769784,7 +770611,9 @@
                           "answer",
                           "note",
                           "decidedBy",
-                          "decidedAt"
+                          "decidedAt",
+                          "sentBack",
+                          "pointedOut"
                         ],
                         "additionalProperties": false
                       }
@@ -770179,7 +771008,27 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "sentBack": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "question": { "type": "string" },
+                                  "changes": { "type": "array", "items": { "type": "string" } }
+                                },
+                                "required": ["at", "question", "changes"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "pointedOut": { "type": "array", "items": { "type": "string" } }
                         },
                         "required": [
                           "id",
@@ -770193,7 +771042,9 @@
                           "answer",
                           "note",
                           "decidedBy",
-                          "decidedAt"
+                          "decidedAt",
+                          "sentBack",
+                          "pointedOut"
                         ],
                         "additionalProperties": false
                       }
@@ -770558,7 +771409,27 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "sentBack": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "question": { "type": "string" },
+                                  "changes": { "type": "array", "items": { "type": "string" } }
+                                },
+                                "required": ["at", "question", "changes"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "pointedOut": { "type": "array", "items": { "type": "string" } }
                         },
                         "required": [
                           "id",
@@ -770572,7 +771443,9 @@
                           "answer",
                           "note",
                           "decidedBy",
-                          "decidedAt"
+                          "decidedAt",
+                          "sentBack",
+                          "pointedOut"
                         ],
                         "additionalProperties": false
                       }
@@ -771182,6 +772055,51 @@
                           },
                           "canChangeGrade": { "type": "boolean" },
                           "canLeave": { "type": "boolean" },
+                          "leaving": {
+                            "type": "object",
+                            "properties": {
+                              "paid": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "words": { "type": "string" },
+                                    "coversFrom": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "paidMinor": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["words", "coversFrom", "paidMinor"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "places": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "title": { "type": "string" },
+                                    "startsOn": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "person": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["title", "startsOn", "person"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["paid", "places"],
+                            "additionalProperties": false
+                          },
                           "certificate": { "type": "boolean" },
                           "directory": {
                             "anyOf": [
@@ -771238,6 +772156,7 @@
                           "terms",
                           "canChangeGrade",
                           "canLeave",
+                          "leaving",
                           "certificate",
                           "directory"
                         ],
@@ -772530,6 +773449,51 @@
                           },
                           "canChangeGrade": { "type": "boolean" },
                           "canLeave": { "type": "boolean" },
+                          "leaving": {
+                            "type": "object",
+                            "properties": {
+                              "paid": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "words": { "type": "string" },
+                                    "coversFrom": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "paidMinor": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["words", "coversFrom", "paidMinor"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "places": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "title": { "type": "string" },
+                                    "startsOn": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "person": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["title", "startsOn", "person"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["paid", "places"],
+                            "additionalProperties": false
+                          },
                           "certificate": { "type": "boolean" },
                           "directory": {
                             "anyOf": [
@@ -772586,6 +773550,7 @@
                           "terms",
                           "canChangeGrade",
                           "canLeave",
+                          "leaving",
                           "certificate",
                           "directory"
                         ],
@@ -773277,6 +774242,51 @@
                           },
                           "canChangeGrade": { "type": "boolean" },
                           "canLeave": { "type": "boolean" },
+                          "leaving": {
+                            "type": "object",
+                            "properties": {
+                              "paid": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "words": { "type": "string" },
+                                    "coversFrom": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "paidMinor": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["words", "coversFrom", "paidMinor"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "places": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "title": { "type": "string" },
+                                    "startsOn": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "person": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["title", "startsOn", "person"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["paid", "places"],
+                            "additionalProperties": false
+                          },
                           "certificate": { "type": "boolean" },
                           "directory": {
                             "anyOf": [
@@ -773333,6 +774343,7 @@
                           "terms",
                           "canChangeGrade",
                           "canLeave",
+                          "leaving",
                           "certificate",
                           "directory"
                         ],
@@ -774024,6 +775035,51 @@
                           },
                           "canChangeGrade": { "type": "boolean" },
                           "canLeave": { "type": "boolean" },
+                          "leaving": {
+                            "type": "object",
+                            "properties": {
+                              "paid": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "words": { "type": "string" },
+                                    "coversFrom": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "paidMinor": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["words", "coversFrom", "paidMinor"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "places": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "title": { "type": "string" },
+                                    "startsOn": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "person": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["title", "startsOn", "person"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["paid", "places"],
+                            "additionalProperties": false
+                          },
                           "certificate": { "type": "boolean" },
                           "directory": {
                             "anyOf": [
@@ -774080,6 +775136,7 @@
                           "terms",
                           "canChangeGrade",
                           "canLeave",
+                          "leaving",
                           "certificate",
                           "directory"
                         ],
@@ -774795,6 +775852,51 @@
                           },
                           "canChangeGrade": { "type": "boolean" },
                           "canLeave": { "type": "boolean" },
+                          "leaving": {
+                            "type": "object",
+                            "properties": {
+                              "paid": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "words": { "type": "string" },
+                                    "coversFrom": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "paidMinor": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["words", "coversFrom", "paidMinor"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "places": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "title": { "type": "string" },
+                                    "startsOn": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "person": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["title", "startsOn", "person"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["paid", "places"],
+                            "additionalProperties": false
+                          },
                           "certificate": { "type": "boolean" },
                           "directory": {
                             "anyOf": [
@@ -774851,6 +775953,7 @@
                           "terms",
                           "canChangeGrade",
                           "canLeave",
+                          "leaving",
                           "certificate",
                           "directory"
                         ],
@@ -775579,6 +776682,51 @@
                           },
                           "canChangeGrade": { "type": "boolean" },
                           "canLeave": { "type": "boolean" },
+                          "leaving": {
+                            "type": "object",
+                            "properties": {
+                              "paid": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "words": { "type": "string" },
+                                    "coversFrom": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "paidMinor": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["words", "coversFrom", "paidMinor"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "places": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "title": { "type": "string" },
+                                    "startsOn": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "person": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["title", "startsOn", "person"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["paid", "places"],
+                            "additionalProperties": false
+                          },
                           "certificate": { "type": "boolean" },
                           "directory": {
                             "anyOf": [
@@ -775635,6 +776783,7 @@
                           "terms",
                           "canChangeGrade",
                           "canLeave",
+                          "leaving",
                           "certificate",
                           "directory"
                         ],
@@ -783522,6 +784671,51 @@
                           },
                           "canChangeGrade": { "type": "boolean" },
                           "canLeave": { "type": "boolean" },
+                          "leaving": {
+                            "type": "object",
+                            "properties": {
+                              "paid": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "words": { "type": "string" },
+                                    "coversFrom": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "paidMinor": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": ["words", "coversFrom", "paidMinor"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "places": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "title": { "type": "string" },
+                                    "startsOn": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "person": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["title", "startsOn", "person"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["paid", "places"],
+                            "additionalProperties": false
+                          },
                           "certificate": { "type": "boolean" },
                           "directory": {
                             "anyOf": [
@@ -783578,6 +784772,7 @@
                           "terms",
                           "canChangeGrade",
                           "canLeave",
+                          "leaving",
                           "certificate",
                           "directory"
                         ],

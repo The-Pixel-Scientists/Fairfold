@@ -34,6 +34,7 @@ import {
   type VolunteersContext,
   type VolunteersDependencies,
 } from './context.ts';
+import { DAY_MINUTES, minutesOn, removeHours } from './hours.ts';
 import { volunteerTeller } from './notices.ts';
 
 const HOUR = 60 * 60 * 1000;
@@ -556,6 +557,9 @@ export function shiftHandlers(deps: VolunteersDependencies) {
               'volunteers.shift.ends_at': { before: iso(row.ends_at), after: body.endsAt },
             }
           : {}),
+        ...(row.place === body.place
+          ? {}
+          : { 'volunteers.shift.place': { before: row.place, after: body.place } }),
         'volunteers.shift.places': { before: row.places, after: body.places },
       },
     });
@@ -655,6 +659,8 @@ export function shiftHandlers(deps: VolunteersDependencies) {
             'b.status',
             'h.id as hours_id',
             'h.minutes',
+            'h.role_id as hours_role_id',
+            'h.status as hours_status',
           ])
           .where('b.shift_id', '=', shift.id)
           .execute()
@@ -686,15 +692,19 @@ export function shiftHandlers(deps: VolunteersDependencies) {
       const minutes = entry.status === 'attended' ? entry.minutes : null;
       if (minutes === null) {
         if (row.hours_id !== null) {
-          await context.audit.record({
-            action: 'volunteers.hours.removed',
-            entityId: row.hours_id,
+          await removeHours(tx, context, {
+            id: row.hours_id,
+            role_id: row.hours_role_id ?? shift.role_id,
+            status: row.hours_status ?? 'confirmed',
+            minutes: row.minutes ?? 0,
+            worked_on: workedOn,
           });
-          await db.deleteFrom('volunteers.hours').where('id', '=', row.hours_id).execute();
         }
         continue;
       }
       if (minutes === row.minutes) continue;
+      const already = await minutesOn(tx, row.volunteer_id, workedOn, row.hours_id);
+      if (already + minutes > DAY_MINUTES) throw refuse('dayFull');
       // Nobody confirms their own time, so a member's own waits for another member.
       const confirmed = row.person_id !== mine;
       const saved =

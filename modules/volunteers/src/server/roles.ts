@@ -16,6 +16,7 @@ import type {
   RoleSummary,
 } from '../contracts/index.ts';
 import {
+  auditLines,
   constraintOf,
   helpers,
   iso,
@@ -274,6 +275,19 @@ export function roleHandlers(deps: VolunteersDependencies) {
       .execute();
   }
 
+  /** What a role asks for, by name: the history says which checks were taken off it. */
+  async function requirementNames(tx: Tx, roleId: string): Promise<string[]> {
+    const rows = await volunteersDb(tx)
+      .selectFrom('volunteers.role_requirement as a')
+      .innerJoin('volunteers.requirement as r', 'r.id', 'a.requirement_id')
+      .select('r.name')
+      .where('a.role_id', '=', roleId)
+      .orderBy('r.position')
+      .orderBy('r.id')
+      .execute();
+    return rows.map(({ name }) => name);
+  }
+
   async function createVolunteerRole({ tx, context, input }: Args<{ body: RoleInput }>) {
     if ((await readRules(tx)) === null) throw refuse('notSetUp');
     const by = context.membership.id;
@@ -309,7 +323,9 @@ export function roleHandlers(deps: VolunteersDependencies) {
       .set({ ...values, updated_by: by })
       .where('id', '=', roleId)
       .execute();
+    const asked = await requirementNames(tx, roleId);
     await writeRequirements(tx, roleId, by, input.body.requirementIds);
+    const asks = await requirementNames(tx, roleId);
     await deps.recordConfig(tx, by, 'volunteers.role', roleId, input.body);
     await context.audit.record({
       action: 'volunteers.role.changed',
@@ -322,6 +338,14 @@ export function roleHandlers(deps: VolunteersDependencies) {
         ...(before.closes_on === values.closes_on
           ? {}
           : { 'volunteers.role.closes_on': { before: before.closes_on, after: values.closes_on } }),
+        ...(asked.join() === asks.join()
+          ? {}
+          : {
+              'volunteers.role_requirement.requirement_id': {
+                before: auditLines(asked),
+                after: auditLines(asks),
+              },
+            }),
       },
     });
     return toRole(tx, await readRow(tx, roleId));

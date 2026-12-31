@@ -167,6 +167,11 @@ Volunteers log their own hours on the portal, or you log them. Under
 back** with a note that says what to change. Confirmed hours count in the
 figures and cannot be changed.
 
+Nobody can have more than 24 hours on one day, or hours from before the day they
+started in the role. If a shift that day has been recorded for them already, the
+entry says so, so that the same time is not counted twice. If you change who came
+to a shift, the hours it gave them go, and the shift's history keeps the figure.
+
 Anyone who can work with volunteers confirms hours, but never their own. To
 leave it to the person who looks after the role, open the Volunteers settings
 and tick **Only whoever looks after a role confirms its hours, where somebody
@@ -199,6 +204,13 @@ anyone can confirm that role's hours.
 4. Someone else approves it.
 5. Pay it the way you normally do, then record the day and a reference.
    Fairfold pays nobody.
+
+Somebody can claim once they have started in a role. Whoever checks a claim, and
+whoever approves it, is told if a cost has been claimed already, is from before
+they started or is more than a year old, and if the total is more than four times
+what they usually claim. For a first claim it is held against what others claim.
+None of this stops the claim. If a claim is sent back and changed, its page shows
+what it said before and why it was sent back.
 
 ## When someone leaves
 
