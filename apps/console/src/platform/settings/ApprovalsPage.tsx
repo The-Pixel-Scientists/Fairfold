@@ -65,6 +65,25 @@ function RulesNote({ authority }: { authority: Authority }) {
   );
 }
 
+/** That fewer people may approve than the number asks for, so nothing would ever be approved (#1161). */
+function TooFewNote({ step, chosen }: { step: ApprovalStepSetting; chosen: number }) {
+  const { holders } = step;
+  const short = step.authority === undefined && holders !== undefined && chosen > holders;
+  return (
+    <div role="status">
+      {short && (
+        <p className="mt-2 text-body font-medium text-danger">
+          {holders === 0
+            ? 'Nobody has a role that lets them approve this, so nothing asked for can be approved.'
+            : `Only ${people(holders)} ${holders === 1 ? 'has a role that lets them' : 'have a role that lets them'} approve this, so a request that needs ${people(chosen)} can never be approved.`}{' '}
+          Give more people a role that can, or choose a smaller number. Whatever you choose, a
+          request already waiting keeps the number it was asked under.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function StepRow({
   workflow,
   step,
@@ -116,6 +135,7 @@ function StepRow({
             </Button>
           </div>
         </FormField>
+        <TooFewNote step={step} chosen={chosen} />
         {step.authority !== undefined && <RulesNote authority={step.authority} />}
       </form>
     </li>

@@ -30,6 +30,8 @@ export const approvalStepSettingSchema = z.strictObject({
   /** The count the module ships. */
   shippedApprovers: count,
   movesMoney: z.boolean(),
+  /** How many active members hold the right to approve it, whoever asks. */
+  holders: z.int().min(0).optional(),
   /**
    * What the organisation's delegated authority asks instead, by amount in
    * `currency`: none when every rule for it has ended. Left out where no rule

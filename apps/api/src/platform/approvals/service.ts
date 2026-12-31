@@ -56,6 +56,7 @@ import type { RequestAudit, RequestSession } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { STEP_UP_WINDOW_MS } from '../../policy/index.ts';
 import { insertConfigVersion } from '../config-versions.ts';
+import { membersWith } from '../members.ts';
 import { memberNames } from '../members/names.ts';
 import { listTeamNames } from '../teams/read.ts';
 import { ApiError } from '../../problems.ts';
@@ -632,6 +633,10 @@ export function createWorkflowService(
         const current =
           stored === undefined ? shipped : workflowDefinitionSchema.parse(stored.document);
         const authority = await governedBy(byKey.get(key)?.governs);
+        const holders = new Map<string, number>();
+        for (const { id, permission } of shipped.approvalSteps) {
+          holders.set(id, (await membersWith(tx, permission)).length);
+        }
         workflows.push({
           key,
           version: current.version,
@@ -644,6 +649,7 @@ export function createWorkflowService(
             maxApprovers: MAX_APPROVERS,
             shippedApprovers: step.approvers,
             movesMoney: step.movesMoney,
+            holders: holders.get(step.id) ?? 0,
             ...authority,
           })),
         });

@@ -60,6 +60,24 @@ describe('the approvals settings page', () => {
     expect(screen.getByText(/It came set to 2, and the fewest allowed is 1/)).toBeTruthy();
   });
 
+  it('warns when more must approve than hold the right to (#1161)', async () => {
+    const user = userEvent.setup();
+    const own = settings(2);
+    const few = {
+      workflows: own.workflows.map((workflow) => ({
+        ...workflow,
+        steps: workflow.steps.map((step) => ({ ...step, holders: 2 })),
+      })),
+    };
+    await openApprovals({ [SETTINGS]: ok(few) });
+    const select = await screen.findByRole('combobox', { name: /Approve a payment run/ });
+    expect(screen.queryByText(/can never be approved/)).toBeNull();
+    await user.selectOptions(select, '5');
+    expect(
+      screen.getByText(/^Only 2 people have a role .* needs 5 people can never be approved/),
+    ).toBeTruthy();
+  });
+
   it('says when a rule in Governance decides instead, and what it asks (#1154)', async () => {
     const own = settings(5);
     const governed = {

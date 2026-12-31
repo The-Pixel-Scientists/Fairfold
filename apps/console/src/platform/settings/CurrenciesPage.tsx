@@ -47,7 +47,28 @@ const day = (date: string): string =>
 /** "1 EUR = 0.8512 GBP". */
 const rateWords = (rate: ExchangeRate): string => `1 ${rate.currency} = ${rate.rate} ${rate.base}`;
 
-function CurrencyChoices({ initial }: { initial: CurrencySettings }) {
+/** What went wrong, by field where the API says which, as `rate` for `body.rate`. */
+interface Problems {
+  readonly fields: Readonly<Record<string, string>>;
+  readonly form: string | null;
+}
+
+const NO_PROBLEMS: Problems = { fields: {}, form: null };
+
+function problemsOf(error: unknown, shown: readonly string[]): Problems {
+  const problem = asProblem(error);
+  if (problem === null) return { fields: {}, form: messages.serviceFailed };
+  const named = problem.errors.map(
+    ({ field, message }) => [field.replace(/^body\./, ''), message] as const,
+  );
+  const elsewhere = named.filter(([field]) => !shown.includes(field)).map(([, message]) => message);
+  return {
+    fields: Object.fromEntries(named.filter(([field]) => shown.includes(field))),
+    form: named.length === 0 ? problem.detail : elsewhere.length === 0 ? null : elsewhere.join(' '),
+  };
+}
+
+function CurrencyChoices({ initial, onSaved }: { initial: CurrencySettings; onSaved: () => void }) {
   const [saved, setSaved] = useState(initial);
   const [base, setBase] = useState(initial.base);
   const [chosen, setChosen] = useState<readonly string[]>(initial.awardCurrencies);
@@ -75,8 +96,9 @@ function CurrencyChoices({ initial }: { initial: CurrencySettings }) {
       setBase(answer.base);
       setChosen(answer.awardCurrencies);
       setDone('Currencies saved.');
+      onSaved();
     } catch (error) {
-      setProblem(asProblem(error)?.detail ?? messages.serviceFailed);
+      setProblem(problemsOf(error, []).form);
     } finally {
       setPending(false);
     }
@@ -197,13 +219,13 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
   const [rate, setRate] = useState('');
   const [effectiveOn, setEffectiveOn] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problems, setProblems] = useState(NO_PROBLEMS);
   const [done, setDone] = useState('');
 
   async function record() {
     if (pending) return;
     setPending(true);
-    setProblem(null);
+    setProblems(NO_PROBLEMS);
     setDone('');
     try {
       const saved = await call(recordExchangeRate, {
@@ -217,7 +239,7 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
       setRate('');
       setDone(`Recorded ${rateWords(saved)} from ${day(saved.effectiveOn)}.`);
     } catch (error) {
-      setProblem(asProblem(error)?.detail ?? messages.serviceFailed);
+      setProblems(problemsOf(error, ['currency', 'rate', 'effectiveOn']));
     } finally {
       setPending(false);
     }
@@ -255,7 +277,7 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
       <div className="flex flex-col gap-4">
         <h3 className="text-body font-medium text-ink">Record a rate</h3>
         <div className="flex flex-wrap gap-x-8 gap-y-4">
-          <FormField id="rate-currency" label="Currency">
+          <FormField id="rate-currency" label="Currency" error={problems.fields['currency']}>
             <Select
               value={currency}
               onChange={(event) => {
@@ -273,6 +295,7 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
             id="rate"
             label={`${list.base} for one ${currency}`}
             hint="Up to 8 decimal places, such as 0.8512."
+            error={problems.fields['rate']}
           >
             <Input
               value={rate}
@@ -290,11 +313,12 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
           legend="Takes effect on"
           hint="For example, 1 4 2027. Payments asked for on or after this day use it."
           value={effectiveOn}
+          error={problems.fields['effectiveOn']}
           onChange={setEffectiveOn}
         />
-        {problem !== null && (
+        {problems.form !== null && (
           <p role="alert" className="text-body font-medium text-danger">
-            {problem}
+            {problems.form}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
@@ -327,11 +351,11 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
 const loadSettings = () => call(getCurrencySettings, {});
 const loadRates = () => call(listExchangeRates, {});
 
-function Currencies() {
+function Currencies({ onSaved }: { onSaved: () => void }) {
   const settings = useLoad(loadSettings);
   return (
     <WhenLoaded state={settings.state} label="Loading currencies" retry={settings.retry}>
-      {(value) => <CurrencyChoices initial={value} />}
+      {(value) => <CurrencyChoices initial={value} onSaved={onSaved} />}
     </WhenLoaded>
   );
 }
@@ -348,10 +372,16 @@ function ExchangeRates() {
 /** The funder's currencies and exchange rates. */
 export default function CurrenciesPage() {
   const canRecord = useCan('platform.rates.manage');
+  // The rates asked for follow the currencies, so a change there reads them again.
+  const [saves, setSaves] = useState(0);
   return (
     <SettingsFrame title="Currencies">
-      <Currencies />
-      {canRecord && <ExchangeRates />}
+      <Currencies
+        onSaved={() => {
+          setSaves((count) => count + 1);
+        }}
+      />
+      {canRecord && <ExchangeRates key={saves} />}
     </SettingsFrame>
   );
 }

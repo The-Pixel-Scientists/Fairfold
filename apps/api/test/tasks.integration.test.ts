@@ -233,6 +233,12 @@ describe('tasks on other records', () => {
       kind: 'meeting',
       label: 'Synthetic quarterly meeting',
     });
+    // A tool that is switched off takes its tasks out of the list until it is on again (#1161).
+    await switchModule(t.tenantA, 'governance', false);
+    const whileOff = (await mine(t.ada)).tasks.map((task) => task.id);
+    await switchModule(t.tenantA, 'governance');
+    expect(whileOff).toContain(onOrganisation.tasks[0]?.id);
+    expect(whileOff).not.toContain(onMeeting.tasks[0]?.id);
     const [event] = await taskEvents('platform.task.added', onMeeting.tasks[0]?.id ?? '');
     expect(JSON.stringify(event?.changes)).toContain(meeting);
   });

@@ -6,9 +6,17 @@
 // before and after. Working-day deadlines read it through daysOffOf().
 
 import type { DB as AppDB } from '@pixel-scientists/db/generated/app';
-import { getDaysOff, updateDaysOff, type DaysOff } from '@pixel-scientists/domain/platform';
+import {
+  dayOffMessage,
+  EARLIEST_DAY_OFF,
+  getDaysOff,
+  isEnteredDay,
+  updateDaysOff,
+  type DaysOff,
+} from '@pixel-scientists/domain/platform';
 
 import type { TenantTransaction } from '../database.ts';
+import { ApiError } from '../problems.ts';
 import { route, type Handler, type Route } from '../routes/register.ts';
 import { tenantChange } from '../routes/stale.ts';
 
@@ -46,6 +54,14 @@ export const updateDaysOffHandler: Handler<typeof updateDaysOff> = async ({
 }): Promise<DaysOff> => {
   const tenant = context.session.tenant;
   const before = await daysOffOf(tx, tenant);
+  const wrong = input.body.dates.findIndex(
+    (date) => !before.includes(date) && !isEnteredDay(date, EARLIEST_DAY_OFF),
+  );
+  if (wrong !== -1) {
+    throw new ApiError(400, dayOffMessage, {
+      errors: [{ field: `body.dates.${String(wrong)}`, message: dayOffMessage }],
+    });
+  }
   const after = input.body.dates.toSorted();
   if (before.join(',') !== after.join(',')) {
     await db(tx)

@@ -7,7 +7,10 @@
 
 import {
   dateFormatOf,
+  dayOffMessage,
+  EARLIEST_DAY_OFF,
   getDaysOff,
+  isEnteredDay,
   updateDaysOff,
   type DaysOff,
 } from '@pixel-scientists/domain/platform';
@@ -76,8 +79,12 @@ function DaysOffForm({ initial, today }: { initial: DaysOff; today: string }) {
   }
 
   async function add() {
-    if (adding === null || !/^\d{4}-\d{2}-\d{2}$/.test(adding)) {
-      setError('Enter the day off as a real date, such as 25 12 2027.');
+    if (
+      adding === null ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(adding) ||
+      !isEnteredDay(adding, EARLIEST_DAY_OFF)
+    ) {
+      setError(dayOffMessage);
       return;
     }
     if (dates.includes(adding)) {

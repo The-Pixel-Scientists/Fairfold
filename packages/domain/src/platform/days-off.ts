@@ -8,9 +8,15 @@
 import { z } from 'zod';
 
 import { defineRoute } from '../api/route.ts';
+import { restatedDay } from './entered-day.ts';
 
 /** The most days off a funder keeps: a few years of bank holidays and closures. */
 export const MAX_DAYS_OFF = 400;
+
+/** The first day off a funder may add. One kept from before this was checked stays. */
+export const EARLIEST_DAY_OFF = '2000-01-01';
+
+export const dayOffMessage = 'Enter the day off as a real date, such as 25 12 2027.';
 
 export const daysOffSchema = z.strictObject({
   /** `YYYY-MM-DD`, in date order. */
@@ -23,7 +29,7 @@ export type DaysOff = z.infer<typeof daysOffSchema>;
 
 export const daysOffInputSchema = z.strictObject({
   dates: z
-    .array(z.iso.date())
+    .array(restatedDay(dayOffMessage))
     .max(MAX_DAYS_OFF)
     // Each date once: the console never sends one twice.
     .refine((dates) => new Set(dates).size === dates.length),

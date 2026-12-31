@@ -53,6 +53,12 @@ describe('a funder’s days off', () => {
     expect(notReal.json<{ errors: { field: string }[] }>().errors).toMatchObject([
       { field: 'body.dates.0' },
     ]);
+    // A year typed wrongly, unless it is on the list already (#1161).
+    const old = await t.call(adminA, 'PUT', '/days-off', { dates: ['2026-12-25', '1850-01-01'] });
+    expect(old.statusCode).toBe(400);
+    expect(old.json<{ errors: { field: string }[] }>().errors).toMatchObject([
+      { field: 'body.dates.1' },
+    ]);
     const twice = await t.call(adminA, 'PUT', '/days-off', {
       dates: ['2026-12-25', '2026-12-25'],
     });

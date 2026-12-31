@@ -12,7 +12,7 @@
 // on a record they can read. Titles and detail never reach an audit value.
 
 import type { MemberName } from '@pixel-scientists/domain/notes';
-import type { Permission } from '@pixel-scientists/domain/platform';
+import { moduleOn, type ModuleId, type Permission } from '@pixel-scientists/domain/platform';
 import {
   changeTask,
   getMyTasks,
@@ -62,6 +62,7 @@ type TaskTables = {
     updated_by: string | null;
   };
   'app.membership': { id: string; user_id: string };
+  'app.tenant_module': { module: string; enabled: boolean };
 };
 
 const tasksDb = (tx: Tx) => tx.$extendTables<TaskTables>();
@@ -227,10 +228,23 @@ export function taskRoutes(owners: readonly TaskOwner[], now = () => Date.now())
         .execute()
     ).map((row) => row.id);
     const about = await aboutAll(tx, owners, ids);
-    // A task on a record the member can no longer read stays theirs, but out of this list.
+    const stored = new Map(
+      (
+        await tasksDb(tx).selectFrom('app.tenant_module').select(['module', 'enabled']).execute()
+      ).map(({ module, enabled }) => [module, enabled]),
+    );
+    const on = (permission: Permission) => {
+      const module = permission.split('.')[0] as ModuleId;
+      return moduleOn(module, stored.get(module));
+    };
+    // A task on a record the member can no longer read, or of a tool that is
+    // switched off, stays theirs, but out of this list: its page would not open.
     const readable = ids.filter((id) => {
       const record = about.get(id);
-      return record === undefined || context.membership.permissions.has(record.permission);
+      return (
+        record === undefined ||
+        (context.membership.permissions.has(record.permission) && on(record.permission))
+      );
     });
     const tasks = await readTasks(
       tx,
