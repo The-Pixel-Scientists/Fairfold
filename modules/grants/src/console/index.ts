@@ -516,6 +516,9 @@ export {
 } from './finance/OrganisationGrants.tsx';
 export type { OrganisationGrantsProps } from './finance/OrganisationGrants.tsx';
 
+/** Why Awarded, Paid and Still to pay may not add up, for Home (#1077). */
+export { figureNotes } from './finance/grants.ts';
+
 /** What was awarded and paid each year, for Home (#281). */
 export { AwardedPaidYears } from './finance/AwardedPaidYears.tsx';
 export type { AwardedPaidYearsProps, YearFigures } from './finance/AwardedPaidYears.tsx';

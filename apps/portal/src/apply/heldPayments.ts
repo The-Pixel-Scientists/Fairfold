@@ -30,8 +30,12 @@ export function toMeet({
   conditions,
   payments,
   closed,
-}: Pick<ApplicantAgreement, 'agreement' | 'conditions' | 'payments' | 'closed'>): AwardCondition[] {
-  if (closed || (agreement !== null && agreement.state !== 'accepted')) return [];
+  offerWithdrawn,
+}: Pick<
+  ApplicantAgreement,
+  'agreement' | 'conditions' | 'payments' | 'closed' | 'offerWithdrawn'
+>): AwardCondition[] {
+  if (closed || offerWithdrawn || (agreement !== null && agreement.state !== 'accepted')) return [];
   return conditions.filter(({ state, reportId, payment }) => {
     if (state !== 'open' || reportId !== null) return false;
     // An older server does not say which payment, so any still to come may be the one.

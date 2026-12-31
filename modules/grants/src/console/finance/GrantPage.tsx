@@ -83,14 +83,16 @@ const placePath = (submissionId: string, place: StepPlace) =>
 function Steps({ grant, steps }: { grant: Grant; steps: readonly Step[] }) {
   const tenantDay = useTenantDay();
   if (steps.length === 0) {
-    const next = nextPayment(grant.schedule);
+    const next = nextPayment(grant);
     return (
       <Notice tone="success" title="Nothing needs doing on this grant">
         {grant.award.closeout !== null
           ? `It closed on ${formatDate(tenantDay(grant.award.closeout.closedAt))}.`
-          : next === undefined
-            ? 'No payment is waiting.'
-            : `The next payment of ${pounds(next.amountMinor, grant.award.currency)} is due on ${formatDate(next.dueOn)}.`}
+          : grant.award.offerWithdrawn
+            ? 'The offer of this grant was withdrawn, so nothing more is paid on it.'
+            : next === undefined
+              ? 'No payment is waiting.'
+              : `The next payment of ${pounds(next.amountMinor, grant.award.currency)} is due on ${formatDate(next.dueOn)}.`}
       </Notice>
     );
   }
@@ -132,8 +134,8 @@ function Figures({ grant, today }: { grant: Grant; today: string }) {
   const { award, schedule, budget } = grant;
   const awardMinor = award.awardMinor ?? 0;
   const paidMinor = schedule.totals.paidMinor;
-  const remainingMinor = award.closeout === null ? Math.max(0, awardMinor - paidMinor) : 0;
-  const next = award.closeout === null ? nextPayment(schedule) : undefined;
+  const remainingMinor = award.stillToPayMinor;
+  const next = nextPayment(grant);
   const reported = budget.lines.some((line) => line.actualMinor !== null);
   const committed =
     budget.totals.contractedMinor > 0 ? budget.totals.contractedMinor : budget.totals.plannedMinor;
@@ -164,9 +166,11 @@ function Figures({ grant, today }: { grant: Grant; today: string }) {
             detail:
               award.closeout !== null
                 ? `${pounds(award.closeout.releasedMinor, grant.award.currency)} released at closeout`
-                : award.writtenBackMinor > 0
-                  ? `${instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length)}; ${pounds(award.writtenBackMinor, grant.award.currency)} written back`
-                  : instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length),
+                : award.offerWithdrawn
+                  ? `${pounds(Math.max(0, awardMinor - paidMinor - remainingMinor), grant.award.currency)} released when the offer was withdrawn`
+                  : award.writtenBackMinor > 0
+                    ? `${instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length)}; ${pounds(award.writtenBackMinor, grant.award.currency)} written back`
+                    : instalmentsLeft(schedule.payments.filter((p) => p.paidOn === null).length),
           },
           {
             label: 'Spent by the grantee',
@@ -563,12 +567,12 @@ function CloseoutPanel({ grant }: { grant: Grant }) {
 }
 
 /** Who changed the application and its grant, and when. */
-function GrantHistory({ submissionId }: { submissionId: string }) {
+function GrantHistory({ submissionId, currency }: { submissionId: string; currency: string }) {
   const load = useCallback(
     (query: RecordHistoryQuery) => call(getSubmissionHistory, { params: { submissionId }, query }),
     [submissionId],
   );
-  return <RecordHistory load={load} what="this grant" />;
+  return <RecordHistory load={load} what="this grant" currency={currency} />;
 }
 
 /** The funder's own fields on this grant, changed by those who triage. */
@@ -668,7 +672,7 @@ function GrantView({
           <GrantAuditsPanel submissionId={grant.submission.id} />
           <LinkedDocumentsPanel recordKey={`submission:${grant.submission.id}`} />
           <CloseoutPanel grant={grant} />
-          <GrantHistory submissionId={grant.submission.id} />
+          <GrantHistory submissionId={grant.submission.id} currency={grant.award.currency} />
         </div>
       </div>
     </div>

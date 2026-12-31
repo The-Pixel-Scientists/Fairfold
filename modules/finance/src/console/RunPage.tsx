@@ -105,6 +105,8 @@ const itemColumnsIn = (
   returns: Returns | null,
   /** Takes a payment out of the run, where the run is a draft and the member prepares runs. */
   leaveOut: ((item: PaymentRunItem) => void) | null,
+  /** Whether the run is still to be paid, so what is wrong with a payment can be put right. */
+  open: boolean,
 ): readonly Column<PaymentRunItem>[] => [
   {
     key: 'payee',
@@ -116,6 +118,7 @@ const itemColumnsIn = (
           <Link to={payeePath(item.payeePartyId)} className="min-w-0 wrap-break-word">
             {item.payeeName}
           </Link>
+          {open && item.offerWithdrawn && <Tag tone="danger">Offer withdrawn</Tag>}
           {item.newAccount && <Tag tone="warning">First payment to this account</Tag>}
           {item.paysAgain?.sameDetails === true && (
             <Tag tone="warning">Same details it came back from</Tag>
@@ -594,6 +597,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
   const stepUp = useStepUp();
   const action = useAction(stepUp);
   const newAccounts = run.items.filter((item) => item.newAccount).length;
+  const withdrawn = run.items.filter((item) => item.offerWithdrawn).length;
   const sameDetails = run.items.filter((item) => item.paysAgain?.sameDetails === true).length;
   const open = run.status !== 'paid' && run.status !== 'cancelled';
   const canRelease = useCan('finance.payment_runs.release');
@@ -713,6 +717,17 @@ function Run({ loaded }: { loaded: PaymentRun }) {
           {releaseProblemWords[run.releaseProblem]}
         </Notice>
       )}
+      {open && withdrawn > 0 && (
+        <Notice tone="danger" title="A grant offer has been withdrawn">
+          {paymentsCount(withdrawn)} in this run {withdrawn === 1 ? 'is' : 'are'} for a grant whose
+          offer was withdrawn after the payment was asked for.{' '}
+          {run.status === 'released'
+            ? 'The payment file is already saved. Do not send it to your bank until you know whether the grantee should still be paid.'
+            : leaveOut === null
+              ? 'Cancel the run unless the grantee should still be paid.'
+              : 'Leave the payment out of this run unless the grantee should still be paid.'}
+        </Notice>
+      )}
       {open && newAccounts > 0 && (
         <Notice tone="warning" title="Bank details not paid before">
           {paymentsCount(newAccounts)} in this run {newAccounts === 1 ? 'goes' : 'go'} to bank
@@ -759,7 +774,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
         <DataTable
           caption="What this run pays"
           captionHidden
-          columns={itemColumnsIn(run.currency, returns, leaveOut)}
+          columns={itemColumnsIn(run.currency, returns, leaveOut, open)}
           rows={run.items}
           rowKey={(item) => item.requestId}
         />

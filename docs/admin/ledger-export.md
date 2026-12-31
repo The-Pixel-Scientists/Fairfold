@@ -58,7 +58,7 @@ on the day it was paid, and has a line of its own, "Returned", on the day it
 came back, as a negative amount, so your finance system can reverse it. A
 day's payments come before what came back that day. **Commitments due** lists every instalment of an
 accepted grant that is due between the dates and not yet paid, by the date
-due. A grant that is closed drops out.
+due. A grant that is closed, or whose offer was withdrawn, drops out.
 
 One file holds at most 20,000 rows. If more match, the page says "Not every
 row is in this file": choose a shorter span and export the rest separately.

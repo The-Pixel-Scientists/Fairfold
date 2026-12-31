@@ -689,6 +689,27 @@ const reasonOptions = rejectionReasons.map((code) => ({
   label: rejectionReasonLabels[code],
 }));
 
+/** Each limit a variation goes past, for whoever approves it (#1074). It can still be approved. */
+const pastWords = (
+  { maximumMinor, budget, authority }: NonNullable<Variation['past']>,
+  awardMinor: number,
+  currency: string,
+): readonly string[] => [
+  ...(maximumMinor === null
+    ? []
+    : [`The largest award in this round is ${pounds(maximumMinor, currency)}.`]),
+  ...(budget === null
+    ? []
+    : [
+        `The round’s awards would come to ${pounds(budget.awardedMinor, currency)}, and its budget is ${pounds(budget.budgetMinor, currency)}.`,
+      ]),
+  ...(authority
+    ? [
+        `Your delegated authority would not let you approve an award of ${pounds(awardMinor, currency)} alone. It has no rule for changes to an award, so it does not stop you here.`,
+      ]
+    : []),
+];
+
 function VariationRow({
   submissionId,
   variation,
@@ -759,10 +780,20 @@ function VariationRow({
             {variation.payments.map((payment, index) => (
               <li key={index}>
                 {pounds(payment.amountMinor, currency)} due {formatDate(payment.dueOn)}
+                {payment.paidOn !== null && `, recorded as paid on ${formatDate(payment.paidOn)}`}
               </li>
             ))}
           </ul>
         </div>
+      )}
+      {variation.past !== undefined && (
+        <Notice tone="warning" title="This goes past what an award is usually held to">
+          <ul className="flex flex-col gap-1">
+            {pastWords(variation.past, variation.awardAfterMinor, currency).map((words) => (
+              <li key={words}>{words}</li>
+            ))}
+          </ul>
+        </Notice>
       )}
       {decidable && (
         <div className="flex flex-col gap-3">

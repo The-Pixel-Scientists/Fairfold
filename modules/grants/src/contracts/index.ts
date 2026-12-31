@@ -781,6 +781,7 @@ export {
   signingSettingInputSchema,
   signingSettingSchema,
   type AgreementSignature,
+  type EarlierOffer,
   type SignedCondition,
   type SigningSetting,
   type SigningSettingInput,

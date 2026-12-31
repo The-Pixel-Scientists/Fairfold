@@ -244,6 +244,8 @@ export const repaymentInputSchema = z.strictObject({
     .nullable()
     .default(null),
   note: writing(2000, null, awardMessages.noteTooLong).default(''),
+  /** Set once somebody has said this is more money, not one recorded already with the same amount, day and reference. */
+  another: z.boolean().optional(),
 });
 
 export type RepaymentInput = z.input<typeof repaymentInputSchema>;
@@ -331,6 +333,19 @@ export const variationSchema = z.object({
   approval: approvalSummarySchema.nullable(),
   /** The message it was asked for in, where one led to it. */
   askedIn: askedInSchema.nullable().default(null),
+  /**
+   * What a raise that waits for approval would go past (#1074): the round's
+   * largest award, its budget with every award counted, and the reader's own
+   * authority, where awards have rules and variations none. Left out where it
+   * goes past nothing.
+   */
+  past: z
+    .object({
+      maximumMinor: z.int().nullable(),
+      budget: z.object({ budgetMinor: z.int(), awardedMinor: z.int() }).nullable(),
+      authority: z.boolean(),
+    })
+    .optional(),
 });
 
 export type Variation = z.infer<typeof variationSchema>;
@@ -379,12 +394,17 @@ export const awardSchema = z.object({
   financeReference: z.string().nullable(),
   /** Whether the decision has been released to the applicant. */
   released: z.boolean(),
+  /** Whether its status today says that the offer has been withdrawn (#1129). */
+  offerWithdrawn: z.boolean().default(false),
   paidMinor: z.int(),
   /** What the grantee has paid back, voided repayments left out. */
   repaidMinor: z.int(),
   /** What the funder no longer owes: applied writebacks, and what closing released. */
   writtenBackMinor: z.int(),
-  /** What is still to pay: the award less what was paid, or nothing once closed. */
+  /**
+   * What is still to pay: the award less what was paid. Once closed, or its
+   * offer withdrawn, only what is still with Payments (#1132).
+   */
   stillToPayMinor: z.int(),
   /** The underspend the budget shows, to start a closeout from. */
   budgetUnderspendMinor: z.int(),
@@ -434,6 +454,10 @@ export type Award = z.infer<typeof awardSchema>;
 export const applicantAgreementSchema = z.object({
   currency: currencySchema,
   awardMinor: z.int(),
+  /** Whether the funder has withdrawn the offer of the grant (#1129). */
+  offerWithdrawn: z.boolean().default(false),
+  /** What the grantee has paid back, voided repayments left out. */
+  repaidMinor: z.int().default(0),
   agreement: agreementSchema.omit({ id: true }).nullable(),
   /** How the caller stands on it: whether they may sign, have signed, and have given their name. */
   you: z

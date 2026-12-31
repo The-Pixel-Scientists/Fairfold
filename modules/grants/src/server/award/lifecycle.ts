@@ -15,7 +15,8 @@ import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import type { Tx } from '../programme/tables.ts';
-import { currentAward } from './tables.ts';
+import type { GrantsDependencies } from '../programme/context.ts';
+import { awardDb, currentAward } from './tables.ts';
 
 /** A column the database fills in, so an insert may leave it out (kysely's `Generated`). */
 type Generated<T> = {
@@ -66,9 +67,10 @@ export const dayBefore = (day: string) =>
   new Date(Date.parse(`${day}T00:00:00Z`) - DAY).toISOString().slice(0, 10);
 
 export function lifecycleHandlers(
-  deps: Pick<MessageDependencies, 'notFound' | 'refuse'> & {
-    readonly membersWith: (tx: Tx, permission: Permission) => Promise<readonly string[]>;
-  },
+  deps: Pick<MessageDependencies, 'notFound' | 'refuse'> &
+    Pick<GrantsDependencies, 'payments'> & {
+      readonly membersWith: (tx: Tx, permission: Permission) => Promise<readonly string[]>;
+    },
 ) {
   async function grantOf(tx: Tx, submissionId: string, lock = false) {
     const application = await submittedApplication(tx, submissionId, { lock });
@@ -82,6 +84,23 @@ export function lifecycleHandlers(
       throw deps.refuse(409, lifecycleMessages.notAwarded);
     }
     return application;
+  }
+
+  /** Whether Payments still holds a payment of the grant, which it would go on to pay (#1129). */
+  async function isBeingPaid(tx: Tx, applicationId: string): Promise<boolean> {
+    if (deps.payments === undefined) return false;
+    const sent = await awardDb(tx)
+      .selectFrom('grants.payment')
+      .select('id')
+      .where('application_id', '=', applicationId)
+      .where('requested_at', 'is not', null)
+      .execute();
+    if (sent.length === 0) return false;
+    const states = await deps.payments.states(
+      tx,
+      sent.map((row) => row.id),
+    );
+    return [...states.values()].some((state) => state.status !== 'paid');
   }
 
   async function view(tx: Tx, applicationId: string): Promise<Lifecycle> {
@@ -159,6 +178,9 @@ export function lifecycleHandlers(
     input,
   }: NoteArgs<Submission & { body: StatusInput }>): Promise<Lifecycle> {
     const application = await awarded(tx, input.params.submissionId);
+    if (input.body.status === 'offer_withdrawn' && (await isBeingPaid(tx, application.id))) {
+      throw deps.refuse(409, lifecycleMessages.paymentsWaiting);
+    }
     const db = lifecycleDb(tx);
     const before = await db
       .selectFrom('grants.grant_status')

@@ -69,12 +69,17 @@ function Body({
         <div className="flex flex-col items-start gap-1">
           <OutcomeTag decision={decision} />
           {decision.amount && (
-            <p className="text-body text-ink">Award of {formatMoney(decision.amount)}</p>
+            <p className="text-body text-ink">
+              Award of {formatMoney(decision.amount)}
+              {decision.amountNow && `, since changed to ${formatMoney(decision.amountNow)}`}
+            </p>
           )}
           <p className="text-sm text-muted">
-            {releasedAt === null
-              ? 'Private: the applicant sees nothing until decisions are released.'
-              : `Released on ${formatMoment(releasedAt)}.`}
+            {releasedAt === null && submission.status === 'withdrawn'
+              ? 'The applicant withdrew before this was released, so it counts in no figure and pays nothing.'
+              : releasedAt === null
+                ? 'Private: the applicant sees nothing until decisions are released.'
+                : `Released on ${formatMoment(releasedAt)}.`}
           </p>
           {decision.overScheduled && (
             <Notice

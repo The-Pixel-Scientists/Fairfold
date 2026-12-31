@@ -83,7 +83,7 @@ describe("a submission's decision", () => {
   });
 
   it('says when a lowered award no longer covers its payments (#1072)', async () => {
-    const over = { overScheduled: { amountMinor: 1_200_000, currency: 'GBP' } };
+    const over = { overScheduled: { amountMinor: 1_200_000, currency: 'GBP' as const } };
     stubApi(detailReads(list([mine({ decision: decision('accepted', over, 5000) })])));
     openConsole(DETAIL);
 

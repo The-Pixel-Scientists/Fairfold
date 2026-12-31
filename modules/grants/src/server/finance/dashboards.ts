@@ -143,11 +143,14 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
     const db = dashboardDb(tx);
     const [decisions, variations] = await Promise.all([
       db
-        .selectFrom('grants.decision')
-        .select(['application_id', 'amount_minor', 'recorded_at'])
-        .where('outcome', '=', 'accepted')
-        .where('amount_minor', 'is not', null)
-        .where('application_id', 'in', applicationIds)
+        .selectFrom('grants.decision as d')
+        .innerJoin('grants.application as a', 'a.id', 'd.application_id')
+        .select(['d.application_id', 'd.amount_minor', 'd.recorded_at'])
+        .where('d.outcome', '=', 'accepted')
+        .where('d.amount_minor', 'is not', null)
+        .where('d.application_id', 'in', applicationIds)
+        // Withdrawn before its award was released, an application is no grant (#1162).
+        .where('a.status', '<>', 'withdrawn')
         .execute(),
       db
         .selectFrom('grants.variation')
@@ -286,9 +289,11 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
         : Number(
             (
               await db
-                .selectFrom('grants.decision')
+                .selectFrom('grants.decision as d')
+                .innerJoin('grants.application as a', 'a.id', 'd.application_id')
                 .select((eb) => eb.fn.countAll<string>().as('n'))
-                .where('application_id', 'in', sentIds)
+                .where('d.application_id', 'in', sentIds)
+                .where('a.status', '<>', 'withdrawn')
                 .executeTakeFirstOrThrow()
             ).n,
           );

@@ -59,6 +59,17 @@ export interface GrantsAgreement {
   updated_by: string;
 }
 
+export interface GrantsAgreementOffer {
+  agreement_id: string;
+  id: Generated<string>;
+  offer: number;
+  offered_at: Timestamp;
+  offered_by: string;
+  signatures_needed: number;
+  tenant_id: string;
+  terms: string;
+}
+
 export interface GrantsAgreementSetting {
   id: Generated<string>;
   signatures_needed: number;
@@ -1410,6 +1421,7 @@ export interface GrantsVoteVoter {
 export interface DB {
   'grants.adjustment': GrantsAdjustment;
   'grants.agreement': GrantsAgreement;
+  'grants.agreement_offer': GrantsAgreementOffer;
   'grants.agreement_setting': GrantsAgreementSetting;
   'grants.agreement_signature': GrantsAgreementSignature;
   'grants.application': GrantsApplication;

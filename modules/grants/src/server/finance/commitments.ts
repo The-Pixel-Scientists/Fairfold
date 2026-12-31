@@ -22,6 +22,7 @@ import type {
   CommitmentSchedule,
 } from '../../contracts/index.ts';
 import { applicantNames } from '../applicants.ts';
+import { withdrawnOffers } from '../award/status.ts';
 import { applicationCurrencies, baseConverter, type BaseConverter } from '../currency.ts';
 import type { Args, GrantsDependencies, SentPaymentState } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -40,6 +41,7 @@ type CommitmentTables = {
   'grants.decision': { application_id: string; outcome: string };
   'grants.application': {
     id: string;
+    status: string;
     organisation_id: string | null;
     applicant_person_id: string;
     round_id: string;
@@ -89,7 +91,8 @@ export interface Instalment {
   readonly amountMinor: number;
   readonly basis: 'liability' | 'contingent';
   readonly condition: string;
-  readonly closed: boolean;
+  /** Whether its award is closed or its offer withdrawn, so that nothing more is sent. */
+  readonly over: boolean;
   readonly state: InstalmentState;
   readonly paidOn: string | null;
 }
@@ -107,10 +110,22 @@ export function stateOf(
 
 const empty = () => ({ liabilityMinor: 0, contingentMinor: 0, payments: 0 });
 
-/** Whether an unpaid instalment still counts: its award is not closed. */
-const owed = (row: Instalment) => row.state !== 'paid' && !row.closed;
+/**
+ * Whether an unpaid instalment still counts: its award is not over, or
+ * Payments still has it to pay, as one the bank sent back is (#1132).
+ */
+const owed = (row: Instalment) =>
+  row.state !== 'paid' && (!row.over || row.state === 'waiting' || row.state === 'in_run');
 
-export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
+export function commitmentHandlers(
+  deps: Pick<GrantsDependencies, 'payments'> & {
+    /** The awards with money in no instalment yet, of one programme or every one. */
+    readonly unscheduledAwards: (
+      tx: Tx,
+      programme: string | undefined,
+    ) => Promise<CommitmentSchedule['unscheduled']>;
+  },
+) {
   async function statesOf(tx: Tx, ids: readonly string[]) {
     return ids.length === 0 || deps.payments === undefined
       ? new Map<string, SentPaymentState>()
@@ -174,13 +189,17 @@ export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           )
           .as('closed'),
       ])
-      .where('d.outcome', '=', 'accepted');
+      .where('d.outcome', '=', 'accepted')
+      .where('a.status', '<>', 'withdrawn');
     if (programme !== undefined) query = query.where('g.id', '=', programme);
     const rows = await query.orderBy('p.due_on').orderBy('p.id').execute();
     const states = await statesOf(
       tx,
       rows.filter((row) => row.requested_at !== null).map((row) => row.id),
     );
+    const takenBack = await withdrawnOffers(tx, [
+      ...new Set(rows.map((row) => row.application_id)),
+    ]);
     const currencies = await applicationCurrencies(
       tx,
       rows.map((row) => row.application_id),
@@ -202,7 +221,7 @@ export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           amountMinor: inBase.amountMinor,
           basis: row.basis === 'contingent' ? ('contingent' as const) : ('liability' as const),
           condition: row.condition,
-          closed: Boolean(row.closed),
+          over: Boolean(row.closed) || takenBack.has(row.application_id),
           ...stateOf(row, states.get(row.id)),
         },
       ];
@@ -232,7 +251,7 @@ export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
         if (paid !== undefined) paid.paidMinor += row.amountMinor;
         continue;
       }
-      if (row.closed) continue;
+      if (!owed(row)) continue;
       const month = monthOf(row.dueOn);
       // A payment past due and not made counts in the first month.
       const bucket = month > last ? later : (byMonth.get(month < first ? first : month) ?? later);
@@ -253,6 +272,7 @@ export function commitmentHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
         ...(byMonth.get(month) ?? { ...empty(), paidMinor: 0 }),
       })),
       later,
+      unscheduled: await deps.unscheduledAwards(tx, input.query.programme),
       thisMonth,
       carriedForward,
     };

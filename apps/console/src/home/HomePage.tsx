@@ -27,7 +27,7 @@ import {
   moduleOn,
 } from '@pixel-scientists/domain/platform';
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
-import { AwardedPaidYears } from '@pixel-scientists/grants/console';
+import { AwardedPaidYears, figureNotes } from '@pixel-scientists/grants/console';
 
 import { AskForName } from '../account/preferences/OwnName.tsx';
 import type { NavigationSession } from '../shell/navigation.ts';
@@ -187,6 +187,7 @@ function Grants({ home }: { home: Home }) {
   const word = useWording();
   const totals = home.grants;
   if (totals === null) return null;
+  const notes = figureNotes(totals, home.currency);
   return (
     <section aria-labelledby="home-grants" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -228,6 +229,7 @@ function Grants({ home }: { home: Home }) {
           },
         ]}
       />
+      {notes !== null && <p className="text-body text-muted">{notes}</p>}
       {totals.awardedMinor > 0 && (
         <Meter
           label="Paid so far"

@@ -48,6 +48,7 @@ import {
   type FinanceContext,
   type FinanceDependencies,
   type Tx,
+  withdrawnSources,
 } from './context.ts';
 import { returnFacts } from './returns.ts';
 import { paymentFile, type PaymentLine } from './payment-file.ts';
@@ -226,11 +227,12 @@ export function runHandlers(deps: FinanceDependencies) {
       .orderBy('r.due_on')
       .orderBy('i.request_id')
       .execute();
-    const [names, returns] = await Promise.all([
+    const [names, withdrawn, returns] = await Promise.all([
       deps.payeeNames(
         tx,
         rows.map((row) => row.payee_party_id),
       ),
+      withdrawnSources(tx, deps, rows),
       returnFacts(
         tx,
         rows.map((row) => ({ ...row, id: row.request_id })),
@@ -248,6 +250,7 @@ export function runHandlers(deps: FinanceDependencies) {
       source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
       cameBack: returns.cameBack.get(row.request_id) ?? null,
       paysAgain: returns.paysAgain.get(row.request_id) ?? null,
+      offerWithdrawn: withdrawn.has(row.source_id),
     }));
   }
 

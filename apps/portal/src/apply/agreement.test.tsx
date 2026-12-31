@@ -192,6 +192,34 @@ describe('the grant agreement page', () => {
     expect(screen.queryByRole('button', { name: 'Sign the agreement' })).toBeNull();
   });
 
+  it('shows what an offer that was taken back said, and who signed it (#1075)', async () => {
+    const user = userEvent.setup();
+    open(`${home}/agreement`, {
+      ...forTwo,
+      agreement: {
+        ...forTwo.agreement,
+        // One signature now, so no list of who signs is there to say it.
+        signaturesNeeded: 1,
+        earlierOffers: [
+          {
+            offer: 1,
+            terms: 'Synthetic: the terms before.',
+            signaturesNeeded: 2,
+            offeredAt: '2027-05-29T09:05:00.000Z',
+            signatures: [{ ...signature, counts: false }],
+          },
+        ],
+      },
+    });
+    await user.click(await screen.findByText('Terms offered 29 May 2027 at 10:05am'));
+    expect(screen.getByText('Synthetic: the terms before.')).toBeTruthy();
+    expect(
+      within(screen.getByRole('list', { name: 'Who signed these terms' })).getByText(
+        /^Asha Rowe, Chair of trustees, signed /,
+      ),
+    ).toBeTruthy();
+  });
+
   it('shows the conditions that were signed where they have changed since', async () => {
     open(`${home}/agreement`, {
       ...forTwo,

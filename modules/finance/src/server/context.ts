@@ -158,6 +158,8 @@ export interface LedgerCommitment extends LedgerGrant {
   /** The grant's currency, an ISO 4217 code such as GBP. */
   readonly currency: string;
   readonly basis: 'liability' | 'contingent';
+  /** Whether its grant is over, so that it is owed only while a request to pay it is live (#1132). */
+  readonly over: boolean;
 }
 
 /** Money paid back on a grant (issue 207), which the export of payments made shows as a negative line. */
@@ -175,6 +177,8 @@ export interface LedgerRepayment extends LedgerGrant {
 export interface LedgerSources {
   /** The grant of each source that is a grant's instalment, by source id. */
   grantsOf(tx: Tx, sources: readonly PaymentSource[]): Promise<ReadonlyMap<string, LedgerGrant>>;
+  /** The ids of the sources that are of a grant whose offer has since been withdrawn (#1129). */
+  withdrawn(tx: Tx, sources: readonly PaymentSource[]): Promise<ReadonlySet<string>>;
   /** Instalments not yet paid, due between two dates, soonest first, at most `limit`. */
   commitments(
     tx: Tx,
@@ -394,6 +398,17 @@ export interface Args<I> {
   readonly context: FinanceContext;
   readonly input: I;
 }
+
+/** Which of these requests, by source id, are for a grant whose offer has since been withdrawn. */
+export const withdrawnSources = async (
+  tx: Tx,
+  deps: Pick<FinanceDependencies, 'ledger'>,
+  rows: readonly { source_module: string; source_kind: string; source_id: string }[],
+): Promise<ReadonlySet<string>> =>
+  (await deps.ledger?.withdrawn(
+    tx,
+    rows.map((row) => ({ module: row.source_module, kind: row.source_kind, id: row.source_id })),
+  )) ?? new Set();
 
 export const iso = (time: Date): string => time.toISOString();
 

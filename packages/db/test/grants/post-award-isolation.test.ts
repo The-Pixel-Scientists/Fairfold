@@ -6,6 +6,7 @@
 // award, a writeback lowers it, and neither changes once asked for; a
 // repayment keeps what was recorded and is voided once, by a member.
 // Migration 0540: who signs an agreement, and that it waits for them all.
+// Migration 0601: what each offer of it said.
 
 import type pg from 'pg';
 import { describe, expect, it } from 'vitest';
@@ -107,6 +108,18 @@ describe('who signs an agreement', { timeout: 60_000 }, () => {
     await expectCrossTenantDenial('grants.agreement_signature', async (client, owner) => {
       const { parts, agreement } = await offered(client, owner, 1);
       return { tenant_id: owner.id, agreement_id: agreement, person_id: parts.person };
+    });
+    await expectCrossTenantDenial('grants.agreement_offer', async (client, owner) => {
+      const { parts, agreement } = await offered(client, owner, 1);
+      return {
+        tenant_id: owner.id,
+        agreement_id: agreement,
+        offer: 2 + Math.floor(Math.random() * 1_000_000),
+        terms: 'Spend the grant on the project.',
+        signatures_needed: 1,
+        offered_at: new Date(),
+        offered_by: parts.member,
+      };
     });
     await expectCrossTenantDenial('grants.agreement_setting', async (client, owner) => ({
       tenant_id: owner.id,

@@ -21,6 +21,7 @@ const item = (n: number, change: object = {}) => ({
   newAccount: false,
   cameBack: null,
   paysAgain: null,
+  offerWithdrawn: false,
   source: { module: 'grants', kind: 'award_payment', id: id(100 + n) },
   ...change,
 });

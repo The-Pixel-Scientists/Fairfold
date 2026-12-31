@@ -83,6 +83,8 @@ export interface ReportFigures {
 export interface GrantsPayments {
   /** Whether Payments is switched on for the tenant. */
   on(tx: Tx): Promise<boolean>;
+  /** The funder's day Payments was last switched on; null where it is off. */
+  since(tx: Tx): Promise<string | null>;
   /** Asks Payments to pay the instalment, once however often it is asked. */
   request(
     tx: Tx,

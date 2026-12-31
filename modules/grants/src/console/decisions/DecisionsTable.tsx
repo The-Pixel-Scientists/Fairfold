@@ -22,7 +22,8 @@ const sortKeys = {
   score: (row: DecisionRow) => row.meanScore ?? -1,
   adjusted: (row: DecisionRow) => row.adjustedScore ?? -1,
   outcome: (row: DecisionRow) => row.decision?.outcome ?? '',
-  amount: (row: DecisionRow) => row.decision?.amount?.amountMinor ?? -1,
+  amount: (row: DecisionRow) =>
+    (row.decision?.amountNow ?? row.decision?.amount)?.amountMinor ?? -1,
   release: (row: DecisionRow) => (isReleased(row) ? 1 : 0),
 };
 
@@ -119,7 +120,16 @@ export function DecisionsTable({
       sortable: true,
       cell: (row) => (
         <>
-          {row.decision?.amount ? formatMoney(row.decision.amount) : <Missing>No amount</Missing>}
+          {row.decision?.amount ? (
+            formatMoney(row.decision.amountNow ?? row.decision.amount)
+          ) : (
+            <Missing>No amount</Missing>
+          )}
+          {row.decision?.amount && row.decision.amountNow && (
+            <span className="block text-sm text-muted">
+              First awarded {formatMoney(row.decision.amount)}
+            </span>
+          )}
           {row.decision?.overScheduled && (
             <span className="block text-sm text-danger">
               {formatMoney(row.decision.overScheduled)} scheduled

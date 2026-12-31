@@ -22,6 +22,8 @@ export const decisionSchema = z.object({
   releasedAt: z.iso.datetime().nullable(),
   /** What the payments scheduled add up to, where that is more than the decision awards. Absent where they fit. */
   overScheduled: moneySchema.optional(),
+  /** What the award is worth now, where a variation has changed it since (#1080). */
+  amountNow: moneySchema.optional(),
   /** Why there is no award, as keys in the organisation's list (ADR 0115). Staff's alone. Absent from an older server. */
   reasons: z.array(z.string()).optional(),
   /** What the applicant reads once it is released; empty when nothing was written. Absent from an older server. */

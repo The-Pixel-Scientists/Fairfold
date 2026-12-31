@@ -307,8 +307,33 @@ describe('an agreement two people sign', () => {
       signatures: [],
       earlier: [{ role: 'Chair' }],
     });
+    const first = back.agreement?.terms ?? '';
+    await answer(
+      t.send(t.managerA, 'PUT', staff(other.id, '/agreement'), {
+        terms: 'Synthetic: other terms.',
+        signaturesNeeded: 1,
+      }),
+    );
     const anew = await answer<Award>(post(other.id, '/agreement/offer'));
     expect(anew.agreement?.signatures).toEqual([]);
+    // What was offered and signed first is kept, for staff and for the grantee (#1075).
+    const before = [
+      { offer: 1, terms: first, signaturesNeeded: 2, signatures: [{ role: 'Chair' }] },
+    ];
+    expect(anew.agreement?.earlierOffers).toMatchObject(before);
+    expect((await agreementFor(t.ann, other.id)).agreement?.earlierOffers).toMatchObject(before);
+    expect(
+      (await t.applicantMessages(other.id)).filter(({ body }) =>
+        body.includes('Its terms have changed since we last offered it.'),
+      ),
+    ).toHaveLength(1);
+    const saved = await t.rows<{ changes: object }>(
+      `SELECT changes FROM app.audit_event
+        WHERE entity_id = $1 AND action = 'grants.application.agreement_saved'
+          AND changes ? 'grants.agreement.terms'`,
+      [other.id],
+    );
+    expect(saved).toHaveLength(1);
   });
 
   it('is given to what each payment depends on and what each condition holds back (#800)', async () => {

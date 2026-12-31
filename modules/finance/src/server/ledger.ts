@@ -351,6 +351,7 @@ export function ledgerHandlers(deps: FinanceDependencies) {
       const request = bySource.get(`${row.source.module}/${row.source.kind}/${row.source.id}`);
       // Paid in Payments, though the grant still waits to hear: not a commitment.
       if (request?.status === 'paid') continue;
+      if (request === undefined && row.over) continue;
       rows.push({
         kind: 'commitment',
         dueOn: row.dueOn,
