@@ -41,7 +41,7 @@ ALTER POLICY reach_select ON cases.earlier_flag USING (EXISTS (
   SELECT FROM cases."case" c WHERE c.tenant_id = earlier_flag.tenant_id AND c.id = earlier_flag.case_id));
 CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE ON cases.earlier_flag
   FOR EACH ROW EXECUTE FUNCTION cases.keep_erased();
-CREATE TRIGGER refuse_erased_person BEFORE INSERT OR UPDATE OF detail ON cases.earlier_flag
+CREATE TRIGGER refuse_erased_person BEFORE INSERT OR UPDATE OF kind, level, detail ON cases.earlier_flag
   FOR EACH ROW EXECUTE FUNCTION cases.refuse_erased_person();
 GRANT SELECT, INSERT (tenant_id, case_id, flag_id, kind, level, detail, review_on, created_by)
    ON cases.earlier_flag TO app_api;

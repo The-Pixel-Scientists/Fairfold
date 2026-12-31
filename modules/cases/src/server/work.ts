@@ -461,7 +461,7 @@ export function workHandlers<Context extends CaseContext>(
     const values = flagValues(input.body);
     const changes = changesOf('cases.flag', before, values);
     if (Object.keys(changes).length === 0) return read.readCase(tx, context, caseId);
-    const { ended_on: _, ...said } = before;
+    const { kind, level, detail, review_on } = before;
     const db = casesDb(tx);
     // The audit log keeps none of these words, so what it said stays here, on the case.
     await db
@@ -470,7 +470,10 @@ export function workHandlers<Context extends CaseContext>(
         tenant_id: tenantId(eb),
         case_id: caseId,
         flag_id: flagId,
-        ...said,
+        kind,
+        level,
+        detail,
+        review_on,
         created_by: context.membership.id,
       }))
       .execute();
