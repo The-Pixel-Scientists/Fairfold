@@ -57,7 +57,7 @@ import { Reasons } from '../ratings/parts.tsx';
 import { RatingTag } from '../ratings/RatingTag.tsx';
 import { registerCsv } from './registerCsv.ts';
 import { AwardedPaidYears } from './AwardedPaidYears.tsx';
-import { loadGrants, loadGrantYears, statusTones } from './grants.ts';
+import { figureNotes, loadGrants, loadGrantYears, statusTones } from './grants.ts';
 import { GRANT_PROGRESS_PATH, GRANTS_PATH, grantPath } from './paths.ts';
 
 const NO_QUERY: GrantQuery = {};
@@ -521,6 +521,7 @@ function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) 
     onSorted();
   }, [sorted, onSorted]);
   const shown = useColumns();
+  const notes = figureNotes(totals, register.currency);
   return (
     <div className="flex flex-col gap-5">
       <Stats
@@ -559,6 +560,7 @@ function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) 
           },
         ]}
       />
+      {notes !== null && <p className="text-body text-muted">{notes}</p>}
       {register.missingRates.length > 0 && (
         <Notice tone="warning" title="Some grants are left out of these totals">
           No exchange rate is recorded yet for {register.missingRates.join(', ')}, so grants in{' '}

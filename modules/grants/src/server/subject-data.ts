@@ -544,6 +544,20 @@ export const subjectTables: Readonly<
       'agreed',
     ),
   },
+  'grants.agreement_offer': {
+    column: 'agreement_id',
+    parent: 'grants.agreement',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'agreement_id',
+      'offer',
+      'terms',
+      'signatures_needed',
+      'offered_at',
+      'offered_by',
+    ),
+  },
   'grants.award_condition': {
     column: 'application_id',
     parent: 'grants.application',

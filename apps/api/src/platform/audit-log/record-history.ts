@@ -10,6 +10,7 @@
 // staff named. What personal or free text said before is added here alone
 // (ADR 0141).
 
+import type { Permission } from '@pixel-scientists/domain/platform';
 import type {
   AuditEventPage,
   AuditSearch,
@@ -20,6 +21,7 @@ import { ApiError } from '../../problems.ts';
 import type { TenantTransaction } from '../../database.ts';
 import type { MemberContext } from '../../context.ts';
 import { readAuditPage } from './handler.ts';
+import { withNames } from './names.ts';
 
 type Event = AuditEventPage['events'][number];
 
@@ -47,6 +49,11 @@ export interface WithParts {
 interface Part {
   readonly table: string;
   readonly column: string;
+  /**
+   * For a part not everyone who reads the record may see at first, such as a
+   * grant's decision: who may, and the column that is filled once all may.
+   */
+  readonly until?: { readonly column: string; readonly permission: Permission };
 }
 
 /**
@@ -105,17 +112,18 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
       .executeTakeFirst();
     if (found === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
     const parts: { id: string }[] = [];
-    for (const { table: from, column } of scope !== undefined && 'parts' in scope
+    for (const { table: from, column, until } of scope !== undefined && 'parts' in scope
       ? [scope.parts].flat()
       : []) {
-      parts.push(
-        ...(await tx
-          .$extendTables<Record<string, { id: string } & Record<string, string>>>()
-          .selectFrom(from)
-          .select('id')
-          .where(column, '=', id)
-          .execute()),
-      );
+      let rows = tx
+        .$extendTables<Record<string, { id: string } & Record<string, string>>>()
+        .selectFrom(from)
+        .select('id')
+        .where(column, '=', id);
+      if (until !== undefined && !context.membership.permissions.has(until.permission)) {
+        rows = rows.where(until.column, 'is not', null);
+      }
+      parts.push(...(await rows.execute()));
     }
     const about = scope !== undefined && 'module' in scope ? scope : undefined;
     const page = await readAuditPage(
@@ -135,8 +143,11 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
       tx,
       page.events.map((event) => event.id),
     );
+    const events = await withNames(tx, page.events, context.membership.permissions, {
+      people: true,
+    });
     return {
-      events: page.events.map((event) => ({
+      events: events.map((event) => ({
         id: event.id,
         occurredAt: event.occurredAt,
         action: event.action,

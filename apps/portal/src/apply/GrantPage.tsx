@@ -67,7 +67,7 @@ import { MessagesLink } from './messagesLink.tsx';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { SpendHistory, committedOf, dateWords, pounds, used } from './spendHistory.tsx';
-import { StatusTag } from './status.tsx';
+import { OfferWithdrawn, StatusTag } from './status.tsx';
 import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
@@ -284,7 +284,12 @@ function headline(loaded: Loaded): StatItem[] {
         paid.reduce((sum, payment) => sum + payment.amountMinor, 0),
         currency,
       ),
-      detail: `${String(paid.length)} of ${String(agreement.payments.length)} payments`,
+      // What was paid back is not taken off, so it says so beside the figure (#1168).
+      detail: `${String(paid.length)} of ${String(agreement.payments.length)} payments${
+        agreement.repaidMinor > 0
+          ? `, before ${pounds(agreement.repaidMinor, currency)} paid back`
+          : ''
+      }`,
     });
   }
   if (spend !== null && spend.lines.length > 0) {
@@ -378,9 +383,11 @@ function Payments({
           {word('award.agreement')}:{' '}
           {terms.state === 'accepted' && terms.acceptedAt !== null
             ? `accepted ${dateWords(tenantDay(terms.acceptedAt))}.`
-            : toSign(agreement)
-              ? `waiting for you to ${terms.signaturesNeeded > 1 ? 'sign' : 'accept'} it.`
-              : 'waiting for others at your organisation to sign it.'}{' '}
+            : agreement.offerWithdrawn
+              ? 'not accepted before the offer was withdrawn.'
+              : toSign(agreement)
+                ? `waiting for you to ${terms.signaturesNeeded > 1 ? 'sign' : 'accept'} it.`
+                : 'waiting for others at your organisation to sign it.'}{' '}
           <Link to={agreementPath(application.id)}>Read it</Link>
         </p>
       )}
@@ -403,6 +410,8 @@ function Payments({
                 ) : payment.cameBackOn !== null ? (
                   // The grantee's bank sent it back, and the funder pays it again (#285).
                   <Tag tone="warning">Your bank sent it back</Tag>
+                ) : agreement.offerWithdrawn ? (
+                  <Tag tone="neutral">Offer withdrawn</Tag>
                 ) : (
                   <Tag tone="neutral">To come</Tag>
                 )
@@ -633,12 +642,17 @@ function grantView(
           <span>
             {nameOf(application)}, for {application.organisation.name}.
           </span>
-          <StatusTag status={application.status} winners={application.round.namesWinners} />
+          <StatusTag
+            status={application.status}
+            winners={application.round.namesWinners}
+            outcome={application.outcome}
+          />
         </p>
       ),
     },
     body: (
       <>
+        {agreement?.offerWithdrawn === true && <OfferWithdrawn />}
         {fellowship !== null && fellowship.latestChange !== null && (
           <FellowshipChanged
             change={fellowship.latestChange}

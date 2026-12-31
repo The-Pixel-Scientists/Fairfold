@@ -17,6 +17,7 @@ import {
   outcome,
   type TestTenant,
 } from '../tenants.ts';
+import { aVariationRequest } from '../grants/variation-fixtures.ts';
 import {
   addAward,
   addStory,
@@ -146,6 +147,43 @@ describe('engage.public_funding()', { timeout: 60_000 }, () => {
     } finally {
       await rename(before);
     }
+  });
+
+  it('shows the award its last variation left, and keeps an offer until the day it is withdrawn', async () => {
+    const tenant = await createTestTenant();
+    const approval = await aVariationRequest(tenant);
+    await asMigratorIn(tenant.id, async (client) => {
+      const theirs = await addMember(client, tenant);
+      await switchOn(client, tenant, ['engage', 'grants']);
+      await insertRow(client, 'engage.public_page', pageRow(tenant, theirs));
+      const award = await addAward(client, tenant);
+      const variation = await insertRow(client, 'grants.variation', {
+        tenant_id: tenant.id,
+        application_id: award.application,
+        reason: 'The project grew.',
+        award_before_minor: 1_500_000,
+        award_after_minor: 1_750_000,
+        payments: JSON.stringify([]),
+        approval_request_id: approval,
+        created_by: award.manager,
+      });
+      await client.query(
+        "UPDATE grants.variation SET status = 'applied', settled_by = $2 WHERE id = $1",
+        [variation, award.manager],
+      );
+      await insertRow(client, 'grants.grant_status', {
+        tenant_id: tenant.id,
+        application_id: award.application,
+        status: 'offer_withdrawn',
+        effective_on: '2999-01-01',
+        recorded_by: award.manager,
+      });
+    });
+    expect((await publicFunding(tenant.slug))?.page).toMatchObject({
+      found: 1,
+      amounts: [{ currency: 'GBP', amountMinor: 1_750_000 }],
+      awards: [{ amountMinor: 1_750_000 }],
+    });
   });
 
   it('leaves out what the funder chose not to show', async () => {

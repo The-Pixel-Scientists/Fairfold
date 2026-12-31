@@ -77,7 +77,8 @@ Fairfold does not send a bid. Send it the way the funder asks, then choose
 changing, because they are now what the funder has.
 
 When you hear, choose **Move to another stage** again and say what you were
-awarded, the main reason, what the funder said and what to do differently. For
+awarded, the main reason, what the funder said and what to do differently. If the
+award is more than you asked for, the page says so before you save it. For
 a bid you won, add each report the funder expects under **Reports to the
 funder**.
 

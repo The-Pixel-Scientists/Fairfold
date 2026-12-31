@@ -554,7 +554,7 @@ function ContractRecord({ loaded }: { loaded: Contract }) {
         documents={contract.documents}
         editable={!contract.project.closed}
       />
-      <RecordHistory load={loadHistory} what="this contract" />
+      <RecordHistory load={loadHistory} what="this contract" currency={currency} />
       {ending && (
         <EndDialog
           contract={contract}

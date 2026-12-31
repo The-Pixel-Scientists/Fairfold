@@ -33,6 +33,9 @@ can change the dates, the payments and the budget freely.
   due before the grant starts: the agreed start, or the day the work did start
   where that is earlier.
 
+A grant's start and end cannot be after 2100. A grantee who asks for more time in
+the portal has to give a day later than the one the grant finishes on now.
+
 Record the days the work did start and end in **Record the dates** as they
 happen.
 

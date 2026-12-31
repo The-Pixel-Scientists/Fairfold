@@ -51,6 +51,7 @@ import { readByDealingWith } from '../messages/dealt-with.ts';
 import { sendMessage } from '../messages/send.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { refuseNoMoreTime } from '../terms/changes.ts';
 import { grantDates } from '../terms/dates.ts';
 import { changeKindHandlers, changeKinds } from './kinds.ts';
 import { changeMaker, type ChangeDependencies, type Made } from './make.ts';
@@ -220,6 +221,14 @@ export function variationRequestHandlers(deps: MessageDependencies & ChangeDepen
     const { label, uses } = await changeKinds(tx);
     if (!uses(ask.kind)) throw deps.refuse(409, variationRequestMessages.kindNotTaken);
     const report = await openReport(tx, application.id, ask.reportId, ask.proposedDueOn);
+    if (ask.proposedEndOn !== null) {
+      await refuseNoMoreTime(deps, tx, application.id, ask.proposedEndOn);
+    }
+    if (ask.proposedAwardMinor !== null && ask.proposedAwardMinor === state.award?.amountMinor) {
+      throw deps.refuse(400, variationRequestMessages.sameAmountAsked, [
+        { field: 'proposedAwardMinor', message: variationRequestMessages.sameAmountAsked },
+      ]);
+    }
     const db = requestDb(tx);
     const waiting = await db
       .selectFrom('grants.variation_request')

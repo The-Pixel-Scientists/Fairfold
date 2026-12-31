@@ -25,9 +25,13 @@ export const financeMessages = {
   paidOn: 'Enter the date the payment was made, or leave it empty.',
   paidInFuture:
     'A payment cannot be paid on a day still to come. Enter the day it was made, or leave it empty.',
+  paidByPayments:
+    'Leave this empty. Payments is switched on, so the date comes from the payment run that pays it. Send the payment to Payments instead. You can only enter a date before Payments was switched on.',
   notAwarded:
     'This application has no award, so it has no payments. Record an award in its decision first.',
   overAward: 'These payments add up to more than the award. Lower them, or change the award.',
+  scheduleOverAward:
+    'The payments scheduled add up to more than the award, so none can be sent. Lower them to fit the award first.',
   instalmentGone:
     'One of these payments is no longer on the schedule. Reload the page, then make your changes again.',
   sentFixed:

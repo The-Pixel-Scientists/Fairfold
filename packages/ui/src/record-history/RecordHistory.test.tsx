@@ -63,6 +63,39 @@ describe('the record history panel', () => {
     );
   });
 
+  it('shows amounts as money, in the currency of the event or else of the record (#1076)', async () => {
+    const [event] = page.events;
+    if (event === undefined) throw new Error('No event.');
+    const amounts = (currency?: object) => ({
+      'grants.budget_line.actual_minor': { before: [241_100], after: [2_193_600] },
+      ...currency,
+    });
+    render(
+      <RecordHistory
+        load={() =>
+          Promise.resolve({
+            events: [
+              { ...event, changes: amounts() },
+              {
+                ...event,
+                id: id(3),
+                changes: amounts({ 'grants.decision.currency': { after: 'EUR' } }),
+              },
+            ],
+            nextCursor: null,
+          })
+        }
+        what="this grant"
+        currency="GBP"
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Show the history' }));
+    expect((await screen.findByText('£2,411')).parentElement?.textContent).toBe(
+      'Actual: £2,411 to £21,936',
+    );
+    expect(screen.getByText('€2,411')).toBeTruthy();
+  });
+
   it('says so when nothing is recorded yet', async () => {
     render(
       <RecordHistory
@@ -80,6 +113,12 @@ describe('words for what changed', () => {
     expect(fieldLabel('finder.bid.stage_id')).toBe('Stage');
     expect(fieldLabel('finder.bid.asked_minor')).toBe('Asked');
     expect(fieldLabel('party.person.id')).toBe('Id');
+  });
+
+  it('writes an amount without a sign where the currency is not known', () => {
+    expect(valueText(4_500_000, 'dca.contract.value_minor')).toBe('45,000.00');
+    expect(valueText(4_500_000, 'dca.contract.value_minor', 'GBP')).toBe('£45,000');
+    expect(valueText(12, 'grants.budget_line.year', 'GBP')).toBe('12');
   });
 
   it('writes a day as people do, and leaves anything else as it was kept', () => {

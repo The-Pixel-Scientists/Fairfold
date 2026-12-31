@@ -330,7 +330,7 @@ function RecordDetail({ loaded }: { loaded: AccountsRecordDetail }) {
           />
         </Panel>
       )}
-      <RecordHistory key={saves} load={history} what="this record" />
+      <RecordHistory key={saves} load={history} what="this record" currency={record.currency} />
     </>
   );
 }

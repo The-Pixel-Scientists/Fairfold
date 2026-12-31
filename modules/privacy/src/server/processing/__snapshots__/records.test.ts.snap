@@ -242,6 +242,7 @@ app.signature_request | platform | decisions | contract | internal | tenant_life
 app.signature_request_file | platform | decisions | contract | internal | tenant_lifetime - | - | -
 app.signature_signer | platform | decisions | contract | personal | tenant_lifetime - | identity | app.signature_signer.person_id
 grants.agreement | grants | decisions | contract | internal | tenant_lifetime - | other | grants.agreement.application_id
+grants.agreement_offer | grants | decisions | contract | internal | tenant_lifetime - | other | grants.agreement_offer.agreement_id
 grants.agreement_signature | grants | decisions | contract | personal | tenant_lifetime - | other | grants.agreement_signature.person_id
 grants.award_condition | grants | decisions | contract | internal | tenant_lifetime - | other | grants.award_condition.application_id
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
@@ -263,6 +264,7 @@ app.approval_request | platform | audit | legitimate_interests | internal | tena
 app.audit_event | platform | audit | legitimate_interests | internal | tenant_policy 365 | other | app.audit_event.subject_party_id
 app.break_glass | platform | audit | legitimate_interests | personal | tenant_policy 365 | other | app.break_glass.membership_id
 app.break_glass_review | platform | audit | legitimate_interests | internal | tenant_policy 365 | other | app.break_glass_review.requester_membership_id
+app.earlier_value | platform | audit | legitimate_interests | personal | tenant_policy 365 | other | app.earlier_value.subject_party_id
 app.erasure_ledger | platform | audit | legitimate_interests | internal | fixed 2557 | - | -
 app.list_download | platform | audit | legitimate_interests | internal | tenant_lifetime - | other | app.list_download.created_by
 app.subject_key | platform | audit | legitimate_interests | internal | tenant_lifetime - | other | app.subject_key.subject_party_id

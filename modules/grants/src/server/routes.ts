@@ -100,7 +100,7 @@ export function grantsHandlers(
     CaseDependencies,
 ) {
   const finance = financeHandlers(deps);
-  const { registerRows, ...register } = registerHandlers(deps);
+  const { registerRows, unscheduledAwards, ...register } = registerHandlers(deps);
   const { askForVariation: askForAwardChange, ...award } = awardHandlers({
     ...deps,
     schedule: finance.schedule,
@@ -120,7 +120,7 @@ export function grantsHandlers(
     ...ratingHandlers({ ...deps, registerRows }),
     getApplicationsUnderWay,
     ...dashboardHandlers(deps),
-    ...commitmentHandlers(deps),
+    ...commitmentHandlers({ ...deps, unscheduledAwards }),
     ...lifecycleHandlers(deps),
     ...submissionFieldHandlers(deps),
     ...award,

@@ -230,7 +230,7 @@ function ProjectRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadProje
         params={{ projectId: project.id }}
         record="this project"
       />
-      <RecordHistory load={loadHistory} what="this project" />
+      <RecordHistory load={loadHistory} what="this project" currency={project.currency} />
       {closing && (
         <CloseDialog
           project={project}

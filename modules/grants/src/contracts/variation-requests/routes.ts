@@ -61,6 +61,7 @@ export const variationRequestMessages = {
   reply: 'Write a reply the grantee will read.',
   replyTooLong: 'Keep the reply to 2,000 characters or fewer.',
   endOn: 'Enter the date you would now finish by.',
+  endPassed: 'That date has passed. Enter the date you would now finish by.',
   report: 'Choose the report.',
   dueOn: 'Enter the new date for the report.',
   amount: 'Enter the award you are asking for.',
@@ -93,6 +94,7 @@ export const variationRequestMessages = {
   paymentsOverAward:
     'The payments planned come to more than that award. Change the award with its payments on the grant, then choose that variation here.',
   sameAward: 'That is the award already.',
+  sameAmountAsked: 'That is the award you have already. Enter the award you are asking for.',
 } as const;
 
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;

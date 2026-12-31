@@ -427,6 +427,14 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
         that has ended no longer counts, and once every rule for an approval has ended, no one may
         approve it until you renew one.
       </Notice>
+      {rules.some((rule) => rule.action === 'award') &&
+        !rules.some((rule) => rule.action === 'variation') && (
+          <Notice tone="warning" title="Changes to an award have no rule">
+            Your rules cover awards when they are made, and not a change to one afterwards. Any{' '}
+            {String(DEFAULT_APPROVERS)} people who are allowed to approve a change can raise an
+            award to any size. Add a rule that applies to “{delegatedActionLabels.variation}”.
+          </Notice>
+        )}
       {rules.length === 0 ? (
         <EmptyState title="No rules yet">
           <p>

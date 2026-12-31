@@ -25,7 +25,7 @@ import { SUBMISSIONS_PATH, submissionPath } from '../submissions/paths.ts';
 import { formatDay, nextStep, StatusTag } from '../submissions/words.tsx';
 import { useCaseOfficerWord, useOutcomeWord } from '../wording.ts';
 import { pounds } from './drafts.ts';
-import { loadGrants, statusTones } from './grants.ts';
+import { figureNotes, loadGrants, statusTones } from './grants.ts';
 import { GRANTS_PATH, grantPath } from './paths.ts';
 
 export interface OrganisationGrantsProps {
@@ -131,7 +131,13 @@ export function OrganisationFunding({ organisationId }: OrganisationGrantsProps)
       },
     );
   }
-  return <Stats label="Funding at a glance" items={items} />;
+  const notes = totals === undefined ? null : figureNotes(totals, currency);
+  return (
+    <div className="flex flex-col gap-3">
+      <Stats label="Funding at a glance" items={items} />
+      {notes !== null && <p className="text-body text-muted">{notes}</p>}
+    </div>
+  );
 }
 
 const grantsWords = ({ grants, live }: GrantRegister['totals']) =>

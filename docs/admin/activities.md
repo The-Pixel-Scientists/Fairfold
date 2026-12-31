@@ -47,7 +47,8 @@ to start with. On the project's page you can then:
 - add **milestones**, and mark each when it is reached;
 - add the **team**, and the **partners** you work with. Partners come from the
   shared record of organisations and people;
-- record **costs** that had no contract here, such as staff time;
+- record **costs** that had no contract here, such as staff time. A cost cannot
+  be dated before the project starts;
 - choose the **funds** that pay for it, if you use Fund Accounting;
 - choose the **outcomes** it reports against and record results, if you use
   Impact;

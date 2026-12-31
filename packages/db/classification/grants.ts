@@ -601,6 +601,17 @@ export const grants = {
     offer: internal,
     agreed: internal,
   },
+  // The terms of each offer of an agreement (0601), the funder's own words.
+  'grants.agreement_offer': {
+    tenant_id: internal,
+    id: internal,
+    agreement_id: internal,
+    offer: internal,
+    terms: internal,
+    signatures_needed: internal,
+    offered_at: internal,
+    offered_by: internal,
+  },
   // Who signed an agreement for the grantee (0540). Their name that day and
   // the role they gave are cleared when they are erased.
   'grants.agreement_signature': {
@@ -1437,6 +1448,11 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.payment': throughApplication,
   'grants.progress_report': throughApplication,
   'grants.agreement': throughApplication,
+  'grants.agreement_offer': {
+    kind: 'join',
+    column: 'agreement_id',
+    table: 'grants.agreement',
+  },
   'grants.agreement_signature': { kind: 'party', column: 'person_id' },
   'grants.award_condition': throughApplication,
   'grants.variation': throughApplication,
@@ -1632,6 +1648,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
     article9Condition: 'explicit_consent',
   },
   'grants.agreement': application('decisions', 'contract'),
+  'grants.agreement_offer': application('decisions', 'contract'),
   'grants.agreement_signature': application('decisions', 'contract', [
     'applicant',
     'applicant_contact',

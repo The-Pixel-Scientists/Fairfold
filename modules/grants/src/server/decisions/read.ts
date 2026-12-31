@@ -21,6 +21,7 @@ import {
 } from './authority.ts';
 import type { AwardWorkflow, DecisionDependencies } from './context.ts';
 import { nothingSaid, readReasons, saidOf, type Said } from './reasons.ts';
+import { variedAwards } from '../export/awards.ts';
 import { decisionsDb } from './tables.ts';
 
 export const money = (amountMinor: string, currency: string | null): Money => ({
@@ -35,7 +36,18 @@ interface DecisionColumns {
   readonly recorded_at: Date;
   readonly released_at: Date | null;
   readonly updated_at: Date;
+  /** What its payments add up to; null with none. */
+  readonly scheduled: string | null;
+  readonly round_currency: string;
+  /** The award as the last variation left it; null where none was applied. */
+  readonly now: string | null;
 }
+
+/** What the payments come to where the award no longer covers them (#1072): a variation settles its own. */
+const overScheduled = (row: DecisionColumns): Pick<Decision, 'overScheduled'> =>
+  row.released_at === null && Number(row.scheduled ?? 0) > Number(row.amount_minor ?? 0)
+    ? { overScheduled: money(row.scheduled ?? '0', row.round_currency) }
+    : {};
 
 /** When a decision was last changed, or what is said with it was. */
 export const lastChanged = (row: Date, { changedAt }: Said): string =>
@@ -46,6 +58,10 @@ export const toDecision = (row: DecisionColumns, said: Said): Decision => ({
   amount: row.amount_minor === null ? null : money(row.amount_minor, row.currency),
   recordedAt: row.recorded_at.toISOString(),
   releasedAt: row.released_at?.toISOString() ?? null,
+  ...overScheduled(row),
+  ...(row.now === null || row.now === row.amount_minor
+    ? {}
+    : { amountNow: money(row.now, row.currency) }),
   reasons: [...said.reasons],
   feedback: said.feedback,
   ...(said.correctedAt === undefined ? {} : { feedbackChangedAt: said.correctedAt.toISOString() }),
@@ -55,19 +71,28 @@ export const toDecision = (row: DecisionColumns, said: Said): Decision => ({
 /** The decision on a submission, which has one. */
 export async function readDecision(tx: Tx, submissionId: string): Promise<Decision> {
   const row = await decisionsDb(tx)
-    .selectFrom('grants.decision')
-    .select([
-      'id',
-      'outcome',
-      'amount_minor',
-      'currency',
-      'recorded_at',
-      'released_at',
-      'updated_at',
+    .selectFrom('grants.decision as d')
+    .innerJoin('grants.application as a', 'a.id', 'd.application_id')
+    .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .select((eb) => [
+      'r.currency as round_currency',
+      'd.id',
+      'd.outcome',
+      'd.amount_minor',
+      'd.currency',
+      'd.recorded_at',
+      'd.released_at',
+      'd.updated_at',
+      eb
+        .selectFrom('grants.payment as p')
+        .select(({ fn }) => fn.sum<string | null>('p.amount_minor').as('scheduled'))
+        .whereRef('p.application_id', '=', 'd.application_id')
+        .as('scheduled'),
     ])
-    .where('application_id', '=', submissionId)
+    .where('d.application_id', '=', submissionId)
     .executeTakeFirstOrThrow();
-  return toDecision(row, (await saidOf(tx, [row.id])).get(row.id) ?? nothingSaid);
+  const now = (await variedAwards(tx, [submissionId])).get(submissionId)?.amountMinor ?? null;
+  return toDecision({ ...row, now }, (await saidOf(tx, [row.id])).get(row.id) ?? nothingSaid);
 }
 
 /** The mean weighted total, in unrounded hundredths, and the count of each application's submitted reviews in the round. */
@@ -153,6 +178,11 @@ export async function readDecisionList(
         .select(({ fn }) => fn.sum<string | null>('b.planned_minor').as('asked'))
         .whereRef('b.application_id', '=', 'a.id')
         .as('asked'),
+      eb
+        .selectFrom('grants.payment as p')
+        .select(({ fn }) => fn.sum<string | null>('p.amount_minor').as('scheduled'))
+        .whereRef('p.application_id', '=', 'a.id')
+        .as('scheduled'),
     ])
     .where('a.round_id', '=', roundId)
     .where('a.status', '=', 'submitted')
@@ -201,6 +231,11 @@ export async function readDecisionList(
     );
   }
 
+  // Each award as it stands now, so that the total agrees with every other page (#1080).
+  const varied = await variedAwards(
+    tx,
+    rows.filter((row) => row.outcome === 'accepted').map((row) => row.id),
+  );
   let awarded = 0;
   let unsentEmails = 0;
   /** What the list is ordered by: the mean in use before it is rounded, so that a hair's difference counts. */
@@ -221,6 +256,8 @@ export async function readDecisionList(
               outcome: row.outcome,
               recorded_at: row.recorded_at,
               updated_at: row.updated_at,
+              now: varied.get(row.id)?.amountMinor ?? null,
+              round_currency: round.budget.currency,
             },
             row.reasons === null || row.feedback === null || row.said_at === null
               ? nothingSaid
@@ -231,7 +268,7 @@ export async function readDecisionList(
                   correctedAt: row.corrected_at ?? undefined,
                 },
           );
-    awarded += Number(row.amount_minor ?? 0);
+    awarded += Number(varied.get(row.id)?.amountMinor ?? row.amount_minor ?? 0);
     if (row.email_status === 'pending' || row.email_status === 'failed') unsentEmails++;
     const scored = reviews.get(row.id);
     const withheld = scored === undefined ? undefined : kept.any(row.id);

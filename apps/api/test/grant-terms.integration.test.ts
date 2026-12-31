@@ -163,6 +163,20 @@ describe('the dates and values of a grant', () => {
     expect(corrected.award.originalMinor).toBe(2_500_000);
   });
 
+  it('refuse a new end too far off to be meant, and still save one kept from before (#1078)', async () => {
+    const id = await awarded();
+    await answer(saveDates(id, {}));
+    await refused(saveDates(id, { endsOn: '2198-12-31' }), termsMessages.farOff, 400);
+    await t.rows(`UPDATE grants.grant_dates SET ends_on = '2198-12-31' WHERE application_id = $1`, [
+      id,
+    ]);
+    const kept = await answer<Terms>(
+      saveDates(id, { endsOn: '2198-12-31', startedOn: '2026-01-12' }),
+    );
+    expect(kept.dates.startsOn.actual).toBe('2026-01-12');
+    await answer(saveDates(id, { endsOn: '2027-03-31' }));
+  });
+
   it('refuse a copy somebody else has saved over', async () => {
     const id = await awarded();
     const first = await answer<Terms>(saveDates(id, {}));

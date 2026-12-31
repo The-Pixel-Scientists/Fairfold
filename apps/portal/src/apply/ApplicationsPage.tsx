@@ -183,6 +183,9 @@ function factsOf(application: ApplicationSummary, status: ApplicantStatus): Fact
     ...(outcome?.result === 'accepted'
       ? [['Amount awarded', formatMoney(outcome.amount)] satisfies Fact]
       : []),
+    ...(outcome?.result === 'accepted' && outcome.firstAmount !== undefined
+      ? [['First awarded', formatMoney(outcome.firstAmount)] satisfies Fact]
+      : []),
   ];
 }
 
@@ -222,7 +225,7 @@ function Card({ application, status, onWithdrawn }: CardProps) {
           </h3>
         </div>
         <span>
-          <StatusTag status={status} winners={round.namesWinners} />
+          <StatusTag status={status} winners={round.namesWinners} outcome={application.outcome} />
         </span>
       </div>
       <dl className="flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-x-6">

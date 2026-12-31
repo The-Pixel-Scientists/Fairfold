@@ -26,6 +26,8 @@ import { colleagueOf, standingsOf, type Standing } from '../colleagues/standing.
 import { definitionOf } from '../forms/read.ts';
 import { closingTime, withClosing, type Closing } from './closing.ts';
 import type { ApplicationDependencies } from './context.ts';
+import { withdrawnOffers } from '../award/status.ts';
+import { variedAwards } from '../export/awards.ts';
 import { grantsDb, type Tx } from '../programme/tables.ts';
 import { localAt } from '../programme/time.ts';
 import { applicationsDb, type ApplicationsDb } from './tables.ts';
@@ -119,18 +121,29 @@ async function releasedDecisions(
         .execute()
     ).map((row) => row.application_id),
   );
+  const awards = rows.filter((row) => row.outcome === 'accepted').map((row) => row.application_id);
+  const varied = await variedAwards(tx, awards);
+  const takenBack = await withdrawnOffers(tx, awards);
+  const amountOf = (row: (typeof rows)[number], amountMinor: string) => ({
+    amountMinor: Number(amountMinor),
+    currency: currencyOf(row.currency ?? 'GBP'),
+  });
   return new Map(
     rows.map((row) => [
       row.application_id,
       {
         outcome: row.outcome,
+        // What the award is worth now, as the funder's own pages give it (#1080).
         amount:
           row.amount_minor === null
             ? null
-            : {
-                amountMinor: Number(row.amount_minor),
-                currency: currencyOf(row.currency ?? 'GBP'),
-              },
+            : amountOf(row, varied.get(row.application_id)?.amountMinor ?? row.amount_minor),
+        ...(row.amount_minor !== null &&
+        Number(varied.get(row.application_id)?.amountMinor ?? row.amount_minor) !==
+          Number(row.amount_minor)
+          ? { firstAmount: amountOf(row, row.amount_minor) }
+          : {}),
+        offerWithdrawn: takenBack.has(row.application_id),
         released: true,
         closed: closed.has(row.application_id),
         feedback: row.feedback ?? '',

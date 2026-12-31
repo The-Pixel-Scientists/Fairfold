@@ -324,6 +324,21 @@ describe('a bid', () => {
       'First six months',
     );
   });
+
+  it('says so when the award typed is more than was asked for (#1168)', async () => {
+    const user = userEvent.setup();
+    stubApi();
+    openConsole(`${AT}/bids/${ids.bid}`);
+    await user.click(await screen.findByRole('button', { name: 'Move to another stage' }));
+    const move = await dialogNamed(`Move ${bid.title}`);
+    await user.selectOptions(await move.findByLabelText('Stage'), 'Won');
+    const awarded = move.getByLabelText(/^How much was awarded/);
+    await user.type(awarded, '4999.99');
+    expect(move.queryByText('This is more than you asked for')).toBeNull();
+    await user.clear(awarded);
+    await user.type(awarded, '999999.99');
+    expect(await move.findByText('This is more than you asked for')).toBeTruthy();
+  });
 });
 
 describe('a fit check', () => {

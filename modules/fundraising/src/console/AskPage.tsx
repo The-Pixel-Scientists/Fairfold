@@ -229,7 +229,7 @@ function AskRecord({ loaded }: { loaded: Loaded }) {
         what="this ask"
         {...(stage.outcome === 'won' ? { record: { ask: ask.id } } : {})}
       />
-      <RecordHistory load={loadHistory} what="this ask" />
+      <RecordHistory load={loadHistory} what="this ask" currency={currency} />
       {moving && (
         <MoveDialog
           ask={ask}

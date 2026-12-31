@@ -434,6 +434,17 @@ describe('a gift', () => {
       'fundraising.gift.changed',
       'fundraising.gift.recorded',
     ]);
+    // Moved to another donor, it says who each was (#1076).
+    const other = await aPerson();
+    const moved = await aGift(donor.id);
+    await put<Gift>(`/gifts/${moved.id}`, giftBody(other.id));
+    const { events } = await get<{ events: { changes: Record<string, unknown> }[] }>(
+      `/gifts/${moved.id}/history`,
+    );
+    expect(events[0]?.changes['fundraising.gift.donor_party_id']).toEqual({
+      before: donor.name,
+      after: other.name,
+    });
     // What was written about someone is named in the log and never copied to it.
     expect(JSON.stringify(history)).not.toContain('By phone.');
   });

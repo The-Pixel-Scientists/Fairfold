@@ -53,7 +53,8 @@ export const readyMadeDashboards: readonly ReadyMade[] = [
         note: YEAR,
         chart: 'figure',
         source: 'commitment',
-        measure: 'sum.amount_minor',
+        // As each award stands after any change to it, as Home counts it (#1165).
+        measure: 'sum.current_amount_minor',
         groupBy: ['currency'],
         where: [['committed_on', 'gte', lastYear]],
       },
@@ -91,7 +92,7 @@ export const readyMadeDashboards: readonly ReadyMade[] = [
         note: 'Every released award.',
         chart: 'bar',
         source: 'commitment',
-        measure: 'sum.amount_minor',
+        measure: 'sum.current_amount_minor',
         groupBy: ['programme_id', 'currency'],
       },
       {

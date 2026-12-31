@@ -390,6 +390,7 @@ function Payments({
           <span className={nameCell}>
             <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>
           </span>
+          {request.offerWithdrawn && <Tag tone="danger">Offer withdrawn</Tag>}
           {request.paysAgain !== null && (
             <span className="block max-w-72 text-sm whitespace-normal text-muted">
               Came back on {formatDate(request.paysAgain.cameBackOn)}:{' '}

@@ -29,6 +29,7 @@ const award = (change: Partial<Award> = {}): Award => ({
   stillToPayMinor: 0,
   repayments: [],
   released: true,
+  offerWithdrawn: false,
   paidMinor: 0,
   budgetUnderspendMinor: 0,
   agreement: {
@@ -42,6 +43,7 @@ const award = (change: Partial<Award> = {}): Award => ({
     earlier: [],
     conditionsSigned: null,
     conditionsKept: true,
+    earlierOffers: [],
   },
   signing: { maySign: 1, usual: 1, alone: false, who: [], invited: [] },
   conditions: [],
@@ -166,6 +168,34 @@ const grant = (change: Partial<Grant> = {}): Grant => ({
 
 const titles = (g: Grant) => stepsFor(g, TODAY).map((step) => step.title);
 
+describe('a grant that is over (#1129, #1132)', () => {
+  const over = (change: Partial<Award>, payments: Payment[]) =>
+    grant({ award: award(change), schedule: schedule(payments) });
+  const sent = { status: 'waiting', at: '2027-04-01T09:00:00Z', cameBackOn: '2027-05-02' } as const;
+  const closeout = {
+    closedAt: '2027-04-20T09:00:00Z',
+    awardMinor: 1_000_000,
+    paidMinor: 1_000_000,
+    releasedMinor: 0,
+    underspendMinor: 0,
+    note: '',
+  };
+
+  it('asks for what Payments still has to pay, and nothing else', () => {
+    const closed = over({ closeout }, [payment(1, { sent }), payment(2)]);
+    expect(stepsFor(closed, TODAY).map((step) => step.title)).toEqual([
+      'A payment came back from the bank',
+    ]);
+    expect(stepsFor(over({ closeout }, [payment(2)]), TODAY)).toEqual([]);
+  });
+
+  it('says that the offer was withdrawn, and asks for nothing', () => {
+    const withdrawn = over({ offerWithdrawn: true }, [payment(1, { held: 'withdrawn' })]);
+    expect(statusOf(withdrawn)).toBe('withdrawn');
+    expect(stepsFor(withdrawn, TODAY)).toEqual([]);
+  });
+});
+
 describe('what needs doing on a grant', () => {
   it('says a grant is past its end date while something still stops it closing', () => {
     const ended = {
@@ -221,6 +251,7 @@ describe('what needs doing on a grant', () => {
         earlier: [],
         conditionsSigned: null,
         conditionsKept: true,
+        earlierOffers: [],
       },
     });
     expect(stepsFor(grant({ award: offered }), TODAY)[0]).toMatchObject({

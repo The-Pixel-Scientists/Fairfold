@@ -195,6 +195,12 @@ describe('an approval request', () => {
     );
   });
 
+  it('opens a variation on the tab that shows what would change (#1168)', () => {
+    expect(subjectPage({ definitionKey: 'grants.variation', subjectId: REQUEST })?.to).toBe(
+      `/submissions/${REQUEST}#finance`,
+    );
+  });
+
   it('tells an approver who may not open the application so, with no link to a refusal', async () => {
     const award = { definitionKey: 'grants.award_decision', stepId: 'approve_award' };
     await openRequest({

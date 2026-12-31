@@ -246,10 +246,28 @@ describe('an award after it is made', () => {
         { field: 'body.receivedOn', message: awardMessages.receivedOn },
       ]);
     }
+    // Money cannot come back before any of it was paid (#1078).
+    await refused(
+      back(20_000, '2026-04-01'),
+      'Nothing was paid before 2 April 2026, so nothing can have come back. Enter that day or a later one.',
+      400,
+    );
     await refused(back(1_500_001), awardMessages.repaymentTooLarge, 400);
     const repaid = await answer<Award>(back(20_000, '2026-12-01', 'BACS 1201'));
     expect(repaid.repaidMinor).toBe(20_000);
     expect(repaid.repayments[0]).toMatchObject({ amountMinor: 20_000, status: 'recorded' });
+    // The same amount, day and reference again is asked about first (#1166).
+    await refused(back(20_000, '2026-12-01', 'BACS 1201'), awardMessages.repaymentAgain);
+    const both = await answer<Award>(
+      post(id, '/repayments', {
+        amountMinor: 20_000,
+        receivedOn: '2026-12-01',
+        reference: 'BACS 1201',
+        another: true,
+      }),
+    );
+    expect(both.repaidMinor).toBe(40_000);
+    await answer(post(id, `/repayments/${both.repayments[0]?.id ?? ''}/void`));
     // No more can come back than was paid, counting what came back already.
     await refused(back(1_480_001), awardMessages.repaymentTooLarge, 400);
 

@@ -5,6 +5,7 @@
 // roles are only ever added or ended. Each change is audited with the key,
 // the member's id and the dates.
 
+import { funderToday } from '@pixel-scientists/db';
 import type { Permission } from '@pixel-scientists/domain/platform';
 
 import type { Lifecycle, RoleInput, StatusInput } from '../../contracts/index.ts';
@@ -14,7 +15,8 @@ import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import type { Tx } from '../programme/tables.ts';
-import { currentAward } from './tables.ts';
+import type { GrantsDependencies } from '../programme/context.ts';
+import { awardDb, currentAward } from './tables.ts';
 
 /** A column the database fills in, so an insert may leave it out (kysely's `Generated`). */
 type Generated<T> = {
@@ -65,9 +67,10 @@ export const dayBefore = (day: string) =>
   new Date(Date.parse(`${day}T00:00:00Z`) - DAY).toISOString().slice(0, 10);
 
 export function lifecycleHandlers(
-  deps: Pick<MessageDependencies, 'notFound' | 'refuse'> & {
-    readonly membersWith: (tx: Tx, permission: Permission) => Promise<readonly string[]>;
-  },
+  deps: Pick<MessageDependencies, 'notFound' | 'refuse'> &
+    Pick<GrantsDependencies, 'payments'> & {
+      readonly membersWith: (tx: Tx, permission: Permission) => Promise<readonly string[]>;
+    },
 ) {
   async function grantOf(tx: Tx, submissionId: string, lock = false) {
     const application = await submittedApplication(tx, submissionId, { lock });
@@ -83,8 +86,26 @@ export function lifecycleHandlers(
     return application;
   }
 
+  /** Whether Payments still holds a payment of the grant, which it would go on to pay (#1129). */
+  async function isBeingPaid(tx: Tx, applicationId: string): Promise<boolean> {
+    if (deps.payments === undefined) return false;
+    const sent = await awardDb(tx)
+      .selectFrom('grants.payment')
+      .select('id')
+      .where('application_id', '=', applicationId)
+      .where('requested_at', 'is not', null)
+      .execute();
+    if (sent.length === 0) return false;
+    const states = await deps.payments.states(
+      tx,
+      sent.map((row) => row.id),
+    );
+    return [...states.values()].some((state) => state.status !== 'paid');
+  }
+
   async function view(tx: Tx, applicationId: string): Promise<Lifecycle> {
     const db = lifecycleDb(tx);
+    const today = await funderToday(tx);
     const [statuses, roles] = await Promise.all([
       db
         .selectFrom('grants.grant_status')
@@ -108,15 +129,20 @@ export function lifecycleHandlers(
       ...statuses.map((row) => row.recorded_by),
       ...roles.map((row) => row.membership_id),
     ]);
-    const current = statuses[0];
+    // Newest first, so the one in force is the first whose day has come (#1134).
+    const current = statuses.find((row) => row.effective_on <= today);
+    const soonest = statuses.findLast((row) => row.effective_on > today)?.effective_on;
+    const next = statuses.find((row) => row.effective_on === soonest);
+    const dated = (row: (typeof statuses)[number] | undefined) =>
+      row === undefined
+        ? null
+        : {
+            status: row.status as Lifecycle['history'][number]['status'],
+            effectiveOn: row.effective_on,
+          };
     return {
-      status:
-        current === undefined
-          ? null
-          : {
-              status: current.status as Lifecycle['history'][number]['status'],
-              effectiveOn: current.effective_on,
-            },
+      status: dated(current),
+      next: dated(next),
       history: statuses.map((row) => ({
         id: row.id,
         status: row.status as Lifecycle['history'][number]['status'],
@@ -152,11 +178,16 @@ export function lifecycleHandlers(
     input,
   }: NoteArgs<Submission & { body: StatusInput }>): Promise<Lifecycle> {
     const application = await awarded(tx, input.params.submissionId);
+    if (input.body.status === 'offer_withdrawn' && (await isBeingPaid(tx, application.id))) {
+      throw deps.refuse(409, lifecycleMessages.paymentsWaiting);
+    }
     const db = lifecycleDb(tx);
     const before = await db
       .selectFrom('grants.grant_status')
       .select('status')
       .where('application_id', '=', application.id)
+      // What the new status follows, which is not one from a later day.
+      .where('effective_on', '<=', input.body.effectiveOn)
       .orderBy('effective_on', 'desc')
       .orderBy('created_at', 'desc')
       .executeTakeFirst();

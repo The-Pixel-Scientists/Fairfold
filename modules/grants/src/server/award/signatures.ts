@@ -10,6 +10,7 @@ import { organisationNames, peopleByIds, personAccounts } from '@pixel-scientist
 import type {
   AgreementSignature,
   AgreementState,
+  EarlierOffer,
   SignedCondition,
   SigningSetting,
   SigningSettingInput,
@@ -218,6 +219,53 @@ export async function earlierSignatures(
     signedAt: row.signed_at.toISOString(),
     counts: false,
     fingerprint: row.agreed_sha256.toString('hex'),
+  }));
+}
+
+/**
+ * What each offer but the one that stands said, the latest first, with who
+ * signed it (#1075). All of them, while the agreement is a draft again.
+ */
+export async function earlierOffers(
+  tx: Tx,
+  agreement: { readonly id: string; readonly state: AgreementState; readonly offer: number },
+): Promise<EarlierOffer[]> {
+  const db = awardDb(tx);
+  let taken = db
+    .selectFrom('grants.agreement_offer')
+    .select(['offer', 'terms', 'signatures_needed', 'offered_at'])
+    .where('agreement_id', '=', agreement.id);
+  if (agreement.state !== 'draft') taken = taken.where('offer', '<', agreement.offer);
+  const offers = await taken.orderBy('offer', 'desc').execute();
+  if (offers.length === 0) return [];
+  const signed = await db
+    .selectFrom('grants.agreement_signature')
+    .select(['id', 'offer', 'person_id', 'signer_name', 'role', 'agreed_sha256', 'signed_at'])
+    .where('agreement_id', '=', agreement.id)
+    .where(
+      'offer',
+      'in',
+      offers.map(({ offer }) => offer),
+    )
+    .orderBy('signed_at')
+    .orderBy('id')
+    .execute();
+  const called = await calledBy(tx, [...new Set(signed.map((row) => row.person_id))]);
+  return offers.map((row) => ({
+    offer: row.offer,
+    terms: row.terms,
+    signaturesNeeded: row.signatures_needed,
+    offeredAt: row.offered_at.toISOString(),
+    signatures: signed
+      .filter(({ offer }) => offer === row.offer)
+      .map((one) => ({
+        id: one.id,
+        name: called(one.person_id, one.signer_name),
+        role: one.role,
+        signedAt: one.signed_at.toISOString(),
+        counts: false,
+        fingerprint: one.agreed_sha256.toString('hex'),
+      })),
   }));
 }
 

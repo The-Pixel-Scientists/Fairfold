@@ -571,6 +571,8 @@ describe('delegated authority', () => {
     expect(row).toContain('1 approver');
     expect(screen.getByText('With no rule, an approval takes 2 people')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add a rule' })).toBeNull();
+    // Awards have a rule and changes to them have none (#1074).
+    expect(screen.getByText('Changes to an award have no rule')).toBeTruthy();
   });
 
   it('adds a rule held by a team, with its ceiling in pounds sent as pence', async () => {

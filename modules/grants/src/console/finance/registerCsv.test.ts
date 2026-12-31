@@ -15,7 +15,9 @@ const register: GrantRegister = {
     awardedMinor: 1_000_050,
     unreleasedMinor: 0,
     paidMinor: 0,
+    repaidMinor: 0,
     remainingMinor: 1_000_050,
+    releasedMinor: 0,
     dueSoonMinor: 0,
     reportsLate: 0,
   },
@@ -29,6 +31,7 @@ const register: GrantRegister = {
       currency: 'GBP',
       awardMinor: 1_000_050,
       paidMinor: 0,
+      repaidMinor: 0,
       remainingMinor: 1_000_050,
       nextPayment: { dueOn: '2027-04-01', amountMinor: 500_000 },
       nextReport: null,
@@ -93,10 +96,10 @@ describe('the grants register as CSV', () => {
       .replace(/^\uFEFF/, '')
       .split('\r\n');
     expect(headings).toBe(
-      'Grant id,Organisation,Programme,Round,Status,Currency,First awarded,Awarded,Paid,Still to pay,Starts,Ends,First agreed end,Next payment due,Next payment,Next report due,Reports late,Rating,Rating set by hand,Reasons for the rating,Grant officer,Decided on,Region,Themes,Match funded',
+      'Grant id,Organisation,Programme,Round,Status,Currency,First awarded,Awarded,Paid,Paid back,Still to pay,Starts,Ends,First agreed end,Next payment due,Next payment,Next report due,Reports late,Rating,Rating set by hand,Reasons for the rating,Grant officer,Decided on,Region,Themes,Match funded',
     );
     expect(row).toBe(
-      `${id(1)},"'=Riverside, Trust",Community Fund,Autumn 2026,Live,GBP,9000.00,10000.50,0.00,10000.50,2027-01-01,2028-06-30,2027-12-31,2027-04-01,5000.00,,0,Amber,,1 report is 3 days late,,2026-11-20,North,"Arts, Health",Yes`,
+      `${id(1)},"'=Riverside, Trust",Community Fund,Autumn 2026,Live,GBP,9000.00,10000.50,0.00,0.00,10000.50,2027-01-01,2028-06-30,2027-12-31,2027-04-01,5000.00,,0,Amber,,1 report is 3 days late,,2026-11-20,North,"Arts, Health",Yes`,
     );
   });
 

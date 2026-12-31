@@ -7,6 +7,7 @@
 // draft not at all, so neither shows through here. Nothing while grants is
 // switched off.
 
+import { withdrawnOffers } from './award/status.ts';
 import type { Tx } from './programme/tables.ts';
 import { ratingDb } from './ratings/tables.ts';
 import { grantsIsOn } from './timeline-reads.ts';
@@ -28,12 +29,19 @@ export async function organisationStandings(
     .leftJoin('grants.decision as d', 'd.application_id', 'a.id')
     .leftJoin('grants.agreement as g', 'g.application_id', 'a.id')
     .leftJoin('grants.closeout as c', 'c.application_id', 'a.id')
-    .select(['a.organisation_id', 'd.outcome', 'd.released_at', 'd.amount_minor'])
+    .select([
+      'a.id as application_id',
+      'a.organisation_id',
+      'd.outcome',
+      'd.released_at',
+      'd.amount_minor',
+    ])
     .select(['g.state', 'c.closed_at'])
     .where('a.organisation_id', 'is not', null)
     .where('a.status', '<>', 'draft')
     .where('a.submitted_at', 'is not', null)
     .execute();
+  const takenBack = await withdrawnOffers(tx);
   const standings = new Map<string, 'live' | 'funded' | 'applied'>();
   for (const row of rows) {
     const id = row.organisation_id;
@@ -41,7 +49,10 @@ export async function organisationStandings(
     const awarded =
       row.outcome === 'accepted' && row.released_at !== null && row.amount_minor !== null;
     const live =
-      awarded && row.closed_at === null && (row.state === null || row.state === 'accepted');
+      awarded &&
+      !takenBack.has(row.application_id) &&
+      row.closed_at === null &&
+      (row.state === null || row.state === 'accepted');
     if (live) standings.set(id, 'live');
     else if (awarded && standings.get(id) !== 'live') standings.set(id, 'funded');
     else if (!standings.has(id)) standings.set(id, 'applied');

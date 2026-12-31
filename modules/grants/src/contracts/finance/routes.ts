@@ -277,11 +277,11 @@ export const paymentSchema = z.object({
     })
     .nullable(),
   /**
-   * What holds an unsent, unpaid instalment back from Payments: a decision not
-   * released to the applicant, an agreement the grantee has not accepted, or a
-   * condition still open. Null otherwise.
+   * What holds an unsent, unpaid instalment back from Payments: an offer since
+   * withdrawn, a decision not released to the applicant, an agreement the
+   * grantee has not accepted, or a condition still open. Null otherwise.
    */
-  held: z.enum(['release', 'agreement', 'conditions']).nullable(),
+  held: z.enum(['withdrawn', 'release', 'agreement', 'conditions']).nullable(),
 });
 
 export type Payment = z.infer<typeof paymentSchema>;
@@ -292,6 +292,11 @@ export const paymentScheduleSchema = z.object({
   awardMinor: z.int().nullable(),
   /** Whether Payments is switched on, so a payment can be sent to it. */
   paymentsOn: z.boolean(),
+  /**
+   * The day Payments was switched on, while it is on. A payment made since
+   * gets its paid date from the run that paid it, never by hand (ADR 0052).
+   */
+  paymentsSince: z.iso.date().nullable().optional(),
   /**
    * How the schedule changes: directly, through a variation once the grantee
    * has accepted the agreement, or not at all once the award is closed.
@@ -349,6 +354,13 @@ export const commitmentScheduleSchema = z.object({
   ),
   /** Payments due after the last month shown. */
   later: z.object({ liabilityMinor: z.int(), contingentMinor: z.int(), payments: z.int() }),
+  /**
+   * What is awarded and in no payment yet, which no month above counts: how
+   * many awards have some, and how much (#1077).
+   */
+  unscheduled: z
+    .object({ awards: z.int(), amountMinor: z.int() })
+    .default({ awards: 0, amountMinor: 0 }),
   /** This month, `2027-04`: months before it are history, from it on a forecast. */
   thisMonth: z.string(),
   /** Payments not yet made that fall due after the current financial year ends. */
