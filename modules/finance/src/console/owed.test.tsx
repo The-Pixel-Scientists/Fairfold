@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -155,6 +155,31 @@ describe('money owed', () => {
     );
     expect(within(table).getByText('of £1,200')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Record money owed' })).toBeTruthy();
+  });
+
+  it('says who cancelled one, when and why, in the list (#1139)', async () => {
+    const closed = { at: '2026-12-17T11:20:00.000Z', by: 'Ann Example', reason: 'Recorded twice.' };
+    stubFetch({
+      'GET /owed-overview': ok(overview),
+      'GET /owed-settings': ok(settings),
+      'GET /owed?show=closed&q=&page=1': list([row({ state: 'cancelled', leftMinor: 0, closed })]),
+    });
+    open('/payments/owed?show=closed', keeper);
+    expect(await screen.findByText(/by Ann Example: Recorded twice\./)).toBeTruthy();
+  });
+
+  it('offers no cancelling once a write-off has been asked for (#1139)', async () => {
+    const nothingIn = { receivedMinor: 0, leftMinor: 120_000, receipts: [] };
+    stubFetch(record(detail({ ...nothingIn, writeOffs: [writeOff({ status: 'withdrawn' })] })));
+    open(path, keeper);
+    expect(await screen.findByText(/one person cannot cancel this/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'It was not owed: cancel this' })).toBeNull();
+    cleanup();
+    stubFetch(record(detail(nothingIn)));
+    open(path, keeper);
+    expect(
+      await screen.findByRole('button', { name: 'It was not owed: cancel this' }),
+    ).toBeTruthy();
   });
 
   it('searches and filters in the address, and says when nothing matches', async () => {

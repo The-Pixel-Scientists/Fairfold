@@ -619,6 +619,9 @@ export function entriesOf(
   }
 
   if (sends.has('owed')) {
+    const paidSome = new Set(
+      facts.receipts.flatMap((one) => (one.status === 'recorded' ? [one.owed_id] : [])),
+    );
     const owedById = new Map(facts.owed.map((owed) => [owed.id, owed]));
     const commonOf = (owed: (typeof facts.owed)[number]) => {
       const award =
@@ -640,10 +643,16 @@ export function entriesOf(
       if (owed.agreed_on < startOn || owed.status === 'cancelled' || invoiceOf.has(owed.id)) {
         continue;
       }
+      const common = commonOf(owed);
+      // Written off before it was sent, it is no income and nobody owes it (#1143). Where some
+      // of it came in, the money needs its invoice, which says that the rest was written off.
+      const writtenOff = owed.status === 'written_off';
+      if (writtenOff && !paidSome.has(owed.id)) continue;
       add({
         kind: 'owed',
         sourceId: owed.id,
-        ...commonOf(owed),
+        ...common,
+        ...(writtenOff ? { detail: cut(`${common.detail}, rest written off`) } : {}),
         dated: owed.agreed_on,
         dueOn: owed.due_on,
         amountMinor: Number(owed.amount_minor),

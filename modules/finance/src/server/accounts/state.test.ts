@@ -100,6 +100,61 @@ const offered = (liabilityMinor: number, ...records: KeptRecord[]) =>
     ({ turn, dated, amountMinor, down }) => ({ turn, dated, amountMinor, down }),
   );
 
+describe('money owed that was written off before it was sent (#1143)', () => {
+  const owing = (status: string, received = 0) => {
+    const one = {
+      id: 'owed',
+      reference: 'OWED-0001',
+      payer_party_id: 'payer',
+      kind_key: 'unspent',
+      amount_minor: '50000',
+      currency: 'GBP',
+      agreed_on: AWARDED,
+      due_on: TODAY,
+      status,
+      source_module: null,
+      source_kind: null,
+      source_id: null,
+    };
+    const receipt = {
+      id: 'receipt',
+      owed_id: 'owed',
+      amount_minor: String(received),
+      received_on: TODAY,
+      status: 'recorded',
+      linked_id: null,
+    };
+    return entriesOf(
+      {
+        ...facts(0),
+        awards: [],
+        owed: [one],
+        receipts: received === 0 ? [] : [receipt],
+      } as unknown as Facts,
+      { ...settings, sends: ['owed'] },
+      [],
+      new Map([['unspent', 'Unspent grant']]),
+    ).map(({ kind, amountMinor, detail }) => ({ kind, amountMinor, detail }));
+  };
+
+  it('is left out, and has its invoice marked where part of it came in', () => {
+    expect(owing('open')).toEqual([
+      { kind: 'owed', amountMinor: 50_000, detail: 'Unspent grant OWED-0001' },
+    ]);
+    expect(owing('written_off')).toEqual([]);
+    expect(owing('written_off', 10_000)).toEqual(
+      expect.arrayContaining([
+        {
+          kind: 'owed',
+          amountMinor: 50_000,
+          detail: 'Unspent grant OWED-0001, rest written off',
+        },
+        { kind: 'owed_receipt', amountMinor: 10_000, detail: 'Unspent grant OWED-0001' },
+      ]),
+    );
+  });
+});
+
 describe('an award and the changes to it', () => {
   const change = kept(2, '2026-08-01', 200);
 

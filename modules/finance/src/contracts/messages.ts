@@ -47,6 +47,8 @@ export const financeMessages = {
   owedReferenceTaken: 'Other money owed already has this reference. Choose another.',
   owedGrant: 'Choose one of the grants of whoever owes this, or leave it empty.',
   owedGrantUnpaid: 'More cannot come back on a grant than was paid. Check the amount.',
+  owedGrantOwed:
+    'This is more than was paid on the grant, less what has come back and what is already recorded as owed for it. Check the amount, and the records there already.',
   owedDueOn: 'Enter a date it is due.',
   owedDueAmount: 'Enter how much is due on this date.',
   owedDates: 'Add from 1 to 120 dates, each once.',
@@ -181,6 +183,10 @@ export const financeRefusals = {
   owedReceiptVoided: 'This has already been taken back out. Reload to see it.',
   owedWriteOffWaiting:
     'Writing off what is left is waiting for approval. Withdraw that before you do this.',
+  owedWriteOffAsked:
+    'A write-off has been asked for on this, so one person cannot cancel it. Ask for the write-off again and say it was not owed. Someone else can then approve it.',
+  owedAgain:
+    'The same money is recorded as owed on this grant again, so this cannot be opened as well. Cancel the other record first.',
   owedWriteOffSettled: 'This write-off has already been decided. Reload to see it.',
   owedPayerErased: 'This record has been erased, so nothing can be recorded for it.',
   owedNoEmail: 'There is no one to email for this. Add a contact to their record first.',

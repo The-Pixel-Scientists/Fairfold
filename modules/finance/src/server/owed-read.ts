@@ -176,6 +176,8 @@ function summaryOf(
   settings: OwedSettings,
   names: ReadonlyMap<string, string>,
   today: string,
+  /** The members' names, for who closed one. */
+  members: ReadonlyMap<string, string | null>,
 ): OwedSummary {
   const { row, facts, lastChasedOn, writeOffWaiting } = held;
   const position = owedPosition(facts, today);
@@ -192,6 +194,14 @@ function summaryOf(
     readyToChase:
       !writeOffWaiting && readyToChase(position, lastChasedOn, settings.chaseDays, today),
     writeOffWaiting,
+    closed:
+      row.closed_at === null
+        ? null
+        : {
+            at: iso(row.closed_at),
+            by: members.get(row.closed_by ?? '') ?? null,
+            reason: row.close_reason,
+          },
   };
 }
 
@@ -241,7 +251,11 @@ export function owedReads(deps: FinanceDependencies) {
       held.map(({ row }) => row.payer_party_id),
     );
     const today = await funderToday(tx);
-    return held.map((one) => summaryOf(one, settings, names, today));
+    const members = await deps.memberNames(
+      tx,
+      held.flatMap(({ row }) => (row.closed_by === null ? [] : [row.closed_by])),
+    );
+    return held.map((one) => summaryOf(one, settings, names, today, members));
   }
 
   async function list(
@@ -271,7 +285,7 @@ export function owedReads(deps: FinanceDependencies) {
     const held = await readHeld(tx, { status: 'open' });
     const settings = await readOwedSettings(tx);
     const open = held
-      .map((one) => ({ one, summary: summaryOf(one, settings, new Map(), today) }))
+      .map((one) => ({ one, summary: summaryOf(one, settings, new Map(), today, new Map()) }))
       .filter(({ summary }) => summary.leftMinor > 0);
     const from = monthStart(today, MONTHS_BACK);
     const to = monthStart(today, -MONTHS_AHEAD);
@@ -466,7 +480,7 @@ export function owedReads(deps: FinanceDependencies) {
       .where('r.status', '!=', 'left_out')
       .executeTakeFirst();
     return {
-      ...summaryOf(held, settings, names, await funderToday(tx)),
+      ...summaryOf(held, settings, names, await funderToday(tx), members),
       reason: row.reason,
       closeReason: row.close_reason,
       closedAt: isoOrNull(row.closed_at),
