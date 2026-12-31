@@ -13,7 +13,7 @@ export const auth: SchemaCatalogue = {
     // Finds the SSO secrets a key version sealed, for re-encryption (ADR 0010).
     ['auth.sso_providers_by_key_version(integer)', ['app_auth']],
     // A person's record follows the address their account signs in with (ADR 0017).
-    ['auth.follow_email(uuid,uuid)', ['app_auth']],
+    ['auth.follow_email(uuid, uuid)', ['app_auth']],
   ],
   definerFunctions: [
     [
