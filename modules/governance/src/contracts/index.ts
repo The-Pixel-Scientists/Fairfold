@@ -28,6 +28,7 @@ export {
   decisionsAboutQuerySchema,
   decisionsAboutSchema,
   decisionUpdateSchema,
+  decisionApproves,
   suggestedOutcomes,
   tally,
   voteChoiceLabels,

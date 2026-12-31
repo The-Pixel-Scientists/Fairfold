@@ -10,6 +10,7 @@
 import type { DecisionList, ReleaseResult } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { addOrganisation } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { addActor } from './approvals-support.ts';
 import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
@@ -62,6 +63,7 @@ async function aBoardDecision(
   boardId: string,
   title: string,
   decidedOn = '2026-12-01',
+  more: Record<string, unknown> = {},
 ): Promise<string> {
   return asMigrator((client) =>
     insertRow(client, 'governance.decision_record', {
@@ -72,6 +74,7 @@ async function aBoardDecision(
       decided_on: decidedOn,
       created_by: t.managerA.membershipId,
       updated_by: t.managerA.membershipId,
+      ...more,
     }),
   );
 }
@@ -361,6 +364,65 @@ describe('an award under delegated authority', () => {
 
     const released = await answer<ReleaseResult>(t.release(roundId, chosen(a), recorder));
     expect(released.released).toBe(1);
+  });
+
+  it('is not released on a decision that approved nothing, or is about somebody else', async () => {
+    const { roundId, a } = await aRound();
+    await answer(t.record(a, accepted(12_000), recorder));
+    const path = `/console/submissions/${a}/decision`;
+    const { rows } = await asMigrator((client) =>
+      client.query<{ organisation_id: string }>(
+        'SELECT organisation_id FROM grants.application WHERE id = $1',
+        [a],
+      ),
+    );
+    const applicant = rows[0]?.organisation_id;
+    const another = await asMigrator((client) => addOrganisation(client, t.tenantA));
+    const about = async (decisionId: string, organisationId?: string) => {
+      await asMigrator((client) =>
+        insertRow(client, 'governance.decision_subject', {
+          tenant_id: t.tenantA.id,
+          decision_id: decisionId,
+          organisation_id: organisationId,
+        }),
+      );
+      return decisionId;
+    };
+    const deferred = await aBoardDecision(committee, 'Put off', undefined, { outcome: 'Deferred' });
+    const lost = await aBoardDecision(committee, 'Lost', undefined, {
+      votes_for: 1,
+      votes_against: 4,
+      votes_abstained: 0,
+    });
+    const others = await about(await aBoardDecision(committee, 'For another applicant'), another);
+    const theirs = await about(await aBoardDecision(committee, 'For this applicant'), applicant);
+
+    const { boardDecisions } = await answer<{ boardDecisions: { id: string }[] }>(
+      t.send(recorder, 'GET', `${path}/board-decisions`),
+    );
+    const listed = boardDecisions.map(({ id }) => id);
+    expect(listed).toContain(theirs);
+    for (const id of [deferred, lost, others]) {
+      expect(listed).not.toContain(id);
+      const refused = await t.send(recorder, 'PUT', `${path}/board-decision`, {
+        boardDecisionId: id,
+      });
+      expect(refused.statusCode).toBe(409);
+    }
+    expect(
+      await answer<Authority>(
+        t.send(recorder, 'PUT', `${path}/board-decision`, { boardDecisionId: theirs }),
+      ),
+    ).toMatchObject({ state: 'board_linked', ready: true });
+
+    // Corrected in Governance since it was named, it no longer approves the award.
+    await asMigrator((client) =>
+      client.query("UPDATE governance.decision_record SET outcome = 'Not approved' WHERE id = $1", [
+        theirs,
+      ]),
+    );
+    expect(await authorityOf(roundId, a)).toMatchObject({ state: 'board', ready: false });
+    expect((await t.release(roundId, chosen(a), recorder)).statusCode).toBe(409);
   });
 
   it('is not released where no rule in force covers the amount', async () => {

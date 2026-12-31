@@ -12,7 +12,8 @@
 //   the holders decide the request, as many as the rule asks, never the
 //   person who asked.
 // - Only boards hold it: the award names one of their decisions, recorded
-//   in Governance.
+//   in Governance, that approved something and, where it says whom it is
+//   about, is about this applicant.
 // - Rules for awards, none in force covering the amount: no one may approve
 //   it, so it is not released.
 //
@@ -21,12 +22,8 @@
 
 import type { RequestAuthority } from '@pixel-scientists/domain/workflow';
 
-import {
-  AWARD_STEP,
-  AWARD_WORKFLOW,
-  type AwardAuthority,
-  type BoardDecisionChoice,
-} from '../../contracts/index.ts';
+import { AWARD_STEP, AWARD_WORKFLOW, type AwardAuthority } from '../../contracts/index.ts';
+import { asBoardChoice, type BoardDecisionFacts } from '../programme/case.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { AwardWorkflow, DecisionDependencies } from './context.ts';
 
@@ -37,6 +34,8 @@ export interface AwardRow {
   readonly recorded_by: string;
   readonly approval_request_id: string | null;
   readonly board_decision_id: string | null;
+  /** The organisation that applied; null for a person. */
+  readonly organisation_id: string | null;
 }
 
 export type RequestStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
@@ -115,19 +114,37 @@ export async function askApproval(
   });
 }
 
+/**
+ * Why a board's decision cannot approve this award, or null when it can. A
+ * decision that names organisations approves an award to one of them alone.
+ */
+export function boardDecisionProblem(
+  decision: Pick<BoardDecisionFacts, 'approves' | 'organisationIds'>,
+  organisationId: string | null,
+): 'not_approved' | 'about_others' | null {
+  if (!decision.approves) return 'not_approved';
+  if (decision.organisationIds.length === 0) return null;
+  return organisationId !== null && decision.organisationIds.includes(organisationId)
+    ? null
+    : 'about_others';
+}
+
 /** What an award's standing is: its state, and whether it may be released. */
 export async function standingOf(
   workflow: AwardWorkflow,
   answer: Answer,
   row: AwardRow,
   request: { status: RequestStatus } | undefined,
-  boardOf: (decisionId: string) => string | undefined,
+  boardDecisions: ReadonlyMap<string, BoardDecisionFacts>,
 ): Promise<Pick<AwardAuthority, 'state' | 'ready'> | null> {
   if (answer === null) return null;
   if (answer === 'none') return { state: 'nobody', ready: false };
   if (!isStaff(answer)) {
-    const board = row.board_decision_id === null ? undefined : boardOf(row.board_decision_id);
-    return board !== undefined && answer.boards.includes(board)
+    const named =
+      row.board_decision_id === null ? undefined : boardDecisions.get(row.board_decision_id);
+    return named !== undefined &&
+      answer.boards.includes(named.boardId) &&
+      boardDecisionProblem(named, row.organisation_id) === null
       ? { state: 'board_linked', ready: true }
       : { state: 'board', ready: false };
   }
@@ -154,7 +171,7 @@ export async function boardDecisionsOf(
   deps: Pick<DecisionDependencies, 'boardDecisions'>,
   tx: Tx,
   ids: readonly (string | null)[],
-): Promise<ReadonlyMap<string, BoardDecisionChoice>> {
+): Promise<ReadonlyMap<string, BoardDecisionFacts>> {
   const named = [...new Set(ids.filter((id): id is string => id !== null))];
   if (named.length === 0) return new Map();
   const found = await deps.boardDecisions.byIds(tx, named);
@@ -167,15 +184,11 @@ export async function describeStanding(
   answer: Answer,
   row: AwardRow,
   request: { status: RequestStatus } | undefined,
-  boardDecisions: ReadonlyMap<string, BoardDecisionChoice>,
+  boardDecisions: ReadonlyMap<string, BoardDecisionFacts>,
 ): Promise<AwardAuthority | null> {
-  const standing = await standingOf(
-    workflow,
-    answer,
-    row,
-    request,
-    (id) => boardDecisions.get(id)?.boardId,
-  );
+  const standing = await standingOf(workflow, answer, row, request, boardDecisions);
+  const board =
+    row.board_decision_id === null ? undefined : boardDecisions.get(row.board_decision_id);
   if (standing === null || answer === null) return null;
   const named = answer === 'none' ? null : await workflow.describeAuthority(answer);
   return {
@@ -187,8 +200,7 @@ export async function describeStanding(
       answer === 'none' || named === null
         ? []
         : answer.boards.map((id, index) => ({ id, name: named.boards[index] ?? id })),
-    boardDecision:
-      row.board_decision_id === null ? null : (boardDecisions.get(row.board_decision_id) ?? null),
+    boardDecision: board === undefined ? null : asBoardChoice(board),
   };
 }
 
@@ -198,7 +210,7 @@ export function heldBackWords(state: AwardAuthority['state'], amount: string): s
     case 'nobody':
       return `No one may approve an award of ${amount} under your delegated authority, or the authority for it has ended. Change the amount, or ask whoever keeps the delegated authority in Governance to check it.`;
     case 'board':
-      return `A board decides awards of ${amount}. Name its decision on the award before releasing it.`;
+      return `A board decides awards of ${amount}. Name the decision that approved it before releasing it.`;
     case 'waiting':
       return `This award of ${amount} is waiting for approval. Release it once it is approved.`;
     default:

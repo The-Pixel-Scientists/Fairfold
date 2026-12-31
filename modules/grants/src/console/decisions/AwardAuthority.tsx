@@ -86,7 +86,7 @@ function BoardForm({
         action={<Button onClick={onCancel}>Close</Button>}
       >
         <p>
-          The board has no decisions recorded in Governance yet. Record its decision there first,
+          Governance has no decision by the board that approves this award. Record it there first,
           then come back to name it here.
         </p>
       </EmptyState>
@@ -105,7 +105,7 @@ function BoardForm({
       <FormField
         id={SELECT_ID}
         label="The board’s decision"
-        hint={`Only decisions of the boards that decide awards of this size are listed. Those made since this application came in, on ${formatDate(cameInOn)}, come first.`}
+        hint={`Only approvals by the boards that decide awards of this size are listed, and not those about another organisation. Those made since this application came in, on ${formatDate(cameInOn)}, come first.`}
         error={
           unchosen && chosen === '' ? 'Choose the decision that approves this award.' : undefined
         }

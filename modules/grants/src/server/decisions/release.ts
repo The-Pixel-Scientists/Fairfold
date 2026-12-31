@@ -126,7 +126,7 @@ export function releaseHandlers(deps: DecisionDependencies) {
           await ask(Number(award.amount_minor), award.currency),
           award,
           award.approval_request_id === null ? undefined : requests.get(award.approval_request_id),
-          (id) => boards.get(id)?.boardId,
+          boards,
         );
         if (standing !== null && !standing.ready) {
           held.push({

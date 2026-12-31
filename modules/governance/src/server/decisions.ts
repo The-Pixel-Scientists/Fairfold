@@ -16,6 +16,7 @@
 // it was checked against.
 
 import {
+  decisionApproves,
   governanceMessages,
   governanceRefusals,
   tally,
@@ -537,6 +538,10 @@ export interface DecisionLabel {
   readonly decidedOn: string;
   readonly board: string;
   readonly boardId: string;
+  /** Whether it approves what it is about: a refusal, a deferral or a lost vote does not. */
+  readonly approves: boolean;
+  /** The organisations it names as its subject; empty when it names none. */
+  readonly organisationIds: readonly string[];
 }
 
 /**
@@ -559,11 +564,23 @@ export async function decisionLabels(
       eb.cast<string>('d.decided_on', 'text').as('decided_on'),
       'b.name as board',
       'b.id as board_id',
+      'd.votes_for',
+      'd.votes_against',
     ])
     .orderBy('d.decided_on', 'desc')
     .orderBy('d.id');
   query = ids === undefined ? query.limit(limit) : query.where('d.id', 'in', [...ids]);
   const rows = await query.execute();
+  if (rows.length === 0) return [];
+  const about = await governanceDb(tx)
+    .selectFrom('governance.decision_subject')
+    .select(['decision_id', 'organisation_id'])
+    .where(
+      'decision_id',
+      'in',
+      rows.map((row) => row.id),
+    )
+    .execute();
   return rows.map((row) => ({
     id: row.id,
     title: row.title,
@@ -571,5 +588,14 @@ export async function decisionLabels(
     decidedOn: row.decided_on,
     board: row.board,
     boardId: row.board_id,
+    approves: decisionApproves(
+      row.outcome,
+      row.votes_for === null || row.votes_against === null
+        ? null
+        : { for: row.votes_for, against: row.votes_against },
+    ),
+    organisationIds: about
+      .filter((subject) => subject.decision_id === row.id)
+      .map((subject) => subject.organisation_id),
   }));
 }
