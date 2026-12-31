@@ -4,6 +4,7 @@
 // form. Answers save as they change and when the person leaves, and say so.
 // "Save and continue" never blocks on a question left empty, since the check
 // page lists those, but it does not move on from an answer that cannot be saved.
+// Answers typed here before and never saved are offered beside newer saved ones.
 // Files are sent as they are chosen and do not wait for, or hold up, a save.
 
 import { checkEligibility, visibleFields } from '@pixel-scientists/domain/forms';
@@ -14,9 +15,11 @@ import {
   EligibilityStop,
   FormSection,
   HeldAnswers,
+  Link,
   Meter,
   SaveStatus,
   SectionProgress,
+  buttonLook,
   useLeaveGuard,
   useLocation,
   useNavigate,
@@ -25,10 +28,14 @@ import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { applicationPath, cameFromCheck, checkPath, sectionPath } from '../paths.ts';
+import { PageIntro } from '../PageColumn.tsx';
 import { PortalBreadcrumbs } from '../PortalBreadcrumbs.tsx';
+import { ChooseAnswers, keptWords } from './ChooseAnswers.tsx';
+import type { Choice } from './ChooseAnswers.tsx';
 import { useFiles } from './files.ts';
 import {
   ELIGIBILITY_SCREEN,
+  differentAnswers,
   heldAnswers,
   isAnswered,
   problemsOf,
@@ -42,7 +49,7 @@ import {
 import type { Screen } from './form.ts';
 import { helpers } from './helpers.ts';
 import { PageTitle, useArrivalFocus } from './parts.tsx';
-import { useAutosave } from './useAutosave.ts';
+import { useAutosave, useKeptAnswers } from './useAutosave.ts';
 import { crumbs } from './views.tsx';
 
 export interface QuestionsScreenProps {
@@ -56,7 +63,53 @@ export interface QuestionsScreenProps {
 
 type Stopped = Extract<Eligibility, { status: 'stopped' }>;
 
-export function QuestionsScreen({ application, screen, files, reload }: QuestionsScreenProps) {
+/** The questions, or first the choice when the application was saved elsewhere since something was typed here. */
+export function QuestionsScreen(props: QuestionsScreenProps) {
+  const { application, screen } = props;
+  const { definition } = application.form;
+  const kept = useKeptAnswers(application);
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [different] = useState(() =>
+    kept.moved ? differentAnswers(definition, kept.values, application.answers) : new Set<string>(),
+  );
+  if (different.size === 0 || choice !== null) return <Questions {...props} choice={choice} />;
+  return (
+    <>
+      <PageTitle title={screen.title} />
+      <PageIntro title={screen.title} breadcrumbs={crumbs(application, screen.title)} />
+      <ChooseAnswers
+        what="application"
+        definition={definition}
+        saved={application.answers}
+        savedAt={application.updatedAt}
+        typed={kept.values}
+        different={different}
+        onChoose={(chosen) => {
+          if (chosen === 'typed') kept.follow(String(application.answersVersion));
+          else kept.discard();
+          setChoice(chosen);
+        }}
+      >
+        <div>
+          <Link
+            to={applicationPath(application.id)}
+            {...buttonLook('secondary', 'w-full sm:w-auto')}
+          >
+            Back to your application
+          </Link>
+        </div>
+      </ChooseAnswers>
+    </>
+  );
+}
+
+function Questions({
+  application,
+  screen,
+  files,
+  reload,
+  choice,
+}: QuestionsScreenProps & { choice: Choice | null }) {
   const navigate = useNavigate();
   const { search } = useLocation();
   const autosave = useAutosave(application);
@@ -69,6 +122,13 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
   const [message, setMessage] = useState<string | null>(null);
   const [refused, setRefused] = useState<Stopped | null>(null);
   useArrivalFocus();
+
+  // The button they chose with has gone, so the words about their choice take the focus.
+  const chosen = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (choice !== null) chosen.current?.focus();
+  }, [choice]);
+  const opened = choice ?? (autosave.restored ? 'typed' : null);
 
   const unsaved = autosave.stale || autosave.held.length > 0 || autosave.status.status === 'failed';
   useLeaveGuard(
@@ -194,9 +254,13 @@ export function QuestionsScreen({ application, screen, files, reload }: Question
         }}
         className="flex flex-col gap-10"
       >
-        {autosave.restored && (
-          <p className="max-w-prose rounded-md border border-divider bg-accent-soft p-4 text-body text-ink">
-            We kept what you typed last time. We are saving it now.
+        {opened !== null && (
+          <p
+            ref={chosen}
+            tabIndex={choice === null ? undefined : -1}
+            className="max-w-prose rounded-md border border-divider bg-accent-soft p-4 text-body text-ink"
+          >
+            {keptWords[opened]}
           </p>
         )}
         <FormSection
