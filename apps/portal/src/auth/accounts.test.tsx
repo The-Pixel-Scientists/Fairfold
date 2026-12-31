@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { messages } from '@pixel-scientists/domain/platform';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -170,6 +170,24 @@ describe.each([
     expect(sessionStorage.length).toBe(0);
     // Opening the page changes nothing: the only call is the one that looks for a session.
     expect(sent.map(({ key }) => key)).toEqual(['GET /auth/session']);
+  });
+
+  it('starts again with a newer link opened in the same tab', async () => {
+    const user = userEvent.setup();
+    const newer = 'b'.repeat(TOKEN.length);
+    const sent = stubApi({ 'GET /auth/session': signedOut, [route]: { status: 204 } });
+    openPortal(`${path}#token=too-short`);
+    await screen.findByRole('link', { name: 'Ask for a new link' });
+
+    act(() => {
+      window.location.hash = `#token=${newer}`;
+    });
+    await heading(title);
+    expect(window.location.href).not.toContain(newer);
+    await user.type(screen.getByLabelText('Password'), 'a long passphrase here');
+    await user.click(screen.getByRole('button', { name: button }));
+    await heading('Sign in');
+    expect(sent.find(({ key }) => key === route)?.body).toMatchObject({ token: newer });
   });
 
   it('sends the token only when the button is pressed, then goes to sign in and says why', async () => {

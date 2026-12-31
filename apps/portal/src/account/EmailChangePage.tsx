@@ -18,8 +18,7 @@ import { PortalShell } from '../shell/PortalShell.tsx';
  * spent when the button is pressed. It does not use a Screen, because
  * changing the address ends every session and this page must stay to say so.
  */
-function EmailChange() {
-  const token = useFragmentToken();
+function EmailChange({ token }: { token: string | null }) {
   const [done, setDone] = useState(false);
   const form = useSubmit([], async () => {
     await callApi(completeEmailChange, { body: { token: token ?? '' } });
@@ -63,9 +62,10 @@ function EmailChange() {
 }
 
 export default function EmailChangePage() {
+  const token = useFragmentToken();
   return (
     <PortalShell>
-      <EmailChange />
+      <EmailChange key={token} token={token} />
     </PortalShell>
   );
 }

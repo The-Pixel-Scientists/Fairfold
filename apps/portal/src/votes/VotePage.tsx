@@ -31,6 +31,7 @@ import type { ReactNode } from 'react';
 
 import { callApi } from '../api.ts';
 import { ukMoment } from '../browse/format.ts';
+import { clearFragment } from '../auth/useFragmentToken.ts';
 import { PageColumn } from '../PageColumn.tsx';
 import { useRead } from '../party/useRead.ts';
 import { useTenantSlug } from '../tenant.ts';
@@ -43,22 +44,35 @@ const FAILED = 'We could not load this page. Check that you are online, then try
 const LOST =
   'We could not tell whether your vote arrived. Check that you are online, then cast it again. If the first one did arrive, we will say so, and it counts once.';
 
+function keyInAddress(): string {
+  try {
+    return decodeURIComponent(window.location.hash.slice(1)).slice(0, 100);
+  } catch {
+    return '';
+  }
+}
+
 /**
  * The key a link or a scanned code carries after its `#`, which no browser
  * sends to a server. It is taken out of the address at once, so it cannot be
  * copied, bookmarked or found by the next person pressing Back.
  */
 function useFragmentKey(): string {
-  const [key] = useState(() => {
-    try {
-      return decodeURIComponent(window.location.hash.slice(1)).slice(0, 100);
-    } catch {
-      return '';
-    }
-  });
+  const [key, setKey] = useState(keyInAddress);
   useEffect(() => {
-    const { pathname, search, hash } = window.location;
-    if (hash !== '') window.history.replaceState(window.history.state, '', `${pathname}${search}`);
+    if (window.location.hash !== '') clearFragment();
+    // Another link opened in this tab changes only the part after the `#`, and loads nothing.
+    const onHashChange = () => {
+      const opened = keyInAddress();
+      // A link to somewhere on this page has one too, and it is no key.
+      if (opened === '' || document.getElementById(opened) !== null) return;
+      setKey(opened);
+      clearFragment();
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+    };
   }, []);
   return key;
 }
@@ -565,7 +579,7 @@ function Page({ vote, voteId, linkKey }: { vote: PublicVote; voteId: string; lin
       {vote.results !== null ? (
         <Results vote={vote} results={vote.results} />
       ) : vote.state === 'open' || vote.state === 'upcoming' ? (
-        <Open vote={vote} voteId={voteId} linkKey={linkKey} />
+        <Open key={linkKey} vote={vote} voteId={voteId} linkKey={linkKey} />
       ) : (
         <OnTheBallot vote={vote} />
       )}
