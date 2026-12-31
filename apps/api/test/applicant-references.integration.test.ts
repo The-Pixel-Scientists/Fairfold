@@ -149,6 +149,9 @@ describe('naming referees', () => {
 
     await answer(mine('POST', draft.id, '', named({ email: 'First@Example.org' })));
     await refused(mine('POST', draft.id, '', named({ email: 'FIRST@example.org' })), 'named', 400);
+    // One mailbox, however its address is written (#1120).
+    const again = named({ email: 'first+home@example.org' });
+    await refused(mine('POST', draft.id, '', again), 'named', 400);
     expect((await t.submit(t.ann, draft)).statusCode).toBe(400);
     const two = await answer<MyReferees>(mine('POST', draft.id, '', named({ askFirst: true })));
     expect(two.referees).toMatchObject([
