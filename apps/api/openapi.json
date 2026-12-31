@@ -237,6 +237,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -682,6 +683,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -5158,7 +5160,105 @@
                                   "minimum": 1,
                                   "maximum": 5
                                 },
-                                "movesMoney": { "type": "boolean" }
+                                "movesMoney": { "type": "boolean" },
+                                "holders": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "authority": {
+                                  "type": "object",
+                                  "properties": {
+                                    "currency": {
+                                      "type": "string",
+                                      "enum": [
+                                        "GBP",
+                                        "EUR",
+                                        "USD",
+                                        "CAD",
+                                        "AUD",
+                                        "NZD",
+                                        "CHF",
+                                        "SEK",
+                                        "NOK",
+                                        "DKK",
+                                        "PLN",
+                                        "CZK",
+                                        "HUF",
+                                        "RON",
+                                        "JPY",
+                                        "KRW",
+                                        "CNY",
+                                        "HKD",
+                                        "SGD",
+                                        "TWD",
+                                        "INR",
+                                        "PKR",
+                                        "BDT",
+                                        "LKR",
+                                        "NPR",
+                                        "MYR",
+                                        "IDR",
+                                        "PHP",
+                                        "THB",
+                                        "VND",
+                                        "AED",
+                                        "SAR",
+                                        "QAR",
+                                        "ILS",
+                                        "TRY",
+                                        "EGP",
+                                        "MAD",
+                                        "NGN",
+                                        "GHS",
+                                        "KES",
+                                        "UGX",
+                                        "TZS",
+                                        "RWF",
+                                        "ETB",
+                                        "ZAR",
+                                        "ZMW",
+                                        "MWK",
+                                        "XOF",
+                                        "XAF",
+                                        "BRL",
+                                        "MXN",
+                                        "ARS",
+                                        "CLP",
+                                        "COP",
+                                        "PEN"
+                                      ]
+                                    },
+                                    "bands": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "upToMinor": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "approvers": {
+                                            "anyOf": [
+                                              { "type": "integer", "minimum": 1, "maximum": 9 },
+                                              { "type": "null" }
+                                            ]
+                                          }
+                                        },
+                                        "required": ["upToMinor", "approvers"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["currency", "bands"],
+                                  "additionalProperties": false
+                                }
                               },
                               "required": [
                                 "id",
@@ -5432,7 +5532,105 @@
                                   "minimum": 1,
                                   "maximum": 5
                                 },
-                                "movesMoney": { "type": "boolean" }
+                                "movesMoney": { "type": "boolean" },
+                                "holders": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "authority": {
+                                  "type": "object",
+                                  "properties": {
+                                    "currency": {
+                                      "type": "string",
+                                      "enum": [
+                                        "GBP",
+                                        "EUR",
+                                        "USD",
+                                        "CAD",
+                                        "AUD",
+                                        "NZD",
+                                        "CHF",
+                                        "SEK",
+                                        "NOK",
+                                        "DKK",
+                                        "PLN",
+                                        "CZK",
+                                        "HUF",
+                                        "RON",
+                                        "JPY",
+                                        "KRW",
+                                        "CNY",
+                                        "HKD",
+                                        "SGD",
+                                        "TWD",
+                                        "INR",
+                                        "PKR",
+                                        "BDT",
+                                        "LKR",
+                                        "NPR",
+                                        "MYR",
+                                        "IDR",
+                                        "PHP",
+                                        "THB",
+                                        "VND",
+                                        "AED",
+                                        "SAR",
+                                        "QAR",
+                                        "ILS",
+                                        "TRY",
+                                        "EGP",
+                                        "MAD",
+                                        "NGN",
+                                        "GHS",
+                                        "KES",
+                                        "UGX",
+                                        "TZS",
+                                        "RWF",
+                                        "ETB",
+                                        "ZAR",
+                                        "ZMW",
+                                        "MWK",
+                                        "XOF",
+                                        "XAF",
+                                        "BRL",
+                                        "MXN",
+                                        "ARS",
+                                        "CLP",
+                                        "COP",
+                                        "PEN"
+                                      ]
+                                    },
+                                    "bands": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "upToMinor": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "approvers": {
+                                            "anyOf": [
+                                              { "type": "integer", "minimum": 1, "maximum": 9 },
+                                              { "type": "null" }
+                                            ]
+                                          }
+                                        },
+                                        "required": ["upToMinor", "approvers"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["currency", "bands"],
+                                  "additionalProperties": false
+                                }
                               },
                               "required": [
                                 "id",
@@ -5770,7 +5968,18 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                          }
+                          },
+                          "invitedBy": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "ended": { "type": "boolean", "enum": [true] }
                         },
                         "required": ["id", "email", "roles", "expiresAt"],
                         "additionalProperties": false
@@ -6115,7 +6324,18 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    }
+                    },
+                    "invitedBy": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "ended": { "type": "boolean", "enum": [true] }
                   },
                   "required": ["id", "email", "roles", "expiresAt"],
                   "additionalProperties": false
@@ -7725,6 +7945,11 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           }
                         },
                         "required": [
@@ -8175,6 +8400,11 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": [
@@ -8619,6 +8849,19 @@
             }
           }
         },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",
@@ -8678,6 +8921,11 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": [
@@ -8839,6 +9087,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -9063,6 +9359,17 @@
             "in": "path",
             "name": "roleId",
             "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
           }
         ],
         "responses": {
@@ -9124,6 +9431,11 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": [
@@ -9285,6 +9597,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -13794,6 +14154,249 @@
         }
       }
     },
+    "/console/teams/{teamId}/restore": {
+      "post": {
+        "summary": "Restore an archived team, so it gives its members reach again",
+        "tags": ["Platform"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "teamId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": { "type": "string" },
+                    "memberCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["id", "name", "memberCount", "archivedAt"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/console/teams/{teamId}/members/{membershipId}": {
       "put": {
         "summary": "Add a member to a team",
@@ -17574,7 +18177,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -19183,6 +19787,11 @@
                         "de-CH",
                         "en-US"
                       ]
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": ["name", "timeZone", "fiscalYearStartMonth"],
@@ -19442,6 +20051,19 @@
             }
           }
         },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",
@@ -19488,6 +20110,11 @@
                         "de-CH",
                         "en-US"
                       ]
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": ["name", "timeZone", "fiscalYearStartMonth"],
@@ -19641,6 +20268,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -19861,7 +20536,12 @@
                         "additionalProperties": false
                       }
                     },
-                    "defaultStages": { "type": "array", "items": { "type": "string" } }
+                    "defaultStages": { "type": "array", "items": { "type": "string" } },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
                   },
                   "required": ["words", "defaultStages"],
                   "additionalProperties": false
@@ -20254,6 +20934,19 @@
             }
           }
         },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",
@@ -20420,7 +21113,12 @@
                         "additionalProperties": false
                       }
                     },
-                    "defaultStages": { "type": "array", "items": { "type": "string" } }
+                    "defaultStages": { "type": "array", "items": { "type": "string" } },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
                   },
                   "required": ["words", "defaultStages"],
                   "additionalProperties": false
@@ -20573,6 +21271,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -21372,7 +22118,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -21388,6 +22135,23 @@
                           "classification",
                           "options"
                         ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "inUse": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "option": { "type": "string" },
+                          "records": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["field", "option", "records"],
                         "additionalProperties": false
                       }
                     }
@@ -21670,7 +22434,8 @@
                                 "minLength": 1,
                                 "maxLength": 60,
                                 "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                              }
+                              },
+                              "retired": { "type": "boolean", "enum": [true] }
                             },
                             "required": ["key", "label"],
                             "additionalProperties": false
@@ -21764,7 +22529,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -21780,6 +22546,23 @@
                           "classification",
                           "options"
                         ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "inUse": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "option": { "type": "string" },
+                          "records": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": ["field", "option", "records"],
                         "additionalProperties": false
                       }
                     }
@@ -21998,8 +22781,6 @@
                   "type": "object",
                   "properties": {
                     "purposes": {
-                      "minItems": 1,
-                      "maxItems": 30,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -22022,6 +22803,11 @@
                         "required": ["key", "label", "description", "archived"],
                         "additionalProperties": false
                       }
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": ["purposes"],
@@ -22267,6 +23053,19 @@
             }
           }
         },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",
@@ -22276,8 +23075,6 @@
                   "type": "object",
                   "properties": {
                     "purposes": {
-                      "minItems": 1,
-                      "maxItems": 30,
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -22300,6 +23097,11 @@
                         "required": ["key", "label", "description", "archived"],
                         "additionalProperties": false
                       }
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": ["purposes"],
@@ -22453,6 +23255,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -55426,7 +56276,12 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "dates": { "maxItems": 400, "type": "array", "items": { "type": "string" } }
+                    "dates": { "maxItems": 400, "type": "array", "items": { "type": "string" } },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
                   },
                   "required": ["dates"],
                   "additionalProperties": false
@@ -55654,6 +56509,19 @@
             }
           }
         },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",
@@ -55662,7 +56530,12 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "dates": { "maxItems": 400, "type": "array", "items": { "type": "string" } }
+                    "dates": { "maxItems": 400, "type": "array", "items": { "type": "string" } },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
                   },
                   "required": ["dates"],
                   "additionalProperties": false
@@ -55815,6 +56688,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -60706,6 +61627,7 @@
                     "familyName": { "type": ["string", "null"] },
                     "email": { "type": ["string", "null"] },
                     "phone": { "type": ["string", "null"] },
+                    "hasAccount": { "type": "boolean" },
                     "organisations": {
                       "type": "array",
                       "items": {
@@ -60971,7 +61893,7 @@
         }
       },
       "put": {
-        "summary": "Change a person's name and phone number, or add an email address where there is none",
+        "summary": "Change a person's name and phone number, or the email address of someone with no account",
         "tags": ["Organisations and people"],
         "requestBody": {
           "required": true,
@@ -61449,7 +62371,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -61644,7 +62567,8 @@
                                             "minLength": 1,
                                             "maxLength": 60,
                                             "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                          }
+                                          },
+                                          "retired": { "type": "boolean", "enum": [true] }
                                         },
                                         "required": ["key", "label"],
                                         "additionalProperties": false
@@ -62034,7 +62958,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -62229,7 +63154,8 @@
                                             "minLength": 1,
                                             "maxLength": 60,
                                             "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                          }
+                                          },
+                                          "retired": { "type": "boolean", "enum": [true] }
                                         },
                                         "required": ["key", "label"],
                                         "additionalProperties": false
@@ -62621,7 +63547,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -62816,7 +63743,8 @@
                                             "minLength": 1,
                                             "maxLength": 60,
                                             "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                          }
+                                          },
+                                          "retired": { "type": "boolean", "enum": [true] }
                                         },
                                         "required": ["key", "label"],
                                         "additionalProperties": false
@@ -63206,7 +64134,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -63401,7 +64330,8 @@
                                             "minLength": 1,
                                             "maxLength": 60,
                                             "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                          }
+                                          },
+                                          "retired": { "type": "boolean", "enum": [true] }
                                         },
                                         "required": ["key", "label"],
                                         "additionalProperties": false
@@ -65280,23 +66210,32 @@
                         "type": "object",
                         "properties": {
                           "fieldId": {
-                            "type": "string",
-                            "enum": [
-                              "organisation.name",
-                              "organisation.legal_form",
-                              "organisation.address_line1",
-                              "organisation.address_line2",
-                              "organisation.address_town",
-                              "organisation.address_postcode",
-                              "organisation.address_country_code",
-                              "organisation.website",
-                              "organisation.identifier",
-                              "person.given_name",
-                              "person.family_name",
-                              "person.email",
-                              "person.phone"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "organisation.name",
+                                  "organisation.legal_form",
+                                  "organisation.address_line1",
+                                  "organisation.address_line2",
+                                  "organisation.address_town",
+                                  "organisation.address_postcode",
+                                  "organisation.address_country_code",
+                                  "organisation.website",
+                                  "organisation.identifier",
+                                  "person.given_name",
+                                  "person.family_name",
+                                  "person.email",
+                                  "person.phone"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^(organisation|person)\\.custom\\.[a-z][a-z0-9_]{1,39}$"
+                              }
                             ]
                           },
+                          "fieldName": { "type": "string" },
                           "previousValue": { "type": ["string", "null"] },
                           "newValue": { "type": ["string", "null"] },
                           "changedAt": {
@@ -65314,6 +66253,8 @@
                               { "type": "null" }
                             ]
                           },
+                          "changedByName": { "type": ["string", "null"] },
+                          "byImport": { "type": "boolean" },
                           "clientId": {
                             "anyOf": [
                               {
@@ -65580,23 +66521,32 @@
                         "type": "object",
                         "properties": {
                           "fieldId": {
-                            "type": "string",
-                            "enum": [
-                              "organisation.name",
-                              "organisation.legal_form",
-                              "organisation.address_line1",
-                              "organisation.address_line2",
-                              "organisation.address_town",
-                              "organisation.address_postcode",
-                              "organisation.address_country_code",
-                              "organisation.website",
-                              "organisation.identifier",
-                              "person.given_name",
-                              "person.family_name",
-                              "person.email",
-                              "person.phone"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "organisation.name",
+                                  "organisation.legal_form",
+                                  "organisation.address_line1",
+                                  "organisation.address_line2",
+                                  "organisation.address_town",
+                                  "organisation.address_postcode",
+                                  "organisation.address_country_code",
+                                  "organisation.website",
+                                  "organisation.identifier",
+                                  "person.given_name",
+                                  "person.family_name",
+                                  "person.email",
+                                  "person.phone"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "pattern": "^(organisation|person)\\.custom\\.[a-z][a-z0-9_]{1,39}$"
+                              }
                             ]
                           },
+                          "fieldName": { "type": "string" },
                           "previousValue": { "type": ["string", "null"] },
                           "newValue": { "type": ["string", "null"] },
                           "changedAt": {
@@ -65614,6 +66564,8 @@
                               { "type": "null" }
                             ]
                           },
+                          "changedByName": { "type": ["string", "null"] },
+                          "byImport": { "type": "boolean" },
                           "clientId": {
                             "anyOf": [
                               {
@@ -86660,7 +87612,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -96068,7 +97021,8 @@
                                 "minLength": 1,
                                 "maxLength": 60,
                                 "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                              }
+                              },
+                              "retired": { "type": "boolean", "enum": [true] }
                             },
                             "required": ["key", "label"],
                             "additionalProperties": false
@@ -155901,6 +156855,11 @@
                         "underspendMinor"
                       ],
                       "additionalProperties": false
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": ["currency", "lines", "totals"],
@@ -156189,6 +157148,17 @@
             "in": "path",
             "name": "submissionId",
             "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
           }
         ],
         "responses": {
@@ -156354,6 +157324,11 @@
                         "underspendMinor"
                       ],
                       "additionalProperties": false
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": ["currency", "lines", "totals"],
@@ -156507,6 +157482,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -156774,6 +157797,11 @@
                       },
                       "required": ["scheduledMinor", "paidMinor", "unscheduledMinor"],
                       "additionalProperties": false
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": [
@@ -157049,6 +158077,17 @@
             "in": "path",
             "name": "submissionId",
             "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
           }
         ],
         "responses": {
@@ -157252,6 +158291,11 @@
                       },
                       "required": ["scheduledMinor", "paidMinor", "unscheduledMinor"],
                       "additionalProperties": false
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": [
@@ -157413,6 +158457,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -157696,6 +158788,11 @@
                       },
                       "required": ["scheduledMinor", "paidMinor", "unscheduledMinor"],
                       "additionalProperties": false
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": [
@@ -158134,6 +159231,11 @@
                       },
                       "required": ["scheduledMinor", "paidMinor", "unscheduledMinor"],
                       "additionalProperties": false
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     }
                   },
                   "required": [
@@ -159934,7 +161036,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -160021,7 +161124,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -165509,6 +166613,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -167044,7 +168149,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -167239,7 +168345,8 @@
                                             "minLength": 1,
                                             "maxLength": 60,
                                             "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                          }
+                                          },
+                                          "retired": { "type": "boolean", "enum": [true] }
                                         },
                                         "required": ["key", "label"],
                                         "additionalProperties": false
@@ -167617,7 +168724,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -167812,7 +168920,8 @@
                                             "minLength": 1,
                                             "maxLength": 60,
                                             "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                          }
+                                          },
+                                          "retired": { "type": "boolean", "enum": [true] }
                                         },
                                         "required": ["key", "label"],
                                         "additionalProperties": false
@@ -168155,7 +169264,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -168350,7 +169460,8 @@
                                             "minLength": 1,
                                             "maxLength": 60,
                                             "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                          }
+                                          },
+                                          "retired": { "type": "boolean", "enum": [true] }
                                         },
                                         "required": ["key", "label"],
                                         "additionalProperties": false
@@ -168728,7 +169839,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -168923,7 +170035,8 @@
                                             "minLength": 1,
                                             "maxLength": 60,
                                             "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                          }
+                                          },
+                                          "retired": { "type": "boolean", "enum": [true] }
                                         },
                                         "required": ["key", "label"],
                                         "additionalProperties": false
@@ -169255,7 +170368,8 @@
                                   "minLength": 1,
                                   "maxLength": 60,
                                   "pattern": "^[^\\p{Cc}\\p{Cf}]*$"
-                                }
+                                },
+                                "retired": { "type": "boolean", "enum": [true] }
                               },
                               "required": ["key", "label"],
                               "additionalProperties": false
@@ -230369,6 +231483,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -292274,6 +293389,11 @@
                       ],
                       "additionalProperties": false
                     },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
                     "closed": { "type": "boolean" },
                     "work": {
                       "type": "object",
@@ -292809,6 +293929,11 @@
                         "underspendMinor"
                       ],
                       "additionalProperties": false
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                     },
                     "closed": { "type": "boolean" },
                     "work": {
@@ -330545,6 +331670,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -345590,6 +346716,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -351050,6 +352177,17 @@
             "in": "path",
             "name": "ruleId",
             "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
           }
         ],
         "responses": {
@@ -351351,6 +352489,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -360543,6 +361729,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -364688,6 +365875,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -371169,6 +372357,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -390285,6 +391474,7 @@
                             "familyName": { "type": ["string", "null"] },
                             "email": { "type": ["string", "null"] },
                             "phone": { "type": ["string", "null"] },
+                            "hasAccount": { "type": "boolean" },
                             "organisations": {
                               "type": "array",
                               "items": {
@@ -404590,6 +405780,11 @@
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
+                            "leftOut": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
                             "skippedDuplicates": {
                               "type": "integer",
                               "minimum": 0,
@@ -404607,6 +405802,7 @@
                             "linked",
                             "same",
                             "movedOn",
+                            "leftOut",
                             "skippedDuplicates",
                             "skippedErrors"
                           ],
@@ -405008,6 +406204,11 @@
                               "minimum": 0,
                               "maximum": 9007199254740991
                             },
+                            "leftOut": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
                             "skippedDuplicates": {
                               "type": "integer",
                               "minimum": 0,
@@ -405025,6 +406226,7 @@
                             "linked",
                             "same",
                             "movedOn",
+                            "leftOut",
                             "skippedDuplicates",
                             "skippedErrors"
                           ],
@@ -405394,7 +406596,12 @@
                                   "pattern": "^(?:name|legal_form|address_line1|town|postcode|address_line2|country_code|website|identifier_scheme|identifier|given_name|family_name|email|phone|reference|own\\.[a-z][a-z0-9_]{1,39})$"
                                 },
                                 "before": { "type": "string" },
-                                "after": { "type": "string" }
+                                "after": { "type": "string" },
+                                "changedHereAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
                               },
                               "required": ["field", "before", "after"],
                               "additionalProperties": false
@@ -405716,6 +406923,7 @@
                     "linked": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "same": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "movedOn": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "leftOut": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "skippedDuplicates": {
                       "type": "integer",
                       "minimum": 0,
@@ -405733,6 +406941,7 @@
                     "linked",
                     "same",
                     "movedOn",
+                    "leftOut",
                     "skippedDuplicates",
                     "skippedErrors"
                   ],
@@ -421213,6 +422422,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -467318,6 +468528,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -479382,6 +480593,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -502835,6 +504047,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -510654,6 +511867,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -523029,6 +524243,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -540224,6 +541439,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -545492,6 +546708,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -556935,6 +558152,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -559451,6 +560669,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -559853,6 +561072,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -561486,6 +562706,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -593084,6 +594305,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -614427,6 +615649,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -620073,6 +621296,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -627933,6 +629157,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -634879,6 +636104,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -649123,6 +650349,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -655667,6 +656894,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -677475,6 +678703,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -690239,6 +691468,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -742241,6 +743471,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -764805,6 +766036,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -789471,6 +790703,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -854985,6 +856218,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -863541,6 +864775,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -867790,6 +869025,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -876016,6 +877252,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -898585,6 +899822,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -912366,6 +913604,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -919943,6 +921182,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -937648,6 +938888,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -942498,6 +943739,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -954228,6 +955470,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -956925,6 +958168,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -961666,6 +962910,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -965022,6 +966267,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
@@ -971032,6 +972278,7 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "entityName": { "type": "string" },
                           "actor": {
                             "oneOf": [
                               {
