@@ -824,6 +824,15 @@ export function createWorkflowService(
             { field: `${stepId}.approvers`, from: before, to: approvers },
           ],
         );
+        await audit.record({
+          action: 'platform.approvers_needed.changed',
+          entityId: version.definition_id,
+          changes: {
+            'app.workflow_definition.key': { after: key },
+            'app.approval_request.step_id': { after: stepId },
+            'app.approval_request.required_approvals': { before, after: approvers },
+          },
+        });
         return settings();
       },
 

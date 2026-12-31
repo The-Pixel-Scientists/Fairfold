@@ -104,6 +104,10 @@ export const fundsRefusals = {
   warned: 'This breaks something the fund is limited to. Say why you are going ahead to save it.',
   budgetMissing: 'The fund you are moving money from has no budget in that period.',
   budgetShort: 'The budget you are moving money from is smaller than the move.',
+  moveWorse:
+    'Money has been promised from this budget since the move was asked for, so the move would now leave it short. Reload the page to see today’s figures, then confirm that you still approve it.',
+  yearClosed:
+    'This would change what a fund spent in a period that is closed. Open that period again under Types and periods first.',
   moveSettled: 'This move has already been settled.',
   figureTaken:
     'This fund already has a figure for that day. Take it out first, or enter another day.',

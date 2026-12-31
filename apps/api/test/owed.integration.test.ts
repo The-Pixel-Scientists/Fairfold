@@ -190,6 +190,11 @@ beforeAll(async () => {
   ]);
   await asMigratorIn(a.id, async (client) => {
     trust = await addOrganisation(client, a, { name: 'Riverside Community Trust' });
+    await addPerson(client, a, {
+      user_id: clerk.userId,
+      given_name: 'Carys',
+      family_name: 'Clerk',
+    });
     email = `${randomUUID()}@example.test`;
     contact = await addPerson(client, a, { given_name: 'Priya', family_name: 'Shah', email });
     await insertRow(client, 'party.relationship', {
@@ -388,6 +393,25 @@ describe('money that comes in', () => {
     await ok(call(clerk, 'POST', `${OWED}/${id}/receipts/${received.receipts[0]?.id ?? ''}/void`));
     expect(await award()).toMatchObject({ repaidMinor: 0, repayments: [{ status: 'voided' }] });
   });
+
+  it('is owed on a grant once, however many records it is over (#1143)', async () => {
+    const owed = (amountMinor: number) =>
+      owedInput({ grantId: grant, amountMinor, dates: [{ dueOn: NEXT, amountMinor }] });
+    // The test before this one left 50,000 owed of the 100,000 paid.
+    expect(
+      await ok<object>(call(clerk, 'GET', `/payments/owed-choices?grant=${grant}`)),
+    ).toMatchObject({ grants: [{ id: grant, paidMinor: 100_000, owedMinor: 50_000 }] });
+    await refused(call(clerk, 'POST', OWED, owed(50_001)), financeMessages.owedGrantOwed, 400);
+    const { id } = await ok(call(clerk, 'POST', OWED, owed(50_000)), 201);
+    // One that is cancelled leaves room for another, and cannot come back beside it.
+    await ok(call(clerk, 'POST', `${OWED}/${id}/cancel`, { reason: 'Recorded twice.' }));
+    const other = await ok(call(clerk, 'POST', OWED, owed(40_000)), 201);
+    await refused(call(clerk, 'POST', `${OWED}/${id}/reopen`), financeRefusals.owedAgain);
+    await ok(call(clerk, 'POST', `${OWED}/${other.id}/cancel`, { reason: 'Recorded twice.' }));
+    expect(await ok(call(clerk, 'POST', `${OWED}/${id}/reopen`))).toMatchObject({
+      leftMinor: 50_000,
+    });
+  });
 });
 
 describe('chasing it', () => {
@@ -525,6 +549,15 @@ describe('writing it off', () => {
       'withdrawn',
       'rejected',
     ]);
+    // Withdrawing it does not make it one person's to end (#1139).
+    await refused(
+      call(clerk, 'POST', `${OWED}/${id}/cancel`, { reason: 'Not worth chasing.' }),
+      financeRefusals.owedWriteOffAsked,
+    );
+  });
+
+  it('is cancelled where it was never owed, and the list says by whom and why (#1139)', async () => {
+    const { id } = await make();
     const cancelled = await ok(
       call(clerk, 'POST', `${OWED}/${id}/cancel`, { reason: 'Recorded twice.' }),
     );
@@ -533,6 +566,14 @@ describe('writing it off', () => {
       call(clerk, 'POST', `${OWED}/${id}/cancel`, { reason: 'Again.' }),
       financeRefusals.owedClosed,
     );
+    const { owed } = await ok<{ owed: { id: string; closed: object | null }[] }>(
+      call(approver, 'GET', `${OWED}?show=closed`),
+    );
+    expect(owed.find((one) => one.id === id)?.closed).toEqual({
+      at: expect.any(String) as unknown,
+      by: 'Carys Clerk',
+      reason: 'Recorded twice.',
+    });
   });
 });
 

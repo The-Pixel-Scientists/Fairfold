@@ -224,6 +224,27 @@ describe('a move between budgets', () => {
     expect(screen.queryByRole('button', { name: 'Approve move' })).toBeNull();
   });
 
+  it('says when it has become worse, by how much, and asks to confirm (#1107)', async () => {
+    const approve = `POST /fund-moves/${MOVE}/approve?confirmed=yes`;
+    const sent = stubFetch({
+      [page]: ok(
+        move({ now: { warnings: ['leaves_short'], freeAfterMinor: -2_890_000, worse: true } }),
+      ),
+      [approve]: ok(move({ status: 'applied' })),
+    });
+    open(`/funds/moves/${MOVE}`, approver);
+    expect(
+      await screen.findByText('This has become worse since the move was asked for.'),
+    ).toBeTruthy();
+    expect(screen.getByText(/would be £28,900 below nothing in/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve move' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText(/£28,900 below nothing, which it did not/)).toBeTruthy();
+    await userEvent.click(dialog.getByRole('button', { name: 'Approve move anyway' }));
+    expect(await screen.findByText('Move approved. Both budgets have changed.')).toBeTruthy();
+    expect(sent.to(approve)).toHaveLength(1);
+  });
+
   it('is only withdrawn by whoever asked for it', async () => {
     const mine = { approvals: 0, requiredApprovals: 1, canDecide: false, canWithdraw: true };
     const withdraw = `POST /fund-moves/${MOVE}/withdraw`;

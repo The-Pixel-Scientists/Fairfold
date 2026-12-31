@@ -543,7 +543,10 @@ describe('payment runs', () => {
     await refused(call(releaser, 'POST', `/runs/${run.id}/release`), 'runApproversNotIndependent');
     expect(await ok<Run>(call(clerk, 'POST', `/runs/${run.id}/cancel`))).toMatchObject({
       status: 'cancelled',
-      itemCount: 0,
+      // It keeps what it held (#1130).
+      itemCount: run.itemCount,
+      totalMinor: run.totalMinor,
+      items: run.items.map(({ requestId }) => ({ requestId })),
     });
   });
 
@@ -577,6 +580,20 @@ describe('payment runs', () => {
     expect(again.releaseCount).toBe(2);
 
     const today = new Date().toISOString().slice(0, 10);
+    // Tomorrow where the funder is has not happened yet, though it may have in another time zone (#1137).
+    const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', {
+      timeZone: 'Europe/London',
+    });
+    const early = await call<{ errors?: object[] }>(releaser, 'POST', `/runs/${run.id}/paid`, {
+      paidOn: tomorrow,
+    });
+    expect(early.status).toBe(400);
+    expect(early.body.errors).toEqual([
+      {
+        field: 'body.paidOn',
+        message: 'Enter the date the bank made the payments, today or earlier.',
+      },
+    ]);
     const paid = await ok<Run>(call(releaser, 'POST', `/runs/${run.id}/paid`, { paidOn: today }));
     expect(paid).toMatchObject({ status: 'paid', paidOn: today, fileSha256: file.sha256 });
     expect(paid.people).toEqual({
@@ -754,7 +771,7 @@ describe('payment runs', () => {
     const rejected = await ok<Run>(
       call(signer, 'POST', `/runs/${next.id}/reject`, { reasonCode: 'incorrect_details' }),
     );
-    expect(rejected).toMatchObject({ status: 'cancelled', itemCount: 0 });
+    expect(rejected).toMatchObject({ status: 'cancelled', itemCount: 1 });
     const cancelled = await ok<{ status: string }>(
       call(clerk, 'POST', `/requests/${later}/cancel`),
     );
@@ -1520,6 +1537,21 @@ describe('an instalment of an award', () => {
     // Undone while the payment made again still waits: paid again, and nothing waits.
     const undone = await ok<Returned>(call(releaser, 'POST', `/requests/${requestId}/return/undo`));
     expect(undone).toMatchObject({ status: 'paid', paidOn: today, cameBack: null });
+    // The payee's history keeps the day it came back, why, and the note (#1135).
+    const { events: about } = await ok<{ events: { action: string; changes: object }[] }>(
+      call(clerk, 'GET', `/payees/${trust}/history`),
+    );
+    expect(
+      about.find(({ action }) => action === 'finance.payment_request.return_undone')?.changes,
+    ).toEqual({
+      'finance.payment_request.status': { before: 'returned', after: 'paid' },
+      'finance.payment_request.returned_on': { before: today, after: null },
+      'finance.payment_request.returned_reason': { before: 'account_closed', after: null },
+      'finance.payment_request.returned_note': { before: 'Closed in March' },
+    });
+    expect(
+      JSON.stringify(await events(tenantA, 'finance.payment_request.return_undone')),
+    ).not.toContain('Closed in March');
     expect(await ofInstalment('waiting')).toEqual([]);
     expect(await late()).toBe(0);
     await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'notReturned');
@@ -1578,6 +1610,71 @@ describe('an instalment of an award', () => {
     expect(sameAccount(third)).toEqual([false]);
     await ok(call(clerk, 'POST', `/runs/${third.id}/cancel`));
     expect(await events(tenantA, 'finance.payment_request.return_undone')).toHaveLength(1);
+  });
+
+  it('still warns of the account it came back from once taken back and sent again (#1131)', async () => {
+    interface Asked {
+      id: string;
+      source: { id: string };
+      paysAgain: { requestId: string; sameDetails: boolean } | null;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const id = await awarded(tenantA, trust);
+    const saved = await ok(
+      schedule(lead, 'PUT', '', { payments: [fresh('2027-05-01', 204_000)] }, id),
+    );
+    const instalment = saved.payments[0]?.id ?? '';
+    await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
+    const waiting = async () =>
+      (
+        await ok<{ requests: Asked[] }>(call(clerk, 'GET', '/requests?status=waiting'))
+      ).requests.filter(({ source }) => source.id === instalment);
+    const requestId = (await waiting())[0]?.id ?? '';
+    const pays = async (request: string) => {
+      const made = await ok<Run>(call(clerk, 'POST', '/runs', { requestIds: [request] }), 201);
+      await ok(call(clerk, 'POST', `/runs/${made.id}/submit`));
+      await ok(call(checkerA, 'POST', `/runs/${made.id}/approve`));
+      await ok(call(signer, 'POST', `/runs/${made.id}/approve`));
+      await ok(call(releaser, 'POST', `/runs/${made.id}/release`));
+      await ok(call(releaser, 'POST', `/runs/${made.id}/paid`, { paidOn: today }));
+    };
+    await pays(requestId);
+    const back = { returnedOn: today, reason: 'account_closed' };
+    await ok(call(releaser, 'POST', `/requests/${requestId}/return`, back));
+
+    await ok(schedule(lead, 'POST', `/${instalment}/take-back`, undefined, id));
+    await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
+    const sentAgain = await waiting();
+    expect(sentAgain).toMatchObject([{ paysAgain: { requestId, sameDetails: true } }]);
+    // Cancelled in Payments instead, and sent again.
+    await ok(call(clerk, 'POST', `/requests/${sentAgain[0]?.id ?? ''}/cancel`));
+    await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
+    const [third] = await waiting();
+    expect(third).toMatchObject({ paysAgain: { requestId, sameDetails: true } });
+    const run = await ok<Run>(call(clerk, 'POST', '/runs', { requestIds: [third?.id ?? ''] }), 201);
+    expect(run.items).toMatchObject([{ paysAgain: { requestId, sameDetails: true } }]);
+    await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'paidAgainInRun');
+    await ok(call(clerk, 'POST', `/runs/${run.id}/cancel`));
+
+    // One asked for since with another amount is no part of the return, which says so in words.
+    await ok(schedule(lead, 'POST', `/${instalment}/take-back`, undefined, id));
+    await ok(
+      schedule(
+        lead,
+        'PUT',
+        '',
+        { payments: [{ ...fresh('2027-05-01', 100_000), id: instalment }] },
+        id,
+      ),
+    );
+    await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
+    const [smaller] = await waiting();
+    expect(smaller).toMatchObject({ paysAgain: { requestId, sameDetails: true } });
+    await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'askedAgain');
+    await ok(call(clerk, 'POST', `/requests/${smaller?.id ?? ''}/cancel`));
+    expect(await ok(call(releaser, 'POST', `/requests/${requestId}/return/undo`))).toMatchObject({
+      status: 'paid',
+    });
   });
 
   it('is held by its agreement and its conditions, varied with approval, and closed', async () => {
@@ -2162,6 +2259,23 @@ describe('how many approvers a step needs', () => {
         ],
       },
     });
+    // The setting holds up two-person control over money, so the audit log says who lowered it (#1081).
+    const said = (await events(tenantB, 'platform.approvers_needed.changed')).map(
+      ({ actor_id, changes }) => ({ actor_id, changes }),
+    );
+    const change = (key: string, step: string, before: number, after: number) => ({
+      actor_id: admin.id,
+      changes: {
+        'app.workflow_definition.key': { after: key },
+        'app.approval_request.step_id': { after: step },
+        'app.approval_request.required_approvals': { before, after },
+      },
+    });
+    expect(said).toEqual([
+      change(RUN.key, RUN.stepId, 2, 1),
+      change(DETAILS_STEP.key, DETAILS_STEP.stepId, 2, 3),
+      change(DETAILS_STEP.key, DETAILS_STEP.stepId, 3, 1),
+    ]);
   });
 
   it('lets one approver settle each step: three people in all, and never whoever asked', async () => {
@@ -2291,6 +2405,219 @@ describe('how many approvers a step needs', () => {
     await ok(call(clerkB, 'POST', `/runs/${run.id}/submit`));
     expect((await call(paid, 'POST', `/runs/${run.id}/approve`)).status).toBe(403);
     await ok(call(signerB, 'POST', `/runs/${run.id}/approve`));
+  });
+});
+
+describe('what a payment run keeps and warns about', () => {
+  interface Item {
+    requestId: string;
+    payeeName: string;
+    payeeNameNow: string | null;
+    amountMinor: number;
+    earlierFile: { runId: string; savedAt: string } | null;
+  }
+  type FullRun = Omit<Run, 'items'> & { items: Item[] };
+
+  let tenant: TestTenant;
+  let maker: Actor;
+  let checker: Actor;
+  let second: Actor;
+  let signerC: Actor;
+  let payer: Actor;
+
+  beforeAll(async () => {
+    tenant = await createTestTenant();
+    [maker, checker, second, signerC, payer] = await Promise.all([
+      addActor(tenant, ['payments_preparer']),
+      addActor(tenant, ['payments_approver']),
+      addActor(tenant, ['payments_approver']),
+      addActor(tenant, ['payments_approver']),
+      addActor(tenant, ['payments_releaser']),
+    ]);
+    await switchModule(tenant, 'finance');
+  }, 60_000);
+
+  /** Bank details for a payee, approved by two members and in use. */
+  async function detailsFor(payee: string, accountNumber: string): Promise<Version> {
+    const version = await ok<Version>(
+      call(maker, 'POST', `/payees/${payee}/bank-details`, { ...DETAILS, accountNumber }),
+      201,
+    );
+    for (const actor of [checker, second]) {
+      await ok(call(actor, 'POST', `/bank-details/${version.id}/approve`, { method: 'in_person' }));
+    }
+    await endCoolingOff(tenant, version.id);
+    return version;
+  }
+
+  async function payable(name: string, accountNumber: string): Promise<string> {
+    const payee = await organisation(tenant, name);
+    await detailsFor(payee, accountNumber);
+    return payee;
+  }
+
+  const asks = (payee: string, change: object = {}) =>
+    addRequest(tenant, payee, { id: maker.id, token: maker.token }, { ...change });
+
+  /** A run of these payments, approved and with its file saved. */
+  async function savedRun(requestIds: string[]): Promise<FullRun> {
+    const made = await ok<FullRun>(call(maker, 'POST', '/runs', { requestIds }), 201);
+    await ok(call(maker, 'POST', `/runs/${made.id}/submit`));
+    await ok(call(checker, 'POST', `/runs/${made.id}/approve`));
+    await ok(call(signerC, 'POST', `/runs/${made.id}/approve`));
+    await ok(call(payer, 'POST', `/runs/${made.id}/release`));
+    return made;
+  }
+
+  it('is what it held once cancelled, and a later run says who was in its file (#1130)', async () => {
+    const [mill, abbey] = [
+      await payable('Mill Lane Arts', '11111111'),
+      await payable('Abbey Fields', '22222222'),
+    ];
+    const source = randomUUID();
+    const requests = [
+      await asks(mill, { amount_minor: 300_000, source_id: source }),
+      await asks(abbey, { amount_minor: 200_000 }),
+    ];
+    const first = await savedRun(requests);
+    await ok(call(payer, 'POST', `/runs/${first.id}/release`));
+    const cancelled = await ok<FullRun>(call(maker, 'POST', `/runs/${first.id}/cancel`));
+    expect(cancelled).toMatchObject({ status: 'cancelled', itemCount: 2, totalMinor: 500_000 });
+    expect(cancelled.items.map(({ requestId }) => requestId).sort()).toEqual(requests.sort());
+    expect(cancelled.items.every(({ earlierFile }) => earlierFile === null)).toBe(true);
+    const listed = await ok<{ runs: Run[]; totals: { amounts: object[] } }>(
+      call(maker, 'GET', '/runs?status=cancelled'),
+    );
+    expect(listed.runs).toMatchObject([{ id: first.id, itemCount: 2, totalMinor: 500_000 }]);
+    expect(listed.totals.amounts).toEqual([
+      { currency: 'GBP', totalMinor: 500_000, returnedMinor: 0 },
+    ]);
+
+    // One is taken back and asked for again: it is the same payment, whatever its request.
+    const [again] = requests.filter((id) =>
+      cancelled.items.some((item) => item.requestId === id && item.payeeName === 'Mill Lane Arts'),
+    );
+    await ok(call(maker, 'POST', `/requests/${again ?? ''}/cancel`));
+    await asks(mill, { amount_minor: 300_000, source_id: source });
+    const next = await ok<FullRun>(call(maker, 'POST', '/runs', {}), 201);
+    expect(next.items).toHaveLength(2);
+    for (const item of next.items) {
+      expect(item.earlierFile).toEqual({
+        runId: first.id,
+        savedAt: expect.any(String) as unknown,
+      });
+    }
+
+    // Saving the file again changes the count and the fingerprint, and not where the run stands.
+    const [, resaved] = (await events(tenant, 'finance.payment_run.released')).map(
+      ({ changes }) => changes,
+    );
+    expect(resaved).toEqual({
+      'finance.payment_run.release_count': { before: 1, after: 2 },
+      'finance.payment_run.file_sha256': {
+        before: expect.any(String) as unknown,
+        after: expect.any(String) as unknown,
+      },
+    });
+    await ok(call(maker, 'POST', `/runs/${next.id}/cancel`));
+  });
+
+  it('says that new details wait for approval, and shows their name to whoever approves (#1136, #1145)', async () => {
+    const payee = await payable('Brook Community Hall', '44444444');
+    const request = await asks(payee);
+    const made = await ok<{ id: string; items: { changeWaiting: boolean }[] }>(
+      call(maker, 'POST', '/runs', { requestIds: [request] }),
+      201,
+    );
+    expect(made.items).toMatchObject([{ changeWaiting: false }]);
+    const version = await ok<Version & { accountName: string | null }>(
+      call(maker, 'POST', `/payees/${payee}/bank-details`, {
+        ...DETAILS,
+        accountName: 'Insider Ltd',
+        accountNumber: '55555555',
+      }),
+      201,
+    );
+    expect(version.accountName).toBeNull();
+    const seenBy = async (actor: Actor) =>
+      (
+        await ok<{ versions: { id: string; accountName: string | null }[] }>(
+          call(actor, 'GET', `/payees/${payee}/bank-details`),
+        )
+      ).versions.map(({ accountName }) => accountName);
+    expect(await seenBy(checker)).toEqual(['Insider Ltd', null]);
+    expect(await seenBy(maker)).toEqual([null, null]);
+    expect(await ok<{ items: object[] }>(call(payer, 'GET', `/runs/${made.id}`))).toMatchObject({
+      items: [{ changeWaiting: true }],
+    });
+    await ok(
+      call(maker, 'POST', `/bank-details/${version.id}/withdraw`, { reason: 'entered_in_error' }),
+    );
+    expect(await ok<{ items: object[] }>(call(payer, 'GET', `/runs/${made.id}`))).toMatchObject({
+      items: [{ changeWaiting: false }],
+    });
+    await ok(call(maker, 'POST', `/runs/${made.id}/cancel`));
+  });
+
+  it('names the payee that will hold it up, and who could approve instead (#1138)', async () => {
+    interface Held extends Run {
+      releaseProblem: string | null;
+      heldUpBy: { payeePartyId: string; payeeName: string; approvers: string[] }[];
+    }
+    const payee = await payable('Mere Bowls Club', '66666666');
+    const request = await asks(payee);
+    const make = async () => {
+      const run = await ok<Held>(call(maker, 'POST', '/runs', { requestIds: [request] }), 201);
+      return { run, sent: await ok<Held>(call(maker, 'POST', `/runs/${run.id}/submit`)) };
+    };
+    const { run, sent } = await make();
+    // One other member could still approve it, and two approvals are to come.
+    expect(run.heldUpBy).toEqual([]);
+    expect(sent.heldUpBy).toEqual([]);
+    const held = { payeePartyId: payee, payeeName: 'Mere Bowls Club' };
+    const once = await ok<Held>(call(checker, 'POST', `/runs/${run.id}/approve`));
+    expect(once.heldUpBy).toMatchObject([held]);
+    expect(once.heldUpBy[0]?.approvers).toHaveLength(1);
+    const twice = await ok<Held>(call(second, 'POST', `/runs/${run.id}/approve`));
+    expect(twice).toMatchObject({
+      status: 'approved',
+      releaseProblem: 'approvers_not_independent',
+      heldUpBy: [held],
+    });
+    await ok(call(maker, 'POST', `/runs/${run.id}/cancel`));
+
+    // With only the two who approved the details, nobody can: it is said from the start.
+    const standing = (status: string) =>
+      asMigratorIn(tenant.id, (client) =>
+        client.query('UPDATE app.membership SET status = $2 WHERE id = $1', [signerC.id, status]),
+      );
+    await standing('suspended');
+    const again = await make();
+    expect(again.run.heldUpBy).toEqual([{ ...held, approvers: [] }]);
+    await ok(call(maker, 'POST', `/runs/${again.run.id}/cancel`));
+    await standing('active');
+  });
+
+  it('keeps the name each payee was approved under, and says what they are called now (#1142)', async () => {
+    const payee = await payable('Vale Hospice at Home', '33333333');
+    const request = await asks(payee);
+    const made = await savedRun([request]);
+    expect(made.items).toMatchObject([{ payeeName: 'Vale Hospice at Home', payeeNameNow: null }]);
+    await asMigratorIn(tenant.id, (client) =>
+      client.query(`UPDATE party.organisation SET name = 'Dawn Trading Ltd' WHERE id = $1`, [
+        payee,
+      ]),
+    );
+    const renamed = [{ payeeName: 'Vale Hospice at Home', payeeNameNow: 'Dawn Trading Ltd' }];
+    expect((await ok<FullRun>(call(payer, 'GET', `/runs/${made.id}`))).items).toMatchObject(
+      renamed,
+    );
+    const today = new Date().toISOString().slice(0, 10);
+    await ok(call(payer, 'POST', `/runs/${made.id}/paid`, { paidOn: today }));
+    const { rows } = await ok<{ rows: { paymentId: string; payeeName: string }[] }>(
+      call(maker, 'GET', `/ledger-export?what=payments&from=${today}&to=${today}`),
+    );
+    expect(rows).toMatchObject([{ paymentId: request, payeeName: 'Vale Hospice at Home' }]);
   });
 });
 

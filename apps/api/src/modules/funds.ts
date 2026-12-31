@@ -75,6 +75,8 @@ const projects =
     }));
   };
 
+const fundHistory = recordHistory('funds.fund', 'fundId');
+
 export const fundsComposition: ModuleFactory = ({ platform }) => {
   const ofProjects = projects(platform);
   const handlers = fundsHandlers({
@@ -127,7 +129,10 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
       route(fundsRoutes.updateFund, handlers.updateFund, changeOf('funds.fund', 'fundId')),
       route(fundsRoutes.closeFund, handlers.closeFund),
       route(fundsRoutes.reopenFund, handlers.reopenFund),
-      route(fundsRoutes.getFundHistory, recordHistory('funds.fund', 'fundId')),
+      route(fundsRoutes.getFundHistory, async (args) => {
+        const page = await fundHistory(args);
+        return { ...page, events: await handlers.namedHistory(args.tx, page.events) };
+      }),
       route(fundsRoutes.getFundMonths, handlers.getFundMonths),
       route(fundsRoutes.getFundBudgets, handlers.getFundBudgets),
       route(fundsRoutes.setFundBudget, handlers.setFundBudget),

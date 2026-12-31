@@ -34,6 +34,8 @@ import { ending, formatDate, paymentsCount, pounds, sourceWords } from './words.
 export interface Advice {
   readonly payeePartyId: string;
   readonly payeeName: string;
+  /** The payee's name now, where it has changed since the run was made. */
+  readonly payeeNameNow: string | null;
   readonly accounts: readonly string[];
   readonly items: readonly PaymentRunItem[];
   /** What reached the payee: a payment the bank sent back is listed, and is not in the total. */
@@ -61,6 +63,7 @@ export function advicesOf(items: readonly PaymentRunItem[]): Advice[] {
       return {
         payeePartyId,
         payeeName: sorted[0]?.payeeName ?? '',
+        payeeNameNow: sorted[0]?.payeeNameNow ?? null,
         // Bank details deleted since leave no account to name.
         accounts: [
           ...new Set(
@@ -184,6 +187,9 @@ function AdviceSheet({
         <h2 id={headingId} className="text-xl font-semibold">
           {advice.payeeName}
         </h2>
+        {advice.payeeNameNow !== null && (
+          <p className="text-body">Now called {advice.payeeNameNow}.</p>
+        )}
         <p className="text-body text-muted">
           {funder === null ? 'Remittance advice' : `Remittance advice from ${funder}`}
         </p>

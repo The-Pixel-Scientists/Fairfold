@@ -56,6 +56,7 @@ import { accountsFiguresSchema, figureInputSchema } from './left.ts';
 import {
   moveInputSchema,
   moveListSchema,
+  approveMoveQuerySchema,
   moveQuerySchema,
   moveSchema,
   rejectMoveSchema,
@@ -534,6 +535,7 @@ const approveMove = defineRoute({
   ...move,
   method: 'POST',
   path: '/console/fund-moves/:moveId/approve',
+  query: approveMoveQuerySchema,
   summary: 'Approve a move between budgets',
   responses: { 200: moveSchema },
 });

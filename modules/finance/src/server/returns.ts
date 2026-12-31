@@ -9,8 +9,9 @@
 //
 // A return recorded in error is undone while the payment made again is
 // still waiting and in no run: that request is cancelled, and the returned
-// one is paid again on the day it was paid. Each step is audited with ids
-// and codes, never the note.
+// one is paid again on the day it was paid. Each step is audited with ids,
+// days and codes. The note is in no audit event: undoing a return keeps it
+// beside the event, for the payee's own history (ADR 0141).
 
 import { funderToday } from '@pixel-scientists/db';
 
@@ -44,6 +45,11 @@ interface Returnable {
   readonly id: string;
   readonly status: string;
   readonly again_of: string | null;
+  readonly payee_party_id: string;
+  readonly source_module: string;
+  readonly source_kind: string;
+  readonly source_id: string;
+  readonly requested_at: Date;
   readonly returned_on: string | null;
   readonly returned_reason: string | null;
   readonly returned_note: string;
@@ -51,48 +57,60 @@ interface Returnable {
   readonly bank_account_version_id?: string;
 }
 
-/** The returns among these requests, and the returns the others pay again. */
+const sameSource = (a: Sourced, b: Sourced): boolean =>
+  a.source_module === b.source_module &&
+  a.source_kind === b.source_kind &&
+  a.source_id === b.source_id;
+
+type Sourced = Pick<Returnable, 'source_module' | 'source_kind' | 'source_id'>;
+
+/**
+ * The returns among these requests, and the returns the others pay again. A
+ * request pays again the last payment for the same source that came back
+ * before it was asked for, however it was asked for: one taken back and sent
+ * again goes to the same account as before (#1131).
+ */
 export async function returnFacts(tx: Tx, rows: readonly Returnable[]): Promise<ReturnFacts> {
+  if (rows.length === 0) return noReturns;
   const returned = rows.filter((row) => row.status === 'returned');
-  const again = rows.filter((row) => row.again_of !== null);
-  if (returned.length === 0 && again.length === 0) return noReturns;
   const db = financeDb(tx);
   const [live, sources] = await Promise.all([
     returned.length === 0
       ? []
       : db
           .selectFrom('finance.payment_request')
-          .select(['id', 'again_of'])
-          .where(
-            'again_of',
-            'in',
-            returned.map((row) => row.id),
-          )
+          .select(['id', 'again_of', 'status', 'source_module', 'source_kind', 'source_id'])
+          .where('source_id', 'in', [...new Set(returned.map((row) => row.source_id))])
           .where('status', '<>', 'cancelled')
           .execute(),
-    again.length === 0
-      ? []
-      : db
-          .selectFrom('finance.payment_request as r')
-          .innerJoin('finance.payment_run_item as i', 'i.request_id', 'r.id')
-          .select((eb) => [
-            'r.id',
-            eb.cast<string>('r.returned_on', 'text').as('returned_on'),
-            'r.returned_reason',
-            'i.bank_account_version_id',
-            eb
-              .fn<string | null>('finance.active_bank_account_version', ['r.payee_party_id'])
-              .as('active_version'),
-          ])
-          .where(
-            'r.id',
-            'in',
-            again.map((row) => row.again_of ?? ''),
-          )
-          .where('r.status', '=', 'returned')
-          .execute(),
+    db
+      .selectFrom('finance.payment_request as r')
+      .innerJoin('finance.payment_run_item as i', 'i.request_id', 'r.id')
+      .select((eb) => [
+        'r.id',
+        'r.payee_party_id',
+        'r.source_module',
+        'r.source_kind',
+        'r.source_id',
+        'r.returned_at',
+        eb.cast<string>('r.returned_on', 'text').as('returned_on'),
+        'r.returned_reason',
+        'i.bank_account_version_id',
+        eb
+          .fn<string | null>('finance.active_bank_account_version', ['r.payee_party_id'])
+          .as('active_version'),
+      ])
+      .where('r.source_id', 'in', [...new Set(rows.map((row) => row.source_id))])
+      .where('r.status', '=', 'returned')
+      .orderBy('r.returned_at', 'desc')
+      .execute(),
   ]);
-  const againOf = new Map(live.map((row) => [row.again_of ?? '', row.id]));
+  /** The request that pays a returned one again, or the one asked for since for the same source. */
+  const againIdOf = (row: Returnable): string | null =>
+    (
+      live.find((other) => other.again_of === row.id) ??
+      live.find((other) => other.status !== 'returned' && sameSource(other, row))
+    )?.id ?? null;
   const cameBack = new Map(
     returned.map((row): [string, CameBack] => [
       row.id,
@@ -100,14 +118,20 @@ export async function returnFacts(tx: Tx, rows: readonly Returnable[]): Promise<
         on: row.returned_on ?? '',
         reason: row.returned_reason as ReturnReason,
         note: row.returned_note,
-        againId: againOf.get(row.id) ?? null,
+        againId: againIdOf(row),
       },
     ]),
   );
-  const bySource = new Map(sources.map((row) => [row.id, row]));
   const paysAgain = new Map(
-    again.flatMap((row): [string, PaysAgain][] => {
-      const source = bySource.get(row.again_of ?? '');
+    rows.flatMap((row): [string, PaysAgain][] => {
+      const source = sources.find(
+        (back) =>
+          back.id === row.again_of ||
+          (back.id !== row.id &&
+            sameSource(back, row) &&
+            back.returned_at !== null &&
+            back.returned_at <= row.requested_at),
+      );
       if (source === undefined) return [];
       return [
         [
@@ -117,8 +141,9 @@ export async function returnFacts(tx: Tx, rows: readonly Returnable[]): Promise<
             cameBackOn: source.returned_on,
             reason: source.returned_reason as ReturnReason,
             sameDetails:
+              source.payee_party_id === row.payee_party_id &&
               (row.bank_account_version_id ?? source.active_version) ===
-              source.bank_account_version_id,
+                source.bank_account_version_id,
           },
         ],
       ];
@@ -200,6 +225,7 @@ export function returnHandlers(
       subjectPartyId: found.payee_party_id,
       changes: {
         'finance.payment_request.status': { before: 'paid', after: 'returned' },
+        'finance.payment_request.returned_on': { after: returnedOn },
         'finance.payment_request.returned_reason': { after: reason },
       },
     });
@@ -226,7 +252,17 @@ export function returnHandlers(
     const db = financeDb(tx);
     const found = await db
       .selectFrom('finance.payment_request')
-      .select(['id', 'status', 'payee_party_id'])
+      .select((eb) => [
+        'id',
+        'status',
+        'payee_party_id',
+        'source_module',
+        'source_kind',
+        'source_id',
+        eb.cast<string | null>('returned_on', 'text').as('returned_on'),
+        'returned_reason',
+        'returned_note',
+      ])
       .where('id', '=', requestId)
       .forUpdate()
       .executeTakeFirst();
@@ -235,14 +271,25 @@ export function returnHandlers(
     const again = await db
       .selectFrom('finance.payment_request as r')
       .leftJoin('finance.payment_run_item as i', 'i.request_id', 'r.id')
-      .select(['r.id', 'r.status', 'i.run_id'])
-      .where('r.again_of', '=', requestId)
-      .where('r.status', '<>', 'cancelled')
+      .select(['r.id', 'r.status', 'r.again_of', 'i.run_id'])
+      .where('r.source_module', '=', found.source_module)
+      .where('r.source_kind', '=', found.source_kind)
+      .where('r.source_id', '=', found.source_id)
+      // The one that pays it again, or one asked for since: a source has one live request.
+      .where((eb) =>
+        eb.or([
+          eb.and([eb('r.again_of', '=', requestId), eb('r.status', '<>', 'cancelled')]),
+          eb('r.status', 'not in', ['cancelled', 'returned']),
+        ]),
+      )
+      .orderBy((eb) => eb('r.again_of', 'is not distinct from', requestId), 'desc')
       .forUpdate('r')
       .executeTakeFirst();
     if (again !== undefined) {
       if (again.status !== 'requested') throw refuse('paidAgain');
       if (again.run_id !== null) throw refuse('paidAgainInRun');
+      // Asked for since with another amount or payee: undoing the return is not what cancels it.
+      if (again.again_of !== requestId) throw refuse('askedAgain');
       await db
         .updateTable('finance.payment_request')
         .set({ status: 'cancelled' })
@@ -264,7 +311,15 @@ export function returnHandlers(
       action: 'finance.payment_request.return_undone',
       entityId: requestId,
       subjectPartyId: found.payee_party_id,
-      changes: { 'finance.payment_request.status': { before: 'returned', after: 'paid' } },
+      // Undoing clears the return from the payment, so its history keeps what was said (#1135).
+      changes: {
+        'finance.payment_request.status': { before: 'returned', after: 'paid' },
+        'finance.payment_request.returned_on': { before: found.returned_on, after: null },
+        'finance.payment_request.returned_reason': { before: found.returned_reason, after: null },
+      },
+      ...(found.returned_note === ''
+        ? {}
+        : { earlier: { 'finance.payment_request.returned_note': found.returned_note } }),
     });
     return read(tx, requestId);
   }

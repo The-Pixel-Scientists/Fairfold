@@ -501102,7 +501102,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "accountName": { "default": null, "type": ["string", "null"] }
                         },
                         "required": [
                           "id",
@@ -501120,7 +501121,8 @@
                           "closeReason",
                           "verifiedBy",
                           "sameDetailsElsewhere",
-                          "approval"
+                          "approval",
+                          "accountName"
                         ],
                         "additionalProperties": false
                       }
@@ -501525,7 +501527,8 @@
                         },
                         { "type": "null" }
                       ]
-                    }
+                    },
+                    "accountName": { "default": null, "type": ["string", "null"] }
                   },
                   "required": [
                     "id",
@@ -501543,7 +501546,8 @@
                     "closeReason",
                     "verifiedBy",
                     "sameDetailsElsewhere",
-                    "approval"
+                    "approval",
+                    "accountName"
                   ],
                   "additionalProperties": false
                 }
@@ -502338,7 +502342,8 @@
                         },
                         { "type": "null" }
                       ]
-                    }
+                    },
+                    "accountName": { "default": null, "type": ["string", "null"] }
                   },
                   "required": [
                     "id",
@@ -502356,7 +502361,8 @@
                     "closeReason",
                     "verifiedBy",
                     "sameDetailsElsewhere",
-                    "approval"
+                    "approval",
+                    "accountName"
                   ],
                   "additionalProperties": false
                 }
@@ -502719,7 +502725,8 @@
                         },
                         { "type": "null" }
                       ]
-                    }
+                    },
+                    "accountName": { "default": null, "type": ["string", "null"] }
                   },
                   "required": [
                     "id",
@@ -502737,7 +502744,8 @@
                     "closeReason",
                     "verifiedBy",
                     "sameDetailsElsewhere",
-                    "approval"
+                    "approval",
+                    "accountName"
                   ],
                   "additionalProperties": false
                 }
@@ -503105,7 +503113,8 @@
                         },
                         { "type": "null" }
                       ]
-                    }
+                    },
+                    "accountName": { "default": null, "type": ["string", "null"] }
                   },
                   "required": [
                     "id",
@@ -503123,7 +503132,8 @@
                     "closeReason",
                     "verifiedBy",
                     "sameDetailsElsewhere",
-                    "approval"
+                    "approval",
+                    "accountName"
                   ],
                   "additionalProperties": false
                 }
@@ -503491,7 +503501,8 @@
                         },
                         { "type": "null" }
                       ]
-                    }
+                    },
+                    "accountName": { "default": null, "type": ["string", "null"] }
                   },
                   "required": [
                     "id",
@@ -503509,7 +503520,8 @@
                     "closeReason",
                     "verifiedBy",
                     "sameDetailsElsewhere",
-                    "approval"
+                    "approval",
+                    "accountName"
                   ],
                   "additionalProperties": false
                 }
@@ -503877,7 +503889,8 @@
                         },
                         { "type": "null" }
                       ]
-                    }
+                    },
+                    "accountName": { "default": null, "type": ["string", "null"] }
                   },
                   "required": [
                     "id",
@@ -503895,7 +503908,8 @@
                     "closeReason",
                     "verifiedBy",
                     "sameDetailsElsewhere",
-                    "approval"
+                    "approval",
+                    "accountName"
                   ],
                   "additionalProperties": false
                 }
@@ -508590,6 +508604,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "payeeName": { "type": "string" },
+                          "payeeNameNow": { "default": null, "type": ["string", "null"] },
                           "accountLast4": { "type": ["string", "null"] },
                           "amountMinor": {
                             "type": "integer",
@@ -508604,6 +508619,7 @@
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
                           "sameDetailsElsewhere": { "default": false, "type": "boolean" },
+                          "changeWaiting": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -508690,21 +508706,47 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "earlierFile": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "runId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "savedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["runId", "savedAt"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
                           "requestId",
                           "payeePartyId",
                           "payeeName",
+                          "payeeNameNow",
                           "accountLast4",
                           "amountMinor",
                           "dueOn",
                           "reference",
                           "newAccount",
                           "sameDetailsElsewhere",
+                          "changeWaiting",
                           "source",
                           "cameBack",
-                          "paysAgain"
+                          "paysAgain",
+                          "earlierFile"
                         ],
                         "additionalProperties": false
                       }
@@ -508746,6 +508788,24 @@
                         },
                         { "type": "null" }
                       ]
+                    },
+                    "heldUpBy": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "payeePartyId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "payeeName": { "type": "string" },
+                          "approvers": { "type": "array", "items": { "type": "string" } }
+                        },
+                        "required": ["payeePartyId", "payeeName", "approvers"],
+                        "additionalProperties": false
+                      }
                     },
                     "releaseProblem": {
                       "anyOf": [
@@ -508807,6 +508867,7 @@
                     "paidOn",
                     "items",
                     "approval",
+                    "heldUpBy",
                     "releaseProblem",
                     "fileSha256",
                     "people",
@@ -509214,6 +509275,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "payeeName": { "type": "string" },
+                          "payeeNameNow": { "default": null, "type": ["string", "null"] },
                           "accountLast4": { "type": ["string", "null"] },
                           "amountMinor": {
                             "type": "integer",
@@ -509228,6 +509290,7 @@
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
                           "sameDetailsElsewhere": { "default": false, "type": "boolean" },
+                          "changeWaiting": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -509314,21 +509377,47 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "earlierFile": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "runId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "savedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["runId", "savedAt"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
                           "requestId",
                           "payeePartyId",
                           "payeeName",
+                          "payeeNameNow",
                           "accountLast4",
                           "amountMinor",
                           "dueOn",
                           "reference",
                           "newAccount",
                           "sameDetailsElsewhere",
+                          "changeWaiting",
                           "source",
                           "cameBack",
-                          "paysAgain"
+                          "paysAgain",
+                          "earlierFile"
                         ],
                         "additionalProperties": false
                       }
@@ -509371,6 +509460,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "heldUpBy": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "payeePartyId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "payeeName": { "type": "string" },
+                          "approvers": { "type": "array", "items": { "type": "string" } }
+                        },
+                        "required": ["payeePartyId", "payeeName", "approvers"],
+                        "additionalProperties": false
+                      }
+                    },
                     "releaseProblem": {
                       "anyOf": [
                         {
@@ -509412,6 +509519,7 @@
                     "paidOn",
                     "items",
                     "approval",
+                    "heldUpBy",
                     "releaseProblem",
                     "fileSha256",
                     "people"
@@ -510172,6 +510280,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "payeeName": { "type": "string" },
+                          "payeeNameNow": { "default": null, "type": ["string", "null"] },
                           "accountLast4": { "type": ["string", "null"] },
                           "amountMinor": {
                             "type": "integer",
@@ -510186,6 +510295,7 @@
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
                           "sameDetailsElsewhere": { "default": false, "type": "boolean" },
+                          "changeWaiting": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -510272,21 +510382,47 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "earlierFile": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "runId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "savedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["runId", "savedAt"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
                           "requestId",
                           "payeePartyId",
                           "payeeName",
+                          "payeeNameNow",
                           "accountLast4",
                           "amountMinor",
                           "dueOn",
                           "reference",
                           "newAccount",
                           "sameDetailsElsewhere",
+                          "changeWaiting",
                           "source",
                           "cameBack",
-                          "paysAgain"
+                          "paysAgain",
+                          "earlierFile"
                         ],
                         "additionalProperties": false
                       }
@@ -510329,6 +510465,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "heldUpBy": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "payeePartyId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "payeeName": { "type": "string" },
+                          "approvers": { "type": "array", "items": { "type": "string" } }
+                        },
+                        "required": ["payeePartyId", "payeeName", "approvers"],
+                        "additionalProperties": false
+                      }
+                    },
                     "releaseProblem": {
                       "anyOf": [
                         {
@@ -510370,6 +510524,7 @@
                     "paidOn",
                     "items",
                     "approval",
+                    "heldUpBy",
                     "releaseProblem",
                     "fileSha256",
                     "people"
@@ -510728,6 +510883,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "payeeName": { "type": "string" },
+                          "payeeNameNow": { "default": null, "type": ["string", "null"] },
                           "accountLast4": { "type": ["string", "null"] },
                           "amountMinor": {
                             "type": "integer",
@@ -510742,6 +510898,7 @@
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
                           "sameDetailsElsewhere": { "default": false, "type": "boolean" },
+                          "changeWaiting": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -510828,21 +510985,47 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "earlierFile": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "runId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "savedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["runId", "savedAt"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
                           "requestId",
                           "payeePartyId",
                           "payeeName",
+                          "payeeNameNow",
                           "accountLast4",
                           "amountMinor",
                           "dueOn",
                           "reference",
                           "newAccount",
                           "sameDetailsElsewhere",
+                          "changeWaiting",
                           "source",
                           "cameBack",
-                          "paysAgain"
+                          "paysAgain",
+                          "earlierFile"
                         ],
                         "additionalProperties": false
                       }
@@ -510885,6 +511068,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "heldUpBy": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "payeePartyId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "payeeName": { "type": "string" },
+                          "approvers": { "type": "array", "items": { "type": "string" } }
+                        },
+                        "required": ["payeePartyId", "payeeName", "approvers"],
+                        "additionalProperties": false
+                      }
+                    },
                     "releaseProblem": {
                       "anyOf": [
                         {
@@ -510926,6 +511127,7 @@
                     "paidOn",
                     "items",
                     "approval",
+                    "heldUpBy",
                     "releaseProblem",
                     "fileSha256",
                     "people"
@@ -511308,6 +511510,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "payeeName": { "type": "string" },
+                          "payeeNameNow": { "default": null, "type": ["string", "null"] },
                           "accountLast4": { "type": ["string", "null"] },
                           "amountMinor": {
                             "type": "integer",
@@ -511322,6 +511525,7 @@
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
                           "sameDetailsElsewhere": { "default": false, "type": "boolean" },
+                          "changeWaiting": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -511408,21 +511612,47 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "earlierFile": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "runId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "savedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["runId", "savedAt"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
                           "requestId",
                           "payeePartyId",
                           "payeeName",
+                          "payeeNameNow",
                           "accountLast4",
                           "amountMinor",
                           "dueOn",
                           "reference",
                           "newAccount",
                           "sameDetailsElsewhere",
+                          "changeWaiting",
                           "source",
                           "cameBack",
-                          "paysAgain"
+                          "paysAgain",
+                          "earlierFile"
                         ],
                         "additionalProperties": false
                       }
@@ -511465,6 +511695,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "heldUpBy": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "payeePartyId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "payeeName": { "type": "string" },
+                          "approvers": { "type": "array", "items": { "type": "string" } }
+                        },
+                        "required": ["payeePartyId", "payeeName", "approvers"],
+                        "additionalProperties": false
+                      }
+                    },
                     "releaseProblem": {
                       "anyOf": [
                         {
@@ -511506,6 +511754,7 @@
                     "paidOn",
                     "items",
                     "approval",
+                    "heldUpBy",
                     "releaseProblem",
                     "fileSha256",
                     "people"
@@ -512117,6 +512366,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "payeeName": { "type": "string" },
+                          "payeeNameNow": { "default": null, "type": ["string", "null"] },
                           "accountLast4": { "type": ["string", "null"] },
                           "amountMinor": {
                             "type": "integer",
@@ -512131,6 +512381,7 @@
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
                           "sameDetailsElsewhere": { "default": false, "type": "boolean" },
+                          "changeWaiting": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -512217,21 +512468,47 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "earlierFile": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "runId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "savedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["runId", "savedAt"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
                           "requestId",
                           "payeePartyId",
                           "payeeName",
+                          "payeeNameNow",
                           "accountLast4",
                           "amountMinor",
                           "dueOn",
                           "reference",
                           "newAccount",
                           "sameDetailsElsewhere",
+                          "changeWaiting",
                           "source",
                           "cameBack",
-                          "paysAgain"
+                          "paysAgain",
+                          "earlierFile"
                         ],
                         "additionalProperties": false
                       }
@@ -512274,6 +512551,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "heldUpBy": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "payeePartyId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "payeeName": { "type": "string" },
+                          "approvers": { "type": "array", "items": { "type": "string" } }
+                        },
+                        "required": ["payeePartyId", "payeeName", "approvers"],
+                        "additionalProperties": false
+                      }
+                    },
                     "releaseProblem": {
                       "anyOf": [
                         {
@@ -512315,6 +512610,7 @@
                     "paidOn",
                     "items",
                     "approval",
+                    "heldUpBy",
                     "releaseProblem",
                     "fileSha256",
                     "people"
@@ -512673,6 +512969,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "payeeName": { "type": "string" },
+                          "payeeNameNow": { "default": null, "type": ["string", "null"] },
                           "accountLast4": { "type": ["string", "null"] },
                           "amountMinor": {
                             "type": "integer",
@@ -512687,6 +512984,7 @@
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
                           "sameDetailsElsewhere": { "default": false, "type": "boolean" },
+                          "changeWaiting": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -512773,21 +513071,47 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "earlierFile": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "runId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "savedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["runId", "savedAt"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
                           "requestId",
                           "payeePartyId",
                           "payeeName",
+                          "payeeNameNow",
                           "accountLast4",
                           "amountMinor",
                           "dueOn",
                           "reference",
                           "newAccount",
                           "sameDetailsElsewhere",
+                          "changeWaiting",
                           "source",
                           "cameBack",
-                          "paysAgain"
+                          "paysAgain",
+                          "earlierFile"
                         ],
                         "additionalProperties": false
                       }
@@ -512830,6 +513154,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "heldUpBy": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "payeePartyId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "payeeName": { "type": "string" },
+                          "approvers": { "type": "array", "items": { "type": "string" } }
+                        },
+                        "required": ["payeePartyId", "payeeName", "approvers"],
+                        "additionalProperties": false
+                      }
+                    },
                     "releaseProblem": {
                       "anyOf": [
                         {
@@ -512871,6 +513213,7 @@
                     "paidOn",
                     "items",
                     "approval",
+                    "heldUpBy",
                     "releaseProblem",
                     "fileSha256",
                     "people"
@@ -513239,6 +513582,7 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "payeeName": { "type": "string" },
+                          "payeeNameNow": { "default": null, "type": ["string", "null"] },
                           "accountLast4": { "type": ["string", "null"] },
                           "amountMinor": {
                             "type": "integer",
@@ -513253,6 +513597,7 @@
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
                           "sameDetailsElsewhere": { "default": false, "type": "boolean" },
+                          "changeWaiting": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -513339,21 +513684,47 @@
                               },
                               { "type": "null" }
                             ]
+                          },
+                          "earlierFile": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "runId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "savedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": ["runId", "savedAt"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
                           }
                         },
                         "required": [
                           "requestId",
                           "payeePartyId",
                           "payeeName",
+                          "payeeNameNow",
                           "accountLast4",
                           "amountMinor",
                           "dueOn",
                           "reference",
                           "newAccount",
                           "sameDetailsElsewhere",
+                          "changeWaiting",
                           "source",
                           "cameBack",
-                          "paysAgain"
+                          "paysAgain",
+                          "earlierFile"
                         ],
                         "additionalProperties": false
                       }
@@ -513396,6 +513767,24 @@
                         { "type": "null" }
                       ]
                     },
+                    "heldUpBy": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "payeePartyId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "payeeName": { "type": "string" },
+                          "approvers": { "type": "array", "items": { "type": "string" } }
+                        },
+                        "required": ["payeePartyId", "payeeName", "approvers"],
+                        "additionalProperties": false
+                      }
+                    },
                     "releaseProblem": {
                       "anyOf": [
                         {
@@ -513437,6 +513826,7 @@
                     "paidOn",
                     "items",
                     "approval",
+                    "heldUpBy",
                     "releaseProblem",
                     "fileSha256",
                     "people"
@@ -519081,6 +519471,12 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "owedMinor": {
+                            "default": 0,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -519090,7 +519486,8 @@
                           "path",
                           "currency",
                           "paidMinor",
-                          "repaidMinor"
+                          "repaidMinor",
+                          "owedMinor"
                         ],
                         "additionalProperties": false
                       }
@@ -519524,6 +519921,26 @@
                             ]
                           },
                           "readyToChase": { "type": "boolean" },
+                          "closed": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "by": { "type": ["string", "null"] },
+                                  "reason": { "type": "string" }
+                                },
+                                "required": ["at", "by", "reason"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "writeOffWaiting": { "type": "boolean" }
                         },
                         "required": [
@@ -519543,6 +519960,7 @@
                           "nextDueMinor",
                           "lastChasedOn",
                           "readyToChase",
+                          "closed",
                           "writeOffWaiting"
                         ],
                         "additionalProperties": false
@@ -520130,6 +520548,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -520403,6 +520841,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -520839,6 +521278,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -521112,6 +521571,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -521516,6 +521976,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -521789,6 +522269,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -522618,6 +523099,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -522891,6 +523392,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -523355,6 +523857,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -523628,6 +524150,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -524074,6 +524597,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -524347,6 +524890,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -524762,6 +525306,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -525035,6 +525599,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -525765,6 +526330,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -526038,6 +526623,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -526497,6 +527083,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -526770,6 +527376,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -527216,6 +527823,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -527489,6 +528116,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -527911,6 +528539,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -528184,6 +528832,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -528582,6 +529231,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -528855,6 +529524,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -529256,6 +529926,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -529529,6 +530219,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -529917,6 +530608,26 @@
                       ]
                     },
                     "readyToChase": { "type": "boolean" },
+                    "closed": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "by": { "type": ["string", "null"] },
+                            "reason": { "type": "string" }
+                          },
+                          "required": ["at", "by", "reason"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "writeOffWaiting": { "type": "boolean" },
                     "reason": { "type": "string" },
                     "closeReason": { "type": "string" },
@@ -530190,6 +530901,7 @@
                     "nextDueMinor",
                     "lastChasedOn",
                     "readyToChase",
+                    "closed",
                     "writeOffWaiting",
                     "reason",
                     "closeReason",
@@ -604901,6 +605613,32 @@
                             "type": "array",
                             "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
                           },
+                          "now": {
+                            "default": null,
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "warnings": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": ["from_bound", "leaves_short"]
+                                    }
+                                  },
+                                  "freeAfterMinor": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "worse": { "type": "boolean" }
+                                },
+                                "required": ["warnings", "freeAfterMinor", "worse"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "status": {
                             "type": "string",
                             "enum": ["requested", "applied", "rejected", "withdrawn"]
@@ -604955,6 +605693,7 @@
                           "currency",
                           "reason",
                           "warnings",
+                          "now",
                           "status",
                           "approval",
                           "requestedBy",
@@ -605360,6 +606099,29 @@
                       "type": "array",
                       "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
                     },
+                    "now": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "warnings": {
+                              "type": "array",
+                              "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
+                            },
+                            "freeAfterMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "worse": { "type": "boolean" }
+                          },
+                          "required": ["warnings", "freeAfterMinor", "worse"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "status": {
                       "type": "string",
                       "enum": ["requested", "applied", "rejected", "withdrawn"]
@@ -605409,6 +606171,7 @@
                     "currency",
                     "reason",
                     "warnings",
+                    "now",
                     "status",
                     "approval",
                     "requestedBy",
@@ -605801,6 +606564,29 @@
                       "type": "array",
                       "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
                     },
+                    "now": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "warnings": {
+                              "type": "array",
+                              "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
+                            },
+                            "freeAfterMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "worse": { "type": "boolean" }
+                          },
+                          "required": ["warnings", "freeAfterMinor", "worse"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "status": {
                       "type": "string",
                       "enum": ["requested", "applied", "rejected", "withdrawn"]
@@ -605850,6 +606636,7 @@
                     "currency",
                     "reason",
                     "warnings",
+                    "now",
                     "status",
                     "approval",
                     "requestedBy",
@@ -606063,6 +606850,12 @@
         "tags": ["Fund Accounting"],
         "parameters": [
           {
+            "schema": { "type": "string", "enum": ["yes"] },
+            "in": "query",
+            "name": "confirmed",
+            "required": false
+          },
+          {
             "schema": {
               "type": "string",
               "format": "uuid",
@@ -606194,6 +606987,29 @@
                       "type": "array",
                       "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
                     },
+                    "now": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "warnings": {
+                              "type": "array",
+                              "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
+                            },
+                            "freeAfterMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "worse": { "type": "boolean" }
+                          },
+                          "required": ["warnings", "freeAfterMinor", "worse"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "status": {
                       "type": "string",
                       "enum": ["requested", "applied", "rejected", "withdrawn"]
@@ -606243,6 +607059,7 @@
                     "currency",
                     "reason",
                     "warnings",
+                    "now",
                     "status",
                     "approval",
                     "requestedBy",
@@ -606611,6 +607428,29 @@
                       "type": "array",
                       "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
                     },
+                    "now": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "warnings": {
+                              "type": "array",
+                              "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
+                            },
+                            "freeAfterMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "worse": { "type": "boolean" }
+                          },
+                          "required": ["warnings", "freeAfterMinor", "worse"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "status": {
                       "type": "string",
                       "enum": ["requested", "applied", "rejected", "withdrawn"]
@@ -606660,6 +607500,7 @@
                     "currency",
                     "reason",
                     "warnings",
+                    "now",
                     "status",
                     "approval",
                     "requestedBy",
@@ -607004,6 +607845,29 @@
                       "type": "array",
                       "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
                     },
+                    "now": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "warnings": {
+                              "type": "array",
+                              "items": { "type": "string", "enum": ["from_bound", "leaves_short"] }
+                            },
+                            "freeAfterMinor": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "worse": { "type": "boolean" }
+                          },
+                          "required": ["warnings", "freeAfterMinor", "worse"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "status": {
                       "type": "string",
                       "enum": ["requested", "applied", "rejected", "withdrawn"]
@@ -607053,6 +607917,7 @@
                     "currency",
                     "reason",
                     "warnings",
+                    "now",
                     "status",
                     "approval",
                     "requestedBy",

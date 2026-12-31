@@ -473,6 +473,7 @@ export const move = (overrides: Partial<Move> = {}): Move => ({
   currency: 'GBP',
   reason: 'The coast fund is short this year.',
   warnings: [],
+  now: null,
   status: 'requested',
   approval: { approvals: 0, requiredApprovals: 1, canDecide: true, canWithdraw: false },
   requestedBy: 'Ada Example',

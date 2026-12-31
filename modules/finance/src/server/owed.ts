@@ -81,17 +81,17 @@ export function owedRows(deps: FinanceDependencies) {
       .where('owed_id', '=', owedId)
       .where('status', '=', 'recorded')
       .executeTakeFirstOrThrow();
-    const waiting = await db
+    const writeOffs = await db
       .selectFrom('finance.owed_write_off')
-      .select('id')
+      .select('status')
       .where('owed_id', '=', owedId)
-      .where('status', '=', 'requested')
-      .executeTakeFirst();
+      .execute();
     return {
       ...row,
       receivedMinor: Number(received ?? 0),
       leftMinor: Number(row.amount_minor) - Number(received ?? 0),
-      writeOffWaiting: waiting !== undefined,
+      writeOffWaiting: writeOffs.some(({ status }) => status === 'requested'),
+      writeOffAsked: writeOffs.length > 0,
     };
   }
 
@@ -116,8 +116,8 @@ export function owedRows(deps: FinanceDependencies) {
 /** The first number of the references the server gives, such as `OWED-0001`. */
 const REFERENCE_PREFIX = 'OWED-';
 
-/** The next free reference. The lock keeps two records made at once from taking the same one. */
-async function nextReference(tx: Tx): Promise<string> {
+/** Holds other new records back until this one is saved. */
+async function lockNewRecords(tx: Tx): Promise<void> {
   await tx
     .selectNoFrom((eb) =>
       eb
@@ -133,6 +133,42 @@ async function nextReference(tx: Tx): Promise<string> {
         .as('locked'),
     )
     .execute();
+}
+
+/** What is still owed on each of these grants, as it is recorded already. */
+async function owedOnGrants(
+  tx: Tx,
+  grantIds: readonly string[],
+): Promise<ReadonlyMap<string, number>> {
+  if (grantIds.length === 0) return new Map();
+  const rows = await financeDb(tx)
+    .selectFrom('finance.owed as o')
+    .select((eb) => [
+      'o.source_id',
+      'o.amount_minor',
+      eb
+        .selectFrom('finance.owed_receipt as r')
+        .select((sub) => sub.fn.sum<string | null>('r.amount_minor').as('received'))
+        .whereRef('r.owed_id', '=', 'o.id')
+        .where('r.status', '=', 'recorded')
+        .as('received'),
+    ])
+    .where('o.source_module', '=', GRANT_SOURCE.module)
+    .where('o.source_kind', '=', GRANT_SOURCE.kind)
+    .where('o.source_id', 'in', [...grantIds])
+    .where('o.status', '=', 'open')
+    .execute();
+  const owed = new Map<string, number>();
+  for (const row of rows) {
+    const left = Number(row.amount_minor) - Number(row.received ?? 0);
+    owed.set(row.source_id ?? '', (owed.get(row.source_id ?? '') ?? 0) + left);
+  }
+  return owed;
+}
+
+/** The next free reference. The lock keeps two records made at once from taking the same one. */
+async function nextReference(tx: Tx): Promise<string> {
+  await lockNewRecords(tx);
   const rows = await financeDb(tx)
     .selectFrom('finance.owed')
     .select('reference')
@@ -181,10 +217,15 @@ export function owedHandlers(deps: FinanceDependencies) {
     const name =
       payerId === undefined ? undefined : (await deps.payeeNames(tx, [payerId])).get(payerId);
     const known = payerId !== undefined && name !== undefined;
+    const grants = known ? await deps.grants.ofPayer(tx, payerId) : [];
+    const owed = await owedOnGrants(
+      tx,
+      grants.map(({ id }) => id),
+    );
     return {
       payer: known ? { id: payerId, name } : null,
       currencies: await currenciesOf(tx),
-      grants: known ? [...(await deps.grants.ofPayer(tx, payerId))] : [],
+      grants: grants.map((grant) => ({ ...grant, owedMinor: owed.get(grant.id) ?? 0 })),
     };
   }
 
@@ -250,6 +291,12 @@ export function owedHandlers(deps: FinanceDependencies) {
       if (grant.currency !== body.currency) throw field('currency', financeMessages.owedCurrency);
       if (body.amountMinor > grant.paidMinor - grant.repaidMinor) {
         throw field('amountMinor', financeMessages.owedGrantUnpaid);
+      }
+      // The same money is owed once, however many records it is split over (#1143).
+      await lockNewRecords(tx);
+      const owed = (await owedOnGrants(tx, [grant.id])).get(grant.id) ?? 0;
+      if (body.amountMinor > grant.paidMinor - grant.repaidMinor - owed) {
+        throw field('amountMinor', financeMessages.owedGrantOwed);
       }
     }
     const reference = body.reference ?? (await nextReference(tx));
@@ -437,6 +484,8 @@ export function owedHandlers(deps: FinanceDependencies) {
     const row = await rows.open(tx, owedId);
     if (row.receivedMinor > 0) throw refuse('owedReceivedKept');
     if (row.writeOffWaiting) throw refuse('owedWriteOffWaiting');
+    // Somebody meant another person to agree, so one person does not end it alone (#1139).
+    if (row.writeOffAsked) throw refuse('owedWriteOffAsked');
     await financeDb(tx)
       .updateTable('finance.owed')
       .set({
@@ -460,6 +509,14 @@ export function owedHandlers(deps: FinanceDependencies) {
     const { owedId } = input.params;
     const row = await rows.locked(tx, owedId);
     if (row.status === 'open') throw refuse('owedNotClosed');
+    if (row.source_module === GRANT_SOURCE.module && row.source_id !== null) {
+      await lockNewRecords(tx);
+      const grant = await deps.grants.one(tx, row.source_id);
+      const owed = (await owedOnGrants(tx, [row.source_id])).get(row.source_id) ?? 0;
+      if (grant !== null && row.leftMinor > grant.paidMinor - grant.repaidMinor - owed) {
+        throw refuse('owedAgain');
+      }
+    }
     await financeDb(tx)
       .updateTable('finance.owed')
       .set({

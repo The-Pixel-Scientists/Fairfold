@@ -210,6 +210,11 @@ export const bankDetailsVersionSchema = z.object({
   /** Whether another payee has, or had, the same account. */
   sameDetailsElsewhere: z.boolean(),
   approval: approvalSchema.nullable(),
+  /**
+   * The name on the account, for a member who can approve or reject these
+   * details now. Null for anybody else, who asks for the full details (#1145).
+   */
+  accountName: z.string().nullable().default(null),
 });
 
 export type BankDetailsVersion = z.infer<typeof bankDetailsVersionSchema>;
@@ -499,7 +504,10 @@ export type PaymentRunInput = z.infer<typeof paymentRunInputSchema>;
 export const paymentRunItemSchema = z.object({
   requestId: idSchema,
   payeePartyId: idSchema,
+  /** The payee's name when they were put in the run. */
   payeeName: z.string(),
+  /** Their name now, where it has changed since (#1142). */
+  payeeNameNow: z.string().nullable().default(null),
   accountLast4: z.string().nullable(),
   amountMinor: z.int(),
   dueOn: date,
@@ -509,11 +517,18 @@ export const paymentRunItemSchema = z.object({
   newAccount: z.boolean(),
   /** The account is, or was, on record for another payee too. */
   sameDetailsElsewhere: z.boolean().default(false),
+  /** New bank details for this payee wait for approval, while the run pays the old ones (#1136). */
+  changeWaiting: z.boolean().default(false),
   source: sourceSchema,
   /** Where the bank sent this payment back (#285). */
   cameBack: cameBackSchema.nullable().default(null),
   /** Where it pays again one that came back. */
   paysAgain: paysAgainSchema.nullable().default(null),
+  /**
+   * An earlier run, cancelled since, whose payment file this payment was
+   * already in, and when that file was last saved: it may have been paid (#1130).
+   */
+  earlierFile: z.object({ runId: idSchema, savedAt: time }).nullable().default(null),
 });
 
 export type PaymentRunItem = z.infer<typeof paymentRunItemSchema>;
@@ -590,6 +605,16 @@ export const skipReasons = {
 export const paymentRunSchema = paymentRunSummarySchema.extend({
   items: z.array(paymentRunItemSchema),
   approval: approvalSchema.nullable(),
+  /**
+   * Payees whose bank details every approver of the run approved too, so that
+   * it cannot be released as it stands, and who could approve it instead:
+   * nobody, where the list is empty (#1138).
+   */
+  heldUpBy: z
+    .array(
+      z.object({ payeePartyId: idSchema, payeeName: z.string(), approvers: z.array(z.string()) }),
+    )
+    .default([]),
   /** Why the run cannot be released now, or null where it can or is past release. */
   releaseProblem: z.enum(releaseProblems).nullable(),
   /** The payment file's SHA-256, in hex, as last released. */
@@ -657,6 +682,7 @@ export const paymentReturnSchema = z.object({
 export type PaymentReturn = z.infer<typeof paymentReturnSchema>;
 
 export const markPaidSchema = z.strictObject({
+  // A day's grace for a funder ahead of UTC: the server refuses a day after the funder's own today.
   paidOn: date.refine(
     (value) => value <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
     says(financeMessages.paidOn),

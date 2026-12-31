@@ -117,6 +117,22 @@ export function checkUse(
   );
 }
 
+/** Whether what a fund spent in a closed period, on this use, would come to something else (#1103). */
+function changesClosedPeriod(book: Book, before: FundedUse, after: FundedUse): boolean {
+  return book.periods.some((period) => {
+    if (period.closedAt === null) return false;
+    const spent = ({ flows }: FundedUse, fundId: string) =>
+      figuresOf(
+        flows.filter((flow) => flow.fundId === fundId && inPeriod(flow.on, period)),
+        null,
+      ).spentMinor;
+    const fundIds = new Set([...before.flows, ...after.flows].map((flow) => flow.fundId));
+    return [...fundIds].some(
+      (fundId) => fundId !== null && spent(before, fundId) !== spent(after, fundId),
+    );
+  });
+}
+
 export function useHandlers(deps: FundsDependencies) {
   function find(book: Book, awardId: string): FundedUse {
     const found = book.uses.find(({ use }) => use.id === awardId);
@@ -225,7 +241,7 @@ export function useHandlers(deps: FundsDependencies) {
       input.funds.map((share) => share.fundId),
       paymentId,
     );
-    return { kind, id, had, warnings };
+    return { kind, id, had, warnings, after };
   }
 
   async function checkAwardFunds({
@@ -250,7 +266,8 @@ export function useHandlers(deps: FundsDependencies) {
     await db.selectFrom('funds.fund').select('id').orderBy('id').forShare().execute();
     const book = await readBook(deps, tx);
     const found = find(book, awardId);
-    const { kind, id, had, warnings } = plan(book, found, body, paymentId);
+    const { kind, id, had, warnings, after } = plan(book, found, body, paymentId);
+    if (changesClosedPeriod(book, found, after)) throw deps.refuse(409, fundsRefusals.yearClosed);
     const warned = [...warnings.values()].some((list) => list.length > 0);
     if (warned && body.reason === '') {
       throw deps.refuse(400, fundsRefusals.warned, [
@@ -327,7 +344,70 @@ export function useHandlers(deps: FundsDependencies) {
           : {}),
       },
     });
+    // Each fund's own history says what was put on it, changed or taken off, and why (#1110). The
+    // reason is free text, so it is kept beside the event and never in it (ADR 0141).
+    for (const fundId of new Set([...had, ...body.funds].map((entry) => entry.fundId))) {
+      const was = had.find((entry) => entry.fundId === fundId);
+      const now = body.funds.find((share) => share.fundId === fundId);
+      const problems = warnings.get(fundId) ?? [];
+      const reason = kept.has(fundId) || problems.length === 0 ? '' : body.reason;
+      const amounts = {
+        ...(was === undefined ? {} : { before: was.amountMinor }),
+        ...(now === undefined ? {} : { after: now.amountMinor }),
+      };
+      if (was?.amountMinor === now?.amountMinor && (reason === '' || was?.reason === reason)) {
+        continue;
+      }
+      const words = now === undefined ? (was?.reason ?? '') : reason;
+      const change = was === undefined ? 'added' : now === undefined ? 'removed' : 'changed';
+      await context.audit.record({
+        action: `funds.fund.${source.kind === 'award' ? 'award' : 'project'}_${change}`,
+        entityId: fundId,
+        changes: {
+          'funds.allocation.source_id':
+            change === 'removed' ? { before: awardId } : { after: awardId },
+          'funds.allocation.amount_minor': amounts,
+          ...(paymentId === null ? {} : { 'funds.allocation.source_kind': { after: kind } }),
+          ...(now === undefined || problems.length === 0
+            ? {}
+            : { 'funds.allocation.warnings': { after: problems } }),
+        },
+        ...(words === '' ? {} : { earlier: { 'funds.allocation.reason': words } }),
+      });
+    }
     return readDetail(tx, awardId);
+  }
+
+  /**
+   * A fund's history with the name of each award or project it was given to, and the reason given
+   * for one as what was said, not as what was said before it.
+   */
+  async function namedHistory<
+    Event extends {
+      readonly action: string;
+      readonly changes: Readonly<Record<string, { before?: unknown; after?: unknown }>>;
+    },
+  >(tx: Tx, events: readonly Event[]): Promise<Event[]> {
+    const source = 'funds.allocation.source_id';
+    const reason = 'funds.allocation.reason';
+    if (!events.some((event) => source in event.changes)) return [...events];
+    const names = new Map((await deps.uses(tx)).map((use) => [use.id, use.name]));
+    const named = (value: unknown) => names.get(String(value)) ?? value;
+    return events.map((event) => {
+      const at = event.changes[source];
+      if (at === undefined) return event;
+      const said = event.changes[reason]?.before;
+      return {
+        ...event,
+        changes: {
+          ...event.changes,
+          [source]: Object.fromEntries(Object.entries(at).map(([key, id]) => [key, named(id)])),
+          ...(said === undefined || event.action.endsWith('_removed')
+            ? {}
+            : { [reason]: { after: said } }),
+        },
+      };
+    });
   }
 
   const setAwardFunds = (args: Args<AwardParams & { body: UseInput }>) =>
@@ -337,5 +417,12 @@ export function useHandlers(deps: FundsDependencies) {
     args: Args<{ params: { awardId: string; paymentId: string }; body: UseInput }>,
   ) => save(args, args.input.params.awardId, args.input.body, args.input.params.paymentId);
 
-  return { listAwardFunds, getAwardFunds, checkAwardFunds, setAwardFunds, setPaymentFunds };
+  return {
+    listAwardFunds,
+    getAwardFunds,
+    checkAwardFunds,
+    setAwardFunds,
+    setPaymentFunds,
+    namedHistory,
+  };
 }

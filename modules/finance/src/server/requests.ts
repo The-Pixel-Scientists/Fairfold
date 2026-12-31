@@ -121,12 +121,37 @@ async function totalsOf(
       .select((eb) => eb.fn.count<string>('r.payee_party_id').distinct().as('payees'))
       .where((eb) => eb.not(eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id'])))
       .executeTakeFirst(),
-    // Those paying a returned payment again that would go to the bank details it came back from.
+    // Those paying a returned payment again that would go to the bank details the last one
+    // came back from, however they were asked for (#1131).
     standingAt(requestsOf(tx), status)
-      .innerJoin('finance.payment_request as back', 'back.id', 'r.again_of')
+      .innerJoin('finance.payment_request as back', (join) =>
+        join
+          .onRef('back.source_module', '=', 'r.source_module')
+          .onRef('back.source_kind', '=', 'r.source_kind')
+          .onRef('back.source_id', '=', 'r.source_id')
+          .onRef('back.payee_party_id', '=', 'r.payee_party_id')
+          .onRef('back.id', '<>', 'r.id')
+          .onRef('back.returned_at', '<=', 'r.requested_at'),
+      )
       .innerJoin('finance.payment_run_item as sent', 'sent.request_id', 'back.id')
       .select((eb) => eb.fn.count<string>('r.id').distinct().as('same'))
       .where('back.status', '=', 'returned')
+      .where((eb) =>
+        eb.not(
+          eb.exists(
+            eb
+              .selectFrom('finance.payment_request as later')
+              .select('later.id')
+              .where('later.status', '=', 'returned')
+              .whereRef('later.source_module', '=', 'back.source_module')
+              .whereRef('later.source_kind', '=', 'back.source_kind')
+              .whereRef('later.source_id', '=', 'back.source_id')
+              .whereRef('later.id', '<>', 'r.id')
+              .whereRef('later.returned_at', '>', 'back.returned_at')
+              .whereRef('later.returned_at', '<=', 'r.requested_at'),
+          ),
+        ),
+      )
       .where((eb) => eb.fn<boolean>('finance.payee_payable', ['r.payee_party_id']))
       .where((eb) =>
         eb(
@@ -495,6 +520,24 @@ export const financePayments = {
     if (existing !== undefined) return { requestId: existing.id, created: false };
     // The base amount is fixed now, at the rate in use today (#144).
     const currency = ask.currency ?? 'GBP';
+    // The last payment for this source may have come back from the bank, and its request then
+    // been taken back: this one pays it again, and says so (#1131).
+    const back = await db
+      .selectFrom('finance.payment_request')
+      .select(['id', 'payee_party_id', 'amount_minor', 'currency'])
+      .where('source_module', '=', ask.source.module)
+      .where('source_kind', '=', ask.source.kind)
+      .where('source_id', '=', ask.source.id)
+      .where('status', '=', 'returned')
+      .orderBy('returned_at', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    const againOf =
+      back?.payee_party_id === ask.payeePartyId &&
+      Number(back.amount_minor) === ask.amountMinor &&
+      back.currency === currency
+        ? back.id
+        : null;
     const { base, rateFor } = await baseOf(tx);
     const rate = currency === base ? null : rateFor(currency);
     if (currency !== base && rate === null) return { noRate: currency };
@@ -517,6 +560,7 @@ export const financePayments = {
         source_kind: ask.source.kind,
         source_id: ask.source.id,
         requested_by: context.membership.id,
+        again_of: againOf,
       })
       .returning('id')
       .executeTakeFirstOrThrow();
@@ -528,6 +572,7 @@ export const financePayments = {
         'finance.payment_request.source_module': { after: ask.source.module },
         'finance.payment_request.source_kind': { after: ask.source.kind },
         'finance.payment_request.source_id': { after: ask.source.id },
+        ...(againOf === null ? {} : { 'finance.payment_request.again_of': { after: againOf } }),
       },
     });
     return { requestId: id, created: true };

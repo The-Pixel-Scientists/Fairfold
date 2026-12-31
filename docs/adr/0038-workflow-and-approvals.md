@@ -574,8 +574,9 @@ S12-84 moves stage moves onto the engine with no change anyone can see:
 - Audit actions, through `defineAuditActions('platform', …)` in
   `packages/domain/src/workflow/`: `platform.approval.requested`,
   `platform.approval.approved`, `platform.approval.rejected`,
-  `platform.approval.withdrawn`, and `platform.approval.viewed` for
-  sensitive reads. Each holds ids and codes only: request, definition
+  `platform.approval.withdrawn`, `platform.approval.viewed` for
+  sensitive reads, and `platform.approvers_needed.changed` where somebody
+  changes how many people a step needs. Each holds ids and codes only: request, definition
   version and step ids, outcome, reason code, and approvals received and
   required. Where the subject is a person, the module supplies the subject
   party id.

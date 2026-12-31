@@ -176,9 +176,11 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
       links.map((link) => link.approval_request_id),
     );
     const elsewhere = await usedElsewhere(tx, rows);
+    const accountNames = await namesToCheck(tx, deps.vault, rows);
     const now = new Date();
     return rows.map((row) => {
       const link = links.find((found) => found.version_id === row.id);
+      const approval = (link && approvals.get(link.approval_request_id)) ?? null;
       return {
         id: row.id,
         payeePartyId: row.payee_party_id,
@@ -197,7 +199,8 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
           .filter((found) => found.version_id === row.id)
           .map((found) => found.verified_by),
         sameDetailsElsewhere: elsewhere.has(row.id),
-        approval: (link && approvals.get(link.approval_request_id)) ?? null,
+        approval,
+        accountName: approval?.canDecide === true ? (accountNames.get(row.id) ?? null) : null,
       };
     });
   }
@@ -643,6 +646,37 @@ export async function usedElsewhere(
         ),
       )
       .map((row) => row.id),
+  );
+}
+
+/**
+ * The name on each account that waits for approval, for whoever approves it
+ * to compare with the payee's (#1145). One that cannot be opened has none, so
+ * that the page can still be read.
+ */
+async function namesToCheck(
+  tx: Tx,
+  vault: BankDetailsVault | undefined,
+  rows: readonly VersionRow[],
+): Promise<ReadonlyMap<string, string>> {
+  const waiting = rows.filter((row) => row.status === 'proposed').map(({ id }) => id);
+  if (vault === undefined || waiting.length === 0) return new Map();
+  const tenantId = await tenantOf(tx);
+  const sealed = await financeDb(tx)
+    .selectFrom('finance.bank_account_version')
+    .select(['id', 'account_name', 'key_version'])
+    .where('id', 'in', waiting)
+    .execute();
+  return new Map(
+    sealed.flatMap(({ id, account_name, key_version }) => {
+      if (account_name === null || key_version === null) return [];
+      try {
+        const place = { column: 'account_name', versionId: id, tenantId } as const;
+        return [[id, vault.open(place, account_name, key_version)] as const];
+      } catch {
+        return [];
+      }
+    }),
   );
 }
 

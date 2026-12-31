@@ -180,6 +180,19 @@ export function ledgerHandlers(deps: FinanceDependencies) {
     return found;
   }
 
+  /** The name each payment's run holds for its payee; none for runs made before names were kept. */
+  async function heldNames(tx: Tx, requests: readonly string[]): Promise<Map<string, string>> {
+    if (requests.length === 0) return new Map();
+    const rows = await financeDb(tx)
+      .selectFrom('finance.payment_run_item')
+      .select(['request_id', 'payee_name'])
+      .where('request_id', 'in', [...requests])
+      .execute();
+    return new Map(
+      rows.flatMap((row) => (row.payee_name === null ? [] : [[row.request_id, row.payee_name]])),
+    );
+  }
+
   async function payments(tx: Tx, from: string, to: string): Promise<LedgerRow[]> {
     const rows = await financeDb(tx)
       .selectFrom('finance.payment_request')
@@ -215,10 +228,14 @@ export function ledgerHandlers(deps: FinanceDependencies) {
       .orderBy('id')
       .limit(MAX_EXPORT_ROWS + 1)
       .execute();
-    const [names, references, grants] = await Promise.all([
+    const [names, held, references, grants] = await Promise.all([
       deps.payeeNames(
         tx,
         rows.map((row) => row.payee_party_id),
+      ),
+      heldNames(
+        tx,
+        rows.map((row) => row.id),
       ),
       referencesOf(
         tx,
@@ -244,7 +261,8 @@ export function ledgerHandlers(deps: FinanceDependencies) {
         amountMinor: Number(row.amount_minor),
         currency: currencyOf(row.currency),
         payeeId: row.payee_party_id,
-        payeeName: names.get(row.payee_party_id) ?? '',
+        // The name the run was approved and paid under, whatever the payee is called now (#1142).
+        payeeName: held.get(row.id) ?? names.get(row.payee_party_id) ?? '',
         payeeReference: references.payees.get(row.payee_party_id) ?? null,
         grantId: grant?.grantId ?? null,
         grantReference: grant?.reference ?? null,

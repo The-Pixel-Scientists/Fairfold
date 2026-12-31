@@ -210,7 +210,8 @@ export async function loadMoveForm() {
   return { funds, periods };
 }
 export const requestMove = (body: MoveInput) => call(routes.requestMove, { body });
-export const approveMove = (moveId: string) => call(routes.approveMove, { params: { moveId } });
+export const approveMove = (moveId: string, confirmed: boolean) =>
+  call(routes.approveMove, { params: { moveId }, query: confirmed ? { confirmed: 'yes' } : {} });
 export const rejectMove = (
   moveId: string,
   body: Parameters<typeof call<typeof routes.rejectMove>>[1]['body'],

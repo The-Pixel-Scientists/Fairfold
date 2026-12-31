@@ -144,6 +144,7 @@ export function moveHandlers(deps: FundsDependencies) {
           warnings: row.warnings.filter((code): code is MoveWarning =>
             (moveWarnings as readonly string[]).includes(code),
           ),
+          now: null,
           status: row.status as MoveStatus,
           approval: {
             approvals: own.filter((decision) => decision.outcome === 'approve').length,
@@ -170,7 +171,12 @@ export function moveHandlers(deps: FundsDependencies) {
   async function readMove(tx: Tx, caller: Caller, moveId: string): Promise<Move> {
     const [found] = (await read(tx, caller, { id: moveId })).moves;
     if (found === undefined) throw deps.notFound();
-    return found;
+    if (found.status !== 'requested') return found;
+    const today = foundIn(await readBook(deps, tx), found);
+    return {
+      ...found,
+      now: { ...today, worse: today.warnings.some((code) => !found.warnings.includes(code)) },
+    };
   }
 
   const listMoves = ({
@@ -183,6 +189,31 @@ export function moveHandlers(deps: FundsDependencies) {
 
   const getMove = ({ tx, context, input }: Args<MoveParams>) =>
     readMove(tx, context, input.params.moveId);
+
+  /** What a move breaks as the budgets stand, and what it would leave free in the first of them. */
+  function foundIn(
+    book: Book,
+    move: {
+      readonly from: { readonly fundId: string; readonly periodId: string };
+      readonly to: { readonly fundId: string };
+      readonly amountMinor: number;
+    },
+  ): { warnings: MoveWarning[]; freeAfterMinor: number } {
+    const fund = book.funds.get(move.from.fundId);
+    const period = book.periods.find((entry) => entry.id === move.from.periodId) ?? null;
+    const free = periodFigures(book, move.from.fundId, period).freeMinor ?? 0;
+    return {
+      warnings: [
+        ...(fund !== undefined &&
+        isBound(typeOf(book.settings, fund.typeKey).treatment) &&
+        move.from.fundId !== move.to.fundId
+          ? (['from_bound'] as const)
+          : []),
+        ...(free < move.amountMinor ? (['leaves_short'] as const) : []),
+      ],
+      freeAfterMinor: free - move.amountMinor,
+    };
+  }
 
   /** The two budgets are open, in one currency, and the first has the money to move. */
   function check(book: Book, body: MoveInput): MoveWarning[] {
@@ -199,12 +230,11 @@ export function moveHandlers(deps: FundsDependencies) {
     const figures = periodFigures(book, from.fund.id, from.period);
     if (figures.budgetMinor === null) throw deps.refuse(409, fundsRefusals.budgetMissing);
     if (figures.budgetMinor < body.amountMinor) throw deps.refuse(409, fundsRefusals.budgetShort);
-    return [
-      ...(isBound(typeOf(book.settings, from.fund.typeKey).treatment) && from.fund.id !== to.fund.id
-        ? (['from_bound'] as const)
-        : []),
-      ...((figures.freeMinor ?? 0) < body.amountMinor ? (['leaves_short'] as const) : []),
-    ];
+    return foundIn(book, {
+      from: { fundId: from.fund.id, periodId: from.period.id },
+      to: { fundId: to.fund.id },
+      amountMinor: body.amountMinor,
+    }).warnings;
   }
 
   async function requestMove({ tx, context, input }: Args<{ body: MoveInput }>): Promise<Move> {
@@ -284,7 +314,14 @@ export function moveHandlers(deps: FundsDependencies) {
     return row;
   }
 
-  async function settle(tx: Tx, context: FundsContext, moveId: string, status: MoveStatus) {
+  async function settle(
+    tx: Tx,
+    context: FundsContext,
+    moveId: string,
+    status: MoveStatus,
+    /** What was found that nobody knew when it was asked for. */
+    worse: readonly MoveWarning[] = [],
+  ) {
     try {
       await fundsDb(tx)
         .updateTable('funds.budget_move')
@@ -301,10 +338,17 @@ export function moveHandlers(deps: FundsDependencies) {
       action: `funds.budget_move.${status}` as
         'funds.budget_move.applied' | 'funds.budget_move.rejected' | 'funds.budget_move.withdrawn',
       entityId: moveId,
+      ...(worse.length === 0
+        ? {}
+        : { changes: { 'funds.budget_move.warnings': { after: [...worse] } } }),
     });
   }
 
-  async function approveMove({ tx, context, input }: Args<MoveParams>): Promise<Move> {
+  async function approveMove({
+    tx,
+    context,
+    input,
+  }: Args<MoveParams & { query: { confirmed?: 'yes' | undefined } }>): Promise<Move> {
     const { moveId } = input.params;
     const row = await waiting(tx, moveId);
     await fundsDb(tx)
@@ -315,18 +359,21 @@ export function moveHandlers(deps: FundsDependencies) {
       .forUpdate()
       .execute();
     const decided = await context.workflow.decide(row.approval_request_id, { outcome: 'approve' });
-    if (decided.status === 'approved') {
-      // The budgets are read again: a move that no longer fits is not applied.
-      check(await readBook(deps, tx), {
-        fromFundId: row.from_fund_id,
-        fromPeriodId: row.from_period_id,
-        toFundId: row.to_fund_id,
-        toPeriodId: row.to_period_id,
-        amountMinor: Number(row.amount_minor),
-        reason: row.reason,
-      });
-      await settle(tx, context, moveId, 'applied');
+    // The budgets are read again: a move that no longer fits is not approved, and one that has
+    // become worse since it was asked for only by somebody who says so (#1107).
+    const found = check(await readBook(deps, tx), {
+      fromFundId: row.from_fund_id,
+      fromPeriodId: row.from_period_id,
+      toFundId: row.to_fund_id,
+      toPeriodId: row.to_period_id,
+      amountMinor: Number(row.amount_minor),
+      reason: row.reason,
+    });
+    const worse = found.filter((code) => !row.warnings.includes(code));
+    if (worse.length > 0 && input.query.confirmed !== 'yes') {
+      throw deps.refuse(409, fundsRefusals.moveWorse);
     }
+    if (decided.status === 'approved') await settle(tx, context, moveId, 'applied', worse);
     return readMove(tx, context, moveId);
   }
 

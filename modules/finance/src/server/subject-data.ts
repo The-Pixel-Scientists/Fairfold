@@ -2,7 +2,8 @@
 //
 // Payments' contribution to subject access (ADR 0016, ADR 0027, ADR 0043):
 // the payee's bank details versions, with who approved and how each was
-// checked, the payments asked for them, the run items that paid them, the
+// checked, the payments asked for them, the run items that paid them or
+// were cancelled, the
 // bank lines they are matched to, the finance tasks on those payments, the references the funder's finance
 // system uses for them, the money they owed back with every reminder about
 // it, and the records of theirs sent to the accounts package. Runs and their approvals name no payee, so none is
@@ -52,6 +53,20 @@ const approvalLink = internal(
   'definition_key',
   'step_id',
 );
+
+/** What a run holds of a payee, and what a cancelled one held. */
+const runItem: Columns = [
+  ...internal(
+    'tenant_id',
+    'id',
+    'run_id',
+    'request_id',
+    'bank_account_version_id',
+    'payee_party_id',
+  ),
+  ...personal('payee_name'),
+  ...internal('amount_minor', 'currency', 'new_account'),
+];
 
 /**
  * Each table, its classified columns, and its subject path: the column that
@@ -131,20 +146,8 @@ export const subjectTables: Readonly<
       'again_of',
     ),
   },
-  'finance.payment_run_item': {
-    column: 'payee_party_id',
-    columns: internal(
-      'tenant_id',
-      'id',
-      'run_id',
-      'request_id',
-      'bank_account_version_id',
-      'payee_party_id',
-      'amount_minor',
-      'currency',
-      'new_account',
-    ),
-  },
+  'finance.payment_run_item': { column: 'payee_party_id', columns: runItem },
+  'finance.payment_run_cancelled_item': { column: 'payee_party_id', columns: runItem },
   'finance.bank_line_payment': {
     column: 'payment_request_id',
     parent: 'finance.payment_request',
