@@ -21,8 +21,7 @@ import { AuthFrame } from '../../auth/AuthFrame.tsx';
 import { useFocusOnChange } from '../../auth/useFocusOnChange.ts';
 import { useFragmentToken } from '../../auth/useFragmentToken.ts';
 
-function EmailChange() {
-  const token = useFragmentToken();
+function EmailChange({ token }: { token: string | null }) {
   const [done, setDone] = useState(false);
   const [refused, setRefused] = useState(false);
   const form = useSubmit(['token'], async () => {
@@ -90,9 +89,10 @@ function EmailChange() {
 }
 
 export default function EmailChangePage() {
+  const token = useFragmentToken();
   return (
     <AuthFrame>
-      <EmailChange />
+      <EmailChange key={token} token={token} />
     </AuthFrame>
   );
 }

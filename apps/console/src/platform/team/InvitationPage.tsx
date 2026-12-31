@@ -119,8 +119,7 @@ const newTab = (
   </>
 );
 
-function Invitation() {
-  const token = useFragmentToken();
+function Invitation({ token }: { token: string | null }) {
   const { state, reload } = useSession();
   const { tenant } = useTenantLook();
   const [refused, setRefused] = useState(false);
@@ -188,9 +187,10 @@ function Invitation() {
 }
 
 export default function InvitationPage() {
+  const token = useFragmentToken();
   return (
     <AuthFrame>
-      <Invitation />
+      <Invitation key={token} token={token} />
     </AuthFrame>
   );
 }
