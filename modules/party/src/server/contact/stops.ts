@@ -4,7 +4,8 @@
 // (ADR 0033): a suppression for each channel, and the end of any consent it
 // covers, as the person's own unsubscribe does, so that the consent history
 // and every count agree. Each row has its audit event, which names fields
-// and never values. A suppression is never changed or taken away.
+// and never values. A suppression is never changed or taken away, and one made
+// on a record that was merged into this person's stops them too.
 
 import type { DB } from '@pixel-scientists/db/generated/party';
 import { consentPurposeLabel } from '@pixel-scientists/domain/platform';
@@ -12,6 +13,7 @@ import { consentPurposeLabel } from '@pixel-scientists/domain/platform';
 import type { ConsentChannel, ContactStopInput, ContactStops } from '../../contracts/index.ts';
 import type { PartyAudit } from '../handlers.ts';
 import { consentPurposesIn } from '../purposes.ts';
+import { partyMergeSet } from '../subject-data.ts';
 import { partyDb, type Tx } from '../tables.ts';
 import { emailRecipient } from './check.ts';
 
@@ -36,6 +38,7 @@ const fields = (table: string, columns: readonly string[]) =>
 
 export async function contactStops(tx: Tx, personId: string): Promise<ContactStops> {
   const purposes = await consentPurposesIn(tx);
+  const people = await partyMergeSet(tx, personId);
   const choices = await stopDb(tx)
     .selectFrom('party.current_consent')
     .select(['purpose', 'channel', 'state', 'suppressed', 'recorded_at'])
@@ -46,7 +49,7 @@ export async function contactStops(tx: Tx, personId: string): Promise<ContactSto
   const stops = await stopDb(tx)
     .selectFrom('party.suppression')
     .select(['id', 'purpose', 'channel', 'reason', 'recorded_at'])
-    .where('person_id', '=', personId)
+    .where('person_id', 'in', people)
     .where('reason', '<>', 'bounced')
     .orderBy('recorded_at', 'desc')
     .orderBy('id')
@@ -83,10 +86,11 @@ async function stoppedAlready(
   channel: ConsentChannel,
   purpose: string | null,
 ): Promise<boolean> {
+  const people = await partyMergeSet(tx, personId);
   const row = await stopDb(tx)
     .selectFrom('party.suppression as s')
     .select('s.id')
-    .where('s.person_id', '=', personId)
+    .where('s.person_id', 'in', people)
     .where('s.channel', '=', channel)
     .where('s.reason', '<>', 'bounced')
     .where((eb) =>
@@ -100,7 +104,7 @@ async function stoppedAlready(
           eb
             .selectFrom('party.consent as g')
             .select('g.id')
-            .where('g.person_id', '=', personId)
+            .where('g.person_id', 'in', people)
             .where('g.channel', '=', channel)
             .where('g.state', '=', 'given')
             .where('g.source', '=', 'portal')
