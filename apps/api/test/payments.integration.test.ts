@@ -1506,6 +1506,21 @@ describe('an instalment of an award', () => {
     // Undone while the payment made again still waits: paid again, and nothing waits.
     const undone = await ok<Returned>(call(releaser, 'POST', `/requests/${requestId}/return/undo`));
     expect(undone).toMatchObject({ status: 'paid', paidOn: today, cameBack: null });
+    // The payee's history keeps the day it came back, why, and the note (#1135).
+    const { events: about } = await ok<{ events: { action: string; changes: object }[] }>(
+      call(clerk, 'GET', `/payees/${trust}/history`),
+    );
+    expect(
+      about.find(({ action }) => action === 'finance.payment_request.return_undone')?.changes,
+    ).toEqual({
+      'finance.payment_request.status': { before: 'returned', after: 'paid' },
+      'finance.payment_request.returned_on': { before: today, after: null },
+      'finance.payment_request.returned_reason': { before: 'account_closed', after: null },
+      'finance.payment_request.returned_note': { before: 'Closed in March' },
+    });
+    expect(
+      JSON.stringify(await events(tenantA, 'finance.payment_request.return_undone')),
+    ).not.toContain('Closed in March');
     expect(await ofInstalment('waiting')).toEqual([]);
     expect(await late()).toBe(0);
     await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'notReturned');

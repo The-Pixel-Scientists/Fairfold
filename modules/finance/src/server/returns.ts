@@ -9,8 +9,9 @@
 //
 // A return recorded in error is undone while the payment made again is
 // still waiting and in no run: that request is cancelled, and the returned
-// one is paid again on the day it was paid. Each step is audited with ids
-// and codes, never the note.
+// one is paid again on the day it was paid. Each step is audited with ids,
+// days and codes. The note is in no audit event: undoing a return keeps it
+// beside the event, for the payee's own history (ADR 0141).
 
 import { funderToday } from '@pixel-scientists/db';
 
@@ -224,6 +225,7 @@ export function returnHandlers(
       subjectPartyId: found.payee_party_id,
       changes: {
         'finance.payment_request.status': { before: 'paid', after: 'returned' },
+        'finance.payment_request.returned_on': { after: returnedOn },
         'finance.payment_request.returned_reason': { after: reason },
       },
     });
@@ -250,7 +252,17 @@ export function returnHandlers(
     const db = financeDb(tx);
     const found = await db
       .selectFrom('finance.payment_request')
-      .select(['id', 'status', 'payee_party_id', 'source_module', 'source_kind', 'source_id'])
+      .select((eb) => [
+        'id',
+        'status',
+        'payee_party_id',
+        'source_module',
+        'source_kind',
+        'source_id',
+        eb.cast<string | null>('returned_on', 'text').as('returned_on'),
+        'returned_reason',
+        'returned_note',
+      ])
       .where('id', '=', requestId)
       .forUpdate()
       .executeTakeFirst();
@@ -299,7 +311,15 @@ export function returnHandlers(
       action: 'finance.payment_request.return_undone',
       entityId: requestId,
       subjectPartyId: found.payee_party_id,
-      changes: { 'finance.payment_request.status': { before: 'returned', after: 'paid' } },
+      // Undoing clears the return from the payment, so its history keeps what was said (#1135).
+      changes: {
+        'finance.payment_request.status': { before: 'returned', after: 'paid' },
+        'finance.payment_request.returned_on': { before: found.returned_on, after: null },
+        'finance.payment_request.returned_reason': { before: found.returned_reason, after: null },
+      },
+      ...(found.returned_note === ''
+        ? {}
+        : { earlier: { 'finance.payment_request.returned_note': found.returned_note } }),
     });
     return read(tx, requestId);
   }
