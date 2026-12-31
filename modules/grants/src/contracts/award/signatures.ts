@@ -56,6 +56,18 @@ export const agreementSignatureSchema = z.object({
 
 export type AgreementSignature = z.infer<typeof agreementSignatureSchema>;
 
+/** An offer of the agreement before the one that stands: what it said, and who signed it. */
+export const earlierOfferSchema = z.object({
+  /** Which offer it was, from 1. */
+  offer: z.int(),
+  terms: z.string(),
+  signaturesNeeded: z.int(),
+  offeredAt: z.iso.datetime(),
+  signatures: z.array(agreementSignatureSchema),
+});
+
+export type EarlierOffer = z.infer<typeof earlierOfferSchema>;
+
 /** The payment a condition holds back, by its place in the schedule. */
 export const heldPaymentSchema = z.object({
   number: z.int(),
@@ -85,6 +97,8 @@ export const signingShape = {
   signatures: z.array(agreementSignatureSchema).default([]),
   /** Signatures that were ended by a change, or by taking back the offer, the first first. */
   earlier: z.array(agreementSignatureSchema).default([]),
+  /** What each offer that was taken back said, the latest first (#1075). */
+  earlierOffers: z.array(earlierOfferSchema).default([]),
   /**
    * The conditions it was accepted with, where the award has others now, or one
    * that holds back another payment or is met another way; null where it does not.

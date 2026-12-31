@@ -240,6 +240,23 @@ describe("a submission's reviewers", () => {
     expect(within(panel).queryByRole('button', { name: /^Remove/ })).toBeNull();
   });
 
+  it('marks a review the applicant has changed their answers since (#1115)', async () => {
+    stubApi(
+      detailReads([
+        assignment(1, { status: 'submitted', scored: true, answersChanged: true }),
+        assignment(2, { reviewer: people.tom, status: 'submitted', scored: true }),
+      ]),
+    );
+    openConsole(DETAIL);
+
+    const panel = await screen.findByRole('region', { name: 'Reviewers' });
+    const [marked, ...rest] = await within(panel).findAllByText(
+      'Answers changed since this review',
+    );
+    expect(marked?.closest('li')?.textContent).toContain('Priya Shah');
+    expect(rest).toEqual([]);
+  });
+
   it('removes an assignment that has not been scored, after asking', async () => {
     const user = userEvent.setup();
     let removed = false;

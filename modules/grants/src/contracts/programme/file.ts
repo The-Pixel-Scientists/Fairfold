@@ -18,6 +18,7 @@ import { formDefinitionInputSchema } from '../forms/inputs.ts';
 import { reportFormInputSchema } from '../reports/routes.ts';
 import { programmeAreaInputSchema } from './area.ts';
 import { programmeTermsInputSchema } from './terms.ts';
+import { entryMessages, roundEntryFileSchema } from './entry.ts';
 import {
   caseFileSchema,
   colleaguesFileSchema,
@@ -50,6 +51,8 @@ const stageFileSchema = z.strictObject({
   criteria: rubricInputSchema.shape.criteria,
   /** Questions reviewers answer in words, in order. A file from before questions existed has none. */
   questions: rubricInputSchema.shape.questions,
+  /** The day its reviews are due. Left out where it has none. */
+  reviewsDueOn: rubricInputSchema.shape.reviewsDueOn,
   /** The funder's name for its own kind of review, which an import uses where it has none. */
   reviewKindName: line(60, programmeMessages.reviewKindName).optional(),
 });
@@ -76,6 +79,8 @@ const roundFileSchema = z
           seen.add(name);
         });
       }),
+    /** Who can apply. A file from before this was kept leaves it out, and the round is open to every organisation. */
+    entry: roundEntryFileSchema.optional(),
     /** The newest application form: published if there is one, otherwise the draft. */
     applicationForm: formDefinitionInputSchema.nullable(),
     /** The round's equality monitoring form, if it has one. */
@@ -125,6 +130,16 @@ export const programmeFileSchema = z
     views: viewsFileSchema.optional(),
   })
   .superRefine(({ rounds, views }, context) => {
+    rounds.forEach(({ entry }, index) => {
+      const from = entry?.interestRound ?? null;
+      if (from === null || (from !== index && from < rounds.length)) return;
+      context.addIssue({
+        code: 'custom',
+        message: entryMessages.interestRound,
+        params: catalogueParams,
+        path: ['rounds', index, 'entry', 'interestRound'],
+      });
+    });
     (views ?? []).forEach(({ filter }, index) => {
       if (filter.round === undefined && filter.stage === undefined) return;
       const round = filter.round === undefined ? undefined : rounds[filter.round];

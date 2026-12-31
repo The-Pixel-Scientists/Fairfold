@@ -10,6 +10,7 @@
 import { funderDays } from '@pixel-scientists/db';
 
 import type { PaymentBasis } from '../../contracts/index.ts';
+import { withdrawnOffers } from '../award/status.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { applicantNames } from '../applicants.ts';
@@ -83,7 +84,7 @@ export interface AwardFunding {
   readonly awardedOn: string;
   readonly programme: { readonly id: string; readonly title: string };
   readonly currency: string;
-  /** What the award is now worth; for a closed grant, what was paid on it. */
+  /** What the award is now worth; for a closed grant or an offer withdrawn, what was paid on it and what Payments still has to pay. */
   readonly amountMinor: number;
   readonly closed: boolean;
   /** Awarded and not in the payment schedule yet. */
@@ -195,7 +196,11 @@ export async function awardFunding(
   const varied = new Map(
     variations.map((row) => [row.application_id, Number(row.award_after_minor)]),
   );
-  const closed = new Set(closeouts.map((row) => row.application_id));
+  // An offer taken back is over as a closed grant is: nothing more is sent.
+  const closed = new Set([
+    ...closeouts.map((row) => row.application_id),
+    ...(await withdrawnOffers(tx, ids)),
+  ]);
   const instalmentsOf = Map.groupBy(instalments, (row) => row.application_id);
   const earlierOf = Map.groupBy(earlier, (row) => row.application_id);
   const repaymentsOf = Map.groupBy(repayments, (row) => row.application_id);
@@ -210,6 +215,9 @@ export async function awardFunding(
       const on = row.requested_at === null ? row.paid_on : (states?.get(row.id)?.paidOn ?? null);
       const flow = { id: row.id, amountMinor: Number(row.amount_minor) };
       if (on === null) {
+        // Closing a grant released what was still to pay on it, but not what
+        // Payments still has to pay, as one the bank sent back (#1132).
+        if (isClosed && states?.has(row.id) !== true) continue;
         due.push({ ...flow, on: row.due_on, state: 'promised' });
         if (row.basis === 'contingent') contingentMinor += flow.amountMinor;
       } else paid.push({ ...flow, on, state: 'spent' });
@@ -239,12 +247,11 @@ export async function awardFunding(
       awardedOn: award.released_at === null ? '' : dayOf(award.released_at),
       programme: { id: award.programme_id, title: award.programme_title },
       currency,
-      amountMinor: isClosed ? sum(paid) : awardMinor,
+      amountMinor: isClosed ? sum(paid) + sum(due) : awardMinor,
       closed: isClosed,
       undatedMinor: isClosed ? 0 : Math.max(0, awardMinor - sum(paid) - sum(due)),
-      contingentMinor: isClosed ? 0 : contingentMinor,
-      // Closing a grant released what was still to pay on it.
-      flows: [...paid, ...(isClosed ? [] : due), ...returned],
+      contingentMinor,
+      flows: [...paid, ...due, ...returned],
     };
   });
 }

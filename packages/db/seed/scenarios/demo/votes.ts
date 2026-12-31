@@ -70,11 +70,11 @@ const templates = {
     ].join('\n'),
   },
   waitlisted: {
-    subject: '{{programme_title}}: you are on our reserve list',
+    subject: '{{programme_title}}: you are on our waiting list',
     body: [
       'Dear {{given_name}},',
       '',
-      'Thank you for putting {{organisation_name}} forward for {{programme_title}} ({{round_title}}). You are on our reserve list, and we will email you if that changes.',
+      'Thank you for putting {{organisation_name}} forward for {{programme_title}} ({{round_title}}). You are on our waiting list, and we will email you if that changes.',
       '',
       '{{portal_link}}',
     ].join('\n'),

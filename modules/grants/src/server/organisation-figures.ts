@@ -13,6 +13,7 @@
 import { currencyOf as currencyOfCode, type Currency } from '@pixel-scientists/domain/platform';
 
 import { baseConverter } from './currency.ts';
+import { variedAwards } from './export/awards.ts';
 import type { GrantsPayments, SentPaymentState } from './programme/context.ts';
 import type { Tx } from './programme/tables.ts';
 
@@ -80,6 +81,11 @@ export async function organisationFigures(
           .where('outcome', '=', 'accepted')
           .where('released_at', 'is not', null)
           .execute();
+  // Each award as it stands now, as the grants register gives it (#1080).
+  const varied = await variedAwards(
+    tx,
+    decisions.map((row) => row.application_id),
+  );
   const funded = new Set(decisions.map(({ application_id }) => application_id));
   const instalments =
     funded.size === 0
@@ -122,7 +128,15 @@ export async function organisationFigures(
       currency: converter.base,
       awardedMinor: decisions
         .filter((row) => own(row.application_id))
-        .reduce((sum, row) => sum + inBase(row.application_id, Number(row.amount_minor ?? 0)), 0),
+        .reduce(
+          (sum, row) =>
+            sum +
+            inBase(
+              row.application_id,
+              Number(varied.get(row.application_id)?.amountMinor ?? row.amount_minor ?? 0),
+            ),
+          0,
+        ),
       paidMinor:
         payments
           .filter((row) => own(row.application_id))

@@ -22,6 +22,7 @@ import {
 import { z } from 'zod';
 
 import { localDateTimeSchema } from '../programme/inputs.ts';
+import { outcomeSchema } from '../programme/lists.ts';
 import { voteKinds } from './count.ts';
 import type { VoteKind } from './count.ts';
 
@@ -105,6 +106,9 @@ export const voteMessages = {
   chooseEach: 'Say whether each one goes forward.',
   reasonNeeded: 'Say why this one does not go forward. One with less support does.',
   confirmFirst: 'Confirm the outcome first.',
+  withdrawnForward: 'This submission has been withdrawn, so it cannot go forward.',
+  withdrawnSince:
+    'One that goes forward has been withdrawn since. Change the outcome before you publish the results.',
   undecided:
     'Applicants have to hear from you before they read a result. Record and release a decision for everybody on the ballot first.',
   published: 'The results are published, so nothing here changes.',
@@ -125,6 +129,10 @@ export const voteOptionSchema = z.object({
   outcome: z.object({ goesForward: z.boolean(), reason: z.string() }).nullable(),
   /** Whether the applicant's own decision has been released, which publishing waits for. */
   decisionReleased: z.boolean(),
+  /** What the applicant was told. Absent until their decision is released. */
+  decision: outcomeSchema.optional(),
+  /** Its applicant withdrew it, so it gets no decision and cannot go forward. Absent when they have not. */
+  withdrawn: z.boolean().optional(),
 });
 export type VoteOption = z.infer<typeof voteOptionSchema>;
 

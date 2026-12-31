@@ -7,8 +7,9 @@
 // the funder lists those. Communications keeps its own list of the awards
 // staff hold back, and passes their ids in.
 
-import { searchPattern } from '@pixel-scientists/domain/platform';
+import { searchPattern, todayIn } from '@pixel-scientists/domain/platform';
 import type { Tx } from '../programme/tables.ts';
+import { variedAwards, withVariations } from './awards.ts';
 import { exportDb } from './tables.ts';
 
 export interface PublicAwardFilter {
@@ -76,6 +77,8 @@ async function matching(tx: Tx, filter: PublicAwardFilter) {
           .selectFrom('grants.grant_status as s')
           .select('s.status')
           .whereRef('s.application_id', '=', 'a.id')
+          // A withdrawal still to come has not taken the offer back yet.
+          .where('s.effective_on', '<=', eb.cast<Date>(eb.val(todayIn(timezone)), 'date'))
           .orderBy('s.effective_on', 'desc')
           .orderBy('s.created_at', 'desc')
           .orderBy('s.id', 'desc')
@@ -144,7 +147,14 @@ export async function listPublicAwards(
     .offset(skip)
     .limit(limit)
     .execute();
-  return rows.map((row) => ({
+  const awards = withVariations(
+    rows,
+    await variedAwards(
+      tx,
+      rows.map((row) => row.application_id),
+    ),
+  );
+  return awards.map((row) => ({
     applicationId: row.application_id,
     recipient: row.applicant_kind === 'individual' ? null : row.recipient,
     programme: row.programme,

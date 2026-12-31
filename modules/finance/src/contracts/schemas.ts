@@ -368,6 +368,8 @@ export const paymentRequestSchema = z.object({
   leftBankOn: date.nullable().default(null),
   /** The number of its record in the accounts package, once there is one. */
   accountsNumber: z.string().nullable().default(null),
+  /** Whether the grant's offer has been withdrawn since the payment was asked for (#1129). */
+  offerWithdrawn: z.boolean().default(false),
 });
 
 export type PaymentRequest = z.infer<typeof paymentRequestSchema>;
@@ -529,6 +531,8 @@ export const paymentRunItemSchema = z.object({
    * already in, and when that file was last saved: it may have been paid (#1130).
    */
   earlierFile: z.object({ runId: idSchema, savedAt: time }).nullable().default(null),
+  /** Whether the grant's offer has been withdrawn since the payment was asked for (#1129). */
+  offerWithdrawn: z.boolean().default(false),
 });
 
 export type PaymentRunItem = z.infer<typeof paymentRunItemSchema>;

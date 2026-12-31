@@ -155,7 +155,8 @@ const subjectPages: Readonly<Record<string, (subjectId: string) => SubjectPage>>
   }),
   // A variation is reached through its grant's application.
   [variationWorkflow.key]: (id) => ({
-    to: `/submissions/${id}`,
+    // The tab that shows what would change (#1168).
+    to: `/submissions/${id}#finance`,
     label: 'Open the application',
     needs: 'grants.applications.read',
     decidedThere:

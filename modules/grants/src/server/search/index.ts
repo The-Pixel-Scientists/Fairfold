@@ -20,6 +20,7 @@ import {
 } from '@pixel-scientists/domain/platform/search';
 import { partySearch } from '@pixel-scientists/party/server';
 
+import { withdrawnOffers } from '../award/status.ts';
 import { grantStatuses, outcomes, submissionStatuses } from '../../contracts/index.ts';
 import type { ApplicationStatus, Outcome } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -68,19 +69,22 @@ interface Standing {
   readonly released: Date | null;
   readonly agreement: string | null;
   readonly closed: boolean;
+  readonly takenBack: boolean;
   readonly revising: boolean;
 }
 
 /** Where a grant stands, as the grants register has it. */
-const grantStanding = ({ closed, released, agreement }: Standing): string =>
+const grantStanding = ({ closed, takenBack, released, agreement }: Standing): string =>
   grantStatuses[
     closed
       ? 'closed'
-      : released === null
-        ? 'to_release'
-        : agreement !== null && agreement !== 'accepted'
-          ? 'agreement'
-          : 'live'
+      : takenBack
+        ? 'withdrawn'
+        : released === null
+          ? 'to_release'
+          : agreement !== null && agreement !== 'accepted'
+            ? 'agreement'
+            : 'live'
   ];
 
 /** Where a submission stands: withdrawn, back with its applicant, decided, or the stage it is in. */
@@ -148,6 +152,8 @@ async function find(tx: Tx, request: SearchRequest, awarded: boolean) {
       const isAward = eb.and([
         eb('d.outcome', 'is not distinct from', 'accepted'),
         eb('d.amount_minor', 'is not', null),
+        // Withdrawn before its award was released, it is no grant (#1162).
+        eb('a.status', '<>', 'withdrawn'),
       ]);
       return awarded ? isAward : eb.not(isAward);
     })
@@ -160,6 +166,12 @@ async function find(tx: Tx, request: SearchRequest, awarded: boolean) {
     .limit(request.limit)
     .execute();
   const at = (organisationId: string) => rank.get(organisationId)?.index ?? found.length;
+  const takenBack = awarded
+    ? await withdrawnOffers(
+        tx,
+        rows.map((row) => row.id),
+      )
+    : new Set<string>();
   return rows
     .map((row, order) => ({ row, order }))
     .sort((a, b) => at(a.row.organisation_id) - at(b.row.organisation_id) || a.order - b.order)
@@ -172,6 +184,7 @@ async function find(tx: Tx, request: SearchRequest, awarded: boolean) {
         (awarded ? grantStanding : submissionStanding)({
           ...row,
           closed: Boolean(row.closed),
+          takenBack: takenBack.has(row.id),
           revising: Boolean(row.revising),
         }),
         DETAIL_MAX,

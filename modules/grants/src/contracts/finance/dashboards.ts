@@ -8,8 +8,9 @@
 // control (ADR 0032), never a dashboard that shows small numbers.
 //
 // - A round: how many applications were started, sent and withdrawn, how
-//   many passed eligibility and reached each stage, what was asked (the
-//   planned budget lines of sent applications) against the round's budget,
+//   many passed eligibility and reached each stage, what was asked for (the
+//   amount each application gives, or its budget where it gives none, less
+//   those withdrawn) against the round's budget,
 //   what was awarded, applications sent on each day the round was open (in
 //   the round's own time zone), and the countries the work is in.
 // - A programme: each round side by side in the order they opened, and what
@@ -70,11 +71,17 @@ export const roundDashboardSchema = z.object({
     submitted: count,
     withdrawn: count,
     eligible: count,
+    /** False where the round's forms ask no eligibility questions, so `eligible` says nothing. An older server leaves it out. */
+    asksEligibility: z.boolean().optional(),
     decided: count,
     awarded: count,
     askedMinor: minor,
-    /** Applications sent with a budget, which is what `askedMinor` adds up. */
+    /** Applications that ask for an amount or give a budget, which is what `askedMinor` adds up. */
     asking: count,
+    /** What their budgets come to, how many have one, and how many of those differ from the amount asked for. */
+    budgetsMinor: minor.optional(),
+    budgets: count.optional(),
+    budgetsDiffer: count.optional(),
     awardedMinor: minor,
   }),
   decisionTimes: decisionTimesSchema,

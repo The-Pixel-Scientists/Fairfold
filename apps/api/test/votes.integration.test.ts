@@ -508,6 +508,72 @@ describe('counting and after', () => {
     await refused(move(id, 'cancelled'), 409, voteMessages.published);
   });
 
+  it('marks a submission withdrawn during the vote, keeps it from going forward, and publishes without it (#1146)', async () => {
+    const { id, codes, options, submissions, roundId } = await open(1);
+    const [garden = '', hall = '', kitchen = ''] = submissions;
+    await answer(cast(id, codes[0] ?? '', [options.hall]));
+    const shown = async () =>
+      (await answer<PublicVote>(t.send(undefined, 'GET', page(id)))).options.map(
+        ({ withdrawn }) => withdrawn,
+      );
+    expect(await shown()).toEqual([undefined, undefined, undefined]);
+    await answer(t.send(t.ann, 'POST', t.path(hall, '/withdraw')));
+    expect(await shown()).toEqual([undefined, true, undefined]);
+    expect((await read(id)).options.map(({ withdrawn }) => withdrawn)).toEqual([
+      undefined,
+      true,
+      undefined,
+    ]);
+
+    await answer(move(id, 'closed'));
+    await answer(post(id, '/count'));
+    const outcome = (forward: string) =>
+      t.send(t.managerA, 'PUT', path(id, '/outcome'), {
+        options: Object.values(options).map((optionId) => ({
+          optionId,
+          goesForward: optionId === forward,
+        })),
+      });
+    await refused(outcome(options.hall), 400, voteMessages.withdrawnForward);
+    // It had the most support, and needs no reason: it was withdrawn.
+    await answer(outcome(options.garden));
+
+    const publish = () =>
+      t.send(t.managerA, 'POST', path(id, '/publish'), undefined, 'console', new Date());
+    await refused(publish(), 409, voteMessages.undecided);
+    await t.recorded(garden, declined);
+    await t.recorded(kitchen, accepted());
+    await answer(t.release(roundId));
+    // Staff read what each was told beside its result (#1152).
+    expect((await read(id)).options.map(({ decision }) => decision)).toEqual([
+      'declined',
+      undefined,
+      'accepted',
+    ]);
+    expect((await expectList({ need: 'publish' })).map((row) => row.id)).toContain(id);
+    expect((await answer<VoteDetail>(publish())).state).toBe('published');
+  });
+
+  it('will not publish one as going forward that was withdrawn after the outcome was confirmed (#1146)', async () => {
+    const { id, options, submissions } = await open(1);
+    await answer(move(id, 'closed'));
+    await answer(post(id, '/count'));
+    await answer(
+      t.send(t.managerA, 'PUT', path(id, '/outcome'), {
+        options: Object.values(options).map((optionId) => ({
+          optionId,
+          goesForward: optionId === options.garden,
+        })),
+      }),
+    );
+    await answer(t.send(t.ann, 'POST', t.path(submissions[0] ?? '', '/withdraw')));
+    await refused(
+      t.send(t.managerA, 'POST', path(id, '/publish'), undefined, 'console', new Date()),
+      409,
+      voteMessages.withdrawnSince,
+    );
+  });
+
   it('scores a ranked ballot by points, and shares out a budget', async () => {
     const ranked = await open(2, { kind: 'ranked', maxChoices: 3 });
     const { garden, hall, kitchen } = ranked.options;

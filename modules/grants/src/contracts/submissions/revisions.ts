@@ -7,17 +7,19 @@
 // and its answers and files open to the applicant again until they send
 // their changes, or staff take the request back. One request is open at a
 // time. Each request keeps the stable ids of the questions whose answers
-// changed (architecture rule 7), never the answers.
+// changed (architecture rule 7), and staff read what each said before the
+// change and after it, as they may see it (migration 0610).
 //
 // Staff read the requests with `grants.applications.read`; the reason is the
 // message on the application's thread, so reading it is a read of the
 // thread, as the messages routes record.
 
 import { idSchema } from '@pixel-scientists/domain';
-import { defineRoute } from '@pixel-scientists/domain/api';
+import { defineRoute, projectedAnswersSchemas } from '@pixel-scientists/domain/api';
 import { inOurWords } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
+import { attachmentViewSchema } from '../attachments/answers.ts';
 import { memberRefSchema } from './answers.ts';
 
 export const revisionMessages = {
@@ -80,6 +82,17 @@ export const revisionSchema = z.object({
   closedAt: z.iso.datetime().nullable(),
   closedBy: memberRefSchema.nullable(),
   answersVersionAfter: z.int().nullable(),
+  /**
+   * Once closed, what those questions said before the change and after it, and the files either
+   * names. Absent for a request made before the earlier answers were kept.
+   */
+  answers: z
+    .object({
+      before: projectedAnswersSchemas.staff,
+      after: projectedAnswersSchemas.staff,
+      files: z.array(attachmentViewSchema),
+    })
+    .optional(),
 });
 
 export type Revision = z.infer<typeof revisionSchema>;

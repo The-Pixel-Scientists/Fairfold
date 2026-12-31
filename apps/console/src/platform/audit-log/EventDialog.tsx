@@ -8,6 +8,7 @@ import {
   actorName,
   entityLabel,
   entityModule,
+  eventCurrency,
   fieldLabel,
   formatWhen,
   valueText,
@@ -15,13 +16,29 @@ import {
 
 type Change = AuditEvent['changes'][string];
 
-function Side({ name, change, side }: { name: string; change: Change; side: 'before' | 'after' }) {
+function Side({
+  name,
+  field,
+  currency,
+  change,
+  side,
+}: {
+  name: string;
+  field: string;
+  currency: string | undefined;
+  change: Change;
+  side: 'before' | 'after';
+}) {
   const value = change[side];
   return (
     <div>
       <dt className="text-sm font-medium text-muted">{name}</dt>
       <dd className="break-words">
-        {value === undefined ? <span className="text-muted">Not recorded</span> : valueText(value)}
+        {value === undefined ? (
+          <span className="text-muted">Not recorded</span>
+        ) : (
+          valueText(value, field, currency)
+        )}
       </dd>
     </div>
   );
@@ -36,19 +53,28 @@ function listChange({ before, after }: Change) {
 }
 
 /** Long lists are compared for the reader: two of 76 codes hide the one that changed (#1157). */
-function Values({ change }: { change: Change }) {
+function Values({
+  field,
+  currency,
+  change,
+}: {
+  field: string;
+  currency: string | undefined;
+  change: Change;
+}) {
+  const of = { field, currency };
   const list = listChange(change);
   return (
     <dl className="grid gap-x-4 gap-y-1 text-body sm:grid-cols-2">
       {list === null ? (
         <>
-          <Side name="Before" change={change} side="before" />
-          <Side name="After" change={change} side="after" />
+          <Side name="Before" {...of} change={change} side="before" />
+          <Side name="After" {...of} change={change} side="after" />
         </>
       ) : (
         <>
-          <Side name="Added" change={{ after: list.added }} side="after" />
-          <Side name="Taken away" change={{ after: list.taken }} side="after" />
+          <Side name="Added" {...of} change={{ after: list.added }} side="after" />
+          <Side name="Taken away" {...of} change={{ after: list.taken }} side="after" />
         </>
       )}
     </dl>
@@ -57,6 +83,7 @@ function Values({ change }: { change: Change }) {
 
 function Changes({ changes }: { changes: AuditEvent['changes'] }) {
   const fields = Object.entries(changes);
+  const currency = eventCurrency(changes);
   if (fields.length === 0) {
     return <p className="text-body text-muted">The log holds no details of what changed.</p>;
   }
@@ -71,7 +98,7 @@ function Changes({ changes }: { changes: AuditEvent['changes'] }) {
           {change.before === undefined && change.after === undefined ? (
             <p className="text-body">Changed</p>
           ) : (
-            <Values change={change} />
+            <Values field={id} currency={currency} change={change} />
           )}
         </li>
       ))}

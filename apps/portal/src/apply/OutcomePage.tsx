@@ -19,7 +19,7 @@ import { MessagesLink } from './messagesLink.tsx';
 import { ApplyPage, ApplyScreen, Block, Steps } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationRead } from './reads.ts';
-import { StatusTag } from './status.tsx';
+import { isWithdrawn, OfferWithdrawn, StatusTag } from './status.tsx';
 import { loadingApplication, nameOf, noApplication, placeOf, statusView } from './views.tsx';
 
 type Released = NonNullable<Application['outcome']>;
@@ -44,7 +44,11 @@ function ResultPanel({
     >
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-muted">
         {label}
-        <StatusTag status={application.status} winners={application.round.namesWinners} />
+        <StatusTag
+          status={application.status}
+          winners={application.round.namesWinners}
+          outcome={application.outcome}
+        />
       </p>
       {children}
       <p className={cx('max-w-prose text-body text-ink', wrap)}>
@@ -129,21 +133,37 @@ const awardedSteps = [
   },
 ];
 
-function Awarded({ application, amount }: { application: Application; amount: string }) {
+function Awarded({
+  application,
+  amount,
+  first,
+}: {
+  application: Application;
+  amount: string;
+  /** What was first awarded, where it has changed since. */
+  first: string | null;
+}) {
+  const withdrawn = isWithdrawn(application.outcome);
   return (
     <>
+      {withdrawn && <OfferWithdrawn />}
       <ResultPanel application={application} label="Your grant" className="bg-success-soft">
         <p className="text-lg text-ink">
           You have been awarded{' '}
           <span className="mt-1 block text-4xl font-semibold tracking-tight tabular-nums">
             {amount}
           </span>
+          {first !== null && (
+            <span className="mt-1 block text-body text-muted">First awarded as {first}</span>
+          )}
         </p>
       </ResultPanel>
       <Feedback application={application} />
-      <Block title="What happens next">
-        <Steps steps={awardedSteps} />
-      </Block>
+      {!withdrawn && (
+        <Block title="What happens next">
+          <Steps steps={awardedSteps} />
+        </Block>
+      )}
       <Ways applicationId={application.id} more={<GrantLink applicationId={application.id} />} />
     </>
   );
@@ -215,11 +235,19 @@ function outcomeView(application: Application, outcome: Released): View {
   switch (outcome.result) {
     case 'accepted':
       return {
-        heading: heading(
-          'Your application was successful',
-          'Congratulations, and thank you for taking the time to apply.',
+        heading: isWithdrawn(outcome)
+          ? heading('The offer of a grant was withdrawn', 'Thank you for taking the time to apply.')
+          : heading(
+              'Your application was successful',
+              'Congratulations, and thank you for taking the time to apply.',
+            ),
+        body: (
+          <Awarded
+            application={application}
+            amount={formatMoney(outcome.amount)}
+            first={outcome.firstAmount === undefined ? null : formatMoney(outcome.firstAmount)}
+          />
         ),
-        body: <Awarded application={application} amount={formatMoney(outcome.amount)} />,
       };
     case 'waitlisted':
       return {

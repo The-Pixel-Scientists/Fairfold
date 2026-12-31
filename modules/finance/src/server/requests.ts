@@ -28,6 +28,7 @@ import {
   type FinanceContext,
   type FinanceDependencies,
   type Tx,
+  withdrawnSources,
 } from './context.ts';
 import { funderToday } from '@pixel-scientists/db';
 import { noReturns, returnFacts, returnHandlers, type ReturnFacts } from './returns.ts';
@@ -256,6 +257,7 @@ const toRequest = (
   row: RequestRow,
   names: ReadonlyMap<string, string>,
   returns: ReturnFacts = noReturns,
+  withdrawn: ReadonlySet<string> = new Set(),
 ): PaymentRequest => ({
   id: row.id,
   payeePartyId: row.payee_party_id,
@@ -279,6 +281,7 @@ const toRequest = (
   paysAgain: returns.paysAgain.get(row.id) ?? null,
   leftBankOn: row.left_bank_on ?? null,
   accountsNumber: row.accounts_number ?? null,
+  offerWithdrawn: withdrawn.has(row.source_id),
 });
 
 export function requestHandlers(deps: FinanceDependencies) {
@@ -296,16 +299,17 @@ export function requestHandlers(deps: FinanceDependencies) {
       .execute();
     const truncated = found.length > MAX_LISTED_REQUESTS;
     const rows = found.slice(0, MAX_LISTED_REQUESTS);
-    const [names, returns] = await Promise.all([
+    const [names, returns, withdrawn] = await Promise.all([
       deps.payeeNames(
         tx,
         rows.map((row) => row.payee_party_id),
       ),
       returnFacts(tx, rows),
+      withdrawnSources(tx, deps, rows),
     ]);
     return {
       currency: (await baseOf(tx)).base,
-      requests: rows.map((row) => toRequest(row, names, returns)),
+      requests: rows.map((row) => toRequest(row, names, returns, withdrawn)),
       truncated,
       // Counted by the database only where the list is cut short: a whole list adds up as it is.
       ...(truncated ? { totals: await totalsOf(tx, status) } : {}),
@@ -423,11 +427,12 @@ export function requestHandlers(deps: FinanceDependencies) {
   /** One request as the routes answer it, with its return. */
   async function readRequest(tx: Tx, requestId: string): Promise<PaymentRequest> {
     const row = await select(tx).where('r.id', '=', requestId).executeTakeFirstOrThrow();
-    const [names, returns] = await Promise.all([
+    const [names, returns, withdrawn] = await Promise.all([
       deps.payeeNames(tx, [row.payee_party_id]),
       returnFacts(tx, [row]),
+      withdrawnSources(tx, deps, [row]),
     ]);
-    return toRequest(row, names, returns);
+    return toRequest(row, names, returns, withdrawn);
   }
 
   return {

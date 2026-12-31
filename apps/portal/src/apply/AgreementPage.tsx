@@ -32,6 +32,7 @@ import type {
 import {
   Button,
   Checkbox,
+  Disclosure,
   ErrorSummary,
   FormField,
   Input,
@@ -50,6 +51,7 @@ import { applicationPath, peoplePath, PROFILE_PATH } from '../paths.ts';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { toSign } from './grantLink.tsx';
+import { OfferWithdrawn } from './status.tsx';
 import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
@@ -112,7 +114,7 @@ function WhoSigns({
   if (agreement === null || agreement.signaturesNeeded === 1) return null;
   const { signaturesNeeded, signatures, state, earlier } = agreement;
   const fingerprint = signatures.find(({ counts }) => counts)?.fingerprint ?? '';
-  const waiting = state === 'offered' && !loaded.closed;
+  const waiting = state === 'offered' && !loaded.closed && !loaded.offerWithdrawn;
   const toCome = signaturesToCome(agreement);
   return (
     <Block title="Who signs">
@@ -177,6 +179,46 @@ function WhoSigns({
             that they can sign too.
           </p>
         )}
+      </div>
+    </Block>
+  );
+}
+
+/** What the funder offered before, whoever signed it: nobody loses sight of what they were asked to agree. */
+function EarlierTerms({ loaded }: { loaded: ApplicantAgreement }) {
+  const timeZone = useTenantTimeZone();
+  const moment = (iso: string) => {
+    const { day, time } = momentWords(new Date(iso), timeZone);
+    return `${day} at ${time}`;
+  };
+  const offers = loaded.agreement?.earlierOffers ?? [];
+  if (offers.length === 0) return null;
+  return (
+    <Block title="Terms offered before">
+      <div className="flex max-w-prose flex-col gap-3 text-body text-ink">
+        <p>The funder took these back, so nobody is held to them.</p>
+        {offers.map(({ offer, offeredAt, terms, signatures }) => (
+          <Disclosure key={offer} label={`Terms offered ${moment(offeredAt)}`}>
+            <div className="mt-2 flex flex-col gap-2">
+              <div className="whitespace-pre-line">{terms}</div>
+              {signatures.length === 0 ? (
+                <p className="text-sm text-muted">Nobody had signed them.</p>
+              ) : (
+                <ul
+                  aria-label="Who signed these terms"
+                  className="list-disc pl-5 text-sm text-muted"
+                >
+                  {signatures.map(({ id, name, role, signedAt }) => (
+                    <li key={id}>
+                      {name ?? 'Somebody whose record has been erased'}
+                      {role === '' ? '' : `, ${role}`}, signed {moment(signedAt)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Disclosure>
+        ))}
       </div>
     </Block>
   );
@@ -367,6 +409,7 @@ function Agreement({ application, agreement: first }: Loaded) {
           </ul>
         </Block>
       )}
+      {loaded.offerWithdrawn && <OfferWithdrawn />}
       {agreement !== null && !agreement.conditionsKept && conditions.length > 0 && (
         <p className="max-w-prose text-sm text-muted">
           This agreement was accepted before the conditions were kept with it, so these are the
@@ -414,6 +457,7 @@ function Agreement({ application, agreement: first }: Loaded) {
         </Block>
       )}
       <WhoSigns applicationId={application.id} loaded={loaded} />
+      <EarlierTerms loaded={loaded} />
       {toSign(loaded) && !loaded.closed && (
         <Block title={several ? 'Sign the agreement' : 'Accept the agreement'}>
           {several && !loaded.you.named ? (

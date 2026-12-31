@@ -89,6 +89,13 @@ export function localFrom(
   return `${date ?? ''}T${time}`;
 }
 
+/** Whether the opening typed so far, once it is a whole date and time, is after `saved`. */
+export function opensLater({ opens }: RoundDraft, saved: string): boolean {
+  const problems: FieldProblem[] = [];
+  const local = localFrom('opensAt', 'opening', opens, problems);
+  return problems.length === 0 && local > saved;
+}
+
 function amount(
   field: 'budget' | 'awardMinimum' | 'awardMaximum',
   what: string,

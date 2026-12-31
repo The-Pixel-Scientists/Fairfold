@@ -174,13 +174,7 @@ export function assistedHandlers(deps: SubmissionDependencies) {
     input,
   }: SubmissionArgs<DraftParams & { body: SaveAnswersInput }>): Promise<AnswersSaved> {
     const application = await lockLive(tx, input.params.applicationId);
-    const { saved, answers } = await saveDraft(
-      tx,
-      deps,
-      application,
-      context.membership.id,
-      input.body,
-    );
+    const { saved, answers } = await saveDraft(tx, deps, context, application, input.body);
     await context.audit.record({
       action: 'grants.application.answers_saved_on_behalf',
       entityId: application.id,

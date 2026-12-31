@@ -24,6 +24,7 @@ export const grantStatuses = {
   to_release: 'Decision not sent',
   agreement: 'Agreement not accepted',
   live: 'Live',
+  withdrawn: 'Offer withdrawn',
   closed: 'Closed',
 } as const;
 
@@ -102,7 +103,8 @@ const named = z.object({ id: idSchema, title: z.string() });
 
 /**
  * One grant in the register. Amounts are in minor units of the grant's own
- * currency, its round's (#144); `remainingMinor` is nought once closed.
+ * currency, its round's (#144). Once closed, or its offer withdrawn, only a
+ * payment still with Payments is left in `remainingMinor` (#1132).
  */
 /** A rating as a list shows it, with the reasons for it. */
 export const rowRatingSchema = z.object({
@@ -122,6 +124,8 @@ export const grantRowSchema = z.object({
   currency: currencySchema,
   awardMinor: z.int(),
   paidMinor: z.int(),
+  /** What the grantee has paid back, voided repayments left out. */
+  repaidMinor: z.int().default(0),
   remainingMinor: z.int(),
   /** The first instalment not yet paid. */
   nextPayment: z.object({ dueOn: z.iso.date(), amountMinor: z.int() }).nullable(),
@@ -160,7 +164,11 @@ export const grantTotalsSchema = z.object({
   /** The part of what was awarded whose decision has not been sent to the applicant yet (#955). */
   unreleasedMinor: z.int().default(0),
   paidMinor: z.int(),
+  /** What grantees have paid back, which is not taken off what was paid. */
+  repaidMinor: z.int().default(0),
   remainingMinor: z.int(),
+  /** Awarded and never to be paid, on grants that closed or whose offer was withdrawn. */
+  releasedMinor: z.int().default(0),
   /** Instalments due in the next 90 days and not yet paid. */
   dueSoonMinor: z.int(),
   reportsLate: z.int(),

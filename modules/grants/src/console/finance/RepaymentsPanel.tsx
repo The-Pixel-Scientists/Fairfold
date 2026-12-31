@@ -9,6 +9,7 @@
 import {
   asProblem,
   Button,
+  Checkbox,
   CurrencyInput,
   DataTable,
   DateInput,
@@ -34,7 +35,13 @@ import { naming, topField } from '../programme/problems.ts';
 import { pounds } from './drafts.ts';
 import { recordTheRepayment, voidTheRepayment } from './loaders.ts';
 
-const BOXES = ['repayment-amount', 'repayment-received', 'repayment-reference', 'repayment-note'];
+const BOXES = [
+  'repayment-amount',
+  'repayment-received',
+  'repayment-reference',
+  'repayment-another',
+  'repayment-note',
+];
 
 const boxFor = (field: string) => {
   switch (topField(field)) {
@@ -42,6 +49,8 @@ const boxFor = (field: string) => {
       return 'repayment-received';
     case 'reference':
       return 'repayment-reference';
+    case 'another':
+      return 'repayment-another';
     case 'note':
       return 'repayment-note';
     default:
@@ -73,20 +82,33 @@ export function RepaymentsPanel({
   const [receivedOn, setReceivedOn] = useState<string | null>(null);
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
+  // The repayment the server asked about, as one like it is recorded already,
+  // and whether it is more money. A change to it is a new question.
+  const typed = JSON.stringify([minorOf(amount), receivedOn, reference.trim()]);
+  const [asked, setAsked] = useState({ about: '', another: false });
+  const isAsked = asked.about === typed;
   const [said, setSaid] = useState('');
   const [problem, setProblem] = useState('');
   const form = useSubmit(
     BOXES,
     naming(boxFor, async () => {
       const trimmed = reference.trim();
-      setAward(
-        await recordTheRepayment(submissionId, {
-          amountMinor: minorOf(amount),
-          receivedOn: receivedOn ?? '',
-          reference: trimmed === '' ? null : trimmed,
-          note,
-        }),
-      );
+      try {
+        setAward(
+          await recordTheRepayment(submissionId, {
+            amountMinor: minorOf(amount),
+            receivedOn: receivedOn ?? '',
+            reference: trimmed === '' ? null : trimmed,
+            note,
+            ...(isAsked && asked.another ? { another: true } : {}),
+          }),
+        );
+      } catch (error) {
+        if (asProblem(error)?.errors.some(({ field }) => topField(field) === 'another')) {
+          setAsked({ about: typed, another: false });
+        }
+        throw error;
+      }
       setRecording(false);
       setSaid('Repayment recorded. The grant figures now count it.');
     }),
@@ -227,6 +249,16 @@ export function RepaymentsPanel({
                 }}
               />
             </FormField>
+            {isAsked && (
+              <Checkbox
+                id="repayment-another"
+                label="This is another repayment, so record it as well"
+                checked={asked.another}
+                onCheckedChange={(another) => {
+                  setAsked({ about: typed, another });
+                }}
+              />
+            )}
             <FormField
               id="repayment-note"
               label="Note (optional)"
@@ -266,6 +298,7 @@ export function RepaymentsPanel({
                   setReceivedOn(null);
                   setReference('');
                   setNote('');
+                  setAsked({ about: '', another: false });
                   setRecording(true);
                 }}
               >

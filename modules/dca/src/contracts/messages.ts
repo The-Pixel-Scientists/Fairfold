@@ -45,6 +45,8 @@ export const dcaMessages = {
   budgetLimit: 'Have up to 200 budget lines.',
   costDescription: 'Say what the cost was for.',
   costDate: 'Enter the day it was spent, which cannot be after today.',
+  costBeforeStart:
+    'That is before the project starts. Enter a later day, or change when the project starts.',
   purchaseTitle: 'Say what you need to buy.',
   estimate: 'Enter what you expect it to cost.',
   neededBy: 'Enter the day it is needed, or leave it empty.',

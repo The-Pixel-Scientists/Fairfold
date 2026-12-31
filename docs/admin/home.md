@@ -22,7 +22,8 @@ the list stays open until you close the browser tab.
 | Your tasks that are late, or due this week                                                             | Anyone who works on tasks                                     | **My tasks**                       |
 | Approvals waiting for you                                                                              | Anyone who may decide an approval, when someone else asked    | **Approvals**                      |
 | Conversations with new messages, or with emails to check, and how many are on what you look after      | Anyone who reads applications                                 | **Messages waiting**               |
-| Progress reports that are late, and how many should be escalated                                       | Anyone who reads applications                                 | The progress reports, late first   |
+| Progress reports so late that they should be escalated                                                 | Anyone who reads applications                                 | Those progress reports             |
+| Progress reports that are late                                                                         | Anyone who reads applications                                 | Those progress reports             |
 | Progress reports to review                                                                             | Anyone who reads applications                                 | The reports sent in                |
 | Award decisions not sent                                                                               | Anyone who reads applications                                 | The grants still to release        |
 | Payments waiting to be paid, and payees with no bank details in use                                    | Anyone who reads payments                                     | **Payments**                       |

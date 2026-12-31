@@ -7,16 +7,18 @@
 // award is open, and answers the id of what it wrote. Neither tells the
 // grantee: that is the caller's to do.
 
-import { funderFormats } from '@pixel-scientists/db';
+import { funderFormats, funderToday } from '@pixel-scientists/db';
 import { formatDay } from '@pixel-scientists/domain/platform';
 
 import {
   awardMessages,
+  LAST_GRANT_DAY,
   newDatesInputSchema,
   reportDueDateInputSchema,
   termsMessages,
   VARIATION_STEP,
   VARIATION_WORKFLOW,
+  variationRequestMessages,
   type NewDatesInput,
   type ReportDueDateInput,
 } from '../../contracts/index.ts';
@@ -48,6 +50,49 @@ export async function refuseDueBeforeStart(
   const day = formatDay(first, undefined, await funderFormats(tx));
   const message = `A report cannot be due before the grant starts, on ${day}. Enter that day or a later one.`;
   throw deps.refuse(409, message, [{ field: 'body.dueOn', message }]);
+}
+
+/** Refuses a grant's new or changed day too far off to be meant (#1078). */
+export function refuseFarOff(
+  deps: Pick<GrantsDependencies, 'refuse'>,
+  days: Readonly<Record<string, string | null>>,
+  now: Readonly<Record<string, unknown>>,
+): void {
+  const far = Object.keys(days).filter(
+    (field) => (days[field] ?? '') > LAST_GRANT_DAY && days[field] !== now[field],
+  );
+  if (far.length === 0) return;
+  throw deps.refuse(
+    400,
+    termsMessages.farOff,
+    far.map((field) => ({ field, message: termsMessages.farOff })),
+  );
+}
+
+/** Refuses an ask for more time that would not give the grant any (#1078). */
+export async function refuseNoMoreTime(
+  deps: Pick<GrantsDependencies, 'refuse'>,
+  tx: Tx,
+  applicationId: string,
+  endOn: string,
+): Promise<void> {
+  const now = await grantDates(tx, applicationId);
+  refuseFarOff(deps, { proposedEndOn: endOn }, {});
+  const refuse = (message: string) =>
+    deps.refuse(400, message, [{ field: 'proposedEndOn', message }]);
+  const formats = await funderFormats(tx);
+  if (now.endsOn !== null) {
+    if (endOn > now.endsOn) return;
+    throw refuse(
+      `The grant finishes on ${formatDay(now.endsOn, undefined, formats)} already. Enter a later date.`,
+    );
+  }
+  if (now.startsOn !== null && endOn <= now.startsOn) {
+    throw refuse(
+      `The grant starts on ${formatDay(now.startsOn, undefined, formats)}. Enter a later date.`,
+    );
+  }
+  if (endOn < (await funderToday(tx))) throw refuse(variationRequestMessages.endPassed);
 }
 
 /** Marks an award's variations whose request was rejected or withdrawn elsewhere as settled. */
@@ -99,6 +144,7 @@ export function dateChanges(deps: Pick<GrantsDependencies, 'notFound' | 'refuse'
     if (awardMinor === null) throw deps.refuse(409, awardMessages.notAwarded);
     const now = await grantDates(tx, applicationId);
     if (now.heldBy === 'fellowship') throw deps.refuse(409, termsMessages.heldByFellowship);
+    refuseFarOff(deps, { startsOn, endsOn }, { ...now });
     await settleStale(tx, context, applicationId);
     if (await variationWaits(tx, applicationId, 'dates')) {
       throw deps.refuse(409, termsMessages.datesWaiting);

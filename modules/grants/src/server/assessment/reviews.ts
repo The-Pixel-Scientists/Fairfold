@@ -8,7 +8,6 @@
 // person, other reviewer, other score or decision is read for them.
 
 import { projectedAnswers } from '@pixel-scientists/domain/api';
-import type { Answers } from '@pixel-scientists/domain/forms';
 
 import type {
   Review,
@@ -18,6 +17,7 @@ import type {
   ReviewSummary,
   ScoresInput,
 } from '../../contracts/index.ts';
+import { answersChangedAt, submittedAnswers } from '../applications/kept.ts';
 import { definitionOf } from '../forms/read.ts';
 import { readCriteria, readQuestions, reviewKindNames } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -35,6 +35,8 @@ import { assessmentDb } from './tables.ts';
 
 export const reviewRefusals = {
   submitted: 'You have submitted this review, so you cannot declare a conflict now.',
+  decided:
+    'The applicant has been told the decision, so this review is closed. Nothing more can be saved or submitted.',
   noQuestions: 'This application has no questions for reviewers to read, so it cannot be reviewed.',
   scores: 'Check the scores and try again.',
   rubric:
@@ -53,6 +55,9 @@ function reviewRows(tx: Tx, membershipId: string) {
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
     .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
     .innerJoin('grants.stage as s', 's.id', 'a.stage_id')
+    .leftJoin('grants.decision as d', (join) =>
+      join.onRef('d.application_id', '=', 'ap.id').on('d.released_at', 'is not', null),
+    )
     .select([
       'a.id',
       'a.application_id',
@@ -60,6 +65,7 @@ function reviewRows(tx: Tx, membershipId: string) {
       'a.status',
       'a.created_at',
       'a.submitted_at',
+      'd.released_at as decided_at',
       'p.id as programme_id',
       'p.title as programme_title',
       'r.id as round_id',
@@ -127,7 +133,9 @@ export function reviewHandlers(deps: AssessmentDependencies) {
   }
 
   async function listReviews({ tx, context }: AssessmentArgs<unknown>): Promise<ReviewList> {
+    // One still open when the applicant was told the decision is no longer work for anyone.
     const rows = await reviewRows(tx, context.membership.id)
+      .where((eb) => eb.or([eb('a.status', '=', 'submitted'), eb('d.id', 'is', null)]))
       .orderBy('a.created_at')
       .orderBy('a.id')
       .execute();
@@ -150,7 +158,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     const criteria = (await readCriteria(tx, [row.stage_id])).get(row.stage_id) ?? [];
     const saved = await assessmentDb(tx)
       .selectFrom('grants.score')
-      .select(['criterion_id', 'score', 'comment'])
+      .select(['criterion_id', 'score', 'comment', 'updated_at'])
       .where('assignment_id', '=', row.id)
       .execute();
     const questions = (await readQuestions(tx, [row.stage_id])).get(row.stage_id) ?? [];
@@ -160,6 +168,14 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       .where('assignment_id', '=', row.id)
       .execute();
     const changed = row.status === 'assigned' ? await changedSince(tx, row.id) : [];
+    // A score saved and not submitted was given for the answers it was saved beside.
+    const scoredAt =
+      row.submitted_at ??
+      saved.reduce<Date | null>(
+        (first, { updated_at: at }) => (first === null || at < first ? at : first),
+        null,
+      );
+    const answeredAt = (await answersChangedAt(tx, [row.application_id])).get(row.application_id);
     await context.audit.read({
       action: 'grants.application.viewed',
       entityId: row.application_id,
@@ -167,7 +183,11 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     return {
       ...(await summaryOf(tx, row)),
       form: { definition: form },
-      answers: projectedAnswers(definition, application.answers as Answers, 'blind_reviewer'),
+      answers: projectedAnswers(
+        definition,
+        await submittedAnswers(tx, row.application_id, application.answers),
+        'blind_reviewer',
+      ),
       criteria,
       scores: criteria.flatMap((criterion) => {
         const score = saved.find((s) => s.criterion_id === criterion.id);
@@ -177,7 +197,11 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       }),
       questions,
       rubric: rubricMark(criteria, questions),
+      ...(row.status === 'assigned' && row.decided_at !== null ? { closed: true } : {}),
       ...(changed.length === 0 ? {} : { changedSince: changed }),
+      ...(scoredAt !== null && answeredAt !== undefined && answeredAt > scoredAt
+        ? { answersChangedAt: answeredAt.toISOString() }
+        : {}),
       replies: questions.flatMap((question) => {
         const reply = answered.find((a) => a.question_id === question.id);
         return reply === undefined ? [] : [{ questionId: question.id, text: reply.answer }];
@@ -251,6 +275,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       .execute();
     const row = await findReview(tx, params.assignmentId, actor, true);
     if (row.status !== 'assigned') throw deps.refuse(409, scoringRefusals.closed);
+    if (row.decided_at !== null) throw deps.refuse(409, reviewRefusals.decided);
     const criteria = (await readCriteria(tx, [row.stage_id])).get(row.stage_id) ?? [];
     const questions = (await readQuestions(tx, [row.stage_id])).get(row.stage_id) ?? [];
     // Once this review has a score saved, only wording can have changed since it was opened. That

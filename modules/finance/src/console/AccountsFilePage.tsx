@@ -253,7 +253,7 @@ function FileDetail({ loaded }: { loaded: AccountsFileDetail }) {
           />
         </Panel>
       )}
-      <RecordHistory key={saves} load={history} what="this file" />
+      <RecordHistory key={saves} load={history} what="this file" currency={file.currency} />
     </>
   );
 }

@@ -58,6 +58,7 @@ import {
   type GrantsDependencies,
   type SentPaymentState,
 } from '../programme/context.ts';
+import { withdrawnOffers } from '../award/status.ts';
 import type { Tx } from '../programme/tables.ts';
 import { funderDays, funderToday } from '@pixel-scientists/db';
 
@@ -82,6 +83,7 @@ type RegisterTables = {
     applicant_person_id: string;
     round_id: string;
     custom: unknown;
+    status: string;
   };
   'grants.round': { id: string; title: string; programme_id: string };
   'grants.programme': { id: string; title: string };
@@ -111,6 +113,7 @@ type RegisterTables = {
   };
   'grants.agreement': { application_id: string; state: string };
   'grants.closeout': { application_id: string };
+  'grants.repayment': { application_id: string; amount_minor: string; status: string };
   'grants.grant_dates': {
     application_id: string;
     starts_on: string | null;
@@ -159,13 +162,19 @@ interface Built {
     amountMinor: number;
     currency: GrantRow['currency'];
   }[];
-  /** Each instalment still to pay, in the grant's currency; none once the grant is closed (#347). */
+  /** What is awarded and in no instalment yet. */
+  readonly unscheduledMinor: number;
+  /**
+   * Each instalment still to pay, in the grant's currency. Once the grant is
+   * closed or its offer withdrawn (#347), only one still with Payments, such
+   * as one the bank sent back (#1132).
+   */
   readonly owed: readonly {
     dueOn: string;
     amountMinor: number;
     basis: 'liability' | 'contingent';
   }[];
-  /** Each instalment neither paid nor sent to Payments; none once the grant is closed. */
+  /** Of those, each that is not on its way to be paid. */
   readonly unsent: readonly { id: string; dueOn: string }[];
 }
 
@@ -370,73 +379,93 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       ])
       .where('d.outcome', '=', 'accepted')
       .where('d.amount_minor', 'is not', null)
+      // Withdrawn before its award was released, an application is no grant (#1162).
+      .where('a.status', '<>', 'withdrawn')
       .execute();
     if (decisions.length === 0) return [];
     const ids = decisions.map((row) => row.id);
 
     const onDay = await today(tx);
-    const [variations, payments, reports, agreements, closeouts, day, earlier, ownerOf] =
-      await Promise.all([
-        db
-          .selectFrom('grants.variation')
-          .select(['application_id', 'award_after_minor'])
-          .where('application_id', 'in', ids)
-          .where('status', '=', 'applied')
-          .orderBy('settled_at')
-          .orderBy('id')
-          .execute(),
-        db
-          .selectFrom('grants.payment')
-          .select((eb) => [
-            'id',
-            'application_id',
-            eb.cast<string>('due_on', 'text').as('due_on'),
-            'amount_minor',
-            eb.cast<string | null>('paid_on', 'text').as('paid_on'),
-            'requested_at',
-            'basis',
-          ])
-          .where('application_id', 'in', ids)
-          .orderBy('due_on')
-          .orderBy('position')
-          .execute(),
-        db
-          .selectFrom('grants.progress_report')
-          .select((eb) => [
-            'application_id',
-            'title',
-            eb.cast<string>('due_on', 'text').as('due_on'),
-            'state',
-          ])
-          .where('application_id', 'in', ids)
-          .where('state', '<>', 'accepted')
-          .orderBy('due_on')
-          .orderBy('created_at')
-          .execute(),
-        db
-          .selectFrom('grants.agreement')
-          .select(['application_id', 'state'])
-          .where('application_id', 'in', ids)
-          .execute(),
-        db
-          .selectFrom('grants.closeout')
-          .select('application_id')
-          .where('application_id', 'in', ids)
-          .execute(),
-        Promise.resolve(onDay),
-        // Payments another system made before Fairfold (#215) count as paid.
-        db
-          .selectFrom('grants.history_payment')
-          .select((eb) => [
-            'application_id',
-            'amount_minor',
-            'currency',
-            eb.cast<string>('paid_on', 'text').as('paid_on'),
-          ])
-          .where('application_id', 'in', ids)
-          .execute(),
-        officersOf(tx, ids, onDay),
-      ]);
+    const [
+      variations,
+      payments,
+      reports,
+      agreements,
+      closeouts,
+      day,
+      earlier,
+      ownerOf,
+      takenBack,
+      repayments,
+    ] = await Promise.all([
+      db
+        .selectFrom('grants.variation')
+        .select(['application_id', 'award_after_minor'])
+        .where('application_id', 'in', ids)
+        .where('status', '=', 'applied')
+        .orderBy('settled_at')
+        .orderBy('id')
+        .execute(),
+      db
+        .selectFrom('grants.payment')
+        .select((eb) => [
+          'id',
+          'application_id',
+          eb.cast<string>('due_on', 'text').as('due_on'),
+          'amount_minor',
+          eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+          'requested_at',
+          'basis',
+        ])
+        .where('application_id', 'in', ids)
+        .orderBy('due_on')
+        .orderBy('position')
+        .execute(),
+      db
+        .selectFrom('grants.progress_report')
+        .select((eb) => [
+          'application_id',
+          'title',
+          eb.cast<string>('due_on', 'text').as('due_on'),
+          'state',
+        ])
+        .where('application_id', 'in', ids)
+        .where('state', '<>', 'accepted')
+        .orderBy('due_on')
+        .orderBy('created_at')
+        .execute(),
+      db
+        .selectFrom('grants.agreement')
+        .select(['application_id', 'state'])
+        .where('application_id', 'in', ids)
+        .execute(),
+      db
+        .selectFrom('grants.closeout')
+        .select('application_id')
+        .where('application_id', 'in', ids)
+        .execute(),
+      Promise.resolve(onDay),
+      // Payments another system made before Fairfold (#215) count as paid.
+      db
+        .selectFrom('grants.history_payment')
+        .select((eb) => [
+          'application_id',
+          'amount_minor',
+          'currency',
+          eb.cast<string>('paid_on', 'text').as('paid_on'),
+        ])
+        .where('application_id', 'in', ids)
+        .execute(),
+      officersOf(tx, ids, onDay),
+      withdrawnOffers(tx, ids),
+      db
+        .selectFrom('grants.repayment')
+        .select((eb) => ['application_id', eb.fn.sum<string>('amount_minor').as('minor')])
+        .where('application_id', 'in', ids)
+        .where('status', '=', 'recorded')
+        .groupBy('application_id')
+        .execute(),
+    ]);
 
     const termsOf = await datesOf(tx, ids);
 
@@ -454,6 +483,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     const reportsOf = groupBy(reports, (row) => row.application_id);
     const agreementOf = new Map(agreements.map((row) => [row.application_id, row.state]));
     const closed = new Set(closeouts.map((row) => row.application_id));
+    const repaid = new Map(repayments.map((row) => [row.application_id, Number(row.minor)]));
     const [organisations, officerNames] = await Promise.all([
       applicantNames(
         tx,
@@ -468,7 +498,12 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
       const awardMinor = varied.get(decision.id) ?? Number(decision.amount_minor);
       const own = paymentsOf.get(decision.id) ?? [];
       const paid = own.filter((row) => paidOn(row) !== null);
-      const unpaid = own.filter((row) => paidOn(row) === null);
+      const isClosed = closed.has(decision.id);
+      const isTakenBack = takenBack.has(decision.id);
+      const isOver = isClosed || isTakenBack;
+      // Nothing more is owed once it is over, but what Payments still has to pay.
+      const unpaid = own.filter((row) => paidOn(row) === null && (!isOver || states.has(row.id)));
+      const unpaidMinor = sum(unpaid.map((row) => Number(row.amount_minor)));
       const before = earlier.filter((row) => row.application_id === decision.id);
       const paidMinor =
         sum(paid.map((row) => Number(row.amount_minor))) +
@@ -478,20 +513,22 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
             .map((row) => Number(row.amount_minor)),
         );
       const currency = currencyOf(decision.currency ?? 'GBP');
-      const isClosed = closed.has(decision.id);
       const agreement = agreementOf.get(decision.id);
       const status: GrantStatus = isClosed
         ? 'closed'
-        : decision.released_at === null
-          ? 'to_release'
-          : agreement !== undefined && agreement !== 'accepted'
-            ? 'agreement'
-            : 'live';
+        : isTakenBack
+          ? 'withdrawn'
+          : decision.released_at === null
+            ? 'to_release'
+            : agreement !== undefined && agreement !== 'accepted'
+              ? 'agreement'
+              : 'live';
+      const remainingMinor = isOver ? unpaidMinor : Math.max(0, awardMinor - paidMinor);
       const open = reportsOf.get(decision.id) ?? [];
       const late = (report: (typeof open)[number]) =>
         report.state !== 'submitted' && report.due_on < day;
-      const next = isClosed ? undefined : unpaid[0];
-      const report = isClosed ? undefined : open[0];
+      const next = unpaid[0];
+      const report = isOver ? undefined : open[0];
       const officerId = ownerOf.get(decision.id) ?? null;
       return {
         programmeId: decision.programme_id,
@@ -509,26 +546,23 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
             currency: currencyOf(row.currency),
           })),
         ],
-        owed: isClosed
-          ? []
-          : unpaid.map((row) => ({
-              dueOn: row.due_on,
-              amountMinor: Number(row.amount_minor),
-              basis: row.basis === 'contingent' ? ('contingent' as const) : ('liability' as const),
-            })),
-        unsent: isClosed
-          ? []
-          : unpaid
-              // One that Payments cancelled, or the bank sent back and no run pays again yet, is
-              // not on its way either.
-              .filter((row) => {
-                const state = row.requested_at === null ? undefined : states.get(row.id);
-                return state === undefined || waitsAgain(state);
-              })
-              .map((row) => ({ id: row.id, dueOn: row.due_on })),
-        dueSoonMinor: isClosed
-          ? 0
-          : sum(unpaid.filter((row) => row.due_on <= soon).map((row) => Number(row.amount_minor))),
+        unscheduledMinor: isOver ? 0 : Math.max(0, remainingMinor - unpaidMinor),
+        owed: unpaid.map((row) => ({
+          dueOn: row.due_on,
+          amountMinor: Number(row.amount_minor),
+          basis: row.basis === 'contingent' ? ('contingent' as const) : ('liability' as const),
+        })),
+        unsent: unpaid
+          // One that Payments cancelled, or the bank sent back and no run pays again yet, is
+          // not on its way either.
+          .filter((row) => {
+            const state = row.requested_at === null ? undefined : states.get(row.id);
+            return state === undefined || waitsAgain(state);
+          })
+          .map((row) => ({ id: row.id, dueOn: row.due_on })),
+        dueSoonMinor: sum(
+          unpaid.filter((row) => row.due_on <= soon).map((row) => Number(row.amount_minor)),
+        ),
         row: {
           id: decision.id,
           organisation: {
@@ -541,7 +575,8 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
           currency,
           awardMinor,
           paidMinor,
-          remainingMinor: isClosed ? 0 : Math.max(0, awardMinor - paidMinor),
+          repaidMinor: repaid.get(decision.id) ?? 0,
+          remainingMinor,
           nextPayment:
             next === undefined
               ? null
@@ -550,7 +585,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
             report === undefined
               ? null
               : { dueOn: report.due_on, title: report.title, late: late(report) },
-          reportsLate: isClosed ? 0 : open.filter(late).length,
+          reportsLate: isOver ? 0 : open.filter(late).length,
           officer:
             officerId === null
               ? null
@@ -777,6 +812,28 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
   const registerRows = async (tx: Tx): Promise<readonly GrantRow[]> =>
     (await allGrants(tx, [])).map(({ row }) => row);
 
+  /** The awards with money in no instalment yet, for the commitments page to add to its months (#1077). */
+  async function unscheduledAwards(
+    tx: Tx,
+    programme: string | undefined,
+  ): Promise<{ awards: number; amountMinor: number }> {
+    const converter = await baseConverter(tx);
+    const found = (await allGrants(tx, [])).filter(
+      (grant) =>
+        grant.unscheduledMinor > 0 && (programme === undefined || grant.programmeId === programme),
+    );
+    return {
+      awards: found.length,
+      amountMinor: sum(
+        found.map(
+          ({ row, unscheduledMinor }) =>
+            converter.toBase({ amountMinor: unscheduledMinor, currency: row.currency })
+              ?.amountMinor ?? 0,
+        ),
+      ),
+    };
+  }
+
   /** Every live grant, as the register counts them, with its checks (progress.ts). */
   async function liveGrants(tx: Tx): Promise<readonly LiveGrant[]> {
     const grants = (await allGrants(tx, [])).filter(({ row }) => row.status === 'live');
@@ -842,6 +899,7 @@ export function registerHandlers(deps: Pick<GrantsDependencies, 'payments'>) {
     getGrantOverview,
     grantMakingYear,
     registerRows,
+    unscheduledAwards,
     getGrantProgress,
     liveGrants,
   };
@@ -905,7 +963,15 @@ function totalsOf(grants: readonly Built[], converter: Converter): GrantTotals {
       rows.filter((row) => row.status === 'to_release').map((row) => inBase(row, row.awardMinor)),
     ),
     paidMinor: sum(rows.map((row) => inBase(row, row.paidMinor))),
+    repaidMinor: sum(rows.map((row) => inBase(row, row.repaidMinor))),
     remainingMinor: sum(rows.map((row) => inBase(row, row.remainingMinor))),
+    releasedMinor: sum(
+      rows
+        .filter((row) => row.status === 'closed' || row.status === 'withdrawn')
+        .map((row) =>
+          inBase(row, Math.max(0, row.awardMinor - row.paidMinor - row.remainingMinor)),
+        ),
+    ),
     dueSoonMinor: sum(grants.map((grant) => inBase(grant.row, grant.dueSoonMinor))),
     reportsLate: sum(rows.map((row) => row.reportsLate)),
   };

@@ -10,6 +10,7 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  Notice,
   Panel,
   Select,
   Stats,
@@ -48,6 +49,7 @@ import { loadPayments, savePayments, sendToPayments, takeBackFromPayments } from
 
 /** Why an instalment is not sent to Payments yet. */
 const heldWords = {
+  withdrawn: 'Not to be sent: the offer was withdrawn',
   release: 'Held until the decision is released',
   agreement: 'Held until the agreement is accepted',
   conditions: 'Held until its conditions are met',
@@ -105,6 +107,21 @@ export interface ScheduleEditorProps {
   /** Names the box of a problem the API names by its field. */
   rename?: (field: string) => string;
 }
+
+/**
+ * Whether a payment's paid date is given by hand. While Payments is on it
+ * comes from the run that paid it (ADR 0052), so the box is there only for
+ * one that has a date already, or that was due before Payments was switched on.
+ */
+const takesPaidDate = (
+  { paymentsOn, paymentsSince }: PaymentSchedule,
+  { dueOn, paidOn }: PaymentDraft,
+  stored: Payment | undefined,
+): boolean =>
+  !paymentsOn ||
+  paidOn !== null ||
+  (stored?.paidOn ?? null) !== null ||
+  (dueOn !== null && dueOn < (paymentsSince ?? ''));
 
 /** A payment schedule as a form: each instalment's due date, amount, basis and paid date. */
 export function ScheduleEditor({
@@ -254,19 +271,26 @@ export function ScheduleEditor({
                     />
                   </FormField>
                 )}
-                <DateInput
-                  legend={
-                    <>
-                      Paid on (optional)<span className="sr-only"> for {which}</span>
-                    </>
-                  }
-                  id={paymentBox(index, 'paidOn')}
-                  value={payment.paidOn ?? ''}
-                  error={form.errorFor(paymentBox(index, 'paidOn'))}
-                  onChange={(answer) => {
-                    edit(payment.key, { paidOn: answer || null });
-                  }}
-                />
+                {takesPaidDate(schedule, payment, sent) && (
+                  <DateInput
+                    legend={
+                      <>
+                        Paid on (optional)<span className="sr-only"> for {which}</span>
+                      </>
+                    }
+                    {...(schedule.paymentsSince
+                      ? {
+                          hint: `Only for money paid before ${formatDate(schedule.paymentsSince)}, when Payments was switched on. A payment made since gets its date from the payment run.`,
+                        }
+                      : {})}
+                    id={paymentBox(index, 'paidOn')}
+                    value={payment.paidOn ?? ''}
+                    error={form.errorFor(paymentBox(index, 'paidOn'))}
+                    onChange={(answer) => {
+                      edit(payment.key, { paidOn: answer || null });
+                    }}
+                  />
+                )}
                 <div>
                   <Button
                     variant="quiet"
@@ -373,6 +397,8 @@ function PaymentsView({
     ),
   });
   const { unsignedBy } = schedule;
+  /** The award was lowered after its payments were scheduled (#1072). */
+  const over = (schedule.totals.unscheduledMinor ?? 0) < 0 && schedule.changes !== 'never';
   const paymentsAction = (payment: Payment) => {
     const due = `the payment due ${formatDate(payment.dueOn)}`;
     const send = () =>
@@ -384,7 +410,12 @@ function PaymentsView({
       });
     const contingent = payment.basis === 'contingent';
     if (payment.sent === null) {
-      if (payment.paidOn !== null || payment.held !== null || schedule.changes === 'never') {
+      if (
+        payment.paidOn !== null ||
+        payment.held !== null ||
+        schedule.changes === 'never' ||
+        over
+      ) {
         return null;
       }
       if (confirming === payment.id) {
@@ -495,6 +526,14 @@ function PaymentsView({
           },
         ]}
       />
+      {over && (
+        <Notice tone="warning" title="These payments add up to more than the award">
+          <p>
+            The award has changed since they were scheduled. Lower them to fit it. None can be sent
+            to be paid until then.
+          </p>
+        </Notice>
+      )}
       {schedule.payments.length === 0 ? (
         <p className="text-body text-muted">No payments are scheduled yet.</p>
       ) : (

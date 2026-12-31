@@ -10,9 +10,8 @@
 // its closing time. The first stage is set by the server. The organisation's
 // details are snapshotted in the same transaction (ADR 0017).
 
-import { funderFormats } from '@pixel-scientists/db';
 import { checkEligibility, validateAnswers } from '@pixel-scientists/domain/forms';
-import { momentWords, type FormatCountry, messages } from '@pixel-scientists/domain/platform';
+import { messages } from '@pixel-scientists/domain/platform';
 import { takeOrganisationSnapshot } from '@pixel-scientists/party/server';
 
 import type {
@@ -20,7 +19,12 @@ import type {
   SubmissionRoute,
   SubmitApplicationInput,
 } from '../../contracts/index.ts';
-import { countryMessages, financeMessages, referenceMessages } from '../../contracts/index.ts';
+import {
+  asksEligibility,
+  countryMessages,
+  financeMessages,
+  referenceMessages,
+} from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 import { publishApplicationSubmitted } from '../events/index.ts';
 import { budgetLineCount, budgetRequestOf } from '../finance/applicant.ts';
@@ -30,7 +34,6 @@ import { refereesOf } from '../references/tables.ts';
 import { arrivalStage } from '../flow/evaluate.ts';
 import { arrive, factsFor, readFlow, stagesOf } from '../flow/store.ts';
 import { stageWorkflow } from '../submissions/stage-workflow.ts';
-import { closingTime } from './closing.ts';
 import type {
   ApplicationArgs,
   ActingContext,
@@ -41,45 +44,12 @@ import { forgetSaid } from '../decisions/reasons.ts';
 import { requireMaySubmit } from '../colleagues/standing.ts';
 import { checkDraft, lockOwn, refusals, type LockedApplication } from './lock.ts';
 import { answersWithFiles, ownApplication } from './read.ts';
+import { closing, whyStopped } from './stopped.ts';
+import { recordCheck } from './draft.ts';
 import { applicationsDb } from './tables.ts';
+import { tellWhoAwarded } from './tell.ts';
 
 const column = (name: string) => `grants.application.${name}`;
-
-/** "3 November 2026 at 5pm", on the wall clock of the round's zone. */
-function closingWords(closesAt: Date, zone: string, country: FormatCountry): string {
-  const { day, time } = momentWords(closesAt, zone, country);
-  return `${day} at ${time}`;
-}
-
-/**
- * Whether the round is taking applications (its programme is open and its
- * opening time has passed), when the application closes and whether the
- * database's clock is past it (closing.ts), and the round's late policy.
- */
-export async function closing(
-  tx: Tx,
-  application: Pick<LockedApplication, 'id' | 'roundId' | 'organisationId'>,
-) {
-  const round = await applicationsDb(tx)
-    .selectFrom('grants.round as r')
-    .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
-    .select((eb) => [
-      'r.programme_id',
-      'r.timezone',
-      'r.late_policy',
-      eb
-        .and([eb('p.status', '=', 'open'), eb('r.opens_at', '<=', eb.fn<Date>('now', []))])
-        .as('taking'),
-    ])
-    .where('r.id', '=', application.roundId)
-    .executeTakeFirstOrThrow();
-  const { closesAt, closed } = await closingTime(tx, {
-    roundId: application.roundId,
-    organisationId: application.organisationId,
-    applicationId: application.id,
-  });
-  return { ...round, closes_at: closesAt, closed };
-}
 
 /**
  * Submits a draft, for the applicant (`portal`) or for them on the
@@ -103,14 +73,9 @@ export async function submitDraft(
   const applicationId = application.id;
 
   const round = await closing(tx, application);
-  if (!round.taking) throw deps.notFound();
+  const stopped = await whyStopped(tx, application, round, route);
+  if (stopped !== null) throw deps.refuse(400, stopped);
   const late = round.closed;
-  if (late && round.late_policy === 'refuse') {
-    throw deps.refuse(
-      400,
-      `This round closed on ${closingWords(round.closes_at, round.timezone, await funderFormats(tx))}.`,
-    );
-  }
 
   const { definition } = application;
   const answers = await answersWithFiles(tx, applicationId, application.answers);
@@ -122,6 +87,7 @@ export async function submitDraft(
     throw deps.refuse(400, explanation, [{ field: fieldId, message: explanation }]);
   }
   if (eligibility.status === 'incomplete') throw deps.refuse(400, refusals.notEligible);
+  if (asksEligibility(definition)) await recordCheck(tx, context, application, eligibility);
   // Staff acting for an applicant enter the budget once it is submitted.
   if (
     route === 'portal' &&
@@ -294,6 +260,9 @@ export function submitHandlers(deps: ApplicationDependencies) {
       changes: { [column('status')]: { before: 'submitted', after: 'withdrawn' } },
     });
     await forgetSaid(tx, applicationId, context.membership.id);
+    if (deps.sender !== undefined) {
+      await tellWhoAwarded(tx, deps.sender, applicationId, context.requestId);
+    }
     return ownApplication(tx, deps, userId, applicationId);
   }
 

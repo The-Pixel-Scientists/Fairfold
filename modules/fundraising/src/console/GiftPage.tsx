@@ -379,7 +379,7 @@ function GiftRecord({ loaded }: { loaded: Gift }) {
           </ul>
         </Panel>
       )}
-      <RecordHistory load={loadHistory} what="this gift" />
+      <RecordHistory load={loadHistory} what="this gift" currency={gift.currency} />
       {taking && (
         <VoidDialog
           gift={gift}

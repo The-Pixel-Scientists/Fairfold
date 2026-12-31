@@ -8,10 +8,13 @@ import type { AuditChanges } from '@pixel-scientists/db';
 import type { PartyAuditAction } from '@pixel-scientists/party/contracts';
 
 import type { GrantsAuditAction } from '../../contracts/index.ts';
+import type { MailSender } from '../decisions/context.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
-export type ApplicationDependencies = Pick<GrantsDependencies, 'notFound' | 'refuse' | 'publish'>;
+export type ApplicationDependencies = Pick<GrantsDependencies, 'notFound' | 'refuse' | 'publish'> &
+  /** Emails staff about an application; left out, nobody is told. */
+  { readonly sender?: MailSender };
 
 /** What a handler reads from the request context. */
 export interface ApplicationContext {

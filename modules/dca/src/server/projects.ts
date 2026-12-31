@@ -908,9 +908,12 @@ export function projectHandlers(deps: DcaDependencies) {
   }: Args<ProjectParams & { body: CostInput }>): Promise<Project> {
     const { projectId } = input.params;
     const { categoryKey, description, spentOn, amountMinor, reference } = input.body;
-    await open(tx, projectId);
+    const project = await open(tx, projectId);
     await word(tx, 'costCategories', categoryKey, 'categoryKey');
     await notAfterToday(tx, spentOn, 'spentOn', dcaMessages.costDate);
+    if (project.starts_on !== null && spentOn < project.starts_on) {
+      throw field('spentOn', dcaMessages.costBeforeStart);
+    }
     const values = {
       category_key: categoryKey,
       description,

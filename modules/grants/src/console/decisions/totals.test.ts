@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DecisionList, DecisionRow } from '../../contracts/index.ts';
 import {
+  askedWords,
   budgetWords,
   countOf,
   deliveryWords,
@@ -65,6 +66,20 @@ describe('tally', () => {
       unreleased: 3,
       released: 1,
     });
+  });
+});
+
+describe('what they asked for', () => {
+  it('says the amount, the budget, and where the two differ (#1119)', () => {
+    const asks = (change: Partial<DecisionRow>) => askedWords({ ...row(null), ...change });
+    expect(asks({ amountAsked: null, budget: null })).toBe('');
+    expect(asks({ amountAsked: gbp(8_000), budget: null })).toBe('They asked for £8,000.');
+    expect(asks({ amountAsked: gbp(8_000), budget: gbp(8_000) })).toBe(
+      'Their budget comes to £8,000.',
+    );
+    expect(asks({ amountAsked: gbp(8_000), budget: gbp(14_000) })).toBe(
+      'They asked for £8,000, but their budget comes to £14,000.',
+    );
   });
 });
 

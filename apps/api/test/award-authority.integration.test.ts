@@ -7,7 +7,7 @@
 // approves, one a board decides that names the board's decision, one no
 // rule covers, and a change that sends an award back for approval.
 
-import type { DecisionList, ReleaseResult } from '@pixel-scientists/grants/contracts';
+import type { Award, DecisionList, ReleaseResult } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addOrganisation } from '../../../packages/db/test/party/fixtures.ts';
@@ -463,6 +463,23 @@ describe('an award under delegated authority', () => {
     const again = await answer<Authority>(t.send(recorder, 'POST', path));
     expect(again).toMatchObject({ state: 'waiting' });
     expect(again.requestId).not.toBe(requestId);
+  });
+
+  it('tells whoever reads a raise that it is past what they may approve (#1074)', async () => {
+    const { a } = await aRound();
+    await answer(t.record(a, accepted(4_000), recorder));
+    // The rules are for awards, and none is for variations.
+    const asked = await answer<Award>(
+      t.send(recorder, 'POST', `/console/submissions/${a}/variations`, {
+        reason: 'Synthetic: a raise.',
+        awardMinor: 8_000_00,
+        payments: [],
+      }),
+    );
+    expect(asked.variations[0]?.past).toMatchObject({ authority: true });
+    // The panel holds the authority for £8,000.
+    const seen = await answer<Award>(t.send(panel, 'GET', `/console/submissions/${a}/award`));
+    expect(seen.variations[0]?.past?.authority ?? false).toBe(false);
   });
 
   it('the database refuses to release an award whose request is not approved', async () => {

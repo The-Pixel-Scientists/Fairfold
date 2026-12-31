@@ -19,7 +19,7 @@ import {
   outcome,
   type TestTenant,
 } from '../tenants.ts';
-import { addApplication, submit } from './application-fixtures.ts';
+import { addApplication, addFile, submit } from './application-fixtures.ts';
 
 let tenant: TestTenant;
 
@@ -140,6 +140,88 @@ describe('grants.application_revision', { timeout: 60_000 }, () => {
           [tenant.id, draft.id, draft.message, draft.member],
         ),
       ).toBe('55000');
+    });
+  });
+
+  it("keeps each tenant's kept answers from every other tenant, never changed (migration 0610)", async () => {
+    await expectCrossTenantDenial('grants.submitted_answers', async (client, owner) => {
+      const made = await aSubmitted(client, owner);
+      return {
+        tenant_id: owner.id,
+        application_id: made.id,
+        revision_id: await insertRow(
+          client,
+          'grants.application_revision',
+          revisionRow(owner, made),
+        ),
+        answers_version: 1,
+        answers: '{"f_name": "First"}',
+      };
+    });
+    const made = await asMigratorIn(tenant.id, (client) => aSubmitted(client, tenant));
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const revision = await insertRow(
+        client,
+        'grants.application_revision',
+        revisionRow(tenant, made),
+      );
+      const kept = await insertRow(client, 'grants.submitted_answers', {
+        tenant_id: tenant.id,
+        application_id: made.id,
+        revision_id: revision,
+        answers_version: 1,
+        answers: '{"f_name": "First"}',
+      });
+      for (const change of [
+        `UPDATE grants.submitted_answers SET answers = '{}' WHERE id = $1`,
+        'DELETE FROM grants.submitted_answers WHERE id = $1',
+      ]) {
+        expect(await outcome(client, change, [kept]), change).toBe('42501');
+      }
+    });
+  });
+
+  it('marks a file removed while the application is open for changes, once, and lets nothing go', async () => {
+    const { made, file, link } = await asMigratorIn(tenant.id, async (client) => {
+      const { id, parts } = await addApplication(client, tenant);
+      const own = await addFile(client, tenant, parts.member);
+      const linked = await insertRow(client, 'grants.application_file', {
+        tenant_id: tenant.id,
+        application_id: id,
+        file_id: own,
+        field_id: 'f_accounts',
+        created_by: parts.member,
+      });
+      await submit(client, id, parts.stages[0]);
+      const thread = await insertRow(client, 'app.message_thread', {
+        tenant_id: tenant.id,
+        subject: 'Synthetic',
+      });
+      const message = await insertRow(
+        client,
+        'app.message',
+        staffMessage(tenant, thread, parts.member),
+      );
+      return { made: { id, member: parts.member, message }, file: own, link: linked };
+    });
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const mark = 'UPDATE grants.application_file SET removed_at = now() WHERE id = $1';
+      expect(await outcome(client, mark, [link])).toBe('55000');
+      await insertRow(client, 'grants.application_revision', {
+        tenant_id: tenant.id,
+        application_id: made.id,
+        message_id: made.message,
+        answers_version_before: 1,
+        requested_by: made.member,
+      });
+      await client.query(mark, [link]);
+      const back = 'UPDATE grants.application_file SET removed_at = NULL WHERE id = $1';
+      expect(await outcome(client, back, [link])).toBe('55000');
+      const { rows } = await client.query<{ released_at: Date | null }>(
+        'SELECT released_at FROM app.file WHERE id = $1',
+        [file],
+      );
+      expect(rows[0]?.released_at).toBeNull();
     });
   });
 });

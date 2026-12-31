@@ -323,7 +323,18 @@ export const subjectTables: Readonly<
       'field_id',
       'created_by',
       'created_at',
+      'removed_at',
     ),
+  },
+  // What they had submitted before they changed it (migration 0610).
+  'grants.submitted_answers': {
+    column: 'application_id',
+    parent: 'grants.application',
+    columns: [
+      ...internal('tenant_id', 'id', 'application_id', 'revision_id', 'answers_version'),
+      ['answers', 'special_category'],
+      ...internal('kept_at'),
+    ],
   },
   // A progress report's answers are the grantee's own words (migration 0231).
   'grants.progress_report': {
@@ -542,6 +553,20 @@ export const subjectTables: Readonly<
       'signatures_needed',
       'offer',
       'agreed',
+    ),
+  },
+  'grants.agreement_offer': {
+    column: 'agreement_id',
+    parent: 'grants.agreement',
+    columns: internal(
+      'tenant_id',
+      'id',
+      'agreement_id',
+      'offer',
+      'terms',
+      'signatures_needed',
+      'offered_at',
+      'offered_by',
     ),
   },
   'grants.award_condition': {
@@ -878,6 +903,32 @@ function withReportAnswers(columns: Columns, row: StoredRow): SubjectDataRow {
   return { ...made, [REPORT_ANSWERS]: { ...cell, shown } };
 }
 
+const KEPT = 'grants.submitted_answers';
+const KEPT_ANSWERS = 'grants.submitted_answers.answers';
+
+/** Answers from before a change, each shown under the question its application's form asks. */
+async function withKeptAnswers(
+  tx: Tx,
+  columns: Columns,
+  rows: StoredRow[],
+): Promise<SubjectDataRow[]> {
+  const definitions = await pinnedDefinitions(
+    tx,
+    rows.map((row) => String(row['application_id'])),
+  );
+  return rows.map((row) => {
+    const made = toRow(KEPT, columns, row);
+    const cell = made[KEPT_ANSWERS];
+    const definition = definitions.get(String(row['application_id']));
+    return cell === undefined || definition === undefined
+      ? made
+      : {
+          ...made,
+          [KEPT_ANSWERS]: { ...cell, shown: answersShown(definition, row['answers'] as Answers) },
+        };
+  });
+}
+
 /**
  * The emails filed under somebody else that the person is in, and the messages they became, by
  * table: those linked to them, and those from their address that were kept before they were in the
@@ -963,9 +1014,11 @@ export const grantsSubjectData: SubjectDataContribution<'grants', Tx> = {
           ? await withAnswers(tx, columns, rows)
           : table === FEEDBACK
             ? await withReasons(tx, columns, rows)
-            : rows.map((row) =>
-                table === REPORT ? withReportAnswers(columns, row) : toRow(table, columns, row),
-              );
+            : table === KEPT
+              ? await withKeptAnswers(tx, columns, rows)
+              : rows.map((row) =>
+                  table === REPORT ? withReportAnswers(columns, row) : toRow(table, columns, row),
+                );
     }
     const alsoIn = await emailsPersonIsIn(
       tx,

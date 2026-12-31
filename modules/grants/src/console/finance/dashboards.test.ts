@@ -7,6 +7,7 @@ import {
   bandRows,
   daysWords,
   decisionTakeaway,
+  budgetsBeside,
   funnelOf,
   lastDaysShare,
   narrowestStep,
@@ -71,6 +72,22 @@ const dashboard: RoundDashboard = {
 };
 
 describe('the round dashboard in words', () => {
+  it('leaves out eligibility where no form asks about it, and says what the budgets come to (#1119)', () => {
+    const { figures } = dashboard;
+    const none = { ...dashboard, figures: { ...figures, asksEligibility: false } };
+    expect(funnelOf(none).map(({ key }) => key)).not.toContain('eligible');
+    const beside = (change: object) =>
+      budgetsBeside({ ...dashboard, figures: { ...figures, ...change } });
+    expect(beside({})).toBe('');
+    expect(beside({ budgets: 28, budgetsMinor: figures.askedMinor, budgetsDiffer: 0 })).toBe('');
+    expect(beside({ budgets: 4, budgetsMinor: 1_300_000, budgetsDiffer: 1 })).toBe(
+      '. 4 budgets come to £13,000, and 1 differs from the amount asked for',
+    );
+    expect(beside({ budgets: 1, budgetsMinor: 1_300_000, budgetsDiffer: 0 })).toBe(
+      '. 1 budget comes to £13,000',
+    );
+  });
+
   it('runs the funnel from started through each stage to awarded', () => {
     expect(funnelOf(dashboard).map((step) => [step.label, step.count])).toEqual([
       ['Started', 40],

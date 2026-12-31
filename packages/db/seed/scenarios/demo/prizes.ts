@@ -73,11 +73,11 @@ const templates = (prize: string) => ({
     ].join('\n'),
   },
   waitlisted: {
-    subject: '{{programme_title}}: your entry is on our reserve list',
+    subject: '{{programme_title}}: your entry is on our waiting list',
     body: [
       'Dear {{given_name}},',
       '',
-      'Thank you for entering {{programme_title}} ({{round_title}}) for {{organisation_name}}. Your entry is on our reserve list, and we will email you if that changes.',
+      'Thank you for entering {{programme_title}} ({{round_title}}) for {{organisation_name}}. Your entry is on our waiting list, and we will email you if that changes.',
       '',
       '{{portal_link}}',
     ].join('\n'),

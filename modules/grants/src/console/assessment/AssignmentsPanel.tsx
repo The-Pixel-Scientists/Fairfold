@@ -114,6 +114,9 @@ function Body({
               <span className="flex min-w-0 flex-col">
                 <span className="font-medium text-ink">{nameOf(assignment.reviewer.name)}</span>
                 <span className="text-sm text-muted">{assignment.stage.name}</span>
+                {assignment.answersChanged === true && (
+                  <span className="text-sm text-warning">Answers changed since this review</span>
+                )}
                 {removable(assignment) && heldBack(assignment) && (
                   <span className="text-sm text-muted">
                     Someone else has reviewed this, and their scores are hidden until you submit

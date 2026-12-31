@@ -77,6 +77,25 @@ describe('the scoring workspace', () => {
     expect(within(panel()).getAllByText('Changed since you scored it')).toHaveLength(1);
   });
 
+  it('says when the applicant changed their answers after the scores were given (#1115)', async () => {
+    stubApi(reads(review({ ...started, answersChangedAt: '2026-10-25T10:00:00.000Z' })));
+    openConsole(PATH);
+
+    await heading();
+    expect(screen.getByText('Answers changed since this review')).toBeTruthy();
+    expect(screen.getByText(/changed their answers on 25 October 2026/)).toBeTruthy();
+  });
+
+  it('takes no scores once the applicant has been told the decision (#1133)', async () => {
+    stubApi(reads(review({ ...started, closed: true })));
+    openConsole(PATH);
+
+    await heading();
+    expect(screen.getByText('This review is closed')).toBeTruthy();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Submit review' })).toBeNull();
+  });
+
   it('says when the wording changed while the page was open, once a score is saved (#965)', async () => {
     const user = userEvent.setup();
     const found = review({ ...started, rubric: 'before' });

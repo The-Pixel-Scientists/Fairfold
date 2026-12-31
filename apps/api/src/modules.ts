@@ -1089,7 +1089,14 @@ export function composeModules(
       route(lifecycleRoutes.getLifecycle, grants.getLifecycle),
       route(
         lifecycleRoutes.getSubmissionHistory,
-        recordHistory('grants.application', 'submissionId'),
+        recordHistory('grants.application', 'submissionId', {
+          // Its decision's events are on the decision (#1076). Only who records one sees it before its release.
+          parts: {
+            table: 'grants.decision',
+            column: 'application_id',
+            until: { column: 'released_at', permission: 'grants.decisions.record' },
+          },
+        }),
       ),
       route(lifecycleRoutes.setGrantStatus, grants.setGrantStatus),
       route(lifecycleRoutes.giveGrantRole, grants.giveGrantRole),

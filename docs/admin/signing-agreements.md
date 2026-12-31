@@ -107,6 +107,13 @@ Everybody on the application gets a message to say that the conditions have
 changed. It does not ask them to agree, so get their agreement in writing first.
 The [audit log](audit-log.md) keeps what each condition said before and after.
 
+## If you take an offer back and change the terms
+
+Fairfold keeps the terms of every offer. When you offer the agreement again, you
+and the grantee can both read the terms offered before, with the day each was
+offered. The message to the grantee says whether the terms have changed. No
+signature given to an earlier offer counts.
+
 An agreement accepted before version 1.2 has no copy of the conditions it was
 signed with, and says so.
 

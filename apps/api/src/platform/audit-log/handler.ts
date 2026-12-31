@@ -28,6 +28,7 @@ import { withoutMonitoringCount } from '../erasure/status.ts';
 import { withAbout } from './about.ts';
 import { readableChanges } from './changes.ts';
 import { decodeCursor, encodeCursor } from './cursor.ts';
+import { withNames } from './names.ts';
 
 /** Events on a page. The contract has no page size, so this is the most a caller gets. */
 export const PAGE_SIZE = 100;
@@ -244,14 +245,19 @@ export const listAuditEventsHandler: Handler<typeof listAuditEvents> = async ({
     context.membership.permissions,
   );
   const about = await withAbout(tx, events, context.membership.permissions);
+  const named = await withNames(tx, about, context.membership.permissions, { people: false });
   return {
-    events: about.map((event) => auditEventSchema.parse(event)),
+    events: named.map((event) => auditEventSchema.parse(event)),
     nextCursor,
   };
 };
 
-export const searchAuditEventsHandler: Handler<typeof searchAuditEvents> = ({
+export const searchAuditEventsHandler: Handler<typeof searchAuditEvents> = async ({
   tx,
   context,
   input,
-}) => readAuditPage(tx, input.body, context.membership.permissions);
+}) => {
+  const { permissions } = context.membership;
+  const { events, nextCursor } = await readAuditPage(tx, input.body, permissions);
+  return { events: await withNames(tx, events, permissions, { people: false }), nextCursor };
+};

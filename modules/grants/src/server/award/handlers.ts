@@ -15,9 +15,12 @@
 
 import { formatMoney } from '@pixel-scientists/domain/platform';
 import { standardTermsFor } from '../programme/terms.ts';
+import { funderFormats } from '@pixel-scientists/db';
+import { formatDay } from '@pixel-scientists/domain/platform';
 import type { Governed } from '@pixel-scientists/domain/workflow';
 import { contactDetails, personIdForUser } from '@pixel-scientists/party/server';
 
+import { AUDIT_LIST } from '../changed-lines.ts';
 import { requireMaySubmit } from '../colleagues/standing.ts';
 import { applicationCurrency } from '../currency.ts';
 import type {
@@ -61,7 +64,8 @@ import {
   VARIATION_WORKFLOW,
   variationInputSchema,
 } from '../../contracts/index.ts';
-import { refuseFuturePaid, refuseStrayDays } from '../finance/handlers.ts';
+import type { AwardWorkflow } from '../decisions/context.ts';
+import { refuseFuturePaid, refusePaidByHand, refuseStrayDays } from '../finance/handlers.ts';
 import type { MailSender } from '../decisions/context.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { submittedApplication } from '../notes/application.ts';
@@ -79,6 +83,7 @@ import {
   agreementReads,
   awardConditions,
   conditionsSigned,
+  earlierOffers,
   earlierSignatures,
   isIndividual,
   isNamed,
@@ -89,6 +94,8 @@ import {
   whoMaySign,
 } from './signatures.ts';
 import { tellingSigners, tellWhoOffered, writeAboutAgreement } from './signers.ts';
+import { limitsPassed } from './limits.ts';
+import { withdrawnOffers } from './status.ts';
 import { awardDb, currentAward, isClosed, type StoredPayment } from './tables.ts';
 import { funderToday } from '@pixel-scientists/db';
 
@@ -122,7 +129,7 @@ export interface AwardContext extends NoteContext {
       requestId: string,
       reasonCode: 'no_longer_needed' | 'made_in_error' | 'changes_needed',
     ): Promise<unknown>;
-  };
+  } & Pick<AwardWorkflow, 'authority' | 'holds'>;
 }
 
 type AwardArgs<I> = NoteArgs<I> & { readonly context: AwardContext };
@@ -146,10 +153,11 @@ export interface ScheduleFunctions {
   ): Promise<PaymentSchedule>;
 }
 
-/** The most items one list in an audit entry holds. */
-const AUDIT_LIST = 20;
-
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+
+/** What has been paid back: every repayment but those voided. */
+const repaidIn = (repayments: readonly Repayment[]) =>
+  sum(repayments.filter((row) => row.status === 'recorded').map((row) => row.amountMinor));
 
 /** The schedule as a variation compares it: no ids, no paid dates, no sending. */
 const shapeOf = (payments: readonly Omit<StoredPayment, 'id' | 'paidOn'>[]) =>
@@ -336,6 +344,7 @@ export function awardHandlers(
   async function view(tx: Tx, context: AwardContext, applicationId: string): Promise<Award> {
     const db = awardDb(tx);
     const award = await currentAward(tx, applicationId);
+    const offerWithdrawn = (await withdrawnOffers(tx, [applicationId])).size > 0;
     const agreement = await db
       .selectFrom('grants.agreement')
       .select([
@@ -364,11 +373,15 @@ export function awardHandlers(
       .where('application_id', '=', applicationId)
       .executeTakeFirst();
     const schedule = await deps.schedule.readPayments(tx, applicationId);
-    const variations = await variationsOf(tx, context.membership, applicationId);
-    const repayments = await repaymentsOf(tx, applicationId);
-    const repaidMinor = sum(
-      repayments.filter((row) => row.status === 'recorded').map((row) => row.amountMinor),
+    const variations = await Promise.all(
+      (await variationsOf(tx, context.membership, applicationId)).map(async (row) =>
+        row.status === 'waiting' && row.awardAfterMinor > row.awardBeforeMinor
+          ? { ...row, past: await limitsPassed(tx, context, applicationId, row.awardAfterMinor) }
+          : row,
+      ),
     );
+    const repayments = await repaymentsOf(tx, applicationId);
+    const repaidMinor = repaidIn(repayments);
     const writtenBackMinor =
       sum(
         variations
@@ -403,16 +416,13 @@ export function awardHandlers(
       .execute();
     const blockers: CloseBlocker[] = [];
     if (reports.some((report) => report.state !== 'accepted')) blockers.push('reports_open');
-    if (
-      schedule.payments.some(
-        (payment) =>
-          payment.sent !== null &&
-          payment.sent.status !== 'paid' &&
-          payment.sent.status !== 'cancelled',
-      )
-    ) {
-      blockers.push('payments_on_their_way');
-    }
+    const onTheirWay = schedule.payments.filter(
+      (payment) =>
+        payment.sent !== null &&
+        payment.sent.status !== 'paid' &&
+        payment.sent.status !== 'cancelled',
+    );
+    if (onTheirWay.length > 0) blockers.push('payments_on_their_way');
     if (variations.some((v) => v.status === 'waiting' || v.status === 'approved')) {
       blockers.push('variation_waiting');
     }
@@ -425,13 +435,14 @@ export function awardHandlers(
       decidedMinor: award.decidedMinor,
       financeReference: financeReference?.reference ?? null,
       released: award.released,
+      offerWithdrawn,
       paidMinor: schedule.totals.paidMinor,
       repaidMinor,
       writtenBackMinor,
       stillToPayMinor:
-        closeout === undefined && award.awardMinor !== null
+        closeout === undefined && !offerWithdrawn && award.awardMinor !== null
           ? Math.max(0, award.awardMinor - schedule.totals.paidMinor)
-          : 0,
+          : sum(onTheirWay.map((payment) => payment.amountMinor)),
       budgetUnderspendMinor,
       agreement:
         agreement === undefined
@@ -445,6 +456,7 @@ export function awardHandlers(
               signaturesNeeded: agreement.signatures_needed,
               signatures: shownSignatures(signatures),
               earlier: await earlierSignatures(tx, agreement.id, signatures),
+              earlierOffers: await earlierOffers(tx, agreement),
               conditionsSigned: conditionsSigned(agreement.agreed, conditions),
               conditionsKept: agreement.state !== 'accepted' || agreement.agreed !== null,
             },
@@ -495,7 +507,7 @@ export function awardHandlers(
   async function agreementRow(tx: Tx, applicationId: string) {
     return awardDb(tx)
       .selectFrom('grants.agreement')
-      .select(['id', 'state', 'offer', 'signatures_needed'])
+      .select(['id', 'state', 'offer', 'terms', 'signatures_needed'])
       .where('application_id', '=', applicationId)
       .executeTakeFirst();
   }
@@ -560,6 +572,10 @@ export function awardHandlers(
           before: existing?.signatures_needed ?? null,
           after: signatures,
         },
+        // That they changed. What each offer said is kept with it (#1075).
+        ...(existing !== undefined && existing.terms !== terms
+          ? { 'grants.agreement.terms': {} }
+          : {}),
       },
     });
     return view(tx, context, application.id);
@@ -572,6 +588,7 @@ export function awardHandlers(
     if (existing.state === 'offered') throw deps.refuse(409, awardMessages.agreementOffered);
     if (existing.state === 'accepted') throw deps.refuse(409, awardMessages.agreementAccepted);
     if (!award.released) throw deps.refuse(409, awardMessages.notReleased);
+    const [last] = await earlierOffers(tx, existing);
     await awardDb(tx)
       .updateTable('grants.agreement')
       .set((eb) => ({
@@ -582,6 +599,11 @@ export function awardHandlers(
       }))
       .where('id', '=', existing.id)
       .execute();
+    const changed = last !== undefined && last.terms !== existing.terms;
+    const again =
+      last === undefined
+        ? ''
+        : ` ${changed ? 'Its terms have changed since we last offered it. You can still read the earlier ones there.' : 'We offered it to you before, and its terms are the same.'}${last.signatures.length === 0 ? '' : ' The signatures given before do not count for it, so everybody who signs it needs to read it and sign again.'}`;
     // The grantee hears of it as they hear of any funder message: by email and in the portal.
     await writeAboutAgreement(
       tx,
@@ -589,8 +611,8 @@ export function awardHandlers(
       context,
       application.id,
       existing.signatures_needed === 1
-        ? 'Your grant agreement is ready. Read it, and accept it, from Grant agreement on your application in the portal. We pay nothing until it is accepted.'
-        : `Your grant agreement is ready, and ${String(existing.signatures_needed)} people at your organisation need to sign it. Each of you reads it and signs it from Grant agreement on your application in the portal, signed in as yourself. The applicant can invite colleagues to the application there, and let them submit, so that they can sign. We pay nothing until everybody has signed.`,
+        ? `Your grant agreement is ready. Read it, and accept it, from Grant agreement on your application in the portal.${again} We pay nothing until it is accepted.`
+        : `Your grant agreement is ready, and ${String(existing.signatures_needed)} people at your organisation need to sign it. Each of you reads it and signs it from Grant agreement on your application in the portal, signed in as yourself. The applicant can invite colleagues to the application there, and let them submit, so that they can sign.${again} We pay nothing until everybody has signed.`,
     );
     await context.audit.record({
       action: 'grants.application.agreement_offered',
@@ -881,6 +903,7 @@ export function awardHandlers(
     const schedule = await deps.schedule.readPayments(tx, applicationId);
     refuseStrayDays(deps, payments, schedule.payments);
     await refuseFuturePaid(deps, tx, payments);
+    await refusePaidByHand(deps, tx, payments, schedule.payments);
     const current = new Map(schedule.payments.map((payment) => [payment.id, payment]));
     const seen = new Set<string>();
     for (const payment of payments) {
@@ -1187,7 +1210,9 @@ export function awardHandlers(
     if ((await currentAward(tx, application.id)).awardMinor === null) {
       throw deps.refuse(409, awardMessages.notAwarded);
     }
-    const { amountMinor, receivedOn, reference, note } = repaymentInputSchema.parse(input.body);
+    const { amountMinor, receivedOn, reference, note, another } = repaymentInputSchema.parse(
+      input.body,
+    );
     // Staff's today may run ahead of UTC's, by up to 14 hours.
     if (receivedOn > new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10)) {
       throw deps.refuse(400, awardMessages.receivedOn, [
@@ -1196,9 +1221,30 @@ export function awardHandlers(
     }
     const before = await view(tx, context, application.id);
     if (before.paidMinor === 0) throw deps.refuse(409, awardMessages.nothingPaid);
+    const { payments } = await deps.schedule.readPayments(tx, application.id);
+    const [firstPaid] = payments.flatMap(({ paidOn }) => paidOn ?? []).sort();
+    if (firstPaid !== undefined && receivedOn < firstPaid) {
+      const day = formatDay(firstPaid, undefined, await funderFormats(tx));
+      const message = `Nothing was paid before ${day}, so nothing can have come back. Enter that day or a later one.`;
+      throw deps.refuse(400, message, [{ field: 'receivedOn', message }]);
+    }
     if (before.repaidMinor + amountMinor > before.paidMinor) {
       throw deps.refuse(400, awardMessages.repaymentTooLarge, [
         { field: 'amountMinor', message: awardMessages.repaymentTooLarge },
+      ]);
+    }
+    // Two people often enter the same line of a bank statement (#1166). The
+    // application is locked, so the second of two at once finds the first.
+    const already = before.repayments.some(
+      (row) =>
+        row.status === 'recorded' &&
+        row.amountMinor === amountMinor &&
+        row.receivedOn === receivedOn &&
+        row.reference === reference,
+    );
+    if (already && another !== true) {
+      throw deps.refuse(409, awardMessages.repaymentAgain, [
+        { field: 'another', message: awardMessages.repaymentAgain },
       ]);
     }
     const { id } = await awardDb(tx)
@@ -1357,6 +1403,8 @@ export function awardHandlers(
     return {
       currency: await applicationCurrency(tx, applicationId),
       awardMinor,
+      offerWithdrawn: (await withdrawnOffers(tx, [applicationId])).size > 0,
+      repaidMinor: repaidIn(await repaymentsOf(tx, applicationId)),
       dates: {
         startsOn: dates.startsOn,
         endsOn: dates.endsOn,
@@ -1374,6 +1422,7 @@ export function awardHandlers(
               signaturesNeeded: agreement.signatures_needed,
               signatures: shownSignatures(signatures),
               earlier: await earlierSignatures(tx, agreement.id, signatures),
+              earlierOffers: await earlierOffers(tx, agreement),
               conditionsSigned: conditionsSigned(agreement.agreed, conditions),
               conditionsKept: agreement.state !== 'accepted' || agreement.agreed !== null,
             },
@@ -1582,6 +1631,9 @@ export function awardHandlers(
     await requireMaySubmit(tx, deps, application.id, context.session.userId);
     const row = await agreementRow(tx, application.id);
     if (row?.state !== 'offered') throw deps.refuse(409, awardMessages.notOffered);
+    if ((await withdrawnOffers(tx, [application.id])).size > 0) {
+      throw deps.refuse(409, awardMessages.offerGone);
+    }
     const several = row.signatures_needed > 1;
     // With several signers the terms can wait days for the last, so each signs what they read.
     if ((several || reads !== undefined) && reads !== (await agreementReads(tx, row.id))) {

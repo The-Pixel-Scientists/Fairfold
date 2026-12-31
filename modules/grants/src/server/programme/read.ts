@@ -67,6 +67,25 @@ export function toRound(row: RoundRow): Round {
   };
 }
 
+/** How many applications to a round, or to any round of a programme, are started and not sent. Staff see no more of them. */
+export async function draftsStarted(
+  tx: Tx,
+  of: { readonly roundId: string } | { readonly programmeId: string },
+): Promise<{ draftsStarted?: number }> {
+  const query = grantsDb(tx)
+    .$extendTables<{ 'grants.application': { round_id: string; status: string } }>()
+    .selectFrom('grants.application as a')
+    .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .select((eb) => eb.fn.countAll<string>().as('drafts'))
+    .where('a.status', '=', 'draft');
+  const { drafts } = await (
+    'roundId' in of
+      ? query.where('r.id', '=', of.roundId)
+      : query.where('r.programme_id', '=', of.programmeId)
+  ).executeTakeFirstOrThrow();
+  return Number(drafts) === 0 ? {} : { draftsStarted: Number(drafts) };
+}
+
 /** The rounds of one programme, or of every programme, the latest opening first. */
 export async function readRounds(tx: Tx, programmeId?: string): Promise<Round[]> {
   const query = selectRounds(grantsDb(tx)).orderBy('opens_at', 'desc').orderBy('id');

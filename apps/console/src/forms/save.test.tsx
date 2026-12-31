@@ -17,7 +17,17 @@ import {
   savedDefinition,
   sectionButton,
 } from './builder.ts';
-import { api, draft, ids, ok, organisationForm, published, reads, version } from './fixtures.ts';
+import {
+  api,
+  draft,
+  ids,
+  ok,
+  organisationForm,
+  published,
+  reads,
+  round,
+  version,
+} from './fixtures.ts';
 
 setUpConsoleTests();
 
@@ -292,6 +302,18 @@ describe('publishing a draft', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(keys(sent)).not.toContain(api.publish(ids.draft));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Publish version 2' }));
+  });
+
+  it('says how many applications stay on the version they were started on (#1175)', async () => {
+    const user = userEvent.setup();
+    await openDraft({ ...saves, [api.round]: ok({ ...round, draftsStarted: 2 }) });
+
+    await user.click(screen.getByRole('button', { name: 'Publish version 2' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Publish version 2?' });
+    expect(dialog.textContent).toContain(
+      '2 applications are started and not sent. They stay on the version they were started on',
+    );
   });
 
   it('saves the changes first, then publishes, and shows the published version', async () => {

@@ -29,7 +29,9 @@ release decisions".
 3. Choose the **Outcome**: Accepted, Waitlisted or Declined.
 4. For Accepted, enter the **Amount to award**. The form shows the range the
    round allows.
-   The box also shows what the applicant's budget comes to, if they sent one.
+   The box also shows how much the applicant asked for and what their budget
+   comes to, if they gave either. It says so where another organisation with the
+   same registered number has applied too, or was declined and has to wait.
 5. For Waitlisted or Declined, tick any **Reasons**. Applicants do not see
    them in the portal, but a copy of their data has them once it is released.
 6. Write any **Feedback for the applicant**. They read it in the portal, with
@@ -57,6 +59,9 @@ to do.
 Until you release, you can change a decision with **Change decision**. Every
 recorded or changed decision is in the [audit log](audit-log.md).
 
+If a review comes in after you record a decision, the row shows the score as it
+was when you decided, beside the score now.
+
 A notice at the top reads "Applicants see nothing until you release decisions."
 
 ## Name your own reasons
@@ -79,7 +84,8 @@ This needs the **Programme manager** role.
 2. Read **What will happen**: how many awards, waitlisted and declined
    applicants, and how many emails.
 3. Read **Checks**. They tell you whether the awards are within budget and
-   whether every submission has a decision. Submissions with no decision are
+   whether every submission has a decision, and count the reviews of them
+   still open. Those reviews close when you release. Submissions with no decision are
    left out. Their applicants are told nothing. Choose **Read the feedback** to
    see every word that is about to go out. It can be corrected later, but the
    applicant may have read it by then.
@@ -101,6 +107,10 @@ in a moment ago. If you cancel the box, nothing is released.
 
 A released decision cannot be changed, and nor can its reasons. Check before you
 confirm. Its feedback can be corrected.
+
+This includes the waiting list. Once an applicant is told they are on it, their
+application cannot be awarded or declined in Fairfold. If you may still have
+money for them, record no decision until you know.
 
 ### Correct the feedback
 

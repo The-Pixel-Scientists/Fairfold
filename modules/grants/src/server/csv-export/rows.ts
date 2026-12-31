@@ -42,6 +42,8 @@ import {
 import { applicantsMatching } from '@pixel-scientists/party/server';
 
 import { applicantNames } from '../applicants.ts';
+import { answersUnderChange } from '../applications/kept.ts';
+import { stillLate } from '../applications/late.ts';
 import {
   eligibilityOutcomes,
   submissionStatuses,
@@ -117,7 +119,7 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
       'a.id',
       'a.status',
       'a.submitted_at',
-      'a.submitted_late',
+      stillLate(eb).as('submitted_late'),
       // The applicant: the organisation, or the person for an individual's application (#209).
       eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
       'a.answers',
@@ -139,7 +141,8 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
   if (filter.roundId !== undefined) query = query.where('r.id', '=', filter.roundId);
   if (filter.stageId !== undefined) query = query.where('s.id', '=', filter.stageId);
   if (filter.status !== undefined) query = query.where('a.status', '=', filter.status);
-  if (filter.late !== undefined) query = query.where('a.submitted_late', '=', filter.late);
+  if (filter.late !== undefined)
+    query = query.where((eb) => eb(stillLate(eb), '=', filter.late ?? false));
   // The rest narrow the file as they narrow the list on screen (submissions/read.ts).
   if (filter.organisationId !== undefined) {
     query = query.where('a.organisation_id', '=', filter.organisationId);
@@ -229,6 +232,11 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
   }
   const rows = await query.limit(MAX_EXPORT_ROWS + 1).execute();
   if (rows.length > MAX_EXPORT_ROWS) return undefined;
+  // One its applicant is changing says what was submitted, as on screen.
+  const submitted = await answersUnderChange(
+    tx,
+    rows.map((row) => row.id),
+  );
   return rows.map((row) => {
     // Parsed again, whatever was stored, so the engine's defaults and limits always hold.
     const definition = formDefinitionSchema.safeParse(row.definition);
@@ -238,7 +246,7 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
       submittedAt: row.submitted_at,
       late: row.submitted_late,
       organisationId: row.organisation_id,
-      answers: (row.answers ?? {}) as Answers,
+      answers: submitted.get(row.id) ?? ((row.answers ?? {}) as Answers),
       definition: definition.success ? definition.data : null,
       programme: row.programme,
       round: row.round,

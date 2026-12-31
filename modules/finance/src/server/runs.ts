@@ -51,6 +51,7 @@ import {
   type FinanceContext,
   type FinanceDependencies,
   type Tx,
+  withdrawnSources,
 } from './context.ts';
 import { heldUpBy } from './independence.ts';
 import { noReturns, returnFacts } from './returns.ts';
@@ -317,11 +318,12 @@ export function runHandlers(deps: FinanceDependencies) {
               rows.map((row) => row.payee_party_id),
             )
             .execute();
-    const [names, returns, files, elsewhere] = await Promise.all([
+    const [names, withdrawn, returns, files, elsewhere] = await Promise.all([
       deps.payeeNames(
         tx,
         rows.map((row) => row.payee_party_id),
       ),
+      withdrawnSources(tx, deps, rows),
       // A payment that left a cancelled run may have come back since, from another one.
       cancelled
         ? noReturns
@@ -351,6 +353,7 @@ export function runHandlers(deps: FinanceDependencies) {
       cameBack: returns.cameBack.get(row.request_id) ?? null,
       paysAgain: returns.paysAgain.get(row.request_id) ?? null,
       earlierFile: files.get(row.request_id) ?? null,
+      offerWithdrawn: withdrawn.has(row.source_id),
     }));
   }
 

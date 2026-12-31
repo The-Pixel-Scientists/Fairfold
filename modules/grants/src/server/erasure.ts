@@ -6,7 +6,8 @@
 // grants.clear_answer_fields(), the approved function, which refuses until
 // the applicant is erased. Each answer's class comes from the form version
 // the application pinned (rule 7); a key that version does not ask counts
-// as special category and goes too. Public and internal answers, scores,
+// as special category and goes too. What an application said before its
+// applicant changed it is deleted (migration 0610). Public and internal answers, scores,
 // decisions and statuses stay, so erasure changes no outcome (rules 8 and 9).
 // Every file linked to those applications is erased through app.erase_file(),
 // under the running request or, after a restore, the erasure ledger,
@@ -208,6 +209,16 @@ async function eraseReferences(
   return counts;
 }
 
+/** Deletes what these applications said before their applicant changed them (migration 0610). */
+async function eraseKeptAnswers(tx: Tx, applicationIds: readonly string[]): Promise<number> {
+  const gone = await tx
+    .$extendTables<Tables>()
+    .deleteFrom('grants.submitted_answers')
+    .where('application_id', 'in', applicationIds)
+    .executeTakeFirst();
+  return Number(gone.numDeletedRows);
+}
+
 /** Takes away why staff set a rating by hand on each (ADR 0126). The rating stays. */
 async function eraseRatingReasons(tx: Tx, applicationIds: readonly string[]): Promise<number> {
   const cleared = await tx
@@ -338,6 +349,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
     if (applications.length === 0) {
       return {
         'grants.application': 0,
+        'grants.submitted_answers': 0,
         'app.file': files,
         'grants.monitoring_response': 0,
         'grants.progress_report': 0,
@@ -384,6 +396,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
       links.map((link) => String(link['file_id'])),
       requestId,
     );
+    const kept = await eraseKeptAnswers(tx, ids);
     const reports = await eraseReportAnswers(tx, ids);
     const fellowshipNotes = await eraseFellowshipNotes(tx, ids);
     const feedback = await eraseFeedback(tx, ids);
@@ -393,6 +406,7 @@ export const grantsErasure: ErasureContribution<'grants', Tx> = {
     const monitoring = await eraseMonitoringAnswers(tx, ids);
     return {
       'grants.application': changed,
+      'grants.submitted_answers': kept,
       'app.file': files,
       'grants.monitoring_response': monitoring,
       'grants.progress_report': reports,

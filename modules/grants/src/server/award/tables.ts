@@ -17,6 +17,7 @@ import type {
 } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { Agreed } from './signatures.ts';
+import { withdrawnOffers } from './status.ts';
 
 /** A column the database fills in, so an insert may leave it out (kysely's `Generated`). */
 type Generated<T> = {
@@ -73,6 +74,14 @@ type AwardTables = {
     created_by: string;
     updated_by: string;
   };
+  /** What each offer of an agreement said; the database writes it. */
+  'grants.agreement_offer': {
+    agreement_id: string;
+    offer: number;
+    terms: string;
+    signatures_needed: number;
+    offered_at: Date;
+  };
   'grants.agreement_signature': {
     id: Generated<string>;
     tenant_id: string;
@@ -94,6 +103,7 @@ type AwardTables = {
   'grants.application': {
     id: string;
     round_id: string;
+    status: string;
     applicant_person_id: string;
     organisation_id: string | null;
   };
@@ -232,16 +242,22 @@ type AwardTables = {
 
 export const awardDb = (tx: Tx) => tx.$extendTables<AwardTables>();
 
-/** The award an application holds now, and the decision's own amount; both null with no award. */
+/**
+ * The award an application holds now, and the decision's own amount; both
+ * null with no award. One withdrawn before its award was released has none:
+ * the decision stays in its history and makes no grant (#1162).
+ */
 export async function currentAward(
   tx: Tx,
   applicationId: string,
 ): Promise<{ awardMinor: number | null; decidedMinor: number | null; released: boolean }> {
   const db = awardDb(tx);
   const decision = await db
-    .selectFrom('grants.decision')
-    .select(['outcome', 'amount_minor', 'released_at'])
-    .where('application_id', '=', applicationId)
+    .selectFrom('grants.decision as d')
+    .innerJoin('grants.application as a', 'a.id', 'd.application_id')
+    .select(['d.outcome', 'd.amount_minor', 'd.released_at'])
+    .where('d.application_id', '=', applicationId)
+    .where('a.status', '<>', 'withdrawn')
     .executeTakeFirst();
   if (decision?.outcome !== 'accepted' || decision.amount_minor === null) {
     return { awardMinor: null, decidedMinor: null, released: false };
@@ -286,8 +302,8 @@ export async function agreementState(
 }
 
 /**
- * Why an instalment cannot be sent to be paid yet, or null: a decision the
- * applicant has not been told of, an agreement not accepted, or a condition
+ * Why an instalment cannot be sent to be paid, or null: an offer taken back
+ * (#1129), a decision the applicant has not been told of, an agreement not accepted, or a condition
  * still open on it or on the whole award.
  */
 export async function paymentHold(
@@ -295,6 +311,7 @@ export async function paymentHold(
   applicationId: string,
   paymentId: string,
 ): Promise<Payment['held']> {
+  if ((await withdrawnOffers(tx, [applicationId])).size > 0) return 'withdrawn';
   if (!(await currentAward(tx, applicationId)).released) return 'release';
   const state = await agreementState(tx, applicationId);
   if (state !== null && state !== 'accepted') return 'agreement';

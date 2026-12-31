@@ -35,6 +35,10 @@ export const applicantStatusSchema = z.enum(
 export interface ApplicantDecision {
   readonly outcome: Outcome;
   readonly amount: Money | null;
+  /** The amount first decided, where a variation has changed the award since (#1080). */
+  readonly firstAmount?: Money;
+  /** Whether the funder has withdrawn the offer since (#1129). */
+  readonly offerWithdrawn?: boolean;
   readonly released: boolean;
   /** Whether a released award has since been closed out (migration 0215). */
   readonly closed?: boolean;
@@ -89,7 +93,16 @@ const feedback = {
  * feedback. The reasons staff gave are never among them.
  */
 export const applicantOutcomeSchema = z.discriminatedUnion('result', [
-  z.object({ result: z.literal('accepted'), amount: moneySchema, ...feedback }),
+  z.object({
+    result: z.literal('accepted'),
+    /** What the award is now worth, any variation counted. */
+    amount: moneySchema,
+    /** What was first awarded, where that has changed since. */
+    firstAmount: moneySchema.optional(),
+    /** Whether the funder has withdrawn the offer since. */
+    offerWithdrawn: z.boolean().optional(),
+    ...feedback,
+  }),
   z.object({ result: z.literal('waitlisted'), ...feedback }),
   z.object({ result: z.literal('declined'), ...feedback }),
 ]);
@@ -106,5 +119,11 @@ export function applicantOutcome(decision: ApplicantDecision | null): ApplicantO
   };
   if (decision.outcome !== 'accepted') return { result: decision.outcome, ...said };
   if (decision.amount === null) throw new Error('An award needs its amount.');
-  return { result: 'accepted', amount: decision.amount, ...said };
+  return {
+    result: 'accepted',
+    amount: decision.amount,
+    ...(decision.firstAmount === undefined ? {} : { firstAmount: decision.firstAmount }),
+    ...(decision.offerWithdrawn === true ? { offerWithdrawn: true } : {}),
+    ...said,
+  };
 }

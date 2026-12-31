@@ -153,6 +153,7 @@ const award: Award = {
   financeReference: null,
   standardTerms: '',
   released: true,
+  offerWithdrawn: false,
   paidMinor: 0,
   repaidMinor: 0,
   writtenBackMinor: 0,

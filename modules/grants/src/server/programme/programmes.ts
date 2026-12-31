@@ -15,7 +15,7 @@ import {
 } from '../../contracts/index.ts';
 import { recordConfig } from './change.ts';
 import type { Args, GrantsDependencies, ProgrammeParams } from './context.ts';
-import { readRounds } from './read.ts';
+import { draftsStarted, readRounds } from './read.ts';
 import { grantsDb, type Tx } from './tables.ts';
 import { columnChanges, programmeColumns, programmeValues, templateValues } from './values.ts';
 
@@ -94,7 +94,11 @@ export function programmeHandlers(deps: GrantsDependencies) {
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     const { updated_at: updatedAt, ...programme } = row;
-    return { ...programme, updatedAt: updatedAt.toISOString() };
+    return {
+      ...programme,
+      ...(await draftsStarted(tx, { programmeId })),
+      updatedAt: updatedAt.toISOString(),
+    };
   }
 
   const getProgramme = ({ tx, input }: Args<ProgrammeParams>): Promise<Programme> =>

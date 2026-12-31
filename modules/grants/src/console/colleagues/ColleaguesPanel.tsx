@@ -116,7 +116,7 @@ function Body({ submissionId, initial }: { submissionId: string; initial: Submis
               className="flex flex-col items-start gap-1 border-t border-divider pt-3 first:border-t-0 first:pt-0"
             >
               <span className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-ink">
+                <span className="min-w-0 font-medium wrap-anywhere text-ink">
                   {colleague.name ?? colleague.email ?? someone(null)}
                 </span>
                 <Tag tone={colleague.state === 'working' ? 'success' : 'neutral'}>

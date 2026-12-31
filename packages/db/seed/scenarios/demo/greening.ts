@@ -499,9 +499,9 @@ const templates = {
     ),
   },
   waitlisted: {
-    subject: '{{programme_title}}: you are on our reserve list',
+    subject: '{{programme_title}}: you are on our waiting list',
     body: letter(
-      'Thank you for applying to {{programme_title}} ({{round_title}}). {{organisation_name}} is on our reserve list, and we will email you if that changes.',
+      'Thank you for applying to {{programme_title}} ({{round_title}}). {{organisation_name}} is on our waiting list, and we will email you if that changes.',
     ),
   },
   declined: {

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import { legalForms } from '@pixel-scientists/party/contracts';
-import { Link, Panel, SummaryList, Tag } from '@pixel-scientists/ui';
+import { Link, Notice, Panel, SummaryList, Tag } from '@pixel-scientists/ui';
 
 import type { Submission } from '../../../contracts/index.ts';
+import { SameNumberNote } from '../connected.tsx';
+import { submissionPath } from '../paths.ts';
 
 /** A legal form in words; one this list does not know shows as it was stored. */
 const legalFormWords = (form: string): string =>
@@ -15,6 +18,7 @@ const legalFormWords = (form: string): string =>
 export function Aside({ submission }: { submission: Submission }) {
   const { organisation, contact, host } = submission;
   const name = [contact.givenName, contact.familyName].filter(Boolean).join(' ');
+  const sentAlso = submission.sentAlso ?? [];
   const individual = submission.applicantKind === 'individual';
   return (
     <div className="flex flex-col gap-5">
@@ -53,6 +57,14 @@ export function Aside({ submission }: { submission: Submission }) {
             })),
           ]}
         />
+        {(submission.sameNumber ?? []).length > 0 && (
+          <Notice tone="warning" title="Another organisation has the same number">
+            {submission.sameNumber?.map((other) => (
+              <SameNumberNote key={other.organisationId} other={other} />
+            ))}
+            <p>Applicants type their own numbers, so check which is right before you decide.</p>
+          </Notice>
+        )}
       </Panel>
       <Panel title="Contact">
         <SummaryList
@@ -68,6 +80,22 @@ export function Aside({ submission }: { submission: Submission }) {
             },
           ]}
         />
+        {sentAlso.length > 0 && (
+          <div className="flex flex-col gap-1 text-body text-ink">
+            <p>
+              Sent {formatNumber(sentAlso.length)} other{' '}
+              {sentAlso.length === 1 ? 'application' : 'applications'} in this round:
+            </p>
+            <ul className="list-disc pl-5">
+              {sentAlso.map((other) => (
+                <li key={other.submissionId} className="wrap-anywhere">
+                  <Link to={submissionPath(other.submissionId)}>{other.name}</Link>
+                  {other.withdrawn && ' (withdrawn)'}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </Panel>
     </div>
   );

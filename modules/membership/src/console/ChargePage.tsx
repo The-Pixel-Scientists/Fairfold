@@ -134,13 +134,13 @@ function Payments({ charge, onTakeBack }: { charge: Charge; onTakeBack: (p: Paym
   );
 }
 
-function History({ chargeId }: { chargeId: string }) {
+function History({ chargeId, currency }: { chargeId: string; currency: string }) {
   const load = useCallback(
     (query: RecordHistoryQuery) =>
       call(getMembershipChargeHistory, { params: { chargeId }, query }),
     [chargeId],
   );
-  return <RecordHistory load={load} what="this amount" />;
+  return <RecordHistory load={load} what="this amount" currency={currency} />;
 }
 
 function ChargeView({ initial, choices }: { initial: Charge; choices: MemberChoices }) {
@@ -246,7 +246,7 @@ function ChargeView({ initial, choices }: { initial: Charge; choices: MemberChoi
           setAsking({ kind: 'take-back', payment });
         }}
       />
-      <History key={round} chargeId={charge.id} />
+      <History key={round} chargeId={charge.id} currency={charge.currency} />
       {(asking?.kind === 'pay' || asking?.kind === 'refund') && (
         <PaymentDialog
           charge={charge}

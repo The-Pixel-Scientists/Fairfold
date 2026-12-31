@@ -6,8 +6,8 @@
 // never disagree. An award in a prize or a challenge names a winner, in the
 // funder's own word for one.
 
-import type { ApplicantStatus } from '@pixel-scientists/grants/contracts';
-import { Tag, useWording } from '@pixel-scientists/ui';
+import type { ApplicantOutcome, ApplicantStatus } from '@pixel-scientists/grants/contracts';
+import { Notice, Tag, useWording } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
@@ -44,7 +44,33 @@ export function StatusWord({ status, winners }: StatusProps) {
   return useStatusWord()(status, winners);
 }
 
-export function StatusTag({ status, winners }: StatusProps) {
+/** The status, and beside it whether the funder has withdrawn its offer of the grant since. */
+export function StatusTag({ status, winners, outcome }: StatusProps & { outcome?: Outcome }) {
   const statusWord = useStatusWord();
-  return <Tag tone={tones[status]}>{statusWord(status, winners)}</Tag>;
+  return (
+    <>
+      <Tag tone={tones[status]}>{statusWord(status, winners)}</Tag>
+      {isWithdrawn(outcome ?? null) && (
+        <>
+          {' '}
+          <Tag tone="warning">Offer withdrawn</Tag>
+        </>
+      )}
+    </>
+  );
+}
+
+type Outcome = ApplicantOutcome | null;
+
+/** Whether the funder has withdrawn the offer it made with this outcome (#1129). */
+export const isWithdrawn = (outcome: Outcome): boolean =>
+  outcome?.result === 'accepted' && outcome.offerWithdrawn === true;
+
+/** Says that the offer has been withdrawn, at the head of each page about the grant. */
+export function OfferWithdrawn() {
+  return (
+    <Notice tone="warning" title="The funder has withdrawn its offer of this grant">
+      Nothing more is due to be paid. Ask the funder if you did not expect this.
+    </Notice>
+  );
 }
