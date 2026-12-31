@@ -214,7 +214,9 @@ new import.
    and update 2 organisations**.
 4. Confirm it is you when asked.
 
-Nothing is saved before step 4. The screen says: "An import does not verify
+Nothing is saved before step 4, and nothing can be undone after it. A record
+added by mistake cannot be deleted or archived, only corrected or merged into
+another. The screen says: "An import does not verify
 numbers, change an email address, merge records or send anything."
 
 When it finishes, the page says what it did and the table shows what became of

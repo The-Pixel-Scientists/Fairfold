@@ -90,6 +90,13 @@ You can add an address later on the person's page in CRM, or with another
 import. While they have no account you can correct it on that page. Once they
 have one, only they can change it.
 
+## Before you confirm
+
+An import cannot be undone, and there is no way to delete or archive a record
+that was added by mistake. You can only correct it, or
+[merge it into another](../../modules/crm/docs/duplicates-and-merging.md). So
+check that it is the right file, and read the trial run first.
+
 ## Run it again later
 
 Export the file again and import it the same way. Rows are matched by their
