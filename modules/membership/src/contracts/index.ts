@@ -90,6 +90,7 @@ export {
   type DecideApplication,
   type Done,
   type LeaveInput,
+  type Leaving,
   type Member,
   type MemberChange,
   type MemberChoices,

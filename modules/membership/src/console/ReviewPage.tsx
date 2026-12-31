@@ -60,6 +60,18 @@ const outcomes: readonly Readonly<{ value: DecideReview['outcome']; label: strin
   { value: 'excused', label: 'Excuse them from this review' },
 ];
 
+function Lines({ lines }: { lines: readonly string[] }) {
+  return (
+    <ul className="list-disc pl-5">
+      {lines.map((line, index) => (
+        <li key={index} className="wrap-anywhere">
+          {line}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function DecideDialog({
   review,
   row,
@@ -71,6 +83,7 @@ function DecideDialog({
   onSaved: (review: Review) => void;
   onClose: () => void;
 }) {
+  const timeZone = useTenantTimeZone();
   const [outcome, setOutcome] = useState('');
   const [answer, setAnswer] = useState(row.answer);
   const [note, setNote] = useState(row.note);
@@ -101,6 +114,28 @@ function DecideDialog({
       form={form}
       onClose={onClose}
     >
+      {row.sentBack !== null && (
+        <div className="flex flex-col gap-2 text-body text-ink">
+          <h3 className="font-semibold">
+            {`It was sent back on ${formatInstantDay(row.sentBack.at, timeZone)}`}
+          </h3>
+          {row.sentBack.question !== '' && (
+            <p className="whitespace-pre-line">{row.sentBack.question}</p>
+          )}
+          <h3 className="font-semibold">What has changed since</h3>
+          {row.sentBack.changes.length === 0 ? (
+            <p>Nothing they logged has changed.</p>
+          ) : (
+            <Lines lines={row.sentBack.changes} />
+          )}
+        </div>
+      )}
+      {row.pointedOut.length > 0 && (
+        <div className="flex flex-col gap-2 text-body text-ink">
+          <h3 className="font-semibold">Look at these again</h3>
+          <Lines lines={row.pointedOut} />
+        </div>
+      )}
       <ChoiceField
         form={form}
         id="outcome"

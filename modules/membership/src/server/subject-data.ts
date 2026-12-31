@@ -136,6 +136,8 @@ export const subjectTables: Readonly<Record<string, SubjectTable>> = {
       'kind',
       'term_id',
       'step',
+      'moved_from',
+      'moved_to',
       'status',
       'outcome_code',
       'created_at',

@@ -125,6 +125,11 @@ unless you gave some of the money back. That holds if they come back to a dearer
 grade too: they pay its price from the next term, and you can ask for the
 difference.
 
+Before you confirm, Fairfold says what they have paid for a term that has not
+started, and which events they have a place at. Leaving gives up neither. Money
+paid ahead by people who left is on the overview and under **Money**, in **Paid
+ahead, then left**, until you refund it. Give up a place on the event's own page.
+
 **Change grade** starts the new grade today. Their term ends when it was going
 to, and they pay the new price from the next term. If you have asked for that term
 already, what they owe changes to the new grade's price and length. If they have
@@ -188,6 +193,10 @@ For an organisation, choose which of its contacts is coming. Afterwards, tick
 who came and choose what to record. People who came can add the event to their
 development record.
 
+If you change the day, time or place of an event still to come, everybody with a
+place is emailed what it was and what it is now, unless you have switched members'
+emails off. The email leaves out what the event is.
+
 ## Professional development
 
 On the portal, members write a plan, set goals, log what they did and add
@@ -202,7 +211,10 @@ by the day you choose, and cannot change it while you look.
 
 **A person decides each record.** Fairfold shows how much was logged and never
 says whether it is enough. Choose met, not met, send it back with a question,
-or excuse them. Someone cannot decide their own. A review closes once every
+or excuse them. When a record you sent back comes in again, the box for deciding
+shows what you asked and what the member has added, changed or removed since. It
+also points out more than 24 hours logged for one day, and the same entry logged
+more than once. Someone cannot decide their own. A review closes once every
 member in it is decided.
 
 ## The directory

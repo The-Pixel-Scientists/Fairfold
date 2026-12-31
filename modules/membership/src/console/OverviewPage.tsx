@@ -77,6 +77,11 @@ function waitingOf({ waiting }: Overview, develop: boolean): readonly WaitingIte
     { to: `${MEMBERS_PATH}?standing=over`, label: 'Time to renew has run out', n: waiting.over },
     { to: `${MONEY_PATH}?status=overdue`, label: 'Amounts paid late', n: waiting.overdue },
     {
+      to: `${MONEY_PATH}?status=ahead`,
+      label: 'Paid ahead by people who left',
+      n: waiting.paidAhead,
+    },
+    {
       to: `${MEMBERS_PATH}?waiting=contact`,
       label: 'Organisations with nobody to write to',
       n: waiting.noContact,

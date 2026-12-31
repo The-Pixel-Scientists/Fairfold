@@ -185,6 +185,12 @@ export const reviewMemberSchema = z.object({
   note: z.string(),
   decidedBy: z.string().nullable(),
   decidedAt: timestampSchema.nullable(),
+  /** For a record that was sent back and has come in again: what was asked, and what changed since. */
+  sentBack: z
+    .object({ at: timestampSchema, question: z.string(), changes: z.array(z.string()) })
+    .nullable(),
+  /** What in the record is worth a second look, in words. */
+  pointedOut: z.array(z.string()),
 });
 
 export type ReviewMember = z.infer<typeof reviewMemberSchema>;

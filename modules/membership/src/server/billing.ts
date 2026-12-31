@@ -155,18 +155,43 @@ export function billing(deps: MembershipDependencies) {
     member: Pick<MemberRow, 'id' | 'person_id' | 'organisation_id'>,
     kind: NoticeKind,
   ): Promise<void> {
+    await write(tx, context, member.id, await recipientsOf(tx, member, deps.isContact), { kind });
+  }
+
+  /** Tells one person with a place at an event where and when it was, and is now. */
+  const tellMoved = (
+    tx: Tx,
+    context: MembershipContext,
+    place: { readonly member_id: string; readonly person_id: string },
+    moved: { readonly from: string; readonly to: string },
+  ): Promise<void> =>
+    write(tx, context, place.member_id, [place.person_id], {
+      kind: 'event_moved',
+      moved_from: moved.from,
+      moved_to: moved.to,
+    });
+
+  async function write(
+    tx: Tx,
+    context: MembershipContext,
+    memberId: string,
+    people: readonly string[],
+    notice:
+      | { readonly kind: NoticeKind }
+      | { readonly kind: 'event_moved'; readonly moved_from: string; readonly moved_to: string },
+  ): Promise<void> {
     if ((await readRules(tx))?.emails_members !== true) return;
     const self = await deps.personFor(tx, context.session.userId);
-    for (const personId of await recipientsOf(tx, member, deps.isContact)) {
+    for (const personId of people) {
       // Whoever did this knows already.
       if (personId === self) continue;
       const { id } = await membershipDb(tx)
         .insertInto('membership.notice')
         .values((eb) => ({
           tenant_id: tenant(eb),
-          member_id: member.id,
+          member_id: memberId,
           person_id: personId,
-          kind,
+          ...notice,
         }))
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -652,6 +677,7 @@ export function billing(deps: MembershipDependencies) {
   return {
     rulesNow,
     tell,
+    tellMoved,
     startTerm,
     ask,
     takeNumber,

@@ -396,6 +396,32 @@ describe('the list of members', () => {
 });
 
 describe('a member', () => {
+  it('is not recorded as leaving before anybody sees what is paid ahead and booked', async () => {
+    const user = userEvent.setup();
+    const at = `GET ${BASE}/members/${MEMBER}`;
+    stub({
+      [at]: ok({
+        ...answer(at),
+        leaving: {
+          paid: [
+            { words: 'Practitioner subscription', coversFrom: '2026-05-01', paidMinor: 5000 },
+            { words: 'Practitioner subscription', coversFrom: '2027-05-01', paidMinor: 6000 },
+          ],
+          places: [{ title: 'Spring workshop', startsOn: '2027-03-03', person: null }],
+        },
+      }),
+    });
+    openConsole(`/northfield/membership/members/${MEMBER}`);
+    await user.click(await screen.findByRole('button', { name: 'Record leaving' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(
+      dialog.getByText(/^£60 has been paid for Practitioner subscription, for the term from 1 May/),
+    ).toBeTruthy();
+    // The term they are in is theirs already.
+    expect(dialog.queryByText(/^£50/)).toBeNull();
+    expect(dialog.getByText('Spring workshop, 3 March 2027')).toBeTruthy();
+  });
+
   it('leaves on the day given, with the reason', async () => {
     const user = userEvent.setup();
     const leaving = `POST ${BASE}/members/${MEMBER}/leaving`;
@@ -631,6 +657,37 @@ describe('an event', () => {
 });
 
 describe('a review of development records', () => {
+  it('shows what was asked and what has changed since, before anybody decides again', async () => {
+    const user = userEvent.setup();
+    const at = `GET ${BASE}/reviews/${REVIEW}`;
+    const review = answer(at) as { members: { member: { id: string } }[] };
+    stub({
+      [at]: ok({
+        ...review,
+        members: review.members.map((row) =>
+          row.member.id === uuid(9)
+            ? {
+                ...row,
+                sentBack: {
+                  at: '2026-12-10T10:00:00.000Z',
+                  question: 'Where was First aid?',
+                  changes: ['Removed: Course, 3 March 2026, 18 hours'],
+                },
+                pointedOut: ['999 hours logged for 4 March 2026'],
+              }
+            : row,
+        ),
+      }),
+    });
+    openConsole(`/northfield/membership/reviews/${REVIEW}`);
+    await user.click(await screen.findByRole('button', { name: /^Decide.*Aisha Doyle/ }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Decide: Aisha Doyle' }));
+    expect(dialog.getByText('It was sent back on 10 December 2026')).toBeTruthy();
+    expect(dialog.getByText('Where was First aid?')).toBeTruthy();
+    expect(dialog.getByText('Removed: Course, 3 March 2026, 18 hours')).toBeTruthy();
+    expect(dialog.getByText('999 hours logged for 4 March 2026')).toBeTruthy();
+  });
+
   it('leaves the decision to a person, and only excuses someone who sent nothing', async () => {
     const user = userEvent.setup();
     const decide = `POST ${BASE}/reviews/${REVIEW}/members/${uuid(9)}`;

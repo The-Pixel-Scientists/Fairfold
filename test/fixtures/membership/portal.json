@@ -127,6 +127,7 @@
         ],
         "canChangeGrade": true,
         "canLeave": true,
+        "leaving": { "paid": [], "places": [] },
         "certificate": true,
         "directory": {
           "shown": true,
@@ -229,6 +230,7 @@
         ],
         "canChangeGrade": true,
         "canLeave": true,
+        "leaving": { "paid": [], "places": [] },
         "certificate": true,
         "directory": {
           "shown": true,

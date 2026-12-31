@@ -32,6 +32,8 @@ export const overviewSchema = z.object({
     late: countSchema,
     over: countSchema,
     overdue: countSchema,
+    /** Amounts paid towards a term that somebody left before it began. */
+    paidAhead: countSchema,
     attendance: countSchema,
     reviews: countSchema,
     /** Organisations with nobody who is still their contact to write to. */

@@ -1124,6 +1124,7 @@
     ],
     "renewalAsked": false,
     "canRenew": false,
+    "leaving": { "paid": [], "places": [] },
     "places": [
       {
         "id": "00000000-0000-4000-8000-000000000129",
@@ -1335,6 +1336,7 @@
     ],
     "renewalAsked": false,
     "canRenew": false,
+    "leaving": { "paid": [], "places": [] },
     "places": [
       {
         "id": "00000000-0000-4000-8000-000000000141",
@@ -1445,6 +1447,7 @@
     ],
     "renewalAsked": true,
     "canRenew": false,
+    "leaving": { "paid": [], "places": [] },
     "places": [],
     "listed": true,
     "certificate": true,
@@ -1476,6 +1479,7 @@
       "late": 6,
       "over": 3,
       "overdue": 21,
+      "paidAhead": 0,
       "attendance": 0,
       "reviews": 5,
       "noContact": 0
@@ -1819,7 +1823,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000164",
@@ -1842,7 +1848,9 @@
         "answer": "",
         "note": "",
         "decidedBy": "Callum Armstrong",
-        "decidedAt": "2026-12-13T12:00:00.000Z"
+        "decidedAt": "2026-12-13T12:00:00.000Z",
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000165",
@@ -1865,7 +1873,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000166",
@@ -1888,7 +1898,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000169",
@@ -1911,7 +1923,9 @@
         "answer": "Could you add a line on what you took from the conference? The hours are fine.",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000170",
@@ -1934,7 +1948,9 @@
         "answer": "",
         "note": "",
         "decidedBy": "Callum Armstrong",
-        "decidedAt": "2026-12-13T12:00:00.000Z"
+        "decidedAt": "2026-12-13T12:00:00.000Z",
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000173",
@@ -1957,7 +1973,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000174",
@@ -1980,7 +1998,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000177",
@@ -2003,7 +2023,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000180",
@@ -2026,7 +2048,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000183",
@@ -2049,7 +2073,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000186",
@@ -2072,7 +2098,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       }
     ]
   },

@@ -36,7 +36,10 @@ import { SectionNav } from './SectionNav.tsx';
 import { chargeColumns } from './tables.tsx';
 import { chargeKindWords, chargeStatusWords, chargeWords, nameOf } from './words.ts';
 
-const known = { status: oneOf(['all', 'overdue', ...chargeStatuses]), kind: oneOf(chargeKinds) };
+const known = {
+  status: oneOf(['all', 'overdue', 'ahead', ...chargeStatuses]),
+  kind: oneOf(chargeKinds),
+};
 
 const none: ReadonlySet<string> = new Set();
 
@@ -104,6 +107,7 @@ function List({ choices }: { choices: MemberChoices }) {
             ...chargeStatuses
               .filter((value) => value !== 'open')
               .map((value) => ({ value, label: chargeStatusWords[value].label })),
+            { value: 'ahead', label: 'Paid ahead, then left' },
             { value: 'all', label: 'Everything' },
           ]}
           onChange={(next) => {

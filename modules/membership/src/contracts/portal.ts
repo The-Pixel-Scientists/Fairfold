@@ -31,6 +31,7 @@ import {
 import {
   applicationKinds,
   applicationStatuses,
+  leavingSchema,
   MAX_MESSAGE,
   partyKinds,
   standings,
@@ -93,6 +94,7 @@ export const myMembershipSchema = z.object({
   terms: z.array(termSchema),
   canChangeGrade: z.boolean(),
   canLeave: z.boolean(),
+  leaving: leavingSchema,
   /** Whether they can download a certificate now. */
   certificate: z.boolean(),
   /** Their line in the directory, or null where the organisation has none. */
