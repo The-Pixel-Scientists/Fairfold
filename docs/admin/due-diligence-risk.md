@@ -1,6 +1,6 @@
 # Due diligence risk
 
-Due diligence raises three signals on each application and organisation, so
+Due diligence raises signals on each application and organisation, so
 a colleague looks before relying on a check. Each follows rules your funder
 sets. A signal never rejects, holds or decides anything: it says what it
 found and what your rules ask for next. A colleague gives the organisation
@@ -23,6 +23,8 @@ changed, never an income figure.
 Open **Due diligence**, then **Risk rules**. Leave a threshold blank to switch
 its signal off.
 
+- **Confirmed sanctions match.** Shows once a colleague has confirmed a match
+  with the sanctions list. It is always on.
 - **Country risk.** Score each country from 0 (lowest risk) to 100 (highest).
   Paste the list one country a line: its name or two-letter code, a comma,
   then its score. If your index scores higher for lower risk, as a
@@ -52,7 +54,8 @@ ratings one click away. Its record in CRM shows the rating among its checks.
 
 To rate an organisation, choose **Rate the organisation** and pick a rating.
 The signals' suggestion is the highlighted choice: none flagged suggests the
-lowest rating, one the middle and more the highest. Each rating keeps the
+lowest rating, one the middle and more the highest. A confirmed sanctions match
+suggests the highest on its own. Each rating keeps the
 signals flagged when it was given. To call the ratings something else, change
 the words under **Risk ratings** in **Settings**.
 
@@ -69,6 +72,14 @@ shows no rating.
 those that have run out first, then those running out soon, then those in
 progress, then those finished. The figures at the top count each. Filter by
 where a check stands or by the organisation's rating, and download the list.
+
+**Complete** means every question has an answer, not that every answer is good.
+Beside it, the list counts the answers that are No, and the dates that have
+passed on a question that asks when something runs out, such as "Insurance
+expires on".
+
+Saving a checklist keeps what it said before in its **History**, below the
+answers, with who changed it and when. A visit's page has the same.
 
 ## The visit calendar
 

@@ -23,6 +23,7 @@ import type { PartyReader } from './run.ts';
 import {
   insertDecision,
   insertRun,
+  matchCounts,
   matchPage,
   partyRuns,
   readDecision,
@@ -145,7 +146,10 @@ export function screeningHandlers(deps: ScreeningRouteDependencies) {
 
     listScreeningRuns: async ({ tx, input }: Args<{ params: { partyId: string } }>) => {
       const partyId = await partyOrNotFound(tx, input.params.partyId);
-      return { runs: await partyRuns(tx, partyId, RUN_LIMIT) };
+      return {
+        runs: await partyRuns(tx, partyId, RUN_LIMIT),
+        matches: await matchCounts(tx, partyId),
+      };
     },
 
     getScreeningRun: async ({ tx, input }: Args<{ params: { runId: string } }>) => {

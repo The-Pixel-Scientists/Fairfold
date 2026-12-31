@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ProblemError } from '@pixel-scientists/domain/api';
+import { call, ProblemError } from '@pixel-scientists/domain/api';
+import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
   Button,
   Checkbox,
@@ -15,6 +16,7 @@ import {
   Panel,
   PickerFrame,
   RadioGroup,
+  RecordHistory,
   Select,
   Textarea,
   WhenLoaded,
@@ -26,9 +28,9 @@ import {
   useTenantDay,
 } from '@pixel-scientists/ui';
 import { AddFile, useOpened } from '@pixel-scientists/ui/tool';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { assureMessages, visitTypes, yesNoValues } from '../../contracts/index.ts';
+import { assureMessages, getVisitHistory, visitTypes, yesNoValues } from '../../contracts/index.ts';
 import type { Checklist, Visit, VisitUpdate, Visitor } from '../../contracts/index.ts';
 import { Gate, useParam } from '../Gate.tsx';
 import { AnswerField } from '../checklists/AnswerField.tsx';
@@ -604,6 +606,10 @@ function Edit() {
   const tenantDay = useTenantDay();
   const visitId = useParam('visitId');
   const { state, retry } = useLoad(loadVisit, visitId);
+  const history = useCallback(
+    (query: RecordHistoryQuery) => call(getVisitHistory, { params: { visitId }, query }),
+    [visitId],
+  );
   return (
     <WhenLoaded state={state} label="Loading the visit" retry={retry}>
       {(visit) =>
@@ -620,6 +626,7 @@ function Edit() {
               description={`Recorded on ${formatDay(tenantDay(visit.recordedAt))}. Changes are saved under your name.`}
             />
             <Form visit={visit} />
+            <RecordHistory load={history} what="this visit" />
           </>
         )
       }

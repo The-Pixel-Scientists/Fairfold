@@ -11,6 +11,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { organisationSummaries } from '@pixel-scientists/party/server';
 
 import {
+  answerConcerns,
   checkQuerySchema,
   incomeInputSchema,
   assureMessages,
@@ -31,16 +32,25 @@ import {
   type ChecklistDependencies,
   type Tx,
 } from '../checklists/context.ts';
+import { matchCounts } from '../screening/store.ts';
 import {
   applicationSignals,
   checkStatus,
   latestIncome,
   raisedKinds,
   reportsSignal,
+  screeningSignal,
   type ApplicationFacts,
   type Report,
 } from './signals.ts';
-import { currentRatings, readIncomes, readRatings, readRules, savedChecks } from './store.ts';
+import {
+  currentRatings,
+  readIncomes,
+  readRatings,
+  readRules,
+  savedAnswers,
+  savedChecks,
+} from './store.ts';
 
 /** What grants tells the risk signals, through its server (ADR 0016). */
 export interface RiskDependencies extends ChecklistDependencies {
@@ -176,7 +186,9 @@ export function riskHandlers(deps: RiskDependencies) {
       rules.reportsShown && organisationId !== null
         ? await deps.readOverdue(tx, [organisationId], today())
         : [];
+    const { confirmed } = await matchCounts(tx, organisationId ?? applicant.applicantPersonId);
     const signals = [
+      ...screeningSignal(confirmed),
       ...applicationSignals(
         rules,
         facts ?? {
@@ -200,7 +212,7 @@ export function riskHandlers(deps: RiskDependencies) {
       roundName: facts?.roundName ?? '',
       signals,
       rating: rating ?? null,
-      suggested: suggestedRating(raisedKinds(signals).length),
+      suggested: suggestedRating(raisedKinds(signals)),
     };
   }
 
@@ -212,7 +224,8 @@ export function riskHandlers(deps: RiskDependencies) {
     const income = latestIncome(incomes);
     const facts = await deps.readFacts(tx, { organisationId });
     const overdue = rules.reportsShown ? await deps.readOverdue(tx, [organisationId], today()) : [];
-    const signals = reportsSignal(rules, overdue);
+    const { confirmed } = await matchCounts(tx, organisationId);
+    const signals = [...screeningSignal(confirmed), ...reportsSignal(rules, overdue)];
     const applications = facts
       .map((fact) => ({
         applicationId: fact.applicationId,
@@ -233,7 +246,7 @@ export function riskHandlers(deps: RiskDependencies) {
       incomes,
       rating: history[0] ?? null,
       history,
-      suggested: suggestedRating(kinds.size),
+      suggested: suggestedRating([...kinds]),
     };
   }
 
@@ -354,6 +367,10 @@ export function riskHandlers(deps: RiskDependencies) {
       ]),
     );
     const ratings = await currentRatings(tx, organisationIds);
+    const answers = await savedAnswers(
+      tx,
+      page.map(({ row }) => row.id),
+    );
     return {
       checks: page.map(({ row, completedAt, status, expiresOn }) => ({
         applicationId: row.application_id,
@@ -364,6 +381,11 @@ export function riskHandlers(deps: RiskDependencies) {
         status,
         savedAt: row.updated_at.toISOString(),
         completedAt,
+        concerns: answerConcerns(
+          answers.get(row.id)?.items ?? [],
+          answers.get(row.id)?.answers ?? {},
+          now,
+        ),
         expiresOn,
         rating: ratings.get(row.organisation_id) ?? null,
       })),

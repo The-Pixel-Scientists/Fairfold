@@ -158,27 +158,48 @@ async function loadChecks(key: string): Promise<readonly Row[]> {
         age: null,
       });
     } else {
-      const words = runWords[newest.status];
-      const raised = newest.matchesRaised;
+      const { open, needsInformation, confirmed, cleared } = runs.matches;
+      const ran = runWords[newest.status];
+      // What a person decided counts for more than the run: a finished one is not good news here.
+      const words =
+        confirmed > 0 && ran.tone === 'success' ? ({ ...ran, tone: 'neutral' } as const) : ran;
+      const found = [
+        ...(open === 0 ? [] : [`${String(open)} possible ${open === 1 ? 'match' : 'matches'}`]),
+        ...(cleared === 0
+          ? []
+          : [`${String(cleared)} ${cleared === 1 ? 'match' : 'matches'} cleared`]),
+      ];
       rows.push({
         key: `screening-${newest.id}`,
         check: 'Sanctions screening',
         result: (
           <span className="flex flex-wrap items-center gap-2">
             <Tag tone={words.tone}>{words.text}</Tag>
+            {confirmed > 0 && (
+              <Tag tone="danger">
+                {`${String(confirmed)} confirmed ${confirmed === 1 ? 'match' : 'matches'}`}
+              </Tag>
+            )}
+            {needsInformation > 0 && (
+              <Tag tone="warning">
+                {`${String(needsInformation)} ${needsInformation === 1 ? 'match needs' : 'matches need'} more information`}
+              </Tag>
+            )}
             {newest.status === 'completed' && (
               <span className="text-sm text-muted">
-                {`${String(newest.namesScreened)} names, ${
-                  raised === 0
-                    ? 'no possible matches'
-                    : `${String(raised)} possible ${raised === 1 ? 'match' : 'matches'}`
-                }`}
+                {[
+                  `${String(newest.namesScreened)} ${newest.namesScreened === 1 ? 'name' : 'names'}`,
+                  ...(found.length === 0 && confirmed + needsInformation === 0
+                    ? ['no possible matches']
+                    : found),
+                ].join(', ')}
               </span>
             )}
             {isStale(newest.startedAt) && <Tag tone="warning">Out of date</Tag>}
           </span>
         ),
         age: age(newest.completedAt ?? newest.startedAt),
+        ...(confirmed + needsInformation + cleared === 0 ? {} : { to: MATCHES_PATH }),
       });
     }
   }

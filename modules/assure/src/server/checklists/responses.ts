@@ -12,7 +12,11 @@
 
 import { idSchema } from '@pixel-scientists/domain';
 
-import { checklistResponseInputSchema, type ChecklistResponse } from '../../contracts/index.ts';
+import {
+  answerConcerns,
+  checklistResponseInputSchema,
+  type ChecklistResponse,
+} from '../../contracts/index.ts';
 import {
   assureDb,
   isRefusedByRule,
@@ -23,7 +27,7 @@ import {
   type ChecklistDependencies,
 } from './context.ts';
 import { FILES_NOT_READY, fileViews, filesReady } from './files.ts';
-import { isComplete } from './items.ts';
+import { answersInWords, isComplete } from './items.ts';
 import { currentVersions, toVersion, versionColumns } from './templates.ts';
 
 const CHECK_ANSWERS = 'Check the answers and try again.';
@@ -34,6 +38,11 @@ const CHANGE_REFUSED = "These answers can't be changed any more.";
 
 type Current = Awaited<ReturnType<ReturnType<typeof currentVersions>['execute']>>[number];
 type Answers = ChecklistResponse['answers'];
+
+const isoOrNull = (moment: Date | null) => (moment === null ? null : iso(moment));
+
+const inWords = ({ version, answers, files }: ChecklistResponse) =>
+  answersInWords(version.items, answers, new Map(files.map(({ id, name }) => [id, name])));
 
 export function responseHandlers(deps: ChecklistDependencies) {
   const idOrNotFound = (value: unknown): string => {
@@ -127,6 +136,11 @@ export function responseHandlers(deps: ChecklistDependencies) {
             name: current.name,
             versionId: response.version.id,
             complete: response.complete,
+            concerns: answerConcerns(
+              response.version.items,
+              response.answers,
+              new Date().toISOString().slice(0, 10),
+            ),
             savedAt: response.savedAt,
           };
         }),
@@ -159,6 +173,25 @@ export function responseHandlers(deps: ChecklistDependencies) {
     return response;
   }
 
+  /** The id of the application's answers, for their history, or null before the first save. */
+  async function savedResponseId(
+    tx: Args<unknown>['tx'],
+    params: { readonly applicationId: string; readonly checklistId: string },
+  ): Promise<string | null> {
+    const applicationId = idOrNotFound(params.applicationId);
+    const checklistId = idOrNotFound(params.checklistId);
+    await applicantOf(tx, applicationId);
+    const db = assureDb(tx);
+    await currentOf(db, checklistId);
+    const row = await db
+      .selectFrom('assure.checklist_response')
+      .select('id')
+      .where('application_id', '=', applicationId)
+      .where('checklist_id', '=', checklistId)
+      .executeTakeFirst();
+    return row?.id ?? null;
+  }
+
   async function saveChecklistResponse({
     tx,
     context,
@@ -178,7 +211,7 @@ export function responseHandlers(deps: ChecklistDependencies) {
 
     const existing = await db
       .selectFrom('assure.checklist_response')
-      .select(['id', 'checklist_version_id'])
+      .select(['id', 'checklist_version_id', 'completed_at'])
       .where('application_id', '=', applicationId)
       .where('checklist_id', '=', checklistId)
       .forUpdate()
@@ -202,6 +235,8 @@ export function responseHandlers(deps: ChecklistDependencies) {
     ) {
       throw deps.refuse(400, CHECK_ANSWERS);
     }
+    // What was there goes in the history: a finished check is what a payment relied on.
+    const before = existing === undefined ? null : await readResponse(db, applicationId, current);
     const answers = JSON.stringify(
       Object.fromEntries(given.filter(([, answer]) => answer.kind !== 'file')),
     );
@@ -282,25 +317,42 @@ export function responseHandlers(deps: ChecklistDependencies) {
             .map(([itemId]) => itemId),
         ),
       );
-      await db
+      const { completed_at: completedAt } = await db
         .updateTable('assure.checklist_response')
         .set((eb) => ({ completed_at: done ? eb.fn<Date>('now', []) : null }))
         .where('id', '=', responseId)
-        .execute();
+        .returning('completed_at')
+        .executeTakeFirstOrThrow();
+      const after = await readResponse(db, applicationId, current);
+      const had = before === null ? '' : inWords(before.response);
+      const changed = had !== inWords(after.response);
 
       await context.audit.record({
         action: 'assure.checklist_response.saved',
         entityId: responseId,
         subjectPartyId: applicant.applicantPersonId,
-        changes: { 'assure.checklist_response.checklist_version_id': { after: pinned } },
+        changes: {
+          'assure.checklist_response.checklist_version_id': { after: pinned },
+          ...(changed ? { 'assure.checklist_response.answers': {} } : {}),
+          'assure.checklist_response.completed_at': {
+            before: isoOrNull(existing?.completed_at ?? null),
+            after: isoOrNull(completedAt),
+          },
+        },
+        ...(changed ? { earlier: { 'assure.checklist_response.answers': had } } : {}),
       });
+      return after.response;
     } catch (error) {
       if (isTaken(error)) throw deps.refuse(409, SAVED_ELSEWHERE);
       if (isRefusedByRule(error)) throw deps.refuse(409, CHANGE_REFUSED);
       throw error;
     }
-    return (await readResponse(db, applicationId, current)).response;
   }
 
-  return { listApplicationChecklists, getChecklistResponse, saveChecklistResponse };
+  return {
+    listApplicationChecklists,
+    getChecklistResponse,
+    savedResponseId,
+    saveChecklistResponse,
+  };
 }

@@ -6,7 +6,9 @@
 // the old kind never reads as the new one. The diff lists configuration
 // only, by path, never an answer.
 
-import type { ChecklistInput } from '../../contracts/index.ts';
+import { formatDay } from '@pixel-scientists/domain/platform';
+
+import type { ChecklistInput, ChecklistResponse } from '../../contracts/index.ts';
 import type { ChecklistChange } from './context.ts';
 
 export type Item = ChecklistInput['items'][number];
@@ -58,3 +60,30 @@ export function checklistDiff(before: Content | null, after: Content): Checklist
 /** Whether every required item is among the answered ones. */
 export const isComplete = (items: readonly Item[], answered: ReadonlySet<string>): boolean =>
   items.every(({ id, required }) => !required || answered.has(id));
+
+const SAID = { yes: 'Yes', no: 'No', not_applicable: 'Not applicable' } as const;
+
+/**
+ * The answers as lines a person can read, for the record of what they said
+ * before (ADR 0141): the questions belong to a version, and may be long gone.
+ */
+export const answersInWords = (
+  items: readonly Item[],
+  answers: ChecklistResponse['answers'],
+  fileNames: ReadonlyMap<string, string>,
+): string =>
+  items
+    .flatMap(({ id, label }) => {
+      const answer = answers[id];
+      if (answer === undefined) return [];
+      const said =
+        answer.kind === 'yes_no'
+          ? SAID[answer.value]
+          : answer.kind === 'date'
+            ? formatDay(answer.value)
+            : answer.kind === 'file'
+              ? answer.fileIds.map((file) => fileNames.get(file) ?? 'an erased file').join(', ')
+              : answer.value;
+      return [`${label}: ${said}`];
+    })
+    .join('\n');

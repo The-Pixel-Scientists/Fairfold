@@ -84,6 +84,7 @@ describe('words for what changed', () => {
 
   it('writes a day as people do, and leaves anything else as it was kept', () => {
     expect(valueText('2026-12-01')).toBe('1 December 2026');
+    expect(valueText('2026-12-01T12:05:00.000Z')).toMatch(/^1 December 2026, /);
     expect(valueText('2026-13-45')).toBe('2026-13-45');
     expect(valueText('2026-12')).toBe('2026-12');
   });

@@ -174,6 +174,7 @@ describe("an organisation's due diligence", () => {
               status: 'expiring',
               savedAt: stamp,
               completedAt: stamp,
+              concerns: { no: 6, ranOut: 1 },
               expiresOn: '2027-01-05',
               rating: null,
             },
@@ -220,6 +221,7 @@ describe("an organisation's due diligence", () => {
     ).toBeTruthy();
     expect(within(checks).getByRole('link', { name: 'Before we pay a grant' })).toBeTruthy();
     expect(within(checks).getByText('5 January 2027')).toBeTruthy();
+    expect(within(checks).getByText('Runs out soon, 6 answered No, 1 date passed')).toBeTruthy();
 
     const visits = screen.getByRole('heading', { name: 'Visits' }).closest('section');
     if (visits === null) throw new Error('No visits panel.');
@@ -248,6 +250,7 @@ describe('the check queue', () => {
               status: 'expired',
               savedAt: stamp,
               completedAt: '2025-01-10T10:00:00.000Z',
+              concerns: { no: 0, ranOut: 0 },
               expiresOn: '2026-01-10',
               rating: 'medium',
             },
@@ -277,6 +280,7 @@ describe('a check queue too long to list whole', () => {
     status,
     savedAt: stamp,
     completedAt: status === 'in_progress' ? null : '2025-01-10T10:00:00.000Z',
+    concerns: { no: 0, ranOut: 0 },
     expiresOn: status === 'in_progress' ? null : '2026-01-10',
     rating: null,
   });

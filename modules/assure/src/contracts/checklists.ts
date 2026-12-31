@@ -23,6 +23,10 @@ import {
   MAX_FILE_BYTES,
   MAX_FILES_PER_FIELD,
 } from '@pixel-scientists/domain/files';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 import { assureMessages, says } from './messages.ts';
@@ -179,6 +183,42 @@ export const checklistResponseSchema = z.strictObject({
 
 export type ChecklistResponse = z.infer<typeof checklistResponseSchema>;
 
+/** Whether a date answer is the day something runs out, by what the question asks. */
+const RUNS_OUT =
+  /\b(?:expir\w*|runs? out|ran out|valid until|renew(?:al|ed|s)?|end date|ends on)\b/i;
+
+export const asksWhenItRunsOut = (item: { readonly label: string; readonly kind: string }) =>
+  item.kind === 'date' && RUNS_OUT.test(item.label);
+
+/**
+ * What a complete checklist may still hide: how many questions were answered
+ * No, and how many answers are a day that has passed on something that runs out.
+ */
+export const answerConcernsSchema = z.strictObject({
+  no: z.int().min(0),
+  ranOut: z.int().min(0),
+});
+
+export type AnswerConcerns = z.infer<typeof answerConcernsSchema>;
+
+export function answerConcerns(
+  items: ChecklistVersion['items'],
+  answers: ChecklistResponse['answers'],
+  today: string,
+): AnswerConcerns {
+  const given = items.flatMap((item) => {
+    const answer = answers[item.id];
+    return answer === undefined ? [] : [{ item, answer }];
+  });
+  return {
+    no: given.filter(({ answer }) => answer.kind === 'yes_no' && answer.value === 'no').length,
+    ranOut: given.filter(
+      ({ item, answer }) =>
+        answer.kind === 'date' && asksWhenItRunsOut(item) && answer.value < today,
+    ).length,
+  };
+}
+
 /** Every checklist, with where the application's answers stand. */
 export const applicationChecklistListSchema = z.strictObject({
   checklists: z.array(
@@ -187,6 +227,7 @@ export const applicationChecklistListSchema = z.strictObject({
       name: z.string(),
       versionId: idSchema,
       complete: z.boolean(),
+      concerns: answerConcernsSchema,
       savedAt: timestampSchema.nullable(),
     }),
   ),
@@ -261,6 +302,16 @@ export const getChecklistResponse = defineRoute({
   responses: { 200: checklistResponseSchema },
 });
 
+export const getChecklistResponseHistory = defineRoute({
+  ...complete,
+  ...response,
+  method: 'GET',
+  path: '/console/applications/:applicationId/checklists/:checklistId/history',
+  summary: "Read the changes to an application's answers to a checklist, newest first",
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
 export const saveChecklistResponse = defineRoute({
   ...complete,
   ...response,
@@ -297,6 +348,7 @@ export const checklistRoutes = {
   publishChecklistVersion,
   listApplicationChecklists,
   getChecklistResponse,
+  getChecklistResponseHistory,
   saveChecklistResponse,
   uploadChecklistFile,
   downloadChecklistFile,

@@ -57,6 +57,7 @@ export function fieldLabel(fieldId: string): string {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 type Kept = Exclude<AuditEvent['changes'][string]['before'], undefined>;
 
@@ -66,6 +67,7 @@ export function valueText(value: Kept): string {
   if (value === null) return 'Empty';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'string' && DAY.test(value)) return formatDay(value);
+  if (typeof value === 'string' && MOMENT.test(value)) return formatWhen(value);
   return String(value);
 }
 

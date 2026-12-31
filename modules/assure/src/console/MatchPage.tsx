@@ -27,6 +27,7 @@ import {
   formatDay,
   formatMoment,
   listOf,
+  matchTones,
   nameSourceWords,
   outcomeWords,
   percent,
@@ -114,7 +115,7 @@ function Loaded({ match }: { match: Match }) {
       <PageHeader
         breadcrumbs={[{ label: 'Possible matches', to: MATCHES_PATH }, { label: 'Match' }]}
         title="Possible match"
-        eyebrow={<Tag tone={status === 'open' ? 'info' : 'neutral'}>{statusLabel(status)}</Tag>}
+        eyebrow={<Tag tone={matchTones[status]}>{statusLabel(status)}</Tag>}
         description={`Raised ${formatMoment(match.raisedAt)}. Name similarity ${percent(match.similarity)}.`}
         actions={
           canDecide && (

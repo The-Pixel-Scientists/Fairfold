@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { call } from '@pixel-scientists/domain/api';
+import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import {
   Button,
   EmptyState,
   ErrorSummary,
   FormField,
   Panel,
+  RecordHistory,
   SaidNotice,
   Select,
   Tag,
@@ -13,11 +16,13 @@ import {
   useCan,
   useLoad,
   useSubmit,
+  useTenantDay,
 } from '@pixel-scientists/ui';
 import { AddFile } from '@pixel-scientists/ui/tool';
 import { MAX_FILES_PER_FIELD, type FileView } from '@pixel-scientists/domain/files';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
+import { answerConcerns, getChecklistResponseHistory } from '../../contracts/index.ts';
 import type { ChecklistResponse } from '../../contracts/index.ts';
 import {
   checklistFileHref,
@@ -26,7 +31,7 @@ import {
   saveResponse,
   sendChecklistFile,
 } from '../loaders.ts';
-import { formatMoment } from '../words.ts';
+import { finishedWords, formatMoment } from '../words.ts';
 import { AnswerField } from './AnswerField.tsx';
 import { initial, toBody } from './answers.ts';
 import type { Held, Values } from './answers.ts';
@@ -43,6 +48,10 @@ function Answers({ applicationId, first }: { applicationId: string; first: Check
     () => new Map(first.files.map((file) => [file.id, file])),
   );
   const { version } = response;
+  const today = useTenantDay()(new Date().toISOString());
+  const stands = response.complete
+    ? finishedWords(answerConcerns(version.items, response.answers, today))
+    : ({ text: 'Not complete', tone: 'warning' } as const);
   const linked = new Set(response.files.map(({ id }) => id));
   const key = { applicationId, checklistId: response.checklistId };
 
@@ -73,9 +82,7 @@ function Answers({ applicationId, first }: { applicationId: string; first: Check
         {response.savedAt === null
           ? ' Not saved yet.'
           : ` Saved ${formatMoment(response.savedAt)}.`}{' '}
-        <Tag tone={response.complete ? 'success' : 'warning'}>
-          {response.complete ? 'Complete' : 'Not complete'}
-        </Tag>
+        <Tag tone={stands.tone}>{stands.text}</Tag>
       </p>
       <ErrorSummary key={form.attempt} errors={form.errors} />
       {version.items.map((item) => {
@@ -177,10 +184,17 @@ function ForOne({ applicationId, checklistId }: { applicationId: string; checkli
   // every render would read, render and read again without end.
   const key = useMemo(() => ({ applicationId, checklistId }), [applicationId, checklistId]);
   const { state, retry } = useLoad(loadResponse, key);
+  const history = useCallback(
+    (query: RecordHistoryQuery) => call(getChecklistResponseHistory, { params: key, query }),
+    [key],
+  );
   return (
     <WhenLoaded state={state} label="Loading answers" retry={retry}>
       {(response) => (
-        <Answers key={response.version.id} applicationId={applicationId} first={response} />
+        <>
+          <Answers key={response.version.id} applicationId={applicationId} first={response} />
+          <RecordHistory load={history} what="these answers" />
+        </>
       )}
     </WhenLoaded>
   );
@@ -213,7 +227,7 @@ function Chooser({ applicationId }: { applicationId: string }) {
                   >
                     {checklists.map((entry) => (
                       <option key={entry.checklistId} value={entry.checklistId}>
-                        {`${entry.name}${entry.complete ? ' (complete)' : ''}`}
+                        {`${entry.name}${entry.complete ? ` (${finishedWords(entry.concerns).text.toLowerCase()})` : ''}`}
                       </option>
                     ))}
                   </Select>

@@ -10,7 +10,12 @@ import {
   formatNumber,
   isCurrency,
 } from '@pixel-scientists/domain/platform';
+import type { TagTone } from '@pixel-scientists/ui';
+
 import type {
+  AnswerConcerns,
+  CheckQueue,
+  Match,
   MatchOutcome,
   MatchReason,
   Registry,
@@ -183,7 +188,16 @@ export const incomeSourceWords = {
   applicant_stated: 'Stated by the applicant',
 } as const;
 
+/** How a match's state is coloured: a confirmed one is red wherever it shows. */
+export const matchTones = {
+  open: 'info',
+  needs_information: 'warning',
+  confirmed: 'danger',
+  not_a_match: 'neutral',
+} as const satisfies Record<Match['status'], TagTone>;
+
 export const signalTitles = {
+  screening: 'Confirmed sanctions match',
   country: 'Country risk',
   size: 'Grant size against income',
   reports: 'Earlier reports outstanding',
@@ -195,6 +209,31 @@ export const checkStatusWords = {
   expiring: { text: 'Runs out soon', tone: 'warning' },
   expired: { text: 'Run out, renew it', tone: 'danger' },
 } as const;
+
+/**
+ * A finished check in words: every question answered is not every answer
+ * good, so one with a No or a day gone by is never plain green.
+ */
+export function finishedWords(
+  { no, ranOut }: AnswerConcerns,
+  { text, tone }: { readonly text: string; readonly tone: TagTone } = checkStatusWords.complete,
+): { text: string; tone: TagTone } {
+  if (no + ranOut === 0) return { text, tone };
+  return {
+    text: [
+      text,
+      ...(no === 0 ? [] : [`${String(no)} answered No`]),
+      ...(ranOut === 0 ? [] : [`${String(ranOut)} ${ranOut === 1 ? 'date' : 'dates'} passed`]),
+    ].join(', '),
+    tone: tone === 'success' ? 'warning' : tone,
+  };
+}
+
+/** Where a saved check stands, with what its answers may hide once it is finished. */
+export const checkWords = (check: CheckQueue['checks'][number]) =>
+  check.status === 'in_progress'
+    ? checkStatusWords.in_progress
+    : finishedWords(check.concerns, checkStatusWords[check.status]);
 
 export const ratingTones = { low: 'success', medium: 'warning', high: 'danger' } as const;
 

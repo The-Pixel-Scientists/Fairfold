@@ -11,6 +11,7 @@ import type { DB } from '@pixel-scientists/db/generated/assure';
 
 import type {
   Match,
+  MatchCounts,
   MatchDecision,
   MatchOutcome,
   MatchQuery,
@@ -407,6 +408,30 @@ export async function dismissedDesignations(
         }),
       ]),
   );
+}
+
+/** How a party's matches stand, one for each name and designation, by the newest decision. */
+export async function matchCounts(tx: Tx, partyId: string): Promise<MatchCounts> {
+  const matches = await assureDb(tx)
+    .selectFrom('assure.screening_match')
+    .select(['id', 'designation_id', 'screened_name'])
+    .where('party_id', '=', partyId)
+    .execute();
+  const counts = { open: 0, needsInformation: 0, confirmed: 0, cleared: 0 };
+  if (matches.length === 0) return counts;
+  const about = new Map(
+    matches.map((row) => [row.id, JSON.stringify([row.designation_id, row.screened_name])]),
+  );
+  const decided = await decisionsOf(tx, [...about.keys()]);
+  const newest = new Map(decided.map((row) => [about.get(row.match_id), row.outcome]));
+  for (const key of new Set(about.values())) {
+    const outcome = newest.get(key);
+    if (outcome === undefined) counts.open += 1;
+    else if (outcome === 'confirmed') counts.confirmed += 1;
+    else if (outcome === 'not_a_match') counts.cleared += 1;
+    else counts.needsInformation += 1;
+  }
+  return counts;
 }
 
 const runColumns = (tx: Tx) =>

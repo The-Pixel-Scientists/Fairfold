@@ -24,7 +24,15 @@ import { Gate } from './Gate.tsx';
 import { loadMatches } from './loaders.ts';
 import { matchPath } from './paths.ts';
 import { SectionNav } from './SectionNav.tsx';
-import { age, entryKindWords, formatDay, nameSourceWords, percent, statusLabel } from './words.ts';
+import {
+  age,
+  entryKindWords,
+  formatDay,
+  matchTones,
+  nameSourceWords,
+  percent,
+  statusLabel,
+} from './words.ts';
 
 type Page = Awaited<ReturnType<typeof loadMatches>>;
 type Row = Page['matches'][number];
@@ -35,11 +43,7 @@ let remembered: MatchQuery['status'] = 'open';
 const STATUS_FILTER_ID = 'match-status';
 
 function StatusTag({ status }: { status: Row['status'] }) {
-  return (
-    <Tag tone={status === 'open' ? 'info' : status === 'needs_information' ? 'warning' : 'neutral'}>
-      {statusLabel(status)}
-    </Tag>
-  );
+  return <Tag tone={matchTones[status]}>{statusLabel(status)}</Tag>;
 }
 
 /** The day a moment fell on where the organisation is, not the day in UTC. */
