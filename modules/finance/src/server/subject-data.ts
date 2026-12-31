@@ -42,6 +42,7 @@ const sealedColumns: ReadonlySet<string> = new Set([
   'bank_code',
   'cop_name',
   'fingerprint',
+  'account_fingerprint',
 ]);
 
 const approvalLink = internal(
@@ -67,7 +68,7 @@ export const subjectTables: Readonly<
       ...internal('tenant_id', 'id', 'payee_party_id', 'kind', 'country', 'bic'),
       ...personal('bank_code', 'account_name', 'sort_code', 'account_number', 'roll_number'),
       ...internal('key_version'),
-      ...personal('account_last4', 'fingerprint'),
+      ...personal('account_last4', 'fingerprint', 'account_fingerprint'),
       ...internal('cop_result'),
       ...personal('cop_name'),
       ...internal(

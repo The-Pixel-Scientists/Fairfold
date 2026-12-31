@@ -117,6 +117,9 @@ const itemColumnsIn = (
             {item.payeeName}
           </Link>
           {item.newAccount && <Tag tone="warning">First payment to this account</Tag>}
+          {item.sameDetailsElsewhere && (
+            <Tag tone="warning">Another payee has used this account</Tag>
+          )}
           {item.paysAgain?.sameDetails === true && (
             <Tag tone="warning">Same details it came back from</Tag>
           )}

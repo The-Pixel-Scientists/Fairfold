@@ -21,6 +21,7 @@ import {
   normaliseAccount,
   normaliseBankCode,
   normaliseBic,
+  isIban,
   normaliseIban,
   type BankAccountKind,
   type BankDetailsInput,
@@ -64,6 +65,7 @@ const COLUMNS = [
   'bic',
   'account_last4',
   'fingerprint',
+  'account_fingerprint',
   'key_version',
   'status',
   'cop_result',
@@ -82,6 +84,7 @@ interface VersionRow {
   readonly bic: string | null;
   readonly account_last4: string | null;
   readonly fingerprint: Buffer | null;
+  readonly account_fingerprint: Buffer | null;
   readonly key_version: number | null;
   readonly status: string;
   readonly cop_result: string;
@@ -172,15 +175,7 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
       BANK_DETAILS_STEP,
       links.map((link) => link.approval_request_id),
     );
-    const prints = rows.flatMap((row) => (row.fingerprint === null ? [] : [row.fingerprint]));
-    const shared =
-      prints.length === 0
-        ? []
-        : await db
-            .selectFrom('finance.bank_account_version')
-            .select(['fingerprint', 'key_version', 'payee_party_id'])
-            .where('fingerprint', 'in', prints)
-            .execute();
+    const elsewhere = await usedElsewhere(tx, rows);
     const now = new Date();
     return rows.map((row) => {
       const link = links.find((found) => found.version_id === row.id);
@@ -201,14 +196,7 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
         verifiedBy: verifications
           .filter((found) => found.version_id === row.id)
           .map((found) => found.verified_by),
-        sameDetailsElsewhere: shared.some(
-          (other) =>
-            other.payee_party_id !== row.payee_party_id &&
-            other.key_version === row.key_version &&
-            other.fingerprint !== null &&
-            row.fingerprint !== null &&
-            other.fingerprint.equals(row.fingerprint),
-        ),
+        sameDetailsElsewhere: elsewhere.has(row.id),
         approval: (link && approvals.get(link.approval_request_id)) ?? null,
       };
     });
@@ -401,6 +389,7 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
           key_version: vault.current,
           account_last4: account.accountNumber.slice(-4),
           fingerprint: vault.fingerprint(tenantId, account.fingerprint),
+          account_fingerprint: vault.fingerprint(tenantId, account.account),
           proposed_by: context.membership.id,
         })
         .execute(),
@@ -622,6 +611,41 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
   };
 }
 
+type Printed = Pick<
+  VersionRow,
+  'id' | 'payee_party_id' | 'key_version' | 'fingerprint' | 'account_fingerprint'
+>;
+
+/** Which of `rows` give an account that is, or was, on record for another payee. */
+export async function usedElsewhere(
+  tx: Tx,
+  rows: readonly Printed[],
+): Promise<ReadonlySet<string>> {
+  const printsOf = (row: Pick<Printed, 'fingerprint' | 'account_fingerprint'>) =>
+    [row.fingerprint, row.account_fingerprint].filter((print): print is Buffer => print !== null);
+  const prints = rows.flatMap(printsOf);
+  if (prints.length === 0) return new Set();
+  const others = await financeDb(tx)
+    .selectFrom('finance.bank_account_version')
+    .select(['fingerprint', 'account_fingerprint', 'key_version', 'payee_party_id'])
+    .where((eb) =>
+      eb.or([eb('fingerprint', 'in', prints), eb('account_fingerprint', 'in', prints)]),
+    )
+    .execute();
+  return new Set(
+    rows
+      .filter((row) =>
+        others.some(
+          (other) =>
+            other.payee_party_id !== row.payee_party_id &&
+            other.key_version === row.key_version &&
+            printsOf(other).some((theirs) => printsOf(row).some((ours) => ours.equals(theirs))),
+        ),
+      )
+      .map((row) => row.id),
+  );
+}
+
 /** What is stored for details as typed: each kind keeps its identifier in account_number. */
 export interface StoredAccount {
   readonly kind: BankAccountKind;
@@ -642,7 +666,19 @@ export interface StoredAccount {
     readonly accountNumber: string;
     readonly rollNumber: string;
   };
+  /**
+   * The account alone, however it was written: a UK IBAN is its sort code
+   * and account number, and a roll number names whose money it is and not
+   * another account.
+   */
+  readonly account: StoredAccount['fingerprint'];
 }
+
+/** An IBAN as the account it is, so that a UK one matches the same account given as a sort code and number. */
+const ibanAccount = (iban: string): StoredAccount['fingerprint'] =>
+  /^GB\d{2}[A-Z]{4}\d{14}$/.test(iban)
+    ? { sortCode: iban.slice(8, 14), accountNumber: iban.slice(14), rollNumber: '' }
+    : { sortCode: 'IBAN', accountNumber: iban, rollNumber: '' };
 
 export function accountOf(body: BankDetailsInput): StoredAccount {
   switch (body.kind) {
@@ -659,6 +695,7 @@ export function accountOf(body: BankDetailsInput): StoredAccount {
         rollNumber,
         bankCode: '',
         fingerprint: { sortCode, accountNumber, rollNumber },
+        account: { sortCode, accountNumber, rollNumber: '' },
       };
     }
     case 'iban': {
@@ -672,12 +709,19 @@ export function accountOf(body: BankDetailsInput): StoredAccount {
         rollNumber: '',
         bankCode: '',
         fingerprint: { sortCode: 'IBAN', accountNumber: iban, rollNumber: '' },
+        account: ibanAccount(iban),
       };
     }
     case 'international': {
       const bic = normaliseBic(body.bic);
       const accountNumber = normaliseAccount(body.accountNumber);
       const bankCode = normaliseBankCode(body.bankCode ?? '');
+      // The bank, not its branch: the same account at one bank is the same account.
+      const fingerprint = {
+        sortCode: `BIC ${bic.slice(0, 6)} ${bankCode}`,
+        accountNumber,
+        rollNumber: '',
+      };
       return {
         kind: 'international',
         country: body.country,
@@ -686,12 +730,13 @@ export function accountOf(body: BankDetailsInput): StoredAccount {
         accountNumber,
         rollNumber: '',
         bankCode,
-        // The bank, not its branch: the same account at one bank is the same account.
-        fingerprint: {
-          sortCode: `BIC ${bic.slice(0, 6)} ${bankCode}`,
-          accountNumber,
-          rollNumber: '',
-        },
+        fingerprint,
+        // An IBAN or UK details typed here are still the account they are.
+        account: isIban(accountNumber)
+          ? ibanAccount(accountNumber)
+          : body.country === 'GB' && /^\d{6}$/.test(bankCode) && /^\d{8}$/.test(accountNumber)
+            ? { sortCode: bankCode, accountNumber, rollNumber: '' }
+            : fingerprint,
       };
     }
   }

@@ -380,6 +380,23 @@ describe('bank details', () => {
       call(checkerB, 'POST', `/bank-details/${same.id}/approve`, { method: 'in_person' }),
       'notWaiting',
     );
+
+    // The same account written another way is still the same account.
+    for (const written of [
+      { ...DETAILS, rollNumber: 'A/123' },
+      { kind: 'iban', accountName: DETAILS.accountName, iban: 'GB80NWBK12345600123456' },
+    ]) {
+      const again = await ok<Version>(
+        call(clerk, 'POST', `/payees/${club}/bank-details`, written),
+        201,
+      );
+      expect(again.sameDetailsElsewhere).toBe(true);
+      await ok(
+        call(checkerA, 'POST', `/bank-details/${again.id}/reject`, {
+          reason: 'payee_did_not_ask',
+        }),
+      );
+    }
   });
 
   it('can be withdrawn by whoever entered them, and stopped while cooling off', async () => {
@@ -2237,6 +2254,43 @@ describe('how many approvers a step needs', () => {
       currency: 'EUR',
       base: { amountMinor: 85_000, currency: 'GBP' },
     });
+  });
+
+  it('lets nobody approve their own bank details, or a run that pays them', async () => {
+    const paid = await addActor(tenantB, ['payments_approver']);
+    const self = await asMigratorIn(tenantB.id, (client) =>
+      addPerson(client, tenantB, {
+        user_id: paid.userId,
+        given_name: 'Morgan',
+        family_name: 'Price',
+      }),
+    );
+    const details = { ...DETAILS, accountName: 'Morgan Price', accountNumber: '55512345' };
+    const version = await ok<Version>(
+      call(clerkB, 'POST', `/payees/${self}/bank-details`, details),
+      201,
+    );
+    const approve = { method: 'phone_on_record' };
+    const own = await call<{ detail?: string }>(
+      paid,
+      'POST',
+      `/bank-details/${version.id}/approve`,
+      approve,
+    );
+    expect(own.status).toBe(403);
+    expect(own.body.detail).toMatch(/about you or pays you/);
+    const waiting = await ok<{ requests: { subjectId: string }[] }>(
+      call(paid, 'GET', '/approvals?view=to_decide', undefined, false, '/api/console'),
+    );
+    expect(waiting.requests.map(({ subjectId }) => subjectId)).not.toContain(version.id);
+    await ok(call(checker, 'POST', `/bank-details/${version.id}/approve`, approve));
+    await endCoolingOff(tenantB, version.id);
+
+    await addRequest(tenantB, self, { id: clerkB.id, token: clerkB.token });
+    const run = await ok<Run>(call(clerkB, 'POST', '/runs', {}), 201);
+    await ok(call(clerkB, 'POST', `/runs/${run.id}/submit`));
+    expect((await call(paid, 'POST', `/runs/${run.id}/approve`)).status).toBe(403);
+    await ok(call(signerB, 'POST', `/runs/${run.id}/approve`));
   });
 });
 

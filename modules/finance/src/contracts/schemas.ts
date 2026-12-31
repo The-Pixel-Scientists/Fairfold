@@ -507,6 +507,8 @@ export const paymentRunItemSchema = z.object({
   reference: z.string(),
   /** The first payment to these bank details: worth a second look. */
   newAccount: z.boolean(),
+  /** The account is, or was, on record for another payee too. */
+  sameDetailsElsewhere: z.boolean().default(false),
   source: sourceSchema,
   /** Where the bank sent this payment back (#285). */
   cameBack: cameBackSchema.nullable().default(null),

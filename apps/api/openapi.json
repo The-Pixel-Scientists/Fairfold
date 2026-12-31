@@ -508603,6 +508603,7 @@
                           },
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
+                          "sameDetailsElsewhere": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -508700,6 +508701,7 @@
                           "dueOn",
                           "reference",
                           "newAccount",
+                          "sameDetailsElsewhere",
                           "source",
                           "cameBack",
                           "paysAgain"
@@ -509225,6 +509227,7 @@
                           },
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
+                          "sameDetailsElsewhere": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -509322,6 +509325,7 @@
                           "dueOn",
                           "reference",
                           "newAccount",
+                          "sameDetailsElsewhere",
                           "source",
                           "cameBack",
                           "paysAgain"
@@ -510181,6 +510185,7 @@
                           },
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
+                          "sameDetailsElsewhere": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -510278,6 +510283,7 @@
                           "dueOn",
                           "reference",
                           "newAccount",
+                          "sameDetailsElsewhere",
                           "source",
                           "cameBack",
                           "paysAgain"
@@ -510735,6 +510741,7 @@
                           },
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
+                          "sameDetailsElsewhere": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -510832,6 +510839,7 @@
                           "dueOn",
                           "reference",
                           "newAccount",
+                          "sameDetailsElsewhere",
                           "source",
                           "cameBack",
                           "paysAgain"
@@ -511313,6 +511321,7 @@
                           },
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
+                          "sameDetailsElsewhere": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -511410,6 +511419,7 @@
                           "dueOn",
                           "reference",
                           "newAccount",
+                          "sameDetailsElsewhere",
                           "source",
                           "cameBack",
                           "paysAgain"
@@ -512120,6 +512130,7 @@
                           },
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
+                          "sameDetailsElsewhere": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -512217,6 +512228,7 @@
                           "dueOn",
                           "reference",
                           "newAccount",
+                          "sameDetailsElsewhere",
                           "source",
                           "cameBack",
                           "paysAgain"
@@ -512674,6 +512686,7 @@
                           },
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
+                          "sameDetailsElsewhere": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -512771,6 +512784,7 @@
                           "dueOn",
                           "reference",
                           "newAccount",
+                          "sameDetailsElsewhere",
                           "source",
                           "cameBack",
                           "paysAgain"
@@ -513238,6 +513252,7 @@
                           },
                           "reference": { "type": "string" },
                           "newAccount": { "type": "boolean" },
+                          "sameDetailsElsewhere": { "default": false, "type": "boolean" },
                           "source": {
                             "type": "object",
                             "properties": {
@@ -513335,6 +513350,7 @@
                           "dueOn",
                           "reference",
                           "newAccount",
+                          "sameDetailsElsewhere",
                           "source",
                           "cameBack",
                           "paysAgain"

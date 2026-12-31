@@ -38,7 +38,7 @@ import {
   type ReleaseProblem,
 } from '../contracts/index.ts';
 import { approvalSummaries } from './approvals.ts';
-import { openDetails } from './bank-details.ts';
+import { openDetails, usedElsewhere } from './bank-details.ts';
 import {
   constraintOf,
   financeDb,
@@ -212,6 +212,10 @@ export function runHandlers(deps: FinanceDependencies) {
         'i.new_account',
         'i.bank_account_version_id',
         'v.account_last4',
+        'v.id as version_id',
+        'v.key_version',
+        'v.fingerprint',
+        'v.account_fingerprint',
         eb.cast<string>('r.due_on', 'text').as('due_on'),
         'r.source_module',
         'r.source_kind',
@@ -226,7 +230,7 @@ export function runHandlers(deps: FinanceDependencies) {
       .orderBy('r.due_on')
       .orderBy('i.request_id')
       .execute();
-    const [names, returns] = await Promise.all([
+    const [names, returns, elsewhere] = await Promise.all([
       deps.payeeNames(
         tx,
         rows.map((row) => row.payee_party_id),
@@ -234,6 +238,10 @@ export function runHandlers(deps: FinanceDependencies) {
       returnFacts(
         tx,
         rows.map((row) => ({ ...row, id: row.request_id })),
+      ),
+      usedElsewhere(
+        tx,
+        rows.map((row) => ({ ...row, id: row.version_id })),
       ),
     ]);
     return rows.map((row) => ({
@@ -245,6 +253,7 @@ export function runHandlers(deps: FinanceDependencies) {
       dueOn: row.due_on,
       reference: bankReferenceOf(row.request_id),
       newAccount: row.new_account,
+      sameDetailsElsewhere: elsewhere.has(row.version_id),
       source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
       cameBack: returns.cameBack.get(row.request_id) ?? null,
       paysAgain: returns.paysAgain.get(row.request_id) ?? null,

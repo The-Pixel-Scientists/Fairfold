@@ -168,6 +168,7 @@ export interface FinanceBankAccountVerification {
 }
 
 export interface FinanceBankAccountVersion {
+  account_fingerprint: Buffer | null;
   account_last4: string | null;
   account_name: Buffer | null;
   account_number: Buffer | null;

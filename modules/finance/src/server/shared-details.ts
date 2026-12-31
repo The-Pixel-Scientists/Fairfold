@@ -38,10 +38,19 @@ export async function sharedBankDetails(
 
   const { partyId } = ask;
   const rows = await db
-    .selectFrom('finance.bank_account_version as a')
-    .innerJoin('finance.bank_account_version as b', (join) =>
+    .with('prints', (from) => {
+      const print = (column: 'fingerprint' | 'account_fingerprint') =>
+        from
+          .selectFrom('finance.bank_account_version')
+          .select(['payee_party_id', 'key_version', 'status', 'approved_at', 'proposed_at'])
+          .select(`${column} as print`)
+          .where(column, 'is not', null);
+      return print('fingerprint').unionAll(print('account_fingerprint'));
+    })
+    .selectFrom('prints as a')
+    .innerJoin('prints as b', (join) =>
       join
-        .onRef('b.fingerprint', '=', 'a.fingerprint')
+        .onRef('b.print', '=', 'a.print')
         .onRef('b.key_version', '=', 'a.key_version')
         .onRef('b.payee_party_id', '>', 'a.payee_party_id'),
     )

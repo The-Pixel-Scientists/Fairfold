@@ -22496,6 +22496,17 @@ exports[`the shipped map > matches the committed register 1`] = `
     "article9Condition": null,
     "columns": [
       {
+        "column": "account_fingerprint",
+        "perField": false,
+        "retention": {
+          "days": 2557,
+          "kind": "last_use",
+          "policy": "bank_details",
+          "used": "finance.payment_run.paid_on",
+        },
+        "sensitivity": "personal",
+      },
+      {
         "column": "account_last4",
         "perField": false,
         "retention": {

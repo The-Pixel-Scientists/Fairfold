@@ -63,6 +63,7 @@ export const finance = {
     key_version: internal,
     account_last4: details,
     fingerprint: details,
+    account_fingerprint: details,
     cop_result: internal,
     cop_name: details,
     status: internal,
