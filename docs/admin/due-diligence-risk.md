@@ -83,6 +83,10 @@ Under **Who is going**, tick the staff making the visit, and choose a checklist
 if there is one to fill in. With [Field App](field-app.md) on, they can take the
 visit out on a phone and fill it in with no signal.
 
+A visit recorded for an application shows on its grant's page, with how many
+follow-ups are still open. Whoever closes the award is told when a follow-up
+has not been done. It does not stop them closing it.
+
 ## Not yet available
 
 The signals are not yet in the warehouse snapshot. They arrive with the

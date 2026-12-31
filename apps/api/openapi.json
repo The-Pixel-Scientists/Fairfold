@@ -219358,6 +219358,7 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                   },
                                   "overdue": { "type": "boolean" },
+                                  "calledOff": { "type": "boolean" },
                                   "held": {
                                     "anyOf": [
                                       {
@@ -219391,7 +219392,14 @@
                                     ]
                                   }
                                 },
-                                "required": ["id", "title", "dueOn", "overdue", "held"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "dueOn",
+                                  "overdue",
+                                  "calledOff",
+                                  "held"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -220047,6 +220055,7 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                   },
                                   "overdue": { "type": "boolean" },
+                                  "calledOff": { "type": "boolean" },
                                   "held": {
                                     "anyOf": [
                                       {
@@ -220080,7 +220089,14 @@
                                     ]
                                   }
                                 },
-                                "required": ["id", "title", "dueOn", "overdue", "held"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "dueOn",
+                                  "overdue",
+                                  "calledOff",
+                                  "held"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -220723,6 +220739,7 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                   },
                                   "overdue": { "type": "boolean" },
+                                  "calledOff": { "type": "boolean" },
                                   "held": {
                                     "anyOf": [
                                       {
@@ -220756,7 +220773,14 @@
                                     ]
                                   }
                                 },
-                                "required": ["id", "title", "dueOn", "overdue", "held"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "dueOn",
+                                  "overdue",
+                                  "calledOff",
+                                  "held"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -221414,6 +221438,7 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                   },
                                   "overdue": { "type": "boolean" },
+                                  "calledOff": { "type": "boolean" },
                                   "held": {
                                     "anyOf": [
                                       {
@@ -221447,7 +221472,14 @@
                                     ]
                                   }
                                 },
-                                "required": ["id", "title", "dueOn", "overdue", "held"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "dueOn",
+                                  "overdue",
+                                  "calledOff",
+                                  "held"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -222070,6 +222102,7 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                   },
                                   "overdue": { "type": "boolean" },
+                                  "calledOff": { "type": "boolean" },
                                   "held": {
                                     "anyOf": [
                                       {
@@ -222103,7 +222136,14 @@
                                     ]
                                   }
                                 },
-                                "required": ["id", "title", "dueOn", "overdue", "held"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "dueOn",
+                                  "overdue",
+                                  "calledOff",
+                                  "held"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -222750,6 +222790,7 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                   },
                                   "overdue": { "type": "boolean" },
+                                  "calledOff": { "type": "boolean" },
                                   "held": {
                                     "anyOf": [
                                       {
@@ -222783,7 +222824,14 @@
                                     ]
                                   }
                                 },
-                                "required": ["id", "title", "dueOn", "overdue", "held"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "dueOn",
+                                  "overdue",
+                                  "calledOff",
+                                  "held"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -223432,6 +223480,7 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                   },
                                   "overdue": { "type": "boolean" },
+                                  "calledOff": { "type": "boolean" },
                                   "held": {
                                     "anyOf": [
                                       {
@@ -223465,7 +223514,14 @@
                                     ]
                                   }
                                 },
-                                "required": ["id", "title", "dueOn", "overdue", "held"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "dueOn",
+                                  "overdue",
+                                  "calledOff",
+                                  "held"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -224090,6 +224146,7 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                   },
                                   "overdue": { "type": "boolean" },
+                                  "calledOff": { "type": "boolean" },
                                   "held": {
                                     "anyOf": [
                                       {
@@ -224123,7 +224180,14 @@
                                     ]
                                   }
                                 },
-                                "required": ["id", "title", "dueOn", "overdue", "held"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "dueOn",
+                                  "overdue",
+                                  "calledOff",
+                                  "held"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -224861,6 +224925,7 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                   },
                                   "overdue": { "type": "boolean" },
+                                  "calledOff": { "type": "boolean" },
                                   "held": {
                                     "anyOf": [
                                       {
@@ -224894,7 +224959,14 @@
                                     ]
                                   }
                                 },
-                                "required": ["id", "title", "dueOn", "overdue", "held"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "dueOn",
+                                  "overdue",
+                                  "calledOff",
+                                  "held"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -225530,6 +225602,7 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                                   },
                                   "overdue": { "type": "boolean" },
+                                  "calledOff": { "type": "boolean" },
                                   "held": {
                                     "anyOf": [
                                       {
@@ -225563,7 +225636,14 @@
                                     ]
                                   }
                                 },
-                                "required": ["id", "title", "dueOn", "overdue", "held"],
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "dueOn",
+                                  "overdue",
+                                  "calledOff",
+                                  "held"
+                                ],
                                 "additionalProperties": false
                               }
                             },
@@ -225961,11 +226041,59 @@
                                       { "type": "null" }
                                     ]
                                   },
-                                  "outcome": { "type": ["string", "null"] }
+                                  "outcome": { "type": ["string", "null"] },
+                                  "calledOff": { "type": "boolean" }
                                 },
-                                "required": ["title", "dueOn", "heldOn", "outcome"],
+                                "required": ["title", "dueOn", "heldOn", "outcome", "calledOff"],
                                 "additionalProperties": false
                               }
+                            },
+                            "latestChange": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["extension", "pause", "return", "early_end"]
+                                    },
+                                    "effectiveOn": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "expectedBackOn": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "endsOnBefore": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "endsOnAfter": {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "effectiveOn",
+                                    "expectedBackOn",
+                                    "endsOnBefore",
+                                    "endsOnAfter"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [
@@ -225979,7 +226107,8 @@
                             "standing",
                             "expectedBackOn",
                             "people",
-                            "reviews"
+                            "reviews",
+                            "latestChange"
                           ],
                           "additionalProperties": false
                         },
@@ -273929,6 +274058,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -273950,7 +274085,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -275436,6 +275572,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -275457,7 +275599,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -276387,6 +276530,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -276408,7 +276557,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -277338,6 +277488,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -277359,7 +277515,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -278341,6 +278498,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -278362,7 +278525,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -279315,6 +279479,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -279336,7 +279506,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -280276,6 +280447,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -280297,7 +280474,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -281300,6 +281478,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -281321,7 +281505,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -282309,6 +282494,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -282330,7 +282521,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -283294,6 +283486,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -283315,7 +283513,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -284255,6 +284454,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -284276,7 +284481,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -285216,6 +285422,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -285237,7 +285449,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -286187,6 +286400,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -286208,7 +286427,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -287180,6 +287400,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -287201,7 +287427,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -288189,6 +288416,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -288210,7 +288443,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -289160,6 +289394,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -289181,7 +289421,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -289509,6 +289750,16 @@
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
+                          "replacedFrom": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "actualMinor": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -289570,6 +289821,7 @@
                         "required": [
                           "periodEnd",
                           "reportedAt",
+                          "replacedFrom",
                           "actualMinor",
                           "committedMinor",
                           "lines"
@@ -291340,6 +291592,16 @@
                       "required": ["startsOn", "endsOn"],
                       "additionalProperties": false
                     },
+                    "agreedStart": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "history": {
                       "type": "array",
                       "items": {
@@ -291354,6 +291616,16 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "replacedFrom": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ]
                           },
                           "actualMinor": {
                             "type": "integer",
@@ -291416,6 +291688,7 @@
                         "required": [
                           "periodEnd",
                           "reportedAt",
+                          "replacedFrom",
                           "actualMinor",
                           "committedMinor",
                           "lines"
@@ -291424,7 +291697,15 @@
                       }
                     }
                   },
-                  "required": ["currency", "lines", "totals", "closed", "work", "history"],
+                  "required": [
+                    "currency",
+                    "lines",
+                    "totals",
+                    "closed",
+                    "work",
+                    "agreedStart",
+                    "history"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -291876,6 +292157,16 @@
                       "required": ["startsOn", "endsOn"],
                       "additionalProperties": false
                     },
+                    "agreedStart": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "history": {
                       "type": "array",
                       "items": {
@@ -291890,6 +292181,16 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "replacedFrom": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              { "type": "null" }
+                            ]
                           },
                           "actualMinor": {
                             "type": "integer",
@@ -291952,6 +292253,7 @@
                         "required": [
                           "periodEnd",
                           "reportedAt",
+                          "replacedFrom",
                           "actualMinor",
                           "committedMinor",
                           "lines"
@@ -291960,7 +292262,15 @@
                       }
                     }
                   },
-                  "required": ["currency", "lines", "totals", "closed", "work", "history"],
+                  "required": [
+                    "currency",
+                    "lines",
+                    "totals",
+                    "closed",
+                    "work",
+                    "agreedStart",
+                    "history"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -294437,6 +294747,12 @@
                         "type": "string",
                         "enum": ["reports_open", "payments_on_their_way", "variation_waiting"]
                       }
+                    },
+                    "visitFollowUps": {
+                      "default": 0,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -294458,7 +294774,8 @@
                     "variations",
                     "repayments",
                     "closeout",
-                    "closeBlockers"
+                    "closeBlockers",
+                    "visitFollowUps"
                   ],
                   "additionalProperties": false
                 }
@@ -330372,6 +330689,7 @@
                             ]
                           },
                           "target": { "type": ["number", "null"] },
+                          "towardsTarget": { "type": ["number", "null"] },
                           "baseline": { "type": ["number", "null"] }
                         },
                         "required": [
@@ -330380,6 +330698,7 @@
                           "resultCount",
                           "latestPeriodEnd",
                           "target",
+                          "towardsTarget",
                           "baseline"
                         ],
                         "additionalProperties": false
@@ -330685,6 +331004,7 @@
                             "maximum": 9007199254740991
                           },
                           "target": { "type": ["number", "null"] },
+                          "towardsTarget": { "type": ["number", "null"] },
                           "baseline": { "type": ["number", "null"] },
                           "grantCount": {
                             "type": "integer",
@@ -330713,6 +331033,7 @@
                                   "maximum": 9007199254740991
                                 },
                                 "target": { "type": ["number", "null"] },
+                                "towardsTarget": { "type": ["number", "null"] },
                                 "baseline": { "type": ["number", "null"] },
                                 "grantCount": {
                                   "type": "integer",
@@ -330725,6 +331046,7 @@
                                 "value",
                                 "resultCount",
                                 "target",
+                                "towardsTarget",
                                 "baseline",
                                 "grantCount"
                               ],
@@ -330759,6 +331081,7 @@
                           "value",
                           "resultCount",
                           "target",
+                          "towardsTarget",
                           "baseline",
                           "grantCount",
                           "byProgramme",
@@ -339375,7 +339698,29 @@
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
-                          "grant": { "type": "string" }
+                          "grant": { "type": "string" },
+                          "overlaps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "periodStart": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "periodEnd": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "value": { "type": "number" },
+                                "accepted": { "type": "boolean" }
+                              },
+                              "required": ["periodStart", "periodEnd", "value", "accepted"],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -339395,7 +339740,8 @@
                           "evidence",
                           "reportedAt",
                           "updatedAt",
-                          "grant"
+                          "grant",
+                          "overlaps"
                         ],
                         "additionalProperties": false
                       }
@@ -660215,6 +660561,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "mayBeOther": { "type": "boolean" },
                     "sections": {
                       "type": "array",
                       "items": {
@@ -660310,6 +660657,7 @@
                     "closesOn",
                     "madeAt",
                     "receivedId",
+                    "mayBeOther",
                     "sections",
                     "documents",
                     "opened",
@@ -660662,7 +661010,8 @@
                               },
                               { "type": "null" }
                             ]
-                          }
+                          },
+                          "mayBeOther": { "type": "boolean" }
                         },
                         "required": [
                           "id",
@@ -660673,7 +661022,8 @@
                           "status",
                           "closesOn",
                           "madeAt",
-                          "receivedId"
+                          "receivedId",
+                          "mayBeOther"
                         ],
                         "additionalProperties": false
                       }
@@ -660971,6 +661321,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "mayBeOther": { "type": "boolean" },
                     "sections": {
                       "type": "array",
                       "items": {
@@ -661066,6 +661417,7 @@
                     "closesOn",
                     "madeAt",
                     "receivedId",
+                    "mayBeOther",
                     "sections",
                     "documents",
                     "opened",
@@ -661346,6 +661698,7 @@
                             { "type": "null" }
                           ]
                         },
+                        "mayBeOther": { "type": "boolean" },
                         "sections": {
                           "type": "array",
                           "items": {
@@ -661448,6 +661801,7 @@
                         "closesOn",
                         "madeAt",
                         "receivedId",
+                        "mayBeOther",
                         "sections",
                         "documents",
                         "opened",
@@ -661730,6 +662084,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "mayBeOther": { "type": "boolean" },
                     "sections": {
                       "type": "array",
                       "items": {
@@ -661825,6 +662180,7 @@
                     "closesOn",
                     "madeAt",
                     "receivedId",
+                    "mayBeOther",
                     "sections",
                     "documents",
                     "opened",
@@ -662430,6 +662786,284 @@
                         { "type": "null" }
                       ]
                     },
+                    "earlier": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "receivedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "sections": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "details",
+                                  "contact",
+                                  "people",
+                                  "figures",
+                                  "bank",
+                                  "extra_details"
+                                ]
+                              }
+                            },
+                            "content": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "details": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "otherName": { "type": ["string", "null"] },
+                                        "legalForm": { "type": ["string", "null"] },
+                                        "charityNumber": { "type": ["string", "null"] },
+                                        "companyNumber": { "type": ["string", "null"] },
+                                        "foundedOn": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "format": "date",
+                                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "purpose": { "type": ["string", "null"] },
+                                        "activities": { "type": ["string", "null"] },
+                                        "beneficiaries": { "type": ["string", "null"] },
+                                        "worksIn": { "type": ["string", "null"] }
+                                      },
+                                      "required": [
+                                        "otherName",
+                                        "legalForm",
+                                        "charityNumber",
+                                        "companyNumber",
+                                        "foundedOn",
+                                        "purpose",
+                                        "activities",
+                                        "beneficiaries",
+                                        "worksIn"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "contact": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "email": { "type": ["string", "null"] },
+                                        "phone": { "type": ["string", "null"] },
+                                        "website": { "type": ["string", "null"] },
+                                        "addressLine1": { "type": ["string", "null"] },
+                                        "addressLine2": { "type": ["string", "null"] },
+                                        "town": { "type": ["string", "null"] },
+                                        "postcode": { "type": ["string", "null"] },
+                                        "country": { "type": "string" }
+                                      },
+                                      "required": [
+                                        "email",
+                                        "phone",
+                                        "website",
+                                        "addressLine1",
+                                        "addressLine2",
+                                        "town",
+                                        "postcode",
+                                        "country"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "figures": {
+                                  "anyOf": [
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "endedOn": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                          },
+                                          "currency": { "type": "string" },
+                                          "incomeMinor": { "type": "number" },
+                                          "spendingMinor": { "type": "number" },
+                                          "reservesMinor": { "type": ["number", "null"] },
+                                          "employees": { "type": ["number", "null"] },
+                                          "volunteers": { "type": ["number", "null"] },
+                                          "accountsChecked": {
+                                            "type": "string",
+                                            "enum": ["audited", "examined", "not_checked"]
+                                          }
+                                        },
+                                        "required": [
+                                          "endedOn",
+                                          "currency",
+                                          "incomeMinor",
+                                          "spendingMinor",
+                                          "reservesMinor",
+                                          "employees",
+                                          "volunteers",
+                                          "accountsChecked"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "bank": {
+                                  "anyOf": [
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "accountName": { "type": "string" },
+                                          "bankName": { "type": "string" },
+                                          "lastFour": { "type": "string" }
+                                        },
+                                        "required": ["accountName", "bankName", "lastFour"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "extraDetails": {
+                                  "anyOf": [
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "label": { "type": "string" },
+                                          "answer": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["label", "answer"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "details",
+                                "contact",
+                                "figures",
+                                "bank",
+                                "extraDetails"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "people": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": { "type": ["string", "null"] },
+                                  "role": { "type": "string" },
+                                  "isTrustee": { "type": "boolean" },
+                                  "isMainContact": { "type": "boolean" },
+                                  "isSignatory": { "type": "boolean" },
+                                  "startedOn": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "role",
+                                  "isTrustee",
+                                  "isMainContact",
+                                  "isSignatory",
+                                  "startedOn"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "title": { "type": ["string", "null"] },
+                                  "approvedOn": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "expiresOn": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "notHeld": { "type": "boolean" },
+                                  "sameFile": { "type": "boolean" }
+                                },
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "approvedOn",
+                                  "expiresOn",
+                                  "notHeld",
+                                  "sameFile"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "receivedAt",
+                            "sections",
+                            "content",
+                            "people",
+                            "documents"
+                          ],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "otherOrganisation": {
                       "anyOf": [
                         {
@@ -662475,6 +663109,7 @@
                     "people",
                     "documents",
                     "newerId",
+                    "earlier",
                     "otherOrganisation"
                   ],
                   "additionalProperties": false
@@ -663024,6 +663659,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "mayBeOther": { "type": "boolean" },
                     "sections": {
                       "type": "array",
                       "items": {
@@ -663119,6 +663755,7 @@
                     "closesOn",
                     "madeAt",
                     "receivedId",
+                    "mayBeOther",
                     "sections",
                     "documents",
                     "opened",

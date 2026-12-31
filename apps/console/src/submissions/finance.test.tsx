@@ -653,6 +653,17 @@ describe('an award after it is made', () => {
     expect(region.getByText('Voided')).toBeTruthy();
   });
 
+  it('says when a visit left something to do, before the award is closed (#1167)', async () => {
+    reads({ [`GET ${AWARD}/award`]: ok({ ...award, closeBlockers: [], visitFollowUps: 1 }) });
+    const { user, panel } = await openTab();
+
+    expect(await panel.findByText('A follow-up from a visit has not been done')).toBeTruthy();
+    await user.click(panel.getByRole('button', { name: 'Close the award' }));
+    // Still there beside the form that closes it.
+    expect(panel.getByRole('textbox', { name: /Note/ })).toBeTruthy();
+    expect(panel.getByText('A follow-up from a visit has not been done')).toBeTruthy();
+  });
+
   it('asks for a variation once the agreement is accepted, and shows it waiting', async () => {
     const accepted = {
       id: uuid(960),

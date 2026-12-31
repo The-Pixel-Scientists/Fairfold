@@ -1109,6 +1109,15 @@ describe('monitoring visits', () => {
     expect(await auditRows(b.tenant, 'assure.visit.viewed')).toHaveLength(0);
   });
 
+  it('tells the grant what its visits left to do, for whoever closes it (#1167)', async () => {
+    const at = (application: string) => `/console/submissions/${application}/award`;
+    const manager = await addMember(a.tenant, 'console', 'programme_manager');
+    const award = (application: string) =>
+      answer<{ visitFollowUps: number }>(send(manager, 'GET', at(application)));
+    expect((await award(applied.application)).visitFollowUps).toBe(1);
+    expect((await award(other.application)).visitFollowUps).toBe(0);
+  });
+
   it('changes a visit, keeping its organisation, and releases evidence it drops', async () => {
     const url = `/console/visits/${visit.id}`;
     const kept = visit as unknown as { evidence: { fileId: string }[] };

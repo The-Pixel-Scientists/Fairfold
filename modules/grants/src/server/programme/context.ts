@@ -124,6 +124,8 @@ export interface GrantsDependencies {
    */
   readonly indicatorsHere?:
     ((tx: Tx, asked: readonly Measures[]) => Promise<ReadonlySet<string>>) | undefined;
+  /** How many follow-ups from visits to an application are not done yet. Left out, none are known of. */
+  readonly visitFollowUps?: ((tx: Tx, applicationId: string) => Promise<number>) | undefined;
   /**
    * Adds fields to the funder's own, in the request's transaction and as the
    * member who asked, once grants has checked that they may change the

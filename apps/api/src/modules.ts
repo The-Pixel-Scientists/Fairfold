@@ -219,7 +219,7 @@ import {
 } from './modules/governance-platform.ts';
 import { governanceJobs } from './modules/governance-emails.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
-import { indicatorsHere, takeReportFigures } from './modules/grants-outcomes.ts';
+import { indicatorsHere, takeReportFigures, visitFollowUps } from './modules/grants-outcomes.ts';
 import { caseServiceNames, caseworkCounts } from './modules/impact-cases.ts';
 import { formAnswers, formTitles } from './modules/impact-forms.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
@@ -746,6 +746,7 @@ export function composeModules(
     payments: grantsPayments,
     takeReportFigures,
     indicatorsHere,
+    visitFollowUps,
     // The context is the request's own, as the settings route gets it.
     referees: refereeLinks(deps.mail, 'applicantReference', 'applicant-reference'),
     addCustomFields: (tx, context, fields) =>

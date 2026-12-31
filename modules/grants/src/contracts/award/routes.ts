@@ -426,6 +426,8 @@ export const awardSchema = z.object({
   closeout: closeoutSchema.nullable(),
   /** What stands in the way of closing it now; empty when it can be closed. */
   closeBlockers: z.array(z.enum(Object.keys(closeBlockers) as [CloseBlocker, ...CloseBlocker[]])),
+  /** Follow-ups from visits not done yet. They do not stop it closing: whoever closes it is told. */
+  visitFollowUps: z.int().min(0).default(0),
 });
 
 export type Award = z.infer<typeof awardSchema>;

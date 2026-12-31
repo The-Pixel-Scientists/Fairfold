@@ -163,7 +163,7 @@ const shapeOf = (payments: readonly Omit<StoredPayment, 'id' | 'paidOn'>[]) =>
 
 export function awardHandlers(
   deps: Pick<MessageDependencies, 'notFound' | 'refuse' | 'notes' | 'queueNotification'> &
-    Pick<GrantsDependencies, 'tasks' | 'payments'> & {
+    Pick<GrantsDependencies, 'tasks' | 'payments' | 'visitFollowUps'> & {
       readonly schedule: ScheduleFunctions;
       readonly sender: MailSender;
       /** The console's address, which emails to staff link to. */
@@ -482,6 +482,7 @@ export function awardHandlers(
               note: closeout.note,
             },
       closeBlockers: closeout === undefined && award.awardMinor !== null ? blockers : [],
+      visitFollowUps: (await deps.visitFollowUps?.(tx, applicationId)) ?? 0,
     };
   }
 

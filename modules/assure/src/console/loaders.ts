@@ -138,6 +138,7 @@ export const saveResponse = (
 export const loadVisits = (query: {
   cursor?: string;
   organisationId?: string;
+  applicationId?: string;
   from?: string;
   to?: string;
 }) => call(listVisits, { query });
