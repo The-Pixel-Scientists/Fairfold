@@ -404,7 +404,7 @@ describe('a form saved from somewhere else since', () => {
       [DRAFT]: () => draftOf({ f_name: longer }, LATER),
     });
     const useOlder: typeof host.useDraft = <T,>() => ({
-      ...useMemoryDraft('', { f_name: 'One word' } as T, ''),
+      ...useMemoryDraft('', { f_name: 'One word' } as T),
       restored: true,
       moved: true,
     });

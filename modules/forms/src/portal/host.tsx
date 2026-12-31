@@ -48,7 +48,7 @@ export interface FormsHost {
 }
 
 /** Keeps the values for as long as the page is open. For a host with no longer-lived place to keep them. */
-export function useMemoryDraft<T>(_form: string, saved: T, _basis: string): KeptDraft<T> {
+export function useMemoryDraft<T>(_form: string, saved: T): KeptDraft<T> {
   const [values, setValues] = useState<T>(saved);
   return {
     values,

@@ -359,7 +359,7 @@ describe('a signed-in respondent', () => {
 
     const refused = await saveFrom(null, 'One word');
     expect(refused.statusCode).toBe(409);
-    expect(refused.json<Problem>().type).toBe(staleProblem.type);
+    expect(refused.json<{ type: string }>().type).toBe(staleProblem.type);
     expect(
       (
         await submitAs(

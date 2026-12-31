@@ -263,7 +263,7 @@ function ReportWrite(props: Loaded & { onSent: () => void }) {
       <ChooseAnswers
         what="report"
         definition={report.definition}
-        saved={report.answers as Answers}
+        saved={report.answers}
         savedAt={report.savedAt}
         typed={kept.values}
         different={different}
