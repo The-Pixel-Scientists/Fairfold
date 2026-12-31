@@ -90,6 +90,8 @@ function Review({
       }));
   });
   const previewId = examples.find(({ id }) => id === choice)?.id ?? examples[0]?.id ?? '';
+  const reviewing = waiting.filter((row) => (row.reviewsOpen ?? 0) > 0);
+  const openReviews = reviewing.reduce((sum, row) => sum + (row.reviewsOpen ?? 0), 0);
   const told = waiting.filter((row) => row.decision?.feedback);
   const awards = waiting.reduce((sum, row) => sum + (row.decision?.amount?.amountMinor ?? 0), 0);
 
@@ -176,6 +178,28 @@ function Review({
                   </span>
                 </li>
               )}
+              <li className="flex items-start gap-3 py-2">
+                <Tag tone={openReviews > 0 ? 'warning' : 'success'}>
+                  {openReviews > 0 ? 'Check' : 'Reviews in'}
+                </Tag>
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span>
+                    {openReviews > 0
+                      ? `${countOf(openReviews, 'review')} of these submissions not sent in yet. ${openReviews === 1 ? 'It closes' : 'They close'} when you release, and ${openReviews === 1 ? 'its score does' : 'their scores do'} not count.`
+                      : 'No review of these submissions is still open.'}
+                  </span>
+                  {openReviews > 0 && (
+                    <ul className="flex flex-col gap-1 text-sm text-muted">
+                      {reviewing.map((row) => (
+                        <li key={row.submissionId}>
+                          <Link to={submissionPath(row.submissionId)}>{row.organisation.name}</Link>
+                          {`: ${countOf(row.reviewsOpen ?? 0, 'review')} open`}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </span>
+              </li>
               <li className="flex items-start gap-3 py-2">
                 <Tag tone={told.length > 0 ? 'warning' : 'neutral'}>
                   {told.length > 0 ? 'Read' : 'No feedback'}

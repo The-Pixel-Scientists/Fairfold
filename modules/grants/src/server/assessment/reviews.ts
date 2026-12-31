@@ -35,6 +35,8 @@ import { assessmentDb } from './tables.ts';
 
 export const reviewRefusals = {
   submitted: 'You have submitted this review, so you cannot declare a conflict now.',
+  decided:
+    'The applicant has been told the decision, so this review is closed. Nothing more can be saved or submitted.',
   noQuestions: 'This application has no questions for reviewers to read, so it cannot be reviewed.',
   scores: 'Check the scores and try again.',
   rubric:
@@ -53,6 +55,9 @@ function reviewRows(tx: Tx, membershipId: string) {
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
     .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
     .innerJoin('grants.stage as s', 's.id', 'a.stage_id')
+    .leftJoin('grants.decision as d', (join) =>
+      join.onRef('d.application_id', '=', 'ap.id').on('d.released_at', 'is not', null),
+    )
     .select([
       'a.id',
       'a.application_id',
@@ -60,6 +65,7 @@ function reviewRows(tx: Tx, membershipId: string) {
       'a.status',
       'a.created_at',
       'a.submitted_at',
+      'd.released_at as decided_at',
       'p.id as programme_id',
       'p.title as programme_title',
       'r.id as round_id',
@@ -127,7 +133,9 @@ export function reviewHandlers(deps: AssessmentDependencies) {
   }
 
   async function listReviews({ tx, context }: AssessmentArgs<unknown>): Promise<ReviewList> {
+    // One still open when the applicant was told the decision is no longer work for anyone.
     const rows = await reviewRows(tx, context.membership.id)
+      .where((eb) => eb.or([eb('a.status', '=', 'submitted'), eb('d.id', 'is', null)]))
       .orderBy('a.created_at')
       .orderBy('a.id')
       .execute();
@@ -189,6 +197,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       }),
       questions,
       rubric: rubricMark(criteria, questions),
+      ...(row.status === 'assigned' && row.decided_at !== null ? { closed: true } : {}),
       ...(changed.length === 0 ? {} : { changedSince: changed }),
       ...(scoredAt !== null && answeredAt !== undefined && answeredAt > scoredAt
         ? { answersChangedAt: answeredAt.toISOString() }
@@ -266,6 +275,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       .execute();
     const row = await findReview(tx, params.assignmentId, actor, true);
     if (row.status !== 'assigned') throw deps.refuse(409, scoringRefusals.closed);
+    if (row.decided_at !== null) throw deps.refuse(409, reviewRefusals.decided);
     const criteria = (await readCriteria(tx, [row.stage_id])).get(row.stage_id) ?? [];
     const questions = (await readQuestions(tx, [row.stage_id])).get(row.stage_id) ?? [];
     // Once this review has a score saved, only wording can have changed since it was opened. That

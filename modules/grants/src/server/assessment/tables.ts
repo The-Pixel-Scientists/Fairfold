@@ -52,6 +52,7 @@ type AssessmentTables = {
     answers: unknown;
     stage_id: string | null;
   };
+  'grants.decision': { id: string; application_id: string; released_at: Date | null };
   'grants.reviewer': {
     id: Generated<string>;
     tenant_id: string;

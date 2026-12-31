@@ -80,6 +80,15 @@ export function budgetWords(list: DecisionList): string {
 export const countOf = (count: number, one: string, other = `${one}s`): string =>
   `${formatNumber(count)} ${count === 1 ? one : other}`;
 
+/** The score as it stood when the decision was recorded, where reviews have come in since. */
+export const whenDecidedWords = ({
+  meanScore,
+  reviews,
+}: NonNullable<DecisionRow['whenDecided']>): string =>
+  meanScore === null
+    ? 'No reviews when it was decided'
+    : `${formatNumber(meanScore, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} from ${countOf(reviews, 'review')} when it was decided`;
+
 /** How many of the reviews behind a score were given before the applicant changed their answers. */
 export const beforeChangeWords = (before: number, reviews: number): string =>
   before === reviews

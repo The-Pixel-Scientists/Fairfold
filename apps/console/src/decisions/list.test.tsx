@@ -119,6 +119,22 @@ describe('the decisions of a round', () => {
     ]);
   });
 
+  it('shows the score as it was when decided, where reviews have come in since (#1133)', async () => {
+    stubApi(
+      pageReads(
+        list([
+          row(1, { decision: decision('accepted'), whenDecided: { meanScore: 4.43, reviews: 3 } }),
+          row(2, { decision: decision('declined'), whenDecided: { meanScore: null, reviews: 0 } }),
+        ]),
+      ),
+    );
+    openConsole(PATH);
+
+    await screen.findByRole('table', { name: TABLE });
+    expect(screen.getByText('4.43 from 3 reviews when it was decided')).toBeTruthy();
+    expect(screen.getByText('No reviews when it was decided')).toBeTruthy();
+  });
+
   it('says plainly that applicants see nothing until decisions are released', async () => {
     stubApi(pageReads());
     openConsole(PATH);

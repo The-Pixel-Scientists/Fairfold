@@ -11,6 +11,7 @@ import { LANGUAGE, searchKey } from '@pixel-scientists/domain/platform';
 import { VOTE_PAGE_SIZE, voteNeeds } from '../../contracts/index.ts';
 import type {
   CountedOption,
+  Outcome,
   VoteCount,
   VoteDetail,
   VoteList,

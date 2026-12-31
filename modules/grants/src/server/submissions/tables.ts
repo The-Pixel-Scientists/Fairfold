@@ -87,6 +87,16 @@ export type SubmissionTables = {
     stopping_field_id: string | null;
     checked_at: Date;
   };
+  'grants.application_revision': {
+    id: string;
+    application_id: string;
+    requested_at: Date;
+    requested_by: string;
+    changed_fields: string[];
+    closing: 'resubmitted' | 'cancelled' | null;
+    closed_at: Date | null;
+    closed_by: string | null;
+  };
   'grants.stage_transition': {
     id: Generated<string>;
     tenant_id: string;

@@ -210,10 +210,7 @@ interface SummaryRow {
 /** The applications among `ids` that are with their applicant for changes now (migration 0300). */
 async function withApplicant(tx: Tx, ids: readonly string[]): Promise<ReadonlySet<string>> {
   if (ids.length === 0) return new Set();
-  const rows = await tx
-    .$extendTables<{
-      'grants.application_revision': { application_id: string; closing: string | null };
-    }>()
+  const rows = await submissionsDb(tx)
     .selectFrom('grants.application_revision')
     .select('application_id')
     .where('application_id', 'in', ids)

@@ -97,6 +97,13 @@ export const decisionRowSchema = z.object({
   reviews: z.int(),
   /** How many of those were submitted before the applicant changed their answers. Absent when none was. */
   reviewsBeforeChange: z.int().optional(),
+  /** Reviews assigned and not submitted. They close when the decision is released. Absent when there are none. */
+  reviewsOpen: z.int().optional(),
+  /**
+   * The same score as it stood when the decision was recorded, where reviews
+   * have come in since. Absent where none has, or its scores are left out.
+   */
+  whenDecided: z.object({ meanScore: z.number().nullable(), reviews: z.int() }).optional(),
   /** What the budget they sent adds up to. Null with no budget, absent from an older server. */
   amountAsked: moneySchema.nullable().optional(),
   decision: decisionSchema.nullable(),

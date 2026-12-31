@@ -103,6 +103,25 @@ describe('releasing the decisions of a round', () => {
     expect(await screen.findByText('We could not fund your project this time.')).toBeTruthy();
   });
 
+  it('counts the reviews still open among its checks (#1133)', async () => {
+    stubApi(
+      reads(
+        list([
+          row(1, { decision: decision('accepted'), reviewsOpen: 2 }),
+          row(2, { decision: decision('declined') }),
+          row(3, { reviewsOpen: 4 }),
+        ]),
+      ),
+    );
+    openConsole(PATH);
+    expect(
+      await screen.findByText(
+        '2 reviews of these submissions not sent in yet. They close when you release, and their scores do not count.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/: 2 reviews open$/)).toBeTruthy();
+  });
+
   it('offers an email with feedback beside one without, for the same outcome', async () => {
     const told = decision('declined', { feedback: 'A clearer budget next time.' });
     const rows = [

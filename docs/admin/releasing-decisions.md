@@ -57,6 +57,9 @@ to do.
 Until you release, you can change a decision with **Change decision**. Every
 recorded or changed decision is in the [audit log](audit-log.md).
 
+If a review comes in after you record a decision, the row shows the score as it
+was when you decided, beside the score now.
+
 A notice at the top reads "Applicants see nothing until you release decisions."
 
 ## Name your own reasons
@@ -79,7 +82,8 @@ This needs the **Programme manager** role.
 2. Read **What will happen**: how many awards, waitlisted and declined
    applicants, and how many emails.
 3. Read **Checks**. They tell you whether the awards are within budget and
-   whether every submission has a decision. Submissions with no decision are
+   whether every submission has a decision, and count the reviews of them
+   still open. Those reviews close when you release. Submissions with no decision are
    left out. Their applicants are told nothing. Choose **Read the feedback** to
    see every word that is about to go out. It can be corrected later, but the
    applicant may have read it by then.

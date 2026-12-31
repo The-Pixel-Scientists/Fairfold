@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import type { DecisionRow } from '../../contracts/index.ts';
 import { withheldWords } from '../assessment/words.ts';
 import { submissionPath } from '../submissions/paths.ts';
-import { beforeChangeWords, countOf, saidWords } from './totals.ts';
+import { beforeChangeWords, countOf, saidWords, whenDecidedWords } from './totals.ts';
 import { Missing, OutcomeTag, ReleaseState } from './words.tsx';
 
 const isReleased = (row: DecisionRow) => (row.decision?.releasedAt ?? null) !== null;
@@ -77,6 +77,9 @@ export function DecisionsTable({
           <span className="flex flex-col items-end">
             <span>{twoPlaces(row.meanScore)}</span>
             <span className="text-sm text-muted">{countOf(row.reviews, 'review')}</span>
+            {row.whenDecided && (
+              <span className="text-sm text-warning">{whenDecidedWords(row.whenDecided)}</span>
+            )}
             {(row.reviewsBeforeChange ?? 0) > 0 && (
               <span className="text-sm text-warning">
                 {beforeChangeWords(row.reviewsBeforeChange ?? 0, row.reviews)}
