@@ -19,6 +19,7 @@ import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { refuseFarOff } from './changes.ts';
 import { grantDates, writeGrantDates } from './dates.ts';
 import { keepOriginal, originalTerms } from './original.ts';
 import { datesChange, mayEnterOriginal, readTerms } from './read.ts';
@@ -95,6 +96,7 @@ export function termsHandlers(
       );
     }
     const before = await grantDates(tx, id);
+    refuseFarOff(deps, dates, { ...before });
     const change = await datesChange(tx, id, before.heldBy);
     // A date nobody had recorded may be filled in whatever has been agreed since.
     const changed = (['startsOn', 'endsOn'] as const).filter(

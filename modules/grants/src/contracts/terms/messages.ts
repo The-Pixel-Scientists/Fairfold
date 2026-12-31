@@ -7,6 +7,7 @@ import { inOurWords } from '@pixel-scientists/domain/platform';
 
 export const termsMessages = {
   date: 'Enter a real date, such as 30 11 2026.',
+  farOff: 'Enter a date before 2101. Check the year.',
   endBeforeStart: 'Enter an end date the same as or after the start date.',
   notYet: 'Enter the day it happened. It cannot be in the future.',
   reason: 'Say why the date needs to change.',

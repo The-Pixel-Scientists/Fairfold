@@ -271,6 +271,29 @@ describe('asking to change a grant', () => {
     );
     await answer(t.release(made.round.open.round.id));
 
+    // More time ends later than the grant does, and another award is not the same one (#1078).
+    const asking = (change: object) =>
+      t.send(t.ann, 'POST', mine(made.id, '/variation-requests'), { ...ask, ...change });
+    await refused(asking({ proposedEndOn: '2020-09-30' }), variationRequestMessages.endPassed, 400);
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/submissions/${made.id}/dates`, {
+        startsOn: '2026-10-01',
+        endsOn: '2027-08-31',
+        startedOn: null,
+        endedOn: null,
+      }),
+    );
+    await refused(
+      asking({ proposedEndOn: '2027-08-31' }),
+      'The grant finishes on 31 August 2027 already. Enter a later date.',
+      400,
+    );
+    await refused(
+      asking({ kind: 'amount', proposedEndOn: null, proposedAwardMinor: 2_500_000 }),
+      variationRequestMessages.sameAmountAsked,
+      400,
+    );
+
     const asked = await answer<VariationRequestList>(
       t.send(t.ann, 'POST', mine(made.id, '/variation-requests'), ask),
     );
