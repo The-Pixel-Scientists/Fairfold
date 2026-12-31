@@ -5,8 +5,8 @@
 // Each person is recorded once per event with their part in it, by staff or
 // from a submitted response to the event's registration form. Programmes,
 // forms, people and organisations are read through their own modules.
-// Audit events name the event or the attendance row and the fields
-// changed, never a person's name.
+// Audit events name the event or the attendance row and what changed, never
+// a person's name. An event's earlier description is in its own history.
 
 import { addMonths, todayIn } from '@pixel-scientists/domain/platform';
 
@@ -28,6 +28,7 @@ import type {
 } from '../contracts/index.ts';
 import { MAX_EVENT_PEOPLE, cameStatuses, engageRefusals } from '../contracts/index.ts';
 import {
+  changesTo,
   engageDb,
   iso,
   type Args,
@@ -525,10 +526,11 @@ export function eventHandlers(deps: EngageDependencies) {
       programme_id: before.programme_id,
       registration_form_id: before.registration_form_id,
     };
-    const changed = (Object.keys(next) as (keyof typeof next)[]).filter(
-      (key) => was[key] !== next[key],
-    );
-    if (changed.length === 0) return toEvent(tx, before);
+    const changed = changesTo('engage.event', was, next, {
+      words: ['description'],
+      ids: ['programme_id', 'registration_form_id'],
+    });
+    if (Object.keys(changed.changes).length === 0) return toEvent(tx, before);
     const row = (await engageDb(tx)
       .updateTable('engage.event')
       .set({ ...next, updated_by: context.membership.id })
@@ -538,7 +540,7 @@ export function eventHandlers(deps: EngageDependencies) {
     await context.audit.record({
       action: 'engage.event.changed',
       entityId: eventId,
-      changes: Object.fromEntries(changed.map((key) => [`engage.event.${key}`, {}])),
+      ...changed,
     });
     return toEvent(tx, row);
   }

@@ -2,7 +2,7 @@
 //
 // The handlers for reading and writing mailings. Only a draft is changed or
 // removed. Audit events name the mailing and the fields changed, never a
-// subject line or the message's words.
+// subject line or the message's words, which its own history shows.
 
 import type {
   AudienceOptions,
@@ -13,6 +13,7 @@ import type {
 } from '../contracts/index.ts';
 import { engageRefusals } from '../contracts/index.ts';
 import {
+  changesTo,
   engageDb,
   type Args,
   type EngageDependencies,
@@ -46,17 +47,28 @@ const sameAudience = (row: MailingRow, audience: MailingInput['audience']): bool
   );
 };
 
-/** The field ids a change touched, with no value: a subject or a message is never in the log. */
+/** What a change touched. Its name, subject and message never reach the log. */
 function changedFields(row: MailingRow, input: MailingInput) {
-  const changed = [
-    row.name === input.name ? [] : ['name'],
-    row.subject === input.subject ? [] : ['subject'],
-    row.body === input.body ? [] : ['body'],
-    sameAudience(row, input.audience) ? [] : ['audience_kind', 'audience_id'],
-    row.purpose === input.purpose ? [] : ['purpose'],
-    row.form_id === input.formId ? [] : ['form_id'],
-  ].flat();
-  return Object.fromEntries(changed.map((field) => [`engage.mailing.${field}`, {}]));
+  const audience = sameAudience(row, input.audience)
+    ? {}
+    : {
+        audience_kind: input.audience?.kind ?? null,
+        audience_id:
+          input.audience === null || input.audience.kind === 'everyone' ? null : input.audience.id,
+      };
+  return changesTo(
+    'engage.mailing',
+    { ...row },
+    {
+      name: input.name,
+      subject: input.subject,
+      body: input.body,
+      ...audience,
+      purpose: input.purpose,
+      form_id: input.formId,
+    },
+    { words: ['name', 'subject', 'body'], ids: ['audience_id', 'form_id'] },
+  );
 }
 
 export function mailingHandlers(deps: EngageDependencies) {
@@ -173,8 +185,8 @@ export function mailingHandlers(deps: EngageDependencies) {
     const before = await readMailingRow(tx, mailingId, true);
     if (before === undefined) throw deps.notFound();
     if (before.state !== 'draft') throw deps.refuse(409, engageRefusals.notDraft);
-    const changes = changedFields(before, input.body);
-    if (Object.keys(changes).length === 0) return toMailing(tx, before);
+    const changed = changedFields(before, input.body);
+    if (Object.keys(changed.changes).length === 0) return toMailing(tx, before);
     const { name, subject, body, audience, purpose, formId } = input.body;
     if (formId !== before.form_id) await checkForm(tx, formId);
     if (purpose !== before.purpose) await checkPurpose(tx, purpose);
@@ -192,7 +204,11 @@ export function mailingHandlers(deps: EngageDependencies) {
       .where('id', '=', mailingId)
       .returning(mailingColumns)
       .executeTakeFirstOrThrow();
-    await context.audit.record({ action: 'engage.mailing.changed', entityId: mailingId, changes });
+    await context.audit.record({
+      action: 'engage.mailing.changed',
+      entityId: mailingId,
+      ...changed,
+    });
     return toMailing(tx, row);
   }
 

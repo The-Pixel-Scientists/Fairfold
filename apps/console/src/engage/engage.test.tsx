@@ -613,6 +613,41 @@ describe('sending later, templates and what people did', () => {
     });
   });
 
+  it("shows a template's earlier words where it is changed (#1111)", async () => {
+    const user = userEvent.setup();
+    const template = {
+      id: uuid(52),
+      name: 'Invitation',
+      subject: 'Come along',
+      body: 'We would like to see you.',
+      createdAt: stamp,
+      updatedAt: stamp,
+    };
+    stubApi({
+      ...session(),
+      [api.templates]: ok({ templates: [template] }),
+      [`GET /console/mailing-templates/${template.id}/history`]: ok({
+        events: [
+          {
+            id: uuid(53),
+            occurredAt: stamp,
+            action: 'engage.mailing_template.changed',
+            entityType: 'engage.mailing_template',
+            entityId: template.id,
+            actor: { kind: 'staff', membershipId: uuid(54), name: null },
+            changes: { 'engage.mailing_template.subject': { before: 'Come to our open day' } },
+          },
+        ],
+        nextCursor: null,
+      }),
+    });
+    openConsole('/northfield/communications/templates');
+    await user.click(await screen.findByRole('button', { name: 'Change Invitation' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change template' });
+    await user.click(within(dialog).getByRole('button', { name: 'Show the history' }));
+    expect(await within(dialog).findByText('Come to our open day')).toBeTruthy();
+  });
+
   it('counts who unsubscribed or bounced after it was sent', async () => {
     stubApi({
       ...session(),

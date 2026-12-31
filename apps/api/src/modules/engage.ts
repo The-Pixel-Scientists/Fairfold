@@ -260,6 +260,10 @@ export const engageComposition: ModuleFactory = (deps) => {
         handlers.updateTemplate,
         changeOf('engage.mailing_template', 'templateId'),
       ),
+      route(
+        engageRoutes.getTemplateHistory,
+        recordHistory('engage.mailing_template', 'templateId'),
+      ),
       route(engageRoutes.removeTemplate, handlers.removeTemplate),
       route(engageRoutes.listStories, handlers.listStories),
       route(engageRoutes.listPublishedStories, handlers.listPublishedStories),

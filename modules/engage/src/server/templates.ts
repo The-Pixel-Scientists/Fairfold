@@ -13,7 +13,14 @@ import {
   type TemplateInput,
   type TemplateList,
 } from '../contracts/index.ts';
-import { engageDb, iso, type Args, type EngageDependencies, type Tx } from './context.ts';
+import {
+  changesTo,
+  engageDb,
+  iso,
+  type Args,
+  type EngageDependencies,
+  type Tx,
+} from './context.ts';
 
 const columns = ['id', 'name', 'subject', 'body', 'created_at', 'updated_at'] as const;
 
@@ -119,12 +126,13 @@ export function templateHandlers(deps: EngageDependencies) {
     const { templateId } = input.params;
     const before = await readRow(tx, templateId);
     const { name, subject, body } = input.body;
-    const changed = [
-      before.name === name ? [] : ['name'],
-      before.subject === subject ? [] : ['subject'],
-      before.body === body ? [] : ['body'],
-    ].flat();
-    if (changed.length === 0) return toTemplate(before);
+    const changed = changesTo(
+      'engage.mailing_template',
+      { ...before },
+      { name, subject, body },
+      { words: ['name', 'subject', 'body'] },
+    );
+    if (Object.keys(changed.changes).length === 0) return toTemplate(before);
     if (before.name !== name && (await nameTaken(tx, name, templateId))) throw taken();
     const row = await engageDb(tx)
       .updateTable('engage.mailing_template')
@@ -135,7 +143,7 @@ export function templateHandlers(deps: EngageDependencies) {
     await context.audit.record({
       action: 'engage.mailing_template.changed',
       entityId: templateId,
-      changes: Object.fromEntries(changed.map((field) => [`engage.mailing_template.${field}`, {}])),
+      ...changed,
     });
     return toTemplate(row);
   }

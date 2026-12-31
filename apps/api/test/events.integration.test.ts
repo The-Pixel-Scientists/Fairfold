@@ -293,6 +293,38 @@ describe('events', () => {
     expect(change.detail).toBe(engageRefusals.eventCancelled);
   });
 
+  it('keeps in its history what each part was, and drops the words with it (#1111)', async () => {
+    const event = await anEvent({ description: 'Meet the partners.' });
+    await answer<Event>(
+      send(
+        'PUT',
+        `${EVENTS}/${event.id}`,
+        eventBody({ title: 'Moved', startsOn: day(21), place: 'Town hall', capacity: 60 }),
+      ),
+    );
+    const { events } = await answer<{ events: { changes: object }[] }>(
+      send('GET', `${EVENTS}/${event.id}/history`),
+    );
+    expect(events[0]?.changes).toEqual({
+      'engage.event.title': { before: event.title, after: 'Moved' },
+      'engage.event.starts_on': { before: day(14), after: day(21) },
+      'engage.event.place': { before: 'Synthetic Hall', after: 'Town hall' },
+      'engage.event.capacity': { before: 40, after: 60 },
+      'engage.event.description': { before: 'Meet the partners.' },
+    });
+    const kept = () =>
+      asMigratorIn(t.tenantA.id, async (client) => {
+        const { rowCount } = await client.query(
+          'SELECT 1 FROM app.earlier_value WHERE entity_id = $1',
+          [event.id],
+        );
+        return rowCount;
+      });
+    expect(await kept()).toBe(1);
+    expect((await send('DELETE', `${EVENTS}/${event.id}`)).statusCode).toBe(204);
+    expect(await kept()).toBe(0);
+  });
+
   it('sums up the last twelve months and what is coming', async () => {
     const before = (await answer<EventList>(send('GET', EVENTS))).figures;
     const past = await anEvent({ startsOn: day(-30), capacity: null });

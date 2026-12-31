@@ -18,6 +18,7 @@ import {
 import type { PictureChange, PictureInput, Story, StoryPicture } from '../contracts/index.ts';
 import { engageRefusals, MAX_PICTURE_BYTES, MAX_STORY_PICTURES } from '../contracts/index.ts';
 import {
+  changesTo,
   engageDb,
   iso,
   type Args,
@@ -297,13 +298,12 @@ export function pictureHandlers(deps: EngageDependencies, stories: StoryReads) {
       .where('picture_id', '=', pictureId)
       .execute();
     await savePeople(tx, storyId, pictureId, shown);
-    const changed = (Object.keys(next) as (keyof typeof next)[]).filter(
-      (key) => before[key] !== next[key],
-    );
     await context.audit.record({
       action: 'engage.story_picture.changed',
       entityId: pictureId,
-      changes: Object.fromEntries(changed.map((key) => [`engage.story_picture.${key}`, {}])),
+      ...changesTo('engage.story_picture', { ...before }, next, {
+        words: ['alt_text', 'caption', 'credit'],
+      }),
     });
     return stories.toStory(tx, story);
   }
