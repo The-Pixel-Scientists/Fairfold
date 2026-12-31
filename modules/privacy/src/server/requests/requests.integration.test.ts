@@ -219,7 +219,6 @@ describe('updateRightsRequest', () => {
         'privacy.rights_request.identity_check': { before: 'not_started', after: 'verified' },
         'privacy.rights_request.summary': {},
       },
-      earlier: { 'privacy.rights_request.summary': created.summary },
     });
     expect(JSON.stringify(events)).not.toContain('changed summary');
   });

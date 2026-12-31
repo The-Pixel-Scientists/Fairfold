@@ -89,8 +89,7 @@ needed or Failed. Keep the evidence in your own secure system.
 
 To change the kind, how it arrived, the summary or the identity check, open the
 request and choose to edit it, then **Save request**. The person and the
-received time cannot change. If either is wrong, log a new request. **History**
-shows what the summary said before.
+received time cannot change. If either is wrong, log a new request.
 
 What a person wrote in the portal stays as they wrote it. If you change the kind
 of a request they sent, they get a message with the kind it was and the kind it
@@ -183,7 +182,7 @@ Fairfold. The link opens the request after you sign in.
 
 Every change to the clock, and every time someone opens a request, writes an
 audit event. The event holds ids and codes only, never the summary. **History**
-on the request shows who changed it, when, and what the summary said before. The request, its dates, clock
+on the request shows who changed it and when. The request, its dates, clock
 changes and outcome stay as your record, even after the person's data is
 erased.
 

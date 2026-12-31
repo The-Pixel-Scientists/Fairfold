@@ -252,7 +252,6 @@ export function requestHandlers(deps: PrivacyDependencies) {
         action: 'privacy.rights_request.updated',
         entityId: requestId,
         changes,
-        ...(found.summary === summary ? {} : { earlier: { [`${TABLE}.summary`]: found.summary } }),
       });
       // The person asked for one thing and now reads another, so they are told, with both kinds.
       if (found.sent_by !== null && found.kind !== kind) {
