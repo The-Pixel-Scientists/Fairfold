@@ -177,7 +177,8 @@ wave 2, and no finance code, schema or contract is added by this ADR.
   3 working days from the second approval by default. A tenant may lengthen
   it but never shorten it below 2 working days, a platform minimum. A
   payee's first account, with no earlier version to replace, has the same
-  period.
+  period. The days a funder has recorded as days off are not working days
+  (migration 0632).
 - At approval, `finance` sends a notice to the payee's existing contacts,
   read through the party contract: the contacts on record before the change
   was requested, never an address entered with the change. It is a
