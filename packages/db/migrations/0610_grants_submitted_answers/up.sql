@@ -36,7 +36,7 @@ CREATE INDEX submitted_answers_application
 SELECT app.enable_tenant_rls('grants.submitted_answers');
 SELECT app.deny_command('grants.submitted_answers', 'UPDATE');
 -- Nothing is kept about an erased applicant.
-CREATE TRIGGER keep_erased BEFORE INSERT ON grants.submitted_answers
+CREATE TRIGGER keep_erased BEFORE INSERT OR UPDATE OF answers ON grants.submitted_answers
   FOR EACH ROW EXECUTE FUNCTION grants.keep_reference_erased();
 GRANT SELECT, INSERT (tenant_id, application_id, revision_id, answers_version, answers)
    ON grants.submitted_answers TO app_api;

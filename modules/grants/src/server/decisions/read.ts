@@ -216,11 +216,11 @@ export async function readDecisionList(
         .whereRef('c.decision_id', '=', 'd.id')
         .as('corrected_at'),
       eb
-      eb
         .selectFrom('grants.payment as p')
         .select(({ fn }) => fn.sum<string | null>('p.amount_minor').as('scheduled'))
         .whereRef('p.application_id', '=', 'a.id')
         .as('scheduled'),
+      eb
         .selectFrom('grants.assignment as o')
         .select(({ fn }) => fn.countAll<string>().as('open'))
         .whereRef('o.application_id', '=', 'a.id')
