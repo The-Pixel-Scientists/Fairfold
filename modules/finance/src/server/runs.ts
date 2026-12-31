@@ -287,6 +287,7 @@ export function runHandlers(deps: FinanceDependencies) {
         'r.source_kind',
         'r.source_id',
         'r.status',
+        'r.requested_at',
         'r.again_of',
         eb.cast<string | null>('r.returned_on', 'text').as('returned_on'),
         'r.returned_reason',

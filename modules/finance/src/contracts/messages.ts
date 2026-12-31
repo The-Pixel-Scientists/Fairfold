@@ -170,6 +170,8 @@ export const financeRefusals = {
     'This payment is not marked as come back from the bank. Reload to see where it stands.',
   paidAgainInRun:
     'The payment made again is already in a payment run, so the return stands. Cancel that run first if the return was a mistake.',
+  askedAgain:
+    'This payment has been asked for again since it came back, so the return stands. Cancel the new request first if the return was a mistake.',
   paidAgain: 'The payment made again has been paid, so the return stands.',
   owedClosed: 'This is closed. Open it again before you change it.',
   owedNotClosed: 'This is already open.',

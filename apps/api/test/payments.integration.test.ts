@@ -1566,6 +1566,71 @@ describe('an instalment of an award', () => {
     expect(await events(tenantA, 'finance.payment_request.return_undone')).toHaveLength(1);
   });
 
+  it('still warns of the account it came back from once taken back and sent again (#1131)', async () => {
+    interface Asked {
+      id: string;
+      source: { id: string };
+      paysAgain: { requestId: string; sameDetails: boolean } | null;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const id = await awarded(tenantA, trust);
+    const saved = await ok(
+      schedule(lead, 'PUT', '', { payments: [fresh('2027-05-01', 204_000)] }, id),
+    );
+    const instalment = saved.payments[0]?.id ?? '';
+    await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
+    const waiting = async () =>
+      (
+        await ok<{ requests: Asked[] }>(call(clerk, 'GET', '/requests?status=waiting'))
+      ).requests.filter(({ source }) => source.id === instalment);
+    const requestId = (await waiting())[0]?.id ?? '';
+    const pays = async (request: string) => {
+      const made = await ok<Run>(call(clerk, 'POST', '/runs', { requestIds: [request] }), 201);
+      await ok(call(clerk, 'POST', `/runs/${made.id}/submit`));
+      await ok(call(checkerA, 'POST', `/runs/${made.id}/approve`));
+      await ok(call(signer, 'POST', `/runs/${made.id}/approve`));
+      await ok(call(releaser, 'POST', `/runs/${made.id}/release`));
+      await ok(call(releaser, 'POST', `/runs/${made.id}/paid`, { paidOn: today }));
+    };
+    await pays(requestId);
+    const back = { returnedOn: today, reason: 'account_closed' };
+    await ok(call(releaser, 'POST', `/requests/${requestId}/return`, back));
+
+    await ok(schedule(lead, 'POST', `/${instalment}/take-back`, undefined, id));
+    await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
+    const sentAgain = await waiting();
+    expect(sentAgain).toMatchObject([{ paysAgain: { requestId, sameDetails: true } }]);
+    // Cancelled in Payments instead, and sent again.
+    await ok(call(clerk, 'POST', `/requests/${sentAgain[0]?.id ?? ''}/cancel`));
+    await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
+    const [third] = await waiting();
+    expect(third).toMatchObject({ paysAgain: { requestId, sameDetails: true } });
+    const run = await ok<Run>(call(clerk, 'POST', '/runs', { requestIds: [third?.id ?? ''] }), 201);
+    expect(run.items).toMatchObject([{ paysAgain: { requestId, sameDetails: true } }]);
+    await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'paidAgainInRun');
+    await ok(call(clerk, 'POST', `/runs/${run.id}/cancel`));
+
+    // One asked for since with another amount is no part of the return, which says so in words.
+    await ok(schedule(lead, 'POST', `/${instalment}/take-back`, undefined, id));
+    await ok(
+      schedule(
+        lead,
+        'PUT',
+        '',
+        { payments: [{ ...fresh('2027-05-01', 100_000), id: instalment }] },
+        id,
+      ),
+    );
+    await ok(schedule(lead, 'POST', `/${instalment}/send`, undefined, id));
+    const [smaller] = await waiting();
+    expect(smaller).toMatchObject({ paysAgain: { requestId, sameDetails: true } });
+    await refused(call(releaser, 'POST', `/requests/${requestId}/return/undo`), 'askedAgain');
+    await ok(call(clerk, 'POST', `/requests/${smaller?.id ?? ''}/cancel`));
+    expect(await ok(call(releaser, 'POST', `/requests/${requestId}/return/undo`))).toMatchObject({
+      status: 'paid',
+    });
+  });
+
   it('is held by its agreement and its conditions, varied with approval, and closed', async () => {
     interface Award {
       awardMinor: number;
