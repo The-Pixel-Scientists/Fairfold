@@ -608,7 +608,9 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
     form: { id: row.form_id, version: row.form_version, definition },
     ...(notAsked.length === 0 ? {} : { notAsked }),
     answers: projectedAnswers(definition, await submittedAnswers(tx, id, row.answers), 'staff'),
-    ...(changedAt == null ? {} : { answersChangedAt: changedAt.toISOString() }),
+    ...(changedAt === null || changedAt === undefined
+      ? {}
+      : { answersChangedAt: changedAt.toISOString() }),
     organisation,
     organisationSnapshot: snapshot,
     ...(current === null || row.organisation_id === null

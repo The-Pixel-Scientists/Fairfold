@@ -435,7 +435,7 @@ describe('an application sent back for changes', () => {
   });
 
   it('says so while the applicant is changing it, and where earlier answers were not kept', async () => {
-    const { answers: _answers, ...old } = revision;
+    const old = { ...revision, answers: undefined };
     stubApi({
       ...reads(detail({ withApplicant: true })),
       [api.revisions(one.id)]: ok({ open: null, revisions: [old] }),
