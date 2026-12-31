@@ -16,6 +16,7 @@ import {
   dcaMessages,
   dcaRefusals,
   noticeBy,
+  unapprovedWarnings,
   type Contract,
   type ContractChange,
   type ContractInput,
@@ -43,7 +44,14 @@ import {
 } from './context.ts';
 import { readDocuments } from './documents.ts';
 import { mayUse, readSettings, wordOf } from './settings.ts';
-import { contractFlows, readContracts, readWork, ruleOf, type ContractFacts } from './work.ts';
+import {
+  contractFlows,
+  readContracts,
+  readWork,
+  ruleInTotal,
+  ruleOf,
+  type ContractFacts,
+} from './work.ts';
 
 export interface ContractParams {
   readonly params: { readonly supplierContractId: string };
@@ -80,6 +88,10 @@ const owed = (
 /** Whether a payment still to be made is past the day it was due. */
 export const paymentLate = (contract: ContractFacts, today: string): boolean =>
   contract.payments.some((payment) => owed(contract, payment) && payment.dueOn < today);
+
+/** Whether it has had less approval than the buying rules asked for when it was last saved. */
+export const unapproved = (contract: ContractFacts): boolean =>
+  contract.warnings.some((code) => unapprovedWarnings.includes(code));
 
 export function agreementHandlers(deps: DcaDependencies) {
   const field = fieldProblem(deps);
@@ -214,6 +226,7 @@ export function agreementHandlers(deps: DcaDependencies) {
         if (show === 'all') return true;
         if (show === 'live') return contract.endedOn === null;
         if (show === 'late') return contract.endedOn === null && paymentLate(contract, today);
+        if (show === 'unapproved') return contract.endedOn === null && unapproved(contract);
         if (show === 'warned') return contract.warnings.length > 0;
         return contract.state === show;
       },
@@ -285,6 +298,14 @@ export function agreementHandlers(deps: DcaDependencies) {
       valueMinor: body.valueMinor,
       supplierId: body.supplierId,
       needsApproval: rule.approval,
+      needsApprovalInTotal: (
+        await ruleInTotal(deps, tx, work, {
+          supplierId: body.supplierId,
+          amountMinor: body.valueMinor,
+          currency: project.currency,
+          contractId,
+        })
+      ).approval,
       approved:
         approval === undefined
           ? null

@@ -36,6 +36,7 @@ export const contractWarnings = [
   'over_approved',
   'other_supplier',
   'over_budget',
+  'supplier_total',
 ] as const;
 
 export type ContractWarning = (typeof contractWarnings)[number];
@@ -45,6 +46,8 @@ export const contractWarningLabels: Readonly<Record<ContractWarning, string>> = 
   over_approved: 'It is worth more than was approved.',
   other_supplier: 'It is with a different supplier from the one approved.',
   over_budget: 'It takes the project over its budget.',
+  supplier_total:
+    'Your buying rules ask for approval once this is added to what else this supplier has had in the last 12 months without it.',
 };
 
 /** What someone should know before a contract is recorded. */
@@ -53,6 +56,8 @@ export function contractProblems(facts: {
   readonly supplierId: string;
   /** Whether the rule for its value asks for approval. */
   readonly needsApproval: boolean;
+  /** The same, with what else the supplier has had without approval (#1109). */
+  readonly needsApprovalInTotal?: boolean;
   readonly approved: { readonly supplierId: string; readonly amountMinor: number } | null;
   /** What the project's budget would have left with this contract counted; null with no budget. */
   readonly leftAfterMinor: number | null;
@@ -66,8 +71,18 @@ export function contractProblems(facts: {
     if (facts.supplierId !== approved.supplierId) found.push('other_supplier');
   }
   if (facts.leftAfterMinor !== null && facts.leftAfterMinor < 0) found.push('over_budget');
+  if (approved === null && !facts.needsApproval && facts.needsApprovalInTotal === true) {
+    found.push('supplier_total');
+  }
   return found;
 }
+
+/** The warnings that say a contract has had less approval than the rules ask for. */
+export const unapprovedWarnings: readonly string[] = [
+  'not_approved',
+  'over_approved',
+  'supplier_total',
+] satisfies ContractWarning[];
 
 const contractFields = {
   supplierId: idSchema,
@@ -246,7 +261,14 @@ export const contractSchema = contractRowSchema.extend({
 
 export type Contract = z.infer<typeof contractSchema>;
 
-export const contractShows = ['live', ...contractStates, 'late', 'warned', 'all'] as const;
+export const contractShows = [
+  'live',
+  ...contractStates,
+  'late',
+  'unapproved',
+  'warned',
+  'all',
+] as const;
 
 export type ContractShow = (typeof contractShows)[number];
 
@@ -254,6 +276,7 @@ export const contractShowLabels: Readonly<Record<ContractShow, string>> = {
   live: 'Contracts not ended',
   ...contractStateLabels,
   late: 'A payment is late',
+  unapproved: 'Above what was approved',
   warned: 'Went ahead in spite of a warning',
   all: 'Every contract',
 };

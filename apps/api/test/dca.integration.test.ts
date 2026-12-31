@@ -185,8 +185,16 @@ const contractBody = (project: Project, change: Partial<ContractInput> = {}): Co
   ...change,
 });
 
-const aContract = (project: Project, change: Partial<ContractInput> = {}) =>
-  post<Contract>('/supplier-contracts', contractBody(project, change), 201);
+/** Each with a supplier of its own, so what one has had never counts towards another's limit. */
+const aSupplier = () =>
+  asMigratorIn(t.tenantA.id, (client) => addOrganisation(client, t.tenantA, { name: 'Supplier' }));
+
+const aContract = async (project: Project, change: Partial<ContractInput> = {}) =>
+  post<Contract>(
+    '/supplier-contracts',
+    contractBody(project, { supplierId: await aSupplier(), ...change }),
+    201,
+  );
 
 describe('who may do what', () => {
   it('reads with the permission to view, and changes only with the one for it', async () => {
@@ -610,6 +618,47 @@ describe('buying', () => {
     );
     const contract = await aContract(project, { purchaseId: purchase.id, valueMinor: 40_000 });
     expect(contract.warnings).toEqual([]);
+  });
+
+  it('says when a supplier passes the limit in two halves, or by a later rise (#1109)', async () => {
+    const project = await aProject();
+    const supplierId = await aSupplier();
+    const limit = shippedDcaSettings.buyingRules.find(({ approval }) => approval)?.fromMinor ?? 0;
+    const first = await aContract(project, { supplierId, valueMinor: limit - 1 });
+    expect(first.warnings).toEqual([]);
+
+    const purchase = await aPurchase(project, limit - 1);
+    const { quoteList } = await aQuote(purchase, supplierId, limit - 1);
+    expect(quoteList[0]?.warnings).toContain('supplier_total');
+    const second = contractBody(project, {
+      supplierId,
+      purchaseId: purchase.id,
+      valueMinor: limit - 1,
+    });
+    await refused(call(manager, 'POST', '/supplier-contracts', second), dcaRefusals.warned, 400);
+    // Approval can be asked for, though the amount alone needs none.
+    const asked = await post<Purchase>(`/purchases/${purchase.id}/approvals`, {
+      quoteId: quoteList[0]?.id,
+      reason: 'The second half of the same order.',
+    });
+    expect(asked.state).toBe('waiting');
+
+    const before = (await get<DcaOverview>('/activities-overview')).todo.contractsUnapproved;
+    const raised = { ...contractBody(project, { supplierId, valueMinor: 4_500_000 }) };
+    const { projectId: _project, purchaseId: _purchase, ...change } = raised;
+    const saved = await answer<Contract>(
+      call(manager, 'PUT', `/supplier-contracts/${first.id}`, {
+        ...change,
+        reference: first.reference,
+        reason: 'The work grew.',
+      }),
+    );
+    expect(saved.warnings).toContain('not_approved');
+    expect((await get<DcaOverview>('/activities-overview')).todo.contractsUnapproved).toBe(
+      before + 1,
+    );
+    const { contracts } = await get<ContractList>('/supplier-contracts?show=unapproved');
+    expect(contracts.map(({ id }) => id)).toContain(first.id);
   });
 
   it('goes into the warehouse with its quotes and which was approved, and never the reasons', async () => {

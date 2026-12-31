@@ -6,7 +6,7 @@
 import { currencyOf } from '@pixel-scientists/domain/platform';
 
 import { projectMonths, type Coming, type DcaOverview } from '../contracts/index.ts';
-import { paymentLate } from './agreements.ts';
+import { paymentLate, unapproved } from './agreements.ts';
 import { purchaseCounts } from './buying.ts';
 import { dcaDb, daysAfter, type Args, type DcaDependencies } from './context.ts';
 import { isLate, isOver, lateMilestones, totalsOf } from './projects.ts';
@@ -106,6 +106,7 @@ export function overviewHandlers(deps: DcaDependencies) {
         contractsEnding: contracts.filter((contract) => contract.state === 'ending').length,
         contractsOver: contracts.filter((contract) => contract.state === 'over').length,
         contractsLate: contracts.filter((contract) => paymentLate(contract, today)).length,
+        contractsUnapproved: contracts.filter(unapproved).length,
       },
       coming: open
         .flatMap((project) => comingOn(project, today, until))

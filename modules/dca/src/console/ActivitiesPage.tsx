@@ -83,6 +83,14 @@ const steps: readonly Step[] = [
     to: `${CONTRACTS_PATH}?show=late`,
   },
   {
+    key: 'contractsUnapproved',
+    tone: 'warning',
+    one: 'contract is above what was approved',
+    other: 'contracts are above what was approved',
+    detail: 'Your buying rules ask for approval at what it is worth now. Check why it went ahead.',
+    to: `${CONTRACTS_PATH}?show=unapproved`,
+  },
+  {
     key: 'purchasesWaiting',
     tone: 'warning',
     one: 'purchase is waiting for approval',

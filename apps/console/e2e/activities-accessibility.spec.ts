@@ -400,6 +400,7 @@ const landing = {
       contractsEnding: 1,
       contractsOver: 1,
       contractsLate: 1,
+      contractsUnapproved: 0,
     },
     coming: [
       {
