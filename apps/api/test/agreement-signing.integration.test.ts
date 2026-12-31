@@ -524,3 +524,28 @@ describe('how many people sign a new agreement', () => {
     expect((await written({ terms: 'Three.' })).agreement?.signaturesNeeded).toBe(3);
   });
 });
+
+describe('one mailbox', () => {
+  it('takes one signature from one mailbox, whichever account signs', async () => {
+    const { id } = await offered(2);
+    await withBea(id, true);
+    await nameBea();
+    await signAsShown(t.ann, id, 'Chair');
+    const setBea = (email: string) =>
+      t.rows('UPDATE party.person SET email = $1 WHERE tenant_id = $2 AND user_id = $3', [
+        email,
+        t.tenantA.id,
+        bea.userId,
+      ]);
+    const [ann] = await t.rows<{ email: string }>(
+      'SELECT email FROM party.person WHERE tenant_id = $1 AND user_id = $2',
+      [t.tenantA.id, t.ann.userId],
+    );
+    await setBea((ann?.email ?? '').replace('@', '+bea@'));
+    const { reads } = await agreementFor(bea, id);
+    await refused(sign(bea, id, { role: 'Treasurer', reads }), awardMessages.alreadySigned);
+    await setBea(bea.email ?? '');
+    const signed = await signAsShown(bea, id, 'Treasurer');
+    expect(signed.agreement?.state).toBe('accepted');
+  });
+});

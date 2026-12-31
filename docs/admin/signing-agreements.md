@@ -68,6 +68,10 @@ them submit. That colleague can then sign too. If fewer people can sign than you
 asked for, both you and the grantee are told on the agreement. If a signature is
 still wanted when a colleague is invited, their invitation says so.
 
+Two accounts that read their email at one address count as one person, so they
+give one signature between them. Adding something after a plus sign to an
+address, such as `sam+chair@example.org`, does not make it another.
+
 While an agreement waits for signatures, you see who can still sign and who has
 been invited to. If a signer also applies to you for another organisation, the
 agreement names that organisation, so you can decide whether they are the second

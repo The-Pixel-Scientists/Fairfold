@@ -165,6 +165,12 @@ describe('colleagues on an application', () => {
       t.send(t.ann, 'POST', mine(draft.id, '/colleagues'), { email: emailOf(t.ann) }),
       colleagueMessages.yourself,
     );
+    await refused(
+      t.send(t.ann, 'POST', mine(draft.id, '/colleagues'), {
+        email: emailOf(t.ann).replace('@', '+second@'),
+      }),
+      colleagueMessages.yourself,
+    );
     await answer(
       t.send(t.ann, 'POST', mine(draft.id, '/colleagues'), { email: 'Someone@Example.org' }),
     );
@@ -201,10 +207,18 @@ describe('handing an application over', () => {
   it('lets a colleague ask, staff approve, and keeps the last applicant on', async () => {
     const made = await t.submitted();
     const colleagueId = await joined(made.id, bea);
+    const before = t.sent.length;
     const asked = await answer<ApplicationColleagues>(
       t.send(bea, 'POST', mine(made.id, '/handover')),
     );
     expect(asked.handover).toMatchObject({ byYou: true });
+    // Ann is told, by email, that somebody wants the application.
+    const told = (subject: RegExp, from: number) =>
+      t.sent
+        .slice(from)
+        .filter((one) => subject.test(one.subject))
+        .map((one) => one.to);
+    expect(told(/asked to take over/, before)).toHaveLength(1);
     await refused(
       t.send(bea, 'POST', mine(made.id, '/handover')),
       colleagueMessages.handoverWaiting,
@@ -220,6 +234,9 @@ describe('handing an application over', () => {
         approve: true,
       }),
     );
+
+    expect(told(/no longer the applicant/, before)).toEqual(told(/asked to take over/, before));
+    expect(told(/now the applicant/, before)).toEqual([emailOf(bea)]);
 
     const now = await answer<ApplicationColleagues>(
       t.send(bea, 'GET', mine(made.id, '/colleagues')),

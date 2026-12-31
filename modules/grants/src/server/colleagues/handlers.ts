@@ -41,6 +41,7 @@ import type { MailSender } from '../decisions/context.ts';
 import { applicationsLink } from '../portal-link.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { mailboxOf } from '../references/tables.ts';
 import { fullName, peopleByMembership } from '../submissions/read.ts';
 import { standingOf, type Standing } from './standing.ts';
 
@@ -299,15 +300,9 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     return readColleagues(tx, applicationId, personId, standing);
   }
 
-  async function sendInvitation(
-    tx: Tx,
-    context: Context,
-    application: LockedApplication,
-    email: string,
-    maySubmit: boolean,
-  ): Promise<void> {
-    const db = colleagueDb(tx);
-    const about = await db
+  /** What the application is called in an email: its programme and round, and whose it is. */
+  async function calledOn(tx: Tx, application: LockedApplication) {
+    const about = await colleagueDb(tx)
       .selectFrom('grants.application as a')
       .innerJoin('grants.round as r', 'r.id', 'a.round_id')
       .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
@@ -320,11 +315,91 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
         : (await organisationNames(tx, [application.organisationId])).get(
             application.organisationId,
           );
+    const whose = organisation === undefined ? 'an application' : `${organisation}’s application`;
+    return {
+      programme: about.programme,
+      called: `${whose} to ${about.programme} (${about.round})`,
+    };
+  }
+
+  /**
+   * Tells the people an application is changing hands between, so that
+   * nobody loses one without knowing. Best effort: the application's own
+   * page says it whether or not the email goes.
+   */
+  async function tell(
+    tx: Tx,
+    context: Context,
+    application: LockedApplication,
+    letters: readonly {
+      readonly personId: string;
+      readonly subject: string;
+      readonly says: (called: string) => readonly string[];
+    }[],
+  ): Promise<void> {
+    const { called } = await calledOn(tx, application);
+    const link = await applicationsLink(tx, deps.portalOrigin);
+    for (const { personId, subject, says } of letters) {
+      const to = (await contactDetails(tx, personId))?.email;
+      if (to === undefined) continue;
+      const text = [
+        'Hello,',
+        '',
+        ...says(called).flatMap((paragraph) => [paragraph, '']),
+        `To see the application, sign in and open Your applications: ${link}`,
+      ].join('\n');
+      await deps.sender.send({ to, subject, text, requestId: context.requestId });
+    }
+  }
+
+  const nameIn = async (tx: Tx, personId: string) =>
+    nameOf(await peopleByIds(tx, [personId]), personId) ?? 'A colleague';
+
+  /** Once an application has a new applicant, tells them and the last one, but for whoever moved it. */
+  async function tellMoved(
+    tx: Tx,
+    context: Context,
+    application: LockedApplication,
+    newApplicantId: string,
+    by: 'applicant' | 'staff',
+  ): Promise<void> {
+    const name = await nameIn(tx, newApplicantId);
+    await tell(tx, context, application, [
+      ...(by === 'applicant'
+        ? []
+        : [
+            {
+              personId: application.applicantPersonId,
+              subject: 'You are no longer the applicant on an application',
+              says: (called: string) => [
+                `${name} is now the applicant for ${called}. The funder made the change.`,
+                'You can still work on it as a colleague. If you did not expect this, tell the funder straight away.',
+              ],
+            },
+          ]),
+      {
+        personId: newApplicantId,
+        subject: 'You are now the applicant on an application',
+        says: (called: string) => [
+          `You are now the applicant for ${called}. The funder writes to you about it from now on, and you decide who works on it.`,
+        ],
+      },
+    ]);
+  }
+
+  async function sendInvitation(
+    tx: Tx,
+    context: Context,
+    application: LockedApplication,
+    email: string,
+    maySubmit: boolean,
+  ): Promise<void> {
+    const { programme, called } = await calledOn(tx, application);
     const link = await applicationsLink(tx, deps.portalOrigin);
     const text = [
       'Hello,',
       '',
-      `You have been invited to work on ${organisation === undefined ? 'an application' : `${organisation}’s application`} to ${about.programme} (${about.round}).`,
+      `You have been invited to work on ${called}.`,
       '',
       ...((await signatureWanted(tx, application.id, maySubmit))
         ? [
@@ -339,7 +414,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     // Best effort: the invitation waits in the portal whether or not the email goes.
     await deps.sender.send({
       to: email,
-      subject: `You are invited to work on an application to ${about.programme}`,
+      subject: `You are invited to work on an application to ${programme}`,
       text,
       requestId: context.requestId,
     });
@@ -361,19 +436,23 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     const people = [personId, ...rows.flatMap((row) => row.person_id ?? [])];
     const emailOf = new Map(
       await Promise.all(
-        people.map(
-          async (id) => [id, (await contactDetails(tx, id))?.email.toLowerCase()] as const,
-        ),
+        people.map(async (id) => {
+          const address = (await contactDetails(tx, id))?.email;
+          return [id, address === undefined ? undefined : mailboxOf(address)] as const;
+        }),
       ),
     );
-    const own = (await context.session.email()).trim().toLowerCase();
-    if (emailOf.get(personId) === email || own === email) {
+    // One mailbox is one person, however its address is written, so nobody invites themselves.
+    const own = mailboxOf((await context.session.email()).trim());
+    const invited = mailboxOf(email);
+    if (emailOf.get(personId) === invited || own === invited) {
       throw deps.refuse(409, colleagueMessages.yourself);
     }
     if (
       rows.some(
         (row) =>
-          row.email === email || (row.person_id !== null && emailOf.get(row.person_id) === email),
+          (row.email !== null && mailboxOf(row.email) === invited) ||
+          (row.person_id !== null && emailOf.get(row.person_id) === invited),
       )
     ) {
       throw deps.refuse(409, colleagueMessages.already);
@@ -528,6 +607,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     if (application.status === 'withdrawn') throw deps.refuse(409, colleagueMessages.withdrawn);
     const colleague = await workingColleague(tx, applicationId, input.body.colleagueId);
     await moveApplicant(tx, context, application, colleague, { by: 'applicant' });
+    await tellMoved(tx, context, application, colleague.personId, 'applicant');
     return readColleagues(tx, applicationId, personId, { part: 'colleague', maySubmit: true });
   }
 
@@ -580,6 +660,17 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
         'grants.application_handover.state': { after: 'waiting' },
       },
     });
+    const name = await nameIn(tx, personId);
+    await tell(tx, context, application, [
+      {
+        personId: application.applicantPersonId,
+        subject: 'Somebody has asked to take over your application',
+        says: (called) => [
+          `${name} has asked the funder to make them the applicant for ${called}, in place of you.`,
+          'The funder decides. If you do not agree, tell the funder, or remove them from the application.',
+        ],
+      },
+    ]);
     return readColleagues(tx, applicationId, personId, standing);
   }
 
@@ -659,6 +750,14 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     return readInvitations(tx, context);
   }
 
+  /** Whether somebody already working on the application reads mail at the same address. */
+  async function sameMailboxOn(tx: Tx, application: LockedApplication, email: string) {
+    const rows = await currentColleagues(tx, application.id);
+    const people = [application.applicantPersonId, ...rows.flatMap((row) => row.person_id ?? [])];
+    const details = await Promise.all(people.map((id) => contactDetails(tx, id)));
+    return details.some((one) => one !== null && mailboxOf(one.email) === mailboxOf(email));
+  }
+
   async function answerColleagueInvitation({
     tx,
     context,
@@ -698,7 +797,10 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
           changes: { 'party.person.email': {}, 'party.person.user_id': {} },
         });
       }
-      if ((await standingOf(tx, row.application_id, personId)) !== null) {
+      if (
+        (await standingOf(tx, row.application_id, personId)) !== null ||
+        (await sameMailboxOn(tx, application, email))
+      ) {
         throw deps.refuse(409, colleagueMessages.already);
       }
       await db
@@ -823,6 +925,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
       by: 'staff',
       approving: asked?.id ?? null,
     });
+    await tellMoved(tx, context, application, colleague.personId, 'staff');
     const moved = await lockApplication(tx, application.id);
     if (moved === null) throw deps.notFound();
     return readSubmissionColleagues(tx, moved);
@@ -934,6 +1037,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
       by: 'staff',
       approving: handover.id,
     });
+    await tellMoved(tx, context, application, colleague.personId, 'staff');
     return readQueue(tx);
   }
 

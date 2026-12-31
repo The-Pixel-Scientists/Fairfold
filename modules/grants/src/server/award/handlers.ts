@@ -15,7 +15,7 @@
 
 import { standardTermsFor } from '../programme/terms.ts';
 import type { Governed } from '@pixel-scientists/domain/workflow';
-import { personIdForUser } from '@pixel-scientists/party/server';
+import { contactDetails, personIdForUser } from '@pixel-scientists/party/server';
 
 import { requireMaySubmit } from '../colleagues/standing.ts';
 import { applicationCurrency } from '../currency.ts';
@@ -67,6 +67,7 @@ import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs, NoteContext } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
+import { mailboxOf } from '../references/tables.ts';
 import { makeTemplateTasks } from '../tasks/make.ts';
 import { dateChanges, settleStale, variationWaits } from '../terms/changes.ts';
 import { workDates } from '../ratings/read.ts';
@@ -1548,6 +1549,17 @@ export function awardHandlers(
     const before = await signaturesOf(tx, row);
     if (before.some((one) => one.personId === personId && one.counts)) {
       throw deps.refuse(409, awardMessages.alreadySigned);
+    }
+    // Two accounts on one mailbox are one person, so they give one signature between them.
+    const mailbox = async (id: string) => {
+      const address = (await contactDetails(tx, id))?.email;
+      return address === undefined ? null : mailboxOf(address);
+    };
+    const own = await mailbox(personId);
+    for (const one of before) {
+      if (one.counts && own !== null && (await mailbox(one.personId)) === own) {
+        throw deps.refuse(409, awardMessages.alreadySigned);
+      }
     }
     const { id: signatureId } = await awardDb(tx)
       .insertInto('grants.agreement_signature')
