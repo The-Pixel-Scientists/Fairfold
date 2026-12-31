@@ -26,7 +26,8 @@ field, tied to the audit event that records the change.
   it, since they reach people who can't open the record.
 - It goes with the event when the audit log's time is up, with the person when
   they are erased, and with the record: a module whose records can be deleted
-  gives the table the trigger `app.forget_earlier_values()`.
+  gives the table the trigger `app.forget_earlier_values()`. Nothing more is
+  kept about somebody once they are erased.
 - No role can change a row.
 
 An applicant's own changes to their name, address and organisation stay in

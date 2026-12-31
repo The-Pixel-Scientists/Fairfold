@@ -256,12 +256,14 @@ export async function insertAuditEvent<DB>(
   }
   const { rows } = await sql<{ id: string }>`${insert} RETURNING id`.execute(trx);
   const eventId = rows[0]?.id;
+  // Nothing more is kept about somebody erased: the event still says that the field changed.
   for (const [field, value] of lost) {
     await sql`
       INSERT INTO app.earlier_value
         (tenant_id, audit_event_id, entity_id, subject_party_id, field_id, value)
-      VALUES (app.current_tenant_id(), ${eventId}, ${row.entityId}, ${row.subjectPartyId ?? null},
-              ${field}, ${value})
+      SELECT app.current_tenant_id(), ${eventId}, ${row.entityId}, ${row.subjectPartyId ?? null}::uuid,
+             ${field}, ${value}
+       WHERE NOT party.is_erased(app.current_tenant_id(), ${row.subjectPartyId ?? null}::uuid)
     `.execute(trx);
   }
 }
