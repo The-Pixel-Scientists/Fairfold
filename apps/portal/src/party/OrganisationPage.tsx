@@ -144,6 +144,8 @@ function fieldsFor(rows: readonly Row[]): string[] {
 
 interface RowsProps {
   rows: readonly Row[];
+  /** The types of the numbers the funder has already, which only the funder can take away. */
+  held: readonly string[];
   form: UseSubmit;
   onChange: (rows: Row[]) => void;
   /** Called with the id to focus once the page has drawn the change. */
@@ -154,7 +156,7 @@ interface RowsProps {
 const OTHER = 'other';
 
 /** The registration numbers: one type and number each, at most one of each type. */
-function RegistrationNumbers({ rows, form, onChange, focusAfter }: RowsProps) {
+function RegistrationNumbers({ rows, held, form, onChange, focusAfter }: RowsProps) {
   const used = new Set<string>(rows.map((row) => row.scheme));
   const unused = identifierSchemeIds.find((scheme) => !used.has(scheme));
   const setRow = (index: number, row: Row) => {
@@ -169,37 +171,47 @@ function RegistrationNumbers({ rows, form, onChange, focusAfter }: RowsProps) {
       <div className="flex flex-col gap-6">
         {rows.map((row, index) => {
           const other = !isKnownScheme(row.scheme);
+          const kept = held.includes(row.scheme);
           return (
             <FieldGroup key={index} legend={`Number ${String(index + 1)}`}>
               <div className="flex flex-col gap-5">
-                <FormField
-                  id={other ? `${schemeId(index)}-type` : schemeId(index)}
-                  label="Type of number"
-                  error={other ? undefined : form.errorFor(schemeId(index))}
-                >
-                  <Select
-                    className={CLIP}
-                    name={`${schemeId(index)}-type`}
-                    value={other ? OTHER : row.scheme}
-                    onChange={(event) => {
-                      const chosen = event.currentTarget.value;
-                      setRow(index, {
-                        ...row,
-                        scheme: (chosen === OTHER ? '' : chosen) as IdentifierScheme,
-                      });
-                    }}
+                {kept && (
+                  <p id={schemeId(index)} className="text-body text-ink">
+                    {isKnownScheme(row.scheme)
+                      ? identifierSchemes[row.scheme].label
+                      : `Register code ${row.scheme}`}
+                  </p>
+                )}
+                {!kept && (
+                  <FormField
+                    id={other ? `${schemeId(index)}-type` : schemeId(index)}
+                    label="Type of number"
+                    error={other ? undefined : form.errorFor(schemeId(index))}
                   >
-                    {identifierSchemeIds
-                      .filter((scheme) => scheme === row.scheme || !used.has(scheme))
-                      .map((scheme) => (
-                        <option key={scheme} value={scheme}>
-                          {identifierSchemes[scheme].label}
-                        </option>
-                      ))}
-                    <option value={OTHER}>A register outside the UK</option>
-                  </Select>
-                </FormField>
-                {other && (
+                    <Select
+                      className={CLIP}
+                      name={`${schemeId(index)}-type`}
+                      value={other ? OTHER : row.scheme}
+                      onChange={(event) => {
+                        const chosen = event.currentTarget.value;
+                        setRow(index, {
+                          ...row,
+                          scheme: (chosen === OTHER ? '' : chosen) as IdentifierScheme,
+                        });
+                      }}
+                    >
+                      {identifierSchemeIds
+                        .filter((scheme) => scheme === row.scheme || !used.has(scheme))
+                        .map((scheme) => (
+                          <option key={scheme} value={scheme}>
+                            {identifierSchemes[scheme].label}
+                          </option>
+                        ))}
+                      <option value={OTHER}>A register outside the UK</option>
+                    </Select>
+                  </FormField>
+                )}
+                {!kept && other && (
                   <FormField
                     id={schemeId(index)}
                     label="Register code"
@@ -237,17 +249,23 @@ function RegistrationNumbers({ rows, form, onChange, focusAfter }: RowsProps) {
                     }}
                   />
                 </FormField>
-                <div>
-                  <Button
-                    variant="quiet"
-                    onClick={() => {
-                      focusAfter(ADD_NUMBER_ID);
-                      onChange(rows.filter((_, at) => at !== index));
-                    }}
-                  >
-                    Remove <span className="sr-only">number {index + 1}</span>
-                  </Button>
-                </div>
+                {kept ? (
+                  <p className="text-sm text-muted">
+                    You can change this number here. To take it away, ask the funder.
+                  </p>
+                ) : (
+                  <div>
+                    <Button
+                      variant="quiet"
+                      onClick={() => {
+                        focusAfter(ADD_NUMBER_ID);
+                        onChange(rows.filter((_, at) => at !== index));
+                      }}
+                    >
+                      Remove <span className="sr-only">number {index + 1}</span>
+                    </Button>
+                  </div>
+                )}
               </div>
             </FieldGroup>
           );
@@ -380,6 +398,7 @@ function OrganisationForm({
         ) : (
           <RegistrationNumbers
             rows={values.identifiers}
+            held={adding ? [] : saved.identifiers.map(({ scheme }) => scheme)}
             form={form}
             onChange={(identifiers) => {
               draft.change({ ...values, identifiers });
