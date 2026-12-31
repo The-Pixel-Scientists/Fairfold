@@ -456,6 +456,14 @@ export function profileHandlers(
     return readExtraDetail(tx, detailId);
   }
 
+  /** What the record of a removal says went: the year, the person, or the row's own label. */
+  const removedAs = {
+    extra_detail: ['label'],
+    profile_person: ['person_id', 'role'],
+    profile_year: ['ended_on'],
+    bank_evidence: ['bank_name'],
+  } as const;
+
   /**
    * Deletes one row of a part that no share points at, since a share keeps
    * its own copy. Recorded first, while the row still says who it is about.
@@ -469,12 +477,27 @@ export function profileHandlers(
     const db = passportDb(tx);
     const found = await db
       .selectFrom(`passport.${table}`)
-      .select('id')
+      .select((eb) => [
+        'id',
+        ...removedAs[table].map((column) =>
+          eb.cast<string | null>(eb.ref(column as 'id'), 'text').as(column),
+        ),
+      ])
       .where('id', '=', id)
       .forUpdate()
       .executeTakeFirst();
     if (found === undefined) throw deps.notFound();
-    await context.audit.record({ action: `passport.${table}.removed`, entityId: id });
+    const row: Readonly<Record<string, string | null>> = found;
+    await context.audit.record({
+      action: `passport.${table}.removed`,
+      entityId: id,
+      changes: Object.fromEntries(
+        removedAs[table].map((column) => [
+          `passport.${table}.${column}`,
+          { before: row[column] ?? null, after: null },
+        ]),
+      ),
+    });
     await db.deleteFrom(`passport.${table}`).where('id', '=', id).execute();
   }
 

@@ -348,6 +348,7 @@ const request: ProfileRequest = {
   closesOn: '2026-12-31',
   madeAt: STAMP,
   receivedId: null,
+  mayBeOther: false,
   sections: ['details', 'people'],
   documents: [policyAsked],
   opened: false,
@@ -366,6 +367,7 @@ const requestSummary = {
   closesOn: request.closesOn,
   madeAt: request.madeAt,
   receivedId: request.receivedId,
+  mayBeOther: request.mayBeOther,
 };
 
 const received: ReceivedProfile = {
@@ -392,6 +394,7 @@ const received: ReceivedProfile = {
     },
   ],
   newerId: null,
+  earlier: null,
   otherOrganisation: null,
 };
 

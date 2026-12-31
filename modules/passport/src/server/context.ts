@@ -21,6 +21,7 @@ type FileTables = {
     name: string;
     content_type: string;
     size_bytes: string;
+    sha256: Buffer | null;
     created_by: string;
     created_at: Date;
     scan_state: string;

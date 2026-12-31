@@ -409,6 +409,8 @@ describe('a share, from asking to the copy', () => {
       sent: { name: 'Quillfeather Community Trust', numbers: [] },
     };
     expect(answered.otherOrganisation).toEqual(otherOrganisation);
+    const listed = await ok<RequestList>(asker, 'GET', '/console/profile-requests');
+    expect(listed.requests.find(({ id }) => id === request.id)?.mayBeOther).toBe(true);
     const at = `/console/received-profiles/${answered.receivedId ?? ''}`;
     received = await ok<ReceivedProfile>(asker, 'GET', at);
     expect(received).toMatchObject({
@@ -421,6 +423,7 @@ describe('a share, from asking to the copy', () => {
         { title: null, notHeld: true, file: null },
       ],
       newerId: null,
+      earlier: null,
       otherOrganisation,
     });
     expect(JSON.stringify(received)).not.toContain('Not for the funder');
@@ -484,7 +487,29 @@ describe('a share, from asking to the copy', () => {
       'GET',
       `/console/received-profiles/${received.id}`,
     );
-    expect(older.newerId).toBe((await readRequest(again.id)).receivedId);
+    const newerId = (await readRequest(again.id)).receivedId ?? '';
+    expect(older.newerId).toBe(newerId);
+
+    // The second copy brings the first beside it, to say what changed (#1093).
+    await copyFiles();
+    const newest = await ok<ReceivedProfile>(asker, 'GET', `/console/received-profiles/${newerId}`);
+    expect(newest.earlier).toMatchObject({
+      id: received.id,
+      receivedAt: received.receivedAt,
+      sections: received.sections,
+      content: received.content,
+      people: [{ name: 'Wilf Tansley', role: 'Chair', isTrustee: true }],
+      documents: [
+        // Both uploads in this test hold the same bytes, and only the date moved.
+        {
+          id: newest.documents[0]?.id,
+          title: 'Keeping people safe',
+          expiresOn: day(200),
+          sameFile: true,
+        },
+        { title: null, notHeld: true, sameFile: false },
+      ],
+    });
 
     const pending = await ok<ProfileRequest>(asker, 'POST', at, {
       purpose: 'Third year',

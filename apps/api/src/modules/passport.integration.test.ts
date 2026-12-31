@@ -244,12 +244,16 @@ describe("an organisation's profile", () => {
     const newPerson = { givenName: 'Odile', familyName: 'Marrowby', email: 'odile@example.org' };
     const second = await send(admin, 'POST', `${AT}/people`, { ...seat, newPerson });
     expect(second.statusCode, second.body).toBe(409);
-    const treasurer = await ok<{ id: string; name: string }>('POST', `${AT}/people`, {
-      ...seat,
-      newPerson,
-      role: 'Treasurer',
-      isMainContact: false,
-    });
+    const treasurer = await ok<{ id: string; name: string; personId: string }>(
+      'POST',
+      `${AT}/people`,
+      {
+        ...seat,
+        newPerson,
+        role: 'Treasurer',
+        isMainContact: false,
+      },
+    );
     expect(treasurer.name).toBe('Odile Marrowby');
     // The refused attempt left no record behind.
     expect(await events(tenant, 'party.person.created')).toHaveLength(1);
@@ -281,6 +285,10 @@ describe("an organisation's profile", () => {
     expect((await profile()).people).toHaveLength(1);
     const [removed] = await events(tenant, 'passport.profile_person.removed');
     expect(removed?.entity_id).toBe(treasurer.id);
+    expect(removed?.changes).toMatchObject({
+      'passport.profile_person.person_id': { before: treasurer.personId },
+      'passport.profile_person.role': { before: 'Treasurer' },
+    });
   });
 
   it('keeps answers of its own, yearly figures and evidence of a bank account', async () => {
@@ -313,6 +321,13 @@ describe("an organisation's profile", () => {
     const later = await send(admin, 'POST', `${AT}/years`, { ...year, endedOn: day(5) });
     expect(later.statusCode).toBe(409);
     await ok('PUT', `${AT}/years/${added.id}`, { ...year, employees: 3 });
+    const old = await ok<{ id: string }>('POST', `${AT}/years`, { ...year, endedOn: '2025-03-31' });
+    await ok('DELETE', `${AT}/years/${old.id}`);
+    const [gone] = await events(tenant, 'passport.profile_year.removed');
+    expect(gone).toMatchObject({
+      entity_id: old.id,
+      changes: { 'passport.profile_year.ended_on': { before: '2025-03-31' } },
+    });
 
     const bank = {
       accountName: 'Quillfeather Community Trust',

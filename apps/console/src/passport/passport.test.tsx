@@ -145,6 +145,7 @@ const request = {
   closesOn: '2026-12-31',
   madeAt: stamp,
   receivedId: null,
+  mayBeOther: false,
   sections: ['details'],
   documents: [asked],
   opened: false,
@@ -178,6 +179,7 @@ const received = {
   ],
   documents: [],
   newerId: null,
+  earlier: null,
   otherOrganisation: null,
 };
 
@@ -611,5 +613,116 @@ describe('a profile received', () => {
     expect(screen.getByText('The profile is for').parentElement?.textContent).toContain(
       'Quillfeather Trust, no registered number given',
     );
+  });
+
+  it('marks one in the list of requests that may be a different organisation', async () => {
+    const row = Object.fromEntries(
+      Object.entries(request).filter(
+        ([key]) =>
+          ![
+            'sections',
+            'documents',
+            'opened',
+            'askedAgain',
+            'answeredAt',
+            'otherOrganisation',
+          ].includes(key),
+      ),
+    );
+    stubApi({
+      ...session(['programme_manager']),
+      'GET /console/profile-requests': ok({
+        requests: [
+          { ...row, status: 'received', receivedId: RECEIVED, mayBeOther: true },
+          { ...row, id: uuid(77), purpose: 'Large grants 2027' },
+        ],
+        nextCursor: null,
+        counts: [],
+      }),
+    });
+    openConsole(`${AT}/requests`);
+    expect(await screen.findByText('Large grants 2027')).toBeTruthy();
+    expect(screen.getAllByText('May be a different organisation')).toHaveLength(1);
+  });
+
+  it('says what a second copy changes since the first', async () => {
+    const year = {
+      endedOn: '2026-03-31',
+      currency: 'GBP',
+      incomeMinor: 6_120_000,
+      spendingMinor: 5_000_000,
+      reservesMinor: null,
+      employees: null,
+      volunteers: null,
+      accountsChecked: 'audited',
+    };
+    const insurance = {
+      code: 'insurance_certificate',
+      name: 'Insurance certificate',
+      needed: true,
+    };
+    const document = {
+      id: uuid(78),
+      title: 'Public liability',
+      approvedOn: null,
+      expiresOn: '2036-05-31',
+      notHeld: false,
+    };
+    stubApi({
+      ...session(['programme_manager']),
+      [`GET /console/received-profiles/${RECEIVED}`]: ok({
+        ...received,
+        asked: ['details', 'people', 'figures'],
+        sections: ['details', 'people', 'figures'],
+        content: { ...received.content, figures: [year] },
+        documents: [{ ...document, asked: insurance, file: null }],
+        earlier: {
+          id: uuid(79),
+          receivedAt: '2026-11-15T10:00:00.000Z',
+          sections: ['details', 'people', 'figures'],
+          content: {
+            ...received.content,
+            figures: [
+              { ...year, incomeMinor: 4_120_000, accountsChecked: 'examined' },
+              { ...year, endedOn: '2025-03-31', incomeMinor: 3_900_000 },
+            ],
+          },
+          people: [
+            ...received.people.map(({ name, role, isTrustee, isMainContact, isSignatory }) => ({
+              name,
+              role,
+              isTrustee,
+              isMainContact,
+              isSignatory,
+              startedOn: null,
+            })),
+            {
+              name: 'Wilf Tansley',
+              role: 'Treasurer',
+              isTrustee: true,
+              isMainContact: false,
+              isSignatory: false,
+              startedOn: null,
+            },
+          ],
+          documents: [{ ...document, expiresOn: '2026-05-31', sameFile: true }],
+        },
+      }),
+    });
+    openConsole(`${AT}/received/${RECEIVED}`);
+    expect(
+      await screen.findByRole('heading', { name: 'Changed since the copy of 15 November 2026' }),
+    ).toBeTruthy();
+    const rows = within(screen.getByRole('table', { name: 'What this copy says differently' }))
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => [...row.children].map((cell) => cell.textContent));
+    expect(rows).toEqual([
+      ['Wilf Tansley', 'Treasurer, trustee', 'Not listed'],
+      ['Year to 31 March 2026: income', '£41,200', '£61,200'],
+      ['Year to 31 March 2026: accounts', 'Independently examined', 'Audited'],
+      ['Year to 31 March 2025', 'Income £39,000', 'Not listed'],
+      ['Insurance certificate: good until', '31 May 2026', '31 May 2036Same file as before'],
+    ]);
   });
 });

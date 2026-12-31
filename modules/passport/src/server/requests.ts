@@ -12,6 +12,7 @@ import {
   requestStatuses,
   type AskAgain,
   type AskedDocument,
+  type EarlierCopy,
   type ProfileRequest,
   type ProfileRequestInput,
   type ProfileRequestSummary,
@@ -21,6 +22,7 @@ import {
   type RequestList,
   type RequestQuery,
   type RequestStatus,
+  type OtherOrganisation,
   type ApplicantCode,
   type ApplicantShare,
   type RequestTemplate,
@@ -40,7 +42,7 @@ import {
   type Tx,
 } from './context.ts';
 import { fileViews } from './files.ts';
-import { otherOrganisation } from './other.ts';
+import { otherOrganisation, type OrganisationOnRecord } from './other.ts';
 import { decodeCursor, PAGE_SIZE, toPage } from './page.ts';
 
 /** The furthest off a request may close. */
@@ -59,6 +61,7 @@ const selectRequests = (tx: Tx) =>
       eb.cast<string>('r.closes_on', 'text').as('closes_on'),
       'r.created_at',
       'p.id as received_id',
+      'p.shared_content',
     ]);
 
 type SummaryRow = Awaited<ReturnType<ReturnType<typeof selectRequests>['executeTakeFirstOrThrow']>>;
@@ -73,6 +76,7 @@ const toSummary = (
   row: SummaryRow,
   today: string,
   names: ReadonlyMap<string, string>,
+  other: OtherOrganisation | null,
 ): ProfileRequestSummary => ({
   id: row.id,
   organisationId: row.organisation_id,
@@ -83,6 +87,7 @@ const toSummary = (
   closesOn: row.closes_on,
   madeAt: iso(row.created_at),
   receivedId: row.received_id,
+  mayBeOther: other !== null,
 });
 
 export interface RequestParams {
@@ -121,32 +126,26 @@ export function requestHandlers(deps: PassportDependencies) {
 
   async function readRequest(tx: Tx, requestId: string): Promise<ProfileRequest> {
     const row = await selectRequests(tx)
-      .select([
-        'r.sections',
-        'r.documents',
-        'r.opened_at',
-        'r.asked_from',
-        'r.answered_at',
-        'p.shared_content',
-      ])
+      .select(['r.sections', 'r.documents', 'r.opened_at', 'r.asked_from', 'r.answered_at'])
       .where('r.id', '=', requestId)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     const names = await deps.organisations(tx, [row.organisation_id]);
+    const other =
+      row.received_id === null
+        ? null
+        : otherOrganisation(
+            await deps.organisationOnRecord(tx, row.organisation_id),
+            storedContent(row.shared_content),
+          );
     return {
-      ...toSummary(row, await deps.today(tx), names),
+      ...toSummary(row, await deps.today(tx), names, other),
       sections: knownSections(row.sections),
       documents: askedDocuments(row.documents),
       opened: row.opened_at !== null,
       askedAgain: row.asked_from !== null,
       answeredAt: isoOrNull(row.answered_at),
-      otherOrganisation:
-        row.received_id === null
-          ? null
-          : otherOrganisation(
-              await deps.organisationOnRecord(tx, row.organisation_id),
-              storedContent(row.shared_content),
-            ),
+      otherOrganisation: other,
     };
   }
 
@@ -295,8 +294,27 @@ export function requestHandlers(deps: PassportDependencies) {
     const names = await deps.organisations(tx, [
       ...new Set(items.map(({ organisation_id }) => organisation_id)),
     ]);
+    // Those that came back are checked against the organisation asked, as the request itself is.
+    const onRecord = new Map<string, OrganisationOnRecord | null>();
+    for (const { organisation_id: id, received_id: received } of items) {
+      if (received !== null && !onRecord.has(id)) {
+        onRecord.set(id, await deps.organisationOnRecord(tx, id));
+      }
+    }
     return {
-      requests: items.map((row) => toSummary(row, today, names)),
+      requests: items.map((row) =>
+        toSummary(
+          row,
+          today,
+          names,
+          row.received_id === null
+            ? null
+            : otherOrganisation(
+                onRecord.get(row.organisation_id) ?? null,
+                storedContent(row.shared_content),
+              ),
+        ),
+      ),
       nextCursor,
       counts: [...counts].map(([known, count]) => ({ status: known, count })),
     };
@@ -427,13 +445,97 @@ export function requestHandlers(deps: PassportDependencies) {
     personId: row.person_id,
   });
 
+  const selectReceivedDocuments = (tx: Tx) =>
+    passportDb(tx)
+      .selectFrom('passport.received_document as d')
+      .leftJoin('app.file as f', 'f.id', 'd.file_id')
+      .select((eb) => [
+        'd.id',
+        'd.position',
+        'd.title',
+        eb.cast<string | null>('d.approved_on', 'text').as('approved_on'),
+        eb.cast<string | null>('d.expires_on', 'text').as('expires_on'),
+        'd.not_held',
+        'd.file_id',
+        'f.sha256',
+      ])
+      .orderBy('d.position');
+
+  type DocumentRow = Awaited<
+    ReturnType<ReturnType<typeof selectReceivedDocuments>['executeTakeFirstOrThrow']>
+  >;
+
+  const byAsked = (rows: readonly DocumentRow[], asked: readonly AskedDocument[]) =>
+    new Map(
+      rows.flatMap((row) => {
+        const wanted = asked[row.position];
+        return wanted === undefined
+          ? []
+          : [[wanted.code ?? wanted.name.trim().toLowerCase(), row] as const];
+      }),
+    );
+
+  /** The copy before `row`, with its answer to each document this one was asked for too. */
+  async function earlierCopy(
+    tx: Tx,
+    row: Awaited<ReturnType<ReturnType<typeof selectReceived>['executeTakeFirstOrThrow']>>,
+    documents: readonly DocumentRow[],
+  ): Promise<EarlierCopy | null> {
+    const before = await selectReceived(tx)
+      .where('r.organisation_id', '=', row.organisation_id)
+      .where('p.received_at', '<', (eb) =>
+        eb
+          .selectFrom('passport.received_profile as this')
+          .select('this.received_at')
+          .where('this.id', '=', row.id),
+      )
+      .orderBy('p.received_at', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    if (before === undefined) return null;
+    const people = await selectReceivedPeople(tx)
+      .where('received_id', '=', before.id)
+      .orderBy('position')
+      .execute();
+    const theirs = byAsked(
+      await selectReceivedDocuments(tx).where('d.received_id', '=', before.id).execute(),
+      askedDocuments(before.documents),
+    );
+    return {
+      id: before.id,
+      receivedAt: iso(before.received_at),
+      sections: knownSections(before.sections),
+      content: storedContent(before.shared_content),
+      people: people.map((person) => {
+        const { name, role, isTrustee, isMainContact, isSignatory, startedOn } =
+          toReceivedPerson(person);
+        return { name, role, isTrustee, isMainContact, isSignatory, startedOn };
+      }),
+      documents: [...byAsked(documents, askedDocuments(row.documents))].flatMap(([key, now]) => {
+        const then = theirs.get(key);
+        return then === undefined
+          ? []
+          : [
+              {
+                id: now.id,
+                title: then.title,
+                approvedOn: then.approved_on,
+                expiresOn: then.expires_on,
+                notHeld: then.not_held,
+                sameFile:
+                  now.sha256 !== null && then.sha256 !== null && now.sha256.equals(then.sha256),
+              },
+            ];
+      }),
+    };
+  }
+
   async function getReceivedProfile({
     tx,
     context,
     input,
   }: Args<ReceivedParams>): Promise<ReceivedProfile> {
     const { receivedId } = input.params;
-    const db = passportDb(tx);
     const row = await selectReceived(tx).where('p.id', '=', receivedId).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     const newer = await selectReceived(tx)
@@ -448,19 +550,8 @@ export function requestHandlers(deps: PassportDependencies) {
       .orderBy('p.received_at', 'desc')
       .limit(1)
       .executeTakeFirst();
-    const documents = await db
-      .selectFrom('passport.received_document')
-      .select((eb) => [
-        'id',
-        'position',
-        'title',
-        eb.cast<string | null>('approved_on', 'text').as('approved_on'),
-        eb.cast<string | null>('expires_on', 'text').as('expires_on'),
-        'not_held',
-        'file_id',
-      ])
-      .where('received_id', '=', receivedId)
-      .orderBy('position')
+    const documents = await selectReceivedDocuments(tx)
+      .where('d.received_id', '=', receivedId)
       .execute();
     const files = await fileViews(
       tx,
@@ -473,10 +564,11 @@ export function requestHandlers(deps: PassportDependencies) {
       .execute();
     const onRecord = await deps.organisationOnRecord(tx, row.organisation_id);
     const content = storedContent(row.shared_content);
-    await context.audit.read({
-      action: 'passport.received_profile.viewed',
-      entityId: receivedId,
-    });
+    const earlier = await earlierCopy(tx, row, documents);
+    // The copy before is read too, to show what changed.
+    for (const entityId of earlier === null ? [receivedId] : [receivedId, earlier.id]) {
+      await context.audit.read({ action: 'passport.received_profile.viewed', entityId });
+    }
     return {
       id: row.id,
       requestId: row.request_id,
@@ -506,6 +598,7 @@ export function requestHandlers(deps: PassportDependencies) {
             ];
       }),
       newerId: newer?.id ?? null,
+      earlier,
       otherOrganisation: otherOrganisation(onRecord, content),
     };
   }
@@ -764,7 +857,10 @@ export function requestHandlers(deps: PassportDependencies) {
     const latest =
       found?.latest === undefined
         ? null
-        : { row: found.latest, ...toSummary(found.latest, await deps.today(tx), new Map()) };
+        : {
+            row: found.latest,
+            ...toSummary(found.latest, await deps.today(tx), new Map(), null),
+          };
     const open = latest?.status === 'open';
     const asked = open
       ? { sections: latest.row.sections, documents: latest.row.documents }

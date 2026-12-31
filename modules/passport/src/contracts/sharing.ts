@@ -88,6 +88,8 @@ const requestFields = {
   madeAt: timestampSchema,
   /** What came back, once something has. */
   receivedId: idSchema.nullable(),
+  /** Whether the profile that came does not look like the organisation asked. */
+  mayBeOther: z.boolean(),
 };
 
 export const profileRequestSummarySchema = z.strictObject(requestFields);
@@ -401,6 +403,32 @@ export const receivedPersonSchema = z.strictObject({
 
 export type ReceivedPerson = z.infer<typeof receivedPersonSchema>;
 
+/**
+ * The copy received from the same organisation before this one, to compare
+ * with. A document is there when both requests asked for it, under its id in
+ * this copy.
+ */
+export const earlierCopySchema = z.strictObject({
+  id: idSchema,
+  receivedAt: timestampSchema,
+  sections: z.array(z.enum(profileSections)),
+  content: sharedContentSchema,
+  people: z.array(sharedPersonSchema),
+  documents: z.array(
+    z.strictObject({
+      id: idSchema,
+      title: text,
+      approvedOn: dateSchema.nullable(),
+      expiresOn: dateSchema.nullable(),
+      notHeld: z.boolean(),
+      /** Whether both copies came with the very same file. */
+      sameFile: z.boolean(),
+    }),
+  ),
+});
+
+export type EarlierCopy = z.infer<typeof earlierCopySchema>;
+
 export const receivedProfileSchema = z.strictObject({
   id: idSchema,
   requestId: idSchema,
@@ -416,6 +444,8 @@ export const receivedProfileSchema = z.strictObject({
   documents: z.array(receivedDocumentSchema),
   /** A later copy from the same organisation, or null when this is the newest. */
   newerId: idSchema.nullable(),
+  /** The copy before this one, or null when this is the first. */
+  earlier: earlierCopySchema.nullable(),
   /** Both sides when this does not look like the organisation asked, or null. */
   otherOrganisation: otherOrganisationSchema.nullable(),
 });
