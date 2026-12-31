@@ -130,6 +130,7 @@ export {
   getPortalRequest,
   getPortalSetting,
   listPortalRequests,
+  kindChangedMessage,
   listRequestMessages,
   MAX_REQUEST_MESSAGES,
   portalRequestInputSchema,

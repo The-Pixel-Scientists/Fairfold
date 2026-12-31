@@ -90,7 +90,7 @@ export const rightsRequestInputSchema = z.strictObject({
 
 export type RightsRequestInput = z.infer<typeof rightsRequestInputSchema>;
 
-/** A request keeps its subject and received time, and one from the portal its channel; log a new one to change them. */
+/** A request keeps its subject and received time, and one from the portal its channel and its words; log a new one to change them. */
 export const rightsRequestUpdateSchema = z.strictObject(detailsShape);
 
 export type RightsRequestUpdate = z.infer<typeof rightsRequestUpdateSchema>;
