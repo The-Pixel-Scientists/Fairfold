@@ -4,7 +4,12 @@
 // contract, the session, the permission and that Activities is on. Every
 // change answers with the whole project, so a page shows what it now is.
 
-import { currencyOf, searchPattern } from '@pixel-scientists/domain/platform';
+import {
+  currencyOf,
+  formatMoney,
+  searchPattern,
+  type Currency,
+} from '@pixel-scientists/domain/platform';
 
 import {
   byCategory,
@@ -42,7 +47,6 @@ import {
   pageOf,
   refusing,
   type Args,
-  type DcaContext,
   type DcaDependencies,
   type Tx,
 } from './context.ts';
@@ -65,6 +69,54 @@ export interface ListQuery {
 
 /** In words, so an audit event names the field and never its value. */
 const UNKEPT = ['summary', 'close_note'];
+
+interface StoredLine {
+  readonly category_key: string;
+  readonly description: string;
+  readonly amount_minor: number | string;
+}
+
+/** An event holds 64 KB, and a budget 200 lines. */
+const LONGEST_LINES = 25_000;
+
+/** The budget lines that changed, before and after, in words, so the history says which moved. */
+function movedLines(
+  settings: DcaSettings,
+  currency: Currency,
+  before: readonly StoredLine[],
+  after: readonly StoredLine[],
+) {
+  const said = (rows: readonly StoredLine[], full: boolean) =>
+    rows.map(({ category_key: key, description, amount_minor: amount }) =>
+      [
+        wordOf(settings, 'costCategories', key).label,
+        ...(full && description !== '' ? [`(${description})`] : []),
+        formatMoney({ amountMinor: Number(amount), currency }),
+      ].join(' '),
+    );
+  const without = (lines: readonly string[], others: readonly string[]) => {
+    const left = [...others];
+    return lines.filter((line) => {
+      const at = left.indexOf(line);
+      if (at !== -1) left.splice(at, 1);
+      return at === -1;
+    });
+  };
+  const moved = (full: boolean) => {
+    const [had, has] = [said(before, full), said(after, full)];
+    return { before: without(had, has), after: without(has, had) };
+  };
+  const all = moved(true);
+  if (all.before.length + all.after.length === 0) return {};
+  const long = Buffer.byteLength(JSON.stringify(all)) > LONGEST_LINES;
+  return { 'dca.budget_line.description': long ? moved(false) : all };
+}
+
+/** What a removed row said, by column. */
+const gone = (table: string, row: Readonly<Record<string, unknown>>) =>
+  Object.fromEntries(
+    Object.entries(row).map(([column, before]) => [`${table}.${column}`, { before, after: null }]),
+  );
 
 export const isLate = (milestone: { dueOn: string; doneOn: string | null }, today: string) =>
   milestone.doneOn === null && milestone.dueOn < today;
@@ -543,12 +595,13 @@ export function projectHandlers(deps: DcaDependencies) {
   }: Args<ProjectParams & { body: BudgetInput }>): Promise<Project> {
     const { projectId } = input.params;
     const { lines } = input.body;
-    await open(tx, projectId);
+    const { currency } = await open(tx, projectId);
     const db = dcaDb(tx);
     const before = await db
       .selectFrom('dca.budget_line')
-      .select(['category_key', 'amount_minor'])
+      .select(['category_key', 'description', 'amount_minor'])
       .where('project_id', '=', projectId)
+      .orderBy('position')
       .execute();
     const had = new Set(before.map((line) => line.category_key));
     const settings = await readSettings(tx);
@@ -575,6 +628,11 @@ export function projectHandlers(deps: DcaDependencies) {
         )
         .execute();
     }
+    const now = lines.map((line) => ({
+      category_key: line.categoryKey,
+      description: line.description,
+      amount_minor: line.amountMinor,
+    }));
     const total = (rows: readonly number[]) => rows.reduce((sum, amount) => sum + amount, 0);
     await context.audit.record({
       action: 'dca.project.budget_set',
@@ -584,6 +642,7 @@ export function projectHandlers(deps: DcaDependencies) {
           before: total(before.map((line) => Number(line.amount_minor))),
           after: total(lines.map((line) => line.amountMinor)),
         },
+        ...movedLines(settings, currencyOf(currency), before, now),
       },
     });
     return readProject(tx, projectId);
@@ -672,90 +731,123 @@ export function projectHandlers(deps: DcaDependencies) {
         action: 'dca.project.milestone_changed',
         entityId: projectId,
         changes: { 'dca.milestone.id': { after: milestoneId }, ...changes },
+        ...(before.note === values.note ? {} : { earlier: { 'dca.milestone.note': before.note } }),
       });
     }
     return readProject(tx, projectId);
   }
 
-  /** Takes one row out from under an open project, and says so in its history. */
+  /** Takes one row out from under an open project. What it was goes in the project's history. */
   async function removeFrom(
     tx: Tx,
-    context: DcaContext,
     projectId: string,
     table: 'dca.milestone' | 'dca.team_member' | 'dca.partner',
     id: string,
-    action:
-      | 'dca.project.milestone_removed'
-      | 'dca.project.member_removed'
-      | 'dca.project.partner_removed',
-  ): Promise<Project> {
-    await open(tx, projectId);
-    const partner =
-      table === 'dca.partner'
-        ? await dcaDb(tx)
-            .selectFrom('dca.partner')
-            .select('party_id')
-            .where('id', '=', id)
-            .where('project_id', '=', projectId)
-            .executeTakeFirst()
-        : undefined;
-    const gone = await dcaDb(tx)
+  ): Promise<void> {
+    await dcaDb(tx)
       .deleteFrom(table)
       .where('id', '=', id)
       .where('project_id', '=', projectId)
-      .returning('id')
+      .execute();
+  }
+
+  async function removeMilestone({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { projectId: string; milestoneId: string } }>): Promise<Project> {
+    const { projectId, milestoneId } = input.params;
+    await open(tx, projectId);
+    const row = await dcaDb(tx)
+      .selectFrom('dca.milestone')
+      .select((eb) => [
+        'name',
+        eb.cast<string>('due_on', 'text').as('due_on'),
+        eb.cast<string | null>('done_on', 'text').as('done_on'),
+        'note',
+      ])
+      .where('id', '=', milestoneId)
+      .where('project_id', '=', projectId)
       .executeTakeFirst();
-    if (gone === undefined) throw deps.notFound();
+    if (row === undefined) throw deps.notFound();
+    const { note, ...facts } = row;
+    await removeFrom(tx, projectId, 'dca.milestone', milestoneId);
     await context.audit.record({
-      action,
+      action: 'dca.project.milestone_removed',
       entityId: projectId,
-      ...(partner === undefined ? {} : { subjectPartyId: partner.party_id }),
-      changes: { [`${table}.id`]: { before: id } },
+      changes: { 'dca.milestone.id': { before: milestoneId }, ...gone('dca.milestone', facts) },
+      earlier: { 'dca.milestone.note': note },
     });
     return readProject(tx, projectId);
   }
 
-  const removeMilestone = ({
+  async function removeTeamMember({
     tx,
     context,
-    input: { params },
-  }: Args<{ params: { projectId: string; milestoneId: string } }>) =>
-    removeFrom(
-      tx,
-      context,
-      params.projectId,
-      'dca.milestone',
-      params.milestoneId,
-      'dca.project.milestone_removed',
-    );
+    input,
+  }: Args<{ params: { projectId: string; teamMemberId: string } }>): Promise<Project> {
+    const { projectId, teamMemberId } = input.params;
+    await open(tx, projectId);
+    const row = await dcaDb(tx)
+      .selectFrom('dca.team_member')
+      .select((eb) => [
+        'membership_id',
+        'role_key',
+        eb.cast<string | null>('from_on', 'text').as('from_on'),
+        eb.cast<string | null>('to_on', 'text').as('to_on'),
+      ])
+      .where('id', '=', teamMemberId)
+      .where('project_id', '=', projectId)
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    await removeFrom(tx, projectId, 'dca.team_member', teamMemberId);
+    await context.audit.record({
+      action: 'dca.project.member_removed',
+      entityId: projectId,
+      changes: {
+        'dca.team_member.id': { before: teamMemberId },
+        ...gone('dca.team_member', row),
+      },
+    });
+    return readProject(tx, projectId);
+  }
 
-  const removeTeamMember = ({
+  async function removePartner({
     tx,
     context,
-    input: { params },
-  }: Args<{ params: { projectId: string; teamMemberId: string } }>) =>
-    removeFrom(
-      tx,
-      context,
-      params.projectId,
-      'dca.team_member',
-      params.teamMemberId,
-      'dca.project.member_removed',
-    );
-
-  const removePartner = ({
-    tx,
-    context,
-    input: { params },
-  }: Args<{ params: { projectId: string; partnerId: string } }>) =>
-    removeFrom(
-      tx,
-      context,
-      params.projectId,
-      'dca.partner',
-      params.partnerId,
-      'dca.project.partner_removed',
-    );
+    input,
+  }: Args<{ params: { projectId: string; partnerId: string } }>): Promise<Project> {
+    const { projectId, partnerId } = input.params;
+    await open(tx, projectId);
+    const row = await dcaDb(tx)
+      .selectFrom('dca.partner')
+      .select((eb) => [
+        'party_id',
+        'role_key',
+        eb.cast<string | null>('from_on', 'text').as('from_on'),
+        eb.cast<string | null>('to_on', 'text').as('to_on'),
+        'note',
+      ])
+      .where('id', '=', partnerId)
+      .where('project_id', '=', projectId)
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    const { party_id: partyId, note, ...facts } = row;
+    const names = await deps.partyNames(tx, [partyId]);
+    await removeFrom(tx, projectId, 'dca.partner', partnerId);
+    await context.audit.record({
+      action: 'dca.project.partner_removed',
+      entityId: projectId,
+      subjectPartyId: partyId,
+      changes: { 'dca.partner.id': { before: partnerId }, ...gone('dca.partner', facts) },
+      // A partner may be a person, so their name is kept where an erasure reaches it.
+      earlier: {
+        'dca.partner.party_id': names.get(partyId) ?? null,
+        'dca.partner.note': note,
+      },
+    });
+    return readProject(tx, projectId);
+  }
 
   async function addTeamMember({
     tx,

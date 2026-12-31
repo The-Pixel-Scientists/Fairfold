@@ -458,6 +458,8 @@ export function agreementHandlers(deps: DcaDependencies) {
       'supplier_party_id',
     ]);
     if (Object.keys(changes).length > 0) {
+      const { supplier_party_id: supplierId } = before;
+      const names = await deps.partyNames(tx, [supplierId]);
       await refused(() =>
         dcaDb(tx)
           .updateTable('dca.contract')
@@ -465,6 +467,16 @@ export function agreementHandlers(deps: DcaDependencies) {
           .where('id', '=', contractId)
           .execute(),
       );
+      if (values.supplier_party_id !== supplierId) {
+        // An event of the old supplier's own: they may be a person, and an erasure reaches it there.
+        await context.audit.record({
+          action: 'dca.contract.changed',
+          entityId: contractId,
+          subjectPartyId: supplierId,
+          changes: {},
+          earlier: { 'dca.contract.supplier_party_id': names.get(supplierId) ?? null },
+        });
+      }
       await context.audit.record({
         action: 'dca.contract.changed',
         entityId: contractId,
@@ -664,7 +676,11 @@ export function agreementHandlers(deps: DcaDependencies) {
     const contract = await running(tx, contractId);
     const row = await dcaDb(tx)
       .selectFrom('dca.contract_payment')
-      .select('status')
+      .select((eb) => [
+        'status',
+        eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+        'reference',
+      ])
       .where('id', '=', paymentId)
       .where('contract_id', '=', contractId)
       .executeTakeFirst();
@@ -684,6 +700,7 @@ export function agreementHandlers(deps: DcaDependencies) {
         changes: {
           'dca.contract_payment.id': { after: paymentId },
           'dca.contract_payment.status': { before: row.status, after: 'planned' },
+          ...changesBetween('dca.contract_payment', row, { paid_on: null, reference: null }),
         },
       });
     }

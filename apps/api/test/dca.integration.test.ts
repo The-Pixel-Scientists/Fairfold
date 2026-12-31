@@ -363,6 +363,64 @@ describe('a project', () => {
     ]);
   });
 
+  it('keeps what each budget line, milestone and partner was in its history (#1105)', async () => {
+    const project = await aProject();
+    const partner = await asMigratorIn(t.tenantA.id, (client) =>
+      addOrganisation(client, t.tenantA, { name: 'Synthetic Partner' }),
+    );
+    const line = (categoryKey: string, description: string, amountMinor: number) => ({
+      categoryKey,
+      description,
+      amountMinor,
+    });
+    const budget = `/projects/${project.id}/budget`;
+    await put<Project>(budget, {
+      lines: [line('staff', 'Caretaker', 1_000_050), line('services', '', 160_000)],
+    });
+    await put<Project>(budget, { lines: [line('staff', 'Caretaker', 9_900_000)] });
+    const { partners } = await post<Project>(`/projects/${project.id}/partners`, {
+      partyId: partner,
+      roleKey: 'adviser',
+      note: 'Runs the first session.',
+      fromOn: inDays(-3),
+      toOn: null,
+    });
+    await remove(`/projects/${project.id}/partners/${partners[0]?.id ?? ''}`);
+    const { milestones } = await post<Project>(`/projects/${project.id}/milestones`, {
+      name: 'First session run',
+      dueOn: inDays(2),
+      doneOn: null,
+      note: 'In the hall.',
+    });
+    await remove(`/projects/${project.id}/milestones/${milestones[0]?.id ?? ''}`);
+
+    const { events: said } = await get<{ events: { action: string; changes: object }[] }>(
+      `/projects/${project.id}/history`,
+    );
+    const changes = (action: string) =>
+      said.find((event) => event.action === `dca.project.${action}`)?.changes;
+    expect(changes('budget_set')).toMatchObject({
+      'dca.budget_line.description': {
+        before: [
+          expect.stringMatching(/ \(Caretaker\) £10,000\.50$/),
+          expect.stringMatching(/ £1,600$/),
+        ],
+        after: [expect.stringMatching(/ \(Caretaker\) £99,000$/)],
+      },
+    });
+    expect(changes('partner_removed')).toMatchObject({
+      'dca.partner.party_id': { before: 'Synthetic Partner' },
+      'dca.partner.role_key': { before: 'adviser' },
+      'dca.partner.from_on': { before: inDays(-3) },
+      'dca.partner.note': { before: 'Runs the first session.' },
+    });
+    expect(changes('milestone_removed')).toMatchObject({
+      'dca.milestone.name': { before: 'First session run' },
+      'dca.milestone.due_on': { before: inDays(2) },
+      'dca.milestone.note': { before: 'In the hall.' },
+    });
+  });
+
   it('is asked for once, however often the request is sent again', async () => {
     const body = projectBody();
     const key = randomUUID();
@@ -670,10 +728,40 @@ describe('a contract', () => {
     expect(mistake.payments[0]).toMatchObject({ state: 'paid', byHand: true });
     const undone = await post<Contract>(`${path}/${first?.id ?? ''}/recall`);
     expect(undone.payments[0]).toMatchObject({ state: 'planned', paidOn: null, reference: null });
+    const history = () =>
+      get<{ events: { action: string; changes: object }[] }>(
+        `/supplier-contracts/${contract.id}/history`,
+      );
+    // What it said is in the history, bank reference and all (#1105).
+    expect((await history()).events[0]).toMatchObject({
+      action: 'dca.contract.payment_recalled',
+      changes: {
+        'dca.contract_payment.paid_on': { before: inDays(0), after: null },
+        'dca.contract_payment.reference': { before: 'BACS-22', after: null },
+      },
+    });
     const paid = await post<Contract>(`${path}/${first?.id ?? ''}/paid`, paidHere);
     expect(paid).toMatchObject({ paidMinor: 30_000, nextPayment: { amountMinor: 50_000 } });
     expect((await remove<Contract>(`${path}/${second?.id ?? ''}`)).unplannedMinor).toBe(50_000);
     expect((await get<Project>(`/projects/${project.id}`)).figures.spentMinor).toBe(30_000);
+  });
+
+  it('names the supplier it had before in its history (#1105)', async () => {
+    const project = await aProject();
+    await aBudget(project, 100_000);
+    const contract = await aContract(project);
+    const { projectId, purchaseId, ...body } = contractBody(project, {
+      reference: contract.reference,
+      supplierId: suppliers[1],
+    });
+    expect([projectId, purchaseId]).toEqual([project.id, null]);
+    await put<Contract>(`/supplier-contracts/${contract.id}`, body);
+    const { events: said } = await get<{ events: { changes: object }[] }>(
+      `/supplier-contracts/${contract.id}/history`,
+    );
+    expect(said.map(({ changes }) => changes)).toContainEqual({
+      'dca.contract.supplier_party_id': { before: contract.supplier.name },
+    });
   });
 
   it('stops counting what was only planned once it ends', async () => {
