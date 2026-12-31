@@ -295,7 +295,9 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-medium text-muted">Status</span>
         {lifecycle.status === null ? (
-          <span className="text-body text-muted">None given yet</span>
+          <span className="text-body text-muted">
+            {lifecycle.next === null ? 'None given yet' : 'None in force yet'}
+          </span>
         ) : (
           <>
             <Tag tone={statusTones[lifecycle.status.status]}>
@@ -305,6 +307,11 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
               since {formatDate(lifecycle.status.effectiveOn)}
             </span>
           </>
+        )}
+        {lifecycle.next !== null && (
+          <span className="text-sm text-muted">
+            {words.status(lifecycle.next.status)} from {formatDate(lifecycle.next.effectiveOn)}
+          </span>
         )}
         {canChange && editing !== 'status' && (
           <Button

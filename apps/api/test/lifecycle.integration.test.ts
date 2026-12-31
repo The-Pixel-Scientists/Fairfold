@@ -26,6 +26,7 @@ afterAll(async () => {
 
 interface Lifecycle {
   status: { status: string; effectiveOn: string } | null;
+  next: { status: string; effectiveOn: string } | null;
   history: { status: string; effectiveOn: string; recordedBy: { membershipId: string } }[];
   roles: {
     id: string;
@@ -43,28 +44,28 @@ describe('a grant over time', () => {
     const made = await t.submitted();
     const early = await t.send(t.managerA, 'POST', path(made.id, '/status'), {
       status: 'under_offer',
-      effectiveOn: '2027-01-04',
+      effectiveOn: '2026-10-05',
     });
     expect(early.statusCode).toBe(409);
     expect(early.json<Problem>().detail).toBe(lifecycleMessages.notAwarded);
 
     await t.recorded(made.id, accepted(25_000));
     const empty = await answer<Lifecycle>(t.send(t.managerA, 'GET', path(made.id)));
-    expect(empty).toEqual({ status: null, history: [], roles: [] });
+    expect(empty).toEqual({ status: null, next: null, history: [], roles: [] });
 
     await answer(
       t.send(t.managerA, 'POST', path(made.id, '/status'), {
         status: 'under_offer',
-        effectiveOn: '2027-01-04',
+        effectiveOn: '2026-10-05',
       }),
     );
     const awarded = await answer<Lifecycle>(
       t.send(t.managerA, 'POST', path(made.id, '/status'), {
         status: 'awarded',
-        effectiveOn: '2027-02-01',
+        effectiveOn: '2026-11-02',
       }),
     );
-    expect(awarded.status).toEqual({ status: 'awarded', effectiveOn: '2027-02-01' });
+    expect(awarded.status).toEqual({ status: 'awarded', effectiveOn: '2026-11-02' });
     expect(awarded.history.map((row) => row.status)).toEqual(['awarded', 'under_offer']);
     expect(awarded.history[0]?.recordedBy.membershipId).toBe(t.managerA.membershipId);
 
@@ -144,6 +145,25 @@ describe('a grant over time', () => {
     expect(nobody.events).toEqual([]);
     const elsewhere = await t.send(t.managerB, 'GET', `/console/submissions/${made.id}/history`);
     expect(elsewhere.statusCode).toBe(404);
+  });
+});
+
+describe('a status from a day to come (#1134)', () => {
+  it('waits for its day, and never hides one given since', async () => {
+    const made = await t.submitted();
+    await t.recorded(made.id, accepted(25_000));
+    const give = (status: string, effectiveOn: string) =>
+      answer<Lifecycle>(
+        t.send(t.managerA, 'POST', path(made.id, '/status'), { status, effectiveOn }),
+      );
+    const waiting = await give('completed', '2090-06-30');
+    expect(waiting.status).toBeNull();
+    expect(waiting.next).toEqual({ status: 'completed', effectiveOn: '2090-06-30' });
+
+    const now = await give('offer_withdrawn', '2026-12-01');
+    expect(now.status).toEqual({ status: 'offer_withdrawn', effectiveOn: '2026-12-01' });
+    expect(now.next).toEqual({ status: 'completed', effectiveOn: '2090-06-30' });
+    expect(now.history).toHaveLength(2);
   });
 });
 

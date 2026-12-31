@@ -14,6 +14,7 @@
 // fixed answer and no row is read (ADR 0024). Nothing is audited here: the
 // job records the run.
 
+import { todayIn } from '@pixel-scientists/domain/platform';
 import { organisationSummaries } from '@pixel-scientists/party/server';
 
 import { MAX_EXPORT_GRANTS, type ThreeSixtyGivingExport } from '../../contracts/index.ts';
@@ -90,7 +91,7 @@ async function tenantTimeZone(tx: Tx): Promise<string> {
 
 /** The released awards of the period that still stand, the days read in the tenant's time zone. */
 const awardsIn = (tx: Tx, period: PublicationPeriod, timeZone: string) =>
-  releasedAwards(tx, { standing: true }).where((eb) => {
+  releasedAwards(tx, { standingOn: todayIn(timeZone) }).where((eb) => {
     const day = eb.cast<string>(
       eb.fn('timezone', [eb.val(timeZone), eb.ref('d.released_at')]),
       'date',

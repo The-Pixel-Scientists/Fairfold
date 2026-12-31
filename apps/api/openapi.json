@@ -164174,6 +164174,34 @@
                         { "type": "null" }
                       ]
                     },
+                    "next": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "under_offer",
+                                "awarded",
+                                "offer_withdrawn",
+                                "completed",
+                                "closed_incomplete"
+                              ]
+                            },
+                            "effectiveOn": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": ["status", "effectiveOn"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "history": {
                       "type": "array",
                       "items": {
@@ -164267,7 +164295,7 @@
                       }
                     }
                   },
-                  "required": ["status", "history", "roles"],
+                  "required": ["status", "next", "history", "roles"],
                   "additionalProperties": false
                 }
               }
@@ -164950,6 +164978,34 @@
                         { "type": "null" }
                       ]
                     },
+                    "next": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "under_offer",
+                                "awarded",
+                                "offer_withdrawn",
+                                "completed",
+                                "closed_incomplete"
+                              ]
+                            },
+                            "effectiveOn": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": ["status", "effectiveOn"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "history": {
                       "type": "array",
                       "items": {
@@ -165043,7 +165099,7 @@
                       }
                     }
                   },
-                  "required": ["status", "history", "roles"],
+                  "required": ["status", "next", "history", "roles"],
                   "additionalProperties": false
                 }
               }
@@ -165323,6 +165379,34 @@
                         { "type": "null" }
                       ]
                     },
+                    "next": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "under_offer",
+                                "awarded",
+                                "offer_withdrawn",
+                                "completed",
+                                "closed_incomplete"
+                              ]
+                            },
+                            "effectiveOn": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": ["status", "effectiveOn"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "history": {
                       "type": "array",
                       "items": {
@@ -165416,7 +165500,7 @@
                       }
                     }
                   },
-                  "required": ["status", "history", "roles"],
+                  "required": ["status", "next", "history", "roles"],
                   "additionalProperties": false
                 }
               }
@@ -165697,6 +165781,34 @@
                         { "type": "null" }
                       ]
                     },
+                    "next": {
+                      "default": null,
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "under_offer",
+                                "awarded",
+                                "offer_withdrawn",
+                                "completed",
+                                "closed_incomplete"
+                              ]
+                            },
+                            "effectiveOn": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": ["status", "effectiveOn"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "history": {
                       "type": "array",
                       "items": {
@@ -165790,7 +165902,7 @@
                       }
                     }
                   },
-                  "required": ["status", "history", "roles"],
+                  "required": ["status", "next", "history", "roles"],
                   "additionalProperties": false
                 }
               }

@@ -4,9 +4,10 @@
 // (#205, migration 0260). Staff who can read submissions read both; staff
 // who record decisions change them.
 //
-// - A status is one of five fixed keys, given from a date. The latest is the
-//   one that stands, and every earlier one stays in the history. Each funder
-//   names the statuses through its wording (`grant_status.<key>`).
+// - A status is one of five fixed keys, given from a date. The latest whose
+//   day has come is the one that stands (#1134): one from a later date waits
+//   for its day. Every earlier one stays in the history. Each funder names
+//   the statuses through its wording (`grant_status.<key>`).
 // - A role is held by one member at a time, from a start date to an end
 //   date. Giving a role to someone ends the current holder's on the day
 //   before. A funder names its roles through its wording
@@ -60,8 +61,10 @@ export const grantRoleSchema = z.enum(
 const day = z.iso.date();
 
 export const lifecycleSchema = z.object({
-  /** The status that stands, or null where none has been given. */
+  /** The status that stands today, or null where none has been given or none has started. */
   status: z.object({ status: lifecycleStatusSchema, effectiveOn: day }).nullable(),
+  /** The first status whose day is still to come, or null. */
+  next: z.object({ status: lifecycleStatusSchema, effectiveOn: day }).nullable().default(null),
   /** Every status given, newest first. */
   history: z.array(
     z.object({

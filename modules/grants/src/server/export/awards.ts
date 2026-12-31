@@ -8,11 +8,12 @@ import type { Tx } from '../programme/tables.ts';
 import { exportDb } from './tables.ts';
 
 /**
- * `standing` leaves out an award whose offer was since taken back, as the
- * public funding page does (engage.public_funding()): no grant was made. Only
- * a reader whose role may read a grant's status can ask for it.
+ * `standingOn` is the funder's today, and leaves out an award whose offer was
+ * taken back by then, as the public funding page does
+ * (engage.public_funding()): no grant was made. Only a reader whose role may
+ * read a grant's status can ask for it.
  */
-export function releasedAwards(tx: Tx, { standing = false }: { standing?: boolean } = {}) {
+export function releasedAwards(tx: Tx, { standingOn }: { standingOn?: string } = {}) {
   const awards = exportDb(tx)
     .selectFrom('grants.decision as d')
     .innerJoin('grants.application as a', 'a.id', 'd.application_id')
@@ -35,13 +36,14 @@ export function releasedAwards(tx: Tx, { standing = false }: { standing?: boolea
     .where('d.released_at', 'is not', null)
     .orderBy('d.released_at')
     .orderBy('d.id');
-  if (!standing) return awards;
+  if (standingOn === undefined) return awards;
   return awards.where((eb) =>
     eb(
       eb
         .selectFrom('grants.grant_status as s')
         .select('s.status')
         .whereRef('s.application_id', '=', 'a.id')
+        .where('s.effective_on', '<=', eb.cast<Date>(eb.val(standingOn), 'date'))
         .orderBy('s.effective_on', 'desc')
         .orderBy('s.created_at', 'desc')
         .orderBy('s.id', 'desc')

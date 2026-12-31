@@ -5,6 +5,7 @@
 // roles are only ever added or ended. Each change is audited with the key,
 // the member's id and the dates.
 
+import { funderToday } from '@pixel-scientists/db';
 import type { Permission } from '@pixel-scientists/domain/platform';
 
 import type { Lifecycle, RoleInput, StatusInput } from '../../contracts/index.ts';
@@ -85,6 +86,7 @@ export function lifecycleHandlers(
 
   async function view(tx: Tx, applicationId: string): Promise<Lifecycle> {
     const db = lifecycleDb(tx);
+    const today = await funderToday(tx);
     const [statuses, roles] = await Promise.all([
       db
         .selectFrom('grants.grant_status')
@@ -108,15 +110,20 @@ export function lifecycleHandlers(
       ...statuses.map((row) => row.recorded_by),
       ...roles.map((row) => row.membership_id),
     ]);
-    const current = statuses[0];
+    // Newest first, so the one in force is the first whose day has come (#1134).
+    const current = statuses.find((row) => row.effective_on <= today);
+    const soonest = statuses.findLast((row) => row.effective_on > today)?.effective_on;
+    const next = statuses.find((row) => row.effective_on === soonest);
+    const dated = (row: (typeof statuses)[number] | undefined) =>
+      row === undefined
+        ? null
+        : {
+            status: row.status as Lifecycle['history'][number]['status'],
+            effectiveOn: row.effective_on,
+          };
     return {
-      status:
-        current === undefined
-          ? null
-          : {
-              status: current.status as Lifecycle['history'][number]['status'],
-              effectiveOn: current.effective_on,
-            },
+      status: dated(current),
+      next: dated(next),
       history: statuses.map((row) => ({
         id: row.id,
         status: row.status as Lifecycle['history'][number]['status'],
@@ -157,6 +164,8 @@ export function lifecycleHandlers(
       .selectFrom('grants.grant_status')
       .select('status')
       .where('application_id', '=', application.id)
+      // What the new status follows, which is not one from a later day.
+      .where('effective_on', '<=', input.body.effectiveOn)
       .orderBy('effective_on', 'desc')
       .orderBy('created_at', 'desc')
       .executeTakeFirst();
