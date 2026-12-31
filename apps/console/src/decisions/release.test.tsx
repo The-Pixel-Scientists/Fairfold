@@ -84,6 +84,12 @@ describe('releasing the decisions of a round', () => {
       screen.getByText('2 submissions with no decision. Their applicants are told nothing now.'),
     ).toBeTruthy();
     expect(screen.getByText(/All awards: £12,500 of £150,000, £137,500 left/)).toBeTruthy();
+    // The waiting list is as final as the rest (#1147).
+    expect(
+      screen.getByText(
+        /^1 applicant will be told they are on the waiting list. Once released, that cannot/,
+      ),
+    ).toBeTruthy();
 
     const select = screen.getByRole('combobox', { name: /Preview the email for/ });
     expect(

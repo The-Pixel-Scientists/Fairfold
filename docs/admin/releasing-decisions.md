@@ -106,6 +106,10 @@ in a moment ago. If you cancel the box, nothing is released.
 A released decision cannot be changed, and nor can its reasons. Check before you
 confirm. Its feedback can be corrected.
 
+This includes the waiting list. Once an applicant is told they are on it, their
+application cannot be awarded or declined in Fairfold. If you may still have
+money for them, record no decision until you know.
+
 ### Correct the feedback
 
 1. Open the application and find **Decision**.

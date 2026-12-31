@@ -178,6 +178,15 @@ function Review({
                   </span>
                 </li>
               )}
+              {counts.waitlisted > 0 && (
+                <li className="flex items-start gap-3 py-2">
+                  <Tag tone="warning">Final</Tag>
+                  <span>
+                    {countOf(counts.waitlisted, 'applicant')} will be told they are on the waiting
+                    list. Once released, that cannot be changed to an award or a decline.
+                  </span>
+                </li>
+              )}
               <li className="flex items-start gap-3 py-2">
                 <Tag tone={openReviews > 0 ? 'warning' : 'success'}>
                   {openReviews > 0 ? 'Check' : 'Reviews in'}
