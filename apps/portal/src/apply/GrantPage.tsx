@@ -294,7 +294,8 @@ function headline(loaded: Loaded): StatItem[] {
       label: 'Spent so far',
       value: pounds(spend.totals.actualMinor, currency),
       detail:
-        latest === undefined
+        // The funder can change the total too, and then it is not what the report said.
+        latest?.actualMinor !== spend.totals.actualMinor
           ? `${used(spend.totals.actualMinor, committed)} of the budget`
           : `${used(spend.totals.actualMinor, committed)} of the budget, up to ${dateWords(latest.periodEnd)}`,
     });

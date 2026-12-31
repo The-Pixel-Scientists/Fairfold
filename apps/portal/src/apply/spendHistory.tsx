@@ -123,6 +123,11 @@ export function SpendHistory({
                   </td>
                   <td className={cx(number, 'hidden pr-0 text-muted sm:table-cell')}>
                     {dateWords(tenantDay(report.reportedAt))}
+                    {report.replacedFrom !== null && (
+                      <span className="block text-sm">
+                        Replaced one first sent {dateWords(tenantDay(report.replacedFrom))}
+                      </span>
+                    )}
                   </td>
                 </tr>
               );

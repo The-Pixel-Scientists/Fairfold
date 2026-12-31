@@ -730,7 +730,28 @@ describe('an award after it is made', () => {
         'portal',
       );
     await answer(dated('2026-10-31', 400_000));
-    await answer(dated('2026-10-31', 500_000));
+    // Neither changes what has been spent by the later date reported already.
+    const earlier = await answer<{
+      totals: { actualMinor: number };
+      history: { periodEnd: string; replacedFrom: string | null }[];
+    }>(dated('2026-10-31', 500_000));
+    expect(earlier.totals.actualMinor).toBe(1_250_050);
+    expect(earlier.history.map(({ replacedFrom }) => replacedFrom !== null)).toEqual([true, false]);
+    // The report that was replaced is kept in the grant's history.
+    const [replacing] = await t.rows<{ changes: Record<string, unknown> }>(
+      `SELECT changes FROM app.audit_event
+        WHERE entity_id = $1 AND action = 'grants.application.spend_reported'
+        ORDER BY occurred_at DESC LIMIT 1`,
+      [id],
+    );
+    expect(replacing?.changes).toMatchObject({
+      'grants.spend_report.period_end': { before: '2026-10-31', after: '2026-10-31' },
+      'grants.spend_report.actual_minor': { before: 400_000, after: 500_000 },
+      'grants.spend_report.lines': {
+        before: ['Staff, 2027: £4,000', 'Equipment, 2027: nothing entered'],
+        after: ['Staff, 2027: £5,000', 'Equipment, 2027: nothing entered'],
+      },
+    });
     const future = await dated('2999-01-01', 1);
     expect(future.statusCode).toBe(400);
     expect(future.json<Problem>().detail).toBe(awardMessages.spendDate);
@@ -767,7 +788,7 @@ describe('an award after it is made', () => {
         actualMinor: null,
       },
     ]);
-    // Put the line back where the rest of this test expects it.
+    // Saving again for the latest date replaces it.
     await answer(dated(new Date().toISOString().slice(0, 10), 1_250_050));
     const mineToo = await answer<{ history: { periodEnd: string }[] }>(
       t.send(t.ann, 'GET', mine(id, '/spend'), undefined, 'portal'),
@@ -792,6 +813,19 @@ describe('an award after it is made', () => {
     );
     expect(stray.statusCode).toBe(409);
     expect(stray.json<Problem>().detail).toBe(awardMessages.spendLineGone);
+
+    // Nothing is spent on a grant before the day it starts, once that is agreed.
+    await answer(
+      t.send(t.managerA, 'PUT', staff(id, '/dates'), {
+        startsOn: '2026-11-01',
+        endsOn: '2027-10-31',
+        startedOn: null,
+        endedOn: null,
+      }),
+    );
+    const before = await dated('2026-10-31', 600_000);
+    expect(before.statusCode).toBe(400);
+    expect(before.json<Problem>().detail).toBe(awardMessages.spendBeforeStart);
 
     await answer(post(id, '/close', { underspendMinor: 0 }));
     const late = await t.send(

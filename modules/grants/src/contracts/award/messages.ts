@@ -69,6 +69,7 @@ export const awardMessages = {
   spendAmount: 'Enter the amount spent, such as 1250 or 1250.50.',
   spendDate:
     'Enter the date your spending is up to, such as 30 11 2026. It cannot be in the future.',
+  spendBeforeStart: 'Enter a date on or after the day the grant starts.',
   closed: 'This award is closed, so it can no longer change.',
   financeReference:
     'Enter a reference of up to 60 letters, numbers, spaces and . / _ : # -, starting with a letter or number.',

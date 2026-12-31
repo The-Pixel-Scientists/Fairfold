@@ -70,7 +70,16 @@ const columnsIn = (currency: string): readonly Column<Row>[] => [
     key: 'reportedAt',
     header: 'Sent',
     align: 'end',
-    cell: (row) => <SentOn at={row.reportedAt} />,
+    cell: (row) => (
+      <>
+        <SentOn at={row.reportedAt} />
+        {row.replacedFrom !== null && (
+          <span className="block text-sm text-muted">
+            Replaces a report for the same date, first sent <SentOn at={row.replacedFrom} />
+          </span>
+        )}
+      </>
+    ),
   },
 ];
 
@@ -126,6 +135,11 @@ function History({
         format={(value) => pounds(value, budget.currency)}
         formatDate={dateOf}
       />
+      {reports.some(({ replacedFrom }) => replacedFrom !== null) && (
+        <p className="text-body text-muted">
+          What a replaced report said is in the history of this submission.
+        </p>
+      )}
       <DataTable
         caption="Spending reports, latest first"
         captionHidden

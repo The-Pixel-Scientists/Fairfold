@@ -86,10 +86,12 @@ const spend = {
   },
   closed: false,
   work: { startsOn: null, endsOn: null },
+  agreedStart: null,
   history: [
     {
       periodEnd: '2026-11-30',
       reportedAt: '2026-12-01T10:00:00.000Z',
+      replacedFrom: null,
       actualMinor: 63_000,
       committedMinor: 420_000,
       lines: [

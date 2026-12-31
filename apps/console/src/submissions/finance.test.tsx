@@ -141,6 +141,7 @@ describe('a submission’s budget and payments', () => {
     const report = (periodEnd: string, actualMinor: number) => ({
       periodEnd,
       reportedAt: `${periodEnd}T15:00:00.000Z`,
+      replacedFrom: null,
       actualMinor,
       committedMinor: 570_000,
       lines: [],
@@ -149,7 +150,10 @@ describe('a submission’s budget and payments', () => {
       [`GET ${AWARD}/spend-history`]: ok({
         currency: 'GBP',
         work: { startsOn: '2027-02-01', endsOn: '2027-06-30' },
-        reports: [report('2027-03-31', 150_000), report('2027-06-30', 400_000)],
+        reports: [
+          report('2027-03-31', 150_000),
+          { ...report('2027-06-30', 400_000), replacedFrom: '2027-06-30T09:00:00.000Z' },
+        ],
       }),
     });
     const { panel } = await openTab();
@@ -165,7 +169,8 @@ describe('a submission’s budget and payments', () => {
     ]);
     const table = panel.getByRole('table', { name: 'Spending reports, latest first' });
     expect(rowsOf(table)).toEqual([
-      '30 Jun 2027£4,00070%+£2,50030 Jun 2027',
+      // It took the place of another for the same date, and says so (#1079).
+      '30 Jun 2027£4,00070%+£2,50030 Jun 2027Replaces a report for the same date, first sent 30 Jun 2027',
       '31 Mar 2027£1,50026%–31 Mar 2027',
     ]);
   });

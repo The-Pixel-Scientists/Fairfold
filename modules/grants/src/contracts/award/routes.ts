@@ -544,6 +544,8 @@ export type SpendReportLine = z.infer<typeof spendReportLineSchema>;
 export const spendReportSchema = z.object({
   periodEnd: z.iso.date(),
   reportedAt: z.iso.datetime(),
+  /** When the first report for this date was sent, if a later one has replaced it. Otherwise null. */
+  replacedFrom: z.iso.datetime().nullable(),
   actualMinor: z.int(),
   committedMinor: z.int(),
   lines: z.array(spendReportLineSchema),
@@ -575,6 +577,8 @@ export type SpendHistory = z.infer<typeof spendHistorySchema>;
 export const applicantSpendSchema = budgetSchema.extend({
   closed: z.boolean(),
   work: workDatesSchema,
+  /** The day the grant was agreed to start, before which no spending is taken. Null for no such day. */
+  agreedStart: z.iso.date().nullable(),
   history: z.array(spendReportSchema),
 });
 
