@@ -3,7 +3,14 @@
 // The log's facts in the content style's words: dates as 14 October 2026,
 // 2:05pm, codes as plain names, and values as text.
 
-import { formatDay, momentWords, modules } from '@pixel-scientists/domain/platform';
+import {
+  formatDay,
+  formatMoney,
+  formatNumber,
+  isCurrency,
+  momentWords,
+  modules,
+} from '@pixel-scientists/domain/platform';
 import { auditClientWords } from '@pixel-scientists/domain/platform/audit-log';
 import type { AuditEvent } from '@pixel-scientists/domain/platform/audit-log';
 
@@ -60,10 +67,31 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 type Kept = Exclude<AuditEvent['changes'][string]['before'], undefined>;
 
-/** A kept value as text. */
-export function valueText(value: Kept): string {
-  if (Array.isArray(value)) return value.length === 0 ? 'None' : value.map(valueText).join(', ');
+/** The currency an event itself says its amounts are in, where it changed that too. */
+export function eventCurrency(changes: AuditEvent['changes']): string | undefined {
+  const [, change] = Object.entries(changes).find(([id]) => id.endsWith('.currency')) ?? [];
+  const code = change?.after ?? change?.before;
+  return typeof code === 'string' ? code : undefined;
+}
+
+/**
+ * An amount kept in pence, as money (#1076). With no currency to be sure of, as
+ * in the audit log, it has no sign: £ on a grant in euros would be wrong.
+ */
+function moneyText(amountMinor: number, currency = ''): string {
+  if (isCurrency(currency)) return formatMoney({ amountMinor, currency });
+  return formatNumber(amountMinor / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** A kept value as text. `field` is the column it was in, which says whether it is money. */
+export function valueText(value: Kept, field = '', currency?: string): string {
+  if (Array.isArray(value)) {
+    return value.length === 0
+      ? 'None'
+      : value.map((one) => valueText(one, field, currency)).join(', ');
+  }
   if (value === null) return 'Empty';
+  if (typeof value === 'number' && field.endsWith('_minor')) return moneyText(value, currency);
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'string' && DAY.test(value)) return formatDay(value);
   return String(value);

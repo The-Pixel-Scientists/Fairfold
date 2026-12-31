@@ -594,7 +594,7 @@ function PurchaseRecord({ loaded }: { loaded: Purchase }) {
         documents={purchase.documents}
         editable={!purchase.project.closed}
       />
-      <RecordHistory load={loadHistory} what="this purchase" />
+      <RecordHistory load={loadHistory} what="this purchase" currency={purchase.currency} />
       {asking !== null && (
         <AskDialog
           purchase={purchase}

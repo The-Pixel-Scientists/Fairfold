@@ -35,7 +35,8 @@ never below 12 months. See
 
 Choose a row, or press Enter on it, to open its details. **What changed**
 lists each field with its old and new value, where the software kept them.
-Some values are not kept, and the details say "Not recorded". The log
+Some values are not kept, and the details say "Not recorded". An amount is shown
+as money, and an organisation or fund by its name now. The log
 shows the names of team members only, never an applicant's. A trustee who is
 not also on your team is shown as an applicant is, without a name.
 
@@ -43,14 +44,14 @@ not also on your team is shown as an applicant is, without a name.
 
 Above the table, **Filter the audit log** offers:
 
-| Filter | What it does |
-| --- | --- |
-| **Module** | Only events from one module |
-| **Action** | Only one kind of action. The choices depend on the module |
-| **Kind of record** | Only events about one kind of thing, such as a decision |
-| **Record ID** | Only events about one record. Enter the whole ID |
-| **Person** | Only events caused by one team member |
-| **From** and **To** | Only events between two dates |
+| Filter               | What it does                                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module**           | Only events from one module                                                                                                                                    |
+| **Action**           | Only one kind of action. The choices depend on the module                                                                                                      |
+| **Kind of record**   | Only events about one kind of thing, such as a decision                                                                                                        |
+| **Record ID**        | Only events about one record. Enter the whole ID                                                                                                               |
+| **Person**           | Only events caused by one team member                                                                                                                          |
+| **From** and **To**  | Only events between two dates                                                                                                                                  |
 | **Views of records** | Choose **Left out** to hide events that only say someone looked at a record, found it in a search or saw a preview. Exports, downloads and sign-ins still show |
 
 1. Choose your filters.

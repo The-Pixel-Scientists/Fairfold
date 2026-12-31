@@ -72,6 +72,24 @@ const rows = () => screen.getAllByRole('row').slice(1);
 const rowAt = (index: number) => within(rows()[index] as HTMLElement);
 
 describe('the audit log', () => {
+  it('shows an amount as money, in the currency the event names (#1076)', async () => {
+    const user = userEvent.setup();
+    await openLog({
+      [EVENTS]: page([
+        event(1, {
+          'dca.contract.value_minor': { before: 4_500_000, after: 4_750_050 },
+          'dca.contract.currency': { after: 'GBP' },
+        }),
+      ]),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: /^View details of application stage changed/ }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Application stage changed' });
+    expect(dialog.textContent).toContain('Before£45,000');
+    expect(dialog.textContent).toContain('After£47,500.50');
+  });
+
   it('lists events newest first, in words, with the time in the funder time zone', async () => {
     await openLog();
 

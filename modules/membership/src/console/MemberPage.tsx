@@ -317,13 +317,13 @@ function Emails({ member }: { member: Member }) {
   );
 }
 
-function History({ memberId }: { memberId: string }) {
+function History({ memberId, currency }: { memberId: string; currency: string }) {
   const load = useCallback(
     (query: RecordHistoryQuery) =>
       call(getMembershipMemberHistory, { params: { memberId }, query }),
     [memberId],
   );
-  return <RecordHistory load={load} what="this member" />;
+  return <RecordHistory load={load} what="this member" currency={currency} />;
 }
 
 /** What a member of staff may do now, as buttons, the likeliest first. */
@@ -487,7 +487,7 @@ function MemberView({ initial, choices }: { initial: Member; choices: MemberChoi
           {
             id: 'history',
             label: 'History',
-            content: <History key={round} memberId={member.id} />,
+            content: <History key={round} memberId={member.id} currency={member.currency} />,
           },
         ]}
       />

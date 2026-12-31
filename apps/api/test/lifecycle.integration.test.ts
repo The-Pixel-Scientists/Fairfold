@@ -5,9 +5,12 @@
 // their dates and never lost, a new holder of a role ends the last one's the
 // day before, and the audit log holds keys, ids and dates only.
 
+import { randomUUID } from 'node:crypto';
+
 import { lifecycleMessages } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { addActor } from './approvals-support.ts';
 import { accepted } from './decisions-api.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
@@ -141,6 +144,29 @@ describe('a grant over time', () => {
       before: 'under_offer',
       after: 'awarded',
     });
+    // Its decision's changes are in it, for whoever may see a decision before its release (#1076).
+    const decided = all.events.find(({ action }) => action === 'grants.decision.recorded');
+    expect(decided?.changes['grants.decision.amount_minor']).toMatchObject({ after: 2_500_000 });
+    // Anybody else reads of it once it is released.
+    await t.rows(
+      `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+       VALUES ($1, 'custom_grant_reader', 'Grant reader', '{grants.applications.read}', $2, $2)`,
+      [t.tenantA.id, t.managerA.membershipId],
+    );
+    const reader = await addActor(t.tenantA, ['custom_grant_reader']);
+    const read = async () =>
+      (
+        await answer<History>(
+          t.send(
+            { ...reader, membershipId: reader.id, app: 'console' },
+            'GET',
+            `/console/submissions/${made.id}/history`,
+          ),
+        )
+      ).events.map(({ action }) => action);
+    expect(await read()).not.toContain('grants.decision.recorded');
+    await answer(t.release(made.round.open.round.id));
+    expect(await read()).toContain('grants.decision.recorded');
     const nobody = await history('?by=00000000-0000-4000-8000-000000000000');
     expect(nobody.events).toEqual([]);
     const elsewhere = await t.send(t.managerB, 'GET', `/console/submissions/${made.id}/history`);
@@ -164,6 +190,41 @@ describe('a status from a day to come (#1134)', () => {
     expect(now.status).toEqual({ status: 'offer_withdrawn', effectiveOn: '2026-12-01' });
     expect(now.next).toEqual({ status: 'completed', effectiveOn: '2090-06-30' });
     expect(now.history).toHaveLength(2);
+  });
+});
+
+describe('an application withdrawn before its award was released (#1162)', () => {
+  it('is in no figure, keeps its decision, and is told to whoever recorded it', async () => {
+    const made = await t.submitted();
+    // Whoever recorded it has a record with an email, as accepting an invitation makes.
+    const address = `manager-${randomUUID()}@example.org`;
+    await t.rows(
+      `WITH made AS (
+         INSERT INTO party.party (tenant_id, kind) VALUES ($1, 'person') RETURNING id, tenant_id
+       ) INSERT INTO party.person (tenant_id, id, email, user_id)
+         SELECT tenant_id, id, $2, $3 FROM made`,
+      [t.tenantA.id, address, t.managerA.userId],
+    );
+    await t.recorded(made.id, accepted(25_000));
+    const onRegister = async () =>
+      (
+        await answer<{ grants: { id: string }[] }>(t.send(t.managerA, 'GET', '/console/grants'))
+      ).grants.some((grant) => grant.id === made.id);
+    expect(await onRegister()).toBe(true);
+    const before = t.sent.length;
+    await answer(t.send(t.ann, 'POST', `/portal/applications/${made.id}/withdraw`));
+    expect(await onRegister()).toBe(false);
+    const award = await answer<{ awardMinor: number | null }>(
+      t.send(t.managerA, 'GET', `/console/submissions/${made.id}/award`),
+    );
+    expect(award.awardMinor).toBeNull();
+    expect(
+      await t.rows('SELECT id FROM grants.decision WHERE application_id = $1', [made.id]),
+    ).toHaveLength(1);
+    const mail = t.sent.slice(before);
+    expect(mail).toMatchObject([
+      { to: address, subject: expect.stringContaining('has withdrawn an application') as string },
+    ]);
   });
 });
 

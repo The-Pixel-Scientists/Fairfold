@@ -591,7 +591,7 @@ function OwedRecord({ loaded, kinds }: { loaded: OwedDetail; kinds: readonly Owe
         record="this money owed"
         title="Tasks"
       />
-      <RecordHistory key={saves} load={history} what="this money owed" />
+      <RecordHistory key={saves} load={history} what="this money owed" currency={owed.currency} />
 
       {opened === 'receipt' && <ReceiptDialog {...dialog} />}
       {opened === 'plan' && <PlanDialog {...dialog} />}

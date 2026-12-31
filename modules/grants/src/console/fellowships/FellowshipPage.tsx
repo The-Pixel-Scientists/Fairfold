@@ -571,12 +571,12 @@ function DetailsPanel({ view, fellowship, open, setOpen, form, canChange }: Part
   );
 }
 
-function History({ submissionId }: { submissionId: string }) {
+function History({ submissionId, currency }: { submissionId: string; currency: string }) {
   const load = useCallback(
     (query: RecordHistoryQuery) => call(getSubmissionHistory, { params: { submissionId }, query }),
     [submissionId],
   );
-  return <RecordHistory load={load} what="this fellowship" />;
+  return <RecordHistory load={load} what="this fellowship" currency={currency} />;
 }
 
 function Whole({ submissionId, loaded }: { submissionId: string; loaded: FellowshipView }) {
@@ -686,7 +686,7 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
         <div className="flex flex-col gap-6">
           <DetailsPanel {...props} />
           <PeoplePanel {...props} />
-          <History key={saves} submissionId={submissionId} />
+          <History key={saves} submissionId={submissionId} currency={view.stipend.currency} />
         </div>
       </div>
     </div>

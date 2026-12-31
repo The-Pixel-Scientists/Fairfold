@@ -250,12 +250,12 @@ const columnsIn = (currency: string): readonly Column<ClaimItem>[] => [
   },
 ];
 
-function History({ claimId }: { claimId: string }) {
+function History({ claimId, currency }: { claimId: string; currency: string }) {
   const load = useCallback(
     (query: RecordHistoryQuery) => call(getExpenseClaimHistory, { params: { claimId }, query }),
     [claimId],
   );
-  return <RecordHistory load={load} what="this claim" />;
+  return <RecordHistory load={load} what="this claim" currency={currency} />;
 }
 
 type Asking = 'check' | 'return' | 'pay' | 'approve' | 'refuse' | 'take-back';
@@ -432,7 +432,7 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
           ]}
         />
       </Panel>
-      <History key={claim.updatedAt} claimId={claim.id} />
+      <History key={claim.updatedAt} claimId={claim.id} currency={claim.currency} />
       {asking === 'check' && (
         <CheckDialog {...dialog} onSaved={saved('Checked. Someone else can approve it now.')} />
       )}

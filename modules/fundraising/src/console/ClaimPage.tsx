@@ -575,7 +575,7 @@ function ClaimRecord({ claim, onChanged }: { claim: Claim; onChanged: () => void
           ]}
         />
       </Panel>
-      <RecordHistory load={loadHistory} what="this claim" />
+      <RecordHistory load={loadHistory} what="this claim" currency={GIFT_AID_CURRENCY} />
       {open === 'sent' && (
         <SentDialog
           claim={claim}
