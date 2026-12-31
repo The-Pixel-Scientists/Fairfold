@@ -456,6 +456,45 @@ const wordFor = (word: Word, kind: 'role' | 'outcome', key: string) => {
   return wording in wordingCatalogue ? word(wording as WordingKey) : key;
 };
 
+/** The last change to the dates, said at the top of the page as the email said it. */
+function FellowshipChanged({
+  change,
+  calledOff,
+}: {
+  change: NonNullable<OwnFellowship['latestChange']>;
+  /** Whether the change called reviews off. */
+  calledOff: boolean;
+}) {
+  const ends = dateWords(change.endsOnAfter);
+  const was = `It was due to end on ${dateWords(change.endsOnBefore)}.`;
+  const { title, says, tone } = {
+    extension: { title: `Your fellowship now ends on ${ends}`, says: was, tone: 'info' },
+    pause: {
+      title: `Your fellowship is paused from ${dateWords(change.effectiveOn)}`,
+      says:
+        change.expectedBackOn === null
+          ? 'No day is set yet for you to come back.'
+          : `The funder expects you back on ${dateWords(change.expectedBackOn)}.`,
+      tone: 'warning',
+    },
+    return: {
+      title: `Your fellowship is no longer paused from ${dateWords(change.effectiveOn)}`,
+      says: `It now ends on ${ends}.`,
+      tone: 'info',
+    },
+    early_end: {
+      title: `Your fellowship ends early, on ${ends}`,
+      says: `${was}${calledOff ? ' The reviews planned for after that day are called off.' : ''}`,
+      tone: 'warning',
+    },
+  }[change.kind] as { title: string; says: string; tone: 'info' | 'warning' };
+  return (
+    <Notice tone={tone} title={title}>
+      {says} If you did not expect this, send the funder a message.
+    </Notice>
+  );
+}
+
 /** The fellow's own fellowship (#119): where and until when, who supports them, and their reviews. */
 function Fellowship({ fellowship, word }: { fellowship: OwnFellowship; word: Word }) {
   const { standing, expectedBackOn, endsOn, firstEndsOn } = fellowship;
@@ -489,13 +528,17 @@ function Fellowship({ fellowship, word }: { fellowship: OwnFellowship; word: Wor
                 key={index}
                 title={review.title}
                 detail={
-                  review.heldOn === null
-                    ? `Due ${dateWords(review.dueOn)}`
-                    : `Held ${dateWords(review.heldOn)}`
+                  review.heldOn !== null
+                    ? `Held ${dateWords(review.heldOn)}`
+                    : `${review.calledOff ? 'Was due' : 'Due'} ${dateWords(review.dueOn)}`
                 }
                 tag={
                   <Tag tone={review.outcome === null ? 'neutral' : 'info'}>
-                    {review.outcome === null ? 'To come' : wordFor(word, 'outcome', review.outcome)}
+                    {review.outcome !== null
+                      ? wordFor(word, 'outcome', review.outcome)
+                      : review.calledOff
+                        ? 'Called off'
+                        : 'To come'}
                   </Tag>
                 }
               />
@@ -596,6 +639,12 @@ function grantView(
     },
     body: (
       <>
+        {fellowship !== null && fellowship.latestChange !== null && (
+          <FellowshipChanged
+            change={fellowship.latestChange}
+            calledOff={fellowship.reviews.some((review) => review.calledOff)}
+          />
+        )}
         {stats.length > 0 && <Stats label="Your grant in figures" items={stats} />}
         <Block title="What to do next">
           <ToDo tasks={tasksOf(loaded, word, dayOf)} unsure={loaded.unsure} retry={retry} />

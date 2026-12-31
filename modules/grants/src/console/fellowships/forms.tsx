@@ -650,6 +650,10 @@ export function ChangeForm({
           onChange={setTypedEnd}
         />
       )}
+      <p className="text-body text-muted">
+        The fellow gets an email with the new dates, without the reason.
+        {kind === 'early_end' && ' Reviews planned for after the new last day are called off.'}
+      </p>
       <WordSelect
         field="reason"
         label="Reason"

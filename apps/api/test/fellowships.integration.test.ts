@@ -167,6 +167,35 @@ describe('setting a fellowship up', () => {
       400,
       fellowshipMessages.stipendLeft,
     );
+    // No instalment falls before the fellowship starts (#1150).
+    await refused(
+      post(id, '/stipend', { totalMinor: 400_000, firstOn: addDays(startsOn, -1), everyMonths: 3 }),
+      400,
+      fellowshipMessages.outsideDates,
+    );
+  });
+
+  it('keeps what its title, cohort and hours were before a change', async () => {
+    const { id, hostId, startsOn, endsOn } = await underWay();
+    await answer(
+      t.send(t.managerA, 'PUT', path(id), {
+        title: 'Seagrass',
+        hostOrganisationId: hostId,
+        startsOn,
+        endsOn,
+        timePercent: 60,
+        cohort: '2030',
+      }),
+    );
+    const events = await t.events<{ changes: Record<string, unknown> }>(
+      'grants.application.fellowship_set',
+      [id],
+    );
+    expect(events.at(-1)?.changes).toMatchObject({
+      'grants.fellowship.title': { before: 'Kelp and coastal light', after: 'Seagrass' },
+      'grants.fellowship.cohort': { before: startsOn.slice(0, 4), after: '2030' },
+      'grants.fellowship.time_percent': { before: 100, after: 60 },
+    });
   });
 });
 
@@ -317,6 +346,107 @@ describe('through a fellowship', () => {
       409,
       fellowshipMessages.alreadyEnded,
     );
+  });
+});
+
+describe('telling the fellow', () => {
+  const messagesTo = (id: string) =>
+    t.rows<{ subject: string; body: string; user_id: string }>(
+      `SELECT th.subject, m.body, p.user_id
+         FROM grants.application_message am
+         JOIN app.message_thread th ON th.id = am.thread_id
+         JOIN app.message m ON m.thread_id = am.thread_id
+         JOIN grants.message_notification n ON n.message_id = m.id
+         JOIN party.person p ON p.id = n.recipient_person_id
+        WHERE am.application_id = $1 AND th.subject LIKE 'Your fellowship%'
+        ORDER BY m.created_at`,
+      [id],
+    );
+  const own = async (id: string) =>
+    (
+      await answer<{ fellowship: OwnFellowship | null }>(
+        t.send(t.ann, 'GET', `/portal/applications/${id}/fellowship`),
+      )
+    ).fellowship;
+
+  it('emails them about a pause and an early end, without the reason, and calls later reviews off', async () => {
+    const { id, endsOn } = await underWay();
+    await changed(id, '/reviews', {
+      reviews: [
+        { title: 'Before the end', dueOn: addDays(today, -60) },
+        { title: 'After the end', dueOn: addDays(today, -10) },
+      ],
+    });
+    expect((await own(id))?.latestChange).toBeNull();
+    await changed(id, '/changes', {
+      kind: 'pause',
+      reason: 'agreed_leave',
+      effectiveOn: addDays(today, 5),
+      expectedBackOn: addDays(today, 50),
+    });
+    expect((await own(id))?.latestChange).toMatchObject({
+      kind: 'pause',
+      effectiveOn: addDays(today, 5),
+    });
+
+    const end = addDays(today, -30);
+    const ended = await changed(id, '/changes', {
+      kind: 'early_end',
+      reason: 'new_role',
+      endsOn: end,
+    });
+    expect(
+      ended.fellowship?.reviews.map(({ title, overdue, calledOff }) => [title, overdue, calledOff]),
+    ).toEqual([
+      ['Before the end', true, false],
+      ['After the end', false, true],
+    ]);
+    const after = await own(id);
+    expect(after?.latestChange).toEqual({
+      kind: 'early_end',
+      effectiveOn: end,
+      expectedBackOn: null,
+      endsOnBefore: endsOn,
+      endsOnAfter: end,
+    });
+    expect(after?.reviews.map(({ calledOff }) => calledOff)).toEqual([false, true]);
+
+    // One planned since is meant, so it stands.
+    const again = await changed(id, '/reviews', {
+      reviews: [{ title: 'Exit review', dueOn: addDays(today, 20) }],
+    });
+    expect(again.fellowship?.reviews.at(-1)).toMatchObject({
+      title: 'Exit review',
+      calledOff: false,
+    });
+
+    const told = await messagesTo(id);
+    expect(told.map(({ subject, user_id: to }) => [subject, to])).toEqual([
+      ['Your fellowship is paused', t.ann.userId],
+      ['Your fellowship is ending early', t.ann.userId],
+    ]);
+    expect(told[0]?.body).toContain('We expect you back on');
+    expect(told[1]?.body).toContain('The reviews planned for after that day are called off.');
+    expect(JSON.stringify(told)).not.toMatch(/leave|new_role|new role/i);
+  });
+
+  it('refuses an early end before a pause that has begun', async () => {
+    const { id } = await underWay();
+    await changed(id, '/changes', {
+      kind: 'pause',
+      reason: 'agreed_leave',
+      effectiveOn: addDays(today, -40),
+    });
+    await refused(
+      post(id, '/changes', { kind: 'early_end', reason: 'other', endsOn: addDays(today, -41) }),
+      400,
+      fellowshipMessages.beforeLastChange,
+    );
+    await changed(id, '/changes', {
+      kind: 'early_end',
+      reason: 'other',
+      endsOn: addDays(today, -40),
+    });
   });
 });
 
