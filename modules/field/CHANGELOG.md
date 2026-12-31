@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A visit whose phone gave a time in the future is recorded at the time it
+  arrived. The audit log keeps the time the phone gave.
+
 ## Up to v1.2.0
 
 - Monitoring visits on a phone with no signal: taking one out, its checklist,

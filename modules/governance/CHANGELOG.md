@@ -4,6 +4,18 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A policy or a meeting's minutes can't be approved when the words changed after
+  they were opened.
+- The wording, votes and subject of a decision made between meetings stay as the
+  trustees answered them. The history shows what a decision said before.
+- An interest declared with an answer counts in the decision, one that ends today
+  still counts today, and one that an answer relied on can't be removed.
+- Past months of the risk picture keep the levels then in force.
+
 ## v1.2.0
 
 - A meeting pack downloads whatever is in its names and titles, and gives the day

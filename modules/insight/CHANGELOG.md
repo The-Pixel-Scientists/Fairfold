@@ -4,6 +4,12 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- The grants dashboard adds up awards as they stand after variations.
+
 ## v1.2.2
 
 ### Added

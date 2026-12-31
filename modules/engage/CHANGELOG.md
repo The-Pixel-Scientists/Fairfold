@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A mailing, event, story or template keeps what it said before a change, and a
+  template has a history.
+
 ## v1.2.2
 
 - Somebody archived or deleted in Mailchimp, where it can't say whether they had

@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A form can't be saved over newer answers from another window or device. The page
+  shows both and asks which to keep.
+
 ## v1.2.2
 
 ### Added

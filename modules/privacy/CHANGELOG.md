@@ -4,6 +4,22 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A request made in the portal keeps the person's own words, and they are told if
+  its kind changes.
+- A request or breach entered late says when it was entered. Closing a request as
+  completed with nothing sent asks first.
+- An impact assessment can't be approved when its words changed after it was
+  opened.
+- A breach past its 72 hours comes first on the overview.
+- Closing an objection asks whether it was to marketing, and stops all of it if
+  so.
+- The page before an erasure lists the person's open requests and grants, what the
+  law keeps and any legal hold.
+
 ## Up to v1.2.0
 
 ### Added

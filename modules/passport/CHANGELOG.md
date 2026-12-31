@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A second copy of an organisation's profile says what changed since the one
+  before, and marks a date that moved on the same file.
+
 ## Up to v1.2.0
 
 - The organisation's side: a profile with its details, people, yearly

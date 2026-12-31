@@ -4,6 +4,16 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A concern, and how a case was closed, keep what they said before (migration
+  0650).
+- A start that was undone no longer sets the waiting time, a corrected note no
+  longer counts as contact, and a case closed twice counts once. The migration
+  corrects dates already recorded.
+
 ## v1.2.2
 
 ### Fixed

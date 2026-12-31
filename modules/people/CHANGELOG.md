@@ -4,6 +4,15 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- Staff are told when a candidate applied before, and each person counts once for
+  a vacancy.
+- A cleared offer check and a changed salary keep what they said, and a referee
+  with the candidate's own name is pointed out.
+
 ## v1.2.0
 
 - Removing a reference also removes the referee's details that the candidate gave.

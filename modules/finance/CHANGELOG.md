@@ -4,6 +4,30 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A cancelled payment run keeps what it held, and a payment that was in a saved
+  payment file says so in any later run (migration 0630).
+- A run keeps the name each payee was approved under, and says what they are
+  called now.
+- The warning about an account that a payment came back from stays, however the
+  payment is sent again. Undoing a return keeps its day, reason and note in the
+  history.
+- A paid date after today is refused, in the funder's own time zone (migration
+  0631).
+- The wait for new bank details leaves out the days off set in Settings (migration
+  0632).
+- Money owed can't come to more than is left on its grant, and a debt with a
+  write-off ever asked for can't be cancelled. The list says who closed each one
+  and why.
+- A run says which payees have new bank details waiting, which payees hold it up
+  and who could approve it instead, and which payments it left out and why.
+- Whoever approves bank details sees the name on the account beside the payee's.
+- A payment run says when another payee has used the same account, however its
+  number was written (migration 0670).
+
 ## v1.2.2
 
 ### Fixed
