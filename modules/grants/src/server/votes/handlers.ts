@@ -693,8 +693,12 @@ export function voteHandlers(deps: VoteDependencies) {
     const forward = new Set(
       body.options.filter(({ goesForward }) => goesForward).map(({ optionId }) => optionId),
     );
+    const gone = new Set(options.filter(({ withdrawn }) => withdrawn).map(({ id }) => id));
+    if ([...forward].some((id) => gone.has(id))) {
+      throw refuse('body.options', voteMessages.withdrawnForward);
+    }
     const unexplained = passedOver(count.results as CountedOption[], forward).filter(
-      (id) => answers.get(id)?.reason === '',
+      (id) => !gone.has(id) && answers.get(id)?.reason === '',
     );
     if (unexplained.length > 0) {
       throw deps.refuse(
@@ -736,7 +740,13 @@ export function voteHandlers(deps: VoteDependencies) {
     if (vote.status === 'published') throw refuseState(voteMessages.published);
     if (vote.status !== 'confirmed') throw refuseState(voteMessages.confirmFirst);
     const options = await optionsOf(tx, vote.id);
-    if (options.some(({ released }) => !released)) throw refuseState(voteMessages.undecided);
+    // One withdrawn is never decided, so it holds nobody up. It cannot be shown as going forward.
+    if (options.some(({ withdrawn, goes_forward: forward }) => withdrawn && forward === true)) {
+      throw refuseState(voteMessages.withdrawnSince);
+    }
+    if (options.some(({ withdrawn, decision }) => !withdrawn && decision === null)) {
+      throw refuseState(voteMessages.undecided);
+    }
     await voteDb(tx)
       .updateTable('grants.vote')
       .set({ status: 'published', updated_by: context.membership.id })

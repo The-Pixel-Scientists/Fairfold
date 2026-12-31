@@ -135,12 +135,15 @@ export const grants: SchemaCatalogue = {
             'tenant_id',
             'id',
             'vote_id',
+            'application_id',
             'position',
             'title',
             'summary',
             'cost_minor',
             'goes_forward',
           ]),
+          // Its policy lets it see withdrawn applications alone (migration 0611).
+          ...columns('SELECT', 'grants.application', ['tenant_id', 'id', 'status']),
           ...columns('SELECT', 'grants.vote_voter', ['tenant_id', 'id', 'vote_id', 'key_hash']),
           ...columns('SELECT', 'grants.vote_mark', ['tenant_id', 'voter_id']),
           ...columns('SELECT', 'grants.vote_count', [
@@ -158,6 +161,7 @@ export const grants: SchemaCatalogue = {
           'grants.round policy public_vote_select',
           'grants.vote policy public_vote_select',
           'grants.vote_option policy public_vote_select',
+          'grants.application policy public_vote_select',
           'grants.vote_voter policy public_vote_select',
           'grants.vote_mark policy public_vote_select',
           'grants.vote_count policy public_vote_select',

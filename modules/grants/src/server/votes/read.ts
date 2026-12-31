@@ -74,10 +74,12 @@ export interface OptionRecord {
   readonly outcome_reason: string;
   readonly organisation_id: string | null;
   readonly applicant_person_id: string;
-  readonly released: boolean;
+  readonly withdrawn: boolean;
+  /** What its applicant has been told, and null until they have. */
+  readonly decision: Outcome | null;
 }
 
-/** The ballot paper in its own order, with each project's applicant and whether they have their decision. */
+/** The ballot paper in its own order, with each project's applicant and the decision they have been told. */
 export function optionsOf(tx: Tx, voteId: string): Promise<OptionRecord[]> {
   return voteDb(tx)
     .selectFrom('grants.vote_option as o')
@@ -93,16 +95,13 @@ export function optionsOf(tx: Tx, voteId: string): Promise<OptionRecord[]> {
       'o.outcome_reason',
       'a.organisation_id',
       'a.applicant_person_id',
+      eb('a.status', '=', 'withdrawn').$castTo<boolean>().as('withdrawn'),
       eb
-        .exists(
-          eb
-            .selectFrom('grants.decision as d')
-            .select('d.id')
-            .whereRef('d.application_id', '=', 'a.id')
-            .where('d.released_at', 'is not', null),
-        )
-        .$castTo<boolean>()
-        .as('released'),
+        .selectFrom('grants.decision as d')
+        .select('d.outcome')
+        .whereRef('d.application_id', '=', 'a.id')
+        .where('d.released_at', 'is not', null)
+        .as('decision'),
     ])
     .where('o.vote_id', '=', voteId)
     .orderBy('o.position')
@@ -210,7 +209,9 @@ export async function voteDetail(
         option.goes_forward === null
           ? null
           : { goesForward: option.goes_forward, reason: option.outcome_reason },
-      decisionReleased: option.released,
+      decisionReleased: option.decision !== null,
+      ...(option.decision === null ? {} : { decision: option.decision }),
+      ...(option.withdrawn ? { withdrawn: true } : {}),
     })),
     register: { ...register, remindedAt: vote.reminded_at?.toISOString() ?? null },
     turnout: days,
@@ -272,21 +273,25 @@ export async function voteList(tx: Tx, query: VoteQuery): Promise<VoteList> {
       .execute(),
     db
       .selectFrom('grants.vote_option as o')
+      .innerJoin('grants.application as a', 'a.id', 'o.application_id')
       .select((eb) => [
         'o.vote_id',
         eb.fn.countAll<string>().as('options'),
         eb.fn
           .countAll<string>()
           .filterWhere(
-            eb.not(
-              eb.exists(
-                eb
-                  .selectFrom('grants.decision as d')
-                  .select('d.id')
-                  .whereRef('d.application_id', '=', 'o.application_id')
-                  .where('d.released_at', 'is not', null),
+            eb.and([
+              eb('a.status', '<>', 'withdrawn'),
+              eb.not(
+                eb.exists(
+                  eb
+                    .selectFrom('grants.decision as d')
+                    .select('d.id')
+                    .whereRef('d.application_id', '=', 'o.application_id')
+                    .where('d.released_at', 'is not', null),
+                ),
               ),
-            ),
+            ]),
           )
           .as('undecided'),
       ])

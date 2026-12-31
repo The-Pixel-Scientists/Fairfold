@@ -17,7 +17,7 @@ const outcomeTones: Readonly<Record<Outcome, TagTone>> = {
   declined: 'danger',
 };
 
-export function OutcomeTag({ decision }: { decision: DecisionRow['decision'] }) {
+export function OutcomeTag({ decision }: { decision: { readonly outcome: Outcome } | null }) {
   const outcomeWord = useOutcomeWord();
   return decision === null ? (
     <span className="text-muted">No decision yet</span>

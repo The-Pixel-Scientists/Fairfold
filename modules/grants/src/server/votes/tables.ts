@@ -5,7 +5,7 @@
 // `links_sent` and `link_sent_at` are the worker's alone. Inserts take
 // `tenant_id` from `app.current_tenant_id()`, never from a value.
 
-import type { VoteKind, VoterRoute } from '../../contracts/index.ts';
+import type { Outcome, VoteKind, VoterRoute } from '../../contracts/index.ts';
 import type { Tx } from '../programme/tables.ts';
 
 /** A column the database fills in, so an insert may leave it out (kysely's `Generated`). */
@@ -111,7 +111,12 @@ export type VoteTables = {
     organisation_id: string | null;
     submitted_at: Date;
   };
-  'grants.decision': { id: string; application_id: string; released_at: Date | null };
+  'grants.decision': {
+    id: string;
+    application_id: string;
+    outcome: Outcome;
+    released_at: Date | null;
+  };
   'app.audit_event': { action: string; entity_id: string };
   'app.tenant': { id: string; slug: string; name: string };
 };
