@@ -60,6 +60,8 @@ export const assignmentSchema = z.object({
   scored: z.boolean(),
   assignedAt: z.iso.datetime(),
   submittedAt: z.iso.datetime().nullable(),
+  /** The applicant has changed their answers since this review was submitted. Absent when they have not. */
+  answersChanged: z.boolean().optional(),
 });
 
 export type Assignment = z.infer<typeof assignmentSchema>;

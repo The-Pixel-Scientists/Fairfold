@@ -10,6 +10,7 @@ import {
   EmptyState,
   Link,
   LoadingState,
+  Notice,
   PageHeader,
   ShortcutsDialog,
   Tag,
@@ -23,6 +24,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Review } from '../../contracts/index.ts';
 import { loadReview } from './loaders.ts';
 import { useHeadingFocus } from '../forms/useHeadingFocus.ts';
+import { formatMoment } from '../programme/format.ts';
 import { ScorePage, useParam } from './Page.tsx';
 import { REVIEWS_PATH } from './paths.ts';
 import { ScorePanel } from './ScorePanel.tsx';
@@ -137,6 +139,14 @@ function Workspace({ review }: { review: Review }) {
             You are scoring the application, not the organisation. Names, contact details and
             anything that could identify the applicant are left out for every reviewer.
           </p>
+          {review.answersChangedAt !== undefined && (
+            <Notice tone="warning" title="Answers changed since this review">
+              The applicant changed their answers on {formatMoment(review.answersChangedAt)}, after
+              {status === 'submitted'
+                ? ' you submitted these scores. What you see here is what the application says now.'
+                : ' you saved these scores. Read the application again and check each score before you submit.'}
+            </Notice>
+          )}
           <AnswerView
             sections={definition.sections}
             visible={visibleFields(definition, review.answers)}

@@ -95,6 +95,8 @@ export const decisionRowSchema = z.object({
   /** Why its scores are left out for this reader. Absent when they are not. */
   withheld: withheldSchema.optional(),
   reviews: z.int(),
+  /** How many of those were submitted before the applicant changed their answers. Absent when none was. */
+  reviewsBeforeChange: z.int().optional(),
   /** What the budget they sent adds up to. Null with no budget, absent from an older server. */
   amountAsked: moneySchema.nullable().optional(),
   decision: decisionSchema.nullable(),

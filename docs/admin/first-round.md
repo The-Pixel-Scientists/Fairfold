@@ -159,6 +159,9 @@ It keeps its stage and the date it was submitted.
   submitted.
 - Once they have sent it again, **See what changed** shows each answer they
   changed, before and after. A file they replaced can still be opened there.
+- A review given before the change is marked **Answers changed since this
+  review**, on the review itself, on the application and under **Decisions**.
+  The score still counts. If you need a new one, assign another reviewer.
 - If you take the request back instead, the application keeps whatever they had
   changed by then.
 

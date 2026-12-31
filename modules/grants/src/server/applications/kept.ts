@@ -107,6 +107,27 @@ export async function answersUnderChange(
   return new Map(rows.map((row) => [row.application_id, row.answers as Answers]));
 }
 
+/** When each application's answers last changed after it was submitted, for those whose have. */
+export async function answersChangedAt(
+  tx: Tx,
+  applicationIds: readonly string[],
+): Promise<ReadonlyMap<string, Date>> {
+  if (applicationIds.length === 0) return new Map();
+  const rows = await applicationsDb(tx)
+    .selectFrom('grants.application_revision')
+    .select((eb) => ['application_id', eb.fn.max('closed_at').as('changed_at')])
+    .where('application_id', 'in', applicationIds)
+    .where('closing', 'is not', null)
+    .where((eb) => eb(eb.fn<number>('cardinality', ['changed_fields']), '>', 0))
+    .groupBy('application_id')
+    .execute();
+  return new Map(
+    rows.flatMap((row) =>
+      row.changed_at === null ? [] : [[row.application_id, new Date(row.changed_at)] as const],
+    ),
+  );
+}
+
 /** The answers staff read, with the files of each file question: those last sent to them. */
 export async function submittedAnswers(
   tx: Tx,

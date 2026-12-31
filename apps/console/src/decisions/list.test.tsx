@@ -100,6 +100,25 @@ describe('the decisions of a round', () => {
     expect(within(breadcrumbs).getByText('Community Spaces Fund')).toBeTruthy();
   });
 
+  it('says how many reviews came before the applicant changed their answers (#1115)', async () => {
+    stubApi(
+      pageReads(
+        list([row(1, { reviewsBeforeChange: 2 }), row(2, { reviewsBeforeChange: 1 }), row(3)]),
+      ),
+    );
+    openConsole(PATH);
+
+    await screen.findByRole('table', { name: TABLE });
+    const said = bodyRows().map(
+      (line) => /Answers changed since (these reviews|1 review)/.exec(line.textContent)?.[0],
+    );
+    expect(said).toEqual([
+      'Answers changed since these reviews',
+      'Answers changed since 1 review',
+      undefined,
+    ]);
+  });
+
   it('says plainly that applicants see nothing until decisions are released', async () => {
     stubApi(pageReads());
     openConsole(PATH);

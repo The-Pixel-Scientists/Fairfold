@@ -8,6 +8,7 @@ import { currencyOf, type Money } from '@pixel-scientists/domain/platform';
 
 import { applicantNames } from '../applicants.ts';
 import type { Decision, DecisionList, DecisionRow } from '../../contracts/index.ts';
+import { answersChangedAt } from '../applications/kept.ts';
 import { adjustedMeans } from '../assessment/patterns.ts';
 import { meanOf, shown, weightedTotal } from '../assessment/totals.ts';
 import { withheldFrom } from '../assessment/withheld.ts';
@@ -74,18 +75,24 @@ export async function readDecision(tx: Tx, submissionId: string): Promise<Decisi
 async function reviewsOf(
   tx: Tx,
   roundId: string,
-): Promise<ReadonlyMap<string, { mean: number; reviews: number }>> {
+): Promise<ReadonlyMap<string, { mean: number; reviews: number; beforeChange: number }>> {
   const rows = await decisionsDb(tx)
     .selectFrom('grants.assignment as a')
     .innerJoin('grants.score as s', 's.assignment_id', 'a.id')
     .innerJoin('grants.rubric_criterion as c', 'c.id', 's.criterion_id')
-    .select(['a.application_id', 'a.id as assignment_id', 's.score', 'c.weight'])
+    .select(['a.application_id', 'a.id as assignment_id', 'a.submitted_at', 's.score', 'c.weight'])
     .where('a.round_id', '=', roundId)
     .where('a.status', '=', 'submitted')
     .execute();
   type Scores = { weight: number; score: number }[];
   const totals = new Map<string, Map<string, Scores>>();
-  for (const { application_id, assignment_id, ...scored } of rows) {
+  const changedAt = await answersChangedAt(tx, [...new Set(rows.map((row) => row.application_id))]);
+  const before = new Map<string, Set<string>>();
+  for (const { application_id, assignment_id, submitted_at, ...scored } of rows) {
+    const changed = changedAt.get(application_id);
+    if (submitted_at !== null && changed !== undefined && changed > submitted_at) {
+      before.set(application_id, (before.get(application_id) ?? new Set()).add(assignment_id));
+    }
     const reviews = totals.get(application_id) ?? new Map<string, Scores>();
     reviews.set(assignment_id, [...(reviews.get(assignment_id) ?? []), scored]);
     totals.set(application_id, reviews);
@@ -93,7 +100,11 @@ async function reviewsOf(
   return new Map(
     [...totals].map(([applicationId, reviews]) => [
       applicationId,
-      { mean: meanOf([...reviews.values()].map(weightedTotal)) ?? 0, reviews: reviews.size },
+      {
+        mean: meanOf([...reviews.values()].map(weightedTotal)) ?? 0,
+        reviews: reviews.size,
+        beforeChange: before.get(applicationId)?.size ?? 0,
+      },
     ]),
   );
 }
@@ -248,6 +259,9 @@ export async function readDecisionList(
         ...(adjusted.enough ? { adjustedScore: points(adjustedMean) } : {}),
         ...(withheld === undefined ? {} : { withheld }),
         reviews: scored?.reviews ?? 0,
+        ...(scored === undefined || scored.beforeChange === 0
+          ? {}
+          : { reviewsBeforeChange: scored.beforeChange }),
         amountAsked: row.asked === null ? null : money(row.asked, round.budget.currency),
         decision,
         email: row.email_status,

@@ -17,7 +17,7 @@ import type {
   ReviewSummary,
   ScoresInput,
 } from '../../contracts/index.ts';
-import { submittedAnswers } from '../applications/kept.ts';
+import { answersChangedAt, submittedAnswers } from '../applications/kept.ts';
 import { definitionOf } from '../forms/read.ts';
 import { readCriteria, readQuestions, reviewKindNames } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -150,7 +150,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     const criteria = (await readCriteria(tx, [row.stage_id])).get(row.stage_id) ?? [];
     const saved = await assessmentDb(tx)
       .selectFrom('grants.score')
-      .select(['criterion_id', 'score', 'comment'])
+      .select(['criterion_id', 'score', 'comment', 'updated_at'])
       .where('assignment_id', '=', row.id)
       .execute();
     const questions = (await readQuestions(tx, [row.stage_id])).get(row.stage_id) ?? [];
@@ -160,6 +160,14 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       .where('assignment_id', '=', row.id)
       .execute();
     const changed = row.status === 'assigned' ? await changedSince(tx, row.id) : [];
+    // A score saved and not submitted was given for the answers it was saved beside.
+    const scoredAt =
+      row.submitted_at ??
+      saved.reduce<Date | null>(
+        (first, { updated_at: at }) => (first === null || at < first ? at : first),
+        null,
+      );
+    const answeredAt = (await answersChangedAt(tx, [row.application_id])).get(row.application_id);
     await context.audit.read({
       action: 'grants.application.viewed',
       entityId: row.application_id,
@@ -182,6 +190,9 @@ export function reviewHandlers(deps: AssessmentDependencies) {
       questions,
       rubric: rubricMark(criteria, questions),
       ...(changed.length === 0 ? {} : { changedSince: changed }),
+      ...(scoredAt !== null && answeredAt !== undefined && answeredAt > scoredAt
+        ? { answersChangedAt: answeredAt.toISOString() }
+        : {}),
       replies: questions.flatMap((question) => {
         const reply = answered.find((a) => a.question_id === question.id);
         return reply === undefined ? [] : [{ questionId: question.id, text: reply.answer }];

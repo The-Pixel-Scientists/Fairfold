@@ -73,6 +73,8 @@ export const reviewSchema = reviewSummarySchema.extend({
    * an answer on them, by id, in a review still open. Absent when none has.
    */
   changedSince: z.array(idSchema).optional(),
+  /** When the applicant changed their answers, where that was after these scores were given. */
+  answersChangedAt: z.iso.datetime().optional(),
 });
 
 export type Review = z.infer<typeof reviewSchema>;

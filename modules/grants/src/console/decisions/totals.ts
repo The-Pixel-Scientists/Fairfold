@@ -80,6 +80,12 @@ export function budgetWords(list: DecisionList): string {
 export const countOf = (count: number, one: string, other = `${one}s`): string =>
   `${formatNumber(count)} ${count === 1 ? one : other}`;
 
+/** How many of the reviews behind a score were given before the applicant changed their answers. */
+export const beforeChangeWords = (before: number, reviews: number): string =>
+  before === reviews
+    ? `Answers changed since ${reviews === 1 ? 'this review' : 'these reviews'}`
+    : `Answers changed since ${countOf(before, 'review')}`;
+
 /** "2 reasons, with feedback", or nothing where neither is recorded. */
 export function saidWords(decision: DecisionRow['decision']): string {
   const reasons = decision?.reasons?.length ?? 0;
