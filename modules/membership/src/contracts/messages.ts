@@ -128,6 +128,7 @@ export const membershipRefusals = {
     'Your organisation does not have a second person approve applications. Decide it here.',
   asked: 'A colleague has been asked to approve this application already.',
   ownApplication: 'This is about you, so someone else must decide it.',
+  ownRecord: 'This is about you, so someone else must do it.',
 
   settled: 'This is settled already. Read it again to see where it stands.',
   paidPart: 'Part of this has been paid. Refund it or put the payment right first.',

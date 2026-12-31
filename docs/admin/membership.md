@@ -138,7 +138,10 @@ or read your bank account.
 
 Every subscription, joining fee and event place is an amount under **Money**.
 Open one to record a payment, a refund or a change. Paying part leaves the rest
-owed. You can also tick several amounts and choose **Record as paid**.
+owed. You can also tick several amounts and choose **Record as paid**. If you are
+a member too, or look after an organisation's membership, a colleague records
+what you pay and makes any change to it. The same goes for adding you as a member
+and changing your grade.
 
 - If you made a mistake, choose **Take back** beside the payment. The payment
   and the correction both stay in the history.

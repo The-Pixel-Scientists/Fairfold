@@ -118,6 +118,7 @@ everyone else.
 Look at the certificate, then record that you saw it: its level, the day, and
 when it lapses. **Do not keep a copy, and do not write down its number or what
 it says.** There is no box for either. Fairfold does not carry out checks.
+Somebody else records a check or training of your own.
 
 **References and checks** lists everything that has lapsed, will lapse soon or
 was never asked for, across all your volunteers. Members who work with

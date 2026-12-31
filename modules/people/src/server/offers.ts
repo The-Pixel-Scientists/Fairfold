@@ -65,7 +65,7 @@ export async function answerOffer(
 
 export function offerHandlers(deps: PeopleDependencies) {
   const { refuse, field, now } = helpers(deps);
-  const { hold, move, tell } = moving(deps);
+  const { hold, notOwn, move, tell } = moving(deps);
   const { toCandidate, requireNamed } = candidateHandlers(deps);
 
   async function makeOffer({
@@ -79,6 +79,7 @@ export function offerHandlers(deps: PeopleDependencies) {
     // Nobody offers a job to someone they are still shortlisting blind.
     await requireNamed(tx, context, candidateId);
     const row = await hold(tx, candidateId);
+    await notOwn(tx, context, [row]);
     if (row.ended_at !== null) throw refuse('ended');
     if ((await openOffer(tx, candidateId)) !== undefined) throw refuse('offerOpen');
     const stage = firstStage(await readStages(tx), 'offer');
@@ -134,7 +135,7 @@ export function offerHandlers(deps: PeopleDependencies) {
   }: Args<CandidateParams & { body: OfferStatusInput }>): Promise<Candidate> {
     const { candidateId } = input.params;
     const { status, note } = input.body;
-    await hold(tx, candidateId);
+    await notOwn(tx, context, [await hold(tx, candidateId)]);
     const offer = await openOffer(tx, candidateId);
     if (offer === undefined) throw refuse('offerDone');
     if (status === 'withdrawn') {
@@ -170,7 +171,7 @@ export function offerHandlers(deps: PeopleDependencies) {
   }>): Promise<Candidate> {
     const { candidateId, itemId } = input.params;
     const { seenOn, level } = input.body;
-    await hold(tx, candidateId);
+    await notOwn(tx, context, [await hold(tx, candidateId)]);
     if (seenOn !== null && seenOn > (await funderToday(tx, now()))) {
       throw field('seenOn', 'futureDay');
     }

@@ -68,7 +68,7 @@ export const isToScore = ({ standing }: MyScoring['candidates'][number]): boolea
 
 export function scoringHandlers(deps: PeopleDependencies) {
   const { refuse, field } = helpers(deps);
-  const { hold } = moving(deps);
+  const { hold, notOwn } = moving(deps);
   const { toCandidate } = candidateHandlers(deps);
 
   async function listMyScoring({ tx, context }: Args<unknown>): Promise<MyScoringList> {
@@ -298,6 +298,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
     const { member } = await seat(tx, context, candidateId, step);
     // Held, so the candidate cannot be moved on while the scores are sent.
     const row = await hold(tx, candidateId);
+    await notOwn(tx, context, [row]);
     const vacancy = (await readVacancies(tx, [row.vacancy_id])).get(row.vacancy_id);
     if (vacancy === undefined) throw deps.notFound();
     if (step === 'sift' && vacancy.sift_finished_at !== null) throw refuse('siftOver');
@@ -412,6 +413,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
   }: Args<{ params: { candidateId: string; sheetId: string } }>): Promise<Candidate> {
     const { candidateId, sheetId } = input.params;
     const row = await hold(tx, candidateId);
+    await notOwn(tx, context, [row]);
     const sheet = ((await readSheets(tx, [candidateId])).get(candidateId) ?? []).find(
       (one) => one.id === sheetId,
     );

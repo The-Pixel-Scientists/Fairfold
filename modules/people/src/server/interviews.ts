@@ -42,7 +42,7 @@ const MAX_LIST = 500;
 
 export function interviewHandlers(deps: PeopleDependencies) {
   const { refuse, field, now } = helpers(deps);
-  const { hold, tell } = moving(deps);
+  const { hold, notOwn, tell } = moving(deps);
 
   async function toList(
     tx: Tx,
@@ -373,7 +373,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
     const slot = await heldSlot(tx, input.params.slotId);
     if (slot.candidate_id === null) throw refuse('slotNotBooked');
     if (slot.starts_at > now()) throw refuse('slotStarted');
-    await hold(tx, slot.candidate_id);
+    await notOwn(tx, context, [await hold(tx, slot.candidate_id)]);
     await peopleDb(tx)
       .updateTable('people.slot')
       .set({ outcome: input.body.outcome, updated_by: context.membership.id })

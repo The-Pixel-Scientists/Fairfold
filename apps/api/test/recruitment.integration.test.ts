@@ -1313,3 +1313,79 @@ describe('the person behind it', () => {
     expect(back.candidates.map(({ id }) => id)).toEqual([candidate.id]);
   });
 });
+
+describe('an application of their own', () => {
+  it('is left to somebody else at every step', async () => {
+    const own = await signedMember(t.tenantA, 'recruiter', 'Orla', 'reviewer');
+    const [person] = await rowsOf<{ id: string }>(
+      t.tenantA,
+      `SELECT id FROM party.person WHERE user_id = '${own.userId}'`,
+    );
+    const personId = person?.id ?? '';
+    const vacancy = await anOpenJob(
+      {},
+      {
+        scorersNeeded: 1,
+        panel: [{ membershipId: own.membershipId, sifts: true, interviews: true }],
+      },
+    );
+    const add = (member: Member) =>
+      send(
+        'POST',
+        '/candidates',
+        { vacancyId: vacancy.id, personId, heardId: null, message: 'I would like to.' },
+        member,
+      );
+    await refused(add(own), 'ownRecord');
+    const { id } = await answer<Candidate>(add(recruiter), 201);
+
+    const path = `/scoring/${id}?step=sift`;
+    const page = await get<ScoringPage>(path, own);
+    await refused(send('PUT', path, scores(page, 4), own), 'ownRecord');
+    await refused(
+      send('PUT', `/candidates/${id}`, { heardId: null, note: 'Good.' }, own),
+      'ownRecord',
+    );
+
+    const moveTo = (name: string, member: Member) =>
+      send(
+        'POST',
+        '/candidates/moves',
+        {
+          candidateIds: [id],
+          stageId: stage(name),
+          reasonId: null,
+          note: '',
+          tell: false,
+          goAhead: true,
+        },
+        member,
+      );
+    const hired = settings.stages.find(({ kind }) => kind === 'hired')?.name ?? '';
+    await refused(moveTo(hired, own), 'ownRecord');
+
+    await close(vacancy);
+    await answer(send('POST', `/vacancies/${vacancy.id}/sift`, { goAhead: true }));
+    const offer = {
+      salaryMinor: 9_000_000,
+      salaryPer: 'year',
+      startsOn: null,
+      replyBy: null,
+      terms: '',
+      why: 'The best of them.',
+      tell: false,
+    };
+    await refused(send('POST', `/candidates/${id}/offers`, offer, own), 'ownRecord');
+    await answer(send('POST', `/candidates/${id}/offers`, offer), 201);
+    await refused(
+      send('POST', `/candidates/${id}/offer`, { status: 'accepted', note: '' }, own),
+      'ownRecord',
+    );
+    const check = item('Criminal record check');
+    const seen = { seenOn: day(0), level: '' };
+    await refused(send('PUT', `/candidates/${id}/checks/${check}`, seen, own), 'ownRecord');
+    await answer(send('PUT', `/candidates/${id}/checks/${check}`, seen));
+    await answer(send('POST', `/candidates/${id}/offer`, { status: 'accepted', note: '' }));
+    await answer(moveTo(hired, recruiter));
+  });
+});

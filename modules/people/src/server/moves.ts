@@ -108,6 +108,16 @@ export function moving(deps: PeopleDependencies) {
     return row;
   }
 
+  /** Refuses a member who would decide anything about an application of their own. */
+  async function notOwn(
+    tx: Tx,
+    context: PeopleContext,
+    rows: readonly Pick<CandidateRow, 'person_id'>[],
+  ): Promise<void> {
+    const mine = await deps.personFor(tx, context.session.userId);
+    if (mine !== null && rows.some((row) => row.person_id === mine)) throw refuse('ownRecord');
+  }
+
   /**
    * Emails a candidate that there is news, and nothing of what it is. Only
    * someone who applied on the portal has a page there to read it on.
@@ -188,5 +198,5 @@ export function moving(deps: PeopleDependencies) {
     }
   }
 
-  return { hold, move, tell };
+  return { hold, notOwn, move, tell };
 }

@@ -968,13 +968,23 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     };
   }
 
+  /** Refuses a member who would record, change or remove a check of their own. */
+  async function notOwn(
+    tx: Tx,
+    context: VolunteersContext,
+    { person_id }: Pick<VolunteerRow, 'person_id'>,
+  ): Promise<void> {
+    const mine = await deps.personFor(tx, context.session.userId);
+    if (mine !== null && person_id === mine) throw refuse('evidenceOwn');
+  }
+
   async function recordEvidence({
     tx,
     context,
     input,
   }: Args<VolunteerParams & { body: EvidenceInput }>) {
     const { volunteerId } = input.params;
-    await readVolunteer(tx, volunteerId);
+    await notOwn(tx, context, await readVolunteer(tx, volunteerId));
     const by = context.membership.id;
     const values = await evidenceValues(tx, input.body, by);
     const db = volunteersDb(tx);
@@ -1038,6 +1048,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
   }: Args<{ params: { volunteerId: string; evidenceId: string }; body: EvidenceInput }>) {
     const { volunteerId, evidenceId } = input.params;
     const row = await ownEvidence(tx, volunteerId, evidenceId);
+    await notOwn(tx, context, await readVolunteer(tx, volunteerId));
     if (row.requirement_id !== input.body.requirementId) throw field('requirementId', 'itemGone');
     const values = await evidenceValues(tx, input.body, context.membership.id, row);
     await volunteersDb(tx)
@@ -1071,6 +1082,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
   }: Args<{ params: { volunteerId: string; evidenceId: string } }>) {
     const { volunteerId, evidenceId } = input.params;
     await ownEvidence(tx, volunteerId, evidenceId);
+    await notOwn(tx, context, await readVolunteer(tx, volunteerId));
     await context.audit.record({ action: 'volunteers.evidence.removed', entityId: evidenceId });
     await volunteersDb(tx).deleteFrom('volunteers.evidence').where('id', '=', evidenceId).execute();
     return toVolunteer(tx, volunteerId);

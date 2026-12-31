@@ -43,6 +43,7 @@ import {
 } from './context.ts';
 import { certificates, hasCertificate } from './certificates.ts';
 import { doneIn } from './development-reads.ts';
+import { aboutCaller } from './own.ts';
 import {
   atStanding,
   dueToRenew,
@@ -451,6 +452,11 @@ export function memberHandlers(deps: MembershipDependencies) {
     await gradeFor(tx, body.gradeId, body.kind);
     await checkParty(tx, body);
     checkTerm(await todayFor(tx), body);
+    // They apply on the portal, as anyone does, and somebody else answers.
+    const self = await deps.personFor(tx, context.session.userId);
+    if (self !== null && (body.partyId === self || body.contactIds.includes(self))) {
+      throw refuse('ownRecord');
+    }
     if ((await heldFor(tx, body.kind, body.partyId)) !== null) {
       throw field('partyId', 'alreadyMember');
     }
@@ -584,6 +590,7 @@ export function memberHandlers(deps: MembershipDependencies) {
   }: Args<OnMember & { body: { gradeId: string } }>): Promise<Member> {
     const row = await reads.hold(tx, input.params.memberId);
     if (row.status !== 'member') throw refuse('notMember');
+    if ((await aboutCaller(deps)(tx, context, [row])).size > 0) throw refuse('ownRecord');
     const grade = await gradeFor(tx, input.body.gradeId, partyIdOf(row).kind);
     if (grade.id === row.grade_id) throw field('gradeId', 'sameGrade');
     await changeGrade(tx, context, row, grade);

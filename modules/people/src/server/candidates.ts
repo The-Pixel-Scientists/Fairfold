@@ -222,7 +222,7 @@ export function candidateReads(deps: PeopleDependencies) {
 export function candidateHandlers(deps: PeopleDependencies) {
   const { refuse, field, place, personOf } = helpers(deps);
   const { summaries } = candidateReads(deps);
-  const { hold, move, tell } = moving(deps);
+  const { hold, notOwn, move, tell } = moving(deps);
 
   async function sheetsFor(
     tx: Tx,
@@ -631,6 +631,8 @@ export function candidateHandlers(deps: PeopleDependencies) {
     if (vacancy.sift_finished_at !== null) throw refuse('siftOver');
     const person = (await deps.people(tx, [personId])).get(personId);
     if (person?.current !== true) throw field('personId', 'noPerson');
+    // They apply on the portal, as anyone does.
+    await notOwn(tx, context, [{ person_id: personId }]);
     const id = await add(tx, context, {
       vacancyId,
       personId,
@@ -652,6 +654,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
     const { candidateId } = input.params;
     const { heardId, note } = input.body;
     const row = await hold(tx, candidateId);
+    await notOwn(tx, context, [row]);
     // The page they read shows no note, so what they send back would wipe it.
     if (hiddenFrom(await blindTo(tx, context), row)) throw refuse('siftGoing');
     if (
@@ -690,6 +693,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
     const rows = await holdCandidates(tx, candidateIds);
     if (rows.length !== candidateIds.length) throw deps.notFound();
     if (rows.some((row) => row.cleared_at !== null)) throw refuse('cleared');
+    await notOwn(tx, context, rows);
     const to = (await readStages(tx)).find((stage) => stage.id === stageId);
     if (to === undefined || to.archived_at !== null) throw field('stageId', 'stageGone');
     if (rows.some((row) => row.stage_id === stageId)) throw field('stageId', 'sameStage');

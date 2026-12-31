@@ -43,6 +43,7 @@ import {
   type Tx,
 } from './context.ts';
 import { payerIndex, shareOut, takeOut, type Owed, type Share } from './matching.ts';
+import { aboutCaller } from './own.ts';
 import { memberReads } from './rows.ts';
 import { inUse, readLists, readRules } from './settings.ts';
 
@@ -300,9 +301,13 @@ export function moneyHandlers(deps: MembershipDependencies) {
   /**
    * Amounts held for a change, with the members they are for: always the
    * members first, as every other change to a membership does, so two
-   * requests cannot wait on each other.
+   * requests cannot wait on each other. Refused where one is the caller's own.
    */
-  async function hold(tx: Tx, chargeIds: readonly string[]): Promise<HeldCharge[]> {
+  async function hold(
+    tx: Tx,
+    context: MembershipContext,
+    chargeIds: readonly string[],
+  ): Promise<HeldCharge[]> {
     const members = await membershipDb(tx)
       .selectFrom('membership.charge')
       .select('member_id')
@@ -310,15 +315,20 @@ export function moneyHandlers(deps: MembershipDependencies) {
       .where('id', 'in', unique(chargeIds))
       .execute();
     if (members.length === 0) return [];
-    await reads.holdAll(
+    const held = await reads.holdAll(
       tx,
       members.map((row) => row.member_id),
     );
+    if ((await aboutCaller(deps)(tx, context, held)).size > 0) throw refuse('ownRecord');
     return holdCharges(tx, chargeIds);
   }
 
-  async function holdOne(tx: Tx, chargeId: string): Promise<HeldCharge & { paid: number }> {
-    const [charge] = await hold(tx, [chargeId]);
+  async function holdOne(
+    tx: Tx,
+    context: MembershipContext,
+    chargeId: string,
+  ): Promise<HeldCharge & { paid: number }> {
+    const [charge] = await hold(tx, context, [chargeId]);
     if (charge === undefined) throw deps.notFound();
     return { ...charge, paid: (await paidTowards(tx, [chargeId])).get(chargeId) ?? 0 };
   }
@@ -430,7 +440,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
   }: Args<{ body: PayCharges }>): Promise<Done> {
     const { chargeIds, ...how } = input.body;
     await checkPaid(tx, how);
-    const charges = await hold(tx, chargeIds);
+    const charges = await hold(tx, context, chargeIds);
     const paid = await paidTowards(tx, chargeIds);
     let done = 0;
     for (const charge of charges) {
@@ -454,7 +464,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
     }
     const today = await todayFor(tx);
     let done = 0;
-    for (const charge of await hold(tx, chargeIds)) {
+    for (const charge of await hold(tx, context, chargeIds)) {
       if (charge.status !== 'open') continue;
       await setStatus(tx, context, charge, 'written_off', today, reasonId);
       if (countsAsPaid) {
@@ -474,7 +484,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
     input,
   }: Args<OnCharge & { body: ChargeChange }>): Promise<Charge> {
     const { words, amountMinor, dueOn } = input.body;
-    const charge = await holdOne(tx, input.params.chargeId);
+    const charge = await holdOne(tx, context, input.params.chargeId);
     if (charge.status !== 'open') throw refuse('settled');
     if (amountMinor < charge.paid) throw field('amountMinor', 'tooLittle');
     await membershipDb(tx)
@@ -500,7 +510,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
   }
 
   async function cancelMembershipCharge({ tx, context, input }: Args<OnCharge>): Promise<Charge> {
-    const charge = await holdOne(tx, input.params.chargeId);
+    const charge = await holdOne(tx, context, input.params.chargeId);
     if (charge.status !== 'open') throw refuse('settled');
     if (charge.paid > 0) throw refuse('paidPart');
     await setStatus(tx, context, charge, 'cancelled', await todayFor(tx));
@@ -662,7 +672,11 @@ export function moneyHandlers(deps: MembershipDependencies) {
     const late = rows.findIndex(({ paidOn }) => paidOn > today);
     if (late !== -1) throw field(`rows.${String(late)}.paidOn`, 'paidAhead');
     const memberIds = unique(rows.map(({ memberId }) => memberId));
-    if ((await reads.holdAll(tx, memberIds)).length !== memberIds.length) throw deps.notFound();
+    const members = await reads.holdAll(tx, memberIds);
+    if (members.length !== memberIds.length) throw deps.notFound();
+    const own = await aboutCaller(deps)(tx, context, members);
+    const mine = rows.findIndex(({ memberId }) => own.has(memberId));
+    if (mine !== -1) throw field(`rows.${String(mine)}.memberId`, 'ownRecord');
     const open = [...(await owedNow(tx, memberIds)).values()].flat();
     const held = new Map(
       (
@@ -703,7 +717,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
   }: Args<OnCharge & { body: PaymentInput }>): Promise<Charge> {
     const { amountMinor, ...how } = input.body;
     await checkPaid(tx, how);
-    const charge = await holdOne(tx, input.params.chargeId);
+    const charge = await holdOne(tx, context, input.params.chargeId);
     if (charge.status !== 'open') throw refuse('settled');
     const left = charge.amount - charge.paid;
     if (amountMinor > left) throw field('amountMinor', 'tooMuch');
@@ -719,7 +733,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
   }: Args<OnCharge & { body: PaymentInput }>): Promise<Charge> {
     const { amountMinor, ...how } = input.body;
     await checkPaid(tx, how);
-    const charge = await holdOne(tx, input.params.chargeId);
+    const charge = await holdOne(tx, context, input.params.chargeId);
     if (amountMinor > charge.paid) throw field('amountMinor', 'refundTooMuch');
     await enter(tx, context, charge.id, { ...how, kind: 'refund', amount: -amountMinor });
     // Paid and then given back in full asks for nothing more. Part of it back leaves it settled.
@@ -735,7 +749,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
     input,
   }: Args<OnCharge<{ paymentId: string }>>): Promise<Charge> {
     const { chargeId, paymentId } = input.params;
-    const charge = await holdOne(tx, chargeId);
+    const charge = await holdOne(tx, context, chargeId);
     const entries = await paymentsOf(tx, chargeId);
     const entry = entries.find((payment) => payment.id === paymentId);
     if (entry === undefined || entry.kind === 'correction') throw deps.notFound();

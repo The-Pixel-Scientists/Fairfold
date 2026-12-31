@@ -1261,6 +1261,79 @@ describe('money', () => {
   });
 });
 
+describe('a membership of their own', () => {
+  it('and one they look after, is left to somebody else', async () => {
+    const own = await signedMember(t.tenantA, ['membership_manager'], 'Olive');
+    const joining = {
+      kind: 'person',
+      partyId: own.personId,
+      gradeId: grade('Member'),
+      contactIds: [],
+      number: null,
+      joinedOn: day(-400),
+      startsOn: day(-100),
+      endsOn: day(265),
+      note: '',
+    };
+    await refused(send('POST', '/members', joining, own), 'ownRecord');
+    const mine = await answer<Belongs>(send('POST', '/members', joining), 201);
+    await refused(
+      send('POST', `/members/${mine.id}/grade`, { gradeId: grade('Honorary member') }, own),
+      'ownRecord',
+    );
+    await answer(
+      send('POST', '/charges', {
+        memberIds: [mine.id],
+        words: 'Badge',
+        amountMinor: 1000,
+        dueOn: today,
+      }),
+      201,
+    );
+    const [charge] = await chargesOf(mine.id);
+    const id = charge?.id ?? '';
+    const how = { paidOn: today, methodId: null, reference: '' };
+    const tries: readonly (readonly [Method, string, object?])[] = [
+      ['POST', `/charges/${id}/payments`, { ...how, amountMinor: 1000 }],
+      ['POST', '/charges/payments', { ...how, chargeIds: [id] }],
+      [
+        'POST',
+        '/charges/write-offs',
+        { chargeIds: [id], reasonId: item('Goodwill'), countsAsPaid: false },
+      ],
+      ['PUT', `/charges/${id}`, { words: 'Badge', amountMinor: 1, dueOn: today }],
+      ['DELETE', `/charges/${id}`],
+    ];
+    for (const [method, path, body] of tries) {
+      await refused(send(method, path, body, own), 'ownRecord');
+    }
+    const row = { memberId: mine.id, ...how, amountMinor: 1000, owedMinor: 1000 };
+    const rows = [
+      { memberId: row.memberId, paidOn: today, amountMinor: 1000, reference: '', owedMinor: 1000 },
+    ];
+    expect(await problemAt(send('POST', '/statements', { methodId: null, rows }, own))).toEqual([
+      'body.rows.0.memberId',
+      membershipRefusals.ownRecord,
+    ]);
+    expect(await owing(mine.id)).toEqual([1, 1000]);
+
+    const paid = await answer<Charge>(pay(id, 1000), 201);
+    await refused(
+      send('POST', `/charges/${id}/refunds`, { ...how, amountMinor: 1000 }, own),
+      'ownRecord',
+    );
+    await refused(
+      send(
+        'POST',
+        `/charges/${id}/payments/${paid.payments[0]?.id ?? ''}/correction`,
+        undefined,
+        own,
+      ),
+      'ownRecord',
+    );
+  });
+});
+
 describe('renewing, lapsing and leaving', () => {
   it('asks once when the time comes, reminds, and follows on from the last term', async () => {
     const ending = await aMember({ startsOn: day(-355), endsOn: day(10) }, 'Beatrice');

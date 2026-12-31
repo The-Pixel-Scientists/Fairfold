@@ -141,6 +141,9 @@ carry out checks.
 Then move them to your hired stage. Fairfold does not hold staff records, so
 set them up in your payroll or HR system.
 
+If you apply for a job yourself, apply on the portal. A colleague scores your
+application, moves it on, and records the offer and the checks.
+
 ## Equality monitoring
 
 Once someone has applied, the portal offers them your equality questions. They

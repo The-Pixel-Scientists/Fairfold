@@ -931,6 +931,41 @@ describe('evidence across everyone', () => {
   });
 });
 
+describe('evidence of their own', () => {
+  it('is for somebody else to record, change and remove', async () => {
+    const own = await signedMember(t.tenantA, 'volunteer_coordinator');
+    const personId = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { user_id: own.userId, given_name: 'Synthetic' }),
+    );
+    const training = requirement('Safeguarding training');
+    const role = await aRole({ requirementIds: [training] });
+    const { id } = await answer<Volunteer>(
+      send('POST', '/volunteers', {
+        personId,
+        sinceOn: TODAY,
+        roleId: role.id,
+        stageId: stage('Active'),
+      }),
+      201,
+    );
+    const path = `/volunteers/${id}/evidence`;
+    const seen = {
+      requirementId: training,
+      status: 'seen',
+      level: '',
+      detail: '',
+      seenOn: '2026-11-10',
+      expiresOn: null,
+    };
+    await refused(send('POST', path, seen, own), 'evidenceOwn');
+    const recorded = await answer<Volunteer>(send('POST', path, seen));
+    const entry = `${path}/${recorded.evidence[0]?.id ?? ''}`;
+    await refused(send('PUT', entry, { ...seen, seenOn: '2026-11-11' }, own), 'evidenceOwn');
+    await refused(send('DELETE', entry, undefined, own), 'evidenceOwn');
+    await answer(send('DELETE', entry));
+  });
+});
+
 describe('shifts', () => {
   it('repeats at the same local time each week, across a clock change', async () => {
     const role = await aRole();
