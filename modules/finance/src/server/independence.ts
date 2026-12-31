@@ -5,9 +5,28 @@
 // the run's approvers did not approve the payee's bank details, and none of
 // them entered details the run pays. It is only tested at the release, so
 // this says beforehand which payees would hold a run up and who could help.
+// Nor could anybody whom the run pays, since nobody approves their own payment.
 
 import type { PaymentRunItem, PaymentRunStatus } from '../contracts/index.ts';
 import { financeDb, type FinanceDependencies, type Tx } from './context.ts';
+
+type People = {
+  'app.membership': { id: string; user_id: string };
+  'party.person': { id: string; user_id: string | null };
+};
+
+/** The members of staff who are themselves among the payees. */
+async function membersPaid(tx: Tx, payeeIds: readonly string[]): Promise<ReadonlySet<string>> {
+  if (payeeIds.length === 0) return new Set();
+  const rows = await tx
+    .$extendTables<People>()
+    .selectFrom('party.person as p')
+    .innerJoin('app.membership as m', 'm.user_id', 'p.user_id')
+    .select('m.id')
+    .where('p.id', 'in', [...new Set(payeeIds)])
+    .execute();
+  return new Set(rows.map(({ id }) => id));
+}
 
 /** A payee that holds a run up, and who could approve the run instead. */
 export interface HeldUp {
@@ -57,8 +76,12 @@ export async function heldUpBy(
   ]);
   const approved = new Set(decided.map((row) => row.decided_by));
   const entered = new Set(versions.map((row) => row.proposed_by));
+  const paid = await membersPaid(
+    tx,
+    versions.map((row) => row.payee_party_id),
+  );
   const couldApprove = members.filter(
-    (id) => id !== run.createdBy && !approved.has(id) && !entered.has(id),
+    (id) => id !== run.createdBy && !approved.has(id) && !entered.has(id) && !paid.has(id),
   );
   const last =
     run.approval !== null && run.approval.requiredApprovals - run.approval.approvals <= 1;

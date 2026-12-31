@@ -67,7 +67,9 @@ const columns: readonly Column<Row>[] = [
       const percent = progressPercent(summary, indicator.direction);
       const counted = countedWords(summary, indicator);
       const said = counted !== null && (
-        <span className="block max-w-64 text-sm whitespace-normal text-muted">{counted}</span>
+        <span className="block max-w-64 text-sm break-words whitespace-normal text-muted">
+          {counted}
+        </span>
       );
       if (percent === null) return said === false ? <None /> : said;
       // A small bar beside the words, so the column reads at a glance; the words carry it.

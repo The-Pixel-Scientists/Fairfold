@@ -81,6 +81,7 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'changed_by',
     'changed_at',
     'client_id',
+    'by_import',
   ],
   'grants.application': [
     'tenant_id',
@@ -166,6 +167,7 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'created_by',
     'requested_at',
     'requested_by',
+    'updated_at',
   ],
   'grants.agreement': [
     'tenant_id',

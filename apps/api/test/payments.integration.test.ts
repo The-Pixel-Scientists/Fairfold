@@ -2404,7 +2404,12 @@ describe('how many approvers a step needs', () => {
     const run = await ok<Run>(call(clerkB, 'POST', '/runs', {}), 201);
     await ok(call(clerkB, 'POST', `/runs/${run.id}/submit`));
     expect((await call(paid, 'POST', `/runs/${run.id}/approve`)).status).toBe(403);
-    await ok(call(signerB, 'POST', `/runs/${run.id}/approve`));
+    // Whoever approved the details holds the run up, and nobody it pays is named as a help.
+    const { heldUpBy } = await ok<{ heldUpBy: { payeePartyId: string; approvers: string[] }[] }>(
+      call(checker, 'POST', `/runs/${run.id}/approve`),
+    );
+    expect(heldUpBy).toEqual([expect.objectContaining({ payeePartyId: self })]);
+    expect(heldUpBy[0]?.approvers).toHaveLength(1);
   });
 });
 

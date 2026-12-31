@@ -43,7 +43,9 @@ type Indicator = Framework['indicators'][string];
 /** A bar to 100%, beside the words that say the same. */
 function Progress({ percent, counted }: { percent: number | null; counted: string | null }) {
   const said = counted !== null && (
-    <span className="ml-auto block max-w-64 text-sm whitespace-normal text-muted">{counted}</span>
+    <span className="ml-auto block max-w-64 text-sm break-words whitespace-normal text-muted">
+      {counted}
+    </span>
   );
   if (percent === null) return said === false ? <None /> : said;
   return (
