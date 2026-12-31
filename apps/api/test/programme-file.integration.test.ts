@@ -43,6 +43,7 @@ interface Imported {
   id: string;
   title: string;
   rounds: number;
+  leftOut: string[];
 }
 
 /** A programme in tenant A with a round of three stages, a rubric, both forms and changed emails. */
@@ -126,13 +127,13 @@ describe('the programme file', () => {
       'Reach',
     ]);
     expect(JSON.stringify(spring?.stages)).not.toMatch(/"id"/);
-    // A stage's kind of review travels with it; a due date belongs to one round and does not.
+    // A stage's kind of review and the day its reviews are due travel with it.
     expect(spring?.stages.map((stage) => stage.reviewKind)).toEqual([
       'assessment',
       'peer_review',
       'assessment',
     ]);
-    expect(JSON.stringify(spring?.stages)).not.toContain('2027-04-30');
+    expect(spring?.stages[1]?.reviewsDueOn).toBe('2027-04-30');
     // The published application form, not the newer draft, and never the monitoring form.
     expect(spring?.applicationForm?.sections[0]?.fields.map((field) => field.id)).toEqual([
       'f_title',
@@ -168,6 +169,76 @@ describe('the programme file', () => {
       [imported.id],
     );
     expect(versions.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('carries who can apply, and says who is invited is left out (#1170)', async () => {
+    const programme = await t.aProgramme({ title: `Entry ${randomUUID().slice(0, 8)}` });
+    const interest = await t.aRound(programme.id, {
+      title: 'Expressions of interest',
+      opensAt: '2027-01-04T09:00',
+      closesAt: '2027-03-01T17:00',
+    });
+    const full = await t.aRound(programme.id, {
+      title: 'Full applications',
+      opensAt: '2027-04-05T09:00',
+      closesAt: '2027-06-01T17:00',
+    });
+    const people = await t.aRound(programme.id, {
+      title: 'Fellowships',
+      opensAt: '2027-07-05T09:00',
+      closesAt: '2027-09-01T17:00',
+    });
+    const enter = (roundId: string, body: object) =>
+      answer(t.send(t.managerA, 'PUT', `/console/rounds/${roundId}/entry`, body));
+    await enter(full.id, {
+      access: 'invited',
+      interestRoundId: interest.id,
+      reapplyAfterMonths: 12,
+      refereesWanted: 2,
+    });
+    await enter(people.id, {
+      access: 'open',
+      interestRoundId: null,
+      reapplyAfterMonths: null,
+      applicants: 'individuals',
+      host: 'required',
+    });
+
+    const file = await answer<ProgrammeFile>(exportOf(programme.id));
+    const imported = await answer<Imported>(importAs(t.managerB, file), 201);
+    expect(imported.leftOut).toEqual([
+      '“Full applications”: the organisations invited to apply. The round is still for invited organisations only, so invite them again.',
+    ]);
+    const entries = await rowsOf(
+      t.tenantB,
+      `SELECT r.title, e.access, i.title AS fed_by, e.reapply_after_months AS wait,
+              e.applicants, e.host, e.referees_wanted AS referees
+         FROM grants.round r JOIN grants.round_entry e ON e.round_id = r.id
+         LEFT JOIN grants.round i ON i.id = e.interest_round_id
+        WHERE r.programme_id = $1 AND r.title <> 'Expressions of interest' ORDER BY r.title`,
+      [imported.id],
+    );
+    expect(entries).toEqual([
+      {
+        title: 'Fellowships',
+        access: 'open',
+        fed_by: null,
+        wait: null,
+        applicants: 'individuals',
+        host: 'required',
+        referees: 0,
+      },
+      {
+        title: 'Full applications',
+        access: 'invited',
+        fed_by: 'Expressions of interest',
+        wait: 12,
+        applicants: 'organisations',
+        host: 'none',
+        referees: 2,
+      },
+    ]);
+    expect(await answer<ProgrammeFile>(exportOf(imported.id, t.managerB))).toEqual(file);
   });
 
   it('holds the newest rounds of a programme with more than a file takes (#440)', async () => {

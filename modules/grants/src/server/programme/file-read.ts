@@ -19,6 +19,7 @@ import type {
   Flow,
   FlowFile,
   LabelsFile,
+  ProgrammeFile,
   ReminderSetting,
   RemindersFile,
   SavedView,
@@ -27,6 +28,7 @@ import type {
 } from '../../contracts/index.ts';
 import { triageDb } from '../triage/tables.ts';
 import { voteDb } from '../votes/tables.ts';
+import { entryOf } from './entry.ts';
 import type { Tx } from './tables.ts';
 import { localAt } from './time.ts';
 
@@ -103,6 +105,20 @@ export function flowForFile(flow: Flow, stages: readonly NamedStage[], names: Na
       return place === undefined ? [] : [{ stage: name, ...place }];
     }),
   };
+}
+
+/**
+ * Who can apply to a round, with the round that feeds it by its place among
+ * the file's. Who was invited stays behind, because a file names nobody.
+ */
+export async function entryForFile(
+  tx: Tx,
+  roundId: string,
+  rounds: readonly { readonly id: string }[],
+): Promise<NonNullable<ProgrammeFile['rounds'][number]['entry']>> {
+  const { interestRoundId, ...rules } = await entryOf(tx, roundId);
+  const from = rounds.findIndex(({ id }) => id === interestRoundId);
+  return { ...rules, interestRound: from === -1 ? null : from };
 }
 
 /**

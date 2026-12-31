@@ -16,7 +16,10 @@ holds:
   emails;
 - its rounds, with their dates, budgets and stages. A file holds the newest ten,
   and the page says so when it is full;
-- each stage's criteria, what each score means, and questions for reviewers;
+- who can apply to each round: everyone or only those invited, organisations or
+  individuals, any wait after a decline, and how many referees they name;
+- each stage's criteria, what each score means, questions for reviewers, and
+  the date its reviews are due;
 - the application form, the equality monitoring form and the progress report
   form;
 - the flow: paths, sign-offs, rules for new submissions, and what happens when
@@ -71,6 +74,7 @@ of yours is changed.
 | An answer in one of your own fields | It is kept if you have the field and it can hold that answer. Money is kept only if both organisations use the same currency |
 | A team | It is matched by name. Teams are never added |
 | A reviewer, or an owner in a flow or a view | They are found again only in the organisation the file came from. The file holds a reference, not a name |
+| A round for invited organisations | It is still only for those invited. The file does not say who they are, so invite them again |
 | A report question that measures an indicator | The question is kept. The link to the indicator is kept only if you have that indicator |
 | Where the programme funds | The words and the postcodes come across |
 | Standard agreement terms | The words come across |
