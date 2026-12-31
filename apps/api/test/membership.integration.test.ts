@@ -2432,6 +2432,32 @@ describe('the person or organisation behind it', () => {
     });
   });
 
+  it('names each booking once when two members are merged and one has booked an event', async () => {
+    const [loser, keeps] = [await aMember({}, 'Curan'), await aMember({}, 'Oswin')];
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput()), 201);
+    await answer(
+      send('POST', `/events/${event.id}/bookings`, { memberId: loser.id, personId: null }),
+    );
+    const merged = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      membershipRepoint.repoint(tx, {
+        loserId: loser.party.id,
+        survivorId: keeps.party.id,
+        kind: 'person',
+      }),
+    );
+    // The merge keeps one line for each row, so a row named twice fails the whole merge.
+    const named = (merged.ok ? merged.rows : []).map(({ table, rowId }) => `${table}:${rowId}`);
+    expect(named.filter((row) => row.startsWith('membership.booking:'))).toHaveLength(1);
+    expect(new Set(named).size).toBe(named.length);
+    expect(
+      await rowsOf(
+        t.tenantA,
+        'SELECT person_id, member_id FROM membership.booking WHERE event_id = $1',
+        [event.id],
+      ),
+    ).toEqual([{ person_id: keeps.party.id, member_id: keeps.id }]);
+  });
+
   it('is given back when a merge with somebody who was never a member is undone', async () => {
     const member = await aMember({}, 'Viola');
     const parties = {
