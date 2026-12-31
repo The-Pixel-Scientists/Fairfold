@@ -224,6 +224,7 @@ grants.reference | grants | grant_applications | legitimate_interests | personal
 grants.reference_answer | grants | grant_applications | legitimate_interests | personal | tenant_policy 365 | other | grants.reference_answer.reference_id
 grants.reminder_email | grants | grant_applications | legitimate_interests | internal | tenant_lifetime - | other | grants.reminder_email.recipient_person_id
 grants.reply_inbox | grants | grant_applications | contract | personal | tenant_lifetime - | identity,contact,other | -
+grants.submitted_answers | grants | grant_applications | contract | special_category | tenant_lifetime - | other | grants.submitted_answers.application_id
 party.organisation_snapshot | party | grant_applications | contract | personal | tenant_lifetime - | contact | party.organisation_snapshot.organisation_id
 passport.received_document | passport | grant_applications | legitimate_interests | internal | tenant_lifetime - | - | -
 passport.received_person | passport | grant_applications | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | passport.received_person.person_id
