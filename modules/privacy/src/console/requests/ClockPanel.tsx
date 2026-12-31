@@ -96,6 +96,7 @@ export function ClockPanel({ request, onChange }: Props) {
     const params = { requestId: request.id };
     const on = text(data, 'on');
     const reason = text(data, 'reason');
+    const stopping = text(data, 'stopMarketing');
     const key = idempotencyKey === undefined ? {} : { idempotencyKey };
     switch (action) {
       case 'pause':
@@ -105,7 +106,17 @@ export function ClockPanel({ request, onChange }: Props) {
         onChange(await call(resumeRightsRequest, { params, body: { on, reason }, ...key }));
         break;
       case 'close':
-        onChange(await call(closeRightsRequest, { params, body: { on, reason }, ...key }));
+        onChange(
+          await call(closeRightsRequest, {
+            params,
+            body: {
+              on,
+              reason,
+              ...(stopping === '' ? {} : { stopMarketing: stopping === 'yes' }),
+            },
+            ...key,
+          }),
+        );
         break;
       case 'extend':
         onChange(
@@ -159,7 +170,7 @@ export function ClockPanel({ request, onChange }: Props) {
         description={shown.description}
         submit={shown.title}
         variant={action === 'close' ? 'danger' : 'primary'}
-        fields={['on', 'months', 'reason']}
+        fields={['on', 'months', 'reason', 'stopMarketing']}
         action={send}
       >
         {(errorFor) => (
@@ -180,6 +191,24 @@ export function ClockPanel({ request, onChange }: Props) {
                 <Options words={shown.reasons} />
               </Select>
             </FormField>
+            {action === 'close' && request.kind === 'objection' && (
+              <FormField
+                label="Did they object to marketing?"
+                id="stopMarketing"
+                hint="If they did, all marketing to them stops when you close the request as completed. Only they can start it again."
+                error={errorFor('stopMarketing')}
+              >
+                <Select name="stopMarketing" defaultValue="">
+                  <Options
+                    blank="Choose one"
+                    words={{
+                      yes: 'Yes, stop all marketing to them',
+                      no: 'No, they objected to something else',
+                    }}
+                  />
+                </Select>
+              </FormField>
+            )}
           </>
         )}
       </ActionDialog>

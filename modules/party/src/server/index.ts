@@ -68,6 +68,7 @@ export {
   mayContactEach,
   type ConsentAnswer,
 } from './contact/index.ts';
+export { ALL_MARKETING, recordStop, type HashAddress, type StopContext } from './contact/stops.ts';
 export { preferenceHandlers, type PreferenceDependencies } from './preferences/index.ts';
 export { consentPurposesIn, purposeAllows } from './purposes.ts';
 export { partyReadsForCrm } from './crm-reads.ts';

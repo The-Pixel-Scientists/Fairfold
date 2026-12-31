@@ -282,6 +282,65 @@ describe('changing a person', () => {
     });
   });
 
+  it('records that they rang and asked you to stop', async () => {
+    const STOPS = `/console/people/${PERSON}/contact-stops`;
+    const agreed = {
+      purposes: [{ key: 'future_funding', label: 'Future funding', archived: false }],
+      choices: [
+        {
+          purpose: 'future_funding',
+          purposeLabel: 'Future funding',
+          channel: 'email',
+          allowed: true,
+          recordedAt: '2026-10-01T09:00:00.000Z',
+        },
+      ],
+      stops: [],
+    };
+    const stopped = {
+      ...agreed,
+      choices: agreed.choices.map((choice) => ({ ...choice, allowed: false })),
+      stops: [
+        {
+          id: id(70),
+          channel: 'email',
+          purposeLabel: null,
+          reason: 'staff_entry',
+          recordedAt: '2026-12-06T10:00:00.000Z',
+        },
+      ],
+    };
+    let now: unknown = agreed;
+    const sent = stubFetch({
+      [`GET /console/crm/people/${PERSON}`]: { status: 200, body: personRecord },
+      [`GET /console/crm/parties/${PERSON}/timeline`]: { status: 200, body: timeline },
+      [`GET /console/people/${PERSON}/history`]: { status: 200, body: history },
+      [`GET ${STOPS}`]: () => ({ status: 200, body: now }),
+      [`POST ${STOPS}`]: () => {
+        now = stopped;
+        return { status: 201, body: stopped };
+      },
+    });
+    const user = userEvent.setup();
+    open(`/crm/people/${PERSON}`, {
+      ...manager,
+      permissions: [...manager.permissions, 'party.records.read'],
+    });
+
+    expect(await screen.findByText('Allowed')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Record that they asked you to stop' }));
+    await user.click(screen.getByRole('button', { name: 'Stop marketing to them' }));
+
+    expect(await screen.findByText('Recorded. Marketing to them has stopped.')).toBeTruthy();
+    expect(await screen.findByText('Not allowed')).toBeTruthy();
+    expect(screen.getByText(/All marketing, by email, on 6 December 2026/)).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${STOPS}`)?.body).toEqual({
+      reason: 'staff_entry',
+      purpose: null,
+      channels: ['email', 'sms', 'phone', 'post'],
+    });
+  });
+
   it('adds an email address where there is none, once', async () => {
     const without = {
       ...personRecord,

@@ -42,6 +42,9 @@ export const partyMessages = {
     'This number was checked against its register, so it stays. Change the number if it is wrong.',
   suppressionReason:
     'Choose a reason: unsubscribed, bounced, complained, Fundraising Preference Service request or staff entry.',
+  stopReason: 'Choose how they asked: they told you, or a Fundraising Preference Service request.',
+  stopChannels: 'Choose at least one way of contacting them to stop.',
+  stopFps: 'A Fundraising Preference Service request stops all marketing. Choose all marketing.',
   purposeNotOffered:
     'Choose one of the things this funder offers to contact you about. Refresh the page to see them.',
   skipCode:

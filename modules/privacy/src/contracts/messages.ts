@@ -35,6 +35,7 @@ export const privacyMessages = {
   extensionMonths: 'Extend by 1 or 2 months.',
   closeReason:
     'Choose how the request ended: completed, refused, withdrawn, or identity not confirmed.',
+  stopMarketing: 'Say whether they objected to marketing, so that it stops.',
   dateInFuture: 'Enter a date that is today or earlier.',
   eventBeforeReceived: 'Enter a date on or after the day the request was received.',
   eventOutOfOrder: 'Enter a date on or after the last change to the clock.',

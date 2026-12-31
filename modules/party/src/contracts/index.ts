@@ -143,6 +143,15 @@ export {
   type UnmergeInput,
   type UnmergeOutcome,
 } from './merge.ts';
+export {
+  contactStopInputSchema,
+  contactStopsSchema,
+  getContactStops,
+  partyContactStopRoutes,
+  recordContactStop,
+  type ContactStopInput,
+  type ContactStops,
+} from './contact-stops.ts';
 export { partyMessages, type PartyMessage } from './messages.ts';
 export {
   newPartyPermissions,

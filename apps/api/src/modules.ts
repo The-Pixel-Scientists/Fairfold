@@ -124,6 +124,7 @@ import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
 import {
   partyChangeRoutes,
+  partyContactStopRoutes,
   partyRecordRoutes,
   partyRoutes,
 } from '@pixel-scientists/party/contracts';
@@ -226,7 +227,7 @@ import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
 import { casesComposition } from './modules/cases.ts';
 import { connectComposition } from './modules/connect.ts';
-import { consentComposition } from './modules/consent.ts';
+import { consentComposition, stopHasher } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
 import { dcaComposition } from './modules/dca.ts';
 import { engageComposition } from './modules/engage.ts';
@@ -715,7 +716,11 @@ export function composeModules(
   const deps = moduleDependencies(inputs);
   const composed = composedFor(inputs, factories, () => modules.routes);
   const party = partyHandlers({ notFound, refuse });
-  const records = partyRecordHandlers({ notFound, refuse });
+  const records = partyRecordHandlers({
+    notFound,
+    refuse,
+    hashAddress: stopHasher(deps),
+  });
   const partyChanges = partyProposals({ notFound });
   const triageChanges = triageProposals({ notFound });
   const changes = changeRequestHandlers({ notFound, refuse });
@@ -925,6 +930,10 @@ export function composeModules(
       route(partyChangeRoutes.askForOrganisationChange, changes.askForOrganisationChange),
       route(partyChangeRoutes.withdrawOrganisationChange, changes.withdrawOrganisationChange),
       route(partyChangeRoutes.listChangeRequests, changes.listChangeRequests),
+      route(partyContactStopRoutes.getContactStops, records.getContactStops),
+      route(partyContactStopRoutes.recordContactStop, records.recordContactStop, {
+        replay: records.getContactStops,
+      }),
       route(partyChangeRoutes.getChangeRequest, changes.getChangeRequest),
       route(partyChangeRoutes.approveChangeRequest, changes.approveChangeRequest),
       route(partyChangeRoutes.declineChangeRequest, changes.declineChangeRequest),

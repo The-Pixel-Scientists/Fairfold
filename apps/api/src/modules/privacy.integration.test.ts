@@ -465,6 +465,126 @@ describe('erasure from a request', () => {
   });
 });
 
+describe('somebody who asks you to stop (#1178)', () => {
+  const stops = (id: string) => `/console/people/${id}/contact-stops`;
+  /** Somebody who agreed to hear about funding by email and by phone. */
+  const agreed = async () => {
+    const subject = await person(tenantA);
+    await asMigratorIn(tenantA.id, async (client) => {
+      for (const channel of ['email', 'phone']) {
+        await insertRow(client, 'party.consent', {
+          tenant_id: tenantA.id,
+          person_id: subject,
+          purpose: 'future_funding',
+          channel,
+          state: 'given',
+          privacy_notice_version: '2026-11',
+          source: 'portal',
+          recorded_by: adminA.membershipId,
+        });
+      }
+    });
+    return subject;
+  };
+  const allowed = (id: string) =>
+    rowsOf<{ channel: string }>(
+      tenantA,
+      `SELECT channel FROM party.current_consent
+        WHERE person_id = $1 AND state = 'given' AND NOT suppressed ORDER BY channel`,
+      [id],
+    ).then((rows) => rows.map(({ channel }) => channel));
+  const everything = {
+    reason: 'staff_entry',
+    purpose: null,
+    channels: ['email', 'sms', 'phone', 'post'],
+  };
+
+  it('stops the one channel they named, then everything, once however often it is sent', async () => {
+    const subject = await agreed();
+    expect(await allowed(subject)).toEqual(['email', 'phone']);
+
+    const first = await answer<{ stops: unknown[]; choices: { channel: string }[] }>(
+      send(managerA, 'POST', stops(subject), {
+        reason: 'staff_entry',
+        purpose: 'future_funding',
+        channels: ['phone'],
+      }),
+      201,
+    );
+    expect(first.stops).toEqual([
+      expect.objectContaining({ channel: 'phone', reason: 'staff_entry' }),
+    ]);
+    expect(await allowed(subject)).toEqual(['email']);
+
+    await answer(send(managerA, 'POST', stops(subject), everything), 201);
+    const again = await answer<{ stops: unknown[] }>(
+      send(managerA, 'POST', stops(subject), everything),
+      201,
+    );
+    expect(again.stops).toHaveLength(5);
+    expect(await allowed(subject)).toEqual([]);
+    // The consent history says it ended, as it does when they unsubscribe.
+    expect(
+      await rowsOf(
+        tenantA,
+        `SELECT channel, source FROM party.consent
+          WHERE person_id = $1 AND state = 'withdrawn' ORDER BY channel`,
+        [subject],
+      ),
+    ).toEqual([
+      { channel: 'email', source: 'staff' },
+      { channel: 'phone', source: 'staff' },
+    ]);
+    expect(
+      await rowsOf(
+        tenantA,
+        `SELECT 1 FROM app.audit_event
+          WHERE action = 'party.suppression.added' AND subject_party_id = $1`,
+        [subject],
+      ),
+    ).toHaveLength(5);
+  });
+
+  it('refuses a Preference Service request for one purpose, no channel, and a member who may not', async () => {
+    const subject = await agreed();
+    for (const change of [{ reason: 'fps_request', purpose: 'future_funding' }, { channels: [] }]) {
+      expect(
+        (await send(managerA, 'POST', stops(subject), { ...everything, ...change })).statusCode,
+      ).toBe(400);
+    }
+    const reviewer = await addMember(tenantA, 'console', 'reviewer');
+    expect((await send(reviewer, 'POST', stops(subject), everything)).statusCode).toBe(403);
+    const managerB = await addMember(tenantB, 'console', 'programme_manager');
+    expectLooksMissing(
+      await send(managerB, 'POST', stops(subject), everything),
+      await send(managerB, 'POST', stops(randomUUID()), everything),
+    );
+    expect(await allowed(subject)).toEqual(['email', 'phone']);
+  });
+
+  it('stops all marketing when an objection to it is closed as completed, and not before that is said', async () => {
+    const subject = await agreed();
+    const { id } = await answer<Created>(
+      send(adminA, 'POST', '/console/rights-requests', requestBody(subject, { kind: 'objection' })),
+      201,
+    );
+    const close = (change: Record<string, unknown> = {}) =>
+      send(adminA, 'POST', `/console/rights-requests/${id}/closure`, {
+        on: '2026-11-17',
+        reason: 'completed',
+        ...change,
+      });
+
+    const refused = await close();
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json()).toMatchObject({ errors: [{ field: 'body.stopMarketing' }] });
+    expect(await allowed(subject)).toEqual(['email', 'phone']);
+
+    await answer(close({ stopMarketing: true }));
+    expect(await allowed(subject)).toEqual([]);
+  });
+});
+
 describe('export from a request', () => {
   const start = (member: Member, id: string, options?: Parameters<typeof send>[4]) =>
     send(member, 'POST', `/console/rights-requests/${id}/export`, undefined, options);

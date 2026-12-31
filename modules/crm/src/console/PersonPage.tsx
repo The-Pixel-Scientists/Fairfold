@@ -22,6 +22,7 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { PersonDetailsForm } from './ChangeDetails.tsx';
+import { ContactStops } from './ContactStops.tsx';
 import { ExternalReferences } from './ExternalReferences.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { loadPerson, loadPersonFields, savePersonFields } from './loaders.ts';
@@ -147,6 +148,11 @@ function Loaded({ personId }: { personId: string }) {
                         retry();
                       }
                 }
+              />
+              <ContactStops
+                personId={person.id}
+                active={record.status === 'active'}
+                onStopped={setSaid}
               />
               <Panel title="Contact for">
                 <DataTable
