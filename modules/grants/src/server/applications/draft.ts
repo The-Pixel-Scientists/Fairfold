@@ -16,6 +16,7 @@ import { messages, type FieldProblem } from '@pixel-scientists/domain/platform';
 
 import type { AnswersSaved, Eligibility, SaveAnswersInput } from '../../contracts/index.ts';
 import type { ActingContext, ApplicationDependencies } from './context.ts';
+import { changedFieldIds, keepSubmitted, noteChanged } from './kept.ts';
 import { checkDraft, openForAnswers, refusals, type LockedApplication } from './lock.ts';
 import { answersWithFiles } from './read.ts';
 import { applicationsDb } from './tables.ts';
@@ -30,50 +31,12 @@ function fileProblems(definition: FormDefinition, answers: Answers): FieldProble
   );
 }
 
-/** The stable ids of the questions whose answers differ between two sets of answers. */
-export function changedFieldIds(before: unknown, after: Answers): string[] {
-  const old = (before ?? {}) as Record<string, unknown>;
-  const ids = new Set([...Object.keys(old), ...Object.keys(after)]);
-  return [...ids]
-    .filter((id) => /^f_[a-z0-9]{1,32}$/.test(id))
-    .filter((id) => JSON.stringify(old[id] ?? null) !== JSON.stringify(after[id] ?? null))
-    .sort();
-}
-
-/**
- * Adds the questions this save changed to the open request for changes, so staff see which
- * answers moved without the answers being copied anywhere (migration 0300).
- */
-async function noteChangedFields(
-  tx: Tx,
-  application: LockedApplication,
-  answers: Answers,
-): Promise<void> {
-  const changed = changedFieldIds(application.answers, answers);
-  if (changed.length === 0) return;
-  const db = applicationsDb(tx);
-  const open = await db
-    .selectFrom('grants.application_revision')
-    .select(['id', 'changed_fields'])
-    .where('application_id', '=', application.id)
-    .where('closing', 'is', null)
-    .executeTakeFirst();
-  if (open === undefined) return;
-  const fields = [...new Set([...open.changed_fields, ...changed])].sort().slice(0, 500);
-  if (fields.length === open.changed_fields.length) return;
-  await db
-    .updateTable('grants.application_revision')
-    .set({ changed_fields: fields })
-    .where('id', '=', open.id)
-    .execute();
-}
-
 /** Replaces a draft's answers with the cleaned answers, and returns them with the new version. */
 export async function saveDraft(
   tx: Tx,
   deps: ApplicationDependencies,
+  context: ActingContext,
   application: LockedApplication,
-  actor: string,
   body: SaveAnswersInput,
 ): Promise<{ saved: AnswersSaved; answers: Answers }> {
   checkDraft(deps, application, body.basedOn);
@@ -83,36 +46,47 @@ export async function saveDraft(
   const problems = forbidden.length > 0 ? forbidden : validateAnswers(definition, answers, 'draft');
   if (problems.length > 0) throw deps.refuse(400, messages.fixFields, problems);
 
+  if (application.inRevision) {
+    await keepSubmitted(tx, application);
+    await noteChanged(tx, application.id, changedFieldIds(application.answers, answers));
+  }
   const saved = await applicationsDb(tx)
     .updateTable('grants.application')
     .set((eb) => ({
       answers: JSON.stringify(answers),
       answers_version: eb('answers_version', '+', 1),
-      updated_by: actor,
+      updated_by: context.membership.id,
     }))
     .where('id', '=', application.id)
     .returning(['answers_version', 'updated_at'])
     .executeTakeFirstOrThrow();
-  if (application.inRevision) await noteChangedFields(tx, application, answers);
+  // The page stops an applicant itself, so the save is where the server first
+  // hears of it. An answer changed until it fits is then there for staff to see (#1117).
+  const stop = checkEligibility(definition, answers);
+  if (application.status === 'draft' && stop.status === 'stopped') {
+    const old = application.answers as Answers;
+    const before = checkEligibility(definition, old);
+    if (
+      before.status !== 'stopped' ||
+      before.fieldId !== stop.fieldId ||
+      old[stop.fieldId] !== answers[stop.fieldId]
+    ) {
+      await recordCheck(tx, context, application, stop);
+    }
+  }
   return {
     saved: { answersVersion: saved.answers_version, updatedAt: saved.updated_at.toISOString() },
     answers,
   };
 }
 
-/** Checks a draft's saved answers, recording and auditing an eligible or stopped result. */
-export async function checkDraftEligibility(
+/** Records and audits one check of a draft's eligibility answers, and the question that stopped it. */
+export async function recordCheck(
   tx: Tx,
-  deps: ApplicationDependencies,
   context: ActingContext,
   application: LockedApplication,
-): Promise<Eligibility> {
-  if (!openForAnswers(application)) throw deps.refuse(409, refusals.notDraft);
-
-  const answers = await answersWithFiles(tx, application.id, application.answers);
-  const result = checkEligibility(application.definition, answers);
-  if (result.status === 'incomplete') return result;
-
+  result: Exclude<Eligibility, { status: 'incomplete' }>,
+): Promise<void> {
   const stoppingField = result.status === 'stopped' ? result.fieldId : null;
   await applicationsDb(tx)
     .insertInto('grants.eligibility_result')
@@ -133,5 +107,31 @@ export async function checkDraftEligibility(
       'grants.eligibility_result.stopping_field_id': { before: null, after: stoppingField },
     },
   });
+}
+
+/** Checks a draft's saved answers, recording and auditing an eligible or stopped result. */
+export async function checkDraftEligibility(
+  tx: Tx,
+  deps: ApplicationDependencies,
+  context: ActingContext,
+  application: LockedApplication,
+): Promise<Eligibility> {
+  if (!openForAnswers(application)) throw deps.refuse(409, refusals.notDraft);
+
+  const answers = await answersWithFiles(tx, application.id, application.answers);
+  const result = checkEligibility(application.definition, answers);
+  if (result.status === 'incomplete') return result;
+
+  const latest = await applicationsDb(tx)
+    .selectFrom('grants.eligibility_result')
+    .select('stopping_field_id')
+    .where('application_id', '=', application.id)
+    .orderBy('checked_at', 'desc')
+    .orderBy('id', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  // Saving the answer that stops them has recorded that already.
+  if (result.status === 'stopped' && latest?.stopping_field_id === result.fieldId) return result;
+  await recordCheck(tx, context, application, result);
   return result;
 }

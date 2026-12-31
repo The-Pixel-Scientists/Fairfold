@@ -26,6 +26,7 @@ import {
 import { documentFields, type TemplateVersion } from '@pixel-scientists/domain/documents';
 
 import type { Outcome } from '../../contracts/index.ts';
+import { answersUnderChange } from '../applications/kept.ts';
 import { variedAwards } from '../export/awards.ts';
 import type { Tx } from '../programme/tables.ts';
 import { boardPackDb } from './tables.ts';
@@ -109,6 +110,7 @@ export async function selectApplications(
       row.outcome === 'accepted' && row.amount_minor !== null ? [row.id] : [],
     ),
   );
+  const submitted = await answersUnderChange(tx, ids);
   const byId = new Map(rows.map((row) => [row.id, row]));
   const selected: SelectedApplication[] = [];
   for (const id of ids) {
@@ -123,7 +125,7 @@ export async function selectApplications(
       status: row.status,
       submittedAt: row.submitted_at,
       snapshotId: row.organisation_snapshot_id,
-      answers: row.answers as Answers,
+      answers: submitted.get(id) ?? (row.answers as Answers),
       definition: definition.data,
       decision:
         row.outcome === null

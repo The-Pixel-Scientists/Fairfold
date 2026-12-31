@@ -10,6 +10,12 @@ export function eventText(event: SubmissionEvent, assisted = false): string {
       return assisted ? 'Submitted by staff for the applicant' : 'Submitted';
     case 'withdrawn':
       return 'Withdrawn by the applicant';
+    case 'sent_back':
+      return 'Sent back to the applicant for changes';
+    case 'sent_again':
+      return 'Sent again by the applicant';
+    case 'taken_back':
+      return 'Request for changes taken back';
     case 'stage_changed':
       return event.from === null
         ? `Entered ${event.to.name}`

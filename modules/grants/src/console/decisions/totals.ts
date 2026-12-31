@@ -80,6 +80,21 @@ export function budgetWords(list: DecisionList): string {
 export const countOf = (count: number, one: string, other = `${one}s`): string =>
   `${formatNumber(count)} ${count === 1 ? one : other}`;
 
+/** The score as it stood when the decision was recorded, where reviews have come in since. */
+export const whenDecidedWords = ({
+  meanScore,
+  reviews,
+}: NonNullable<DecisionRow['whenDecided']>): string =>
+  meanScore === null
+    ? 'No reviews when it was decided'
+    : `${formatNumber(meanScore, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} from ${countOf(reviews, 'review')} when it was decided`;
+
+/** How many of the reviews behind a score were given before the applicant changed their answers. */
+export const beforeChangeWords = (before: number, reviews: number): string =>
+  before === reviews
+    ? `Answers changed since ${reviews === 1 ? 'this review' : 'these reviews'}`
+    : `Answers changed since ${countOf(before, 'review')}`;
+
 /** "2 reasons, with feedback", or nothing where neither is recorded. */
 export function saidWords(decision: DecisionRow['decision']): string {
   const reasons = decision?.reasons?.length ?? 0;
@@ -131,3 +146,13 @@ export const heldBack = (rows: readonly DecisionRow[]): readonly DecisionRow[] =
       row.authority !== null &&
       !row.authority.ready,
   );
+
+/** What they asked for and what their budget comes to, saying so where the two differ; nothing where they gave neither. */
+export function askedWords({ amountAsked, budget }: DecisionRow): string {
+  if (!amountAsked) return '';
+  if (budget === null) return `They asked for ${formatMoney(amountAsked)}.`;
+  if (budget === undefined || budget.amountMinor === amountAsked.amountMinor) {
+    return `Their budget comes to ${formatMoney(amountAsked)}.`;
+  }
+  return `They asked for ${formatMoney(amountAsked)}, but their budget comes to ${formatMoney(budget)}.`;
+}

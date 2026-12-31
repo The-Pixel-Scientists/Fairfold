@@ -21,7 +21,7 @@ import {
 import { awardCurrencies } from '../currency.ts';
 import { recordConfig } from './change.ts';
 import type { Args, GrantsDependencies, ProgrammeParams, RoundParams } from './context.ts';
-import { programmeExists, readRound, readRounds } from './read.ts';
+import { draftsStarted, programmeExists, readRound, readRounds } from './read.ts';
 import { grantsDb, type Tx } from './tables.ts';
 import { instantAt } from './time.ts';
 import { columnChanges, roundColumns, roundValues, stageValues } from './values.ts';
@@ -178,7 +178,9 @@ export function roundHandlers(deps: GrantsDependencies) {
   }
 
   async function roundNow(tx: Tx, roundId: string): Promise<Round> {
-    return (await readRound(tx, roundId)) ?? Promise.reject(deps.notFound());
+    const round = await readRound(tx, roundId);
+    if (round === undefined) throw deps.notFound();
+    return { ...round, ...(await draftsStarted(tx, { roundId })) };
   }
 
   const getRound = ({ tx, input }: Args<RoundParams>): Promise<Round> =>

@@ -15,6 +15,7 @@ interface Row {
   votes: number;
   score: number;
   goesForward: boolean;
+  withdrawn: boolean;
 }
 
 const number = (value: number) => formatNumber(value);
@@ -37,6 +38,7 @@ export function Results({
     votes: result.votes,
     score: result.score,
     goesForward: options.get(result.optionId)?.goesForward === true,
+    withdrawn: options.get(result.optionId)?.withdrawn === true,
   }));
   const columns: readonly Column<Row>[] = [
     { key: 'title', header: 'On the ballot', rowHeader: true, cell: (row) => row.title },
@@ -52,7 +54,11 @@ export function Results({
         ]
       : []),
     { key: 'votes', header: 'Votes', align: 'end', cell: (row) => number(row.votes) },
-    { key: 'forward', header: 'Goes forward', cell: (row) => (row.goesForward ? 'Yes' : 'No') },
+    {
+      key: 'forward',
+      header: 'Goes forward',
+      cell: (row) => (row.withdrawn ? 'No, withdrawn' : row.goesForward ? 'Yes' : 'No'),
+    },
   ];
   const forward = rows.filter(({ goesForward }) => goesForward);
   const turnout =
@@ -106,6 +112,7 @@ export function Results({
               <span className="flex flex-wrap items-center gap-2">
                 {row.title}
                 {row.goesForward && <Tag tone="success">Goes forward</Tag>}
+                {row.withdrawn && <Tag tone="neutral">Withdrawn</Tag>}
               </span>
             ),
             values: [{ value: row.score, text: number(row.score) }],

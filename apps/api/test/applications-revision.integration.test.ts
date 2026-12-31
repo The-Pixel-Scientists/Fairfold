@@ -7,10 +7,23 @@
 // submission, and the audit names the request and the changed questions,
 // never the reason or an answer.
 
-import type { Application, RevisionList } from '@pixel-scientists/grants/contracts';
+import type {
+  Application,
+  AttachmentList,
+  RevisionList,
+  Submission,
+} from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { complete, startApplicationsApi, type ApplicationsApi } from './applications-api.ts';
+import { insertRow, asMigratorIn } from '../../../packages/db/test/tenants.ts';
+import { addFile } from '../../../packages/db/test/grants/application-fixtures.ts';
+import {
+  accounts,
+  complete,
+  fields,
+  startApplicationsApi,
+  type ApplicationsApi,
+} from './applications-api.ts';
 import { answer } from './programme-api.ts';
 import { events } from './settings-api.ts';
 
@@ -104,6 +117,125 @@ describe('sending an application back for changes', () => {
     expect(JSON.stringify(await events(t.tenantA, 'grants.application.sent_back'))).not.toContain(
       'how many people',
     );
+  });
+
+  it('keeps what was submitted: staff read it while the applicant edits, and both versions after', async () => {
+    const application = await submitted();
+    const read = () =>
+      answer<Submission>(t.send(t.managerA, 'GET', `/console/submissions/${application.id}`));
+    await answer(
+      t.send(t.managerA, 'POST', revisions(application.id), { reason: 'Only the project name.' }),
+    );
+    await t.saved(t.ann, application, { ...complete, f_title: 'A new office' });
+    const mine = await t.saved(
+      t.ann,
+      { ...application, answersVersion: application.answersVersion + 1 },
+      { ...complete, f_title: 'A van', f_haveweb: true, f_web: 'https://example.org' },
+    );
+
+    const during = await read();
+    expect(during.answers).toEqual({
+      f_charity: true,
+      f_title: 'Village hall roof',
+      f_haveweb: false,
+    });
+    expect(during.answersChangedAt).toBeUndefined();
+    const open = await answer<RevisionList>(t.send(t.managerA, 'GET', revisions(application.id)));
+    expect(open.open?.answers).toBeUndefined();
+
+    // A question put back as it was has not changed.
+    const again = await t.saved(t.ann, mine, { ...complete, f_title: 'A van' });
+    await answer(
+      t.send(t.ann, 'POST', `/portal/applications/${application.id}/resubmit`, {
+        basedOn: again.answersVersion,
+      }),
+    );
+    const { revisions: made } = await answer<RevisionList>(
+      t.send(t.managerA, 'GET', revisions(application.id)),
+    );
+    expect(made[0]?.changedFields.map(({ id }) => id)).toEqual(['f_title']);
+    expect(made[0]?.answers).toEqual({
+      before: { f_title: 'Village hall roof' },
+      after: { f_title: 'A van' },
+      files: [],
+    });
+    const after = await read();
+    expect(after.answers).toMatchObject({ f_title: 'A van' });
+    expect(after.answersChangedAt).toBe(made[0]?.closedAt);
+    expect(after.history.map(({ event }) => event)).toEqual([
+      'submitted',
+      'stage_changed',
+      'sent_back',
+      'sent_again',
+    ]);
+
+    // Sent back a second time, the first request still says what it changed.
+    await answer(t.send(t.managerA, 'POST', revisions(application.id), { reason: 'Once more.' }));
+    await t.saved(t.ann, again, { ...complete, f_title: 'A shed' });
+    const twice = await answer<RevisionList>(t.send(t.managerA, 'GET', revisions(application.id)));
+    expect(twice.revisions[1]?.answers?.after).toEqual({ f_title: 'A van' });
+  });
+
+  it('lists a replaced file as changed, and staff can still open it', async () => {
+    const open = await t.openRound(t.managerA, [...fields, accounts]);
+    const draft = await t.aDraft(t.ann, open.round.id);
+    const link = (file: string) =>
+      asMigratorIn(t.tenantA.id, (client) =>
+        insertRow(client, 'grants.application_file', {
+          tenant_id: t.tenantA.id,
+          application_id: draft.id,
+          file_id: file,
+          field_id: 'f_accounts',
+          created_by: t.ann.membershipId,
+        }),
+      );
+    const [good, edited] = await asMigratorIn(t.tenantA.id, async (client) => [
+      await addFile(client, t.tenantA, t.ann.membershipId),
+      await addFile(client, t.tenantA, t.ann.membershipId),
+    ]);
+    await link(good);
+    const application = await answer<Application>(
+      t.submit(t.ann, await t.saved(t.ann, draft, complete)),
+    );
+    await answer(
+      t.send(t.managerA, 'POST', revisions(application.id), { reason: 'Only the wording.' }),
+    );
+    const removed = await t.send(t.ann, 'DELETE', t.path(application.id, `/files/${good}`));
+    expect(removed.statusCode).toBe(204);
+    await link(edited);
+
+    const files = () =>
+      answer<AttachmentList>(
+        t.send(t.managerA, 'GET', `/console/submissions/${application.id}/files`),
+      );
+    expect((await files()).attachments.map(({ id }) => id)).toEqual([good]);
+    const mine = await answer<AttachmentList>(
+      t.send(t.ann, 'GET', t.path(application.id, '/files')),
+    );
+    expect(mine.attachments.map(({ id }) => id)).toEqual([edited]);
+
+    await answer(
+      t.send(t.ann, 'POST', `/portal/applications/${application.id}/resubmit`, {
+        basedOn: application.answersVersion,
+      }),
+    );
+    expect((await files()).attachments.map(({ id }) => id)).toEqual([edited]);
+    const { revisions: made } = await answer<RevisionList>(
+      t.send(t.managerA, 'GET', revisions(application.id)),
+    );
+    expect(made[0]?.changedFields.map(({ id }) => id)).toEqual(['f_accounts']);
+    expect(made[0]?.answers?.before).toEqual({ f_accounts: [good] });
+    expect(made[0]?.answers?.after).toEqual({ f_accounts: [edited] });
+    expect(made[0]?.answers?.files.map(({ id }) => id).sort()).toEqual([good, edited].sort());
+    const kept = await t.rows<{ released_at: Date | null }>(
+      'SELECT released_at FROM app.file WHERE id = $1',
+      [good],
+    );
+    expect(kept[0]?.released_at).toBeNull();
+    const audited = (await events(t.tenantA, 'grants.application.resubmitted')).filter(
+      (event) => event.entity_id === application.id,
+    );
+    expect(JSON.stringify(audited)).toContain('f_accounts');
   });
 
   it('lets staff take a request back, and refuses to send changes nobody asked for', async () => {

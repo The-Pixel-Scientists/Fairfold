@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { formatMoney, formatNumber } from '@pixel-scientists/domain/platform';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import { Button, Dialog, ErrorSummary, Notice, useCan } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
@@ -10,13 +10,14 @@ import type { SubmitEvent } from 'react';
 import type { Decision, DecisionReason, DecisionRow, Outcome } from '../../contracts/index.ts';
 import { problemLines } from '../assessment/problems.ts';
 import { withheldWords } from '../assessment/words.ts';
+import { SameNumberNote } from '../submissions/connected.tsx';
 import { checkDraft, draftOf, rangeHint, reasonsOffered } from './draft.ts';
 import type { AwardRange, Draft, Problems } from './draft.ts';
 import { Failure } from './Failure.tsx';
 import { AmountField, FeedbackField, OutcomeField, ReasonsField } from './fields.tsx';
 import { record } from './loaders.ts';
 import { ReviewerComments } from './ReviewerComments.tsx';
-import { countOf } from './totals.ts';
+import { askedWords, countOf } from './totals.ts';
 
 const OUTCOME_ID = 'decision-outcome';
 const AMOUNT_ID = 'decision-amount';
@@ -117,11 +118,12 @@ function DecisionForm({ row, range, reasons, onClose, onRecorded }: FormProps) {
       <ErrorSummary key={attempt} errors={summary} />
       <Failure lines={failure} />
       <div className="flex flex-col gap-1">
-        {row.amountAsked && (
-          <p className="text-body text-ink">
-            Their budget comes to {formatMoney(row.amountAsked)}.
-          </p>
-        )}
+        {askedWords(row) !== '' && <p className="text-body text-ink">{askedWords(row)}</p>}
+        {row.sameNumber?.map((other) => (
+          <div key={other.organisationId} className="text-body text-warning">
+            <SameNumberNote other={other} />
+          </div>
+        ))}
         <p className="text-body text-muted">{scoreWords(row)}</p>
         {readsScores && row.reviews > 0 && row.withheld === undefined && (
           <ReviewerComments

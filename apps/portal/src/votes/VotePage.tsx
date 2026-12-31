@@ -268,6 +268,11 @@ function OnTheBallot({ vote }: { vote: PublicVote }) {
               {String(index + 1)}. {option.title}
               {option.costMinor !== null && ` (${money(vote, option.costMinor)})`}
             </span>
+            {option.withdrawn && (
+              <span className="text-body text-ink">
+                Withdrawn by its applicant, so you cannot vote for it.
+              </span>
+            )}
             {option.summary !== '' && (
               <span className="text-body whitespace-pre-line text-muted">{option.summary}</span>
             )}
@@ -338,6 +343,7 @@ function Voting({
   const [failure, setFailure] = useState('');
   const [pending, setPending] = useState(false);
   const running = useRef(false);
+  const withdrawn = vote.options.filter((option) => option.withdrawn);
   const chosen = choices.flatMap((id) => vote.options.filter((option) => option.id === id));
 
   async function cast() {
@@ -440,8 +446,14 @@ function Voting({
           else document.getElementById(BALLOT_ID)?.focus();
         }}
       >
+        {withdrawn.length > 0 && (
+          <p className="text-lg text-ink">
+            Withdrawn, so you cannot vote for {withdrawn.length === 1 ? 'it' : 'them'}:{' '}
+            {withdrawn.map(({ title }) => title).join(', ')}.
+          </p>
+        )}
         <Ballot
-          vote={vote}
+          vote={{ ...vote, options: vote.options.filter((option) => !option.withdrawn) }}
           choices={choices}
           legend={askOf(vote)}
           error={problem}

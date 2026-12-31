@@ -48,7 +48,13 @@ export type SubmissionTables = {
     revoke_reason_code: RevokeReason | null;
   };
   'grants.stage': { id: string; round_id: string; name: string; position: number };
-  'grants.form_version': { id: string; version: number; definition: unknown };
+  'grants.form_version': {
+    id: string;
+    round_id: string;
+    version: number;
+    status: string;
+    definition: unknown;
+  };
   'grants.application': {
     id: string;
     round_id: string;
@@ -86,6 +92,16 @@ export type SubmissionTables = {
     outcome: EligibilityOutcome;
     stopping_field_id: string | null;
     checked_at: Date;
+  };
+  'grants.application_revision': {
+    id: string;
+    application_id: string;
+    requested_at: Date;
+    requested_by: string;
+    changed_fields: string[];
+    closing: 'resubmitted' | 'cancelled' | null;
+    closed_at: Date | null;
+    closed_by: string | null;
   };
   'grants.stage_transition': {
     id: Generated<string>;

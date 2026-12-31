@@ -36,13 +36,17 @@ export async function readPool(tx: Tx, roundId: string): Promise<ReviewerPool> {
   const counts = await db
     .selectFrom('grants.assignment as a')
     .innerJoin('grants.application as p', 'p.id', 'a.application_id')
+    .leftJoin('grants.decision as d', (join) =>
+      join.onRef('d.application_id', '=', 'p.id').on('d.released_at', 'is not', null),
+    )
     .select(['a.reviewer_membership_id', (eb) => eb.fn.countAll<string>().as('assignments')])
-    // A review of a withdrawn application is no longer work for anyone.
+    // A review of an application withdrawn, or told its decision, is no longer work for anyone.
     .select((eb) =>
       eb.fn
         .countAll<string>()
         .filterWhere('a.status', '=', 'assigned')
         .filterWhere('p.status', '=', 'submitted')
+        .filterWhere('d.id', 'is', null)
         .as('open'),
     )
     .where('a.round_id', '=', roundId)

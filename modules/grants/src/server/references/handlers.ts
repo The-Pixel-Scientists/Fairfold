@@ -575,7 +575,7 @@ export function referenceHandlers(deps: ReferenceDependencies) {
     const { about, list } = await mine(tx, applicationId);
     if (!list.open) throw deps.refuse(409, closed(about));
     if (list.referees.length >= list.wanted) throw deps.refuse(409, referenceRefusals.enough);
-    const same = (other: string) => other.toLowerCase() === address.toLowerCase();
+    const same = (other: string) => mailboxOf(other) === mailboxOf(address);
     if (same(await context.session.email())) throw field('email', referenceRefusals.self);
     if (list.referees.some((referee) => same(referee.email))) {
       throw field('email', referenceRefusals.named);

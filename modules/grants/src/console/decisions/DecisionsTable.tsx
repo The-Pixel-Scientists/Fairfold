@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import type { DecisionRow } from '../../contracts/index.ts';
 import { withheldWords } from '../assessment/words.ts';
 import { submissionPath } from '../submissions/paths.ts';
-import { countOf, saidWords } from './totals.ts';
+import { beforeChangeWords, countOf, saidWords, whenDecidedWords } from './totals.ts';
 import { Missing, OutcomeTag, ReleaseState } from './words.tsx';
 
 const isReleased = (row: DecisionRow) => (row.decision?.releasedAt ?? null) !== null;
@@ -61,6 +61,11 @@ export function DecisionsTable({
         <span className="flex min-w-40 max-w-80 flex-col wrap-anywhere whitespace-normal">
           <Link to={submissionPath(row.submissionId)}>{row.organisation.name}</Link>
           <span className="text-sm font-normal text-muted">{row.stage.name}</span>
+          {row.sameNumber && (
+            <span className="text-sm font-normal text-warning">
+              Same number as {row.sameNumber.map(({ name }) => name).join(', ')}
+            </span>
+          )}
         </span>
       ),
     },
@@ -78,6 +83,14 @@ export function DecisionsTable({
           <span className="flex flex-col items-end">
             <span>{twoPlaces(row.meanScore)}</span>
             <span className="text-sm text-muted">{countOf(row.reviews, 'review')}</span>
+            {row.whenDecided && (
+              <span className="text-sm text-warning">{whenDecidedWords(row.whenDecided)}</span>
+            )}
+            {(row.reviewsBeforeChange ?? 0) > 0 && (
+              <span className="text-sm text-warning">
+                {beforeChangeWords(row.reviewsBeforeChange ?? 0, row.reviews)}
+              </span>
+            )}
           </span>
         ),
     },

@@ -50,7 +50,7 @@ import {
 } from './form.ts';
 import type { Screen as QuestionScreen } from './form.ts';
 import { helpers } from './helpers.ts';
-import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
+import { ApplyPage, ApplyScreen, Block, StoppedNotice } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { useApplicationFilesRead } from './reads.ts';
 import type { ApplicationWithFiles } from './reads.ts';
@@ -139,7 +139,8 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
       text: `Referees: ${referenceMessages.required}`,
     });
   }
-  const complete = fixes.length === 0 && eligibility.status === 'eligible';
+  const { stopped } = application;
+  const complete = stopped === undefined && fixes.length === 0 && eligibility.status === 'eligible';
 
   async function submit() {
     if (pending) return;
@@ -160,6 +161,7 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
 
   return (
     <>
+      <StoppedNotice application={application} />
       {fixes.length > 0 && (
         <section
           aria-labelledby="to-fix"
@@ -272,6 +274,12 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
               When you submit, we send your application to {funder ?? 'the funder'}. You cannot
               change it after that. You can still withdraw it.
             </p>
+            {application.late === true && !revising && (
+              <p className="max-w-prose text-body font-medium text-ink">
+                The deadline has passed. You can still submit, and your application will be marked
+                as late.
+              </p>
+            )}
             {refusal && (
               <div role="alert" className="flex max-w-prose flex-col items-start gap-2">
                 <p className="text-body font-medium text-danger">{refusal.detail}</p>
@@ -319,7 +327,9 @@ function Answers({ application, files, reload }: ApplicationWithFiles & { reload
         ) : (
           <>
             <p className="max-w-prose text-body text-ink">
-              You can send your application once everything above is done.
+              {stopped === undefined
+                ? 'You can send your application once everything above is done.'
+                : 'You cannot submit this application at the moment.'}
             </p>
             <div>
               <Link
@@ -348,7 +358,9 @@ function checkView({ application, files }: ApplicationWithFiles, reload: () => v
             Read through your answers before you send them. You can change anything. We have saved
             every answer, so you will not lose them.
           </p>
-          <p>Your deadline is {deadlineOf(application)}.</p>
+          <p>
+            Your deadline {application.late === true ? 'was' : 'is'} {deadlineOf(application)}.
+          </p>
         </>
       ),
     },

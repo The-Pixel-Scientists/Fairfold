@@ -119,7 +119,15 @@ When voting has closed:
    round, as you would for any other.
 4. Choose **Publish the results**. You can do this only once every applicant
    on the ballot has had their decision, so nobody finds out from a public
-   page that they were turned down.
+   page that they were turned down. The page shows each decision beside its
+   result first, and warns you where the two disagree, such as one that goes
+   forward and was declined. To tell the public why, choose **Change the
+   outcome** and say so in the note.
+
+If an applicant withdraws, their submission stays on the ballot and is marked
+as withdrawn there and on the voting page. Votes already cast for it still
+count, the voting page no longer offers it, it cannot go forward and publishing
+does not wait for a decision on it.
 
 The results show on the same page people voted on: what goes forward, how many
 voted and the number for each submission, with your note if you wrote one. The

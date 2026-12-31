@@ -63,8 +63,10 @@ means, and starting from a rubric you already have.
 3. Choose **Save draft** as you go, and preview the form as an applicant
    sees it.
 4. When it is ready, choose **Publish version 1** and confirm. Applicants
-   always fill in the published version; a later change is a new version
-   that you publish again.
+   start on the newest published version; a later change is a new version
+   that you publish again. An application already started stays on the version
+   it was started on. The page asks you to confirm and says how many there are,
+   and each submission lists the questions it was never asked.
 
 ## 5. Open the programme
 
@@ -75,6 +77,17 @@ The round shows on the portal's front page from its opening time until its
 closing time. An applicant signs up there, adds their organisation, starts
 an application and sends it. They can read and print every question before they
 start, and print what they sent afterwards.
+
+An application already started cannot be submitted while the programme is not
+open or before a later opening time. It also cannot be submitted once its
+organisation's invitation is withdrawn, or while the organisation has to wait
+after a decline. The applicant reads why on their application. Before you
+close a programme or move an opening time later, the page says how many
+applications that stops.
+
+If the round takes late applications, an applicant who is late is told before
+and after they submit. An application stops counting as late if you move the
+closing time past the time it was sent.
 
 Someone who has applied before can copy their answers across, once they have
 checked that they can apply. An answer comes across where the new form asks the
@@ -147,6 +160,23 @@ References are deleted a year after the applicant is told the decision, unless
 you [set another period](retention-and-subject-access.md#change-a-retention-period).
 A request nobody answered goes 90 days after its link stopped, even if you have
 not decided yet.
+
+## 8. Ask an applicant to change something
+
+Open the application, find **Changes from the applicant** and choose **Send
+back for changes**. Say what needs to change. They get that as a message, and
+their answers and files are open to them until they send the application again.
+It keeps its stage and the date it was submitted.
+
+- While they are changing it, you and your reviewers go on seeing what they
+  submitted.
+- Once they have sent it again, **See what changed** shows each answer they
+  changed, before and after. A file they replaced can still be opened there.
+- A review given before the change is marked **Answers changed since this
+  review**, on the review itself, on the application and under **Decisions**.
+  The score still counts. If you need a new one, assign another reviewer.
+- If you take the request back instead, the application keeps whatever they had
+  changed by then.
 
 ## Check it as an applicant
 

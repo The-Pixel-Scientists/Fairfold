@@ -183,7 +183,7 @@ What this does not cover, said plainly in the guide as well:
 
 | Function | What it does |
 | --- | --- |
-| `grants.public_vote(slug, vote_id, key_hash)` | The page: what the vote is, its projects, whether this key may still vote, and results once published |
+| `grants.public_vote(slug, vote_id, key_hash)` | The page: what the vote is, its projects and which of them have been withdrawn, whether this key may still vote, and results once published |
 | `grants.join_vote(slug, vote_id, email, email_key, outward_code, key_hash, request_id)` | Adds a voter, or gives a registered one a new key |
 | `grants.cast_vote(slug, vote_id, key_hash, choices, request_id)` | Writes one mark, one ballot, the day's count and the audit event |
 

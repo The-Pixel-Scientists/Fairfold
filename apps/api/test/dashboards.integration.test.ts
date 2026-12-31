@@ -9,6 +9,7 @@ import type { DecisionTimes } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { accepted } from './decisions-api.ts';
+import { title } from './forms-api.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer } from './programme-api.ts';
 
@@ -33,6 +34,13 @@ interface RoundDashboard {
     decided: number;
     awarded: number;
     awardedMinor: number;
+    eligible: number;
+    asksEligibility: boolean;
+    askedMinor: number;
+    asking: number;
+    budgetsMinor: number;
+    budgets: number;
+    budgetsDiffer: number;
   };
   decisionTimes: DecisionTimes;
   stages: { name: string; reached: number }[];
@@ -113,5 +121,55 @@ describe('the dashboards', () => {
       `/console/programmes/${dashboard.round.programme.id}/dashboard`,
     );
     expect(otherProgramme.statusCode).toBe(404);
+  });
+
+  it('add up what applicants ask for, not their budgets, and leave out what is withdrawn (#1119)', async () => {
+    const ask = { id: 'f_ask', type: 'currency', label: 'How much are you asking us for?' };
+    const income = { id: 'f_income', type: 'currency', label: 'What was your income last year?' };
+    const open = await t.openRound(t.managerA, [title, income, ask]);
+    const send = async (pounds: number) => {
+      const draft = await t.aDraft(t.ann, open.round.id);
+      const saved = await t.saved(t.ann, draft, {
+        f_title: 'Village hall roof',
+        f_income: { amountMinor: 9_900_000, currency: 'GBP' },
+        f_ask: { amountMinor: pounds * 100, currency: 'GBP' },
+      });
+      await answer(t.submit(t.ann, saved));
+      return draft.id;
+    };
+    const first = await send(8_000);
+    await send(5_000);
+    const gone = await send(2_000);
+    await answer(t.send(t.ann, 'POST', t.path(gone, '/withdraw')));
+    const line = {
+      category: 'Materials',
+      year: 2027,
+      quarter: null,
+      plannedMinor: 1_400_055,
+      contractedMinor: null,
+      actualMinor: null,
+    };
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/submissions/${first}/budget`, { lines: [line] }),
+    );
+
+    const { figures } = await answer<RoundDashboard>(
+      t.send(t.managerA, 'GET', `/console/rounds/${open.round.id}/dashboard`),
+    );
+    expect(figures).toMatchObject({
+      submitted: 3,
+      eligible: 3,
+      asksEligibility: false,
+      askedMinor: 1_300_000,
+      asking: 2,
+      budgetsMinor: 1_400_055,
+      budgets: 1,
+      budgetsDiffer: 1,
+    });
+    const listed = await t.list(open.round.id);
+    expect(listed.submissions.find(({ submissionId }) => submissionId === first)).toMatchObject({
+      amountAsked: { amountMinor: 800_000 },
+      budget: { amountMinor: 1_400_055 },
+    });
   });
 });

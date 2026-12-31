@@ -10,6 +10,7 @@ import {
   EmptyState,
   Link,
   LoadingState,
+  Notice,
   PageHeader,
   ShortcutsDialog,
   Tag,
@@ -23,6 +24,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Review } from '../../contracts/index.ts';
 import { loadReview } from './loaders.ts';
 import { useHeadingFocus } from '../forms/useHeadingFocus.ts';
+import { formatMoment } from '../programme/format.ts';
 import { ScorePage, useParam } from './Page.tsx';
 import { REVIEWS_PATH } from './paths.ts';
 import { ScorePanel } from './ScorePanel.tsx';
@@ -105,16 +107,18 @@ function Workspace({ review }: { review: Review }) {
       }
       actions={
         <>
-          <a
-            href="#review-heading"
-            className={buttonClassName('quiet', 'no-underline')}
-            onClick={(event) => {
-              event.preventDefault();
-              document.getElementById('review-heading')?.focus();
-            }}
-          >
-            Go to your review
-          </a>
+          {review.closed !== true && (
+            <a
+              href="#review-heading"
+              className={buttonClassName('quiet', 'no-underline')}
+              onClick={(event) => {
+                event.preventDefault();
+                document.getElementById('review-heading')?.focus();
+              }}
+            >
+              Go to your review
+            </a>
+          )}
           <Button
             onClick={() => {
               setHelp(true);
@@ -137,6 +141,19 @@ function Workspace({ review }: { review: Review }) {
             You are scoring the application, not the organisation. Names, contact details and
             anything that could identify the applicant are left out for every reviewer.
           </p>
+          {review.closed === true && (
+            <Notice tone="info" title="This review is closed">
+              The applicant has been told the decision, so nothing more can be saved or submitted.
+            </Notice>
+          )}
+          {review.closed !== true && review.answersChangedAt !== undefined && (
+            <Notice tone="warning" title="Answers changed since this review">
+              The applicant changed their answers on {formatMoment(review.answersChangedAt)}, after
+              {status === 'submitted'
+                ? ' you submitted these scores. What you see here is what the application says now.'
+                : ' you saved these scores. Read the application again and check each score before you submit.'}
+            </Notice>
+          )}
           <AnswerView
             sections={definition.sections}
             visible={visibleFields(definition, review.answers)}
@@ -145,14 +162,16 @@ function Workspace({ review }: { review: Review }) {
             headingLevel="h2"
           />
         </div>
-        <ScorePanel
-          review={review}
-          onSubmitted={(summary) => {
-            setStatus(summary.status);
-          }}
-          onStarted={started}
-          onNavigate={navigate}
-        />
+        {review.closed !== true && (
+          <ScorePanel
+            review={review}
+            onSubmitted={(summary) => {
+              setStatus(summary.status);
+            }}
+            onStarted={started}
+            onNavigate={navigate}
+          />
+        )}
       </div>
       <ShortcutsDialog
         open={help}

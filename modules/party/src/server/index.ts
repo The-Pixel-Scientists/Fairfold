@@ -43,9 +43,11 @@ export {
   organisationsByName,
   organisationsByReference,
   organisationsOfContact,
+  organisationsSharingNumbers,
   partiesGone,
   peopleMatching,
   type OrganisationDetails,
+  type SharedNumber,
 } from './organisations.ts';
 export {
   partyHandlers,

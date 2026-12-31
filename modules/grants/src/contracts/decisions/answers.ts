@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { withheldSchema } from '../assessment/answers.ts';
 import { boardDecisionSchema } from '../programme/case.ts';
 import { outcomeSchema } from '../programme/lists.ts';
+import { sameNumberSchema } from '../submissions/answers.ts';
 import { decisionEmailStatusSchema } from './lists.ts';
 import { decisionReasonSchema } from './reasons.ts';
 
@@ -99,8 +100,21 @@ export const decisionRowSchema = z.object({
   /** Why its scores are left out for this reader. Absent when they are not. */
   withheld: withheldSchema.optional(),
   reviews: z.int(),
-  /** What the budget they sent adds up to. Null with no budget, absent from an older server. */
+  /** How many of those were submitted before the applicant changed their answers. Absent when none was. */
+  reviewsBeforeChange: z.int().optional(),
+  /** Reviews assigned and not submitted. They close when the decision is released. Absent when there are none. */
+  reviewsOpen: z.int().optional(),
+  /**
+   * The same score as it stood when the decision was recorded, where reviews
+   * have come in since. Absent where none has, or its scores are left out.
+   */
+  whenDecided: z.object({ meanScore: z.number().nullable(), reviews: z.int() }).optional(),
+  /** The amount they asked for, or their budget where the form asks for no amount. Null with neither, absent from an older server. */
   amountAsked: moneySchema.nullable().optional(),
+  /** What the budget they sent adds up to. Null with no budget, absent from an older server. */
+  budget: moneySchema.nullable().optional(),
+  /** Other organisations with the same registered number. Absent when there are none. */
+  sameNumber: z.array(sameNumberSchema).optional(),
   decision: decisionSchema.nullable(),
   email: decisionEmailStatusSchema.nullable(),
   /**

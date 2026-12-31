@@ -84,6 +84,12 @@ describe('releasing the decisions of a round', () => {
       screen.getByText('2 submissions with no decision. Their applicants are told nothing now.'),
     ).toBeTruthy();
     expect(screen.getByText(/All awards: £12,500 of £150,000, £137,500 left/)).toBeTruthy();
+    // The waiting list is as final as the rest (#1147).
+    expect(
+      screen.getByText(
+        /^1 applicant will be told they are on the waiting list. Once released, that cannot/,
+      ),
+    ).toBeTruthy();
 
     const select = screen.getByRole('combobox', { name: /Preview the email for/ });
     expect(
@@ -101,6 +107,25 @@ describe('releasing the decisions of a round', () => {
     const user = userEvent.setup();
     await user.selectOptions(select, 'Declined: Northfield Lunch Club');
     expect(await screen.findByText('We could not fund your project this time.')).toBeTruthy();
+  });
+
+  it('counts the reviews still open among its checks (#1133)', async () => {
+    stubApi(
+      reads(
+        list([
+          row(1, { decision: decision('accepted'), reviewsOpen: 2 }),
+          row(2, { decision: decision('declined') }),
+          row(3, { reviewsOpen: 4 }),
+        ]),
+      ),
+    );
+    openConsole(PATH);
+    expect(
+      await screen.findByText(
+        '2 reviews of these submissions not sent in yet. They close when you release, and their scores do not count.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/: 2 reviews open$/)).toBeTruthy();
   });
 
   it('offers an email with feedback beside one without, for the same outcome', async () => {

@@ -9,6 +9,7 @@
 import type { FieldProblem } from '@pixel-scientists/domain/platform';
 
 import type { Assigned, AssignInput, AssignmentList } from '../../contracts/index.ts';
+import { answersChangedAt } from '../applications/kept.ts';
 import { isInUse, type Tx } from '../programme/tables.ts';
 import type { AssessmentArgs, AssessmentContext, AssessmentDependencies } from './context.ts';
 import { namesOf } from './names.ts';
@@ -130,6 +131,7 @@ export function assignmentHandlers(deps: AssessmentDependencies) {
       tx,
       rows.map((row) => row.reviewer_membership_id),
     );
+    const changedAt = (await answersChangedAt(tx, [submissionId])).get(submissionId);
     return {
       assignments: rows.map((row) => ({
         id: row.id,
@@ -143,6 +145,9 @@ export function assignmentHandlers(deps: AssessmentDependencies) {
         scored: Boolean(row.scored),
         assignedAt: row.created_at.toISOString(),
         submittedAt: row.submitted_at?.toISOString() ?? null,
+        ...(row.submitted_at !== null && changedAt !== undefined && changedAt > row.submitted_at
+          ? { answersChanged: true }
+          : {}),
       })),
     };
   }

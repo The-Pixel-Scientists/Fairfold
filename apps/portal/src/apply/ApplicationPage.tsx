@@ -31,7 +31,7 @@ import {
   withFiles,
 } from './form.ts';
 import { EarlierAnswers } from './EarlierAnswers.tsx';
-import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
+import { ApplyPage, ApplyScreen, Block, StoppedNotice } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { ProfileShare } from './ProfileShare.tsx';
 import { useApplicationFilesRead } from './reads.ts';
@@ -189,6 +189,13 @@ function overviewView(loaded: ApplicationWithFiles): View {
               <Link to={messagesPath(application.id)} className="font-medium">
                 Read our message
               </Link>
+            </p>
+          )}
+          <StoppedNotice application={application} />
+          {application.late === true && (
+            <p className="rounded-md border-2 border-warning bg-warning-soft p-4 text-body text-ink">
+              The deadline has passed. You can still submit, and your application will be marked as
+              late.
             </p>
           )}
           {hasMoreTime(application) && (

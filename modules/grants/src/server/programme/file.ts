@@ -43,6 +43,7 @@ import type {
   ReminderSettingInput,
   ReportForm,
   ReportFormInput,
+  RoundEntryInput,
   RoundFlow,
   RoundMonitoringForm,
   SavedView,
@@ -92,6 +93,7 @@ import {
   type Here,
 } from './file-match.ts';
 import {
+  entryForFile,
   fieldsForFile,
   fieldValuesForFile,
   flowForFile,
@@ -131,6 +133,7 @@ export interface ProgrammeFileSteps {
     RoundParams & { body: RoundMonitoringFormInput },
     RoundMonitoringForm
   >;
+  readonly setRoundEntry: Step<RoundParams & { body: RoundEntryInput }, unknown>;
   readonly getReportForm: Step<RoundParams, ReportForm>;
   readonly saveReportForm: Step<RoundParams & { body: ReportFormInput }, ReportForm>;
   readonly getRoundFlow: Step<RoundParams, RoundFlow>;
@@ -232,7 +235,7 @@ async function roundForms(tx: Tx, roundId: string) {
 }
 
 const ALREADY =
-  'This file had been imported a moment before. Check the business case, flow, reviewers, labels, fields and saved views, because any that did not fit were left out.';
+  'This file had been imported a moment before. Check the business case, who is invited, flow, reviewers, labels, fields and saved views, because any that did not fit were left out.';
 
 export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: ProgrammeFileSteps) {
   /** A round's own report form, flow, reminders and reviewers; each left out where there is none. */
@@ -372,10 +375,12 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
                   required,
                 })),
               }),
+          ...(stage.reviewsDueOn === null ? {} : { reviewsDueOn: stage.reviewsDueOn }),
           ...(stage.reviewKindName === undefined || stage.reviewKindName === null
             ? {}
             : { reviewKindName: stage.reviewKindName }),
         })),
+        entry: await entryForFile(tx, round.id, rounds),
         ...(await roundForms(tx, round.id)),
         ...(await roundParts({ tx, context }, round.id, stages, names)),
       });
@@ -511,7 +516,13 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
         const questions = entry.stages[index]?.questions ?? [];
         const reviewKind = entry.stages[index]?.reviewKind ?? 'assessment';
         const kindName = entry.stages[index]?.reviewKindName;
-        if (criteria.length === 0 && questions.length === 0 && reviewKind === 'assessment')
+        const reviewsDueOn = entry.stages[index]?.reviewsDueOn ?? null;
+        if (
+          criteria.length === 0 &&
+          questions.length === 0 &&
+          reviewKind === 'assessment' &&
+          reviewsDueOn === null
+        )
           continue;
         if (kindName !== undefined && !Object.hasOwn(reviewKinds, reviewKind)) {
           // The funder's own name wins where it already has one for this kind.
@@ -529,6 +540,7 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
             reviewKind,
             criteria: criteria.map(withoutId),
             questions,
+            ...(reviewsDueOn === null ? {} : { reviewsDueOn }),
           },
         });
       }
@@ -608,6 +620,22 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
         }
       }
     }
+    // After every round is made, as one can be fed by another later in the file.
+    for (const [index, { entry, round }] of file.rounds.entries()) {
+      const roundId = placed[index]?.id;
+      if (entry === undefined || roundId === undefined) continue;
+      const { interestRound, ...rules } = entry;
+      const from = interestRound === null ? undefined : placed[interestRound]?.id;
+      await run(steps.setRoundEntry, {
+        params: { roundId },
+        body: { ...rules, interestRoundId: from ?? null },
+      });
+      if (entry.access === 'invited') {
+        leftOut.push(
+          `“${round.title}”: the organisations invited to apply. The round is still for invited organisations only, so invite them again.`,
+        );
+      }
+    }
     leftOut.push(...(await bringViews({ tx, context }, file, programme, placed, here)));
     return { id: programmeId, title: programme.title, rounds: file.rounds.length, leftOut };
   }
@@ -661,7 +689,11 @@ export function programmeFileHandlers(deps: ProgrammeFileDependencies, steps: Pr
     const partial =
       [file.labels, file.fields, file.fieldValues, file.views, file.case].some(
         (part) => part !== undefined,
-      ) || file.rounds.some(({ flow, reviewers }) => flow !== undefined || reviewers !== undefined);
+      ) ||
+      file.rounds.some(
+        ({ flow, reviewers, entry }) =>
+          flow !== undefined || reviewers !== undefined || entry?.access === 'invited',
+      );
     return {
       id: programmeId,
       title: programme.title,

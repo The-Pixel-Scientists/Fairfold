@@ -95,7 +95,7 @@ function FunnelPanel({ dashboard }: { dashboard: RoundDashboard }) {
   const rows: StepRow[] = steps.map((step, index) => ({
     step,
     kept: kept(steps, index),
-    fellAway: (steps[index - 1]?.count ?? step.count) - step.count,
+    fellAway: Math.max(0, (steps[index - 1]?.count ?? step.count) - step.count),
   }));
   return (
     <ChartPanel

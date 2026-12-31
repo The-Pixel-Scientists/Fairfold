@@ -7,6 +7,7 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 import { call } from '@pixel-scientists/domain/api';
 import type { FunnelStep } from '@pixel-scientists/ui';
 
+import { pounds } from './drafts.ts';
 import { getProgrammeDashboard, getRoundDashboard } from '../../contracts/index.ts';
 import type { DecisionTimes, ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
 
@@ -37,7 +38,9 @@ export function funnelOf(dashboard: RoundDashboard): FunnelStep[] {
   return [
     { key: 'started', label: 'Started', count: figures.started },
     { key: 'submitted', label: 'Sent', count: figures.submitted },
-    { key: 'eligible', label: 'Eligible', count: figures.eligible },
+    ...(figures.asksEligibility === false
+      ? []
+      : [{ key: 'eligible', label: 'Eligible', count: figures.eligible }]),
     ...stages.map((stage) => ({
       key: `stage-${stage.id}`,
       label: stage.name,
@@ -79,6 +82,21 @@ export function lastDaysShare(days: RoundDashboard['days'], closing: string, las
   const total = days.reduce((sum, day) => sum + day.sent, 0);
   const inLast = days.slice(from, end + 1).reduce((sum, day) => sum + day.sent, 0);
   return { from, end, total, inLast };
+}
+
+/** The budgets beside what was asked for, or nothing where they come to the same: " Their 4 budgets come to £13,000, and 1 is not the amount asked for." */
+export function budgetsBeside({ figures, currency }: RoundDashboard): string {
+  const { budgets = 0, budgetsMinor = 0, budgetsDiffer = 0 } = figures;
+  if (budgets === 0 || (budgetsDiffer === 0 && budgetsMinor === figures.askedMinor)) return '';
+  const sums =
+    budgets === 1
+      ? `1 budget comes to ${pounds(budgetsMinor, currency)}`
+      : `${formatNumber(budgets)} budgets come to ${pounds(budgetsMinor, currency)}`;
+  const differ =
+    budgetsDiffer === 0
+      ? ''
+      : `, and ${formatNumber(budgetsDiffer)} ${budgetsDiffer === 1 ? 'differs' : 'differ'} from the amount asked for`;
+  return `. ${sums}${differ}`;
 }
 
 /** The round's figures in the order the stats show them. */

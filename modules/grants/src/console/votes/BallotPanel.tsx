@@ -335,6 +335,7 @@ export function BallotPanel(props: PartProps) {
                         {vote.kind === 'budget' && option.costMinor === null && (
                           <Tag tone="warning">No cost yet</Tag>
                         )}
+                        {option.withdrawn === true && <Tag tone="warning">Withdrawn</Tag>}
                         <Tag tone={option.agreed ? 'success' : 'warning'}>
                           {option.agreed ? 'Wording agreed' : 'Wording not agreed yet'}
                         </Tag>
