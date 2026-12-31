@@ -9,6 +9,7 @@ import {
   type Assessment,
   type Case,
   type CaseCopy,
+  type CaseOutcome,
   type CaseNote,
   type CasePage,
   type CaseQuery,
@@ -209,6 +210,23 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       .orderBy('id')
       .limit(MOST)
       .execute();
+    const earlierFlags = await db
+      .selectFrom('cases.earlier_flag')
+      .select((eb) => [
+        'id',
+        'flag_id',
+        'kind',
+        'level',
+        'detail',
+        'created_at',
+        'created_by',
+        eb.cast<string | null>('review_on', 'text').as('review_on'),
+      ])
+      .where('case_id', '=', caseId)
+      .orderBy('created_at', 'desc')
+      .orderBy('id')
+      .limit(MOST)
+      .execute();
     const documents = await db
       .selectFrom('cases.document')
       .select(['id', 'file_id', 'title', 'kind', 'created_at', 'created_by'])
@@ -224,6 +242,20 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       .where('case_id', '=', caseId)
       .orderBy('created_at')
       .orderBy('id')
+      .execute();
+    const closings = await db
+      .selectFrom('cases.earlier_closing')
+      .select((eb) => [
+        'id',
+        dayOf(eb, 'closed_on').as('closed_on'),
+        'reason',
+        'summary',
+        'outcomes',
+      ])
+      .where('case_id', '=', caseId)
+      .orderBy('created_at', 'desc')
+      .orderBy('id')
+      .limit(MOST)
       .execute();
     const copies = await db
       .selectFrom('cases.copy_request')
@@ -247,6 +279,7 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
       ...actions.map(({ membership_id: member }) => member),
       ...appointments.map(({ membership_id: member }) => member),
       ...flags.flatMap((flag) => [flag.created_by, flag.ended_by]),
+      ...earlierFlags.map(({ created_by: by }) => by),
       ...documents.map(({ created_by: by }) => by),
       ...assessments.map(({ created_by: by }) => by),
       ...copies.map(({ decided_by: by }) => by),
@@ -384,6 +417,17 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
         endedOn: flag.ended_on,
         endedBy: flag.ended_by === null ? null : named(flag.ended_by),
         endNote: flag.end_note,
+        earlier: earlierFlags
+          .filter(({ flag_id: of }) => of === flag.id)
+          .map((said) => ({
+            id: said.id,
+            kind: said.kind,
+            level: said.level as FlagLevel,
+            detail: said.detail,
+            reviewOn: said.review_on,
+            changedAt: iso(said.created_at),
+            changedBy: named(said.created_by),
+          })),
       })),
       documents: documents.map((document) => ({
         id: document.id,
@@ -406,6 +450,13 @@ export function readHandlers<Context extends CaseContext>(deps: CaseDependencies
         name: outcome.name,
         result: outcome.result as OutcomeResult,
         note: outcome.note,
+      })),
+      earlierClosings: closings.map((closing) => ({
+        id: closing.id,
+        closedOn: closing.closed_on,
+        reason: closing.reason,
+        summary: closing.summary,
+        outcomes: closing.outcomes as CaseOutcome[],
       })),
       copyRequests: copies.map((copy) => ({
         id: copy.id,

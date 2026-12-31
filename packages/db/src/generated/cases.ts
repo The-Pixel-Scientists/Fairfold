@@ -232,6 +232,30 @@ export interface CasesDocument {
   title: string;
 }
 
+export interface CasesEarlierClosing {
+  case_id: string;
+  closed_on: Timestamp;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  outcomes: Json;
+  reason: string | null;
+  summary: string;
+  tenant_id: string;
+}
+
+export interface CasesEarlierFlag {
+  case_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  detail: string;
+  flag_id: string;
+  id: Generated<string>;
+  kind: string;
+  level: string;
+  review_on: Timestamp | null;
+  tenant_id: string;
+}
+
 export interface CasesFlag {
   case_id: string;
   created_at: Generated<Timestamp>;
@@ -330,6 +354,8 @@ export interface DB {
   'cases.contact': CasesContact;
   'cases.copy_request': CasesCopyRequest;
   'cases.document': CasesDocument;
+  'cases.earlier_closing': CasesEarlierClosing;
+  'cases.earlier_flag': CasesEarlierFlag;
   'cases.flag': CasesFlag;
   'cases.goal': CasesGoal;
   'cases.outcome': CasesOutcome;

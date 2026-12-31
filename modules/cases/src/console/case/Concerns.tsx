@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Risks and safeguarding concerns. One is ended with a reason and never
-// deleted, so what was known and when can always be read back.
+// deleted, and one that is changed keeps what it said before, so what was
+// known and when can always be read back.
 
 import { call } from '@pixel-scientists/domain/api';
 import { todayIn } from '@pixel-scientists/domain/platform';
 import {
   Button,
   DateInput,
+  Disclosure,
   EmptyState,
   Panel,
   RadioGroup,
@@ -169,6 +171,7 @@ function Concern({
   const title = labelOf(part.choices.lists, 'flagKinds', flag.kind);
   const review = flag.reviewOn === null ? null : dueWords(flag.reviewOn, today);
   const ended = flag.endedOn !== null;
+  const [changed] = flag.earlier;
   return (
     <Panel
       title={title}
@@ -204,7 +207,26 @@ function Concern({
         </p>
         <p className="text-sm text-muted">
           {`Raised by ${nameOf(flag.raisedBy)}, ${formatMoment(flag.raisedAt, zone)}`}
+          {changed !== undefined &&
+            `. Changed by ${nameOf(changed.changedBy)}, ${formatMoment(changed.changedAt, zone)}`}
         </p>
+        {flag.earlier.length > 0 && (
+          <Disclosure label="What it said before">
+            <ul role="list" className="flex flex-col divide-y divide-divider">
+              {flag.earlier.map((said) => (
+                <li key={said.id} className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0">
+                  <span className="font-medium text-ink">
+                    {`${labelOf(part.choices.lists, 'flagKinds', said.kind)}, ${flagWords[said.level].label.toLowerCase()}`}
+                  </span>
+                  <span className="whitespace-pre-line wrap-anywhere text-ink">{said.detail}</span>
+                  <span className="text-sm text-muted">
+                    {`Until ${nameOf(said.changedBy)} changed it, ${formatMoment(said.changedAt, zone)}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
+        )}
         {!ended && review !== null && (
           <p className="text-sm text-muted">
             {review.late ? (

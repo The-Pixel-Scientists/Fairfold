@@ -23,7 +23,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { transferCase, updateCase, updateCaseClient } from '../../contracts/index.ts';
-import type { CaseClient } from '../../contracts/index.ts';
+import type { CaseClient, CaseOutcome } from '../../contracts/index.ts';
 import { clientBody, ClientFields, clientFields, draftOf, useSeesCrm } from '../ClientFields.tsx';
 import { lastField, naming } from '../forms.ts';
 import { FormDialog, SelectBox } from '../Page.tsx';
@@ -292,26 +292,62 @@ function Ending({ record, choices }: PartProps) {
             ],
           ])}
         />
-        {record.outcomes.length > 0 && (
-          <ul role="list" className="flex flex-col divide-y divide-divider">
-            {record.outcomes.map((outcome) => (
-              <li key={outcome.outcomeId} className="flex flex-col gap-1 py-2">
-                <span className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium text-ink">{outcome.name}</span>
-                  <Tag tone={resultWords[outcome.result].tone}>
-                    {resultWords[outcome.result].label}
-                  </Tag>
-                </span>
-                {outcome.note !== '' && (
-                  <span className="whitespace-pre-line wrap-anywhere text-muted">
-                    {outcome.note}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        <Reached outcomes={record.outcomes} />
       </div>
+    </Panel>
+  );
+}
+
+function Reached({ outcomes }: { outcomes: readonly CaseOutcome[] }) {
+  if (outcomes.length === 0) return null;
+  return (
+    <ul role="list" className="flex flex-col divide-y divide-divider">
+      {outcomes.map((outcome) => (
+        <li key={outcome.outcomeId} className="flex flex-col gap-1 py-2">
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-medium text-ink">{outcome.name}</span>
+            <Tag tone={resultWords[outcome.result].tone}>{resultWords[outcome.result].label}</Tag>
+          </span>
+          {outcome.note !== '' && (
+            <span className="whitespace-pre-line wrap-anywhere text-muted">{outcome.note}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** How it ended each time before it was opened again. */
+function EndedBefore({ record, choices }: PartProps) {
+  if (record.earlierClosings.length === 0) return null;
+  return (
+    <Panel title="How it ended before">
+      <ul role="list" className="flex flex-col divide-y divide-divider">
+        {record.earlierClosings.map((closing) => (
+          <li key={closing.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
+            <SummaryList
+              items={filled([
+                [
+                  'Reason',
+                  closing.reason === null
+                    ? ''
+                    : labelOf(choices.lists, 'endReasons', closing.reason),
+                ],
+                ['Date', formatDay(closing.closedOn)],
+                [
+                  'Summary',
+                  closing.summary && (
+                    <LongText lines={8} label="the summary">
+                      {closing.summary}
+                    </LongText>
+                  ),
+                ],
+              ])}
+            />
+            <Reached outcomes={closing.outcomes} />
+          </li>
+        ))}
+      </ul>
     </Panel>
   );
 }
@@ -346,6 +382,7 @@ export function Summary(part: PartProps) {
       {record.client !== null && <ClientPanel {...part} client={record.client} />}
       <div className="flex flex-col gap-4">
         <Ending {...part} />
+        <EndedBefore {...part} />
         <Panel
           title="The referral"
           actions={

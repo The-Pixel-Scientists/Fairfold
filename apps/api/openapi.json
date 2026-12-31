@@ -785554,7 +785554,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -785567,7 +785624,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -785718,6 +785776,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -785844,6 +785950,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -787218,7 +787325,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -787231,7 +787395,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -787382,6 +787547,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -787508,6 +787721,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -796287,7 +796501,67 @@
                                   { "type": "null" }
                                 ]
                               },
-                              "endNote": { "type": "string" }
+                              "endNote": { "type": "string" },
+                              "earlier": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                    },
+                                    "level": {
+                                      "type": "string",
+                                      "enum": ["note", "caution", "serious"]
+                                    },
+                                    "detail": { "type": "string" },
+                                    "reviewOn": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "changedAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                    },
+                                    "changedBy": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "name": { "type": ["string", "null"] }
+                                      },
+                                      "required": ["id", "name"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "kind",
+                                    "level",
+                                    "detail",
+                                    "reviewOn",
+                                    "changedAt",
+                                    "changedBy"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
                             },
                             "required": [
                               "id",
@@ -796300,7 +796574,8 @@
                               "raisedBy",
                               "endedOn",
                               "endedBy",
-                              "endNote"
+                              "endNote",
+                              "earlier"
                             ],
                             "additionalProperties": false
                           }
@@ -796451,6 +796726,54 @@
                             "additionalProperties": false
                           }
                         },
+                        "earlierClosings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "closedOn": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "reason": {
+                                "anyOf": [
+                                  { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "summary": { "type": "string" },
+                              "outcomes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "outcomeId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": "string" },
+                                    "result": {
+                                      "type": "string",
+                                      "enum": ["reached", "partly", "not_reached"]
+                                    },
+                                    "note": { "type": "string" }
+                                  },
+                                  "required": ["outcomeId", "name", "result", "note"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                            "additionalProperties": false
+                          }
+                        },
                         "copyRequests": {
                           "type": "array",
                           "items": {
@@ -796588,6 +796911,7 @@
                         "documents",
                         "assessments",
                         "outcomes",
+                        "earlierClosings",
                         "copyRequests",
                         "noteCount",
                         "emergencyUntil",
@@ -800560,7 +800884,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -800573,7 +800954,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -800724,6 +801106,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -800850,6 +801280,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -801783,7 +802214,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -801796,7 +802284,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -801947,6 +802436,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -802073,6 +802610,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -802968,7 +803506,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -802981,7 +803576,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -803132,6 +803728,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -803258,6 +803902,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -804118,7 +804763,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -804131,7 +804833,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -804282,6 +804985,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -804408,6 +805159,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -805246,7 +805998,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -805259,7 +806068,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -805410,6 +806220,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -805536,6 +806394,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -806396,7 +807255,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -806409,7 +807325,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -806560,6 +807477,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -806686,6 +807651,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -807750,7 +808716,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -807763,7 +808786,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -807914,6 +808938,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -808040,6 +809112,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -808878,7 +809951,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -808891,7 +810021,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -809042,6 +810173,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -809168,6 +810347,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -810019,7 +811199,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -810032,7 +811269,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -810183,6 +811421,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -810309,6 +811595,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -811152,7 +812439,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -811165,7 +812509,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -811316,6 +812661,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -811442,6 +812835,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -812306,7 +813700,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -812319,7 +813770,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -812470,6 +813922,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -812596,6 +814096,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -813508,7 +815009,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -813521,7 +815079,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -813672,6 +815231,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -813798,6 +815405,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -814673,7 +816281,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -814686,7 +816351,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -814837,6 +816503,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -814963,6 +816677,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -815860,7 +817575,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -815873,7 +817645,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -816024,6 +817797,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -816150,6 +817971,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -817020,7 +818842,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -817033,7 +818912,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -817184,6 +819064,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -817310,6 +819238,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -818201,7 +820130,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -818214,7 +820200,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -818365,6 +820352,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -818491,6 +820526,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -819355,7 +821391,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -819368,7 +821461,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -819519,6 +821613,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -819645,6 +821787,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -820541,7 +822684,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -820554,7 +822754,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -820705,6 +822906,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -820831,6 +823080,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
@@ -825214,7 +827464,64 @@
                               { "type": "null" }
                             ]
                           },
-                          "endNote": { "type": "string" }
+                          "endNote": { "type": "string" },
+                          "earlier": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["note", "caution", "serious"]
+                                },
+                                "detail": { "type": "string" },
+                                "reviewOn": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "changedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "changedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": { "type": ["string", "null"] }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "level",
+                                "detail",
+                                "reviewOn",
+                                "changedAt",
+                                "changedBy"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
                         },
                         "required": [
                           "id",
@@ -825227,7 +827534,8 @@
                           "raisedBy",
                           "endedOn",
                           "endedBy",
-                          "endNote"
+                          "endNote",
+                          "earlier"
                         ],
                         "additionalProperties": false
                       }
@@ -825378,6 +827686,54 @@
                         "additionalProperties": false
                       }
                     },
+                    "earlierClosings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "closedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "reason": {
+                            "anyOf": [
+                              { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                              { "type": "null" }
+                            ]
+                          },
+                          "summary": { "type": "string" },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "outcomeId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": { "type": "string" },
+                                "result": {
+                                  "type": "string",
+                                  "enum": ["reached", "partly", "not_reached"]
+                                },
+                                "note": { "type": "string" }
+                              },
+                              "required": ["outcomeId", "name", "result", "note"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "closedOn", "reason", "summary", "outcomes"],
+                        "additionalProperties": false
+                      }
+                    },
                     "copyRequests": {
                       "type": "array",
                       "items": {
@@ -825504,6 +827860,7 @@
                     "documents",
                     "assessments",
                     "outcomes",
+                    "earlierClosings",
                     "copyRequests",
                     "noteCount",
                     "emergencyUntil",
