@@ -9,6 +9,7 @@
 // personal as well: neither can be turned back into the account, but both
 // are about it. Everything else is ids, codes, amounts, dates and times,
 // which are internal. The free text is staff's own words about a payment or a debt.
+// A run keeps the name each payee had when they were put in it, which is personal too.
 //
 // The details go seven years after the last payment that used them, or 12
 // months after they were closed or replaced where none did (migration 0468,
@@ -135,6 +136,19 @@ export const finance = {
     request_id: internal,
     bank_account_version_id: internal,
     payee_party_id: internal,
+    // The payee's name when they were put in the run (migration 0630). Erasure clears it.
+    payee_name: personal,
+    ...money,
+    new_account: internal,
+  },
+  // What a cancelled run held (migration 0630).
+  'finance.payment_run_cancelled_item': {
+    ...key,
+    run_id: internal,
+    request_id: internal,
+    bank_account_version_id: internal,
+    payee_party_id: internal,
+    payee_name: personal,
     ...money,
     new_account: internal,
   },
@@ -406,6 +420,7 @@ export const financeSubjects: SubjectPathRegistry = {
     reason: 'A run holds statuses, dates and a file hash; its items name the payees.',
   },
   'finance.payment_run_item': { kind: 'party', column: 'payee_party_id' },
+  'finance.payment_run_cancelled_item': { kind: 'party', column: 'payee_party_id' },
   'finance.payment_run_approval': {
     kind: 'none',
     reason: 'A link between a run and its approval request, with ids alone.',
@@ -481,7 +496,8 @@ export const financeProcessing: ProcessingRegistry<typeof finance> = {
   'finance.bank_account_verification': payments(['applicant'], []),
   'finance.payment_request': payments(['applicant'], ['financial']),
   'finance.payment_run': payments([], []),
-  'finance.payment_run_item': payments(['applicant'], ['financial']),
+  'finance.payment_run_item': payments(['applicant'], ['identity', 'financial']),
+  'finance.payment_run_cancelled_item': payments(['applicant'], ['identity', 'financial']),
   'finance.payment_run_approval': payments([], []),
   'finance.bank_line': payments([], []),
   'finance.bank_line_payment': payments(['applicant'], []),

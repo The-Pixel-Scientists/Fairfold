@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { todayIn } from '@pixel-scientists/domain/platform';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -430,6 +430,46 @@ describe('a payment run', () => {
       screen.getByText('Pays again what came back on 15 December 2026: the account is closed.'),
     ).toBeTruthy();
     expect(screen.getByText(/Check with the payee before the run goes any further\./)).toBeTruthy();
+  });
+
+  it('says who was in an earlier payment file, and what a payee is called now (#1130, #1142)', async () => {
+    const items = run().items.map((item) => ({
+      ...item,
+      payeeNameNow: 'Riverside Trading Ltd',
+      earlierFile: { runId: id(21), savedAt: '2026-11-20T09:00:00.000Z' },
+    }));
+    stubFetch({
+      [`GET /runs/${RUN}`]: {
+        status: 200,
+        body: run({ status: 'submitted', approval: approval(), items }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByText('Already in an earlier payment file')).toBeTruthy();
+    expect(screen.getByText(/paying this run pays it twice/)).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'a run that was cancelled' }).getAttribute('href'),
+    ).toContain(`/payments/runs/${id(21)}`);
+    expect(
+      screen.getByText(/^Riverside Trust is now called Riverside Trading Ltd\. Check that/),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
+  });
+
+  it('keeps what a cancelled run held, and says so where an old one kept nothing', async () => {
+    stubFetch({
+      [`GET /runs/${RUN}`]: { status: 200, body: run({ status: 'cancelled' }) },
+      [`GET /runs/${id(21)}`]: {
+        status: 200,
+        body: run({ id: id(21), status: 'cancelled', items: [], itemCount: 0, totalMinor: 0 }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
+    expect(screen.queryByText(/The payments it held are not listed/)).toBeNull();
+    cleanup();
+    open(`/payments/runs/${id(21)}`, approver);
+    expect(await screen.findByText(/The payments it held are not listed/)).toBeTruthy();
   });
 
   it('does not tell someone to stop a run going further once its file is released', async () => {

@@ -49,7 +49,7 @@ import {
   type FinanceDependencies,
   type Tx,
 } from './context.ts';
-import { returnFacts } from './returns.ts';
+import { noReturns, returnFacts } from './returns.ts';
 import { paymentFile, type PaymentLine } from './payment-file.ts';
 
 /** The stored statuses each of the list's filters takes in. */
@@ -58,6 +58,9 @@ const groupStatuses: Record<PaymentRunGroup, readonly string[]> = {
   paid: ['paid'],
   cancelled: ['cancelled'],
 };
+
+/** What each run holds, and what a cancelled one held (migration 0630). */
+const ITEM_TABLES = ['finance.payment_run_item', 'finance.payment_run_cancelled_item'] as const;
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -103,6 +106,19 @@ const REFUSALS: Readonly<Record<string, FinanceRefusal>> = {
   payment_run_paid_on: 'paidOnRange',
   payment_run_item_draft: 'runNotDraft',
 };
+
+/** A payee's name as the run holds it, or as it is now for a run made before names were kept. */
+const namesOf = (
+  held: string | null,
+  now: string,
+): Pick<PaymentRunItem, 'payeeName' | 'payeeNameNow'> => ({
+  payeeName: held ?? now,
+  payeeNameNow: held === null || now === '' || held === now ? null : now,
+});
+
+/** The name a run keeps, or none for a payee with no name on record. */
+const heldName = (name: string | undefined): string | null =>
+  name === undefined || name === '' ? null : name;
 
 const problemOf = (code: string | null): ReleaseProblem | null => {
   const found = code?.replace(/^payment_run_/, '');
@@ -167,16 +183,23 @@ export function runHandlers(deps: FinanceDependencies) {
   ): Promise<{ summary: PaymentRunSummary; approval: ApprovalSummary | null }[]> {
     if (rows.length === 0) return [];
     const ids = rows.map(({ id }) => id);
-    const totals = await financeDb(tx)
-      .selectFrom('finance.payment_run_item')
-      .select(['run_id'])
-      .select((eb) => [
-        eb.fn.countAll<string>().as('count'),
-        eb.fn.sum<string>('amount_minor').as('total'),
-      ])
-      .where('run_id', 'in', ids)
-      .groupBy('run_id')
-      .execute();
+    // A cancelled run's payments are free for another run, and what it held is kept apart (#1130).
+    const totals = (
+      await Promise.all(
+        ITEM_TABLES.map((table) =>
+          financeDb(tx)
+            .selectFrom(table)
+            .select(['run_id'])
+            .select((eb) => [
+              eb.fn.countAll<string>().as('count'),
+              eb.fn.sum<string>('amount_minor').as('total'),
+            ])
+            .where('run_id', 'in', ids)
+            .groupBy('run_id')
+            .execute(),
+        ),
+      )
+    ).flat();
     const requests = await requestsOf(tx, ids);
     const approvals = await approvalSummaries(tx, member, PAYMENT_RUN_STEP, [...requests.values()]);
     return rows.map((row) => {
@@ -200,14 +223,61 @@ export function runHandlers(deps: FinanceDependencies) {
     });
   }
 
-  async function itemsOf(tx: Tx, runId: string): Promise<PaymentRunItem[]> {
+  /**
+   * The saved payment file each payment was in before this run was made, by
+   * request: that of a run cancelled since, which the bank may have been
+   * given all the same (#1130). Payments are matched by what they are for, so
+   * one taken back and asked for again is still found.
+   */
+  async function earlierFiles(
+    tx: Tx,
+    run: RunRow,
+  ): Promise<Map<string, NonNullable<PaymentRunItem['earlierFile']>>> {
     const rows = await financeDb(tx)
-      .selectFrom('finance.payment_run_item as i')
+      .selectFrom('finance.payment_run_cancelled_item as held')
+      .innerJoin('finance.payment_run as r', 'r.id', 'held.run_id')
+      .innerJoin('finance.payment_request as was', 'was.id', 'held.request_id')
+      .innerJoin('finance.payment_request as now', (join) =>
+        join
+          .onRef('now.source_module', '=', 'was.source_module')
+          .onRef('now.source_kind', '=', 'was.source_kind')
+          .onRef('now.source_id', '=', 'was.source_id'),
+      )
+      .innerJoin(
+        run.status === 'cancelled'
+          ? 'finance.payment_run_cancelled_item as i'
+          : 'finance.payment_run_item as i',
+        'i.request_id',
+        'now.id',
+      )
+      .select(['now.id', 'r.id as run_id', 'r.released_at'])
+      .where('i.run_id', '=', run.id)
+      .where('r.id', '<>', run.id)
+      .where('r.released_at', 'is not', null)
+      .where('r.created_at', '<=', run.created_at)
+      .orderBy('r.released_at')
+      .execute();
+    return new Map(
+      rows.flatMap((row) =>
+        row.released_at === null
+          ? []
+          : [[row.id, { runId: row.run_id, savedAt: iso(row.released_at) }] as const],
+      ),
+    );
+  }
+
+  async function itemsOf(tx: Tx, run: RunRow): Promise<PaymentRunItem[]> {
+    const cancelled = run.status === 'cancelled';
+    const rows = await financeDb(tx)
+      .selectFrom(
+        cancelled ? 'finance.payment_run_cancelled_item as i' : 'finance.payment_run_item as i',
+      )
       .innerJoin('finance.payment_request as r', 'r.id', 'i.request_id')
       .innerJoin('finance.bank_account_version as v', 'v.id', 'i.bank_account_version_id')
       .select((eb) => [
         'i.request_id',
         'i.payee_party_id',
+        'i.payee_name',
         'i.amount_minor',
         'i.new_account',
         'i.bank_account_version_id',
@@ -222,24 +292,29 @@ export function runHandlers(deps: FinanceDependencies) {
         'r.returned_reason',
         'r.returned_note',
       ])
-      .where('i.run_id', '=', runId)
+      .where('i.run_id', '=', run.id)
       .orderBy('r.due_on')
       .orderBy('i.request_id')
       .execute();
-    const [names, returns] = await Promise.all([
+    const [names, returns, files] = await Promise.all([
       deps.payeeNames(
         tx,
         rows.map((row) => row.payee_party_id),
       ),
-      returnFacts(
-        tx,
-        rows.map((row) => ({ ...row, id: row.request_id })),
-      ),
+      // A payment that left a cancelled run may have come back since, from another one.
+      cancelled
+        ? noReturns
+        : returnFacts(
+            tx,
+            rows.map((row) => ({ ...row, id: row.request_id })),
+          ),
+      earlierFiles(tx, run),
     ]);
     return rows.map((row) => ({
       requestId: row.request_id,
       payeePartyId: row.payee_party_id,
-      payeeName: names.get(row.payee_party_id) ?? '',
+      // The name the run's approvers saw, and the one the payee has now where that differs (#1142).
+      ...namesOf(row.payee_name, names.get(row.payee_party_id) ?? ''),
       accountLast4: row.account_last4,
       amountMinor: Number(row.amount_minor),
       dueOn: row.due_on,
@@ -248,6 +323,7 @@ export function runHandlers(deps: FinanceDependencies) {
       source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
       cameBack: returns.cameBack.get(row.request_id) ?? null,
       paysAgain: returns.paysAgain.get(row.request_id) ?? null,
+      earlierFile: files.get(row.request_id) ?? null,
     }));
   }
 
@@ -270,7 +346,7 @@ export function runHandlers(deps: FinanceDependencies) {
         : null;
     return {
       ...found.summary,
-      items: await itemsOf(tx, runId),
+      items: await itemsOf(tx, row),
       approval: found.approval,
       releaseProblem: problemOf(problem),
       fileSha256: row.file_sha256?.toString('hex') ?? null,
@@ -330,7 +406,10 @@ export function runHandlers(deps: FinanceDependencies) {
     return row;
   };
 
-  /** Cancels a run that is not yet paid, and frees its payments for another run. */
+  /**
+   * Cancels a run that is not yet paid, and frees its payments for another
+   * run. The database keeps what it held (migration 0630).
+   */
   async function cancel(tx: Tx, context: FinanceContext, row: RunRow): Promise<void> {
     const db = financeDb(tx);
     await checked(() =>
@@ -374,7 +453,13 @@ export function runHandlers(deps: FinanceDependencies) {
     let page = selectRuns(tx);
     let counted = db
       .selectFrom('finance.payment_run as r')
-      .leftJoin('finance.payment_run_item as i', 'i.run_id', 'r.id')
+      .leftJoin(
+        status === 'cancelled'
+          ? 'finance.payment_run_cancelled_item as i'
+          : 'finance.payment_run_item as i',
+        'i.run_id',
+        'r.id',
+      )
       .leftJoin('finance.payment_request as q', 'q.id', 'i.request_id')
       .select((eb) => [
         'r.currency',
@@ -465,7 +550,7 @@ export function runHandlers(deps: FinanceDependencies) {
     // What can be paid is chosen first and only then limited, so payments
     // that cannot be paid at the front of the queue never crowd it out (#238).
     const take = await payable
-      .select(['r.id'])
+      .select(['r.id', 'r.payee_party_id'])
       .where('r.currency', '=', currency)
       .orderBy('r.due_on')
       .orderBy('r.id')
@@ -513,9 +598,20 @@ export function runHandlers(deps: FinanceDependencies) {
       .values({ tenant_id: tenantId, created_by: context.membership.id, currency })
       .returning('id')
       .executeTakeFirstOrThrow();
+    const names = await deps.payeeNames(
+      tx,
+      take.map((request) => request.payee_party_id),
+    );
     await db
       .insertInto('finance.payment_run_item')
-      .values(take.map((request) => ({ tenant_id: tenantId, run_id: id, request_id: request.id })))
+      .values(
+        take.map((request) => ({
+          tenant_id: tenantId,
+          run_id: id,
+          request_id: request.id,
+          payee_name: heldName(names.get(request.payee_party_id)),
+        })),
+      )
       .execute();
     await context.audit.record({
       action: 'finance.payment_run.created',
@@ -663,9 +759,18 @@ export function runHandlers(deps: FinanceDependencies) {
       action: 'finance.payment_run.released',
       entityId: runId,
       changes: {
-        'finance.payment_run.status': { before: row.status, after: 'released' },
-        'finance.payment_run.release_count': { after: released.release_count },
-        'finance.payment_run.file_sha256': { after: sha256.toString('hex') },
+        // Saved again, the run was released already: what changes is the count and the file.
+        ...(row.status === 'released'
+          ? {}
+          : { 'finance.payment_run.status': { before: row.status, after: 'released' } }),
+        'finance.payment_run.release_count': {
+          before: row.release_count,
+          after: released.release_count,
+        },
+        'finance.payment_run.file_sha256': {
+          before: row.file_sha256?.toString('hex') ?? null,
+          after: sha256.toString('hex'),
+        },
       },
     });
     return {

@@ -204,6 +204,12 @@ wave 2, and no finance code, schema or contract is added by this ADR.
   held in the same way, and releasing the run's payment file is refused
   until a person takes them out of the run or remakes it. A run never pays
   a version its approvers did not see.
+- **Cancelled runs.** A cancelled run gives its payments back for another
+  run and keeps a record of what it held (migration 0630). A payment that
+  was in a cancelled run's saved payment file says so in any later run, with
+  the day and a link, since the bank may have been given that file. A run
+  also keeps the name each payee had when they were put in it, and says so
+  where they have been renamed since.
 
 ### Confirmation of Payee
 

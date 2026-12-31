@@ -11,10 +11,11 @@
 // accounts package said was wrong with a record of theirs, which may repeat a
 // name (ADR 0073). What was owed and what came in stay, as the payments do.
 // Payment requests, run items and references hold ids, amounts, dates and
-// codes: they stay, and with the party erased they name nobody.
+// codes: they stay, and with the party erased they name nobody. A run item
+// also holds the name the payee had when they were put in the run, which goes.
 //
 // It runs as the erasure job, after the party module's contribution. The
-// worker holds the right to set account_number alone; the update trigger
+// worker holds the right to set account_number alone on them; the update trigger
 // clears the rest (migration 0391), and the database refuses any other
 // change to an erased payee's version. A party that party.is_erased() does
 // not call erased in this transaction's tenant is skipped, so nothing is
@@ -25,6 +26,9 @@
 import type { ErasureContribution } from '@pixel-scientists/domain/platform/subject-access';
 
 import { financeDb, type Tx } from './context.ts';
+
+/** What each run holds, or held until it was cancelled. */
+const RUN_ITEMS = ['finance.payment_run_item', 'finance.payment_run_cancelled_item'] as const;
 
 /** ADR 0043: at least this long from the payment. */
 const KEPT_YEARS = 7;
@@ -56,6 +60,7 @@ export const financeErasure: ErasureContribution<'finance', Tx> = {
     let deleted = 0;
     let reminders = 0;
     let problems = 0;
+    const names = { 'finance.payment_run_item': 0, 'finance.payment_run_cancelled_item': 0 };
     const db = financeDb(tx);
     for (const { partyId } of subjects) {
       if (!(await isErased(tx, partyId))) continue;
@@ -101,11 +106,22 @@ export const financeErasure: ErasureContribution<'finance', Tx> = {
         .returning('id')
         .execute();
       problems += told.length;
+      for (const table of RUN_ITEMS) {
+        const unnamed = await db
+          .updateTable(table)
+          .set({ payee_name: null })
+          .where('payee_party_id', '=', partyId)
+          .where('payee_name', 'is not', null)
+          .returning('id')
+          .execute();
+        names[table] += unnamed.length;
+      }
     }
     return {
       'finance.bank_account_version': deleted,
       'finance.owed_chase': reminders,
       'finance.accounts_record': problems,
+      ...names,
     };
   },
   /** The details a payment run used (ADR 0070), until seven years after the last of those payments. */

@@ -53,7 +53,7 @@ import {
   submitRun,
   undoReturn,
 } from './loaders.ts';
-import { PAYMENTS_PATH, payeePath, remittancePath } from './paths.ts';
+import { PAYMENTS_PATH, payeePath, remittancePath, runPath } from './paths.ts';
 import { runTones } from './PaymentsPage.tsx';
 import { ChoiceForm, Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
@@ -120,7 +120,19 @@ const itemColumnsIn = (
           {item.paysAgain?.sameDetails === true && (
             <Tag tone="warning">Same details it came back from</Tag>
           )}
+          {item.earlierFile !== null && <Tag tone="warning">In an earlier payment file</Tag>}
         </span>
+        {item.payeeNameNow !== null && (
+          <span className="block max-w-80 text-sm wrap-break-word whitespace-normal text-muted">
+            Now called {item.payeeNameNow}.
+          </span>
+        )}
+        {item.earlierFile !== null && (
+          <span className="block max-w-80 text-sm whitespace-normal text-muted">
+            Was in a payment file saved on {formatTime(item.earlierFile.savedAt)}, for{' '}
+            <Link to={runPath(item.earlierFile.runId)}>a run that was cancelled</Link>.
+          </span>
+        )}
         {item.paysAgain !== null && (
           <span className="block max-w-80 text-sm whitespace-normal text-muted">
             Pays again what came back on {formatDate(item.paysAgain.cameBackOn)}:{' '}
@@ -579,6 +591,8 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
   return (
     <p className="text-body text-muted">
       This run was cancelled. Its payments went back to waiting.
+      {run.items.length === 0 &&
+        ' The payments it held are not listed, because runs cancelled before version 1.2.3 did not keep them.'}
     </p>
   );
 }
@@ -595,6 +609,8 @@ function Run({ loaded }: { loaded: PaymentRun }) {
   const action = useAction(stepUp);
   const newAccounts = run.items.filter((item) => item.newAccount).length;
   const sameDetails = run.items.filter((item) => item.paysAgain?.sameDetails === true).length;
+  const inEarlierFile = run.items.filter((item) => item.earlierFile !== null).length;
+  const renamed = run.items.filter((item) => item.payeeNameNow !== null);
   const open = run.status !== 'paid' && run.status !== 'cancelled';
   const canRelease = useCan('finance.payment_runs.release');
   const canPrepare = useCan('finance.payment_runs.prepare');
@@ -711,6 +727,23 @@ function Run({ loaded }: { loaded: PaymentRun }) {
           }
         >
           {releaseProblemWords[run.releaseProblem]}
+        </Notice>
+      )}
+      {open && inEarlierFile > 0 && (
+        <Notice tone="warning" title="Already in an earlier payment file">
+          {paymentsCount(inEarlierFile)} in this run {inEarlierFile === 1 ? 'was' : 'were'} in the
+          payment file of a run that was cancelled. If that file reached your bank, paying this run
+          pays {inEarlierFile === 1 ? 'it' : 'them'} twice. Check with your bank before this run
+          goes any further.
+        </Notice>
+      )}
+      {open && renamed.length > 0 && (
+        <Notice tone="warning" title="A payee’s name has changed">
+          {renamed
+            .map((item) => `${item.payeeName} is now called ${String(item.payeeNameNow)}.`)
+            .filter((words, index, all) => all.indexOf(words) === index)
+            .join(' ')}{' '}
+          Check that this is still who you mean to pay.
         </Notice>
       )}
       {open && newAccounts > 0 && (

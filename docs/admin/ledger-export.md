@@ -83,7 +83,7 @@ Payee reference, Grant reference, Payment reference and Payment id.
 | Paid date | When the bank paid it, or the money came back or the repayment arrived. Empty for a commitment. |
 | Amount | With decimals, or in pence or cents, as chosen. A return or a repayment is negative. |
 | Currency | The three-letter currency code, such as GBP. |
-| Payee | The name of the organisation or person paid. |
+| Payee | The name of the organisation or person paid. A payment keeps the name they had when its run was made, even if they have been renamed since. |
 | Payee id | Fairfold's id for the payee. |
 | Payee reference | Your finance system's code for the payee. |
 | Grant id | Fairfold's id for the grant, where the payment is for one. |

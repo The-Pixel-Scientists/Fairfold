@@ -17,6 +17,7 @@ import { partyErasure, partyErasureTarget } from '@pixel-scientists/party/server
 import { createDatabase } from '../../../../packages/db/src/database.ts';
 import { trustedTenantId, withTenant } from '../../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../../packages/db/test/connect.ts';
+import { committedAs } from '../../../../packages/db/test/app/workflow-fixtures.ts';
 import { addErasureRequest } from '../../../../packages/db/test/erasure/fixtures.ts';
 import {
   addApprovedVersion,
@@ -35,7 +36,7 @@ import {
   insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
-import type { Tx } from './context.ts';
+import { financeDb, type Tx } from './context.ts';
 import { financeErasure, keptUntil } from './erasure.ts';
 import { financeSubjectData, SEALED } from './subject-data.ts';
 
@@ -174,11 +175,15 @@ describe('financeErasure', { timeout: 60_000 }, () => {
       'finance.accounts_record': 0,
       'finance.bank_account_version': 0,
       'finance.owed_chase': 0,
+      'finance.payment_run_cancelled_item': 0,
+      'finance.payment_run_item': 0,
     });
     expect(await inWorker(b, (tx) => financeErasure.erase(tx, [subject(a.person)]))).toEqual({
       'finance.accounts_record': 0,
       'finance.bank_account_version': 0,
       'finance.owed_chase': 0,
+      'finance.payment_run_cancelled_item': 0,
+      'finance.payment_run_item': 0,
     });
     expect((await versions(a)).every((row) => row.details_deleted_at === null)).toBe(true);
   });
@@ -222,6 +227,8 @@ describe('financeErasure', { timeout: 60_000 }, () => {
       'finance.accounts_record': 0,
       'finance.bank_account_version': 1,
       'finance.owed_chase': 0,
+      'finance.payment_run_cancelled_item': 0,
+      'finance.payment_run_item': 0,
     });
     const rows = await versions(a);
     const waiting = rows.find((row) => row.id === a.waiting);
@@ -235,7 +242,78 @@ describe('financeErasure', { timeout: 60_000 }, () => {
       'finance.accounts_record': 0,
       'finance.bank_account_version': 0,
       'finance.owed_chase': 0,
+      'finance.payment_run_cancelled_item': 0,
+      'finance.payment_run_item': 0,
     });
+  });
+
+  it('clears the name a run kept for an erased payee, and nothing else it held (#1142)', async () => {
+    const { tenant, maker } = a;
+    const person = await asMigratorIn(tenant.id, (client) =>
+      addPerson(client, tenant, { given_name: 'Olu' }),
+    );
+    const staff = [await addStaff(tenant), await addStaff(tenant)] as const;
+    await addApprovedVersion(tenant, await addWorkflows(tenant, maker), maker, [...staff], {
+      payee: person,
+    });
+    const request = await addRequest(tenant, person, maker);
+    const named = async () => {
+      const run = await addRun(tenant, maker, []);
+      await committedAs(tenant.id, maker, (client) =>
+        insertRow(client, 'finance.payment_run_item', {
+          tenant_id: tenant.id,
+          run_id: run,
+          request_id: request,
+          payee_name: 'Olu',
+        }),
+      );
+      return run;
+    };
+    const cancelled = await named();
+    await committedAs(tenant.id, maker, async (client) => {
+      await client.query(`UPDATE finance.payment_run SET status = 'cancelled' WHERE id = $1`, [
+        cancelled,
+      ]);
+      await client.query('DELETE FROM finance.payment_run_item WHERE run_id = $1', [cancelled]);
+    });
+    await named();
+    const items = () =>
+      asMigratorIn(tenant.id, async (client) => {
+        const { rows } = await client.query<{ payee_name: string | null; amount_minor: string }>(
+          `SELECT payee_name, amount_minor FROM finance.payment_run_item WHERE payee_party_id = $1
+           UNION ALL
+           SELECT payee_name, amount_minor FROM finance.payment_run_cancelled_item
+            WHERE payee_party_id = $1`,
+          [person],
+        );
+        return rows;
+      });
+    const [before] = await items();
+    expect(before?.payee_name).toBe('Olu');
+    expect(await items()).toEqual([before, before]);
+
+    // Nobody changes the name while the payee is on record.
+    await expect(
+      inWorker(a, (tx) =>
+        financeDb(tx)
+          .updateTable('finance.payment_run_item')
+          .set({ payee_name: null })
+          .where('payee_party_id', '=', person)
+          .execute(),
+      ),
+    ).rejects.toThrow(/never changes/);
+    await asMigratorIn(tenant.id, (client) => addErasureRequest(client, tenant, maker.id, person));
+    const counts = await inWorker(a, async (tx) => {
+      const subjects = (await partyErasureTarget(tx, person))?.subjects ?? [];
+      await partyErasure.erase(tx, subjects);
+      return financeErasure.erase(tx, subjects);
+    });
+    expect(counts).toMatchObject({
+      'finance.payment_run_cancelled_item': 1,
+      'finance.payment_run_item': 1,
+    });
+    const after = { ...before, payee_name: null };
+    expect(await items()).toEqual([after, after]);
   });
 
   it('clears the words about someone from their reminders and from what the accounts package said', async () => {
@@ -279,6 +357,8 @@ describe('financeErasure', { timeout: 60_000 }, () => {
       'finance.accounts_record': 1,
       'finance.bank_account_version': 0,
       'finance.owed_chase': 2,
+      'finance.payment_run_cancelled_item': 0,
+      'finance.payment_run_item': 0,
     });
     await asMigratorIn(tenant.id, async (client) => {
       const chases = await client.query(

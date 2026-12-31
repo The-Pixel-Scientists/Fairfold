@@ -499,7 +499,10 @@ export type PaymentRunInput = z.infer<typeof paymentRunInputSchema>;
 export const paymentRunItemSchema = z.object({
   requestId: idSchema,
   payeePartyId: idSchema,
+  /** The payee's name when they were put in the run. */
   payeeName: z.string(),
+  /** Their name now, where it has changed since (#1142). */
+  payeeNameNow: z.string().nullable().default(null),
   accountLast4: z.string().nullable(),
   amountMinor: z.int(),
   dueOn: date,
@@ -512,6 +515,11 @@ export const paymentRunItemSchema = z.object({
   cameBack: cameBackSchema.nullable().default(null),
   /** Where it pays again one that came back. */
   paysAgain: paysAgainSchema.nullable().default(null),
+  /**
+   * An earlier run, cancelled since, whose payment file this payment was
+   * already in, and when that file was last saved: it may have been paid (#1130).
+   */
+  earlierFile: z.object({ runId: idSchema, savedAt: time }).nullable().default(null),
 });
 
 export type PaymentRunItem = z.infer<typeof paymentRunItemSchema>;
