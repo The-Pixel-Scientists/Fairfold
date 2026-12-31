@@ -83,6 +83,7 @@ DECLARE
   owner_roles CONSTANT text[] := ARRAY[
     'owner_auth_session_context',              -- auth.session_context()
     'owner_auth_session_memberships',          -- auth.session_memberships()
+    'owner_auth_follow_email',                 -- auth.follow_email() (ADR 0017)
     'owner_app_public_tenant',                 -- app.public_tenant()
     'owner_app_public_tenant_logo',            -- app.public_tenant_logo()
     'owner_app_create_tenant',                 -- app.create_tenant()

@@ -67,7 +67,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
           ]}
         />
         <p className="text-body text-muted">
-          This is the address you sign in with. You cannot change it here.
+          This is the address you sign in with. If you change that, it changes here too.
         </p>
         {/* The only way to that page: without it, extra security could not be found. */}
         <p className="text-body text-muted">

@@ -12,8 +12,61 @@ export const auth: SchemaCatalogue = {
     ['auth.session_memberships(bytea)', ['app_api']],
     // Finds the SSO secrets a key version sealed, for re-encryption (ADR 0010).
     ['auth.sso_providers_by_key_version(integer)', ['app_auth']],
+    // A person's record follows the address their account signs in with (ADR 0017).
+    ['auth.follow_email(uuid,uuid)', ['app_auth']],
   ],
   definerFunctions: [
+    [
+      'auth.follow_email(uuid, uuid)',
+      {
+        owner: 'owner_auth_follow_email',
+        // The lock clause needs an UPDATE right on party.party, and the
+        // UPDATE policy admits no new row.
+        rights: [
+          'USAGE on schema app',
+          'USAGE on schema auth',
+          'USAGE on schema party',
+          'EXECUTE on function app.current_tenant_id()',
+          // The erased-party guards on the person and their history run as it.
+          'EXECUTE on function party.is_erased(uuid,uuid)',
+          ...['id', 'email'].map((column) => `SELECT on column auth.user.${column}`),
+          ...['tenant_id', 'id', 'status'].map(
+            (column) => `SELECT on column party.party.${column}`,
+          ),
+          'UPDATE on column party.party.updated_at',
+          ...['tenant_id', 'id', 'email', 'user_id'].map(
+            (column) => `SELECT on column party.person.${column}`,
+          ),
+          'UPDATE on column party.person.email',
+          ...['tenant_id', 'party_id', 'party_kind', 'field_id', 'old_value', 'new_value'].map(
+            (column) => `INSERT on column party.value_history.${column}`,
+          ),
+          ...['tenant_id', 'policy', 'days'].map(
+            (column) => `SELECT on column app.retention_policy.${column}`,
+          ),
+          ...[
+            'tenant_id',
+            'request_id',
+            'actor_kind',
+            'action',
+            'entity_type',
+            'entity_id',
+            'subject_party_id',
+            'changes',
+          ].map((column) => `INSERT on column app.audit_event.${column}`),
+        ],
+        policies: [
+          'app.audit_event policy follow_email_insert',
+          'app.retention_policy policy follow_email_select',
+          'auth.user policy follow_email_select',
+          'party.party policy follow_email_lock',
+          'party.party policy follow_email_select',
+          'party.person policy follow_email_select',
+          'party.person policy follow_email_update',
+          'party.value_history policy follow_email_insert',
+        ],
+      },
+    ],
     [
       'auth.session_context(bytea)',
       {

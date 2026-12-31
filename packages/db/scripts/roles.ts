@@ -40,6 +40,7 @@ export const BACKUP_ROLE = 'backup_reader' satisfies LoginRole;
 export const OWNER_ROLES = [
   'owner_auth_session_context',
   'owner_auth_session_memberships',
+  'owner_auth_follow_email',
   'owner_app_public_tenant',
   'owner_app_public_tenant_logo',
   'owner_app_create_tenant',

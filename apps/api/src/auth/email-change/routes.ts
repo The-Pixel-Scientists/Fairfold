@@ -179,6 +179,12 @@ export function emailChangeRoutes(deps: RouteDependencies): Route[] {
           .catch((error: unknown) => {
             throw isTaken(error) ? linkNotValid : error;
           });
+        // Their record with each organisation follows, so letters reach the address they now use.
+        await trx
+          .selectNoFrom((eb) =>
+            eb.fn<number>('auth.follow_email', [eb.val(userId), eb.val(requestId)]).as('followed'),
+          )
+          .execute();
 
         // The signed-in browser's tenant, or else the one the link was asked from.
         const tenant =

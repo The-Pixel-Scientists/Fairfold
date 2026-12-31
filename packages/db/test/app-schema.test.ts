@@ -64,6 +64,8 @@ describe('the app schema', () => {
         'owner_app_public_tenant USAGE',
         'owner_app_public_tenant_logo USAGE',
         'owner_auth_session_memberships USAGE',
+        // A record follows the address its account signs in with, migration 0671.
+        'owner_auth_follow_email USAGE',
         // app.public_portal_css(), migration 0457.
         'owner_app_public_portal_css USAGE',
         // app.tenant_ids(), migration 0024.
@@ -209,6 +211,8 @@ describe('app.current_tenant_id()', () => {
         'owner_crm_erase_subject',
         // Recording a one-click unsubscribe, migration 0073.
         'owner_party_record_unsubscribe',
+        // The tenant policies on the records it updates call it, migration 0671.
+        'owner_auth_follow_email',
         // Anonymous form responses and erasing a subject's answers, migration 0079.
         'owner_forms_submit_public_response',
         'owner_forms_erase_subject',
