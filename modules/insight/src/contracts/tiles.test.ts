@@ -127,6 +127,16 @@ describe('a period of time', () => {
 });
 
 describe('the ready-made dashboards', () => {
+  it('add up awards as they stand, as Home does (#1165)', () => {
+    const awards = readyMadeDashboards
+      .flatMap(({ tiles }) => tiles)
+      .filter(({ source }) => source === 'commitment');
+    expect(awards.length).toBeGreaterThan(1);
+    for (const { name, measure } of awards) {
+      expect(measure, name).toBe('sum.current_amount_minor');
+    }
+  });
+
   const tiles = readyMadeDashboards.flatMap(({ tool, tiles }) =>
     tiles.map((tile) => ({ tool, tile })),
   );
