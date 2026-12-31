@@ -3,7 +3,8 @@
 // Tasks on an application, and the tasks a round makes for itself (issue
 // 179, migration 0305), matched with their contracts in
 // apps/api/src/modules.ts. A task may be given only to a member who can see
-// applications and uses tasks. The audit records ids, never a title.
+// applications and uses tasks. The audit records a task's id, never its title,
+// and what each of a round's own tasks said before and after (#1071).
 
 import type { AuditChanges } from '@pixel-scientists/db';
 import type { FieldProblem, Permission } from '@pixel-scientists/domain/platform';
@@ -17,6 +18,7 @@ import type {
   TaskTemplatesInput,
 } from '../../contracts/index.ts';
 import { taskTemplatesInputSchema } from '../../contracts/index.ts';
+import { changedLines } from '../changed-lines.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -249,17 +251,32 @@ export function taskHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'refuse
           .execute();
       }
     }
-    await context.audit.record({
-      action: 'grants.round.task_templates_changed',
-      entityId: roundId,
-      changes: {
-        'grants.task_template.position': {
-          before: before.templates.length,
-          after: templates.length,
-        },
+    const after = await templatesOf(tx, roundId);
+    const events = changedLines({
+      before: before.templates,
+      after: after.templates,
+      keyOf: (line) => line.id,
+      count: 'grants.task_template.position',
+      names: { 'grants.task_template.title': (line) => line.title },
+      columns: {
+        'grants.task_template.detail': (line) => line.detail,
+        'grants.task_template.trigger': (line) => line.trigger,
+        'grants.task_template.stage_id': (line) => line.stageId,
+        'grants.task_template.due_days': (line) => line.dueDays,
+        'grants.task_template.assign_to': (line) => line.assignTo,
+        'grants.task_template.assignee_id': (line) => line.assignee?.membershipId ?? null,
       },
+      // Details can be long, and an event holds only so much.
+      size: 4,
     });
-    return templatesOf(tx, roundId);
+    for (const changes of events) {
+      await context.audit.record({
+        action: 'grants.round.task_templates_changed',
+        entityId: roundId,
+        changes,
+      });
+    }
+    return after;
   }
 
   return { listApplicationTasks, addApplicationTask, getTaskTemplates, setTaskTemplates };

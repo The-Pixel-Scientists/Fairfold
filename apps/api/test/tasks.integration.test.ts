@@ -278,6 +278,29 @@ describe("a round's own tasks", () => {
       assignee: { membershipId: t.ada.membershipId },
       dueOn: inDays(5),
     });
+
+    // A changed day keeps what it was (#1071).
+    await answer<TaskTemplates>(
+      t.send(t.managerA, 'PUT', `/console/rounds/${roundId}/task-templates`, {
+        templates: set.templates.map(({ assignee, ...row }) => ({
+          ...row,
+          assigneeId: assignee?.membershipId ?? null,
+          dueDays: 9,
+        })),
+      }),
+    );
+    const events = await t.eventsOf<{ changes: object }>(
+      'grants.round.task_templates_changed',
+      roundId,
+    );
+    expect(events.map(({ changes }) => changes)).toContainEqual({
+      'grants.task_template.position': { before: 1, after: 1 },
+      'grants.task_template.title': {
+        before: ['Synthetic check of the budget'],
+        after: ['Synthetic check of the budget'],
+      },
+      'grants.task_template.due_days': { before: [5], after: [9] },
+    });
   });
 
   it('refuses a stage of another round, and a reviewer setting templates', async () => {
