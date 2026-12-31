@@ -60,6 +60,33 @@ describe('the approvals settings page', () => {
     expect(screen.getByText(/It came set to 2, and the fewest allowed is 1/)).toBeTruthy();
   });
 
+  it('says when a rule in Governance decides instead, and what it asks (#1154)', async () => {
+    const own = settings(5);
+    const governed = {
+      workflows: own.workflows.map((workflow) => ({
+        ...workflow,
+        steps: workflow.steps.map((step) => ({
+          ...step,
+          authority: {
+            currency: 'GBP',
+            bands: [
+              { upToMinor: 1_000_000, approvers: 2 },
+              { upToMinor: 5_000_000, approvers: null },
+            ],
+          },
+        })),
+      })),
+    };
+    await openApprovals({ [SETTINGS]: ok(governed) });
+
+    expect(await screen.findByText(/Set to 5 people\. It came set to 2/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Your delegated authority in Governance decides this, not the number here\. Up to £10,000 it needs 2 people\. Up to £50,000 it is a board’s decision, and the number here applies\. Nobody can approve more than £50,000\./,
+      ),
+    ).toBeTruthy();
+  });
+
   it('says so when no tool that is on asks for approvals', async () => {
     await openApprovals({ [SETTINGS]: ok({ workflows: [] }) });
 

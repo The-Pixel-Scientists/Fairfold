@@ -52,7 +52,11 @@ const stand: DelegatedAuthority = {
       new Map(ids.flatMap((id) => (boards.has(id) ? [[id, boards.get(id) ?? '']] : []))),
     ),
 };
-const service = createWorkflowService([kindOf(signOff, links)], () => Promise.resolve(), stand);
+const service = createWorkflowService(
+  [{ ...kindOf(signOff, links), governs: 'payment' }],
+  () => Promise.resolve(),
+  stand,
+);
 
 let tenant: TestTenant;
 let requester: Actor;
@@ -146,6 +150,25 @@ describe('a request under delegated authority', () => {
       workflow.decide(id, { outcome: 'approve' }),
     );
     expect(detail).toMatchObject({ status: 'approved', authority: null });
+  });
+
+  it('is on the settings page, as what decides instead of the number there (#1154)', async () => {
+    const step = async () =>
+      (await asActor(service, requester, (workflow) => workflow.settings())).workflows[0]?.steps[0];
+    expect(await step()).not.toHaveProperty('authority');
+
+    answer = {
+      source: 'rules',
+      rules: [rule({ holderKind: 'team', holder: team, approvers: 2, ceilingMinor: 1_000_000 })],
+    };
+    expect(await step()).toMatchObject({
+      approvers: 1,
+      authority: { currency: 'GBP', bands: [{ upToMinor: 1_000_000, approvers: 2 }] },
+    });
+
+    await switchModule(tenant, 'governance', false);
+    expect(await step()).not.toHaveProperty('authority');
+    await switchModule(tenant, 'governance');
   });
 
   it('takes its count from the narrowest rule and lets only the holders decide', async () => {

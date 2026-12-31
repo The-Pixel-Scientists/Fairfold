@@ -4,15 +4,17 @@
 // it (ADR 0038, ADR 0052). Each tool ships its steps with a number and the
 // fewest it allows; the organisation picks any number from there up. A change
 // is the workflow's next version, needs a recent sign-in, and applies to
-// requests made from then on.
+// requests made from then on. Where a rule in Governance decides a step
+// instead, the page says so and what it asks (#1154).
 
-import { formatNumber, messages } from '@pixel-scientists/domain/platform';
+import { formatMoney, formatNumber, messages } from '@pixel-scientists/domain/platform';
 import { readApprovalSettings, setApprovers } from '@pixel-scientists/domain/workflow';
 import type { ApprovalSettings, ApprovalStepSetting } from '@pixel-scientists/domain/workflow';
-import { Button, FormField, Select, asProblem, SaidNotice } from '@pixel-scientists/ui';
+import { Button, FormField, Link, Select, asProblem, SaidNotice } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
+import { useMay } from '../../shell/onlyWhen.tsx';
 import { useStepUp } from '../team/useStepUp.tsx';
 import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
 import { useLoad } from './useLoad.ts';
@@ -25,6 +27,43 @@ const choices = (step: ApprovalStepSetting): number[] =>
     { length: step.maxApprovers - step.minApprovers + 1 },
     (_, index) => step.minApprovers + index,
   );
+
+type Authority = NonNullable<ApprovalStepSetting['authority']>;
+
+/** What the rules ask at each amount, a sentence each. */
+function rulesWords({ bands, currency }: Authority): string {
+  const last = bands.at(-1);
+  if (last === undefined) return 'Every rule for it has ended, so nobody can approve it.';
+  const money = (amountMinor: number) => formatMoney({ amountMinor, currency });
+  const sentences = bands.map(({ upToMinor, approvers }, index) => {
+    const before = bands[index - 1]?.upToMinor ?? null;
+    const amount =
+      upToMinor !== null
+        ? `Up to ${money(upToMinor)}`
+        : before !== null
+          ? `Above ${money(before)}`
+          : 'Whatever the amount';
+    return approvers === null
+      ? `${amount} it is a board’s decision, and the number here applies.`
+      : `${amount} it needs ${people(approvers)}.`;
+  });
+  return [
+    ...sentences,
+    ...(last.upToMinor === null ? [] : [`Nobody can approve more than ${money(last.upToMinor)}.`]),
+  ].join(' ');
+}
+
+/** That a rule in Governance decides, not the number above. */
+function RulesNote({ authority }: { authority: Authority }) {
+  const mayOpen = useMay('governance', 'governance.records.read');
+  return (
+    <p className="mt-2 text-body text-ink">
+      Your delegated authority in Governance decides this, not the number here.{' '}
+      {rulesWords(authority)}{' '}
+      {mayOpen && <Link to="/governance/delegations">Open delegated authority</Link>}
+    </p>
+  );
+}
 
 function StepRow({
   workflow,
@@ -52,7 +91,7 @@ function StepRow({
         <FormField
           id={id}
           label={step.label}
-          hint={`Needs ${people(step.approvers)} now. It came set to ${String(step.shippedApprovers)}, and the fewest allowed is ${String(step.minApprovers)}.`}
+          hint={`${step.authority === undefined ? `Needs ${people(step.approvers)} now` : `Set to ${people(step.approvers)}`}. It came set to ${String(step.shippedApprovers)}, and the fewest allowed is ${String(step.minApprovers)}.`}
         >
           <div className="flex flex-wrap items-center gap-3">
             <Select
@@ -77,6 +116,7 @@ function StepRow({
             </Button>
           </div>
         </FormField>
+        {step.authority !== undefined && <RulesNote authority={step.authority} />}
       </form>
     </li>
   );
@@ -100,7 +140,11 @@ function Steps({ initial }: { initial: ApprovalSettings }) {
       );
       if (answer !== null) {
         setSettings(answer);
-        setDone(`Saved. “${step.label}” now needs ${people(approvers)}.`);
+        setDone(
+          step.authority === undefined
+            ? `Saved. “${step.label}” now needs ${people(approvers)}.`
+            : `Saved. “${step.label}” is set to ${people(approvers)}, but your delegated authority still decides it.`,
+        );
       }
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? messages.serviceFailed);

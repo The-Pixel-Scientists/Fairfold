@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { holdsAuthority, pinAuthority, type CoveringRule } from './authority.ts';
+import { authorityBands, holdsAuthority, pinAuthority, type CoveringRule } from './authority.ts';
 
 const ids = {
   a: '00000000-0000-4000-8000-00000000000a',
@@ -67,6 +67,37 @@ describe('pinAuthority', () => {
       teams: [],
       boards: [ids.board],
     });
+  });
+});
+
+describe('authorityBands (#1154)', () => {
+  const bands = (...rules: CoveringRule[]) => authorityBands({ source: 'rules', rules });
+
+  it('says what the rules ask at each amount, as a request would be given', () => {
+    expect(
+      bands(
+        rule(ids.a, 'role', 'chief_executive', 3),
+        rule(ids.b, 'team', ids.team, 2, 5_000_000),
+        rule(ids.c, 'role', 'trustee', 2, 1_000_000),
+      ),
+    ).toEqual([
+      { upToMinor: 5_000_000, approvers: 2 },
+      { upToMinor: null, approvers: 3 },
+    ]);
+  });
+
+  it('leaves larger amounts to a board, stops at the last ceiling, and says nothing without rules', () => {
+    expect(
+      bands(
+        rule(ids.b, 'team', ids.team, 2, 5_000_000),
+        rule(ids.d, 'board', ids.board, 1, 9_000_000),
+      ),
+    ).toEqual([
+      { upToMinor: 5_000_000, approvers: 2 },
+      { upToMinor: 9_000_000, approvers: null },
+    ]);
+    expect(bands()).toEqual([]);
+    expect(authorityBands({ source: 'default' })).toBeNull();
   });
 });
 

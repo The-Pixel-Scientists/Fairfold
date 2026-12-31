@@ -14,12 +14,15 @@ import '../jitless/index.ts';
 
 export { workflowAuditActions, type WorkflowAuditAction } from './audit.ts';
 export {
+  authorityBands,
+  authorityBandSchema,
   governedActions,
   holdsAuthority,
   MAX_REQUIRED_APPROVALS,
   pinAuthority,
   requestAuthoritySchema,
   type AuthorityAnswer,
+  type AuthorityBand,
   type CoveringRule,
   type Governed,
   type GovernedAction,

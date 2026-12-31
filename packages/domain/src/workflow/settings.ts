@@ -11,6 +11,8 @@
 import { z } from 'zod';
 
 import { defineRoute } from '../api/route.ts';
+import { currencySchema } from '../platform/money.ts';
+import { authorityBandSchema } from './authority.ts';
 import { MAX_APPROVERS, stepIdSchema, workflowKeySchema } from './definition.ts';
 
 const count = z.int().min(1).max(MAX_APPROVERS);
@@ -28,6 +30,14 @@ export const approvalStepSettingSchema = z.strictObject({
   /** The count the module ships. */
   shippedApprovers: count,
   movesMoney: z.boolean(),
+  /**
+   * What the organisation's delegated authority asks instead, by amount in
+   * `currency`: none when every rule for it has ended. Left out where no rule
+   * governs the step, or Governance is off, and the number here decides.
+   */
+  authority: z
+    .strictObject({ currency: currencySchema, bands: z.array(authorityBandSchema) })
+    .optional(),
 });
 
 export type ApprovalStepSetting = z.infer<typeof approvalStepSettingSchema>;

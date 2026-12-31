@@ -114,6 +114,40 @@ export function pinAuthority(answer: AuthorityAnswer): RequestAuthority | null |
   };
 }
 
+/** Up to `upToMinor` in the base currency, or any amount for null, `approvers` people: null where a board decides. */
+export const authorityBandSchema = z.strictObject({
+  upToMinor: z.int().nonnegative().nullable(),
+  approvers: z.int().min(1).max(MAX_REQUIRED_APPROVALS).nullable(),
+});
+
+export type AuthorityBand = z.infer<typeof authorityBandSchema>;
+
+/**
+ * What the rules ask at each amount, smallest first, from Governance's answer
+ * for nothing at all, which every rule in force covers: null under the
+ * default, and none when every rule has ended. No one may approve more than
+ * the last band covers.
+ */
+export function authorityBands(answer: AuthorityAnswer): AuthorityBand[] | null {
+  if (answer.source === 'default') return null;
+  const { rules } = answer;
+  const size = (ceiling: number | null) => ceiling ?? Number.POSITIVE_INFINITY;
+  const ceilings = [...new Set(rules.map((rule) => rule.ceilingMinor))].sort((a, b) =>
+    size(a) < size(b) ? -1 : 1,
+  );
+  const bands: AuthorityBand[] = [];
+  for (const upToMinor of ceilings) {
+    const pinned = pinAuthority({
+      source: 'rules',
+      rules: rules.filter((rule) => size(rule.ceilingMinor) >= size(upToMinor)),
+    });
+    const approvers = pinned === null || pinned === 'none' ? null : pinned.approvers;
+    if (bands.at(-1)?.approvers === approvers) bands.pop();
+    bands.push({ upToMinor, approvers });
+  }
+  return bands;
+}
+
 /** What a member holds, for `holdsAuthority`. */
 export interface Holdings {
   readonly roles: readonly string[];
