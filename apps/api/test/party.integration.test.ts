@@ -143,6 +143,22 @@ function auditEvents(tenant: TestTenant, action: string): Promise<AuditRow[]> {
   });
 }
 
+/** What a member's changes to a kind of record are kept as: field, before and after, oldest first. */
+function historyOf(membershipId: string, kind: 'person' | 'organisation') {
+  return asMigratorIn(tenantA.id, async (client) => {
+    const { rows } = await client.query<{
+      field_id: string;
+      old_value: string | null;
+      new_value: string | null;
+    }>(
+      `SELECT field_id, old_value, new_value FROM party.value_history
+        WHERE changed_by = $1 AND party_kind = $2 ORDER BY changed_at, id`,
+      [membershipId, kind],
+    );
+    return rows.map((row) => [row.field_id, row.old_value, row.new_value]);
+  });
+}
+
 async function organisationBy(member: Member, change: Record<string, unknown> = {}) {
   const response = await send(member, 'POST', '/portal/organisations', organisationBody(change));
   expect(response.statusCode).toBe(201);
@@ -212,6 +228,19 @@ describe('the portal profile', () => {
       familyName: 'Archer',
     });
     expect(cleared.json<{ phone: string | null }>().phone).toBeNull();
+
+    // What it said before is kept for staff, as when they make the change (#1118).
+    await send(alice, 'PUT', '/portal/profile', { givenName: 'Alison', familyName: 'Archer' });
+    const kept = await historyOf(alice.membershipId, 'person');
+    expect(kept).toEqual(
+      expect.arrayContaining([
+        ['person.phone', '01632 960 001', null],
+        ['person.given_name', 'Alice', 'Alison'],
+      ]),
+    );
+    expect(kept.filter(([field]) => field === 'person.family_name')).toHaveLength(1);
+    // The rest of this file knows this applicant by the first name.
+    await send(alice, 'PUT', '/portal/profile', { givenName: 'Alice', familyName: 'Archer' });
   });
 
   it('gives each applicant their own person', async () => {
@@ -427,6 +456,19 @@ describe('the portal organisations', () => {
       { scheme: 'GB-CHC', identifier: '1765432' },
       { scheme: 'GB-COH', identifier: '01234567' },
     ]);
+
+    // What it said before is kept for staff, as when they make the change (#1118).
+    const kept = await historyOf(alice.membershipId, 'organisation');
+    expect(kept).toEqual(
+      expect.arrayContaining([
+        ['organisation.name', 'Northfield Allotment Society', 'Northfield Growers'],
+        ['organisation.address_line2', 'Unit 4', null],
+        ['organisation.identifier', expect.stringMatching(/^GB-CHC-/), 'GB-CHC-1765432'],
+        ['organisation.identifier', null, 'GB-COH-01234567'],
+      ]),
+    );
+    // A number left out is kept, so its history says nothing of it.
+    expect(kept.filter(([, before]) => before === 'GB-CHC-1765432')).toEqual([]);
   });
 
   it('shows no one else an organisation in another tenant', async () => {

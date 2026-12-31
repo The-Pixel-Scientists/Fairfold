@@ -109,7 +109,7 @@ export async function changePerson(tx: Tx, memberId: string, id: string, input: 
 }
 
 /** The identifier as its register writes it, as value history keeps it. */
-const orgIdForm = (scheme: string, identifier: string) => `${scheme}-${identifier}`;
+export const orgIdForm = (scheme: string, identifier: string) => `${scheme}-${identifier}`;
 
 /** Add an unverified identifier: its id, or null when the organisation has that scheme already. */
 export async function addIdentifier(
