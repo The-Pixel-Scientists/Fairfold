@@ -1078,17 +1078,24 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
     });
   }
   if (ladder !== null) {
-    const late = ladder.counts.overdue + ladder.counts.escalate;
+    // Each links to its own step of the ladder, so the list has as many as this says (#1160).
+    add({
+      key: 'reports_to_escalate',
+      tone: 'danger',
+      count: ladder.counts.escalate,
+      one: 'progress report is very late and should be escalated',
+      other: 'progress reports are very late and should be escalated',
+      detail: 'Each is past the number of days late its round allows before that.',
+      to: '/progress-reports?step=escalate',
+      action: 'See which',
+    });
     add({
       key: 'late_reports',
-      tone: ladder.counts.escalate > 0 ? 'danger' : 'warning',
-      count: late,
+      tone: 'warning',
+      count: ladder.counts.overdue,
       one: 'progress report is late',
       other: 'progress reports are late',
-      detail:
-        ladder.counts.escalate > 0
-          ? `${String(ladder.counts.escalate)} of them should be escalated.`
-          : 'Send the grantees a reminder.',
+      detail: 'Send the grantees a reminder.',
       to: '/progress-reports?step=overdue',
       action: 'Chase them',
     });
