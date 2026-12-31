@@ -468,6 +468,7 @@ describe('a framework', () => {
       reportedAt: stamp,
       updatedAt: stamp,
       grant: 'Harbour Walkers, Spring 2026',
+      overlaps: [] as object[],
       ...change,
     });
     const countsOf = (all: readonly { state: string }[]) => ({
@@ -477,7 +478,13 @@ describe('a framework', () => {
     });
     let figures = [
       reported(50),
-      reported(51, { periodStart: '2026-10-01', periodEnd: '2027-03-31' }),
+      reported(51, {
+        periodStart: '2026-10-01',
+        periodEnd: '2027-03-31',
+        overlaps: [
+          { periodStart: '2026-12-01', periodEnd: '2026-12-31', value: 42, accepted: true },
+        ],
+      }),
     ];
     const sent = stubApi({
       ...session(),
@@ -510,6 +517,13 @@ describe('a framework', () => {
 
     const section = await screen.findByRole('region', { name: 'Figures from grantees' });
     expect(await within(section).findAllByText('Harbour Walkers, Spring 2026')).toHaveLength(2);
+    // Dates the grant has another figure for are said beside Accept (#1163).
+    expect(within(section).getAllByText('Some of these dates are reported already')).toHaveLength(
+      1,
+    );
+    expect(
+      within(section).getByText('42 for 1 December 2026 to 31 December 2026, accepted'),
+    ).toBeTruthy();
     await user.click(
       within(section).getByRole('button', { name: /^Accept Walks led, 1 April 2026/ }),
     );

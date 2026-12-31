@@ -370,6 +370,66 @@ describe("a grantee's figures", () => {
   });
 });
 
+describe("a figure's dates", () => {
+  it('are refused where the grantee has reported them, or before the grant starts', async () => {
+    const grant = await funded();
+    await answer(t.release(grant.round.open.round.id));
+    const report = (periodStart: string, periodEnd: string) =>
+      t.send(
+        t.ann,
+        'POST',
+        mine(grant.id),
+        {
+          frameworkId: grant.frameworkId,
+          indicatorId: grant.people,
+          periodStart,
+          periodEnd,
+          value: 42,
+          note: '',
+        },
+        'portal',
+      );
+    const refusedFor = async (periodStart: string, periodEnd: string) => {
+      const refused = await report(periodStart, periodEnd);
+      expect(refused.statusCode).toBe(400);
+      return refused.json<Problem>().errors;
+    };
+    const twice = [{ field: 'body.periodStart', message: impactMessages.reportedAlready }];
+
+    const first = await answer<Figure>(report('2025-04-01', '2025-09-30'), 201);
+    expect(await refusedFor('2025-04-01', '2025-09-30')).toEqual(twice);
+    expect(await refusedFor('2025-09-30', '2025-10-31')).toEqual(twice);
+    await answer(report('2025-10-01', '2025-10-31'), 201);
+
+    // Accepted it still counts. Once staff remove its result, its dates are free again.
+    const { resultId } = await answer<Figure>(
+      t.send(t.managerA, 'POST', `${REPORTED}/${first.id}/accept`),
+    );
+    expect(await refusedFor('2025-04-01', '2025-09-30')).toEqual(twice);
+    const removed = await t.send(
+      t.managerA,
+      'DELETE',
+      `/console/indicator-results/${String(resultId)}`,
+    );
+    expect(removed.statusCode).toBe(204);
+    await answer(report('2025-04-01', '2025-09-30'), 201);
+
+    // Once the grant has dates of its own, nothing is achieved before them.
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/submissions/${grant.id}/dates`, {
+        startsOn: '2025-11-15',
+        endsOn: '2026-11-14',
+        startedOn: null,
+        endedOn: null,
+      }),
+    );
+    expect(await refusedFor('2025-11-01', '2025-11-30')).toEqual([
+      { field: 'body.periodStart', message: impactMessages.beforeGrant },
+    ]);
+    await answer(report('2025-11-15', '2025-11-30'), 201);
+  });
+});
+
 describe('a progress report that asks for an indicator', () => {
   interface Report {
     id: string;
@@ -508,6 +568,52 @@ describe('a progress report that asks for an indicator', () => {
     await send(grant.id, report.id, { f_people: 999 });
     const left = await figuresOf(grant.id);
     expect(left.map(({ value, state }) => [value, state])).toEqual([[180, 'accepted']]);
+  });
+
+  it('shows staff the dates another figure for the grant covers', async () => {
+    const grant = await reporting();
+    await answer(
+      t.send(
+        t.ann,
+        'POST',
+        mine(grant.id),
+        {
+          frameworkId: grant.frameworkId,
+          indicatorId: grant.people,
+          ...period,
+          value: 42,
+          note: '',
+        },
+        'portal',
+      ),
+      201,
+    );
+    const report = await schedule(grant.id, 'Year 1 report', fromToday(5), {
+      from: '2025-09-01',
+      to: '2025-12-31',
+    });
+    await send(grant.id, report.id, { f_people: 60, f_hours: 12 });
+
+    const list = await answer<{ figures: (Figure & { overlaps: object[] })[] }>(
+      t.send(t.managerA, 'GET', `${REPORTED}?frameworkId=${grant.frameworkId}`),
+    );
+    expect(
+      new Map(
+        list.figures.map(({ indicatorId, value, overlaps }) => [
+          [indicatorId, value].join(),
+          overlaps,
+        ]),
+      ),
+    ).toEqual(
+      new Map([
+        [[grant.people, 60].join(), [{ ...period, value: 42, accepted: false }]],
+        [
+          [grant.people, 42].join(),
+          [{ periodStart: '2025-09-01', periodEnd: '2025-12-31', value: 60, accepted: false }],
+        ],
+        [[grant.hours, 12].join(), []],
+      ]),
+    );
   });
 
   it('changes a figure nobody has accepted when the report is sent again', async () => {

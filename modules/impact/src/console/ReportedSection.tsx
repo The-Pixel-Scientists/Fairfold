@@ -14,6 +14,7 @@ import {
   Link,
   LoadingState,
   LongText,
+  Notice,
   Select,
   Tag,
   Textarea,
@@ -307,6 +308,24 @@ export function ReportedSection({
                       </li>
                     ))}
                   </ul>
+                )}
+                {figure.overlaps.length > 0 && (
+                  <Notice tone="warning" title="Some of these dates are reported already">
+                    <ul role="list">
+                      {figure.overlaps.map((other, index) => (
+                        <li key={index}>
+                          {`${
+                            indicator === undefined
+                              ? String(other.value)
+                              : formatFigure(indicator, other.value)
+                          } for ${formatPeriod(other.periodStart, other.periodEnd)}, ${
+                            other.accepted ? 'accepted' : 'not accepted yet'
+                          }`}
+                        </li>
+                      ))}
+                    </ul>
+                    Check that the same work is not counted twice before you accept this figure.
+                  </Notice>
                 )}
                 {canChange && figure.state !== 'accepted' && (
                   <div className="flex flex-wrap gap-3">
