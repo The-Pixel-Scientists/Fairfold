@@ -4,6 +4,7 @@
 // contract, the session, the permission and that Activities is on. Every
 // change answers with the whole project, so a page shows what it now is.
 
+import type { AuditChanges } from '@pixel-scientists/db';
 import {
   currencyOf,
   formatMoney,
@@ -85,7 +86,7 @@ function movedLines(
   currency: Currency,
   before: readonly StoredLine[],
   after: readonly StoredLine[],
-) {
+): AuditChanges {
   const said = (rows: readonly StoredLine[], full: boolean) =>
     rows.map(({ category_key: key, description, amount_minor: amount }) =>
       [

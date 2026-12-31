@@ -69,6 +69,7 @@ export async function tellOfInterest(
 ): Promise<void> {
   if (membershipIds.length === 0) return;
   const given = await assessmentDb(tx)
+    .$extendTables<{ 'grants.decision': { application_id: string; released_at: Date | null } }>()
     .selectFrom('grants.assignment as a')
     .innerJoin('grants.application as p', 'p.id', 'a.application_id')
     .leftJoin('grants.decision as d', 'd.application_id', 'p.id')
