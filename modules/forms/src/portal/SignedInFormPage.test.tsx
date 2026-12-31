@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { ProblemError } from '@pixel-scientists/domain/api';
+import { ProblemError, staleProblem } from '@pixel-scientists/domain/api';
 import {
   cleanup,
   configure,
@@ -21,6 +21,7 @@ import {
   portalFormSchema,
   portalReceiptSchema,
 } from '../contracts/index.ts';
+import { useMemoryDraft } from './host.tsx';
 import { RESPONSES_PATH, RESPONSE_PATH, SIGNED_IN_FORM_PATH } from './paths.ts';
 import { definition, fakeHost, FORM_ID, pageAt, RESPONSE_ID, VERSION_ID } from './testing.tsx';
 import type { Sent } from './testing.tsx';
@@ -96,7 +97,7 @@ describe('a form for people who sign in', () => {
     const [save] = count(sent, SAVE);
     expect(save?.input).toEqual({
       params: { formId: FORM_ID },
-      body: { formVersionId: VERSION_ID, answers: { f_name: 'Sam' } },
+      body: { formVersionId: VERSION_ID, answers: { f_name: 'Sam' }, basedOn: null },
     });
     expect(screen.getByText(/Saved at/)).toBeTruthy();
     expect(
@@ -167,7 +168,7 @@ describe('a form for people who sign in', () => {
     expect(count(sent, SUBMIT)).toHaveLength(1);
     expect(request?.input).toEqual({
       params: { formId: FORM_ID },
-      body: { formVersionId: VERSION_ID, answers: { f_name: 'Sam' } },
+      body: { formVersionId: VERSION_ID, answers: { f_name: 'Sam' }, basedOn: NOW },
     });
   });
 
@@ -299,6 +300,118 @@ describe('a form for people who sign in', () => {
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>(/Your name/).value).toBe('Sam');
+  });
+});
+
+describe('a form saved from somewhere else since', () => {
+  const LATER = '2027-01-05T11:00:00.000Z';
+  const draftOf = (answers: object, updatedAt: string) =>
+    portalDraftSchema.parse({ formVersionId: VERSION_ID, answers, updatedAt });
+  const longer = 'A long answer from the phone';
+
+  /** A draft on the server that a phone saves again once the page has opened. */
+  function twoPlaces() {
+    let current = draftOf({}, NOW);
+    let clock = 0;
+    const { host, sent } = fakeHost({
+      [FORM]: () => form,
+      [DRAFT]: () => current,
+      [SAVE]: (input) => {
+        const { body } = input as { body: { answers: object; basedOn: string | null } };
+        if (body.basedOn !== current.updatedAt) {
+          throw new ProblemError(409, 'x', { type: staleProblem.type });
+        }
+        clock += 1;
+        current = draftOf(body.answers, `2027-01-05T12:0${String(clock)}:00.000Z`);
+        return current;
+      },
+      [SUBMIT]: () => receipt,
+    });
+    return {
+      host,
+      sent,
+      now: () => current,
+      fromThePhone: (answers: object) => {
+        current = draftOf(answers, LATER);
+      },
+    };
+  }
+
+  /** Types a short answer here after the phone has saved a longer one. */
+  async function clash() {
+    const user = userEvent.setup();
+    const server = twoPlaces();
+    render(pageAt(server.host, route, `/your-forms/${FORM_ID}`));
+    await user.click(await screen.findByRole('button', { name: 'Start' }));
+    const box = await screen.findByLabelText(/Your name/);
+    server.fromThePhone({ f_name: longer });
+    await user.type(box, 'One word');
+    await user.click(screen.getByRole('button', { name: 'Save and continue' }));
+    await screen.findByRole('heading', { name: 'What is saved now' });
+    return { user, server };
+  }
+
+  it('saves nothing over the newer answers, and shows both', async () => {
+    const { server } = await clash();
+
+    const now = within(screen.getByRole('region', { name: 'What is saved now' }));
+    const here = within(screen.getByRole('region', { name: 'What you typed here' }));
+    expect(now.getByText(longer)).toBeTruthy();
+    expect(here.getByText('One word')).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(server.now().answers).toEqual({ f_name: longer });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+  });
+
+  it('carries on with the saved answers when that is the choice', async () => {
+    const { user, server } = await clash();
+    await user.click(screen.getByRole('button', { name: 'Carry on with the saved answers' }));
+    await user.click(await screen.findByRole('button', { name: 'Continue my answers' }));
+
+    const box = await screen.findByLabelText<HTMLInputElement>(/Your name/);
+    expect(box.value).toBe(longer);
+    await user.type(box, '!');
+    await user.click(screen.getByRole('button', { name: 'Save and continue' }));
+    await screen.findByRole('heading', { level: 1, name: 'Anything else' });
+    expect(server.now().answers).toEqual({ f_name: `${longer}!` });
+  });
+
+  it('saves what was typed here when that is the choice', async () => {
+    const { user, server } = await clash();
+    await user.click(screen.getByRole('button', { name: 'Use what I typed here' }));
+
+    await waitFor(() => {
+      expect(server.now().answers).toEqual({ f_name: 'One word' });
+    });
+  });
+
+  it('asks nothing when the newer draft says the same, as when the answer to a save was lost', async () => {
+    const user = userEvent.setup();
+    const server = twoPlaces();
+    render(pageAt(server.host, route, `/your-forms/${FORM_ID}`));
+    await user.click(await screen.findByRole('button', { name: 'Start' }));
+    const box = await screen.findByLabelText(/Your name/);
+    server.fromThePhone({ f_name: 'Sam' });
+    await user.type(box, 'Sam');
+    await user.click(screen.getByRole('button', { name: 'Save and continue' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Anything else' })).toBeTruthy();
+  });
+
+  it('asks as the form opens when what was kept here is older than what is saved', async () => {
+    const { host, sent } = fakeHost({
+      [FORM]: () => form,
+      [DRAFT]: () => draftOf({ f_name: longer }, LATER),
+    });
+    const useOlder: typeof host.useDraft = <T,>() => ({
+      ...useMemoryDraft('', { f_name: 'One word' } as T, ''),
+      restored: true,
+      moved: true,
+    });
+    render(pageAt({ ...host, useDraft: useOlder }, route, `/your-forms/${FORM_ID}`));
+
+    expect(await screen.findByRole('heading', { name: 'What you typed here' })).toBeTruthy();
+    expect(count(sent, SAVE)).toEqual([]);
   });
 });
 

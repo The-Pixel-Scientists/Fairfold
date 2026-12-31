@@ -671,6 +671,18 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
 
     draft: readDraft,
 
+    async lockDraft(formId, personId) {
+      const row = await d
+        .selectFrom('forms.response')
+        .select('updated_at')
+        .where('form_id', '=', formId)
+        .where('respondent_person_id', '=', personId)
+        .where('status', '=', 'draft')
+        .forUpdate()
+        .executeTakeFirst();
+      return row?.updated_at ?? null;
+    },
+
     async saveDraft(formId, personId, versionId, answers, actor) {
       await d
         .insertInto('forms.response')

@@ -96,6 +96,23 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
   }
 
   /**
+   * Refuses answers based on a draft that has been saved again since, on
+   * another device say, so a shorter answer never goes over a longer one
+   * unseen. Where there is no draft now there is nothing to write over.
+   */
+  async function checkBasedOn(
+    tx: Tx,
+    formId: string,
+    personId: string,
+    basedOn: string | null | undefined,
+  ): Promise<void> {
+    if (basedOn === undefined) return;
+    const saved = await store(tx).lockDraft(formId, personId);
+    if (saved === null) return;
+    if (basedOn === null || saved.getTime() !== Date.parse(basedOn)) throw deps.draftChanged();
+  }
+
+  /**
    * The form, and whether the caller can answer it now. Someone who has
    * given a form its one response is told that first, whatever else is true
    * of the form: their response is what they came for.
@@ -163,6 +180,7 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     await answerable(tx, context, formId);
     const answers = await checked(tx, formId, input.body, 'draft');
     const personId = await ownPerson(tx, context);
+    await checkBasedOn(tx, formId, personId, input.body.basedOn);
     const saved = await store(tx).saveDraft(
       formId,
       personId,
@@ -203,6 +221,7 @@ export function portalResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     const form = await answerable(tx, context, formId);
     const answers = await checked(tx, formId, input.body, 'submit');
     const personId = await ownPerson(tx, context);
+    await checkBasedOn(tx, formId, personId, input.body.basedOn);
     const submitted = await store(tx).submit(
       formId,
       personId,
