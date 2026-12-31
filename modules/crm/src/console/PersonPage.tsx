@@ -29,6 +29,7 @@ import { loadPerson, loadPersonFields, savePersonFields } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { MergeWith } from './duplicates/MergeWith.tsx';
 import { PossibleDuplicates } from './duplicates/PossibleDuplicates.tsx';
 import { usePersonExtensions } from './extensions.tsx';
 import { EmailsPanel } from './emails/EmailsPanel.tsx';
@@ -93,6 +94,7 @@ function Loaded({ personId }: { personId: string }) {
                 eyebrow={
                   record.status === 'archived' ? <Tag tone="neutral">Archived</Tag> : undefined
                 }
+                actions={<MergeWith kind="person" partyId={person.id} status={record.status} />}
               />
               <MergedNotice />
               <PossibleDuplicates partyId={person.id} kind="person" status={record.status} />

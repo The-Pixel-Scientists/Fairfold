@@ -34,6 +34,7 @@ import { loadOrganisation, loadOrganisationFields, saveOrganisationFields } from
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { MergeWith } from './duplicates/MergeWith.tsx';
 import { PossibleDuplicates } from './duplicates/PossibleDuplicates.tsx';
 import { EmailsPanel } from './emails/EmailsPanel.tsx';
 import { RelationshipsPanel } from './relationships/RelationshipsPanel.tsx';
@@ -189,6 +190,9 @@ function Loaded({ organisationId }: { organisationId: string }) {
                   record.status === 'archived' ? <Tag tone="neutral">Archived</Tag> : undefined
                 }
                 description={legalForms[organisation.legalForm]}
+                actions={
+                  <MergeWith kind="organisation" partyId={organisation.id} status={record.status} />
+                }
               />
               <MergedNotice />
               <PossibleDuplicates
