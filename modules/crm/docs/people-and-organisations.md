@@ -149,8 +149,9 @@ Choose **Cancel** to leave without saving.
 ### Change a person's details
 
 Open the person and choose **Change details**. You can change their **First
-name**, **Last name** and **Phone number**. Their email address cannot be changed
-here.
+name**, **Last name** and **Phone number**. You can also correct their **Email
+address** while they have no account, and the old one stays in the value history.
+Once they have an account they sign in with it, so only they can change it.
 
 ### Add an identifier
 

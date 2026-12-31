@@ -23,7 +23,7 @@ export const partyMessages = {
   phone: 'Enter a phone number, like 01632 960 001 or +44 7700 900 982.',
   identifierOncePerType: 'Add each type of number only once.',
   emailHeld:
-    'This person has an email address already. Only they can change it, from their own account.',
+    'This person signs in with their email address. Only they can change it, from their own account.',
   scheme: "Choose a UK register, or enter another register's code from org-id.guide, like US-EIN.",
   otherIdentifier:
     'Enter the number as the register writes it: up to 40 letters, numbers, brackets, dots, slashes, underscores or hyphens.',

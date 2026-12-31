@@ -62,7 +62,7 @@ describe('a person with no email address', { timeout: 30_000 }, () => {
     }
   });
 
-  it('is given one by a request once, and is found by name until then', async () => {
+  it('is given one by a request, which corrects it only while they have no account (#1182)', async () => {
     const edna = await asMigratorIn(tenant.id, (client) =>
       addPerson(client, tenant, { given_name: 'Edna', family_name: 'Moss', email: null }),
     );
@@ -75,8 +75,19 @@ describe('a person with no email address', { timeout: 30_000 }, () => {
       expect(rows).toHaveLength(1);
       await client.query(set, ['edna@example.test', edna]);
       expect(await outcome(client, set, ['edna@example.test', edna])).toBe('ok');
-      expect(await outcome(client, set, ['other@example.test', edna])).toBe('42501');
+      expect(await outcome(client, set, ['other@example.test', edna])).toBe('ok');
       expect(await outcome(client, set, [null, edna])).toBe('42501');
+    });
+    const userId = await createTestUser();
+    await asMigratorIn(tenant.id, (client) =>
+      client.query('UPDATE party.person SET user_id = $1, email = $2 WHERE id = $3', [
+        userId,
+        'edna@example.test',
+        edna,
+      ]),
+    );
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      expect(await outcome(client, set, ['third@example.test', edna])).toBe('42501');
     });
   });
 });

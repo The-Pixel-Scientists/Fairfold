@@ -5,8 +5,8 @@
 // phone number, and an organisation's identifiers. Each form opens in its
 // panel, sends the change through party's record routes and, once saved,
 // the page reads the record again, so its value history shows the change.
-// An email address can be added where there is none. One that is there is not
-// changed here: it is how the person signs in.
+// An email address can be added, or corrected while the person has no account.
+// With one it is not changed here: it is how they sign in.
 
 import { call } from '@pixel-scientists/domain/api';
 import { homeCountry } from '@pixel-scientists/domain/platform';
@@ -225,12 +225,13 @@ const personIds = {
   phone: 'phone',
 } as const;
 
-/** A person's name and phone number, and an email address where they have none. */
+/** A person's name and phone number, and their email address unless they sign in with it. */
 export function PersonDetailsForm({ record, onSaved, onCancel }: FormProps<ConsolePerson>) {
+  const correctable = record.email === null || record.hasAccount === false;
   const [values, setValues] = useState({
     givenName: record.givenName ?? '',
     familyName: record.familyName ?? '',
-    email: '',
+    email: record.email ?? '',
     phone: record.phone ?? '',
   });
   const opened = useOpened(record);
@@ -243,7 +244,10 @@ export function PersonDetailsForm({ record, onSaved, onCancel }: FormProps<Conso
           body: {
             givenName: values.givenName,
             familyName: values.familyName,
-            ...(values.email.trim() === '' ? {} : { email: values.email }),
+            // An address is corrected here, never taken away.
+            ...(correctable && (values.email.trim() !== '' || record.email !== null)
+              ? { email: values.email }
+              : {}),
             ...(values.phone === '' ? {} : { phone: values.phone }),
           },
         },
@@ -282,12 +286,12 @@ export function PersonDetailsForm({ record, onSaved, onCancel }: FormProps<Conso
       >
         <Input autoComplete="off" {...set('familyName')} />
       </FormField>
-      {record.email === null && (
+      {correctable && (
         <FormField
           id={personIds.email}
           label="Email address"
-          optional
-          hint="Check it before you save: after that, only they can change it."
+          optional={record.email === null}
+          hint="They have no account here, so check it with them. Once they have one, only they can change it."
           error={form.errorFor('email')}
         >
           <Input

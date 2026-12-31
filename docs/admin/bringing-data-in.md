@@ -87,7 +87,8 @@ organisations and people: every column, every message and what to do about it.
 Leave the cell empty. They are added without one and are not emailed. If a
 record here has a similar name, the row says **Likely duplicate**, so check it.
 You can add an address later on the person's page in CRM, or with another
-import. After that only they can change it.
+import. While they have no account you can correct it on that page. Once they
+have one, only they can change it.
 
 ## Run it again later
 
@@ -96,7 +97,7 @@ reference.
 
 - **A blank cell changes nothing.** A file cannot empty a field.
 - **Some things are never changed by a file:** a person's email address once the
-  record has one, because they may sign in with it, and a charity or company number the record already
+  record has one, and a charity or company number the record already
   has. The row tells you when the file says something different.
 - **If a colleague changes a record between the trial run and your
   confirmation,** that row is left alone and counted. Import the file again to

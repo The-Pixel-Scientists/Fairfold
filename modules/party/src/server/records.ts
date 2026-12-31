@@ -77,20 +77,21 @@ export async function changeOrganisation(
 }
 
 /**
- * Change a person's name and phone number, or null where it would replace an
- * email address. One can be added where there is none. After that it is the
+ * Change a person's name, phone number and email address, or null where it
+ * would replace the address they sign in with: with an account it is the
  * person's own, and like the account link is not staff's to change.
  */
 export async function changePerson(tx: Tx, memberId: string, id: string, input: PersonChange) {
   const db = partyDb(tx);
   const current = await db
     .selectFrom('party.person')
-    .select(['given_name', 'family_name', 'phone', 'email'])
+    .select(['given_name', 'family_name', 'phone', 'email', 'user_id'])
     .where('id', '=', id)
     .forUpdate()
     .executeTakeFirstOrThrow();
   const email = input.email ?? current.email;
-  if (current.email !== null && email !== current.email) return null;
+  const signsIn = current.user_id !== null;
+  if (signsIn && current.email !== null && email !== current.email) return null;
   const next = {
     given_name: input.givenName,
     family_name: input.familyName,
