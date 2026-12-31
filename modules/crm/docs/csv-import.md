@@ -151,6 +151,12 @@ kind. **Rows to show** narrows the table to one of them.
   Correct this value in the file so it is in the expected format." These rows
   are always left out.
 
+A value under **Changes** that says "changed by hand" was put right in Fairfold
+after the last import wrote it, so the file may be about to put an old value
+back. Changes made before version 1.2.3 are not marked. To keep what the record
+says, choose **Leave it out** for that row. The whole row is left out, so put
+the file right as well if you want its other changes.
+
 A row may also carry a note. An import adds an email address to a
 record that has none, and never changes one that is there,
 which they may sign in with, or a registered number the record already has, so
@@ -209,7 +215,8 @@ new import.
 2. If some rows are likely duplicates, choose what to do with them under **Rows
    that look like a record already here**: "Skip them" (the default), "Update
    the records they look like" or "Add them as new records". You can choose
-   differently for one row, in the table.
+   differently for one row, in the table. There you can also leave out a row
+   that would change a record.
 3. Choose the button that says what will happen, such as **Add 5 organisations
    and update 2 organisations**.
 4. Confirm it is you when asked.
@@ -242,6 +249,8 @@ failed."
   event, such as "party.organisation.created" or "party.person.updated", with
   your name and the field names, never the values. The import itself writes
   "crm.import.started" and "crm.import.confirmed", with ids and counts only.
+  The record's own **Value history** says what each value was, who confirmed the
+  import, and that it was an import.
 
 ## Run the same file again
 

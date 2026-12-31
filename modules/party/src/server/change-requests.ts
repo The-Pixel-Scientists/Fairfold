@@ -22,7 +22,7 @@ import {
   type PortalChangeStatus,
 } from '../contracts/index.ts';
 import type { PartyContext } from './handlers.ts';
-import { fieldChanges } from './history.ts';
+import { fieldChanges, memberNames } from './history.ts';
 import { organisationColumns } from './organisations.ts';
 import { changedFieldIds, changeOrganisation, partyState } from './records.ts';
 import { partyDb, type Tx } from './tables.ts';
@@ -225,23 +225,6 @@ export function changeRequestHandlers({ notFound, refuse }: ChangeRequestDepende
       changes: { 'party.organisation_change_request.id': { before: withdrawn } },
     });
     return status(tx, organisationId);
-  }
-
-  /** Names of members by membership id, from their person in this tenant. */
-  async function memberNames(tx: Tx, ids: readonly string[]) {
-    if (ids.length === 0) return new Map<string, string | null>();
-    const rows = await partyDb(tx)
-      .selectFrom('app.membership as m')
-      .leftJoin('party.person as p', 'p.user_id', 'm.user_id')
-      .select(['m.id', 'p.given_name', 'p.family_name'])
-      .where('m.id', 'in', [...new Set(ids)])
-      .execute();
-    return new Map(
-      rows.map((row) => [
-        row.id,
-        [row.given_name, row.family_name].filter((part) => part).join(' ') || null,
-      ]),
-    );
   }
 
   async function summaries(tx: Tx, rows: readonly Row[]): Promise<ChangeRequestSummary[]> {

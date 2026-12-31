@@ -801,6 +801,44 @@ describe('value history reads', () => {
     expect(events).toHaveLength(2);
   });
 
+  it('names who made each change, and says when it was an import (#1184)', async () => {
+    const organisation = await asMigratorIn(a.tenant.id, async (client) => {
+      const id = await addOrganisation(client, a.tenant);
+      await addPerson(client, a.tenant, {
+        given_name: 'Noor',
+        family_name: 'Hale',
+        user_id: (
+          await client.query<{ user_id: string }>(
+            'SELECT user_id FROM app.membership WHERE id = $1',
+            [a.member],
+          )
+        ).rows[0]?.user_id,
+      });
+      for (const [value, setting] of [
+        ['https://file.example.org', 'on'],
+        ['https://hand.example.org', ''],
+      ]) {
+        await client.query("SELECT set_config('app.party_import', $1, true)", [setting]);
+        await client.query(
+          `INSERT INTO party.value_history
+             (tenant_id, party_id, party_kind, field_id, new_value, changed_by)
+           VALUES ($1, $2, 'organisation', 'organisation.website', $3, $4)`,
+          [a.tenant.id, id, value, a.member],
+        );
+      }
+      return id;
+    });
+    const { context } = request(a);
+    const input = { params: { organisationId: organisation }, query: {} };
+    const { entries } = await inTenant(a, (tx) =>
+      handlers.getOrganisationHistory({ tx, context, input }),
+    );
+    expect(entries.map((entry) => [entry.newValue, entry.changedByName, entry.byImport])).toEqual([
+      ['https://hand.example.org', 'Noor Hale', false],
+      ['https://file.example.org', 'Noor Hale', true],
+    ]);
+  });
+
   it('continues from a cursor and refuses a cursor from nowhere', async () => {
     const heavy = await asMigratorIn(a.tenant.id, async (client) => {
       const id = await addOrganisation(client, a.tenant);

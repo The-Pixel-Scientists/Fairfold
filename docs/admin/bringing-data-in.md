@@ -109,6 +109,9 @@ reference.
 - **If a colleague changes a record between the trial run and your
   confirmation,** that row is left alone and counted. Import the file again to
   look at it afresh.
+- **If someone has put a value right by hand here,** and the file still says
+  something else, the file would undo their correction. The row says when it was
+  changed by hand, and you can leave that row out.
 - **Applications and payments do not change once loaded.** A row that says
   something different is refused, and the message names the field. One thing is
   added: a decision made since, on an application you loaded without one.

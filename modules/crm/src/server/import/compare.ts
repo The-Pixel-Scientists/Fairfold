@@ -24,6 +24,7 @@ import {
 
 import {
   filled,
+  isOwnImportField,
   ownImportField,
   type ImportCells,
   type ImportColumnField,
@@ -75,6 +76,12 @@ export const comparedText = (importId: string, party: ExistingParty): string =>
     party.kind === 'organisation' ? party.identifiers : [],
     Object.entries(party.own).sort(([a], [b]) => (a < b ? -1 : 1)),
   ]);
+
+/** The column of the record a field fills, as party names it. */
+export function columnOf(field: ImportColumnField): string {
+  if (isOwnImportField(field)) return field.replace('own.', 'custom.');
+  return ['town', 'postcode', 'country_code'].includes(field) ? `address_${field}` : field;
+}
 
 /** A value as staff read it. */
 function inWords(field: ImportField, value: string): string {

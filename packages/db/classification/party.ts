@@ -161,6 +161,7 @@ export const party = {
     new_value: personal,
     changed_by: internal,
     client_id: internal,
+    by_import: internal,
     changed_at: internal,
   },
   // An applicant's ask to change their organisation's details (0284). What

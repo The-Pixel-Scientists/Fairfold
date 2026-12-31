@@ -26,6 +26,7 @@ import {
   type StaffPersonInput,
 } from '../contracts/index.ts';
 import { namesakes, NOT_GONE, rankMatches, type Match } from './duplicates.ts';
+import { markImport } from './history.ts';
 import { organisationColumns } from './organisations.ts';
 import { addIdentifier } from './records.ts';
 import { partyDb, type PartyDb, type Tx } from './tables.ts';
@@ -181,9 +182,12 @@ export function partyNewRecords(deps: NewRecordDependencies): PartyNewRecords<Tx
           ...actor,
         }))
         .execute();
+      const importing = permission === 'crm.imports.run';
+      if (importing) await markImport(tx, true);
       for (const identifier of record.input.identifiers) {
         await addIdentifier(tx, by.membershipId, id, identifier);
       }
+      if (importing) await markImport(tx, false);
       return id;
     },
   };

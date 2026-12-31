@@ -17,6 +17,7 @@ import {
   type PartyKind,
 } from '../contracts/index.ts';
 import { changePartyFields } from './fields.ts';
+import { changedByHand, markImport } from './history.ts';
 import { mayCreate, type NewRecordDependencies } from './new-records.ts';
 import { addIdentifier, changeOrganisation, changePerson, partyState } from './records.ts';
 import { partyDb, type PartyDb, type Tx } from './tables.ts';
@@ -97,6 +98,18 @@ export function partyImportRecords(deps: NewRecordDependencies): PartyImportReco
       return read(partyDb(tx), kind, ids);
     },
 
+    async changedByHand(tx, kind, ids) {
+      const found = await changedByHand(tx, ids);
+      return new Map(
+        [...found].map(([id, fields]) => [
+          id,
+          new Map(
+            [...fields].map(([field, at]) => [field.slice(kind.length + 1), at.toISOString()]),
+          ),
+        ]),
+      );
+    },
+
     async held(tx, kind, id) {
       const db = partyDb(tx);
       // The party first and then its details, the order every other change takes them in.
@@ -117,6 +130,7 @@ export function partyImportRecords(deps: NewRecordDependencies): PartyImportReco
         throw deps.forbidden();
       }
       if ((await partyState(db, change.id, change.kind)) !== 'open') return 'closed';
+      await markImport(tx, true);
       const updated: string[] = [];
       let identifierAdded = false;
       if (change.kind === 'organisation') {
@@ -147,6 +161,7 @@ export function partyImportRecords(deps: NewRecordDependencies): PartyImportReco
         );
         if (outcome?.changed === true) updated.push(`${change.kind}.custom`);
       }
+      await markImport(tx, false);
       return { updated, identifierAdded };
     },
   };

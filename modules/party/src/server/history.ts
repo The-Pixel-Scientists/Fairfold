@@ -66,6 +66,64 @@ export async function writeHistory(
     .execute();
 }
 
+/** Says that the changes from here on are an import's, or no longer, which the column's default keeps (migration 0644). */
+export async function markImport(tx: Tx, on: boolean): Promise<void> {
+  await tx
+    .selectNoFrom((eb) =>
+      eb
+        .fn<string>('set_config', [
+          eb.val('app.party_import'),
+          eb.val(on ? 'on' : ''),
+          eb.lit(true),
+        ])
+        .as('marked'),
+    )
+    .execute();
+}
+
+/**
+ * The fields of each party whose last change was not an import's, with when
+ * it was made. A change from before imports were marked is left out.
+ */
+export async function changedByHand(
+  tx: Tx,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, ReadonlyMap<string, Date>>> {
+  const found = new Map<string, Map<string, Date>>();
+  if (ids.length === 0) return found;
+  const rows = await partyDb(tx)
+    .selectFrom('party.value_history')
+    .distinctOn(['party_id', 'field_id'])
+    .select(['party_id', 'field_id', 'changed_at', 'by_import'])
+    .where('party_id', 'in', ids)
+    .orderBy('party_id')
+    .orderBy('field_id')
+    .orderBy('changed_at', 'desc')
+    .execute();
+  for (const row of rows.filter(({ by_import: imported }) => imported === false)) {
+    const fields = found.get(row.party_id) ?? new Map<string, Date>();
+    found.set(row.party_id, fields.set(row.field_id, row.changed_at));
+  }
+  return found;
+}
+
+/** Names of members by membership id, from their person in this tenant. */
+export async function memberNames(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return new Map<string, string | null>();
+  const rows = await partyDb(tx)
+    .selectFrom('app.membership as m')
+    .leftJoin('party.person as p', 'p.user_id', 'm.user_id')
+    .select(['m.id', 'p.given_name', 'p.family_name'])
+    .where('m.id', 'in', [...new Set(ids)])
+    .execute();
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      [row.given_name, row.family_name].filter((part) => part).join(' ') || null,
+    ]),
+  );
+}
+
 const isOwn = (field: ValueHistoryField | OwnValueField): field is OwnValueField =>
   field.includes('.custom.');
 
@@ -99,6 +157,7 @@ export async function readHistory(
   let select = db
     .selectFrom('party.value_history')
     .select(['id', 'field_id', 'old_value', 'new_value', 'changed_at', 'changed_by', 'client_id'])
+    .select('by_import')
     .where('party_id', 'in', ids)
     .orderBy('changed_at', 'desc')
     .orderBy('id', 'desc')
@@ -132,6 +191,10 @@ export async function readHistory(
   const page = rows.slice(0, PAGE_SIZE);
   const last = page.at(-1);
   const names = page.some(({ field_id: field }) => isOwn(field)) ? await ownFieldNames(tx) : null;
+  const members = await memberNames(
+    tx,
+    page.flatMap(({ changed_by: by }) => by ?? []),
+  );
   return {
     entries: page.map((row) => ({
       fieldId: row.field_id,
@@ -140,6 +203,8 @@ export async function readHistory(
       newValue: row.new_value,
       changedAt: row.changed_at.toISOString(),
       changedBy: row.changed_by,
+      changedByName: row.changed_by === null ? null : (members.get(row.changed_by) ?? null),
+      ...(row.by_import === null ? {} : { byImport: row.by_import }),
       clientId: row.client_id,
     })),
     nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last.id) : null,

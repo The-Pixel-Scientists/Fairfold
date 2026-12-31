@@ -47,7 +47,10 @@ const value = (row: ValueHistoryEntry, text: string | null) =>
 
 function changedBy(row: ValueHistoryEntry): string {
   if (row.clientId !== null) return 'One of your own systems, through the API';
-  return row.changedBy === null ? 'The system' : 'A member of staff';
+  // A null member is nobody on the staff: an answer on a form, say.
+  if (row.changedBy === null) return 'The system, or an answer on a form';
+  const who = row.changedByName ?? 'A member of staff';
+  return row.byImport === true ? `${who}, by an import` : who;
 }
 
 const columns: readonly Column<ValueHistoryEntry>[] = [

@@ -111,6 +111,7 @@ type PartyTables = {
     new_value: string | null;
     changed_by: string | null;
     client_id: Generated<string | null>;
+    by_import: Generated<boolean | null>;
     changed_at: Generated<Date>;
   };
   'party.consent': {

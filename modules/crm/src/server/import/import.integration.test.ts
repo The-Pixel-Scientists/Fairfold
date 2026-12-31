@@ -193,6 +193,7 @@ const nothing = {
   linked: 0,
   same: 0,
   movedOn: 0,
+  leftOut: 0,
   skippedDuplicates: 0,
   skippedErrors: 0,
 };
@@ -893,6 +894,62 @@ describe('a file from a named system, brought in again', () => {
       ['changed', []],
       ['left', []],
       ['added', []],
+    ]);
+  });
+
+  it('marks what was changed by hand since the last import, and leaves a row out when asked (#1184)', async () => {
+    await confirm(
+      await bring(line(7, '020 7946 0007', 'N', 'Ada') + line(8, '020 7946 0008', 'N', 'Bea')),
+      'skip',
+    );
+    const again = line(7, '020 7946 0077', 'South', 'Ada') + line(8, '020 7946 0088', 'N', 'Bea');
+    await confirm(await bring(again), 'skip');
+    const id = (await personOf(7))?.id ?? '';
+    // A colleague puts the phone number right.
+    await query(a, "UPDATE party.person SET phone = '020 7946 0700' WHERE id = $1", [id]);
+    await query(
+      a,
+      `INSERT INTO party.value_history
+         (tenant_id, party_id, party_kind, field_id, old_value, new_value, changed_by)
+       VALUES ($1, $2, 'person', 'person.phone', '020 7946 0077', '020 7946 0700', $3)`,
+      [a.id, id, memberA],
+    );
+
+    const third = await bring(
+      line(7, '020 7946 0077', 'N', 'Ada') + line(8, '020 7946 0888', 'N', 'Bea'),
+    );
+    const [first, second] = await rowsOf(third, 'change');
+    expect(first?.changes).toEqual([
+      {
+        field: 'phone',
+        before: '020 7946 0700',
+        after: '020 7946 0077',
+        changedHereAt: expect.any(String) as string,
+      },
+      // The last import wrote this one.
+      { field: 'own.region', before: 'South', after: 'North' },
+    ]);
+    expect(second?.changes[0]).not.toHaveProperty('changedHereAt');
+
+    expect(await confirm(third, 'skip', [{ row: 2, choice: 'skip' }])).toEqual({
+      ...nothing,
+      changed: 1,
+      leftOut: 1,
+    });
+    expect(await personOf(7)).toMatchObject({
+      phone: '020 7946 0700',
+      custom: { region: 'south' },
+    });
+    expect(
+      await query(
+        a,
+        `SELECT field_id, by_import FROM party.value_history
+          WHERE party_id = $1 AND field_id = 'person.phone' ORDER BY changed_at`,
+        [id],
+      ),
+    ).toEqual([
+      { field_id: 'person.phone', by_import: true },
+      { field_id: 'person.phone', by_import: false },
     ]);
   });
 

@@ -616,6 +616,8 @@ describe('organisation', () => {
               newValue: 'Riverside Trust',
               changedAt: '2026-11-01T09:00:00.000Z',
               changedBy: id(5),
+              changedByName: 'Priya Shah',
+              byImport: true,
               clientId: null,
             },
             {
@@ -642,6 +644,46 @@ describe('organisation', () => {
     // One of the funder's own fields, by its own name (#1156).
     expect(within(history).getByText('Region of work')).toBeTruthy();
     expect(within(history).getByText('Town centre')).toBeTruthy();
+    // Who, and whether an import did it (#1184).
+    expect(within(history).getByText('Priya Shah, by an import')).toBeTruthy();
+  });
+
+  it('finds any other record to compare and merge, for a member who may merge (#1185)', async () => {
+    const found = (n: number, label: string) => ({
+      id: id(n),
+      kind: 'organisation',
+      label,
+      status: 'active',
+      verification: 'none',
+    });
+    const sent = stubFetch({
+      [`GET /console/crm/organisations/${id(1)}`]: { status: 200, body: record },
+      [`GET /console/crm/parties/${id(1)}/timeline`]: { status: 200, body: timeline },
+      'POST /console/crm/search': {
+        status: 200,
+        body: {
+          results: [found(1, 'Riverside Trust'), found(2, 'The Boat Club')],
+          nextCursor: null,
+        },
+      },
+    });
+    const user = userEvent.setup();
+    open(
+      `/crm/organisations/${id(1)}`,
+      session({ permissions: ['crm.records.read', 'crm.parties.merge'] }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Merge with another record' }));
+    const dialog = screen.getByRole('dialog', { name: 'Merge with another record' });
+    await user.type(within(dialog).getByRole('searchbox', { name: /The other record/ }), 'Boat');
+    await user.click(within(dialog).getByRole('button', { name: 'Find' }));
+    const link = await within(dialog).findByRole('link', { name: 'Compare with The Boat Club' });
+    expect(link.getAttribute('href')).toBe(`/crm/duplicates/organisation/${id(1)}/${id(2)}`);
+    // Not with itself.
+    expect(within(dialog).getAllByRole('link')).toHaveLength(1);
+    expect(sent.find(({ key }) => key === 'POST /console/crm/search')?.body).toMatchObject({
+      term: 'Boat',
+      kinds: ['organisation'],
+    });
   });
 
   it('follows a merged id to the survivor and says so', async () => {

@@ -121,6 +121,7 @@ export const subjectTables: Readonly<
         'field_id',
         'changed_by',
         'client_id',
+        'by_import',
         'changed_at',
       ),
       ...columns('personal', 'old_value', 'new_value'),
