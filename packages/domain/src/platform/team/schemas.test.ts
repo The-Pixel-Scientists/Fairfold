@@ -76,7 +76,14 @@ describe('team schemas', () => {
 
   it('show members and invitations without any account field', () => {
     expect(Object.keys(memberSchema.shape)).toEqual(['id', 'name', 'email', 'roles', 'status']);
-    expect(Object.keys(invitationSchema.shape)).toEqual(['id', 'email', 'roles', 'expiresAt']);
+    expect(Object.keys(invitationSchema.shape)).toEqual([
+      'id',
+      'email',
+      'roles',
+      'expiresAt',
+      'invitedBy',
+      'ended',
+    ]);
     const member = {
       id,
       name: null,

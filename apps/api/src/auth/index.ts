@@ -105,6 +105,7 @@ export {
   revokeOperatorInvitations,
   type InvitationDependencies,
   type Inviter,
+  mayInvite,
 } from './invitations.ts';
 export type { MembershipChange } from './memberships.ts';
 export type {

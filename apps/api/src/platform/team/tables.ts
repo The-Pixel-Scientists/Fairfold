@@ -24,6 +24,7 @@ type TeamTables = {
     status: string;
     expires_at: Date;
     created_at: Date;
+    created_by: string | null;
   };
 };
 

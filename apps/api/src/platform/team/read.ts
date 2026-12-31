@@ -13,6 +13,7 @@ import {
 import { contactDetails, peopleByUserIds } from '@pixel-scientists/party/server';
 import type { ExpressionBuilder } from '@pixel-scientists/db';
 
+import { mayInvite } from '../../auth/index.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { teamTables, type MembershipRow } from './tables.ts';
 
@@ -87,21 +88,31 @@ export async function toMember(tx: TenantTransaction, row: MembershipRow): Promi
   return describe(tx, row, await peopleByUserIds(tx, [row.user_id]));
 }
 
-/** The pending invitations that have not expired, oldest first. */
+/**
+ * The pending invitations that have not expired, oldest first. One whose
+ * sender may no longer invite is marked as ended, as accepting it is refused.
+ */
 export async function pendingInvitations(tx: TenantTransaction): Promise<Invitation[]> {
   const rows = await teamTables(tx)
-    .selectFrom('app.invitation')
-    .select(['id', 'email', 'roles', 'expires_at'])
-    .where('status', '=', 'pending')
-    .where((eb) => eb('expires_at', '>', eb.fn<Date>('now')))
-    .orderBy('created_at')
-    .orderBy('id')
+    .selectFrom('app.invitation as i')
+    .leftJoin('app.membership as m', 'm.id', 'i.created_by')
+    .select(['i.id', 'i.email', 'i.roles', 'i.expires_at', 'i.created_by'])
+    .select(['m.roles as sender_roles', 'm.status as sender_status'])
+    .where('i.status', '=', 'pending')
+    .where((eb) => eb('i.expires_at', '>', eb.fn<Date>('now')))
+    .orderBy('i.created_at')
+    .orderBy('i.id')
     .execute();
   return rows.map((row) => ({
     id: row.id,
     email: row.email,
     roles: row.roles.filter(isConsoleRole),
     expiresAt: row.expires_at.toISOString(),
+    invitedBy: row.created_by,
+    ...(row.created_by === null ||
+    mayInvite({ roles: row.sender_roles ?? [], status: row.sender_status ?? 'removed' })
+      ? {}
+      : { ended: true }),
   }));
 }
 

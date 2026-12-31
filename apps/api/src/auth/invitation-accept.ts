@@ -7,8 +7,9 @@
 // with the right to invite; any other token gets the same 404.
 //
 // One tenant transaction, as app_api, locks the invitation, then makes the
-// membership with the invited roles, or reinstates a removed one; an active
-// or suspended membership is refused. It marks the invitation accepted,
+// membership with the invited roles, or reinstates a removed one, or adds
+// them to the active one of an applicant or a trustee; any other active or
+// suspended membership is refused. It marks the invitation accepted,
 // finds or makes the person through party, and records the events. Inside
 // it, as app_auth, the session is replaced by one with a new id and the auth
 // event recorded; that commits first, so a session that has gone undoes the
@@ -17,7 +18,6 @@
 
 import { withTenant, type Transaction } from '@pixel-scientists/db';
 import { acceptInvitation } from '@pixel-scientists/domain/auth';
-import { permissionsFor } from '@pixel-scientists/domain/platform';
 import { ensurePersonForUser } from '@pixel-scientists/party/server';
 
 import { recordAudit } from '../audit/writer.ts';
@@ -25,6 +25,7 @@ import { ApiError } from '../problems.ts';
 import { route, type Route } from '../routes/register.ts';
 import { hashToken } from './cookies.ts';
 import { copyAuthEvent, recordAuthEvent } from './events.ts';
+import { mayInvite, onlyInPortal } from './invitations.ts';
 import { plainAddress } from './limits.ts';
 import { answerWithSession, sessionOf, type RouteDependencies } from './routes.ts';
 import { detailsOf, lockSession, rotateSession } from './sessions.ts';
@@ -37,32 +38,36 @@ async function mayStillInvite(trx: Transaction<unknown>, membershipId: string): 
   const inviter = await trx
     .$extendTables<TenantTables>()
     .selectFrom('app.membership')
-    .select('roles')
+    .select(['roles', 'status'])
     .where('id', '=', membershipId)
-    .where('status', '=', 'active')
     .forShare()
     .executeTakeFirst();
-  return (
-    inviter !== undefined &&
-    permissionsFor(inviter.roles, 'console').includes('platform.members.manage')
-  );
+  return inviter !== undefined && mayInvite(inviter);
 }
 
 /**
  * Give the user a membership with `roles`, made by the inviter: a new one,
- * or their removed one reinstated. Its id and whether it is new; none if
- * they hold an active or suspended one.
+ * their removed one reinstated, or their portal one with the roles added.
+ * Its id, what was done and the roles before and after; none if they are in
+ * the team already, or suspended.
  */
 async function joinTeam(
   trx: Transaction<unknown>,
   userId: string,
   invitation: { readonly roles: string[]; readonly created_by: string | null },
-): Promise<{ id: string; created: boolean } | undefined> {
+): Promise<
+  | {
+      readonly id: string;
+      readonly action: 'created' | 'reinstated' | 'roles_changed';
+      readonly roles: { readonly before?: string[]; readonly after: string[] };
+    }
+  | undefined
+> {
   const db = trx.$extendTables<TenantTables>();
   const by = { roles: invitation.roles, updated_by: invitation.created_by };
   const current = await db
     .selectFrom('app.membership')
-    .select(['id', 'status'])
+    .select(['id', 'status', 'roles'])
     .where('user_id', '=', userId)
     .forUpdate()
     .executeTakeFirst();
@@ -78,7 +83,20 @@ async function joinTeam(
       .onConflict((conflict) => conflict.columns(['tenant_id', 'user_id']).doNothing())
       .returning('id')
       .executeTakeFirst();
-    return made && { id: made.id, created: true };
+    return made && { id: made.id, action: 'created', roles: { after: invitation.roles } };
+  }
+  if (onlyInPortal(current)) {
+    const roles = [...current.roles, ...invitation.roles];
+    await db
+      .updateTable('app.membership')
+      .set({ ...by, roles })
+      .where('id', '=', current.id)
+      .execute();
+    return {
+      id: current.id,
+      action: 'roles_changed',
+      roles: { before: current.roles, after: roles },
+    };
   }
   if (current.status !== 'removed') return undefined;
   await db
@@ -86,7 +104,7 @@ async function joinTeam(
     .set({ ...by, status: 'active' })
     .where('id', '=', current.id)
     .execute();
-  return { id: current.id, created: false };
+  return { id: current.id, action: 'reinstated', roles: { after: invitation.roles } };
 }
 
 export function invitationRoutes(deps: RouteDependencies): Route[] {
@@ -130,11 +148,9 @@ export function invitationRoutes(deps: RouteDependencies): Route[] {
 
         const actor = { kind: 'user', membershipId: membership.id, requestId } as const;
         await recordAudit(tx, actor, {
-          action: membership.created
-            ? 'platform.membership.created'
-            : 'platform.membership.reinstated',
+          action: `platform.membership.${membership.action}`,
           entityId: membership.id,
-          changes: { 'app.membership.roles': { after: invitation.roles } },
+          changes: { 'app.membership.roles': membership.roles },
         });
         const person = await ensurePersonForUser(tx, { userId, email });
         if (person.created) {

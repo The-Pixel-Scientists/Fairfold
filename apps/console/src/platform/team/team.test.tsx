@@ -354,6 +354,36 @@ describe('changing a member', () => {
     });
   });
 
+  it('says which invitations end with whoever sent them, and shows them as ended (#1158)', async () => {
+    const user = userEvent.setup();
+    const manager = { ...marcus, roles: ['tenant_admin'] };
+    const sent = { ...invitation, invitedBy: marcus.id };
+    await openTeam({
+      [TEAM]: team([ada, manager, priya], [sent]),
+      [`DELETE ${MARCUS}`]: { status: 204 },
+    });
+    const says = 'The invitation they sent to fatima@example.org will stop working.';
+
+    await user.click(screen.getByRole('button', { name: 'Change roles for Marcus Bell' }));
+    const roles = await screen.findByRole('dialog', { name: 'Change roles for Marcus Bell' });
+    expect(roles.textContent).not.toContain(says);
+    await user.click(within(roles).getByRole('checkbox', { name: /^Administrator/ }));
+    expect(roles.textContent).toContain(says);
+    await user.click(within(roles).getByRole('button', { name: 'Cancel' }));
+
+    await user.click(screen.getByRole('button', { name: 'Remove for Marcus Bell' }));
+    const confirm = await screen.findByRole('dialog', {
+      name: 'Remove Marcus Bell from the team?',
+    });
+    expect(confirm.textContent).toContain(says);
+    await user.click(within(confirm).getByRole('button', { name: 'Remove Marcus Bell' }));
+
+    const row = await screen.findByRole('row', { name: /fatima@example\.org/ });
+    await waitFor(() => {
+      expect(within(row).getByText(/^Ended, because whoever sent it/)).toBeTruthy();
+    });
+  });
+
   it('revokes an invitation after confirming', async () => {
     const user = userEvent.setup();
     await openTeam({ [`DELETE /console/team/invitations/${invitation.id}`]: { status: 204 } });
