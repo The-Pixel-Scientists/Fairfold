@@ -116,4 +116,22 @@ describe('the audit changes of a diff', () => {
       'grants.rubric_criterion.position': {},
     });
   });
+
+  it('keep how each named criterion was scored before and after (#1112)', () => {
+    const [first, ...others] = stage.criteria;
+    if (first === undefined) throw new Error('The stage has a criterion.');
+    const changed = {
+      ...stage,
+      criteria: [{ ...first, weight: first.weight + 1, guidance: 'New words' }, ...others],
+    };
+    const diff = configDiff(stageValues([stage]), stageValues([changed]));
+
+    expect(stageFields(diff, new Map([[first.id, 'Need']]))).toEqual({
+      'grants.rubric_criterion.weight': {
+        before: [`Need: ${String(first.weight)}`],
+        after: [`Need: ${String(first.weight + 1)}`],
+      },
+      'grants.rubric_criterion.guidance': {},
+    });
+  });
 });

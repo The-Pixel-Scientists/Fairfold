@@ -101,6 +101,10 @@ export const fieldsIn = (stored: unknown): FormFields => ({
   ...(stored as Partial<FormFields>),
 });
 
+/** A list as one line of the audit log: "priorities: High, Low (not in use)". */
+const listWords = (name: CaseListName, items: CaseLists[CaseListName]): string =>
+  `${name}: ${items.map((item) => (item.inUse ? item.label : `${item.label} (not in use)`)).join(', ')}`;
+
 export function settingsHandlers<Context extends CaseContext>(deps: CaseDependencies<Context>) {
   const { notFound, refuse } = deps;
 
@@ -152,7 +156,12 @@ export function settingsHandlers<Context extends CaseContext>(deps: CaseDependen
     await context.audit.record({
       action: 'cases.setting.updated',
       entityId: id,
-      changes: { 'cases.setting.lists': { before: null, after: changed.join(' ') } },
+      changes: {
+        'cases.setting.lists': {
+          before: changed.map((name) => listWords(name, before.lists[name])),
+          after: changed.map((name) => listWords(name, lists[name])),
+        },
+      },
     });
     return getCaseLists({ tx, context, input: {} });
   }

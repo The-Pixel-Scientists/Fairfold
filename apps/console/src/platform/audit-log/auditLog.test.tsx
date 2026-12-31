@@ -161,7 +161,7 @@ describe('the audit log', () => {
     await user.click(await screen.findByRole('button', { name: /^View details/ }));
 
     expect((await screen.findByRole('dialog')).textContent).toContain(
-      'This event did not change any fields.',
+      'The log holds no details of what changed.',
     );
   });
 

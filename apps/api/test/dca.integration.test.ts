@@ -670,6 +670,13 @@ describe('a contract', () => {
     expect(mistake.payments[0]).toMatchObject({ state: 'paid', byHand: true });
     const undone = await post<Contract>(`${path}/${first?.id ?? ''}/recall`);
     expect(undone.payments[0]).toMatchObject({ state: 'planned', paidOn: null, reference: null });
+    const [event] = (await events(t.tenantA, 'dca.contract.payment_recalled'))
+      .filter((row) => row.entity_id === contract.id)
+      .slice(-1);
+    expect(event?.changes).toMatchObject({
+      'dca.contract_payment.paid_on': { before: paidHere.paidOn, after: null },
+      'dca.contract_payment.reference': { before: 'BACS-22', after: null },
+    });
     const paid = await post<Contract>(`${path}/${first?.id ?? ''}/paid`, paidHere);
     expect(paid).toMatchObject({ paidMinor: 30_000, nextPayment: { amountMinor: 50_000 } });
     expect((await remove<Contract>(`${path}/${second?.id ?? ''}`)).unplannedMinor).toBe(50_000);

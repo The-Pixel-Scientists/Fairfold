@@ -299,6 +299,11 @@ describe('setting volunteering up', () => {
     const saved = await answer<Settings>(send('PUT', '/settings', input(renamed), own));
     expect(saved.stages[0]).toMatchObject({ id: start.stages[0]?.id, name: 'Said hello' });
     expect(saved.rules.remindDays).toBe(14);
+    const [event] = await events(tenant, 'volunteers.setting.changed');
+    expect(event?.changes).toMatchObject({
+      'volunteers.stage.name': { before: [start.stages[0]?.name], after: ['Said hello'] },
+    });
+    expect(event?.changes).not.toHaveProperty(['volunteers.stage.gate']);
 
     const role = await answer<Role>(send('POST', '/roles', roleBody(), own), 201);
     const personId = await aPerson(tenant);
@@ -1234,6 +1239,12 @@ describe('emails to volunteers', () => {
     await answer(send('PUT', `/shifts/${shift.id}`, change));
     // More places, or a different note, is nothing to write about.
     await answer(send('PUT', `/shifts/${shift.id}`, { ...change, places: 4, note: '' }));
+    const edits = (await events(t.tenantA, 'volunteers.shift.changed')).filter(
+      (row) => row.entity_id === shift.id,
+    );
+    expect(edits.at(-1)?.changes).toMatchObject({
+      'volunteers.shift.note': { before: 'Bring gloves.', after: '' },
+    });
     await answer(
       send('POST', `/shifts/${shift.id}/attendance`, {
         people: [{ bookingId: booked.bookings[0]?.id, status: 'cancelled', minutes: null }],

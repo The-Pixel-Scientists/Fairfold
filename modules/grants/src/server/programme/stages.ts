@@ -306,7 +306,10 @@ export function stageHandlers(deps: GrantsDependencies) {
     await context.audit.record({
       action: 'grants.stage.rubric_changed',
       entityId: stageId,
-      changes: stageFields(diff),
+      changes: stageFields(
+        diff,
+        new Map([...before.criteria, ...after.criteria].map(({ id, label }) => [id, label])),
+      ),
     });
     return { ...after, updatedAt: updated_at.toISOString() };
   }

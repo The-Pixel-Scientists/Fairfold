@@ -74,7 +74,11 @@ export const renameTeamHandler: Handler<typeof renameTeam> = async ({ tx, contex
       .where('id', '=', teamId)
       .execute()
       .catch(onDuplicate);
-    await context.audit.record({ action: 'platform.team.renamed', entityId: teamId });
+    await context.audit.record({
+      action: 'platform.team.renamed',
+      entityId: teamId,
+      earlier: { 'app.team.name': team.name },
+    });
   }
   return summaryOf(tx, teamId);
 };

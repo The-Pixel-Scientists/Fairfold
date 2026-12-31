@@ -58,7 +58,7 @@ function Values({ change }: { change: Change }) {
 function Changes({ changes }: { changes: AuditEvent['changes'] }) {
   const fields = Object.entries(changes);
   if (fields.length === 0) {
-    return <p className="text-body text-muted">This event did not change any fields.</p>;
+    return <p className="text-body text-muted">The log holds no details of what changed.</p>;
   }
   return (
     <ul aria-label="Changed fields" className="flex flex-col divide-y divide-divider">

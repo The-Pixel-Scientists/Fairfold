@@ -122,6 +122,7 @@ export async function lockShift(tx: Tx, shiftId: string) {
       'starts_at',
       'ends_at',
       'place',
+      'note',
       'places',
       'self_booking',
       'status',
@@ -557,6 +558,9 @@ export function shiftHandlers(deps: VolunteersDependencies) {
             }
           : {}),
         'volunteers.shift.places': { before: row.places, after: body.places },
+        ...(row.note === body.note
+          ? {}
+          : { 'volunteers.shift.note': { before: row.note, after: body.note } }),
       },
     });
     if (new Date(body.startsAt) > now() && (moved || row.place !== body.place)) {

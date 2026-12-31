@@ -263,7 +263,16 @@ describe('creating, renaming and archiving a team', { timeout: 60_000 }, () => {
     const team = await makeTeam(admin);
     const renamed = await call(admin, 'PATCH', `/${team.id}`, { name: uniqueName('Renamed') });
     expect(renamed.statusCode).toBe(200);
-    expect((await events(tenant, 'platform.team.renamed', team.id)).length).toBe(1);
+    const [event, ...others] = await events(tenant, 'platform.team.renamed', team.id);
+    expect(others).toEqual([]);
+    expect(event?.changes).toEqual({ 'app.team.name': {} });
+    // What it was called is kept beside the event, as free text is (ADR 0141).
+    const kept = await rows<{ value: string }>(
+      tenant,
+      "SELECT value FROM app.earlier_value WHERE entity_id = $1 AND field_id = 'app.team.name'",
+      [team.id],
+    );
+    expect(kept).toEqual([{ value: team.name }]);
     // The same name again changes nothing and writes nothing.
     await call(admin, 'PATCH', `/${team.id}`, { name: renamed.json<TeamSummary>().name });
     expect((await events(tenant, 'platform.team.renamed', team.id)).length).toBe(1);

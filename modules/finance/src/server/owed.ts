@@ -70,6 +70,7 @@ export function owedRows(deps: FinanceDependencies) {
         'source_module',
         'source_id',
         'status',
+        'close_reason',
       ])
       .where('id', '=', owedId)
       .forUpdate()
@@ -474,7 +475,10 @@ export function owedHandlers(deps: FinanceDependencies) {
     await context.audit.record({
       action: 'finance.owed.reopened',
       entityId: owedId,
-      changes: { 'finance.owed.status': { before: row.status, after: 'open' } },
+      changes: {
+        'finance.owed.status': { before: row.status, after: 'open' },
+        'finance.owed.close_reason': { before: row.close_reason, after: '' },
+      },
     });
     return answer(tx, context, owedId);
   }
