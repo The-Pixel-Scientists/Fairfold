@@ -148,6 +148,20 @@ you [set another period](retention-and-subject-access.md#change-a-retention-peri
 A request nobody answered goes 90 days after its link stopped, even if you have
 not decided yet.
 
+## 8. Ask an applicant to change something
+
+Open the application, find **Changes from the applicant** and choose **Send
+back for changes**. Say what needs to change. They get that as a message, and
+their answers and files are open to them until they send the application again.
+It keeps its stage and the date it was submitted.
+
+- While they are changing it, you and your reviewers go on seeing what they
+  submitted.
+- Once they have sent it again, **See what changed** shows each answer they
+  changed, before and after. A file they replaced can still be opened there.
+- If you take the request back instead, the application keeps whatever they had
+  changed by then.
+
 ## Check it as an applicant
 
 Open the portal address (`apply.` before your console address, unless your

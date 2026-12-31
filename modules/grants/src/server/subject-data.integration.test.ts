@@ -315,6 +315,21 @@ async function addFixture(): Promise<Fixture> {
       draft: await insertRow(client, 'grants.reminder_email', draftReminder(tenant, reminded)),
       review: await insertRow(client, 'grants.reminder_email', reviewReminder(tenant, reminded)),
     };
+    // Sent back, and what it said before they changed it (migration 0610).
+    const revision = await insertRow(client, 'grants.application_revision', {
+      tenant_id: tenant.id,
+      application_id: released.application,
+      message_id: funder,
+      answers_version_before: 1,
+      requested_by: parts.member,
+    });
+    await insertRow(client, 'grants.submitted_answers', {
+      tenant_id: tenant.id,
+      application_id: released.application,
+      revision_id: revision,
+      answers_version: 1,
+      answers: JSON.stringify({ f_name: 'The first hall roof' }),
+    });
     return {
       tenant,
       person: parts.person,
@@ -408,6 +423,16 @@ describe('grantsSubjectData', { timeout: 30_000 }, () => {
       },
       'grants.feedback_correction.why': { value: 'They asked what we meant.' },
     });
+  });
+
+  it('gives what an application said before it was changed', async () => {
+    const [row] = (await read(a.tenant, a.person))['grants.submitted_answers'] ?? [];
+    expect(row?.['grants.submitted_answers.answers']).toMatchObject({
+      value: { f_name: 'The first hall roof' },
+      sensitivity: 'special_category',
+      shown: expect.anything() as unknown,
+    });
+    expect((await read(a.tenant, a.bystander))['grants.submitted_answers']).toEqual([]);
   });
 
   it('gives a person the grant made to them, and none made to an organisation (#827)', async () => {

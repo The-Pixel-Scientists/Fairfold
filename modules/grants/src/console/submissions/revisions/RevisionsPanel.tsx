@@ -4,10 +4,12 @@
 // panel says whether it is with the applicant now, lets a member who may
 // triage send it back with a reason or take an open request back, and lists
 // every earlier request: who asked, when, what the applicant was told, how it
-// ended and which questions changed.
+// ended and which questions changed, with what each said before and after.
 
 import { call } from '@pixel-scientists/domain/api';
+import { questionsOf } from '@pixel-scientists/domain/forms';
 import {
+  AnswerView,
   Button,
   Dialog,
   FormField,
@@ -32,8 +34,10 @@ import type { Revision, RevisionList, Submission } from '../../../contracts/inde
 import { problemLines } from '../../assessment/problems.ts';
 import { formatMoment } from '../../programme/format.ts';
 import { useNotice } from '../adjustments/useNotice.tsx';
+import { helpers } from '../detail/ApplicationTab.tsx';
+import { downloadHref } from '../loaders.ts';
 
-type Placed = Pick<Submission, 'id' | 'status' | 'organisation' | 'decision'>;
+type Placed = Pick<Submission, 'id' | 'status' | 'organisation' | 'decision' | 'form'>;
 
 export const loadRevisions = (submissionId: string) =>
   call(listRevisions, { params: { submissionId } });
@@ -44,20 +48,97 @@ function reasonOf(message: string): string {
   return parts.length > 1 ? parts.slice(1).join('\n\n') : message;
 }
 
-function Changed({ revision }: { revision: Revision }) {
-  if (revision.changedFields.length === 0) {
-    return <span className="text-sm text-muted">No answers changed.</span>;
+/** Each changed question with what it said before and what it says after, files included. */
+function Compared({
+  submission,
+  answers: { before, after, files },
+}: {
+  submission: Placed;
+  answers: NonNullable<Revision['answers']>;
+}) {
+  const sides = [
+    { side: 'before', label: 'Before', answers: before as Record<string, unknown> },
+    { side: 'after', label: 'After', answers: after as Record<string, unknown> },
+  ];
+  // A question neither side holds is one staff may not read, or one no longer shown.
+  const changed = questionsOf(submission.form.definition).filter(({ id }) =>
+    sides.some(({ answers }) => Object.hasOwn(answers, id)),
+  );
+  if (changed.length === 0) {
+    return <p className="text-body text-muted">You cannot see the answers that changed.</p>;
   }
-  const names = revision.changedFields.map(({ id, label }) => label ?? id);
+  const sections = changed.map((field) => ({
+    id: field.id,
+    title: field.label,
+    fields: sides.map(({ side, label }) => ({ ...field, id: `${field.id}_${side}`, label })),
+  }));
   return (
-    <span className="text-sm text-muted">
-      {names.length === 1 ? 'Changed answer: ' : `${String(names.length)} answers changed: `}
-      {names.join(', ')}
-    </span>
+    <AnswerView
+      sections={sections}
+      visible={sections.flatMap(({ fields }) => fields)}
+      answers={Object.fromEntries(
+        sides.flatMap(({ side, answers }) =>
+          Object.entries(answers).map(([id, value]) => [`${id}_${side}`, value]),
+        ),
+      )}
+      helpers={helpers}
+      files={sides.flatMap(({ side, answers }) =>
+        files
+          .filter(({ id, fieldId }) => {
+            const named = answers[fieldId];
+            return Array.isArray(named) && named.includes(id);
+          })
+          .map((file) => ({ ...file, fieldId: `${file.fieldId}_${side}` })),
+      )}
+      hrefFor={(id) => downloadHref(submission.id, id)}
+      noFiles="No files uploaded"
+    />
   );
 }
 
-function Item({ revision }: { revision: Revision }) {
+function Changed({ submission, revision }: { submission: Placed; revision: Revision }) {
+  const [comparing, setComparing] = useState(false);
+  if (revision.changedFields.length === 0) {
+    return (
+      <span className="text-sm text-muted">
+        {revision.closing === null ? 'No answers changed yet.' : 'No answers changed.'}
+      </span>
+    );
+  }
+  const names = revision.changedFields.map(({ id, label }) => label ?? id);
+  return (
+    <>
+      <span className="text-sm text-muted">
+        {names.length === 1 ? 'Changed answer: ' : `${String(names.length)} answers changed: `}
+        {names.join(', ')}
+      </span>
+      {revision.closing !== null && revision.answers === undefined && (
+        <span className="text-sm text-muted">What they said before was not kept.</span>
+      )}
+      {revision.answers !== undefined && (
+        <>
+          <Button
+            onClick={() => {
+              setComparing(true);
+            }}
+          >
+            See what changed
+          </Button>
+          <Dialog
+            open={comparing}
+            onOpenChange={setComparing}
+            title="What changed"
+            description={`What ${submission.organisation.name} said before and after you sent the application back.`}
+          >
+            {comparing && <Compared submission={submission} answers={revision.answers} />}
+          </Dialog>
+        </>
+      )}
+    </>
+  );
+}
+
+function Item({ submission, revision }: { submission: Placed; revision: Revision }) {
   return (
     <li className="flex flex-col items-start gap-1 border-t border-divider pt-3 first:border-t-0 first:pt-0">
       <span className="flex flex-wrap items-center gap-2">
@@ -83,7 +164,7 @@ function Item({ revision }: { revision: Revision }) {
             : ''}
         </span>
       )}
-      <Changed revision={revision} />
+      <Changed submission={submission} revision={revision} />
     </li>
   );
 }
@@ -209,7 +290,7 @@ function Body({ submission, initial }: { submission: Placed; initial: RevisionLi
       {list.revisions.length > 0 && (
         <ul className="flex flex-col gap-3">
           {list.revisions.map((revision) => (
-            <Item key={revision.id} revision={revision} />
+            <Item key={revision.id} submission={submission} revision={revision} />
           ))}
         </ul>
       )}

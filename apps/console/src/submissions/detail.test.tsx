@@ -351,6 +351,62 @@ describe('moving through the list', () => {
   });
 });
 
+describe('an application sent back for changes', () => {
+  const closed = '2026-10-25T10:00:00.000Z';
+  const revision = {
+    id: uuid(600),
+    requestedAt: '2026-10-24T10:00:00.000Z',
+    requestedBy: { membershipId: uuid(601), name: 'Ada Reed' },
+    message: 'We have sent it back.\n\nCorrect the name only.',
+    answersVersionBefore: 1,
+    changedFields: [{ id: 'f_name', label: 'Organisation name' }],
+    closing: 'resubmitted' as const,
+    closedAt: closed,
+    closedBy: { membershipId: uuid(602), name: 'Sam Patel' },
+    answersVersionAfter: 2,
+    answers: {
+      before: { f_name: 'Riverside Lunch' },
+      after: { f_name: 'Riverside Lunch Club' },
+      files: [],
+    },
+  };
+
+  it('dates the answers by when they came, and shows each question before and after', async () => {
+    const user = userEvent.setup();
+    const changed = detail({ answersChangedAt: closed });
+    stubApi({
+      ...reads(changed),
+      [api.revisions(one.id)]: ok({ open: null, revisions: [revision] }),
+    });
+    openConsole(PATH);
+
+    const panel = await screen.findByRole('tabpanel', { name: 'Application' });
+    expect(panel.textContent).toContain('What the application said from 25 October 2026');
+    expect(panel.textContent).toContain('It was first submitted on 27 October 2026');
+
+    await user.click(await screen.findByRole('button', { name: 'See what changed' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'What changed' }));
+    const said = (side: string) =>
+      dialog.getByText(side).closest('div')?.querySelector('dd')?.textContent;
+    expect(said('Before')).toBe('Riverside Lunch');
+    expect(said('After')).toBe('Riverside Lunch Club');
+  });
+
+  it('says so while the applicant is changing it, and where earlier answers were not kept', async () => {
+    const { answers: _answers, ...old } = revision;
+    stubApi({
+      ...reads(detail({ withApplicant: true })),
+      [api.revisions(one.id)]: ok({ open: null, revisions: [old] }),
+    });
+    openConsole(PATH);
+
+    const panel = await screen.findByRole('tabpanel', { name: 'Application' });
+    expect(panel.textContent).toContain('The applicant is changing it now');
+    expect(await screen.findByText('What they said before was not kept.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'See what changed' })).toBeNull();
+  });
+});
+
 describe('when a submission cannot be shown', () => {
   it('says why it did not load and offers another go', async () => {
     const user = userEvent.setup();

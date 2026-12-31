@@ -22,6 +22,7 @@ import {
   type FlowCondition,
 } from '../../contracts/index.ts';
 import type { GrantsAuditAction } from '../../contracts/index.ts';
+import { answersUnderChange } from '../applications/kept.ts';
 import { tenantFields } from '../award/fields.ts';
 import { newestApplicationForm } from '../forms/application-form.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -104,10 +105,12 @@ export async function factsFor(tx: Tx, applicationId: string): Promise<Facts> {
     .select('planned_minor')
     .where('application_id', '=', applicationId)
     .execute();
+  const submitted = (await answersUnderChange(tx, [applicationId])).get(applicationId);
   const answers =
-    application.answers !== null && typeof application.answers === 'object'
+    submitted ??
+    (application.answers !== null && typeof application.answers === 'object'
       ? (application.answers as Record<string, unknown>)
-      : {};
+      : {});
   return {
     answers,
     grant: readCustomValues(application.custom),

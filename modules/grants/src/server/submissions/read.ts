@@ -42,7 +42,7 @@ import {
   type SubmissionSort,
   type SubmissionSummary,
 } from '../../contracts/index.ts';
-import { answersWithFiles } from '../applications/read.ts';
+import { submittedAnswers } from '../applications/kept.ts';
 import { definitionOf } from '../forms/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { decodeCursor, encodeCursor } from './cursor.ts';
@@ -471,12 +471,29 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
     .orderBy('x.id')
     .execute();
 
+  const returns = await db
+    .selectFrom('grants.application_revision')
+    .select(['requested_at', 'requested_by', 'closing', 'closed_at', 'closed_by', 'changed_fields'])
+    .where('application_id', '=', id)
+    .orderBy('requested_at')
+    .orderBy('id')
+    .execute();
+  // Taken back, the application keeps whatever had been changed by then.
+  const changedAt = returns.findLast(
+    (row) =>
+      row.closed_at !== null && (row.closing === 'resubmitted' || row.changed_fields.length > 0),
+  )?.closed_at;
+
   // The applicant made the application and submitted it, and only they can withdraw it.
   const people = await peopleByMembership(tx, [
     ...(row.created_by === null ? [] : [row.created_by]),
     ...(row.updated_by === null ? [] : [row.updated_by]),
     ...(row.submitted_by === null ? [] : [row.submitted_by]),
     ...moves.map((move) => move.moved_by),
+    ...returns.flatMap((row) => [
+      row.requested_by,
+      ...(row.closed_by === null ? [] : [row.closed_by]),
+    ]),
   ]);
   const nameOf = (membershipId: string | null) =>
     fullName(membershipId === null ? undefined : people.get(membershipId));
@@ -504,8 +521,7 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       : await readOrganisationSnapshot({ tx }, row.organisation_snapshot_id);
 
   // Order is the order things happened: a withdrawn application never moves again.
-  const history: SubmissionEvent[] = [
-    { event: 'submitted', at: row.submitted_at.toISOString(), by: nameOf(row.created_by) },
+  const between: SubmissionEvent[] = [
     ...moves.map((move) => ({
       event: 'stage_changed' as const,
       at: move.moved_at.toISOString(),
@@ -513,6 +529,23 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       from: move.from_id === null ? null : { id: move.from_id, name: move.from_name ?? '' },
       to: { id: move.to_id, name: move.to_name },
     })),
+    ...returns.flatMap((sent): SubmissionEvent[] => [
+      { event: 'sent_back', at: sent.requested_at.toISOString(), by: nameOf(sent.requested_by) },
+      ...(sent.closed_at === null
+        ? []
+        : [
+            {
+              event:
+                sent.closing === 'resubmitted' ? ('sent_again' as const) : ('taken_back' as const),
+              at: sent.closed_at.toISOString(),
+              by: nameOf(sent.closed_by),
+            },
+          ]),
+    ]),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  const history: SubmissionEvent[] = [
+    { event: 'submitted', at: row.submitted_at.toISOString(), by: nameOf(row.created_by) },
+    ...between,
     ...(row.withdrawn_at === null
       ? []
       : [
@@ -532,7 +565,8 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       await withApplicant(tx, [row.id]),
     ),
     form: { id: row.form_id, version: row.form_version, definition },
-    answers: projectedAnswers(definition, await answersWithFiles(tx, id, row.answers), 'staff'),
+    answers: projectedAnswers(definition, await submittedAnswers(tx, id, row.answers), 'staff'),
+    ...(changedAt == null ? {} : { answersChangedAt: changedAt.toISOString() }),
     organisation,
     organisationSnapshot: snapshot,
     ...(current === null || row.organisation_id === null

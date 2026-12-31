@@ -10,7 +10,7 @@ import type { AttachmentView, Submission } from '../../../contracts/index.ts';
 import { formatMoment } from '../../programme/format.ts';
 import { downloadHref } from '../loaders.ts';
 
-const helpers: AnswerHelpers = { formatMoney, tableTotals, fileTypeLabels };
+export const helpers: AnswerHelpers = { formatMoney, tableTotals, fileTypeLabels };
 
 /** The answers by section, read only, as staff may see them on the form version the applicant used. */
 export function ApplicationTab({
@@ -27,8 +27,11 @@ export function ApplicationTab({
   return (
     <div className="flex flex-col gap-5">
       <p className="max-w-prose text-body text-muted">
-        What was submitted on {formatMoment(submission.submittedAt)}, on version {version} of the
-        form.
+        {submission.answersChangedAt === undefined
+          ? `What was submitted on ${formatMoment(submission.submittedAt)}, on version ${String(version)} of the form.`
+          : `What the application said from ${formatMoment(submission.answersChangedAt)}, after changes, on version ${String(version)} of the form. It was first submitted on ${formatMoment(submission.submittedAt)}, and "Changes from the applicant" has what it said before.`}
+        {submission.withApplicant === true &&
+          ' The applicant is changing it now, and you will see their changes once they send them.'}
       </p>
       <AnswerView
         sections={definition.sections}

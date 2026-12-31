@@ -9,18 +9,26 @@ import { fileTypes } from '@pixel-scientists/domain/files';
 import { projectAnswers } from '@pixel-scientists/domain/forms';
 
 import type { AttachmentView } from '../../contracts/index.ts';
-import { answersWithFiles } from '../applications/read.ts';
+import { keptAnswers, submittedAnswers } from '../applications/kept.ts';
 import { applicationsDb } from '../applications/tables.ts';
 import { definitionOf } from '../forms/read.ts';
 import type { Tx } from '../programme/tables.ts';
 
-/** The application's attachments. Row-level security keeps the read inside the caller's tenant. */
-export async function readAttachments(tx: Tx, applicationId: string): Promise<AttachmentView[]> {
+/**
+ * The application's attachments, and with `replaced` those taken off while it was back for changes.
+ * Row-level security keeps the read inside the caller's tenant.
+ */
+export async function readAttachments(
+  tx: Tx,
+  applicationId: string,
+  replaced = false,
+): Promise<AttachmentView[]> {
   const rows = await applicationsDb(tx)
     .selectFrom('grants.application_file as l')
     .innerJoin('app.file as f', 'f.id', 'l.file_id')
     .select(['f.id', 'f.name', 'f.content_type', 'f.size_bytes', 'f.created_at', 'l.field_id'])
     .where('l.application_id', '=', applicationId)
+    .$if(!replaced, (query) => query.where('l.removed_at', 'is', null))
     .orderBy('l.created_at')
     .orderBy('l.id')
     .execute();
@@ -43,11 +51,14 @@ export async function readAttachments(tx: Tx, applicationId: string): Promise<At
 
 /**
  * The files of a submitted or withdrawn application that staff may see, or
- * undefined where there is no such submission, a draft's id included.
+ * undefined where there is no such submission, a draft's id included. They
+ * are those of the answers last sent, and with `replaced` those of every
+ * version kept from before a change, too.
  */
 export async function readStaffAttachments(
   tx: Tx,
   applicationId: string,
+  replaced = false,
 ): Promise<AttachmentView[] | undefined> {
   const row = await applicationsDb(tx)
     .selectFrom('grants.application as a')
@@ -59,10 +70,14 @@ export async function readStaffAttachments(
   const definition = definitionOf(row?.definition ?? null);
   if (row === undefined || definition === null) return undefined;
 
-  const answers = await answersWithFiles(tx, applicationId, row.answers);
-  const shown = projectAnswers(definition, answers, 'staff');
-  return (await readAttachments(tx, applicationId)).filter((attachment) => {
-    const ids = shown[attachment.fieldId];
-    return Array.isArray(ids) && ids.includes(attachment.id);
-  });
+  const versions = [
+    await submittedAnswers(tx, applicationId, row.answers),
+    ...(replaced ? (await keptAnswers(tx, applicationId)).values() : []),
+  ].map((answers) => projectAnswers(definition, answers, 'staff'));
+  return (await readAttachments(tx, applicationId, true)).filter((attachment) =>
+    versions.some((shown) => {
+      const ids = shown[attachment.fieldId];
+      return Array.isArray(ids) && ids.includes(attachment.id);
+    }),
+  );
 }

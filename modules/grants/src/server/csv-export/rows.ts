@@ -42,6 +42,7 @@ import {
 import { applicantsMatching } from '@pixel-scientists/party/server';
 
 import { applicantNames } from '../applicants.ts';
+import { answersUnderChange } from '../applications/kept.ts';
 import {
   eligibilityOutcomes,
   submissionStatuses,
@@ -229,6 +230,11 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
   }
   const rows = await query.limit(MAX_EXPORT_ROWS + 1).execute();
   if (rows.length > MAX_EXPORT_ROWS) return undefined;
+  // One its applicant is changing says what was submitted, as on screen.
+  const submitted = await answersUnderChange(
+    tx,
+    rows.map((row) => row.id),
+  );
   return rows.map((row) => {
     // Parsed again, whatever was stored, so the engine's defaults and limits always hold.
     const definition = formDefinitionSchema.safeParse(row.definition);
@@ -238,7 +244,7 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
       submittedAt: row.submitted_at,
       late: row.submitted_late,
       organisationId: row.organisation_id,
-      answers: (row.answers ?? {}) as Answers,
+      answers: submitted.get(row.id) ?? ((row.answers ?? {}) as Answers),
       definition: definition.success ? definition.data : null,
       programme: row.programme,
       round: row.round,

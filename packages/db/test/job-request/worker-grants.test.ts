@@ -241,6 +241,7 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'field_id',
     'created_by',
     'created_at',
+    'removed_at',
   ],
   'grants.application_partner': [
     'tenant_id',
@@ -306,6 +307,9 @@ const RELEASE_EMAIL_RIGHTS = [
   // The subject access export reads a revision request (migration 0300)
   // and a grant's finance reference (migration 0303).
   'SELECT on grants.application_revision',
+  // What an application said before a change, for the same export and erasure (migration 0610).
+  'SELECT on grants.submitted_answers',
+  'DELETE on grants.submitted_answers',
   'SELECT on grants.finance_reference',
   // And who worked on an application, handovers and a grantee's variation
   // requests (migration 0381).

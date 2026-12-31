@@ -224,6 +224,7 @@ export async function answersWithFiles(
     .selectFrom('grants.application_file')
     .select(['field_id', 'file_id'])
     .where('application_id', '=', applicationId)
+    .where('removed_at', 'is', null)
     .orderBy('created_at')
     .orderBy('id')
     .execute();

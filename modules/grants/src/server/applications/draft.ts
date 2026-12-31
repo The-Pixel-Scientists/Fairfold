@@ -16,6 +16,7 @@ import { messages, type FieldProblem } from '@pixel-scientists/domain/platform';
 
 import type { AnswersSaved, Eligibility, SaveAnswersInput } from '../../contracts/index.ts';
 import type { ActingContext, ApplicationDependencies } from './context.ts';
+import { changedFieldIds, keepSubmitted, noteChanged } from './kept.ts';
 import { checkDraft, openForAnswers, refusals, type LockedApplication } from './lock.ts';
 import { answersWithFiles } from './read.ts';
 import { applicationsDb } from './tables.ts';
@@ -28,44 +29,6 @@ function fileProblems(definition: FormDefinition, answers: Answers): FieldProble
       ? [{ field: field.id, message: refusals.fileAnswer }]
       : [],
   );
-}
-
-/** The stable ids of the questions whose answers differ between two sets of answers. */
-export function changedFieldIds(before: unknown, after: Answers): string[] {
-  const old = (before ?? {}) as Record<string, unknown>;
-  const ids = new Set([...Object.keys(old), ...Object.keys(after)]);
-  return [...ids]
-    .filter((id) => /^f_[a-z0-9]{1,32}$/.test(id))
-    .filter((id) => JSON.stringify(old[id] ?? null) !== JSON.stringify(after[id] ?? null))
-    .sort();
-}
-
-/**
- * Adds the questions this save changed to the open request for changes, so staff see which
- * answers moved without the answers being copied anywhere (migration 0300).
- */
-async function noteChangedFields(
-  tx: Tx,
-  application: LockedApplication,
-  answers: Answers,
-): Promise<void> {
-  const changed = changedFieldIds(application.answers, answers);
-  if (changed.length === 0) return;
-  const db = applicationsDb(tx);
-  const open = await db
-    .selectFrom('grants.application_revision')
-    .select(['id', 'changed_fields'])
-    .where('application_id', '=', application.id)
-    .where('closing', 'is', null)
-    .executeTakeFirst();
-  if (open === undefined) return;
-  const fields = [...new Set([...open.changed_fields, ...changed])].sort().slice(0, 500);
-  if (fields.length === open.changed_fields.length) return;
-  await db
-    .updateTable('grants.application_revision')
-    .set({ changed_fields: fields })
-    .where('id', '=', open.id)
-    .execute();
 }
 
 /** Replaces a draft's answers with the cleaned answers, and returns them with the new version. */
@@ -83,6 +46,10 @@ export async function saveDraft(
   const problems = forbidden.length > 0 ? forbidden : validateAnswers(definition, answers, 'draft');
   if (problems.length > 0) throw deps.refuse(400, messages.fixFields, problems);
 
+  if (application.inRevision) {
+    await keepSubmitted(tx, application);
+    await noteChanged(tx, application.id, changedFieldIds(application.answers, answers));
+  }
   const saved = await applicationsDb(tx)
     .updateTable('grants.application')
     .set((eb) => ({
@@ -93,7 +60,6 @@ export async function saveDraft(
     .where('id', '=', application.id)
     .returning(['answers_version', 'updated_at'])
     .executeTakeFirstOrThrow();
-  if (application.inRevision) await noteChangedFields(tx, application, answers);
   return {
     saved: { answersVersion: saved.answers_version, updatedAt: saved.updated_at.toISOString() },
     answers,

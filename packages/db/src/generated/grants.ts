@@ -139,6 +139,7 @@ export interface GrantsApplicationFile {
   field_id: string;
   file_id: string;
   id: Generated<string>;
+  removed_at: Timestamp | null;
   tenant_id: string;
 }
 
@@ -1245,6 +1246,16 @@ export interface GrantsStageTransition {
   to_stage_id: string;
 }
 
+export interface GrantsSubmittedAnswers {
+  answers: Json;
+  answers_version: number;
+  application_id: string;
+  id: Generated<string>;
+  kept_at: Generated<Timestamp>;
+  revision_id: string;
+  tenant_id: string;
+}
+
 export interface GrantsTaskTemplate {
   assign_to: Generated<string>;
   assignee_id: string | null;
@@ -1498,6 +1509,7 @@ export interface DB {
   'grants.stage': GrantsStage;
   'grants.stage_move': GrantsStageMove;
   'grants.stage_transition': GrantsStageTransition;
+  'grants.submitted_answers': GrantsSubmittedAnswers;
   'grants.task_template': GrantsTaskTemplate;
   'grants.variation': GrantsVariation;
   'grants.variation_request': GrantsVariationRequest;

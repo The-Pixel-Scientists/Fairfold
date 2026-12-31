@@ -8,7 +8,6 @@
 // person, other reviewer, other score or decision is read for them.
 
 import { projectedAnswers } from '@pixel-scientists/domain/api';
-import type { Answers } from '@pixel-scientists/domain/forms';
 
 import type {
   Review,
@@ -18,6 +17,7 @@ import type {
   ReviewSummary,
   ScoresInput,
 } from '../../contracts/index.ts';
+import { submittedAnswers } from '../applications/kept.ts';
 import { definitionOf } from '../forms/read.ts';
 import { readCriteria, readQuestions, reviewKindNames } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -167,7 +167,11 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     return {
       ...(await summaryOf(tx, row)),
       form: { definition: form },
-      answers: projectedAnswers(definition, application.answers as Answers, 'blind_reviewer'),
+      answers: projectedAnswers(
+        definition,
+        await submittedAnswers(tx, row.application_id, application.answers),
+        'blind_reviewer',
+      ),
       criteria,
       scores: criteria.flatMap((criterion) => {
         const score = saved.find((s) => s.criterion_id === criterion.id);

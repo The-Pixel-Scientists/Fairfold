@@ -82,6 +82,7 @@ type ApplicationTables = {
     field_id: string;
     created_by: string;
     created_at: Generated<Date>;
+    removed_at: Generated<Date | null>;
   };
   'app.file': {
     id: string;
@@ -145,6 +146,13 @@ type ApplicationTables = {
     closed_at: Generated<Date | null>;
     closed_by: Generated<string | null>;
     answers_version_after: Generated<number | null>;
+  };
+  'grants.submitted_answers': {
+    tenant_id: string;
+    application_id: string;
+    revision_id: string;
+    answers_version: number;
+    answers: Json;
   };
 };
 

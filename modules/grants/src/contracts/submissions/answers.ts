@@ -130,6 +130,12 @@ export const submissionEventSchema = z.discriminatedUnion('event', [
     to: stageRefSchema,
   }),
   z.object({ event: z.literal('withdrawn'), at: z.iso.datetime(), by: bySchema }),
+  /** Sent back for changes, then sent again by the applicant or taken back by staff. */
+  z.object({
+    event: z.enum(['sent_back', 'sent_again', 'taken_back']),
+    at: z.iso.datetime(),
+    by: bySchema,
+  }),
 ]);
 
 export type SubmissionEvent = z.infer<typeof submissionEventSchema>;
@@ -154,6 +160,11 @@ export type SubmissionEvent = z.infer<typeof submissionEventSchema>;
 export const submissionSchema = submissionSummarySchema.extend({
   form: z.object({ id: idSchema, version: z.int(), definition: formDefinitionSchema }),
   answers: projectedAnswersSchemas.staff,
+  /**
+   * When these answers came to staff, where they have changed since the application was first
+   * submitted. While the applicant is changing them, they are the ones last sent.
+   */
+  answersChangedAt: z.iso.datetime().optional(),
   organisation: z.object({
     id: idSchema,
     name: z.string(),

@@ -28,6 +28,7 @@ import {
   type AttachmentView,
 } from '../../contracts/index.ts';
 import type { ApplicationDependencies } from '../applications/context.ts';
+import { keepSubmitted, noteChanged } from '../applications/kept.ts';
 import { lockOwn, openForAnswers, type LockedApplication } from '../applications/lock.ts';
 import { answersWithFiles } from '../applications/read.ts';
 import { closing } from '../applications/submit.ts';
@@ -124,6 +125,10 @@ export function uploadHandlers(deps: ApplicationDependencies) {
 
     const locked = await lockOwn(tx, deps, context.session.userId, applicationId);
     await checkRoom(tx, locked, await fileQuestion(tx, locked, fieldId), result.file.bytes);
+    if (locked.inRevision) {
+      await keepSubmitted(tx, locked);
+      await noteChanged(tx, applicationId, [fieldId]);
+    }
     await applicationsDb(tx)
       .insertInto('grants.application_file')
       .values((eb) => ({
