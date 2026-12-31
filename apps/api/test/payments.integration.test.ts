@@ -2145,6 +2145,23 @@ describe('how many approvers a step needs', () => {
         ],
       },
     });
+    // The setting holds up two-person control over money, so the audit log says who lowered it (#1081).
+    const said = (await events(tenantB, 'platform.approvers_needed.changed')).map(
+      ({ actor_id, changes }) => ({ actor_id, changes }),
+    );
+    const change = (key: string, step: string, before: number, after: number) => ({
+      actor_id: admin.id,
+      changes: {
+        'app.workflow_definition.key': { after: key },
+        'app.approval_request.step_id': { after: step },
+        'app.approval_request.required_approvals': { before, after },
+      },
+    });
+    expect(said).toEqual([
+      change(RUN.key, RUN.stepId, 2, 1),
+      change(DETAILS_STEP.key, DETAILS_STEP.stepId, 2, 3),
+      change(DETAILS_STEP.key, DETAILS_STEP.stepId, 3, 1),
+    ]);
   });
 
   it('lets one approver settle each step: three people in all, and never whoever asked', async () => {
