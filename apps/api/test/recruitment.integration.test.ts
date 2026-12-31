@@ -14,6 +14,7 @@ import { createDatabase, withTenant } from '@pixel-scientists/db';
 import type { FormResponse, ResponseExport } from '@pixel-scientists/forms/contracts';
 import { todayIn } from '@pixel-scientists/domain/platform';
 import {
+  formatSalary,
   peopleRefusals,
   shortOfScores,
   suggestedSettings,
@@ -454,6 +455,18 @@ describe('a vacancy', () => {
       send('PUT', path, vacancyBody({ title: draft.title, salaryToMinor: 4_000_000 })),
     );
     expect(again.status).toBe('draft');
+    const { events: seen } = await get<{
+      events: { changes: Record<string, { before?: unknown; after?: unknown }> }[];
+    }>(`${path}/history`);
+    const pay = seen.flatMap(({ changes }) => changes['people.vacancy.salary_from_minor'] ?? []);
+    const { salaryFromMinor, salaryToMinor, salaryPer, currency } = draft;
+    const paid = { salaryFromMinor, salaryPer, currency };
+    expect(pay).toEqual([
+      {
+        before: formatSalary({ ...paid, salaryToMinor }),
+        after: formatSalary({ ...paid, salaryToMinor: 4_000_000 }),
+      },
+    ]);
     await answer(send('POST', `${path}/approval`));
     await answer(send('POST', `${path}/decision`, { outcome: 'approve' }, approver));
     expect((await answer<Vacancy>(open())).status).toBe('open');
@@ -533,6 +546,7 @@ describe('naming referees on the portal', () => {
   type References = {
     references: { id: string }[];
     named: { id: string; name: string; askFirst: boolean }[];
+    sameName: string[];
   };
 
   it('asks for as many as the job wants, emails nobody, and shows staff who they are', async () => {
@@ -574,6 +588,17 @@ describe('naming referees on the portal', () => {
       'Rowan Referee',
       'Second Referee',
     ]);
+
+    // Another address does not hide that a referee has the candidate's own name.
+    expect((await get<References>(list)).sameName).toEqual([]);
+    const renamed = (name: string) =>
+      rowsOf(t.tenantA, 'UPDATE people.named_referee SET name = $2 WHERE id = $1', [
+        second?.id ?? '',
+        name,
+      ]);
+    await renamed('PORTAL Applicant, my manager');
+    expect((await get<References>(list)).sameName).toEqual(['PORTAL Applicant, my manager']);
+    await renamed('Second Referee');
 
     // Once a reference is asked for, that one is no longer waiting and cannot be taken out.
     await asMigratorIn(t.tenantA.id, (client) =>
@@ -685,6 +710,43 @@ describe('applying on the portal', () => {
       (await send('DELETE', `/applications/${mine.id}/files/${file.id}`, undefined, applicant))
         .statusCode,
     ).toBe(409);
+  });
+
+  it('says that someone has applied before, links the two once names show, and counts them once', async () => {
+    const vacancy = await anOpenJob(
+      {},
+      {
+        panel: [recruiter, ann].map(({ membershipId }) => ({
+          membershipId,
+          sifts: true,
+          interviews: true,
+        })),
+      },
+    );
+    const applicant = await anAccount('Rosa');
+    const first = await applies(vacancy, applicant);
+    await answer(send('POST', `/applications/${first.id}/withdraw`, undefined, applicant));
+    const again = await applies(vacancy, applicant);
+    // Whoever shortlists without names is not told which number they were.
+    const blind = await get<Candidate>(`/candidates/${again.id}`);
+    expect(blind).toMatchObject({ hidden: true, appliedBefore: true, otherApplications: [] });
+    const shown = await get<Candidate>(`/candidates/${again.id}`, approver);
+    expect(shown).toMatchObject({
+      hidden: false,
+      appliedBefore: true,
+      otherApplications: [{ id: first.id, number: shown.number - 1 }],
+    });
+    expect(await get<Candidate>(`/candidates/${first.id}`, approver)).toMatchObject({
+      appliedBefore: false,
+      otherApplications: [{ id: again.id, number: shown.number }],
+    });
+    await applies(vacancy, await anAccount());
+    expect((await get<Vacancy>(`/vacancies/${vacancy.id}`)).applied).toBe(2);
+    const figures = await get<Figures>(`/figures?vacancy=${vacancy.id}`);
+    expect(figures.months.at(-1)?.applied).toBe(2);
+    expect(figures.vacancies[0]?.applied).toBe(2);
+    // The first application's end still counts among how far people got.
+    expect(figures.reached).toContainEqual({ kind: 'withdrawn', candidates: 1 });
   });
 
   it('asks for the form’s answers first, and shows the panel only what it may see', async () => {
@@ -1020,6 +1082,18 @@ describe('interviews and offers', () => {
       seenOn: day(0),
       seenBy: 'Rhea Panellist',
       level: 'Enhanced',
+    });
+    // Cleared, the history still says when it was seen, by whom and at what level.
+    await answer(
+      send('PUT', `/candidates/${mine.id}/checks/${check}`, { seenOn: null, level: '' }),
+    );
+    const cleared = (await events(t.tenantA, 'people.offer_check.recorded')).map(
+      (event) => event.changes,
+    );
+    expect(cleared).toContainEqual({
+      'people.offer_check.seen_on': { before: day(0), after: null },
+      'people.offer_check.seen_by': { before: recruiter.membershipId, after: null },
+      'people.offer_check.level': { before: 'Enhanced', after: null },
     });
     await answer(move([mine.id], 'Hired'));
     expect((await get<Vacancy>(`/vacancies/${vacancy.id}`)).hired).toBe(1);

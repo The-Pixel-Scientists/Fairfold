@@ -79,6 +79,8 @@ export const referenceListSchema = z.object({
   references: z.array(referenceSchema),
   /** Who the candidate has named and nobody has asked yet. */
   named: z.array(namedRefereeSchema),
+  /** Referees, asked or only named, whose name has the candidate's own in it. */
+  sameName: z.array(z.string()),
   /** What someone asked now would be asked. None until the settings have some. */
   questions: z.array(z.string()),
 });

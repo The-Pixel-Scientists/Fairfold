@@ -308,15 +308,27 @@ export function overviewHandlers(deps: PeopleDependencies) {
     const within = (at: Date | null): at is Date => at !== null && at >= span[0] && at < span[1];
     const monthOf = (at: Date): string => localAt(timeZone, at).slice(0, 7);
 
-    const applied = await db
+    const applications = await db
       .selectFrom('people.candidate as c')
       .innerJoin('people.stage as s', 's.id', 'c.stage_id')
       .leftJoin('people.list_item as h', 'h.id', 'c.heard_id')
-      .select(['c.id', 'c.vacancy_id', 'c.applied_at', 's.kind', 'h.name as heard'])
+      .select(['c.id', 'c.vacancy_id', 'c.person_id', 'c.applied_at', 's.kind', 'h.name as heard'])
       .where('c.applied_at', '>=', span[0])
       .where('c.applied_at', '<', span[1])
       .$if(vacancy !== undefined, (query) => query.where('c.vacancy_id', '=', vacancy ?? ''))
+      .orderBy('c.applied_at')
+      .orderBy('c.number')
       .execute();
+    // Somebody who applied for one job more than once is one person, counted from the first time.
+    const firsts = new Map<string, (typeof applications)[number]>();
+    const firstOf = new Map<string, string>();
+    for (const row of applications) {
+      const key = `${row.vacancy_id} ${row.person_id ?? row.id}`;
+      const first = firsts.get(key) ?? row;
+      firsts.set(key, first);
+      firstOf.set(row.id, first.id);
+    }
+    const applied = [...firsts.values()];
     /** Each kind of stage each of them ever got to, where they are now included. */
     const steps = await db
       .selectFrom('people.stage_move as m')
@@ -328,10 +340,13 @@ export function overviewHandlers(deps: PeopleDependencies) {
       .where('c.applied_at', '<', span[1])
       .$if(vacancy !== undefined, (query) => query.where('c.vacancy_id', '=', vacancy ?? ''))
       .execute();
-    const reached = new Map<string, Set<string>>(
-      applied.map((row) => [row.id, new Set([row.kind])]),
-    );
-    for (const row of steps) reached.get(row.candidate_id)?.add(row.kind);
+    const reached = new Map<string, Set<string>>(applied.map((row) => [row.id, new Set()]));
+    for (const row of [
+      ...applications.map(({ id, kind }) => ({ candidate_id: id, kind })),
+      ...steps,
+    ]) {
+      reached.get(firstOf.get(row.candidate_id) ?? '')?.add(row.kind);
+    }
     const got = (kind: StageKind, ids = applied.map((row) => row.id)): number =>
       ids.filter((id) => reached.get(id)?.has(kind) === true).length;
 

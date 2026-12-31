@@ -115,6 +115,27 @@ describe('a candidate whose name is hidden from the reader', () => {
   });
 });
 
+describe('somebody who applied for the job before', () => {
+  it('is said to have while names are hidden, and linked once they show', async () => {
+    const at = `${read}/candidates/${HIDDEN}`;
+    stub({ [at]: ok({ ...answer(at), appliedBefore: true }) });
+    openConsole(`/northfield/recruitment/candidates/${HIDDEN}`);
+    expect(await screen.findByText('This person has applied before for this job')).toBeTruthy();
+    cleanup();
+    stub({
+      [at]: ok({
+        ...answer(at),
+        appliedBefore: true,
+        otherApplications: [{ id: uuid(77), number: 2 }],
+      }),
+    });
+    openConsole(`/northfield/recruitment/candidates/${HIDDEN}`);
+    const link = await screen.findByRole('link', { name: 'Number 2' });
+    expect(link.getAttribute('href')).toContain(uuid(77));
+    expect(screen.queryByText('This person has applied before for this job')).toBeNull();
+  });
+});
+
 describe('moving a candidate on', () => {
   it('asks why someone is not taken further, and sends it with the stage', async () => {
     const user = userEvent.setup();
@@ -388,6 +409,14 @@ describe('references', () => {
     expect(
       screen.getByRole('button', { name: 'Send a new link to Marguerite Oyelaran' }),
     ).toBeTruthy();
+  });
+
+  it('warns when a referee has the candidate’s own name', async () => {
+    const list = `${read}/candidates/${OFFERED}/references`;
+    stub({ [list]: ok({ ...answer(list), sameName: ['Jordan Heslop, my manager'] }) });
+    await open(OFFERED);
+    expect(await screen.findByText('A referee has the candidate’s own name')).toBeTruthy();
+    expect(screen.getByText(/^Jordan Heslop, my manager\. Check who they are/)).toBeTruthy();
   });
 
   it('says what the email leaves out, sends one, and puts a refusal beside its field', async () => {

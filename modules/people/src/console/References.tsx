@@ -4,7 +4,7 @@
 // and asking someone else. Only members who manage candidates see it.
 
 import { call } from '@pixel-scientists/domain/api';
-import { useCan, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import { Notice, useCan, useLoad, WhenLoaded } from '@pixel-scientists/ui';
 import { References as Listed } from '@pixel-scientists/ui/tool';
 
 import {
@@ -27,33 +27,44 @@ export function References({ candidateId, mayAsk }: { candidateId: string; mayAs
   return (
     <WhenLoaded state={state} label="Loading the references" retry={retry}>
       {(list) => (
-        <Listed
-          key={candidateId}
-          who="candidate"
-          about="What a referee says is shown only to people who manage candidates. It is given in confidence, so the candidate does not see it here, and it is deleted with their application."
-          example="their manager at an earlier job"
-          initial={list}
-          mayAsk={mayAsk}
-          limits={limits}
-          settings={
-            configure ? { to: RECRUITMENT_SETTINGS_PATH, label: 'Recruitment’s settings' } : null
-          }
-          ask={(body, options, named) =>
-            call(
-              askForReference,
-              {
-                params: { candidateId },
-                body: { ...body, ...(named === null ? {} : { candidateRefereeId: named.id }) },
-              },
-              options,
-            )
-          }
-          askAgain={(referenceId) =>
-            call(askForReferenceAgain, { params: { candidateId, referenceId } })
-          }
-          remove={(referenceId) => call(removeReference, { params: { candidateId, referenceId } })}
-          takeOut={(refereeId) => call(removeNamedReferee, { params: { candidateId, refereeId } })}
-        />
+        <>
+          {list.sameName.length > 0 && (
+            <Notice tone="warning" title="A referee has the candidate’s own name">
+              {`${list.sameName.join(', ')}. Check who they are before you rely on what they say.`}
+            </Notice>
+          )}
+          <Listed
+            key={candidateId}
+            who="candidate"
+            about="What a referee says is shown only to people who manage candidates. It is given in confidence, so the candidate does not see it here, and it is deleted with their application."
+            example="their manager at an earlier job"
+            initial={list}
+            mayAsk={mayAsk}
+            limits={limits}
+            settings={
+              configure ? { to: RECRUITMENT_SETTINGS_PATH, label: 'Recruitment’s settings' } : null
+            }
+            ask={(body, options, named) =>
+              call(
+                askForReference,
+                {
+                  params: { candidateId },
+                  body: { ...body, ...(named === null ? {} : { candidateRefereeId: named.id }) },
+                },
+                options,
+              )
+            }
+            askAgain={(referenceId) =>
+              call(askForReferenceAgain, { params: { candidateId, referenceId } })
+            }
+            remove={(referenceId) =>
+              call(removeReference, { params: { candidateId, referenceId } })
+            }
+            takeOut={(refereeId) =>
+              call(removeNamedReferee, { params: { candidateId, refereeId } })
+            }
+          />
+        </>
       )}
     </WhenLoaded>
   );

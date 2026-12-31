@@ -284,6 +284,16 @@ export function candidateHandlers(deps: PeopleDependencies) {
       row.response_id === null ? null : await deps.forms.response(tx, row.response_id);
     const documents = (await readDocuments(tx, [row.id])).get(row.id) ?? [];
     const wanted = (await readWanted(tx, [row.vacancy_id])).get(row.vacancy_id) ?? [];
+    const others =
+      row.person_id === null
+        ? []
+        : await candidateRows(tx)
+            .where('c.vacancy_id', '=', row.vacancy_id)
+            .where('c.person_id', '=', row.person_id)
+            .where('c.id', '!=', row.id)
+            .orderBy('c.number')
+            .execute();
+    const blind = await blindTo(tx, context);
     const criteria = (await readCriteria(tx, [row.vacancy_id])).get(row.vacancy_id) ?? [];
 
     const moves = await db
@@ -362,6 +372,13 @@ export function candidateHandlers(deps: PeopleDependencies) {
     return {
       ...summary,
       person: row.person_id === null || hidden ? null : personOf(names, row.person_id),
+      appliedBefore: others.some((other) => other.number < row.number),
+      // A link from one to the other would say who a candidate still hidden is.
+      otherApplications: hidden
+        ? []
+        : others
+            .filter((other) => !hiddenFrom(blind, other))
+            .map(({ id, number }) => ({ id, number })),
       source: row.source as Candidate['source'],
       heard: heard === undefined ? null : { id: heard.id, name: heard.name },
       message: row.message,

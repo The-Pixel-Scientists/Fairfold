@@ -12,6 +12,7 @@ import type {
   Named,
   PanelMember,
   QuestionsInput,
+  SalaryPeriod,
   SelectionInput,
   StageKind,
   Vacancy,
@@ -22,6 +23,7 @@ import type {
   VacancyStatus,
   VacancySummary,
 } from '../contracts/index.ts';
+import { formatSalary } from '../contracts/index.ts';
 import { canSee, type FormDefinition } from '@pixel-scientists/domain/forms';
 
 import { blindTo } from './blind.ts';
@@ -151,11 +153,26 @@ export function vacancyHandlers(deps: PeopleDependencies) {
     return found;
   }
 
+  /** How many people applied for each vacancy, each counted once however often they did. */
+  async function applicants(tx: Tx, vacancyIds: readonly string[]) {
+    if (vacancyIds.length === 0) return new Map<string, number>();
+    const counted = await peopleDb(tx)
+      .selectFrom('people.candidate')
+      .select((eb) => [
+        'vacancy_id',
+        // A cleared record names nobody, so each of those still counts.
+        eb.fn.count<string>(eb.fn.coalesce('person_id', 'id')).distinct().as('n'),
+      ])
+      .where('vacancy_id', 'in', [...vacancyIds])
+      .groupBy('vacancy_id')
+      .execute();
+    return new Map(counted.map((row) => [row.vacancy_id, Number(row.n)]));
+  }
+
   async function summaries(tx: Tx, page: readonly VacancyRow[]): Promise<VacancySummary[]> {
-    const people = await standing(
-      tx,
-      page.map((row) => row.id),
-    );
+    const ids = page.map((row) => row.id);
+    const people = await standing(tx, ids);
+    const applied = await applicants(tx, ids);
     const names = await deps.memberNames(
       tx,
       unique(page.flatMap(({ lead_membership_id: lead }) => (lead === null ? [] : [lead]))),
@@ -174,7 +191,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
         closedAt: isoOrNull(row.closed_at),
         siftFinishedAt: isoOrNull(row.sift_finished_at),
         lead: lead === null ? null : { id: lead, name: names.get(lead) ?? NO_NAME },
-        applied: Object.values(at).reduce((sum, count) => sum + count, 0),
+        applied: applied.get(row.id) ?? 0,
         toSift: at.sift ?? 0,
         atInterview: at.interview ?? 0,
         atOffer: at.offer ?? 0,
@@ -631,10 +648,33 @@ export function vacancyHandlers(deps: PeopleDependencies) {
       .execute();
     await writeDocuments(tx, vacancyId, by, input.body.documents);
     await deps.recordConfig(tx, by, 'people.vacancy', vacancyId, input.body);
+    const pay = (from: number | null, to: number | null, per: string, currency: string | null) =>
+      formatSalary({
+        salaryFromMinor: from,
+        salaryToMinor: to,
+        salaryPer: per as SalaryPeriod,
+        currency: currency ?? '',
+      }) || null;
+    const [payBefore, payAfter] = [
+      pay(minor(row.salary_from_minor), minor(row.salary_to_minor), row.salary_per, row.currency),
+      pay(values.salary_from_minor, values.salary_to_minor, values.salary_per, values.currency),
+    ];
     await context.audit.record({
       action: 'people.vacancy.changed',
       entityId: vacancyId,
       changes: {
+        // The pay in words, as the advert has it: one figure means nothing without the others.
+        ...(payBefore === payAfter
+          ? {}
+          : { 'people.vacancy.salary_from_minor': { before: payBefore, after: payAfter } }),
+        ...(values.salary_note === row.salary_note
+          ? {}
+          : {
+              'people.vacancy.salary_note': {
+                before: row.salary_note || null,
+                after: values.salary_note || null,
+              },
+            }),
         ...(values.title === row.title ? {} : { 'people.vacancy.title': {} }),
         ...(values.posts === row.posts
           ? {}

@@ -176,6 +176,10 @@ export const candidateSlotSchema = z.object({
 export const candidateSchema = z.object({
   ...candidateShape,
   person: personSchema.nullable(),
+  /** Whether they had applied for this job before this, which is said even while names are hidden. */
+  appliedBefore: z.boolean(),
+  /** Their other applications for this job, first to last. Empty while names are hidden. */
+  otherApplications: z.array(z.object({ id: idSchema, number: z.int() })),
   source: z.enum(['portal', 'staff']),
   heard: namedSchema.nullable(),
   message: z.string(),

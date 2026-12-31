@@ -176,23 +176,41 @@ export function offerHandlers(deps: PeopleDependencies) {
       throw field('seenOn', 'futureDay');
     }
     const by = context.membership.id;
+    // The candidate is held, so nobody else changes it between this read and the save.
+    const before = await peopleDb(tx)
+      .selectFrom('people.offer_check')
+      .select((eb) => ['level', 'seen_by', eb.cast<string | null>('seen_on', 'text').as('seen_on')])
+      .where('candidate_id', '=', candidateId)
+      .where('item_id', '=', itemId)
+      .executeTakeFirst();
+    const after = {
+      seen_on: seenOn,
+      seen_by: seenOn === null ? null : by,
+      level: seenOn === null ? '' : level,
+    };
     const row = await peopleDb(tx)
       .updateTable('people.offer_check')
-      .set({
-        seen_on: seenOn,
-        seen_by: seenOn === null ? null : by,
-        level: seenOn === null ? '' : level,
-        updated_by: by,
-      })
+      .set({ ...after, updated_by: by })
       .where('candidate_id', '=', candidateId)
       .where('item_id', '=', itemId)
       .returning('id')
       .executeTakeFirst();
-    if (row === undefined) throw deps.notFound();
+    if (row === undefined || before === undefined) throw deps.notFound();
     await context.audit.record({
       action: 'people.offer_check.recorded',
       entityId: row.id,
-      changes: { 'people.offer_check.seen_on': { after: seenOn } },
+      changes: Object.fromEntries(
+        (['seen_on', 'seen_by', 'level'] as const).flatMap((column) =>
+          before[column] === after[column]
+            ? []
+            : [
+                [
+                  `people.offer_check.${column}`,
+                  { before: before[column] || null, after: after[column] || null },
+                ],
+              ],
+        ),
+      ),
     });
     return toCandidate(tx, context, candidateId);
   }
