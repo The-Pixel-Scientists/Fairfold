@@ -644,12 +644,18 @@ describe('buying', () => {
     expect(asked.state).toBe('waiting');
 
     const before = (await get<DcaOverview>('/activities-overview')).todo.contractsUnapproved;
-    const raised = { ...contractBody(project, { supplierId, valueMinor: 4_500_000 }) };
-    const { projectId: _project, purchaseId: _purchase, ...change } = raised;
     const saved = await answer<Contract>(
       call(manager, 'PUT', `/supplier-contracts/${first.id}`, {
-        ...change,
+        supplierId,
         reference: first.reference,
+        title: first.title,
+        categoryKey: 'services',
+        valueMinor: 4_500_000,
+        signedOn: null,
+        startsOn: first.startsOn,
+        endsOn: null,
+        noticeDays: null,
+        renews: false,
         reason: 'The work grew.',
       }),
     );

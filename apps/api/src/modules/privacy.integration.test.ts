@@ -183,11 +183,11 @@ describe('who may reach the privacy routes', () => {
     );
     const rights = `/console/rights-requests/${access.id}`;
     // What staff wrote of a request can be put right, and the event never says what it was (#1124).
-    const { personId: _person, receivedAt: _received, ...change } = requestBody(subject);
+    const { kind, channel, identityCheck } = requestBody(subject);
     const summary = 'Synthetic request for the emails held';
-    expect(await answer(send(leadA, 'PUT', rights, { ...change, summary }))).toMatchObject({
-      summary,
-    });
+    expect(
+      await answer(send(leadA, 'PUT', rights, { kind, channel, identityCheck, summary })),
+    ).toMatchObject({ summary });
     await answer(send(leadA, 'POST', `${rights}/export`, undefined, { recent: true }), 202);
     await answer(send(leadA, 'GET', `${rights}/export`));
     await answer(send(leadA, 'GET', `/console/people/${subject}/consent-history`));

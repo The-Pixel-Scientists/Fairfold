@@ -15,6 +15,7 @@ import { retentionRoutes } from '@pixel-scientists/domain/platform/retention';
 import { taskRoutes as platformTaskRoutes } from '@pixel-scientists/domain/tasks';
 import { searchTerm } from '@pixel-scientists/domain/platform/search';
 import {
+  readContactGrants,
   readErasureRequest,
   readSubjectAccessDocument,
   readSubjectAccessRequest,
@@ -291,6 +292,7 @@ describe('composeModules', () => {
       ...Object.values(retentionRoutes),
       requestErasure,
       readErasureRequest,
+      readContactGrants,
       getWarehouseSnapshot,
       ...Object.values(warehouseFeedRoutes),
       ...Object.values(warehouseSourceRoutes),

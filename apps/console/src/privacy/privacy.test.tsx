@@ -364,7 +364,10 @@ describe('the privacy screens', () => {
     await user.click(dialog.getByRole('button', { name: 'Sign off DPIA' }));
 
     expect(await screen.findByText(/so it is not signed off/)).toBeTruthy();
-    expect(screen.getByRole('textbox', { name: /^Advice/ })).toHaveProperty('value', 'Do not go ahead.');
+    expect(screen.getByRole('textbox', { name: /^Advice/ })).toHaveProperty(
+      'value',
+      'Do not go ahead.',
+    );
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
