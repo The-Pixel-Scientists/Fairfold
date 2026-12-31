@@ -14,6 +14,10 @@ export interface OpenedAt {
   readonly openedAt?: string;
 }
 
+/** Whether a save was refused because the record has changed since it was opened. */
+export const hasChanged = (error: unknown): boolean =>
+  error instanceof ProblemError && error.type === staleProblem.type;
+
 const optionsFor = (updatedAt: unknown): OpenedAt =>
   typeof updatedAt === 'string' ? { openedAt: updatedAt } : {};
 
@@ -33,7 +37,7 @@ export function useOpened(record: { readonly updatedAt: string | null } | null |
       return saved;
     } catch (error) {
       // They have been told, so the next save is theirs to make.
-      if (error instanceof ProblemError && error.type === staleProblem.type) copy.current = {};
+      if (hasChanged(error)) copy.current = {};
       throw error;
     }
   };

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { ok } from '../programme/fixtures.ts';
-import { consoleSession, stubApi } from '../testing/api.ts';
+import { consoleSession, stale, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 
 setUpConsoleTests();
@@ -147,6 +147,7 @@ const api = {
   createInterest: 'POST /console/declared-interests',
   meeting: `GET /console/board-meetings/${MEETING}`,
   comments: `GET /console/board-meetings/${MEETING}/comments`,
+  approveMinutes: `POST /console/board-meetings/${MEETING}/approve-minutes`,
   saveMeeting: `PUT /console/board-meetings/${MEETING}`,
   createBoard: 'POST /console/boards',
   createDecision: 'POST /console/board-decisions',
@@ -538,6 +539,28 @@ describe('a meeting', () => {
       status: 'held',
       minutes: 'All awards approved.',
     });
+  });
+
+  it('shows what the minutes say now when somebody changed them, and approves nothing', async () => {
+    const user = userEvent.setup();
+    let minutes = 'All awards approved.';
+    stubApi({
+      ...session(['programme_manager']),
+      ...reads(),
+      [api.meeting]: () => ok({ ...meeting, status: 'held', minutes }),
+      [api.approveMinutes]: () => {
+        minutes = 'No award was approved.';
+        return stale;
+      },
+    });
+    openConsole(`/northfield/governance/meetings/${MEETING}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Approve the minutes' }));
+    await user.click(await screen.findByRole('button', { name: 'Approve minutes' }));
+
+    expect(await screen.findByText(/its minutes are not approved/)).toBeTruthy();
+    expect(screen.getByText('No award was approved.')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('takes no changes once its minutes are approved', async () => {

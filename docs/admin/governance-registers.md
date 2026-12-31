@@ -71,7 +71,9 @@ person, with a date, and turns up in their **My tasks**.
 2. Write the first version, or upload it as a PDF or a document. It is a
    draft, and only people who manage policies can see it.
 3. Once your board or whoever decides has approved it, choose **Record the
-   approval**. Pick the decision if it is on your register.
+   approval**. Pick the decision if it is on your register. If somebody has
+   changed the draft since you opened the page, nothing is recorded: the page
+   shows what it says now, so that you can read it first.
 
 After that the version cannot be changed. To change the policy, choose **Write
 a new version**. The one in force stays in force until the new one takes

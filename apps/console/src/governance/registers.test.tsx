@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { STEP_UP_NEEDED } from '../platform/team/change.ts';
 import { ok } from '../programme/fixtures.ts';
-import { consoleSession, problem, stubApi } from '../testing/api.ts';
+import { consoleSession, problem, stale, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import {
   choices,
@@ -184,6 +184,31 @@ describe('the register of policies', () => {
       effectiveOn: policy.today,
       decisionId: null,
     });
+  });
+
+  it('shows what the draft says now when somebody changed it, and approves nothing', async () => {
+    const user = userEvent.setup();
+    let approved = false;
+    const [draft, ...rest] = policy.versions;
+    if (draft === undefined) throw new Error('No draft.');
+    const changed = { ...policy, versions: [{ ...draft, body: 'Answer in 90 days.' }, ...rest] };
+    stubApi({
+      ...session,
+      [`GET /console/policies/${policy.id}`]: () => ok(approved ? changed : policy),
+      [`GET /console/policies/${policy.id}/decisions`]: ok({ decisions: [] }),
+      [`POST /console/policies/${policy.id}/approve`]: () => {
+        approved = true;
+        return stale;
+      },
+    });
+    openConsole(`/northfield/governance/policies/${policy.id}`);
+
+    await user.click(await screen.findByRole('button', { name: /approval/i }));
+    await user.click(await screen.findByRole('button', { name: 'Record approval' }));
+
+    expect(await screen.findByText(/its approval is not recorded/)).toBeTruthy();
+    expect(screen.getByText('Answer in 90 days.')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

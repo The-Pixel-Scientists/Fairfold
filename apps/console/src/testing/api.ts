@@ -3,6 +3,7 @@
 // Test helpers: sessions built from the contracts, and a stand-in for the
 // API that answers `fetch` with canned replies. Not part of the app.
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { sessionSchema } from '@pixel-scientists/domain/auth';
 import type { Session } from '@pixel-scientists/domain/auth';
 import { permissionsFor } from '@pixel-scientists/domain/platform';
@@ -104,6 +105,12 @@ export function problem(
     },
   };
 }
+
+/** Somebody else changed the record while this person had it open (ADR 0089). */
+export const stale: Reply = {
+  status: staleProblem.status,
+  body: { ...staleProblem, requestId: 'req_test' },
+};
 
 export const signedOut = problem(401, 'You are not signed in.');
 

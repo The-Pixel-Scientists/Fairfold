@@ -272,6 +272,7 @@ export const approvePolicy = defineRoute({
   ...policies,
   ...policy,
   method: 'POST',
+  refusesStale: true,
   path: '/console/policies/:policyId/approve',
   summary: 'Record that the draft was approved, and when it takes effect',
   body: policyApprovalSchema,

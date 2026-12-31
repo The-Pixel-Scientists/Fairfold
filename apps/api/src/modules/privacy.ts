@@ -468,7 +468,10 @@ export const privacyCompositionAt =
         route(routes.createDpia, handlers.createDpia, { replay: handlers.replayDpia }),
         route(routes.getDpia, handlers.getDpia),
         route(routes.updateDpia, handlers.updateDpia, changeOf('privacy.dpia', 'dpiaId')),
-        route(routes.signOffDpia, handlers.signOffDpia, { replay: handlers.replayDpia }),
+        route(routes.signOffDpia, handlers.signOffDpia, {
+          replay: handlers.replayDpia,
+          ...changeOf('privacy.dpia', 'dpiaId'),
+        }),
         route(routes.getProcessingRecord, handlers.getProcessingRecord),
         route(routes.listProcessingActivities, handlers.listProcessingActivities),
         route(routes.createProcessingActivity, handlers.createProcessingActivity, {

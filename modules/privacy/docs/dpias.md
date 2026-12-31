@@ -53,6 +53,9 @@ day the assessment should be looked at again. It must be after today.
 
 Signing off records who signed and when. Nobody else can sign for you.
 
+If a colleague has changed the assessment since you opened it, it is not signed
+off. The page shows what it says now. Read it, then sign it off.
+
 If you change a signed-off DPIA and save, it reopens as a draft and needs
 signing off again.
 
