@@ -10,13 +10,13 @@ stays the book of record.
 
 ## Who can do what
 
-| Task                                                                                           | Permission                                                                    | Roles that have it                                                                    |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| See everything in Activities, and download it                                                  | View projects, buying, contracts, support to grantees and the activity report | Administrator, Programme manager, Analyst, Run projects and buying, Approve purchases |
-| Add and change projects, budgets, costs, teams and partners, and record help given to grantees | Run projects, record what they cost and the support given to grantees         | Administrator, Programme manager, Run projects and buying                             |
-| Record purchases and quotes, put a supplier forward, record contracts and their payments       | Buy for projects and look after their contracts                               | Administrator, Programme manager, Run projects and buying                             |
-| Approve or reject a supplier                                                                   | Approve purchases                                                             | Approve purchases                                                                     |
-| Change the lists and buying rules, place programmes, and add shared costs to the report        | Change the words and buying rules for Activities                              | Administrator, Run projects and buying                                                |
+| Task                                                                                                | Permission                                                                  | Roles that have it                                                                |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| See everything in Activities, and download it                                                       | View projects, buying, contracts, support to grantees and the activity report | Administrator, Programme manager, Analyst, Run projects and buying, Approve purchases |
+| Add and change projects, budgets, costs, teams and partners, and record help given to grantees      | Run projects, record what they cost and the support given to grantees       | Administrator, Programme manager, Run projects and buying                         |
+| Record purchases and quotes, put a supplier forward, record contracts and their payments            | Buy for projects and look after their contracts                             | Administrator, Programme manager, Run projects and buying                         |
+| Approve or reject a supplier                                                                        | Approve purchases                                                           | Approve purchases                                                                 |
+| Change the lists and buying rules, place programmes, and add shared costs to the report             | Change the words and buying rules for Activities                            | Administrator, Run projects and buying                                            |
 
 Nobody can approve a supplier they put forward, whatever roles they hold.
 

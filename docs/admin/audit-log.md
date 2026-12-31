@@ -44,14 +44,14 @@ not also on your team is shown as an applicant is, without a name.
 
 Above the table, **Filter the audit log** offers:
 
-| Filter               | What it does                                                                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module**           | Only events from one module                                                                                                                                    |
-| **Action**           | Only one kind of action. The choices depend on the module                                                                                                      |
-| **Kind of record**   | Only events about one kind of thing, such as a decision                                                                                                        |
-| **Record ID**        | Only events about one record. Enter the whole ID                                                                                                               |
-| **Person**           | Only events caused by one team member                                                                                                                          |
-| **From** and **To**  | Only events between two dates                                                                                                                                  |
+| Filter | What it does |
+| --- | --- |
+| **Module** | Only events from one module |
+| **Action** | Only one kind of action. The choices depend on the module |
+| **Kind of record** | Only events about one kind of thing, such as a decision |
+| **Record ID** | Only events about one record. Enter the whole ID |
+| **Person** | Only events caused by one team member |
+| **From** and **To** | Only events between two dates |
 | **Views of records** | Choose **Left out** to hide events that only say someone looked at a record, found it in a search or saw a preview. Exports, downloads and sign-ins still show |
 
 1. Choose your filters.
