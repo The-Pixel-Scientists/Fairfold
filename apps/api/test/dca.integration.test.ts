@@ -339,6 +339,18 @@ describe('a project', () => {
       dcaMessages.costDate,
       400,
     );
+    // Nothing is spent on a project before it begins (#1168).
+    const begun = await aProject({ startsOn: inDays(-10) });
+    const early = (spentOn: string) =>
+      call(manager, 'POST', `/projects/${begun.id}/costs`, {
+        categoryKey: 'staff',
+        description: 'Before it began',
+        spentOn,
+        amountMinor: 1,
+        reference: null,
+      });
+    await refused(early(inDays(-11)), dcaMessages.costBeforeStart, 400);
+    await answer(early(inDays(-10)));
     const { costs } = await get<CostList>(`/projects/${project.id}/costs`);
     const voided = await post<Project>(`/projects/${project.id}/costs/${costs[0]?.id ?? ''}/void`);
     expect(voided.figures.spentMinor).toBe(0);

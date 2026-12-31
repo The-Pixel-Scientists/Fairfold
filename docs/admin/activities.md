@@ -10,13 +10,13 @@ stays the book of record.
 
 ## Who can do what
 
-| Task                                                                                                | Permission                                                                  | Roles that have it                                                                |
-| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| See everything in Activities, and download it                                                       | View projects, buying, contracts, support to grantees and the activity report | Administrator, Programme manager, Analyst, Run projects and buying, Approve purchases |
-| Add and change projects, budgets, costs, teams and partners, and record help given to grantees      | Run projects, record what they cost and the support given to grantees       | Administrator, Programme manager, Run projects and buying                         |
-| Record purchases and quotes, put a supplier forward, record contracts and their payments            | Buy for projects and look after their contracts                             | Administrator, Programme manager, Run projects and buying                         |
-| Approve or reject a supplier                                                                        | Approve purchases                                                           | Approve purchases                                                                 |
-| Change the lists and buying rules, place programmes, and add shared costs to the report             | Change the words and buying rules for Activities                            | Administrator, Run projects and buying                                            |
+| Task                                                                                           | Permission                                                                    | Roles that have it                                                                    |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| See everything in Activities, and download it                                                  | View projects, buying, contracts, support to grantees and the activity report | Administrator, Programme manager, Analyst, Run projects and buying, Approve purchases |
+| Add and change projects, budgets, costs, teams and partners, and record help given to grantees | Run projects, record what they cost and the support given to grantees         | Administrator, Programme manager, Run projects and buying                             |
+| Record purchases and quotes, put a supplier forward, record contracts and their payments       | Buy for projects and look after their contracts                               | Administrator, Programme manager, Run projects and buying                             |
+| Approve or reject a supplier                                                                   | Approve purchases                                                             | Approve purchases                                                                     |
+| Change the lists and buying rules, place programmes, and add shared costs to the report        | Change the words and buying rules for Activities                              | Administrator, Run projects and buying                                                |
 
 Nobody can approve a supplier they put forward, whatever roles they hold.
 
@@ -47,7 +47,8 @@ to start with. On the project's page you can then:
 - add **milestones**, and mark each when it is reached;
 - add the **team**, and the **partners** you work with. Partners come from the
   shared record of organisations and people;
-- record **costs** that had no contract here, such as staff time;
+- record **costs** that had no contract here, such as staff time. A cost cannot
+  be dated before the project starts;
 - choose the **funds** that pay for it, if you use Fund Accounting;
 - choose the **outcomes** it reports against and record results, if you use
   Impact;
