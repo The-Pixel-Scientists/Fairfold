@@ -1045,10 +1045,23 @@ function CloseoutPanel({
 
   if (award.awardMinor === null || !award.released) return null;
   const closeout = award.closeout;
+  const { visitFollowUps } = award;
 
   return (
     <Panel title={words('award.closeout')}>
       <div className="flex flex-col gap-4">
+        {closeout === null && visitFollowUps > 0 && (
+          <Notice
+            tone="warning"
+            title={
+              visitFollowUps === 1
+                ? 'A follow-up from a visit has not been done'
+                : `${String(visitFollowUps)} follow-ups from visits have not been done`
+            }
+          >
+            You can still close the award. Check with whoever made the visit first.
+          </Notice>
+        )}
         {closeout !== null ? (
           <>
             <p className="text-body text-ink">

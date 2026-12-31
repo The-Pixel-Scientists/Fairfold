@@ -73,6 +73,8 @@ export const fellowshipReviewSchema = z.object({
   title: z.string(),
   dueOn: day,
   overdue: z.boolean(),
+  /** Planned for after the last day of a fellowship that has since been ended early. */
+  calledOff: z.boolean(),
   held: z.object({ on: day, outcome: z.string(), note: z.string(), recordedBy: member }).nullable(),
 });
 export type FellowshipReview = z.infer<typeof fellowshipReviewSchema>;
@@ -481,8 +483,19 @@ export const ownFellowshipSchema = z.object({
       dueOn: day,
       heldOn: day.nullable(),
       outcome: z.string().nullable(),
+      calledOff: z.boolean(),
     }),
   ),
+  /** The last change to its dates, without the reason, which stays with staff. */
+  latestChange: z
+    .object({
+      kind: fellowshipChangeKindSchema,
+      effectiveOn: day,
+      expectedBackOn: day.nullable(),
+      endsOnBefore: day,
+      endsOnAfter: day,
+    })
+    .nullable(),
 });
 export type OwnFellowship = z.infer<typeof ownFellowshipSchema>;
 

@@ -69,6 +69,9 @@ export const requestStatusWords = {
   closed: { label: 'Closed unanswered', tone: 'neutral' },
 } as const satisfies Record<RequestStatus, Status>;
 
+/** Said wherever a profile that came back does not look like the organisation asked. */
+export const MAY_BE_OTHER = 'May be a different organisation';
+
 /** An address on as many lines as it has. */
 export function addressLines(address: {
   readonly addressLine1: string | null;

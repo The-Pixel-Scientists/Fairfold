@@ -419,11 +419,9 @@ function NewFigure({
       setNote('');
       setProblems([]);
     } catch (error) {
-      const box =
-        error instanceof ProblemError &&
-        error.errors.some(({ field }) => field === 'body.periodEnd')
-          ? 'end'
-          : 'value';
+      const about = (name: string) =>
+        error instanceof ProblemError && error.errors.some(({ field }) => field === `body.${name}`);
+      const box = about('periodStart') ? 'start' : about('periodEnd') ? 'end' : 'value';
       setProblems([{ fieldId: `${prefix}-${box}`, message: failed(error, notSent) }]);
       setAttempt((count) => count + 1);
     } finally {

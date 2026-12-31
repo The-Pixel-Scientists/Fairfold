@@ -105,21 +105,24 @@ function groupsOf(lines: readonly BudgetLine[]): { year: number | null; indexes:
   }));
 }
 
+/** The amounts on each line as its box holds them. */
+const draftsOf = ({ lines, currency }: ApplicantSpend): unknown[] =>
+  lines.map(({ actualMinor }) =>
+    actualMinor === null ? null : { amountMinor: actualMinor, currency },
+  );
+
 function Spend({ application, spend: first }: Loaded) {
   const [spend, setSpend] = useState(first);
-  const [drafts, setDrafts] = useState<unknown[]>(() =>
-    first.lines.map((line) =>
-      line.actualMinor === null
-        ? null
-        : { amountMinor: line.actualMinor, currency: spend.currency },
-    ),
-  );
+  const [drafts, setDrafts] = useState<unknown[]>(() => draftsOf(first));
   const [periodEnd, setPeriodEnd] = useState<string | null>(today);
   const [problems, setProblems] = useState<{ fieldId: string; message: string }[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState('');
   const captionId = useId();
+  const latest = spend.history.at(-1);
+  const sameDate = spend.history.find((report) => report.periodEnd === periodEnd);
+  const earlier = latest !== undefined && realDate(periodEnd) && periodEnd < latest.periodEnd;
 
   async function save() {
     if (pending) return;
@@ -130,6 +133,11 @@ function Spend({ application, spend: first }: Loaded) {
         fieldId: DATE_BOX,
         message:
           'Enter the date your spending is up to, such as 30 11 2026. It cannot be in the future.',
+      });
+    } else if (spend.agreedStart !== null && periodEnd < spend.agreedStart) {
+      found.push({
+        fieldId: DATE_BOX,
+        message: `Enter a date on or after ${dateWords(spend.agreedStart)}, when the grant starts.`,
       });
     }
     const lines = spend.lines.map((line, index) => {
@@ -149,18 +157,25 @@ function Spend({ application, spend: first }: Loaded) {
     }
     setPending(true);
     try {
-      setSpend(
-        await callApi(reportApplicantSpend, {
-          params: { applicationId: application.id },
-          body: { lines, periodEnd },
-        }),
-      );
+      const saved = await callApi(reportApplicantSpend, {
+        params: { applicationId: application.id },
+        body: { lines, periodEnd },
+      });
+      setSpend(saved);
       setProblems([]);
       setNotice(`Your spending up to ${dateWords(periodEnd)} is saved. The funder can see it.`);
+      if (earlier) {
+        // What was typed is for the earlier date, so the boxes go back to what has been spent by now.
+        setDrafts(draftsOf(saved));
+        setPeriodEnd(today());
+      }
     } catch (error) {
       setProblems([
         {
-          fieldId: box(0),
+          fieldId:
+            error instanceof ProblemError && error.errors[0]?.field === 'periodEnd'
+              ? DATE_BOX
+              : box(0),
           message:
             error instanceof ProblemError ? (error.errors[0]?.message ?? error.detail) : notSaved,
         },
@@ -273,6 +288,26 @@ function Spend({ application, spend: first }: Loaded) {
               value={periodEnd}
               onChange={setPeriodEnd}
             />
+          )}
+          {!spend.closed && (
+            <div
+              role="status"
+              className="flex max-w-prose flex-col gap-2 text-body text-ink empty:hidden"
+            >
+              {sameDate !== undefined && (
+                <p>
+                  You have already reported {pounds(sameDate.actualMinor, spend.currency)} up to{' '}
+                  {dateWords(sameDate.periodEnd)}. Saving again for that date replaces it, and the
+                  funder can see that it was replaced.
+                </p>
+              )}
+              {earlier && (
+                <p>
+                  Your latest report is up to {dateWords(latest.periodEnd)}. Enter what you had
+                  spent by the earlier date. What you have spent so far stays as it is.
+                </p>
+              )}
+            </div>
           )}
           <div
             role="region"
@@ -406,8 +441,9 @@ function view(loaded: Loaded): View {
       intro: (
         <p>
           What {loaded.application.organisation.name} has spent on each line of its budget for{' '}
-          {nameOf(loaded.application)}. Update it as you go: each save is kept with its date, and
-          the funder sees it beside the plan.
+          {nameOf(loaded.application)}. Update it as you go: each date you report is kept, and the
+          funder sees it beside the plan. Saving again for the same date replaces what you said for
+          it.
         </p>
       ),
     },

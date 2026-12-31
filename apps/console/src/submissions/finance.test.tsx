@@ -141,6 +141,7 @@ describe('a submission’s budget and payments', () => {
     const report = (periodEnd: string, actualMinor: number) => ({
       periodEnd,
       reportedAt: `${periodEnd}T15:00:00.000Z`,
+      replacedFrom: null,
       actualMinor,
       committedMinor: 570_000,
       lines: [],
@@ -149,7 +150,10 @@ describe('a submission’s budget and payments', () => {
       [`GET ${AWARD}/spend-history`]: ok({
         currency: 'GBP',
         work: { startsOn: '2027-02-01', endsOn: '2027-06-30' },
-        reports: [report('2027-03-31', 150_000), report('2027-06-30', 400_000)],
+        reports: [
+          report('2027-03-31', 150_000),
+          { ...report('2027-06-30', 400_000), replacedFrom: '2027-06-30T09:00:00.000Z' },
+        ],
       }),
     });
     const { panel } = await openTab();
@@ -165,7 +169,8 @@ describe('a submission’s budget and payments', () => {
     ]);
     const table = panel.getByRole('table', { name: 'Spending reports, latest first' });
     expect(rowsOf(table)).toEqual([
-      '30 Jun 2027£4,00070%+£2,50030 Jun 2027',
+      // It took the place of another for the same date, and says so (#1079).
+      '30 Jun 2027£4,00070%+£2,50030 Jun 2027Replaces a report for the same date, first sent 30 Jun 2027',
       '31 Mar 2027£1,50026%–31 Mar 2027',
     ]);
   });
@@ -646,6 +651,17 @@ describe('an award after it is made', () => {
     await user.click(region.getByRole('button', { name: /^Void/ }));
     expect(await region.findByText(/^Repayment of £250(\.00)? voided\.$/)).toBeTruthy();
     expect(region.getByText('Voided')).toBeTruthy();
+  });
+
+  it('says when a visit left something to do, before the award is closed (#1167)', async () => {
+    reads({ [`GET ${AWARD}/award`]: ok({ ...award, closeBlockers: [], visitFollowUps: 1 }) });
+    const { user, panel } = await openTab();
+
+    expect(await panel.findByText('A follow-up from a visit has not been done')).toBeTruthy();
+    await user.click(panel.getByRole('button', { name: 'Close the award' }));
+    // Still there beside the form that closes it.
+    expect(panel.getByRole('textbox', { name: /Note/ })).toBeTruthy();
+    expect(panel.getByText('A follow-up from a visit has not been done')).toBeTruthy();
   });
 
   it('asks for a variation once the agreement is accepted, and shows it waiting', async () => {

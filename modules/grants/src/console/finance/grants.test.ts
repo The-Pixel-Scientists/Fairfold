@@ -49,6 +49,7 @@ const award = (change: Partial<Award> = {}): Award => ({
   variations: [],
   closeout: null,
   closeBlockers: ['reports_open'],
+  visitFollowUps: 0,
   ...change,
 });
 

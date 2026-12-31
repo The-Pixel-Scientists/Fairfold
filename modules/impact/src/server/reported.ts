@@ -151,6 +151,35 @@ async function evidenceOf(
   return files;
 }
 
+interface Period {
+  readonly periodStart: string;
+  readonly periodEnd: string;
+}
+
+/** Whether two periods share a day. */
+const overlaps = (one: Period, other: Period): boolean =>
+  one.periodStart <= other.periodEnd && other.periodStart <= one.periodEnd;
+
+/** The grants' figures that count or may come to. One whose result staff have removed does not. */
+async function countedFor(tx: Tx, applicationIds: readonly string[]) {
+  if (applicationIds.length === 0) return [];
+  const rows = await selectFigures(impactDb(tx))
+    .where('f.application_id', 'in', applicationIds)
+    .where((eb) => eb.or([eb('f.state', '<>', 'accepted'), eb('f.result_id', 'is not', null)]))
+    .orderBy('f.period_start')
+    .orderBy('f.created_at')
+    .execute();
+  return rows.map((row) => ({
+    id: row.id,
+    applicationId: row.application_id,
+    indicatorId: row.indicator_id,
+    periodStart: row.period_start,
+    periodEnd: row.period_end,
+    value: figure(row.value),
+    accepted: row.state === 'accepted',
+  }));
+}
+
 export function reportedHandlers(deps: ImpactDependencies) {
   const checks = writeChecks(deps);
 
@@ -166,7 +195,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
     userId: string,
     applicationId: string,
     lock = false,
-  ): Promise<{ id: string; programmeId: string; closed: boolean }> {
+  ): Promise<{ id: string; programmeId: string; closed: boolean; startsOn: string | null }> {
     const grant = await deps.ownGrant(tx, userId, applicationId, lock);
     if (grant === null) throw deps.notFound();
     return grant;
@@ -333,6 +362,13 @@ export function reportedHandlers(deps: ImpactDependencies) {
     // A result is what happened, so the period it is for has to be over.
     if (periodEnd > (await deps.today(tx))) {
       throw checks.field('periodEnd', impactMessages.periodOver);
+    }
+    if (grant.startsOn !== null && periodStart < grant.startsOn) {
+      throw checks.field('periodStart', impactMessages.beforeGrant);
+    }
+    const held = await countedFor(tx, [grant.id]);
+    if (held.some((one) => one.indicatorId === indicatorId && overlaps(one, input.body))) {
+      throw checks.field('periodStart', impactMessages.reportedAlready);
     }
     checks.checkFigures(await checks.indicatorUnit(tx, frameworkId, indicatorId), [value]);
     const actor = context.membership.id;
@@ -523,7 +559,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
         ]),
       );
     }
-    const [rows, counted] = await Promise.all([
+    const [rows, states] = await Promise.all([
       query
         .orderBy('f.period_end', 'desc')
         .orderBy('f.id', 'desc')
@@ -543,13 +579,32 @@ export function reportedHandlers(deps: ImpactDependencies) {
       page.map((row) => row.id),
     );
     const reports = await reportsOf(tx, page);
-    const grants = await deps.grantLabels(tx, [...new Set(page.map((row) => row.application_id))]);
-    const count = (of: ReportedState) =>
-      Number(counted.find((row) => row.state === of)?.count ?? 0);
+    const applicationIds = [...new Set(page.map((row) => row.application_id))];
+    const grants = await deps.grantLabels(tx, applicationIds);
+    const counted = await countedFor(tx, applicationIds);
+    const overlapping = (row: FigureRow) =>
+      row.state === 'accepted'
+        ? []
+        : counted
+            .filter(
+              (one) =>
+                one.id !== row.id &&
+                one.applicationId === row.application_id &&
+                one.indicatorId === row.indicator_id &&
+                overlaps(one, { periodStart: row.period_start, periodEnd: row.period_end }),
+            )
+            .map(({ periodStart, periodEnd, value, accepted }) => ({
+              periodStart,
+              periodEnd,
+              value,
+              accepted,
+            }));
+    const count = (of: ReportedState) => Number(states.find((row) => row.state === of)?.count ?? 0);
     return {
       figures: page.map((row) => ({
         ...toFigure(row, evidence.get(row.id) ?? [], reports),
         grant: grants.get(row.application_id) ?? '',
+        overlaps: overlapping(row),
       })),
       counts: {
         submitted: count('submitted'),

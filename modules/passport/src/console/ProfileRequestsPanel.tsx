@@ -10,7 +10,7 @@ import type { ProfileRequestSummary } from '../contracts/index.ts';
 import { loadRequestsAbout } from './loaders.ts';
 import { LinkButton } from './Page.tsx';
 import { askPath, receivedPath, requestPath } from './paths.ts';
-import { formatDay, requestStatusWords } from './words.ts';
+import { formatDay, MAY_BE_OTHER, requestStatusWords } from './words.ts';
 
 function Row({ request }: { request: ProfileRequestSummary }) {
   const { label, tone } = requestStatusWords[request.status];
@@ -21,6 +21,7 @@ function Row({ request }: { request: ProfileRequestSummary }) {
       </Link>
       <span className="flex flex-wrap items-center gap-2 text-muted">
         <Tag tone={tone}>{label}</Tag>
+        {request.mayBeOther && <Tag tone="warning">{MAY_BE_OTHER}</Tag>}
         Asked {formatDay(request.madeAt)}
       </span>
       {request.receivedId !== null && (

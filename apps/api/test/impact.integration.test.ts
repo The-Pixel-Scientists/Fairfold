@@ -1156,6 +1156,8 @@ describe('a framework’s summary', () => {
         resultCount: 3,
         latestPeriodEnd: '2027-03-31',
         target: 150,
+        // Last year's 10 is not in the dates of either target.
+        towardsTarget: 65,
         baseline: 20,
       },
       {
@@ -1164,6 +1166,7 @@ describe('a framework’s summary', () => {
         resultCount: 3,
         latestPeriodEnd: '2027-03-31',
         target: null,
+        towardsTarget: null,
         baseline: null,
       },
       {
@@ -1172,6 +1175,7 @@ describe('a framework’s summary', () => {
         resultCount: 2,
         latestPeriodEnd: '2027-03-31',
         target: 90,
+        towardsTarget: 82.5,
         baseline: 55,
       },
     ]);
@@ -1276,6 +1280,8 @@ describe('a framework’s roll-up across the portfolio', () => {
       value: 80,
       resultCount: 4,
       target: 150,
+      // The first programme's 40 and last year's 10: the other 30 have no target in their dates.
+      towardsTarget: 50,
       baseline: 20,
       grantCount: 2,
       byPeriod: [
@@ -1287,12 +1293,39 @@ describe('a framework’s roll-up across the portfolio', () => {
       new Map(people?.byProgramme.map(({ programmeId, ...rest }) => [programmeId, rest])),
     ).toEqual(
       new Map([
-        [first.programme, { value: 50, resultCount: 2, target: 100, baseline: 20, grantCount: 1 }],
+        [
+          first.programme,
+          {
+            value: 50,
+            resultCount: 2,
+            target: 100,
+            towardsTarget: 40,
+            baseline: 20,
+            grantCount: 1,
+          },
+        ],
         [
           second.programme,
-          { value: 25, resultCount: 1, target: null, baseline: null, grantCount: 1 },
+          {
+            value: 25,
+            resultCount: 1,
+            target: null,
+            towardsTarget: null,
+            baseline: null,
+            grantCount: 1,
+          },
         ],
-        [null, { value: 5, resultCount: 1, target: 50, baseline: null, grantCount: 0 }],
+        [
+          null,
+          {
+            value: 5,
+            resultCount: 1,
+            target: 50,
+            towardsTarget: 10,
+            baseline: null,
+            grantCount: 0,
+          },
+        ],
       ]),
     );
     expect(hours).toMatchObject({ value: 8.75, resultCount: 2, target: null, grantCount: 2 });

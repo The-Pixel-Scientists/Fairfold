@@ -261,6 +261,118 @@ describe('autosave', () => {
     }, enough);
   });
 
+  describe('when the answers were saved from somewhere else since', () => {
+    const both = 'You have unsaved answers from before';
+    const newer = { f_charity: true, f_name: 'Written on the phone', f_people: 90 };
+
+    /** Types a name that cannot be saved, leaves, and comes back once a phone has saved more. */
+    async function comeBack() {
+      const user = userEvent.setup();
+      let failing = true;
+      const { server } = open(about, (_body, accept) =>
+        failing ? problem(503, 'The service is busy.') : accept(),
+      );
+      await user.type(
+        await screen.findByRole('textbox', { name: /^Organisation name/ }),
+        'Half a thought',
+      );
+      await waitFor(() => {
+        expect(status()?.textContent).toMatch(/^Not saved/);
+      }, enough);
+      await leave(user);
+      await user.click(await screen.findByRole('button', { name: 'Leave and lose changes' }));
+      await h1('Your application');
+      failing = false;
+      server.update({ answersVersion: 3, answers: newer });
+      await openSection(user);
+      return { user, server };
+    }
+    const leave = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(
+        within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', {
+          name: 'Community Spaces Fund, Spring 2027',
+        }),
+      );
+    const openSection = async (user: ReturnType<typeof userEvent.setup>) => {
+      await h1('Your application');
+      await user.click(
+        await screen.findByRole('link', { name: 'Continue with About your organisation' }),
+      );
+      await h1('About your organisation');
+    };
+
+    it('shows both and saves nothing until the applicant chooses', async () => {
+      const { user, server } = await comeBack();
+
+      expect(await screen.findByRole('heading', { name: both })).toBeTruthy();
+      const now = within(screen.getByRole('region', { name: 'What is saved now' }));
+      const before = within(screen.getByRole('region', { name: 'What you typed before' }));
+      expect(now.getByText('Written on the phone')).toBeTruthy();
+      expect(now.getByText('90')).toBeTruthy();
+      expect(before.getByText('Half a thought')).toBeTruthy();
+      expect(screen.queryByRole('textbox')).toBeNull();
+
+      await leave(user);
+      await openSection(user);
+      expect(await screen.findByRole('heading', { name: both })).toBeTruthy();
+      expect(server.saved).toEqual([]);
+    });
+
+    it('carries on with the saved answers when that is the choice', async () => {
+      const { user, server } = await comeBack();
+      await user.click(
+        await screen.findByRole('button', { name: 'Carry on with the saved answers' }),
+      );
+
+      expect(name()).toHaveProperty('value', 'Written on the phone');
+      expect(document.activeElement).toBe(screen.getByText(/^These are the saved answers/));
+      await leave(user);
+      await openSection(user);
+      expect(await screen.findByRole('textbox', { name: /^Organisation name/ })).toHaveProperty(
+        'value',
+        'Written on the phone',
+      );
+      expect(server.saved).toEqual([]);
+    });
+
+    it('saves what was typed before when that is the choice', async () => {
+      const { user, server } = await comeBack();
+      await user.click(await screen.findByRole('button', { name: 'Use what I typed before' }));
+
+      expect(name()).toHaveProperty('value', 'Half a thought');
+      await waitFor(() => {
+        expect(server.saved).toEqual([
+          { basedOn: 3, answers: { f_charity: true, f_name: 'Half a thought' } },
+        ]);
+      }, enough);
+    });
+  });
+
+  it('asks nothing about an answer that is held back while the rest were saved here', async () => {
+    const user = userEvent.setup();
+    const { server } = open(about);
+    await user.type(await screen.findByRole('textbox', { name: /^Organisation name/ }), 'Eastmere');
+    await user.type(screen.getByRole('textbox', { name: /^Contact email address/ }), 'ada@');
+    await screen.findByText('Some answers are not saved yet. Fix them to save them.', {}, enough);
+    expect(server.saved).toHaveLength(1);
+
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', {
+        name: 'Community Spaces Fund, Spring 2027',
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Leave and lose changes' }));
+    await h1('Your application');
+    await user.click(
+      await screen.findByRole('link', { name: 'Continue with About your organisation' }),
+    );
+
+    expect(await screen.findByRole('textbox', { name: /^Contact email address/ })).toHaveProperty(
+      'value',
+      'ada@',
+    );
+  });
+
   it('sends the applicant to sign in again when a save finds the session has ended', async () => {
     const user = userEvent.setup();
     const server = applicationServer(eligible);

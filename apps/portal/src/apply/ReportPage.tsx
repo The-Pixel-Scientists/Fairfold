@@ -48,19 +48,20 @@ import { callApi } from '../api.ts';
 import { useDraft } from '../party/drafts.ts';
 import { useRead } from '../party/useRead.ts';
 import { messagesPath, reportsPath } from '../paths.ts';
+import { ChooseAnswers, keptWords } from './ChooseAnswers.tsx';
+import type { Choice } from './ChooseAnswers.tsx';
 import {
   controlId,
   differentAnswers,
   heldAnswers,
   problemsOf,
   savable,
-  screensOf,
   shownScreens,
   toFix,
 } from './form.ts';
 import type { Problem } from './form.ts';
 import { helpers } from './helpers.ts';
-import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
+import { ApplyPage, ApplyScreen } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { reportDate, reportStanding } from './reportStanding.ts';
 import { crumbs, loadingApplication, nameOf, noApplication } from './views.tsx';
@@ -95,8 +96,7 @@ function ReportRead({ application, report }: Loaded) {
     <>
       {report.state === 'due' && (
         <p className="max-w-prose text-body text-ink">
-          This report opens on {reportDate(report.opensOn)}. We will email you then, and you can
-          write it here.
+          This report opens on {reportDate(report.opensOn)}. You can write it here from then.
         </p>
       )}
       {report.state !== 'due' && !answered && (
@@ -248,93 +248,6 @@ function SectionNote({ note }: { note: string | undefined }) {
   );
 }
 
-/** Which answers the grantee chose, where the report was saved elsewhere since they typed here. */
-type Choice = 'typed' | 'saved';
-
-const opening = {
-  typed: 'We kept what you typed last time. We are saving it now.',
-  saved: 'These are the saved answers. What you typed before is no longer kept.',
-};
-
-/**
- * The report was saved from somewhere else after the grantee typed here, so
- * nothing is saved until they choose. Shows the questions the two answer
- * differently, as each has them.
- */
-function ChooseAnswers({
-  application,
-  report,
-  typed,
-  different,
-  onChoose,
-}: Loaded & {
-  typed: Answers;
-  different: ReadonlySet<string>;
-  onChoose: (choice: Choice) => void;
-}) {
-  const visible = [...different].map((id) => ({ id }));
-  const sections = screensOf(report.definition).filter((section) =>
-    section.fields.some(({ id }) => different.has(id)),
-  );
-  return (
-    <>
-      <div className="flex max-w-prose flex-col gap-3 rounded-md border-2 border-warning bg-warning-soft p-4">
-        <h2 className="text-lg font-semibold text-ink">You have unsaved answers from before</h2>
-        <p className="text-body text-ink">
-          This report has changed since you typed them, perhaps in another window or by a colleague.
-          We have not saved what you typed here.
-        </p>
-        <p className="text-body text-ink">
-          Below are the questions with different answers. Choose which answers to carry on with. We
-          do not keep the others.
-        </p>
-      </div>
-      <Block title="What is saved now">
-        {report.savedAt !== null && (
-          <SaveStatus dated state={{ status: 'saved', at: new Date(report.savedAt) }} />
-        )}
-        <AnswerView
-          sections={sections}
-          visible={visible}
-          answers={report.answers}
-          helpers={helpers}
-          headingLevel="h3"
-        />
-        <div>
-          <Button
-            className="w-full sm:w-auto"
-            onClick={() => {
-              onChoose('saved');
-            }}
-          >
-            Carry on with the saved answers
-          </Button>
-        </div>
-      </Block>
-      <Block title="What you typed before">
-        <AnswerView
-          sections={sections}
-          visible={visible}
-          answers={typed}
-          helpers={helpers}
-          headingLevel="h3"
-        />
-        <div>
-          <Button
-            className="w-full sm:w-auto"
-            onClick={() => {
-              onChoose('typed');
-            }}
-          >
-            Use what I typed before
-          </Button>
-        </div>
-      </Block>
-      <BackLinks application={application} />
-    </>
-  );
-}
-
 function ReportWrite(props: Loaded & { onSent: () => void }) {
   const { application, report } = props;
   const kept = useKeptReport(report);
@@ -347,8 +260,10 @@ function ReportWrite(props: Loaded & { onSent: () => void }) {
   if (different.size > 0 && choice === null) {
     return (
       <ChooseAnswers
-        application={application}
-        report={report}
+        what="report"
+        definition={report.definition}
+        saved={report.answers}
+        savedAt={report.savedAt}
         typed={kept.values}
         different={different}
         onChoose={(chosen) => {
@@ -356,7 +271,9 @@ function ReportWrite(props: Loaded & { onSent: () => void }) {
           else kept.discard();
           setChoice(chosen);
         }}
-      />
+      >
+        <BackLinks application={application} />
+      </ChooseAnswers>
     );
   }
   return <ReportForm {...props} choice={choice} />;
@@ -462,7 +379,7 @@ function ReportForm({
           tabIndex={choice === null ? undefined : -1}
           className="max-w-prose rounded-md border border-divider bg-accent-soft p-4 text-body text-ink"
         >
-          {opening[opened]}
+          {keptWords[opened]}
         </p>
       )}
       {attempt > 0 && summary.length > 0 && <ErrorSummary key={attempt} errors={summary} />}

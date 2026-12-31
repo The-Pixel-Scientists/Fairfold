@@ -64,7 +64,12 @@ import { readStored as readTenantFields } from '../platform/settings/fields.ts';
 import type { TenantTransaction } from '../database.ts';
 import { route, type Route } from '../routes/register.ts';
 import { formsEmailJobs, placeSendQueue, queueAbout, receiptSendQueue } from './forms-emails.ts';
-import { formsPublicDependencies, portalProblems, publicProblems } from './forms-public.ts';
+import {
+  draftChanged,
+  formsPublicDependencies,
+  portalProblems,
+  publicProblems,
+} from './forms-public.ts';
 import { formsResponseStore } from './forms-responses-store.ts';
 import { embedFunder, formsStore } from './forms-store.ts';
 import { formsRepoint } from './forms-repoint.ts';
@@ -109,6 +114,7 @@ export const formsComposition: ModuleFactory = ({
     notFound: platform.notFound,
     refuse: platform.refuse,
     formChanged: publicProblems.form_changed,
+    draftChanged,
     cannotAnswer: (why) => portalProblems[why](),
     respondents: async (tx, membershipId, sent) => {
       // Recruitment's candidates answer a form too, and whoever shortlists without names is told none here.

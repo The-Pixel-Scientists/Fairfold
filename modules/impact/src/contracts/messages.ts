@@ -25,6 +25,9 @@ export const impactMessages = {
   aggregation: 'Choose how to combine results: add them up, average them or take the latest.',
   periodOrder: 'Enter an end date the same as or after the start date.',
   periodOver: 'This period is not over yet. Send the figure once it has ended.',
+  beforeGrant: 'Enter a start date on or after the day your grant starts.',
+  reportedAlready:
+    'You have already reported a figure for some of these dates. Enter other dates, or change that figure if the funder has not accepted it.',
   wholeNumber: 'Enter a whole number.',
   percentage: 'Enter a percentage from 0 to 100, with up to 2 decimal places.',
   decimalPlaces: 'Enter a number with up to 2 decimal places.',

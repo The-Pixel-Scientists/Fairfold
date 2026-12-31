@@ -10,6 +10,7 @@ import { personIdForUser } from '@pixel-scientists/party/server';
 import { applicantNames, applicantParty } from '../applicants.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { Tx } from '../programme/tables.ts';
+import { agreedStart } from '../ratings/read.ts';
 import { submissionsDb } from '../submissions/tables.ts';
 import { currentAward, isClosed } from './tables.ts';
 
@@ -18,6 +19,8 @@ export interface OwnGrant {
   readonly programmeId: string;
   /** Whether the award is closed, so takes no more reports. */
   readonly closed: boolean;
+  /** The day it was agreed to start, or null where it has no dates of its own. */
+  readonly startsOn: string | null;
 }
 
 /**
@@ -51,6 +54,7 @@ export async function ownGrant(
     id: application.id,
     programmeId: row.programme_id,
     closed: await isClosed(tx, application.id),
+    startsOn: await agreedStart(tx, application.id),
   };
 }
 

@@ -218,7 +218,7 @@ function List({
     if (unsure) return <Unchecked>We could not check what is waiting for you.</Unchecked>;
     return applied ? (
       <p className="max-w-prose text-body text-ink">
-        Nothing is waiting for you. We will email you when the funder asks for something.
+        Nothing is waiting for you. When the funder asks for something, it shows here.
       </p>
     ) : (
       <p className="max-w-prose text-body text-ink">

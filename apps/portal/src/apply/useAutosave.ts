@@ -7,7 +7,9 @@
 // saving stops until the person chooses to load the latest answers.
 //
 // What is typed and not yet saved is also kept in this window (party/drafts.ts),
-// so a session that ends does not lose it. A save refused because nobody is
+// so a session that ends does not lose it, with the saved version it was typed
+// on top of. Where somebody has saved since, the screen asks which answers to
+// carry on with before any of this runs. A save refused because nobody is
 // signed in any more reads the session again, which sends the person to sign in
 // and back here, rather than telling them to check a connection that is fine.
 
@@ -55,10 +57,14 @@ function worthRetrying(error: unknown): boolean {
   );
 }
 
+/** What is kept in this window for an application, with the saved version it was typed on top of. */
+export const useKeptAnswers = ({ id, answers, answersVersion }: Application) =>
+  useDraft<Answers>(`application:${id}`, answers, String(answersVersion));
+
 export function useAutosave(application: Application): Autosave {
   const { id, form } = application;
   const { definition } = form;
-  const draft = useDraft<Answers>(`application:${id}`, application.answers);
+  const draft = useKeptAnswers(application);
   const { refresh } = useSession();
   const [status, setStatus] = useState<SaveState>({
     status: 'saved',
@@ -78,7 +84,7 @@ export function useAutosave(application: Application): Autosave {
   const blocked = useRef(false);
   const closed = useRef(false);
   const queue = useRef(Promise.resolve(true));
-  const discard = draft.discard;
+  const { discard, follow } = draft;
 
   /** One save at a time, so each is based on the version the last one made. Never rejects. */
   async function send(): Promise<boolean> {
@@ -88,6 +94,8 @@ export function useAutosave(application: Application): Autosave {
     setHeld(notSaved);
     if (JSON.stringify(body) === JSON.stringify(saved.current.answers)) {
       setStatus({ status: 'saved', at: saved.current.at });
+      // What was typed says the same as what is saved, so there is nothing to keep.
+      if (notSaved.length === 0) discard();
       return true;
     }
     setStatus({ status: 'saving' });
@@ -102,6 +110,7 @@ export function useAutosave(application: Application): Autosave {
         at: new Date(result.updatedAt),
       };
       failures.current = 0;
+      follow(String(result.answersVersion));
       // Changes made while this was on its way are still to be saved.
       if (latest.current === sending) {
         setStatus({ status: 'saved', at: saved.current.at });

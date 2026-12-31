@@ -52,6 +52,7 @@ type FellowshipTables = {
     recorded_by: string | null;
     recorded_at: Date | null;
     created_by: string;
+    created_at: Generated<Date>;
   };
   'grants.fellowship_change': {
     id: Generated<string>;
@@ -160,11 +161,29 @@ export async function reviewsOf(tx: Tx, fellowshipIds: readonly string[]) {
       'outcome',
       'note',
       'recorded_by',
+      'created_at',
     ])
     .where('fellowship_id', 'in', fellowshipIds)
     .orderBy('due_on')
     .orderBy('id')
     .execute();
+}
+
+/**
+ * Whether an early end called this review off: it was planned before the end was recorded, for a
+ * day after the new last day. One planned since is meant, and one held stays as it was held.
+ */
+export function isCalledOff(
+  review: { readonly due_on: string; readonly held_on: string | null; readonly created_at: Date },
+  changes: Awaited<ReturnType<typeof changesOf>>,
+): boolean {
+  const last = changes.at(-1);
+  return (
+    last?.kind === 'early_end' &&
+    review.held_on === null &&
+    review.due_on > last.endsOnAfter &&
+    review.created_at < last.created_at
+  );
 }
 
 /** These fellowships' supporters, in the order they started. */

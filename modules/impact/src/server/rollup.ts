@@ -23,7 +23,7 @@ import {
   type Tx,
 } from './context.ts';
 import { readFrameworkRow, readItems } from './read.ts';
-import { combine, type Figure } from './summary.ts';
+import { combine, towardsTarget, type Figure, type PeriodFigure } from './summary.ts';
 
 interface ResultRow {
   readonly indicator_id: string;
@@ -31,6 +31,7 @@ interface ResultRow {
   readonly application_id: string | null;
   readonly project_id: string | null;
   readonly value: string;
+  readonly period_start: string;
   readonly period_end: string;
   readonly updated_at: Date;
 }
@@ -40,18 +41,23 @@ interface TargetRow {
   readonly programme_id: string | null;
   readonly target: string;
   readonly baseline: string | null;
+  readonly period_start: string;
   readonly period_end: string;
   readonly updated_at: Date;
 }
 
-const figureOf = (row: ResultRow): Figure => ({
+const figureOf = (row: ResultRow): PeriodFigure => ({
   value: Number(row.value),
+  programmeId: row.programme_id,
+  periodStart: row.period_start,
   periodEnd: row.period_end,
   writtenAt: row.updated_at,
 });
 
-const targetOf = (row: TargetRow): Figure => ({
+const targetOf = (row: TargetRow): PeriodFigure => ({
   value: Number(row.target),
+  programmeId: row.programme_id,
+  periodStart: row.period_start,
   periodEnd: row.period_end,
   writtenAt: row.updated_at,
 });
@@ -78,6 +84,7 @@ async function readFigures(tx: Tx, frameworkId: string, query: SummaryQuery, ind
       'application_id',
       'project_id',
       'value',
+      eb.cast<string>('period_start', 'text').as('period_start'),
       eb.cast<string>('period_end', 'text').as('period_end'),
       'updated_at',
     ])
@@ -89,6 +96,7 @@ async function readFigures(tx: Tx, frameworkId: string, query: SummaryQuery, ind
       'programme_id',
       'target',
       'baseline',
+      eb.cast<string>('period_start', 'text').as('period_start'),
       eb.cast<string>('period_end', 'text').as('period_end'),
       'updated_at',
     ])
@@ -128,12 +136,14 @@ function rollUp(
   const targetsByProgramme = targetsBy((row) => row.programme_id);
   const byPeriod = resultsBy((row) => row.period_end);
   const targetsByPeriod = targetsBy((row) => row.period_end);
+  const figures = results.map(figureOf);
   const periods = [...new Set([...byPeriod.keys(), ...targetsByPeriod.keys()])].sort();
   return {
     indicatorId,
-    value: combine(rule, results.map(figureOf)),
+    value: combine(rule, figures),
     resultCount: results.length,
     target: combine(rule, targets.map(targetOf)),
+    towardsTarget: towardsTarget(rule, targets.map(targetOf), figures),
     baseline: combine(rule, baselinesOf(targets)),
     grantCount: grantsIn(results),
     byProgramme: programmeOrder.flatMap((programmeId) => {
@@ -147,6 +157,8 @@ function rollUp(
               value: combine(rule, reported.map(figureOf)),
               resultCount: reported.length,
               target: combine(rule, set.map(targetOf)),
+              // A target for every programme counts the results of them all.
+              towardsTarget: towardsTarget(rule, set.map(targetOf), figures),
               baseline: combine(rule, baselinesOf(set)),
               grantCount: grantsIn(reported),
             },

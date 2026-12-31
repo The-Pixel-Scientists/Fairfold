@@ -86,10 +86,12 @@ const spend = {
   },
   closed: false,
   work: { startsOn: null, endsOn: null },
+  agreedStart: null,
   history: [
     {
       periodEnd: '2026-11-30',
       reportedAt: '2026-12-01T10:00:00.000Z',
+      replacedFrom: null,
       actualMinor: 63_000,
       committedMinor: 420_000,
       lines: [
@@ -179,6 +181,49 @@ function open(path: string, extra: object = {}) {
 }
 
 describe('the grant page', () => {
+  it('says at the top that a fellowship ends early, and which reviews are called off', async () => {
+    open(`${home}/grant`, {
+      [`GET ${base}/fellowship`]: ok({
+        fellowship: {
+          title: 'Kelp and coastal light',
+          host: null,
+          startsOn: '2026-07-01',
+          endsOn: '2026-08-01',
+          firstEndsOn: '2027-06-30',
+          timePercent: 100,
+          cohort: '2026',
+          standing: 'ended_early',
+          expectedBackOn: null,
+          people: [],
+          reviews: [
+            {
+              title: 'Progress review',
+              dueOn: '2026-10-01',
+              heldOn: null,
+              outcome: null,
+              calledOff: true,
+            },
+          ],
+          latestChange: {
+            kind: 'early_end',
+            effectiveOn: '2026-08-01',
+            expectedBackOn: null,
+            endsOnBefore: '2027-06-30',
+            endsOnAfter: '2026-08-01',
+          },
+        },
+      }),
+    });
+    const note = await screen.findByText('Your fellowship ends early, on 1 August 2026');
+    const next = screen.getByRole('heading', { name: 'What to do next' });
+    expect(note.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(/It was due to end on 30 June 2027\./)).toBeTruthy();
+    const reviews = screen.getByRole('list', { name: 'Progress reviews' });
+    expect(within(reviews).getByText('Called off')).toBeTruthy();
+    expect(within(reviews).getByText('Was due 1 October 2026')).toBeTruthy();
+    expect(within(reviews).queryByText('To come')).toBeNull();
+  });
+
   it('shows the award in figures, what is due, and everything sent with its date', async () => {
     open(`${home}/grant`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Your grant' })).toBeTruthy();
@@ -266,7 +311,7 @@ describe('the grant page', () => {
     });
     expect(
       await screen.findByText(
-        'Nothing is waiting for you. We will email you when the funder asks for something.',
+        'Nothing is waiting for you. When the funder asks for something, it shows here.',
       ),
     ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Progress reports' })).toBeNull();

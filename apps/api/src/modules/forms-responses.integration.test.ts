@@ -9,6 +9,7 @@
 
 import { randomBytes, randomUUID } from 'node:crypto';
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { formSettingsInputSchema, formsMessages } from '@pixel-scientists/forms/contracts';
 import { tokenHash } from '@pixel-scientists/forms/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -344,6 +345,44 @@ describe('a signed-in respondent', () => {
     expect(await answer<Draft>(send(applicantA, 'GET', `${url}/draft`))).toMatchObject({
       formVersionId: null,
     });
+  });
+
+  it('is refused a save or a submission based on a draft that was saved again somewhere else', async () => {
+    const { form, version } = await aForm();
+    const url = `${PORTAL}/${form.id}`;
+    const saveFrom = (basedOn: string | null, note: string) =>
+      send(applicantA, 'PUT', `${url}/draft`, {
+        ...sent(version.id, { f_note: note }),
+        basedOn,
+      });
+    const longer = await answer<Draft>(saveFrom(null, 'A long answer from the phone'));
+
+    const refused = await saveFrom(null, 'One word');
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<{ type: string }>().type).toBe(staleProblem.type);
+    expect(
+      (
+        await submitAs(
+          applicantA,
+          form.id,
+          { ...sent(version.id, { f_note: 'One word' }), basedOn: null },
+          randomUUID(),
+        )
+      ).statusCode,
+    ).toBe(409);
+    expect(await answer<Draft>(send(applicantA, 'GET', `${url}/draft`))).toEqual(longer);
+
+    const next = await answer<Draft>(saveFrom(longer.updatedAt, 'Longer still'));
+    expect(next.answers).toMatchObject({ f_note: 'Longer still' });
+    await answer(
+      submitAs(
+        applicantA,
+        form.id,
+        { ...sent(version.id, { f_note: 'Longer still' }), basedOn: next.updatedAt },
+        randomUUID(),
+      ),
+      201,
+    );
   });
 
   it('audits a submission with the person as its subject and no answer, and a draft with nothing', async () => {

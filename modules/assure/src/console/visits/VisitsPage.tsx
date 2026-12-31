@@ -22,7 +22,7 @@ import { Gate } from '../Gate.tsx';
 import { loadVisits } from '../loaders.ts';
 import { NEW_VISIT_PATH, organisationLookupsPath, visitPath } from '../paths.ts';
 import { SectionNav } from '../SectionNav.tsx';
-import { formatDay, untilWords, visitTypeWords } from '../words.ts';
+import { followUpWords, formatDay, untilWords, visitTypeWords } from '../words.ts';
 
 type Page = Awaited<ReturnType<typeof loadVisits>>;
 type Summary = Page['visits'][number];
@@ -138,14 +138,7 @@ function List({ first: page }: { first: Page }) {
       )}
       {made.length > 0 && (
         <Section title="Made">
-          <Items
-            visits={made}
-            aside={(visit) =>
-              visit.openFollowUps === 0
-                ? 'No open follow-ups'
-                : `${String(visit.openFollowUps)} open ${visit.openFollowUps === 1 ? 'follow-up' : 'follow-ups'}`
-            }
-          />
+          <Items visits={made} aside={(visit) => followUpWords(visit.openFollowUps)} />
         </Section>
       )}
       <p role="status" className="sr-only">

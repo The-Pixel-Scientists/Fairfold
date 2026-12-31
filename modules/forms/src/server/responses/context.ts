@@ -232,6 +232,8 @@ export interface ResponseStore {
   /** The version, if it is a published version of the form taking signed-in answers. */
   signedInVersion(formId: string, versionId: string): Promise<SignedInVersion | undefined>;
   draft(formId: string, personId: string): Promise<DraftRow | undefined>;
+  /** When the person's draft was last saved, holding it still until the transaction ends. Null for none. */
+  lockDraft(formId: string, personId: string): Promise<Date | null>;
   /** The person's one draft of the form, made or moved to the version. */
   saveDraft(
     formId: string,
@@ -268,6 +270,8 @@ export interface ResponseDependencies<Tx> {
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   /** The form-changed problem (409), for a version that is not one the form takes. */
   readonly formChanged: () => Error;
+  /** The problem (409) for answers based on a draft that has been saved again since. */
+  readonly draftChanged: () => Error;
   /** The problem for a form that takes nothing from the caller now. */
   readonly cannotAnswer: (why: 'closed' | 'full' | 'answered') => Error;
   readonly store: (tx: Tx) => ResponseStore;

@@ -41,12 +41,20 @@ const fellowship = {
     },
   ],
   reviews: [
-    { id: uuid(10), title: 'Second review', dueOn: '2027-01-04', overdue: false, held: null },
+    {
+      id: uuid(10),
+      title: 'Second review',
+      dueOn: '2027-01-04',
+      overdue: false,
+      calledOff: false,
+      held: null,
+    },
     {
       id: uuid(11),
       title: 'First review',
       dueOn: '2026-06-01',
       overdue: false,
+      calledOff: false,
       held: {
         on: '2026-06-03',
         outcome: 'on_track',

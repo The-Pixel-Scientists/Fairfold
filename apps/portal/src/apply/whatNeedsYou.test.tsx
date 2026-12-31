@@ -180,7 +180,7 @@ describe('what needs the applicant', () => {
     });
     expect(
       await screen.findByText(
-        'Nothing is waiting for you. We will email you when the funder asks for something.',
+        'Nothing is waiting for you. When the funder asks for something, it shows here.',
       ),
     ).toBeTruthy();
   });

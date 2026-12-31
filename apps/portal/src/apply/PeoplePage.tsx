@@ -470,8 +470,7 @@ function People({ application, people: first }: Loaded) {
         <Block title="Invite a colleague">
           <p className="max-w-prose text-body text-ink [overflow-wrap:anywhere]">
             Invite someone at {application.organisation.name} to work on this with their own
-            sign-in. Everyone sees who changed what. Only you, and anyone you let submit, can send
-            it to the funder.
+            sign-in. Only you, and anyone you let submit, can send it to the funder.
           </p>
           <Invite applicationId={application.id} onDone={onDone} />
         </Block>

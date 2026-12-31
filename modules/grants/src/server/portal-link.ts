@@ -9,7 +9,7 @@ import type { Tx } from './programme/tables.ts';
 
 type Tenant = { 'app.tenant': { slug: string } };
 
-/** The funder's own portal, such as `https://apply.example.org/riverside`, with no slash at the end. */
+/** The funder's own part of a portal or console, such as `https://apply.example.org/riverside`, with no slash at the end. */
 export async function portalBase(tx: Tx, portalOrigin: string): Promise<string> {
   const { slug } = await tx
     .$extendTables<Tenant>()

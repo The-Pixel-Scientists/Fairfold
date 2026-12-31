@@ -6,7 +6,7 @@ import type { Column } from '@pixel-scientists/ui';
 import type { ProfileRequestSummary } from '../contracts/index.ts';
 import { None } from './Page.tsx';
 import { receivedPath, requestPath } from './paths.ts';
-import { formatDay, requestStatusWords } from './words.ts';
+import { formatDay, MAY_BE_OTHER, requestStatusWords } from './words.ts';
 
 /** A request in a list, whether of all of them or of one organisation's. */
 export const requestColumns: readonly Column<ProfileRequestSummary>[] = [
@@ -29,7 +29,10 @@ export const requestColumns: readonly Column<ProfileRequestSummary>[] = [
     key: 'status',
     header: 'Status',
     cell: (row) => (
-      <Tag tone={requestStatusWords[row.status].tone}>{requestStatusWords[row.status].label}</Tag>
+      <span className="flex flex-wrap gap-2">
+        <Tag tone={requestStatusWords[row.status].tone}>{requestStatusWords[row.status].label}</Tag>
+        {row.mayBeOther && <Tag tone="warning">{MAY_BE_OTHER}</Tag>}
+      </span>
     ),
   },
   { key: 'made', header: 'Asked', cell: (row) => formatDay(row.madeAt) },

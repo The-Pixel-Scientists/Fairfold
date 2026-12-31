@@ -130,6 +130,11 @@ export const reportedFigureListSchema = z.object({
     reportedFigureSchema.extend({
       /** The grant's reference and the organisation or person it was made by, through grants. */
       grant: z.string(),
+      /**
+       * The grant's other figures for the same indicator whose dates overlap
+       * a figure still to be accepted, so nobody counts the same work twice.
+       */
+      overlaps: z.array(z.object({ ...periodShape, value: z.number(), accepted: z.boolean() })),
     }),
   ),
   /** How many of the framework's figures are in each state, whatever the page shows (#291). */

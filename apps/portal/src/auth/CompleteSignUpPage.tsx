@@ -13,8 +13,7 @@ import { withQuery } from './redirects.ts';
 import { Screen } from './Screen.tsx';
 import { useFragmentToken } from './useFragmentToken.ts';
 
-function CompleteSignUp() {
-  const token = useFragmentToken();
+function CompleteSignUp({ token }: { token: string | null }) {
   const navigate = useNavigate();
   const form = useSubmit(['password'], async (data) => {
     await callApi(completeSignUp, {
@@ -53,9 +52,10 @@ function CompleteSignUp() {
 }
 
 export default function CompleteSignUpPage() {
+  const token = useFragmentToken();
   return (
     <Screen kind="account">
-      <CompleteSignUp />
+      <CompleteSignUp key={token} token={token} />
     </Screen>
   );
 }

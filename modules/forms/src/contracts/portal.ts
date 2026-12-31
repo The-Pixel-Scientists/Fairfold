@@ -42,6 +42,12 @@ import {
 export const portalAnswersInputSchema = z.strictObject({
   formVersionId: idSchema,
   answers: answersSchema,
+  /**
+   * When the draft these answers were based on was last saved, or null where
+   * there was none. If it has been saved since, the answer is 409 and nothing
+   * is written. Left out, the last save wins.
+   */
+  basedOn: timestampSchema.nullable().optional(),
 });
 
 export type PortalAnswersInput = z.infer<typeof portalAnswersInputSchema>;

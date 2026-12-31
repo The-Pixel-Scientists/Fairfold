@@ -150,6 +150,11 @@ async function ownDates(tx: Tx, ids: readonly string[]) {
   ]);
 }
 
+/** The day a grant was agreed to start, or null where it has no dates of its own. */
+export async function agreedStart(tx: Tx, applicationId: string): Promise<string | null> {
+  return (await ownDates(tx, [applicationId])).get(applicationId)?.starts_on ?? null;
+}
+
 /** The days a grant's work runs, as its rating has them, for its spending chart to plan over. */
 export async function workDates(tx: Tx, applicationId: string): Promise<WorkDates> {
   const own = (await ownDates(tx, [applicationId])).get(applicationId);

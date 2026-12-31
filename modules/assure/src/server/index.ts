@@ -88,6 +88,7 @@ export {
   type NamedParty,
 } from './duplicates/index.ts';
 export {
+  openFollowUps,
   VISIT_KIND,
   visitCalendar,
   visitFieldSource,

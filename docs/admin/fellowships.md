@@ -61,7 +61,8 @@ fellowship came to end when it does.
 The stipend is the award itself, paid through the grant's payment schedule.
 **Lay out the instalments** divides an amount into equal payments, monthly,
 quarterly, every four months, twice a year or yearly, between the first day and
-the last. Any odd pennies go on the last one. The payments then need approval
+the last. The first cannot be before the fellowship starts. Any odd pennies go
+on the last one. The payments then need approval
 and release in Payments like any others.
 
 Once the grantee has accepted the grant agreement, the schedule changes through
@@ -97,6 +98,13 @@ Each asks for a reason from a short list. There is nowhere to type a reason in
 your own words, on purpose: people pause for illness, bereavement and new
 babies, and that does not need to be on this page. Keep such details wherever
 your organisation keeps sensitive notes.
+
+The fellow gets an email about each change, with the new dates, and a note at the
+top of their grant in the portal. Neither gives the reason.
+
+Ending early calls off the reviews planned for after the new last day, and any
+pause that has not begun. To hold a review after the end, plan it again. The new
+last day cannot come before a pause or a return that has already begun.
 
 ## Your own words
 

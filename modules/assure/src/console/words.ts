@@ -164,6 +164,12 @@ export const answerKindWords = {
 
 export const yesNoWords = { yes: 'Yes', no: 'No', not_applicable: 'Not applicable' } as const;
 
+/** What a visit made left to do, for a list of visits. */
+export const followUpWords = (open: number): string =>
+  open === 0
+    ? 'No open follow-ups'
+    : `${String(open)} open ${open === 1 ? 'follow-up' : 'follow-ups'}`;
+
 export const visitTypeWords = {
   in_person: 'In person',
   video_call: 'Video call',

@@ -43,6 +43,7 @@ export const programmeRollupSchema = z.object({
   programmeId: idSchema.nullable(),
   ...figureShape,
   target: z.number().nullable(),
+  towardsTarget: z.number().nullable(),
   baseline: z.number().nullable(),
   /** The grants whose reports gave a result. */
   grantCount: z.int().min(0),
@@ -60,6 +61,8 @@ export const indicatorRollupSchema = z.object({
   ...figureShape,
   /** The targets and baselines in range, combined by the same rule; null when none is set. */
   target: z.number().nullable(),
+  /** What counts towards those targets, as on the framework's own page. */
+  towardsTarget: z.number().nullable(),
   baseline: z.number().nullable(),
   grantCount: z.int().min(0),
   /** One entry for each programme with a result or a target, in the order of `programmes`. */

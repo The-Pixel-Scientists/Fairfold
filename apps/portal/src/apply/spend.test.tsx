@@ -43,12 +43,14 @@ const spend = (lines: object[], closed = false) => ({
   },
   closed,
   work: { startsOn: null, endsOn: null },
+  agreedStart: null as string | null,
   history: [],
 });
 
 const report = (periodEnd: string, actualMinor: number) => ({
   periodEnd,
   reportedAt: `${periodEnd}T16:00:00.000Z`,
+  replacedFrom: null as string | null,
   actualMinor,
   committedMinor: 2_000_000,
   lines: [{ category: 'Staff', year: 2027, quarter: null, committedMinor: 2_000_000, actualMinor }],
@@ -133,6 +135,63 @@ describe('the spending page', () => {
       ),
     ).toBeTruthy();
     expect(sent.some(({ key }) => key === `PUT ${route}`)).toBe(false);
+  });
+
+  const enterDate = async (user: ReturnType<typeof userEvent.setup>, ...parts: string[]) => {
+    for (const [index, name] of ['Day', 'Month', 'Year'].entries()) {
+      const part = await screen.findByRole('textbox', { name });
+      await user.clear(part);
+      await user.type(part, parts[index] ?? '');
+    }
+  };
+
+  it('refuses a date before the grant starts', async () => {
+    const user = userEvent.setup();
+    const sent = open(`${home}/spend`, { ...spend([line(1)]), agreedStart: '2026-04-07' });
+    await enterDate(user, '1', '6', '2019');
+    await user.click(screen.getByRole('button', { name: 'Save your spending' }));
+    expect(
+      await screen.findByText('Enter a date on or after 7 April 2026, when the grant starts.', {
+        selector: 'a',
+      }),
+    ).toBeTruthy();
+    expect(sent.some(({ key }) => key === `PUT ${route}`)).toBe(false);
+  });
+
+  it('says that a second save for one date replaces the first', async () => {
+    const user = userEvent.setup();
+    open(`${home}/spend`, {
+      ...spend([line(1, { actualMinor: 900_000 })]),
+      history: [
+        { ...report('2026-10-31', 300_000), replacedFrom: '2026-10-31T09:00:00.000Z' },
+        report('2026-11-30', 900_000),
+      ],
+    });
+    await enterDate(user, '30', '11', '2026');
+    expect(
+      screen.getByText(/^You have already reported £9,000 up to 30 November 2026\./),
+    ).toBeTruthy();
+    expect(screen.getByText('Replaced one first sent 31 October 2026')).toBeTruthy();
+  });
+
+  it('says that a report for an earlier date leaves the spending so far as it is', async () => {
+    const user = userEvent.setup();
+    const now = {
+      ...spend([line(1, { actualMinor: 900_000 })]),
+      history: [report('2026-11-30', 900_000)],
+    };
+    open(`${home}/spend`, now, {
+      [`PUT ${route}`]: ok({ ...now, history: [report('2026-10-31', 300_000), ...now.history] }),
+    });
+    await enterDate(user, '31', '10', '2026');
+    expect(screen.getByText(/^Your latest report is up to 30 November 2026\./)).toBeTruthy();
+    const staff = screen.getByRole<HTMLInputElement>('textbox', { name: /Spent so far on Staff/ });
+    await user.clear(staff);
+    await user.type(staff, '3000');
+    await user.click(screen.getByRole('button', { name: 'Save your spending' }));
+
+    expect(await screen.findByText(/^Your spending up to 31 October 2026 is saved\./)).toBeTruthy();
+    expect(staff.value.replace(/\D/g, '')).toMatch(/^9000/);
   });
 
   it('groups a budget over more than one year, with a total for each year', async () => {

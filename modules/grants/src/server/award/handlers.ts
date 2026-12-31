@@ -13,6 +13,7 @@
 // for whoever asked to apply it here. One rejected or withdrawn in the inbox
 // is settled the next time this award changes.
 
+import { formatMoney } from '@pixel-scientists/domain/platform';
 import { standardTermsFor } from '../programme/terms.ts';
 import type { Governed } from '@pixel-scientists/domain/workflow';
 import { contactDetails, personIdForUser } from '@pixel-scientists/party/server';
@@ -70,7 +71,7 @@ import type { GrantsDependencies } from '../programme/context.ts';
 import { mailboxOf } from '../references/tables.ts';
 import { makeTemplateTasks } from '../tasks/make.ts';
 import { dateChanges, settleStale, variationWaits } from '../terms/changes.ts';
-import { workDates } from '../ratings/read.ts';
+import { agreedStart, workDates } from '../ratings/read.ts';
 import { grantDates, writeGrantDates } from '../terms/dates.ts';
 import { keepOriginal, originalTerms } from '../terms/original.ts';
 import { askedInBy } from '../variation-requests/read.ts';
@@ -163,9 +164,11 @@ const shapeOf = (payments: readonly Omit<StoredPayment, 'id' | 'paidOn'>[]) =>
 
 export function awardHandlers(
   deps: Pick<MessageDependencies, 'notFound' | 'refuse' | 'notes' | 'queueNotification'> &
-    Pick<GrantsDependencies, 'tasks' | 'payments'> & {
+    Pick<GrantsDependencies, 'tasks' | 'payments' | 'visitFollowUps'> & {
       readonly schedule: ScheduleFunctions;
       readonly sender: MailSender;
+      /** The console's address, which emails to staff link to. */
+      readonly consoleBase: string;
     },
 ) {
   const { askForNewDates } = dateChanges(deps);
@@ -480,6 +483,7 @@ export function awardHandlers(
               note: closeout.note,
             },
       closeBlockers: closeout === undefined && award.awardMinor !== null ? blockers : [],
+      visitFollowUps: (await deps.visitFollowUps?.(tx, applicationId)) ?? 0,
     };
   }
 
@@ -1408,6 +1412,7 @@ export function awardHandlers(
       .selectFrom('grants.spend_report')
       .select((eb) => [
         eb.cast<string>('period_end', 'text').as('period_end'),
+        'created_at',
         'updated_at',
         'actual_minor',
         'committed_minor',
@@ -1419,6 +1424,8 @@ export function awardHandlers(
     return rows.map((row) => ({
       periodEnd: row.period_end,
       reportedAt: row.updated_at.toISOString(),
+      replacedFrom:
+        row.updated_at.getTime() === row.created_at.getTime() ? null : row.created_at.toISOString(),
       actualMinor: Number(row.actual_minor),
       committedMinor: Number(row.committed_minor),
       lines: row.lines,
@@ -1431,6 +1438,7 @@ export function awardHandlers(
       ...(await deps.schedule.readBudget(tx, applicationId)),
       closed: await isClosed(tx, applicationId),
       work: await workDates(tx, applicationId),
+      agreedStart: await agreedStart(tx, applicationId),
       history: await spendReports(tx, applicationId),
     };
   }
@@ -1443,6 +1451,17 @@ export function awardHandlers(
       reports: await spendReports(tx, application.id),
     };
   }
+
+  /** A spending report's lines as the grant's history shows them: "Staff, 2027: £12,500". */
+  const linesInWords = (lines: readonly SpendReportLine[], currency: Budget['currency']) =>
+    lines.map(
+      ({ category, year, quarter, actualMinor }) =>
+        `${category}, ${quarter === null ? '' : `quarter ${String(quarter)} of `}${String(year)}: ${
+          actualMinor === null
+            ? 'nothing entered'
+            : formatMoney({ amountMinor: actualMinor, currency })
+        }`,
+    );
 
   /** A date as YYYY-MM-DD, at UTC. */
   const dateOf = (time: number) => new Date(time).toISOString().slice(0, 10);
@@ -1471,7 +1490,17 @@ export function awardHandlers(
         { field: 'periodEnd', message: awardMessages.spendDate },
       ]);
     }
-    for (const line of changed) {
+    const startsOn = await agreedStart(tx, application.id);
+    if (startsOn !== null && periodEnd < startsOn) {
+      throw deps.refuse(400, awardMessages.spendBeforeStart, [
+        { field: 'periodEnd', message: awardMessages.spendBeforeStart },
+      ]);
+    }
+    const reports = await spendReports(tx, application.id);
+    const replaced = reports.find((report) => report.periodEnd === periodEnd);
+    // What had been spent by an earlier date is not what has been spent by now.
+    const latest = !reports.some((report) => report.periodEnd > periodEnd);
+    for (const line of latest ? changed : []) {
       await awardDb(tx)
         .updateTable('grants.budget_line')
         .set({ actual_minor: line.actualMinor === null ? null : String(line.actualMinor) })
@@ -1482,16 +1511,18 @@ export function awardHandlers(
     const after = await deps.schedule.readBudget(tx, application.id);
     // Every save is a report up to its date, so the history shows spending
     // over time even when nothing changed since the last one.
+    const sent = new Map(input.body.lines.map((line) => [line.id, line.actualMinor]));
     const lines: SpendReportLine[] = after.lines.map((line) => ({
       category: line.category,
       year: line.year,
       quarter: line.quarter,
       committedMinor: line.contractedMinor ?? line.plannedMinor,
-      actualMinor: line.actualMinor,
+      actualMinor: sent.get(line.id) ?? (sent.has(line.id) ? null : line.actualMinor),
     }));
+    const actualMinor = lines.reduce((sum, line) => sum + (line.actualMinor ?? 0), 0);
     const committedMinor = lines.reduce((sum, line) => sum + line.committedMinor, 0);
     const report = {
-      actual_minor: after.totals.actualMinor,
+      actual_minor: actualMinor,
       committed_minor: committedMinor,
       lines: JSON.stringify(lines),
       reported_by: context.membership.id,
@@ -1516,7 +1547,21 @@ export function awardHandlers(
           before: before.totals.actualMinor,
           after: after.totals.actualMinor,
         },
-        'grants.spend_report.period_end': { before: null, after: periodEnd },
+        'grants.spend_report.period_end': {
+          before: replaced?.periodEnd ?? null,
+          after: periodEnd,
+        },
+        'grants.spend_report.actual_minor': {
+          before: replaced?.actualMinor ?? null,
+          after: actualMinor,
+        },
+        // The report this one replaces is kept nowhere else.
+        ...(replaced !== undefined && {
+          'grants.spend_report.lines': {
+            before: linesInWords(replaced.lines, before.currency),
+            after: linesInWords(lines, before.currency),
+          },
+        }),
       },
     });
     return spendView(tx, application.id);
@@ -1595,7 +1640,7 @@ export function awardHandlers(
       changes: { 'grants.agreement.state': { before: 'offered', after: 'accepted' } },
     });
     await makeTemplateTasks(tx, deps.tasks, context.audit, 'agreement_accepted', [application.id]);
-    await tellWhoOffered(tx, deps.sender, application.id, context.requestId);
+    await tellWhoOffered(tx, deps, application.id, context.requestId);
     return applicantView(tx, application.id, personId, awardMinor);
   }
 

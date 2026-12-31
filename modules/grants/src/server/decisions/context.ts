@@ -49,6 +49,8 @@ export interface DecisionDependencies extends Pick<
   ): Promise<boolean>;
   /** The applicant portal's origin, which the emails link to. */
   readonly portalOrigin: string;
+  /** The console's address, which emails to staff link to. */
+  readonly consoleBase: string;
   /** Governance's board decisions, which a board's award names (#334). */
   readonly boardDecisions: BoardDecisions;
 }
