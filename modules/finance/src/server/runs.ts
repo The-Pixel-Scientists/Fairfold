@@ -11,6 +11,7 @@
 // The run's stored status has no "approved": a submitted run whose approval
 // request is approved reads as approved here.
 
+import { funderToday } from '@pixel-scientists/db';
 import { currencyOf } from '@pixel-scientists/domain/platform';
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
 import { peopleByUserIds } from '@pixel-scientists/party/server';
@@ -21,6 +22,7 @@ import {
   PAYMENT_RUN_STEP,
   RUNS_PAGE_SIZE,
   PAYMENT_RUN_WORKFLOW,
+  financeMessages,
   financeRefusals,
   releaseProblems,
   type ApprovalSummary,
@@ -41,6 +43,7 @@ import { approvalSummaries } from './approvals.ts';
 import { openDetails } from './bank-details.ts';
 import {
   constraintOf,
+  fieldProblem,
   financeDb,
   iso,
   tenantOf,
@@ -791,6 +794,10 @@ export function runHandlers(deps: FinanceDependencies) {
     const row = await lockRun(tx, runId);
     if (row.status === 'paid' || row.status === 'cancelled') throw refuse('runClosed');
     if (row.status !== 'released') throw refuse('runNotReleased');
+    // Today where the funder is, not where the server is (#1137).
+    if (input.body.paidOn > (await funderToday(tx))) {
+      throw fieldProblem(deps)('paidOn', financeMessages.paidOn);
+    }
     const db = financeDb(tx);
     await checked(() =>
       db

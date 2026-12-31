@@ -563,6 +563,18 @@ describe('payment runs', () => {
     expect(again.releaseCount).toBe(2);
 
     const today = new Date().toISOString().slice(0, 10);
+    // Tomorrow where the funder is has not happened yet, though it may have in another time zone (#1137).
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const early = await call<{ errors?: object[] }>(releaser, 'POST', `/runs/${run.id}/paid`, {
+      paidOn: tomorrow,
+    });
+    expect(early.status).toBe(400);
+    expect(early.body.errors).toEqual([
+      {
+        field: 'body.paidOn',
+        message: 'Enter the date the bank made the payments, today or earlier.',
+      },
+    ]);
     const paid = await ok<Run>(call(releaser, 'POST', `/runs/${run.id}/paid`, { paidOn: today }));
     expect(paid).toMatchObject({ status: 'paid', paidOn: today, fileSha256: file.sha256 });
     expect(paid.people).toEqual({

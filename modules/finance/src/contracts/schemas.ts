@@ -663,6 +663,7 @@ export const paymentReturnSchema = z.object({
 export type PaymentReturn = z.infer<typeof paymentReturnSchema>;
 
 export const markPaidSchema = z.strictObject({
+  // A day's grace for a funder ahead of UTC: the server refuses a day after the funder's own today.
   paidOn: date.refine(
     (value) => value <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
     says(financeMessages.paidOn),
