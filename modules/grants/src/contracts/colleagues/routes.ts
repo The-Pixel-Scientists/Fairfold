@@ -42,6 +42,8 @@ export const colleagueMessages = {
   handoverWaiting: 'An ask to take this application over is already waiting.',
   noHandover: 'There is no ask to take this application over waiting.',
   withdrawn: 'This application has been withdrawn, so it can no longer change hands.',
+  applicantErased:
+    'The applicant’s personal data was erased, so this application can no longer change hands.',
 } as const;
 
 /** Why a colleague is refused what only the applicant, or one who speaks for the organisation, does. */

@@ -13,6 +13,7 @@ import { z } from 'zod';
 
 import { idSchema } from '../../id.ts';
 import { messages } from '../messages.ts';
+import { currencySchema } from '../money.ts';
 import { failureCodeSchema, tableNameSchema } from './schemas.ts';
 
 export const erasureReasons = ['subject_request', 'tenant_instruction'] as const;
@@ -42,5 +43,26 @@ export const erasureStatusSchema = z.discriminatedUnion('status', [
   z.strictObject({ ...requested, status: z.literal('done'), counts: erasureCountsSchema }),
   z.strictObject({ ...requested, status: z.literal('failed'), failureCode: failureCodeSchema }),
 ]);
+
+/** A grant that is not closed whose applicant, and so its contact, is one person. */
+export const contactGrantsSchema = z.strictObject({
+  grants: z.array(
+    z.strictObject({
+      /** The submission's id. */
+      id: idSchema,
+      /** The organisation; empty where the grant is in the person's own name. */
+      grantee: z.string(),
+      individual: z.boolean(),
+      round: z.string(),
+      currency: currencySchema,
+      /** What is still to pay on it. */
+      unpaidMinor: z.int(),
+      /** Whether a colleague already works on it who could be made its applicant. */
+      hasColleague: z.boolean(),
+    }),
+  ),
+});
+
+export type ContactGrants = z.infer<typeof contactGrantsSchema>;
 
 export type ErasureStatus = z.infer<typeof erasureStatusSchema>;

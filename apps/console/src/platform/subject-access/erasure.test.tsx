@@ -8,6 +8,7 @@ import { problem } from '../../testing/api.ts';
 import { setUpConsoleTests } from '../../testing/render.tsx';
 import { administrator, heading, ok } from '../settings/testing.ts';
 import {
+  LIVE_GRANTS,
   PARTY,
   READ_ERASURE,
   REQUEST,
@@ -16,6 +17,7 @@ import {
   confirmItIsYou,
   expectNothingKept,
   open,
+  recordKeeper,
 } from './testing.ts';
 
 setUpConsoleTests();
@@ -69,6 +71,30 @@ describe('the erasure confirmation', () => {
     expect(screen.getByText(/restoring a backup does not bring the data back/)).toBeTruthy();
     expect(screen.getByText('It cannot be undone.')).toBeTruthy();
     expectNothingKept();
+  });
+
+  it('lists the open grants they are the contact for, and what is still to pay (#1127)', async () => {
+    const grant = {
+      id: REQUEST,
+      grantee: 'Oakhanger Vale',
+      individual: false,
+      round: 'Autumn 2026',
+      currency: 'GBP',
+      unpaidMinor: 204_000,
+      hasColleague: false,
+    };
+    await openConfirmation({
+      [LIVE_GRANTS]: ok({ grants: [grant] }),
+      [STEP_UP]: ok(recordKeeper()),
+    });
+
+    expect(
+      await screen.findByText('Amara Okafor is the contact for grants that are still open'),
+    ).toBeTruthy();
+    const line = screen.getByText(/£2,040 still to pay. Nobody else works on it yet./);
+    expect(
+      within(line).getByRole('link', { name: 'Oakhanger Vale, Autumn 2026' }).getAttribute('href'),
+    ).toBe(`/northfield/submissions/${REQUEST}`);
   });
 
   it('keeps the button blocked until a reason is chosen and the box is ticked', async () => {

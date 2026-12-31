@@ -22,6 +22,7 @@ export const REQUEST_EXPORT = 'POST /console/subject-access-requests';
 export const READ_EXPORT = `GET /console/subject-access-requests/${REQUEST}`;
 export const REQUEST_ERASURE = 'POST /console/erasure-requests';
 export const READ_ERASURE = `GET /console/erasure-requests/${REQUEST}`;
+export const LIVE_GRANTS = `GET /console/people/${PARTY}/live-grants`;
 export const STEP_UP = 'POST /auth/step-up';
 
 export const person = ok({
@@ -57,7 +58,12 @@ export const recordKeeper = () => consoleSession({ roles: ['tenant_admin', 'prog
 export type Handlers = Record<string, Reply | ((body: unknown) => Reply)>;
 
 export function open(path: string, more: Handlers = {}) {
-  const sent = stubApi({ [SESSION]: ok(recordKeeper()), [PERSON]: person, ...more });
+  const sent = stubApi({
+    [SESSION]: ok(recordKeeper()),
+    [PERSON]: person,
+    [LIVE_GRANTS]: ok({ grants: [] }),
+    ...more,
+  });
   openConsole(`/northfield${path}`);
   return sent;
 }

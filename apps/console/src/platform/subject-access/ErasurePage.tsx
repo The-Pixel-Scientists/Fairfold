@@ -31,6 +31,7 @@ import { useStepUp } from '../team/useStepUp.tsx';
 import type { StepUp } from '../team/useStepUp.tsx';
 import { NotFound, useIdParam } from './common.tsx';
 import { loadPerson } from './person.ts';
+import { LiveGrants } from './LiveGrants.tsx';
 import { SUBJECT_ACCESS_PATH, erasureStatusPath, personPath } from './paths.ts';
 
 const reasonLabels: Record<ErasureReason, string> = {
@@ -65,6 +66,7 @@ function Confirm({ partyId, name, stepUp }: { partyId: string; name: string; ste
       className="flex flex-col gap-5"
     >
       <ErrorSummary key={form.attempt} errors={form.errors} />
+      <LiveGrants partyId={partyId} name={name} />
       <Notice tone="warning" title={`What happens when you erase ${name}`}>
         <ul role="list" className="list-disc pl-5">
           {consequences.map((line) => (

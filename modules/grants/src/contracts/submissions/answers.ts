@@ -166,7 +166,8 @@ export const submissionSchema = submissionSummarySchema.extend({
     personId: idSchema,
     givenName: z.string().nullable(),
     familyName: z.string().nullable(),
-    email: z.string(),
+    /** Null once their personal data is erased, which leaves no address (#1127). */
+    email: z.string().nullable(),
   }),
   submittedBy: memberRefSchema.nullable().optional(),
   /**

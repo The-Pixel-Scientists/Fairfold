@@ -4,6 +4,7 @@
 
 import type { JobSender } from '@pixel-scientists/db/jobs';
 import {
+  readContactGrants,
   readErasureRequest,
   requestErasure,
   type ErasureHold,
@@ -12,6 +13,7 @@ import {
 import type { TenantTransaction } from '../../database.ts';
 import { route, type Route } from '../../routes/register.ts';
 import {
+  contactGrantsHandler,
   readErasureRequestHandler,
   replayErasureRequest,
   requestErasureHandler,
@@ -25,6 +27,7 @@ export const erasureRoutes = (
 ): readonly Route[] => [
   route(requestErasure, requestErasureHandler(jobs, held, auth), { replay: replayErasureRequest }),
   route(readErasureRequest, readErasureRequestHandler),
+  route(readContactGrants, contactGrantsHandler),
 ];
 
 export { erasureJob, erasureQueue, type ErasureDependencies } from './job.ts';

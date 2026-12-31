@@ -12,10 +12,12 @@
 
 import { randomUUID } from 'node:crypto';
 
+import type { ContactGrants } from '@pixel-scientists/domain/platform/subject-access';
 import type {
   ApplicationColleagues,
   ColleagueInvitationList,
   HandoverQueue,
+  Submission,
   SubmissionColleagues,
   VariationRequestList,
 } from '@pixel-scientists/grants/contracts';
@@ -26,6 +28,7 @@ import {
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { complete } from './applications-api.ts';
 import { accepted } from './decisions-api.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
@@ -249,6 +252,72 @@ describe('handing an application over', () => {
       t.send(t.ann, 'GET', mine(made.id, '/colleagues')),
     );
     expect(back.you.part).toBe('applicant');
+  });
+});
+
+describe('a contact who is to be erased (#1127)', () => {
+  it('has their open grants listed first, and leaves one that says it needs a new contact', async () => {
+    const made = await t.submitted();
+    await t.recorded(made.id, accepted(25_000));
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/submissions/${made.id}/payments`, {
+        payments: [
+          { dueOn: '2027-04-01', amountMinor: 2_500_000, basis: 'liability', paidOn: null },
+        ],
+      }),
+    );
+    const read = () =>
+      answer<Submission>(t.send(t.managerA, 'GET', `/console/submissions/${made.id}`));
+    const { contact } = await read();
+    expect(contact.email).toContain('@');
+    const list = async () =>
+      (
+        await answer<ContactGrants>(
+          t.send(t.adminA, 'GET', `/console/people/${contact.personId}/live-grants`),
+        )
+      ).grants.filter(({ id }) => id === made.id);
+    // Nothing shows of a decision before it is released.
+    expect(await list()).toEqual([]);
+    await answer(t.release(made.round.open.round.id));
+    expect(await list()).toMatchObject([{ unpaidMinor: 2_500_000, hasColleague: false }]);
+    const colleagueId = await joined(made.id, bea);
+    expect(await list()).toMatchObject([{ hasColleague: true }]);
+    const path = `/console/people/${contact.personId}/live-grants`;
+    expect((await t.send(t.managerA, 'GET', path)).statusCode).toBe(403);
+
+    // A person of their own, so that erasing them leaves the other tests' applicant alone.
+    const eve = randomUUID();
+    await asMigratorIn(t.tenantA.id, async (client) => {
+      await client.query(
+        "INSERT INTO party.party (tenant_id, id, kind) VALUES ($1, $2, 'person')",
+        [t.tenantA.id, eve],
+      );
+      await client.query('INSERT INTO party.person (tenant_id, id, email) VALUES ($1, $2, $3)', [
+        t.tenantA.id,
+        eve,
+        `${eve}@erased.invalid`,
+      ]);
+      await client.query('UPDATE grants.application SET applicant_person_id = $2 WHERE id = $1', [
+        made.id,
+        eve,
+      ]);
+      await client.query("UPDATE party.party SET status = 'erased' WHERE id = $1", [eve]);
+    });
+    expect((await read()).contact).toMatchObject({ givenName: null, email: null });
+
+    // Their place on it can no longer change (ADR 0027), and that is said rather than failing.
+    const { open } = await answer<SubmissionColleagues>(
+      t.send(t.managerA, 'GET', `/console/submissions/${made.id}/colleagues`),
+    );
+    expect(open).toBe(false);
+    await refused(
+      t.send(t.managerA, 'POST', `/console/submissions/${made.id}/applicant`, { colleagueId }),
+      colleagueMessages.applicantErased,
+    );
+    await refused(
+      t.send(bea, 'POST', mine(made.id, '/handover')),
+      colleagueMessages.applicantErased,
+    );
   });
 });
 

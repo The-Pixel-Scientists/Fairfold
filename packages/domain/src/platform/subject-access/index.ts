@@ -12,11 +12,13 @@ export type {
   SubjectDataContribution,
 } from './contribution.ts';
 export {
+  contactGrantsSchema,
   erasureCountsSchema,
   erasureReasons,
   erasureRequestSchema,
   erasureStatuses,
   erasureStatusSchema,
+  type ContactGrants,
   type ErasureCounts,
   type ErasureReason,
   type ErasureRequest,
@@ -30,6 +32,7 @@ export {
   type KeepBasisId,
 } from './keep.ts';
 export {
+  readContactGrants,
   readErasureRequest,
   readSubjectAccessDocument,
   readSubjectAccessRequest,
