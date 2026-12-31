@@ -210,6 +210,11 @@ export const bankDetailsVersionSchema = z.object({
   /** Whether another payee has, or had, the same account. */
   sameDetailsElsewhere: z.boolean(),
   approval: approvalSchema.nullable(),
+  /**
+   * The name on the account, for a member who can approve or reject these
+   * details now. Null for anybody else, who asks for the full details (#1145).
+   */
+  accountName: z.string().nullable().default(null),
 });
 
 export type BankDetailsVersion = z.infer<typeof bankDetailsVersionSchema>;
@@ -510,6 +515,8 @@ export const paymentRunItemSchema = z.object({
   reference: z.string(),
   /** The first payment to these bank details: worth a second look. */
   newAccount: z.boolean(),
+  /** New bank details for this payee wait for approval, while the run pays the old ones (#1136). */
+  changeWaiting: z.boolean().default(false),
   source: sourceSchema,
   /** Where the bank sent this payment back (#285). */
   cameBack: cameBackSchema.nullable().default(null),
@@ -596,6 +603,16 @@ export const skipReasons = {
 export const paymentRunSchema = paymentRunSummarySchema.extend({
   items: z.array(paymentRunItemSchema),
   approval: approvalSchema.nullable(),
+  /**
+   * Payees whose bank details every approver of the run approved too, so that
+   * it cannot be released as it stands, and who could approve it instead:
+   * nobody, where the list is empty (#1138).
+   */
+  heldUpBy: z
+    .array(
+      z.object({ payeePartyId: idSchema, payeeName: z.string(), approvers: z.array(z.string()) }),
+    )
+    .default([]),
   /** Why the run cannot be released now, or null where it can or is past release. */
   releaseProblem: z.enum(releaseProblems).nullable(),
   /** The payment file's SHA-256, in hex, as last released. */

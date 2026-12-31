@@ -130,7 +130,7 @@ describe('money owed that was written off before it was sent (#1143)', () => {
         awards: [],
         owed: [one],
         receipts: received === 0 ? [] : [receipt],
-      } as unknown as Facts,
+      },
       { ...settings, sends: ['owed'] },
       [],
       new Map([['unspent', 'Unspent grant']]),

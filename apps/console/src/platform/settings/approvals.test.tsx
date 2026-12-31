@@ -58,6 +58,8 @@ describe('the approvals settings page', () => {
         .map((option) => option.textContent),
     ).toEqual(['1 person', '2 people', '3 people', '4 people', '5 people']);
     expect(screen.getByText(/It came set to 2, and the fewest allowed is 1/)).toBeTruthy();
+    // Two approvers are not enough to pay anybody whose bank details both of them approved (#1138).
+    expect(screen.getByText(/give at least 3 people a role that approves payments/)).toBeTruthy();
   });
 
   it('says so when no tool that is on asks for approvals', async () => {

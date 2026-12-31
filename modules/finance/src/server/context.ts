@@ -186,8 +186,8 @@ export interface LedgerSources {
   repayments(tx: Tx, from: string, to: string, limit: number): Promise<readonly LedgerRepayment[]>;
 }
 
-/** A grant that money is owed back from, as the grant tool tells it. */
-export type OwedGrantFacts = OwedChoices['grants'][number];
+/** A grant that money is owed back from, as the grant tool tells it: what is owed on it is Payments' own. */
+export type OwedGrantFacts = Omit<OwedChoices['grants'][number], 'owedMinor'>;
 
 /** The grant tool, as money owed back uses it. Each change is in the request's own transaction. */
 export interface GrantsOwed {
@@ -380,6 +380,11 @@ export interface FinanceDependencies {
   readonly grants: GrantsOwed;
   readonly people: OwedPeople;
   readonly accounts: AccountsParts;
+  /** The ids of the active members who hold a permission. */
+  readonly membersWith: (
+    tx: Tx,
+    permission: 'finance.payment_runs.approve',
+  ) => Promise<readonly string[]>;
   /** Members' names by membership id. */
   readonly memberNames: (
     tx: Tx,

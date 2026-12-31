@@ -29,6 +29,7 @@ import {
 import type { ModuleSettings } from '../config.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { memberNames } from '../platform/members/names.ts';
+import { membersWith } from '../platform/members.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { accountsJobs, accountsParts } from './finance-accounts.ts';
@@ -67,6 +68,7 @@ export const financeComposition: ModuleFactory = (deps) => {
     people: owedPeople(jobs),
     accounts: accountsParts(deps),
     memberNames,
+    membersWith,
     organisationName,
   });
 

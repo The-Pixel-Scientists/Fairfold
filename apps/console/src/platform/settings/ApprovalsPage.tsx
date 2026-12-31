@@ -9,6 +9,7 @@
 import { formatNumber, messages } from '@pixel-scientists/domain/platform';
 import { readApprovalSettings, setApprovers } from '@pixel-scientists/domain/workflow';
 import type { ApprovalSettings, ApprovalStepSetting } from '@pixel-scientists/domain/workflow';
+import { PAYMENT_RUN_STEP, PAYMENT_RUN_WORKFLOW } from '@pixel-scientists/finance/contracts';
 import { Button, FormField, Select, asProblem, SaidNotice } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
@@ -18,6 +19,11 @@ import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
 import { useLoad } from './useLoad.ts';
 
 const people = (count: number) => `${formatNumber(count)} ${count === 1 ? 'person' : 'people'}`;
+
+/** The step whose approvers must not all have approved the bank details it pays (ADR 0043). */
+const PAYMENT_RUN = `${PAYMENT_RUN_WORKFLOW}.${PAYMENT_RUN_STEP}`;
+const PAYMENT_RUN_HINT =
+  'One of them must be someone who did not enter or approve the payees’ bank details. If the same 2 people approve both, the payment file cannot be released, so give at least 3 people a role that approves payments. ';
 
 /** The numbers a step may take, fewest first. */
 const choices = (step: ApprovalStepSetting): number[] =>
@@ -52,7 +58,7 @@ function StepRow({
         <FormField
           id={id}
           label={step.label}
-          hint={`Needs ${people(step.approvers)} now. It came set to ${String(step.shippedApprovers)}, and the fewest allowed is ${String(step.minApprovers)}.`}
+          hint={`${id === PAYMENT_RUN ? PAYMENT_RUN_HINT : ''}Needs ${people(step.approvers)} now. It came set to ${String(step.shippedApprovers)}, and the fewest allowed is ${String(step.minApprovers)}.`}
         >
           <div className="flex flex-wrap items-center gap-3">
             <Select

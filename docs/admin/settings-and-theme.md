@@ -57,7 +57,9 @@ Bank holidays and any other day your organisation is closed. A deadline
 counted in working days moves past them as it moves past a weekend: today
 that is a data protection request's deadline, and the wait before a payee's
 new bank details can be used. A day off added later does not change a wait
-that has already begun. Fairfold has no country's holidays built in, so add
+that has already begun. Fairfold does not tell the payee that their bank
+details are changing, so whoever approves the change rings them first, on a
+number you already held. Fairfold has no country's holidays built in, so add
 your own a year or two ahead.
 
 1. Choose **Settings**, then **General**.

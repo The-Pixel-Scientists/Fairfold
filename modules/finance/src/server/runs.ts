@@ -52,6 +52,7 @@ import {
   type FinanceDependencies,
   type Tx,
 } from './context.ts';
+import { heldUpBy } from './independence.ts';
 import { noReturns, returnFacts } from './returns.ts';
 import { paymentFile, type PaymentLine } from './payment-file.ts';
 
@@ -64,6 +65,12 @@ const groupStatuses: Record<PaymentRunGroup, readonly string[]> = {
 
 /** What each run holds, and what a cancelled one held (migration 0630). */
 const ITEM_TABLES = ['finance.payment_run_item', 'finance.payment_run_cancelled_item'] as const;
+
+/** Which of the two to read. Every column read here is in both, so the types follow the first. */
+const itemTable = (cancelled: boolean) =>
+  (cancelled
+    ? 'finance.payment_run_cancelled_item as i'
+    : 'finance.payment_run_item as i') as 'finance.payment_run_item as i';
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -246,13 +253,7 @@ export function runHandlers(deps: FinanceDependencies) {
           .onRef('now.source_kind', '=', 'was.source_kind')
           .onRef('now.source_id', '=', 'was.source_id'),
       )
-      .innerJoin(
-        run.status === 'cancelled'
-          ? 'finance.payment_run_cancelled_item as i'
-          : 'finance.payment_run_item as i',
-        'i.request_id',
-        'now.id',
-      )
+      .innerJoin(itemTable(run.status === 'cancelled'), 'i.request_id', 'now.id')
       .select(['now.id', 'r.id as run_id', 'r.released_at'])
       .where('i.run_id', '=', run.id)
       .where('r.id', '<>', run.id)
@@ -272,9 +273,7 @@ export function runHandlers(deps: FinanceDependencies) {
   async function itemsOf(tx: Tx, run: RunRow): Promise<PaymentRunItem[]> {
     const cancelled = run.status === 'cancelled';
     const rows = await financeDb(tx)
-      .selectFrom(
-        cancelled ? 'finance.payment_run_cancelled_item as i' : 'finance.payment_run_item as i',
-      )
+      .selectFrom(itemTable(cancelled))
       .innerJoin('finance.payment_request as r', 'r.id', 'i.request_id')
       .innerJoin('finance.bank_account_version as v', 'v.id', 'i.bank_account_version_id')
       .select((eb) => [
@@ -300,6 +299,20 @@ export function runHandlers(deps: FinanceDependencies) {
       .orderBy('r.due_on')
       .orderBy('i.request_id')
       .execute();
+    // New details that wait for approval do not hold a run, so it says that they are there (#1136).
+    const changing =
+      rows.length === 0 || cancelled || run.status === 'paid'
+        ? []
+        : await financeDb(tx)
+            .selectFrom('finance.bank_account_version')
+            .select('payee_party_id')
+            .where('status', '=', 'proposed')
+            .where(
+              'payee_party_id',
+              'in',
+              rows.map((row) => row.payee_party_id),
+            )
+            .execute();
     const [names, returns, files] = await Promise.all([
       deps.payeeNames(
         tx,
@@ -324,6 +337,7 @@ export function runHandlers(deps: FinanceDependencies) {
       dueOn: row.due_on,
       reference: bankReferenceOf(row.request_id),
       newAccount: row.new_account,
+      changeWaiting: changing.some((version) => version.payee_party_id === row.payee_party_id),
       source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
       cameBack: returns.cameBack.get(row.request_id) ?? null,
       paysAgain: returns.paysAgain.get(row.request_id) ?? null,
@@ -348,9 +362,11 @@ export function runHandlers(deps: FinanceDependencies) {
               .executeTakeFirstOrThrow()
           ).problem
         : null;
+    const items = await itemsOf(tx, row);
     return {
       ...found.summary,
-      items: await itemsOf(tx, row),
+      items,
+      heldUpBy: await heldUpBy(deps, tx, { ...found.summary, items, approval: found.approval }),
       approval: found.approval,
       releaseProblem: problemOf(problem),
       fileSha256: row.file_sha256?.toString('hex') ?? null,
@@ -457,13 +473,7 @@ export function runHandlers(deps: FinanceDependencies) {
     let page = selectRuns(tx);
     let counted = db
       .selectFrom('finance.payment_run as r')
-      .leftJoin(
-        status === 'cancelled'
-          ? 'finance.payment_run_cancelled_item as i'
-          : 'finance.payment_run_item as i',
-        'i.run_id',
-        'r.id',
-      )
+      .leftJoin(itemTable(status === 'cancelled'), 'i.run_id', 'r.id')
       .leftJoin('finance.payment_request as q', 'q.id', 'i.request_id')
       .select((eb) => [
         'r.currency',
