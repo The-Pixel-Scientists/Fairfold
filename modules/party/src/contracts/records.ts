@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { addressSchema } from './answers.ts';
 import { identifierSchemeSchema } from './identifiers.ts';
 import { organisationInputSchema, partyCursorSchema } from './inputs.ts';
-import { legalFormSchema, valueHistoryFieldSchema } from './lists.ts';
+import { legalFormSchema, ownValueFieldSchema, valueHistoryFieldSchema } from './lists.ts';
 import { consoleRelationshipSchema } from './relationships.ts';
 
 /** An organisation's details as staff change them. Identifiers have routes of their own. */
@@ -67,7 +67,9 @@ export type ManagedPerson = z.infer<typeof managedPersonSchema>;
  * staff only; an audit event never holds them.
  */
 export const valueHistoryEntrySchema = z.strictObject({
-  fieldId: valueHistoryFieldSchema,
+  fieldId: z.union([valueHistoryFieldSchema, ownValueFieldSchema]),
+  /** What the funder calls the field, for one of its own; its key once the field has gone. */
+  fieldName: z.string().optional(),
   /** Null when the field was empty. */
   previousValue: z.string().nullable(),
   newValue: z.string().nullable(),

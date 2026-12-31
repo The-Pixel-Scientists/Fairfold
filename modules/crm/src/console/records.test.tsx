@@ -618,6 +618,15 @@ describe('organisation', () => {
               changedBy: id(5),
               clientId: null,
             },
+            {
+              fieldId: 'organisation.custom.region',
+              fieldName: 'Region of work',
+              previousValue: 'Town centre',
+              newValue: 'Rural north',
+              changedAt: '2026-10-01T09:00:00.000Z',
+              changedBy: id(5),
+              clientId: null,
+            },
           ],
           nextCursor: null,
         },
@@ -630,6 +639,9 @@ describe('organisation', () => {
     const history = await screen.findByRole('table', { name: 'Changes to details' });
     expect(within(history).getByText('Riverside Club')).toBeTruthy();
     expect(within(history).getByText('Name')).toBeTruthy();
+    // One of the funder's own fields, by its own name (#1156).
+    expect(within(history).getByText('Region of work')).toBeTruthy();
+    expect(within(history).getByText('Town centre')).toBeTruthy();
   });
 
   it('follows a merged id to the survivor and says so', async () => {

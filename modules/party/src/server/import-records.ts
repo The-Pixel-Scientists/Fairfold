@@ -138,7 +138,13 @@ export function partyImportRecords(deps: NewRecordDependencies): PartyImportReco
         updated.push(...changes.map(({ field }) => field));
       }
       if (change.own !== undefined && Object.keys(change.own).length > 0) {
-        const outcome = await changePartyFields(tx, change.kind, change.id, change.own);
+        const outcome = await changePartyFields(
+          tx,
+          change.kind,
+          change.id,
+          change.own,
+          by.membershipId,
+        );
         if (outcome?.changed === true) updated.push(`${change.kind}.custom`);
       }
       return { updated, identifierAdded };

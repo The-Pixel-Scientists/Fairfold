@@ -5,7 +5,14 @@
 // they reach staff through console reads only and never an audit event, a
 // log line or a problem.
 
-import type { PartyKind, ValueHistoryField, ValueHistoryPage } from '../contracts/index.ts';
+import { readCustomFields } from '@pixel-scientists/domain/platform';
+
+import type {
+  OwnValueField,
+  PartyKind,
+  ValueHistoryField,
+  ValueHistoryPage,
+} from '../contracts/index.ts';
 import { decodeCursor, encodeCursor } from './organisations.ts';
 import { partyMergeSet } from './subject-data.ts';
 import { partyDb, type PartyDb, type Tx } from './tables.ts';
@@ -13,7 +20,7 @@ import { partyDb, type PartyDb, type Tx } from './tables.ts';
 const PAGE_SIZE = 25;
 
 export interface FieldChange {
-  readonly field: ValueHistoryField;
+  readonly field: ValueHistoryField | OwnValueField;
   readonly before: string | null;
   readonly after: string | null;
 }
@@ -57,6 +64,25 @@ export async function writeHistory(
       })),
     )
     .execute();
+}
+
+const isOwn = (field: ValueHistoryField | OwnValueField): field is OwnValueField =>
+  field.includes('.custom.');
+
+/** What the funder calls each of its own fields now, or its key once the field has gone. */
+async function ownFieldNames(tx: Tx): Promise<(field: OwnValueField) => string> {
+  const row = await tx
+    .$extendTables<{ 'app.tenant': { custom_fields: unknown } }>()
+    .selectFrom('app.tenant')
+    .select('custom_fields')
+    .executeTakeFirst();
+  const labels = new Map(
+    readCustomFields(row?.custom_fields).map(({ key, label }) => [key, label]),
+  );
+  return (field) => {
+    const key = field.slice(field.indexOf('.custom.') + '.custom.'.length);
+    return labels.get(key) ?? key;
+  };
 }
 
 /**
@@ -105,9 +131,11 @@ export async function readHistory(
   const rows = await select.execute();
   const page = rows.slice(0, PAGE_SIZE);
   const last = page.at(-1);
+  const names = page.some(({ field_id: field }) => isOwn(field)) ? await ownFieldNames(tx) : null;
   return {
     entries: page.map((row) => ({
       fieldId: row.field_id,
+      ...(isOwn(row.field_id) && names !== null ? { fieldName: names(row.field_id) } : {}),
       previousValue: row.old_value,
       newValue: row.new_value,
       changedAt: row.changed_at.toISOString(),

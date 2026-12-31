@@ -101,6 +101,7 @@ export {
   suppressionReasonSchema,
   valueHistoryFields,
   valueHistoryFieldSchema,
+  ownValueFieldSchema,
   type ConsentChannel,
   type ConsentPurpose,
   type LegalForm,
@@ -108,6 +109,7 @@ export {
   type RelationshipType,
   type SkipCode,
   type SuppressionReason,
+  type OwnValueField,
   type ValueHistoryField,
 } from './lists.ts';
 export {

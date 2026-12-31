@@ -148,7 +148,13 @@ export function partyRecordHandlers({
     await writable(tx, personId, 'person');
     let outcome: { changed: boolean } | null;
     try {
-      outcome = await changePartyFields(tx, 'person', personId, input.body.values);
+      outcome = await changePartyFields(
+        tx,
+        'person',
+        personId,
+        input.body.values,
+        context.membership.id,
+      );
     } catch (error) {
       if (error instanceof CustomValueError) throw refuse(400, error.message);
       throw error;
@@ -176,7 +182,13 @@ export function partyRecordHandlers({
     await writable(tx, organisationId, 'organisation');
     let outcome: { changed: boolean } | null;
     try {
-      outcome = await changePartyFields(tx, 'organisation', organisationId, input.body.values);
+      outcome = await changePartyFields(
+        tx,
+        'organisation',
+        organisationId,
+        input.body.values,
+        context.membership.id,
+      );
     } catch (error) {
       if (error instanceof CustomValueError) throw refuse(400, error.message);
       throw error;
