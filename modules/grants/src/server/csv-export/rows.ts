@@ -43,6 +43,7 @@ import { applicantsMatching } from '@pixel-scientists/party/server';
 
 import { applicantNames } from '../applicants.ts';
 import { answersUnderChange } from '../applications/kept.ts';
+import { stillLate } from '../applications/late.ts';
 import {
   eligibilityOutcomes,
   submissionStatuses,
@@ -118,7 +119,7 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
       'a.id',
       'a.status',
       'a.submitted_at',
-      'a.submitted_late',
+      stillLate(eb).as('submitted_late'),
       // The applicant: the organisation, or the person for an individual's application (#209).
       eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id').as('organisation_id'),
       'a.answers',
@@ -140,7 +141,8 @@ export async function matchingRows(tx: Tx, filter: ViewFilter): Promise<ExportRo
   if (filter.roundId !== undefined) query = query.where('r.id', '=', filter.roundId);
   if (filter.stageId !== undefined) query = query.where('s.id', '=', filter.stageId);
   if (filter.status !== undefined) query = query.where('a.status', '=', filter.status);
-  if (filter.late !== undefined) query = query.where('a.submitted_late', '=', filter.late);
+  if (filter.late !== undefined)
+    query = query.where((eb) => eb(stillLate(eb), '=', filter.late ?? false));
   // The rest narrow the file as they narrow the list on screen (submissions/read.ts).
   if (filter.organisationId !== undefined) {
     query = query.where('a.organisation_id', '=', filter.organisationId);

@@ -401,6 +401,18 @@ describe('changing a round', () => {
     expect(box('Largest award').value).toBe('25000');
   });
 
+  it('says how many applications are under way before the opening moves later (#1172)', async () => {
+    const user = userEvent.setup();
+    await open({ [api.round]: ok({ ...round, draftsStarted: 1 }) });
+    const opening = screen.getByLabelText<HTMLInputElement>('Opening time');
+    expect(screen.queryByText('1 application is started and not sent')).toBeNull();
+
+    await user.clear(opening);
+    await user.type(opening, '10:00');
+
+    expect(screen.getByText('1 application is started and not sent')).toBeTruthy();
+  });
+
   it('saves a change, says so, and asks about nothing when leaving', async () => {
     const user = userEvent.setup();
     const sent = await open({

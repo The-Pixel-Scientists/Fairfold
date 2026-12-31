@@ -63,8 +63,10 @@ means, and starting from a rubric you already have.
 3. Choose **Save draft** as you go, and preview the form as an applicant
    sees it.
 4. When it is ready, choose **Publish version 1** and confirm. Applicants
-   always fill in the published version; a later change is a new version
-   that you publish again.
+   start on the newest published version; a later change is a new version
+   that you publish again. An application already started stays on the version
+   it was started on. The page asks you to confirm and says how many there are,
+   and each submission lists the questions it was never asked.
 
 ## 5. Open the programme
 
@@ -75,6 +77,17 @@ The round shows on the portal's front page from its opening time until its
 closing time. An applicant signs up there, adds their organisation, starts
 an application and sends it. They can read and print every question before they
 start, and print what they sent afterwards.
+
+An application already started cannot be submitted while the programme is not
+open or before a later opening time. It also cannot be submitted once its
+organisation's invitation is withdrawn, or while the organisation has to wait
+after a decline. The applicant reads why on their application. Before you
+close a programme or move an opening time later, the page says how many
+applications that stops.
+
+If the round takes late applications, an applicant who is late is told before
+and after they submit. An application stops counting as late if you move the
+closing time past the time it was sent.
 
 Someone who has applied before can copy their answers across, once they have
 checked that they can apply. An answer comes across where the new form asks the

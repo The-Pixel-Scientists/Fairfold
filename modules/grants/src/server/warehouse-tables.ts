@@ -18,6 +18,7 @@ import {
   type WarehouseContribution,
 } from '@pixel-scientists/domain/warehouse';
 
+import { stillLate } from './applications/late.ts';
 import { awardDb } from './award/tables.ts';
 import { fellowshipDb } from './fellowships/tables.ts';
 import { voteDb } from './votes/tables.ts';
@@ -179,6 +180,7 @@ export const grantsModuleTables: Pick<
     const rows = await tx
       .$extendTables<Sources>()
       .selectFrom('grants.application as a')
+      .innerJoin('grants.round as r', 'r.id', 'a.round_id')
       .leftJoin('grants.decision as d', (join) =>
         join.onRef('d.application_id', '=', 'a.id').on('d.released_at', 'is not', null),
       )
@@ -191,12 +193,12 @@ export const grantsModuleTables: Pick<
         'a.host_organisation_id',
         'a.status',
         'a.submitted_at',
-        'a.submitted_late',
         'a.withdrawn_at',
         'd.outcome',
         'd.id as decision_id',
         'a.created_at',
       ])
+      .select((eb) => stillLate(eb).as('submitted_late'))
       .where('a.status', '<>', 'draft')
       .orderBy('a.created_at')
       .orderBy('a.id')

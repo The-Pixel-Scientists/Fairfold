@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { call } from '@pixel-scientists/domain/api';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   ErrorSummary,
   FormField,
   Input,
+  Notice,
   RadioGroup,
   Textarea,
   useLeaveGuard,
@@ -77,6 +79,8 @@ export function ProgrammeForm({
   const word = useWording();
   const [done, setDone] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
+
+  const drafts = saved?.draftsStarted ?? 0;
 
   const dirty =
     title !== initial.title ||
@@ -184,6 +188,16 @@ export function ProgrammeForm({
           });
         }}
       />
+      {drafts > 0 && saved?.status === 'open' && status !== 'open' && (
+        <Notice
+          tone="warning"
+          title={`${formatNumber(drafts)} ${drafts === 1 ? 'application is' : 'applications are'} started and not sent`}
+        >
+          Once you save, {drafts === 1 ? 'it cannot be submitted' : 'they cannot be submitted'}{' '}
+          unless you open the programme again. The page of each application says so, but no email is
+          sent.
+        </Notice>
+      )}
       <RadioGroup
         id="kind"
         name="kind"

@@ -8,6 +8,7 @@
 // this file. The filters name fields of the application and its round, and
 // never an answer.
 
+import { canSee, questionsOf, type FormDefinition } from '@pixel-scientists/domain/forms';
 import { searchPattern } from '@pixel-scientists/domain/platform';
 import type { ExpressionBuilder } from '@pixel-scientists/db';
 import { projectedAnswers } from '@pixel-scientists/domain/api';
@@ -43,6 +44,8 @@ import {
   type SubmissionSummary,
 } from '../../contracts/index.ts';
 import { submittedAnswers } from '../applications/kept.ts';
+import { stillLate } from '../applications/late.ts';
+import { newestApplicationForm } from '../forms/application-form.ts';
 import { definitionOf } from '../forms/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { decodeCursor, encodeCursor } from './cursor.ts';
@@ -92,7 +95,8 @@ function matching(tx: Tx, filters: Filters) {
   if (filters.roundId !== undefined) query = query.where('r.id', '=', filters.roundId);
   if (filters.stageId !== undefined) query = query.where('s.id', '=', filters.stageId);
   if (filters.status !== undefined) query = query.where('a.status', '=', filters.status);
-  if (filters.late !== undefined) query = query.where('a.submitted_late', '=', filters.late);
+  if (filters.late !== undefined)
+    query = query.where((eb) => eb(stillLate(eb), '=', filters.late ?? false));
   if (filters.organisationId !== undefined) {
     query = query.where('a.organisation_id', '=', filters.organisationId);
   }
@@ -174,7 +178,6 @@ const summaryColumns = [
   'a.id',
   'a.status',
   'a.submitted_at',
-  'a.submitted_late',
   'a.organisation_id',
   'a.applicant_person_id',
   'a.submission_route',
@@ -313,6 +316,7 @@ export async function readSubmissions(
   const direction = dir ?? (given === undefined ? 'desc' : 'asc');
   let query = matching(tx, filters)
     .select(summaryColumns)
+    .select((eb) => stillLate(eb).as('submitted_late'))
     .select((eb) => latestEligibility(eb).as('eligibility'))
     .select((eb) => latestDecision(eb).select('d.outcome').as('decision_outcome'))
     .select((eb) => latestDecision(eb).select('d.released_at').as('decision_released_at'))
@@ -405,6 +409,31 @@ async function organisationHref(tx: Tx, organisationId: string): Promise<string 
   return crm?.enabled === true ? `/crm/organisations/${organisationId}` : null;
 }
 
+/** The questions staff may see on the round's newest published form that this version does not have, by label. */
+async function neverAsked(
+  tx: Tx,
+  roundId: string,
+  version: number,
+  definition: FormDefinition,
+): Promise<string[]> {
+  const newest = newestApplicationForm(
+    await submissionsDb(tx)
+      .selectFrom('grants.form_version')
+      .select('definition')
+      .where('round_id', '=', roundId)
+      .where('status', '=', 'published')
+      .where('version', '>', version)
+      .orderBy('version', 'desc')
+      .execute(),
+  );
+  const now = definitionOf(newest?.definition ?? null);
+  if (now === null) return [];
+  const asked = new Set(definition.sections.flatMap(({ fields }) => fields.map(({ id }) => id)));
+  return questionsOf(now)
+    .filter((field) => !asked.has(field.id) && canSee(field, 'staff'))
+    .map(({ label }) => label);
+}
+
 /** One submission, or undefined where there is none, a draft's id included. */
 export async function readSubmission(tx: Tx, id: string): Promise<Submission | undefined> {
   const db = submissionsDb(tx);
@@ -421,8 +450,10 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       'a.organisation_snapshot_id',
       'f.id as form_id',
       'f.version as form_version',
+      'f.status as form_status',
       'f.definition',
     ])
+    .select((eb) => stillLate(eb).as('submitted_late'))
     .select((eb) => latestEligibility(eb).as('eligibility'))
     .select((eb) => latestDecision(eb).select('d.outcome').as('decision_outcome'))
     .select((eb) => latestDecision(eb).select('d.released_at').as('decision_released_at'))
@@ -517,6 +548,12 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       ? null
       : await readOrganisationSnapshot({ tx }, row.organisation_snapshot_id);
 
+  // One brought in from another system was on a form of its own, not an earlier version of this one.
+  const notAsked =
+    row.form_status === 'published'
+      ? await neverAsked(tx, row.round_id, row.form_version, definition)
+      : [];
+
   // Order is the order things happened: a withdrawn application never moves again.
   const between: SubmissionEvent[] = [
     ...moves.map((move) => ({
@@ -562,6 +599,7 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       await withApplicant(tx, [row.id]),
     ),
     form: { id: row.form_id, version: row.form_version, definition },
+    ...(notAsked.length === 0 ? {} : { notAsked }),
     answers: projectedAnswers(definition, await submittedAnswers(tx, id, row.answers), 'staff'),
     ...(changedAt == null ? {} : { answersChangedAt: changedAt.toISOString() }),
     organisation,

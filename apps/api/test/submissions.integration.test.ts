@@ -15,7 +15,12 @@ import type {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
-import { complete, startApplicationsApi, type ApplicationsApi } from './applications-api.ts';
+import {
+  complete,
+  fields,
+  startApplicationsApi,
+  type ApplicationsApi,
+} from './applications-api.ts';
 import { switchModule } from './modules-on.ts';
 import { answer, type Method, type Problem } from './programme-api.ts';
 import { events, type Member } from './settings-api.ts';
@@ -105,7 +110,8 @@ describe('listing submissions', () => {
       status: 'submitted',
       submittedAt: expect.stringMatching(/Z$/) as string,
       late: false,
-      eligibility: null,
+      // Checked as it was submitted (#1117).
+      eligibility: 'eligible',
       // Its form asks one, so a check can still be made (#970).
       eligibilityAsked: true,
       decision: null,
@@ -150,6 +156,9 @@ describe('listing submissions', () => {
     expect(await ids(`?${round}&eligibility=eligible`)).toEqual([a]);
     expect(await ids(`?${round}&eligibility=stopped`)).toEqual([b]);
     expect(await ids(`?roundId=${other.open.round.id}&late=true`)).toEqual([late.id]);
+    await t.changeRound(other.open.round.id, "closes_at = now() + interval '1 day'");
+    expect(await ids(`?roundId=${other.open.round.id}&late=true`)).toEqual([]);
+    expect(await ids(`?roundId=${other.open.round.id}&late=false`)).toEqual([late.id]);
     expect(await ids(`?${round}&late=true`)).toEqual([]);
     expect(await ids(`?${round}&late=false`)).toEqual([a, b].sort());
     expect((await list(`?${round}&eligibility=eligible`)).total).toBe(1);
@@ -355,6 +364,7 @@ describe('reading a submission', () => {
     expect(submission.eligibilityChecks.map(({ outcome, fieldId }) => [outcome, fieldId])).toEqual([
       ['stopped', 'f_charity'],
       ['eligible', null],
+      ['eligible', null],
     ]);
     expect(submission.history.map(({ event }) => event)).toEqual([
       'submitted',
@@ -421,6 +431,36 @@ describe('reading a submission', () => {
       await switchModule(t.tenantA, 'crm', false);
       await switchModule(t.tenantB, 'crm', false);
     }
+  });
+
+  it('names the questions a later version of the form asks and this one was never asked (#1175)', async () => {
+    const { open } = await aRound();
+    const id = await submitted(open);
+    expect((await read(id)).notAsked).toBeUndefined();
+
+    const draft = await answer<{ id: string }>(
+      t.send(t.managerA, 'POST', `/console/rounds/${open.round.id}/form-versions`),
+      201,
+    );
+    const added = { id: 'f_safe', type: 'yes_no', label: 'Do you have a safeguarding policy?' };
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/form-versions/${draft.id}/definition`, {
+        definition: { sections: [{ id: 's_about', title: 'About', fields: [...fields, added] }] },
+      }),
+    );
+    expect((await read(id)).notAsked).toBeUndefined();
+    await answer(t.send(t.managerA, 'POST', `/console/form-versions/${draft.id}/publish`));
+    expect((await read(id)).notAsked).toEqual(['Do you have a safeguarding policy?']);
+
+    // The round says how many are part-way through, which stay on the version they began (#1172).
+    await t.aDraft(t.ann, open.round.id);
+    const round = await answer<{ draftsStarted?: number }>(
+      t.send(t.managerA, 'GET', `/console/rounds/${open.round.id}`),
+    );
+    const programme = await answer<{ draftsStarted?: number }>(
+      t.send(t.managerA, 'GET', `/console/programmes/${open.programmeId}`),
+    );
+    expect([round.draftsStarted, programme.draftsStarted]).toEqual([1, 1]);
   });
 
   it('never sends an aggregate-only answer, in the list, the submission or a move', async () => {

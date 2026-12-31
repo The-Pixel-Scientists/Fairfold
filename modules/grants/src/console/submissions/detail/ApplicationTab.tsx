@@ -33,6 +33,19 @@ export function ApplicationTab({
         {submission.withApplicant === true &&
           ' The applicant is changing it now, and you will see their changes once they send them.'}
       </p>
+      {submission.notAsked !== undefined && (
+        <div className="flex max-w-prose flex-col gap-1 text-body text-ink">
+          <p>
+            The form has changed since this application was started, so the applicant was never
+            asked:
+          </p>
+          <ul className="list-disc pl-5">
+            {submission.notAsked.map((label, index) => (
+              <li key={index}>{label}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <AnswerView
         sections={definition.sections}
         visible={visible}

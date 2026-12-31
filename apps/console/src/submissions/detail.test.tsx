@@ -213,8 +213,18 @@ describe('a submission', () => {
     expect(
       within(rows[0] as HTMLElement).getByText('Is your organisation a registered charity?'),
     ).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).getByText('Answered: No')).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText('Eligible')).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText('Not stopped')).toBeTruthy();
+  });
+
+  it('lists the questions the form asks now and the applicant was never asked (#1175)', async () => {
+    stubApi(reads(detail({ notAsked: ['Do you have a safeguarding policy?'] })));
+    openConsole(PATH);
+
+    const panel = within(await screen.findByRole('tabpanel', { name: 'Application' }));
+    expect(panel.getByText(/the applicant was never asked:$/)).toBeTruthy();
+    expect(panel.getByText('Do you have a safeguarding policy?')).toBeTruthy();
   });
 
   it('says so when no eligibility check is on record', async () => {

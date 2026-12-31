@@ -159,6 +159,11 @@ export type SubmissionEvent = z.infer<typeof submissionEventSchema>;
  */
 export const submissionSchema = submissionSummarySchema.extend({
   form: z.object({ id: idSchema, version: z.int(), definition: formDefinitionSchema }),
+  /**
+   * The questions on the round's newest published form that this application's version does not
+   * have, by label, so it was never asked them. Absent when there are none.
+   */
+  notAsked: z.array(z.string()).optional(),
   answers: projectedAnswersSchemas.staff,
   /**
    * When these answers came to staff, where they have changed since the application was first

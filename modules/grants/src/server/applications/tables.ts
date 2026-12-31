@@ -103,6 +103,8 @@ type ApplicationTables = {
   'grants.feedback_correction': { decision_id: string; corrected_at: Date };
   'grants.closeout': { application_id: string };
   'grants.eligibility_result': {
+    id: Generated<string>;
+    checked_at: Generated<Date>;
     tenant_id: string;
     application_id: string;
     form_version_id: string;

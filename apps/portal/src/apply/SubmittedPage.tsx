@@ -83,7 +83,10 @@ function Sent({ application }: { application: Application }) {
         {application.submittedAt !== null && (
           <div className="flex flex-col gap-1">
             <dt className="text-sm font-medium text-muted">Sent</dt>
-            <dd className="text-body text-ink">{dateAndTimeOf(application.submittedAt)}</dd>
+            <dd className="text-body text-ink">
+              {dateAndTimeOf(application.submittedAt)}
+              {application.late === true && ', marked as late because the deadline had passed'}
+            </dd>
           </div>
         )}
         <div className="flex flex-col gap-1">

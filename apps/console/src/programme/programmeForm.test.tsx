@@ -188,6 +188,22 @@ describe('changing a programme', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('says how many applications are under way before the programme is closed (#1172)', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...manager(),
+      ...reads,
+      [api.programme]: ok({ ...programme, status: 'open', draftsStarted: 3 }),
+    });
+    await open();
+    await screen.findByDisplayValue('Community Spaces Fund');
+    expect(screen.queryByText('3 applications are started and not sent')).toBeNull();
+
+    await user.click(screen.getByRole('radio', { name: 'Closed' }));
+
+    expect(screen.getByText('3 applications are started and not sent')).toBeTruthy();
+  });
+
   it('stops saying it is saved as soon as something changes again', async () => {
     const user = userEvent.setup();
     stubApi({ ...manager(), ...reads, [api.updateProgramme]: ok(programme) });

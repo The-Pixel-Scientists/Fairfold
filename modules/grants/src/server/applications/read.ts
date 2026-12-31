@@ -26,6 +26,8 @@ import { colleagueOf, standingsOf, type Standing } from '../colleagues/standing.
 import { definitionOf } from '../forms/read.ts';
 import { closingTime, withClosing, type Closing } from './closing.ts';
 import type { ApplicationDependencies } from './context.ts';
+import { stillLate } from './late.ts';
+import { closing as closingOf, whyStopped } from './stopped.ts';
 import { grantsDb, type Tx } from '../programme/tables.ts';
 import { localAt } from '../programme/time.ts';
 import { applicationsDb, type ApplicationsDb } from './tables.ts';
@@ -264,6 +266,7 @@ export async function readApplication(
   const row = await summaryRows(db)
     .innerJoin('grants.form_version as f', 'f.id', 'a.form_version_id')
     .select(['a.answers', 'a.answers_version', 'a.withdrawn_at', 'f.id as form_id', 'f.definition'])
+    .select((eb) => stillLate(eb).as('late'))
     .where('a.id', '=', applicationId)
     .where((eb) =>
       eb.or([
@@ -285,6 +288,10 @@ export async function readApplication(
     applicationId: row.id,
   });
   const standing = (await standingsOf(tx, [row], personId)).get(row.id);
+  const draft = { id: row.id, roundId: row.round_id, organisationId: row.organisation_id };
+  const round = row.status === 'draft' ? await closingOf(tx, draft) : undefined;
+  const stopped =
+    round === undefined ? null : await whyStopped(tx, draft, round, row.submission_route);
   return {
     ...toSummary(row, first, names, decision, closing, standing),
     form: { id: row.form_id, definition },
@@ -303,6 +310,8 @@ export async function readApplication(
       row.status === 'submitted' && row.revision_requested_at !== null
         ? { requestedAt: new Date(row.revision_requested_at).toISOString() }
         : null,
+    ...(stopped === null ? {} : { stopped }),
+    ...((round === undefined ? row.late : stopped === null && round.closed) ? { late: true } : {}),
   };
 }
 

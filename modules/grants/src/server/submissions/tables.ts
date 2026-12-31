@@ -48,7 +48,13 @@ export type SubmissionTables = {
     revoke_reason_code: RevokeReason | null;
   };
   'grants.stage': { id: string; round_id: string; name: string; position: number };
-  'grants.form_version': { id: string; version: number; definition: unknown };
+  'grants.form_version': {
+    id: string;
+    round_id: string;
+    version: number;
+    status: string;
+    definition: unknown;
+  };
   'grants.application': {
     id: string;
     round_id: string;

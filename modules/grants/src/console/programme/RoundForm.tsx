@@ -5,6 +5,7 @@ import {
   type Currency,
   currencyName,
   currencyWords,
+  formatNumber,
   minorDigitsOf,
 } from '@pixel-scientists/domain/platform';
 import {
@@ -12,6 +13,7 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  Notice,
   RadioGroup,
   Select,
   useLeaveGuard,
@@ -41,7 +43,7 @@ import { FormFooter } from './FormFooter.tsx';
 import { MomentFields } from './MomentFields.tsx';
 import { programmePath, roundPath } from './paths.ts';
 import { naming, topField } from './problems.ts';
-import { roundBody, roundDraft } from './roundDraft.ts';
+import { opensLater, roundBody, roundDraft } from './roundDraft.ts';
 import type { RoundDraft } from './roundDraft.ts';
 
 const FIELDS = [
@@ -152,6 +154,7 @@ export function RoundForm({
     setDraft((current) => ({ ...current, ...change }));
   }
 
+  const drafts = saved?.draftsStarted ?? 0;
   const zone =
     saved === undefined
       ? "In your organisation's time zone, which the round shows once it is added"
@@ -185,6 +188,15 @@ export function RoundForm({
         timeError={form.errorFor('opensAtTime')}
         zone={zone}
       />
+      {drafts > 0 && saved !== undefined && opensLater(draft, saved.opensAt) && (
+        <Notice
+          tone="warning"
+          title={`${formatNumber(drafts)} ${drafts === 1 ? 'application is' : 'applications are'} started and not sent`}
+        >
+          {drafts === 1 ? 'It cannot be submitted' : 'They cannot be submitted'} before the new
+          opening time. The page of each application says so, but no email is sent.
+        </Notice>
+      )}
       <MomentFields
         id="closesAt"
         word="Closing"

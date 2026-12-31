@@ -221,7 +221,7 @@ export function applicationHandlers(deps: ApplicationDependencies) {
     input,
   }: ApplicationArgs<ApplicationParams & { body: SaveAnswersInput }>): Promise<AnswersSaved> {
     const application = await lockOwn(tx, deps, context.session.userId, input.params.applicationId);
-    return (await saveDraft(tx, deps, application, context.membership.id, input.body)).saved;
+    return (await saveDraft(tx, deps, context, application, input.body)).saved;
   }
 
   async function checkApplicationEligibility({

@@ -159,6 +159,13 @@ export const applicationSchema = applicationSummarySchema.extend({
    * them. Absent from an older server, which sends none back.
    */
   revision: applicantRevisionSchema.nullable().optional(),
+  /** Why one in progress cannot be submitted as its round stands now, in words. Absent when it can be. */
+  stopped: z.string().optional(),
+  /**
+   * One in progress would be marked late if it were submitted now, or a
+   * submitted one is marked late. Absent when not.
+   */
+  late: z.boolean().optional(),
 });
 
 export type Application = z.infer<typeof applicationSchema>;

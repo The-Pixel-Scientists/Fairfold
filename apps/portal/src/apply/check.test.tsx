@@ -131,6 +131,23 @@ describe('check your answers', () => {
     expect(screen.getByRole('link', { name: 'Go to your applications' })).toBeTruthy();
   });
 
+  it('says why the round will not take it, and does not offer to submit (#1171, #1172)', async () => {
+    const stopped = 'This round is no longer taking applications, so this one cannot be submitted.';
+    open(check, application({ answers: completeAnswers, stopped }), [attachment()]);
+
+    expect(await h1('Check your answers')).toBeTruthy();
+    expect(await screen.findByText(new RegExp(stopped))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Submit application' })).toBeNull();
+  });
+
+  it('says before it is submitted that it will be marked late (#1173)', async () => {
+    open(check, application({ answers: completeAnswers, late: true }), [attachment()]);
+
+    expect(await screen.findByText(/^The deadline has passed\. You can still submit/)).toBeTruthy();
+    expect(screen.getByText(/^Your deadline was /)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Submit application' })).toBeTruthy();
+  });
+
   it('says so, and offers the latest answers, when the answers changed since the page opened', async () => {
     const user = userEvent.setup();
     const { server } = open(check, application({ answers: completeAnswers }), [attachment()]);
@@ -197,6 +214,12 @@ describe('the confirmation', () => {
     expect(await h1('Application submitted')).toBeTruthy();
     expect(screen.getByText('Under review')).toBeTruthy();
     expect(screen.getByRole('main').textContent).not.toMatch(/score|stage|reviewer|shortlist/i);
+  });
+
+  it('says it was marked late (#1173)', async () => {
+    open(`${home}/submitted`, application({ ...submitted, late: true }));
+
+    expect(await screen.findByText(/marked as late because the deadline had passed$/)).toBeTruthy();
   });
 
   it('says a draft has not been sent', async () => {

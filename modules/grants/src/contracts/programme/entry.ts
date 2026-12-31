@@ -51,6 +51,8 @@ export const entryMessages = {
 export const entryRefusals = {
   tooSoon: (from: string) =>
     `Your organisation was not funded by this programme recently, so it can apply again from ${from}.`,
+  uninvited:
+    'This round is only for organisations we invite, and yours is no longer invited, so this application cannot be submitted.',
 } as const;
 
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;

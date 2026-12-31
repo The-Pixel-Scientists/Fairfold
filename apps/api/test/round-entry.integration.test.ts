@@ -140,6 +140,50 @@ describe('an invited round', () => {
   });
 });
 
+describe('a draft started before the rules changed (#1171)', () => {
+  const refusedAs = async (draft: { id: string }, words: RegExp) => {
+    const saved = await t.saved(t.ann, draft as never, complete);
+    const { stopped } = await answer<{ stopped?: string }>(t.send(t.ann, 'GET', t.path(draft.id)));
+    expect(stopped).toMatch(words);
+    const refused = await t.submit(t.ann, saved);
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json<Problem>().detail).toBe(stopped);
+  };
+
+  it('is not submitted once its invitation is withdrawn', async () => {
+    const { round } = await t.openRound();
+    const organisationId = await t.organisationOf(t.ann, 'Uninvited Dancers');
+    await setEntry(round.id, { access: 'invited' });
+    const { invitations } = await answer<Entry>(invite(round.id, organisationId));
+    const draft = await answer<{ id: string; stopped?: string }>(
+      start(round.id, organisationId),
+      201,
+    );
+    expect(draft.stopped).toBeUndefined();
+    await answer(
+      t.send(
+        t.managerA,
+        'POST',
+        entryPath(round.id, `/invitations/${invitations[0]?.id ?? ''}/revoke`),
+      ),
+    );
+    await refusedAs(draft, /no longer invited/);
+  });
+
+  it('is not submitted during a wait that began after it was started', async () => {
+    const earlier = await t.reviewRound();
+    const submissionId = await t.submission(earlier);
+    const organisationId = await organisationOfApplication(submissionId);
+    const later = await roundIn(earlier.open.programmeId);
+    await setEntry(later, { reapplyAfterMonths: 12 });
+    const draft = await answer<{ id: string }>(start(later, organisationId), 201);
+
+    await t.recorded(submissionId, declined);
+    await answer(t.release(earlier.open.round.id));
+    await refusedAs(draft, /can apply again from \d{1,2} [A-Z][a-z]+ \d{4}\.$/);
+  });
+});
+
 describe('expressions of interest and repeat applications', () => {
   it('invite an accepted organisation to the full round, which links back to its expression', async () => {
     const interest = await t.reviewRound();

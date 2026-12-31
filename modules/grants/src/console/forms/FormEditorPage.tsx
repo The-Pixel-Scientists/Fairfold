@@ -9,6 +9,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import type { FormDefinition } from '@pixel-scientists/domain/forms';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import {
   Button,
   EmptyState,
@@ -351,7 +352,7 @@ function DraftEditor({
       <ConfirmDialog
         open={asking === 'publish'}
         title={`Publish ${name}?`}
-        description={`A published version cannot be changed. New applications use ${name} from now on, and applications already submitted keep the version they were submitted on. To change the form later, you start a new draft.`}
+        description={`A published version cannot be changed. New applications use ${name} from now on, and applications already submitted keep the version they were submitted on.${monitoring ? '' : draftWords(round.draftsStarted ?? 0)} To change the form later, you start a new draft.`}
         confirm={`Publish ${name}`}
         cancel="Keep editing"
         pending={busy}
@@ -374,6 +375,14 @@ function DraftEditor({
     </>
   );
 }
+
+/** What a new version means for applications under way, which stay on the version they were started on. */
+const draftWords = (drafts: number): string =>
+  drafts === 0
+    ? ''
+    : drafts === 1
+      ? ' 1 application is started and not sent. It stays on the version it was started on, so its applicant is not asked anything you have added.'
+      : ` ${formatNumber(drafts)} applications are started and not sent. They stay on the version they were started on, so their applicants are not asked anything you have added.`;
 
 /** A published version, as applicants see it. */
 function PublishedView({ version, round, programme }: Page) {

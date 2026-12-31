@@ -31,7 +31,7 @@ import type { ApplicationDependencies } from '../applications/context.ts';
 import { keepSubmitted, noteChanged } from '../applications/kept.ts';
 import { lockOwn, openForAnswers, type LockedApplication } from '../applications/lock.ts';
 import { answersWithFiles } from '../applications/read.ts';
-import { closing } from '../applications/submit.ts';
+import { closing, notTaking } from '../applications/stopped.ts';
 import { applicationsDb } from '../applications/tables.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { AttachmentArgs } from './context.ts';
@@ -102,7 +102,8 @@ export function uploadHandlers(deps: ApplicationDependencies) {
     // Sent back for changes, the application was sent in time: the round's closing does not apply.
     if (draft.status === 'draft') {
       const round = await closing(tx, draft);
-      if (!round.taking) throw deps.notFound();
+      const shut = await notTaking(tx, round);
+      if (shut !== null) throw deps.refuse(409, shut);
       if (round.closed && round.late_policy === 'refuse') throw deps.refuse(409, refusals.closed);
     }
     const field = await fileQuestion(tx, draft, fieldId);
