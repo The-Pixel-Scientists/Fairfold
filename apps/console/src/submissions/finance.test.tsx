@@ -267,6 +267,22 @@ describe('a submission’s budget and payments', () => {
     expect(sent.map(({ key }) => key)).toContain(send);
   });
 
+  it('sends nothing while the payments come to more than the award (#1072)', async () => {
+    const [paid, due] = schedule.payments;
+    const owed = { ...due, basis: 'liability', condition: '' };
+    reads({
+      [`GET ${PAYMENTS}`]: ok({
+        ...schedule,
+        paymentsOn: true,
+        payments: [paid, owed],
+        totals: { ...schedule.totals, unscheduledMinor: -700_000 },
+      }),
+    });
+    const { panel } = await openTab();
+    expect(await panel.findByText('These payments add up to more than the award')).toBeDefined();
+    expect(panel.queryByRole('button', { name: /^Send to Payments/ })).toBeNull();
+  });
+
   it('sends a payment to Payments where it is switched on, and keeps its id on a save', async () => {
     const [paid, due] = schedule.payments;
     const sentTo = { ...due, sent: { status: 'waiting', at: '2027-10-01T09:00:00.000Z' } };

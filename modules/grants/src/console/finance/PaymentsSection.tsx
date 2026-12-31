@@ -10,6 +10,7 @@ import {
   ErrorSummary,
   FormField,
   Input,
+  Notice,
   Panel,
   Select,
   Stats,
@@ -359,6 +360,8 @@ function PaymentsView({
     ),
   });
   const { unsignedBy } = schedule;
+  /** The award was lowered after its payments were scheduled (#1072). */
+  const over = (schedule.totals.unscheduledMinor ?? 0) < 0 && schedule.changes !== 'never';
   const paymentsAction = (payment: Payment) => {
     const due = `the payment due ${formatDate(payment.dueOn)}`;
     const send = () =>
@@ -370,7 +373,12 @@ function PaymentsView({
       });
     const contingent = payment.basis === 'contingent';
     if (payment.sent === null) {
-      if (payment.paidOn !== null || payment.held !== null || schedule.changes === 'never') {
+      if (
+        payment.paidOn !== null ||
+        payment.held !== null ||
+        schedule.changes === 'never' ||
+        over
+      ) {
         return null;
       }
       if (confirming === payment.id) {
@@ -481,6 +489,14 @@ function PaymentsView({
           },
         ]}
       />
+      {over && (
+        <Notice tone="warning" title="These payments add up to more than the award">
+          <p>
+            The award has changed since they were scheduled. Lower them to fit it. None can be sent
+            to be paid until then.
+          </p>
+        </Notice>
+      )}
       {schedule.payments.length === 0 ? (
         <p className="text-body text-muted">No payments are scheduled yet.</p>
       ) : (

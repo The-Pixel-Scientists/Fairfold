@@ -117,8 +117,16 @@ export function DecisionsTable({
       header: 'Amount',
       align: 'end',
       sortable: true,
-      cell: (row) =>
-        row.decision?.amount ? formatMoney(row.decision.amount) : <Missing>No amount</Missing>,
+      cell: (row) => (
+        <>
+          {row.decision?.amount ? formatMoney(row.decision.amount) : <Missing>No amount</Missing>}
+          {row.decision?.overScheduled && (
+            <span className="block text-sm text-danger">
+              {formatMoney(row.decision.overScheduled)} scheduled
+            </span>
+          )}
+        </>
+      ),
     },
     {
       key: 'release',

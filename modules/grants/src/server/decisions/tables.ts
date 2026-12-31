@@ -44,6 +44,7 @@ type DecisionTables = {
     status: AssignmentStatus;
   };
   'grants.budget_line': { application_id: string; planned_minor: string };
+  'grants.payment': { application_id: string; amount_minor: string };
   'grants.score': { assignment_id: string; criterion_id: string; score: number };
   'grants.decision': {
     id: Generated<string>;

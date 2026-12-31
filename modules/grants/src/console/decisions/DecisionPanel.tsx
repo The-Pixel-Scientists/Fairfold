@@ -6,6 +6,7 @@ import {
   buttonClassName,
   Link,
   LoadingState,
+  Notice,
   Panel,
   useCan,
   useLoad,
@@ -75,6 +76,22 @@ function Body({
               ? 'Private: the applicant sees nothing until decisions are released.'
               : `Released on ${formatMoment(releasedAt)}.`}
           </p>
+          {decision.overScheduled && (
+            <Notice
+              tone="warning"
+              title={
+                decision.amount
+                  ? `The payments scheduled add up to ${formatMoney(decision.overScheduled)}, more than this award`
+                  : `Payments of ${formatMoney(decision.overScheduled)} are still scheduled`
+              }
+            >
+              <p>
+                {decision.amount
+                  ? 'Lower them under Budget, countries and payments. None can be sent to be paid until they fit the award.'
+                  : 'This decision makes no award, so none of them can be sent to be paid.'}
+              </p>
+            </Notice>
+          )}
           {releasedAt !== null && <DecisionConversation submissionId={submission.id} />}
         </div>
       )}

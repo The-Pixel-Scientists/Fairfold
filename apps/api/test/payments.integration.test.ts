@@ -1282,6 +1282,50 @@ describe('an instalment of an award', () => {
     expect((await ok(send())).payments[0]).toMatchObject({ held: null, sent: {} });
   });
 
+  it('is not sent while the schedule comes to more than the award (#1072)', async () => {
+    const id = await awarded(tenantA, undefined, false);
+    const saved = await ok(
+      schedule(
+        lead,
+        'PUT',
+        '',
+        { payments: [fresh('2027-05-01', 720_000), fresh('2027-11-01', 480_000)] },
+        id,
+      ),
+    );
+    const decide = (amountMinor: number) =>
+      ok<{ overScheduled?: object }>(
+        call(
+          lead,
+          'PUT',
+          `/submissions/${id}/decision`,
+          { outcome: 'accepted', amount: { amountMinor, currency: 'GBP' } },
+          false,
+          '/api/console',
+        ),
+      );
+    expect((await decide(1_200_000)).overScheduled).toBeUndefined();
+    expect((await decide(500_000)).overScheduled).toEqual({
+      amountMinor: 1_200_000,
+      currency: 'GBP',
+    });
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query('UPDATE grants.decision SET released_by = $2 WHERE application_id = $1', [
+        id,
+        lead.id,
+      ]),
+    );
+    const [first] = saved.payments;
+    if (first === undefined) throw new Error('The schedule was not saved.');
+    const send = () => schedule(lead, 'POST', `/${first.id}/send`, undefined, id);
+    await says(send(), grantsMessages.scheduleOverAward);
+    await ok(
+      schedule(lead, 'PUT', '', { payments: [{ ...row(first), amountMinor: 500_000 }] }, id),
+    );
+    await ok(send());
+    await ok(schedule(lead, 'POST', `/${first.id}/take-back`, undefined, id));
+  });
+
   it('goes without an agreement only once somebody says so, where several usually sign (#802)', async () => {
     const usually = (needed: number) =>
       asMigratorIn(tenantA.id, (client) =>

@@ -519,9 +519,8 @@ export function financeHandlers(
     if (deps.payments === undefined || !(await deps.payments.on(tx))) {
       throw deps.refuse(409, financeMessages.paymentsOff);
     }
-    if ((await award(tx, submissionId)) === null) {
-      throw deps.refuse(409, financeMessages.notAwarded);
-    }
+    const awardMinor = await award(tx, submissionId);
+    if (awardMinor === null) throw deps.refuse(409, financeMessages.notAwarded);
     if (row.paid_on !== null) throw deps.refuse(409, financeMessages.alreadyPaid);
     if (await isClosed(tx, submissionId)) throw deps.refuse(409, awardMessages.closed);
     const inPayments = row.requested_at !== null && (await statesOf(tx, [row.id])).has(row.id);
@@ -531,6 +530,10 @@ export function financeHandlers(
       if (hold === 'release') throw deps.refuse(409, awardMessages.paymentNotReleased);
       if (hold === 'agreement') throw deps.refuse(409, awardMessages.notAccepted);
       if (hold === 'conditions') throw deps.refuse(409, awardMessages.conditionsOpen);
+      // The award may have been lowered since its schedule was saved (#1072).
+      if ((await readPayments(tx, submissionId)).totals.scheduledMinor > awardMinor) {
+        throw deps.refuse(409, financeMessages.scheduleOverAward);
+      }
       if (unsigned && input.query.withoutAgreement !== 'yes') {
         throw deps.refuse(409, awardMessages.noAgreementWritten);
       }

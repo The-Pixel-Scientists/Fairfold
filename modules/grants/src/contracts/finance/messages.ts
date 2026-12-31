@@ -28,6 +28,8 @@ export const financeMessages = {
   notAwarded:
     'This application has no award, so it has no payments. Record an award in its decision first.',
   overAward: 'These payments add up to more than the award. Lower them, or change the award.',
+  scheduleOverAward:
+    'The payments scheduled add up to more than the award, so none can be sent. Lower them to fit the award first.',
   instalmentGone:
     'One of these payments is no longer on the schedule. Reload the page, then make your changes again.',
   sentFixed:
