@@ -142,6 +142,7 @@ import {
   partyWarehouse,
   peopleByIds,
 } from '@pixel-scientists/party/server';
+import { openRightsRequests, recordErasureElsewhere } from '@pixel-scientists/privacy/server';
 
 import type { SubjectRules } from './audit/writer.ts';
 import { meetingPackHandler } from './modules/governance-pack.ts';
@@ -833,7 +834,10 @@ export function composeModules(
         portalOrigin: deps.mail.portalOrigin,
       }),
       ...retentionRoutes,
-      ...erasureRoutes(deps.jobs, heldBy(composed.holds), deps.auth),
+      ...erasureRoutes(deps.jobs, heldBy(composed.holds), deps.auth, () => composed.erasure, {
+        open: openRightsRequests,
+        erased: recordErasureElsewhere,
+      }),
       route(
         getWarehouseSnapshot,
         warehouseSnapshotHandler({
@@ -926,14 +930,14 @@ export function composeModules(
       route(partyRecordRoutes.updatePersonFields, records.updatePersonFields, {
         replay: records.getPersonFields,
       }),
-      route(partyChangeRoutes.getMyOrganisationChange, changes.getMyOrganisationChange),
-      route(partyChangeRoutes.askForOrganisationChange, changes.askForOrganisationChange),
-      route(partyChangeRoutes.withdrawOrganisationChange, changes.withdrawOrganisationChange),
-      route(partyChangeRoutes.listChangeRequests, changes.listChangeRequests),
       route(partyContactStopRoutes.getContactStops, records.getContactStops),
       route(partyContactStopRoutes.recordContactStop, records.recordContactStop, {
         replay: records.getContactStops,
       }),
+      route(partyChangeRoutes.getMyOrganisationChange, changes.getMyOrganisationChange),
+      route(partyChangeRoutes.askForOrganisationChange, changes.askForOrganisationChange),
+      route(partyChangeRoutes.withdrawOrganisationChange, changes.withdrawOrganisationChange),
+      route(partyChangeRoutes.listChangeRequests, changes.listChangeRequests),
       route(partyChangeRoutes.getChangeRequest, changes.getChangeRequest),
       route(partyChangeRoutes.approveChangeRequest, changes.approveChangeRequest),
       route(partyChangeRoutes.declineChangeRequest, changes.declineChangeRequest),

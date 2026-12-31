@@ -13,18 +13,21 @@ import type { RouteDefinition } from '@pixel-scientists/ui';
 
 import type { NavigationSession } from './navigation.ts';
 
+/** Whether the tool is on and the member holds the permission. */
+export function useMay(module: SwitchableModuleId, permission: string): boolean {
+  const { state } = useSession();
+  if (state.status !== 'ready') return false;
+  const modules = (state.session as NavigationSession).modules;
+  return moduleOn(module, modules?.includes(module)) && hasPermission(state.session, permission);
+}
+
 export function onlyWhen<P extends object>(
   module: SwitchableModuleId,
   permission: string,
   Part: ComponentType<P>,
 ): ComponentType<P> {
   function Allowed(props: P) {
-    const { state } = useSession();
-    if (state.status !== 'ready') return null;
-    const modules = (state.session as NavigationSession).modules;
-    const may =
-      moduleOn(module, modules?.includes(module)) && hasPermission(state.session, permission);
-    return may ? <Part {...props} /> : null;
+    return useMay(module, permission) ? <Part {...props} /> : null;
   }
   Allowed.displayName = `When(${module}, ${permission})`;
   return Allowed;

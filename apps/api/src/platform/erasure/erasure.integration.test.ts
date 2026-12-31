@@ -848,6 +848,8 @@ describe('nothing erases without a request', () => {
     });
     const erasure = routes.filter(({ contract }) => contract.path.includes('erasure'));
     expect(erasure.map(({ contract }) => `${contract.method} ${contract.path}`)).toEqual([
+      // What stands in the way, read before anyone confirms.
+      'GET /console/people/:personId/erasure-preview',
       'POST /console/erasure-requests',
       'GET /console/erasure-requests/:requestId',
       // What it would keep, read before anyone starts it.

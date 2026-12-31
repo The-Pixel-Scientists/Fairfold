@@ -9,10 +9,12 @@ import { setUpConsoleTests } from '../../testing/render.tsx';
 import { administrator, heading, ok } from '../settings/testing.ts';
 import {
   PARTY,
+  PREVIEW,
   READ_ERASURE,
   REQUEST,
   REQUEST_ERASURE,
   STEP_UP,
+  clearPreview,
   confirmItIsYou,
   expectNothingKept,
   open,
@@ -69,6 +71,43 @@ describe('the erasure confirmation', () => {
     expect(screen.getByText(/restoring a backup does not bring the data back/)).toBeTruthy();
     expect(screen.getByText('It cannot be undone.')).toBeTruthy();
     expectNothingKept();
+  });
+
+  it('shows the requests they have open and what stays, before anything is confirmed', async () => {
+    await openConfirmation({
+      [PREVIEW]: ok({
+        onHold: false,
+        kept: [
+          {
+            basis: 'gift_aid_records',
+            table: 'fundraising.gift_aid',
+            count: 1,
+            until: '2033-01-31',
+          },
+        ],
+        openRequests: [
+          { id: REQUEST, kind: 'access', receivedOn: '2026-12-01', dueOn: '2027-01-04' },
+        ],
+      }),
+    });
+
+    expect(screen.getByText('They are still waiting for an answer from you')).toBeTruthy();
+    expect(screen.getByText(/A copy of their data, asked for on 1 December 2026/)).toBeTruthy();
+    expect(screen.getByText(/due by 4 January 2027/)).toBeTruthy();
+    expect(screen.getByText(/Gift Aid declarations, until 31 January 2033/)).toBeTruthy();
+    expect(button()).toBeTruthy();
+  });
+
+  it('says a legal hold stops it, and offers no form', async () => {
+    const user = userEvent.setup();
+    open(`/settings/subject-access/people/${PARTY}/erasure`, {
+      [STEP_UP]: ok(administrator()),
+      [PREVIEW]: ok({ ...clearPreview, onHold: true }),
+    });
+    await confirmItIsYou(user);
+
+    expect(await screen.findByText('A legal hold stops this erasure')).toBeTruthy();
+    expect(screen.queryByRole('form', { name: /Erase personal data/ })).toBeNull();
   });
 
   it('keeps the button blocked until a reason is chosen and the box is ticked', async () => {

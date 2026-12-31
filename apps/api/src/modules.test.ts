@@ -18,6 +18,7 @@ import {
   readErasureRequest,
   readSubjectAccessDocument,
   readSubjectAccessRequest,
+  readErasurePreview,
   requestErasure,
   requestSubjectAccess,
 } from '@pixel-scientists/domain/platform/subject-access';
@@ -178,6 +179,7 @@ import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import {
   partyPreferenceRoutes,
   partyChangeRoutes,
+  partyContactStopRoutes,
   partyRecordRoutes,
   partyRoutes,
 } from '@pixel-scientists/party/contracts';
@@ -289,6 +291,7 @@ describe('composeModules', () => {
       addEmbedOrigin,
       removeEmbedOrigin,
       ...Object.values(retentionRoutes),
+      readErasurePreview,
       requestErasure,
       readErasureRequest,
       getWarehouseSnapshot,
@@ -309,6 +312,7 @@ describe('composeModules', () => {
       getPublicEmbedOrigins,
       ...Object.values(partyRoutes),
       ...Object.values(partyRecordRoutes),
+      ...Object.values(partyContactStopRoutes),
       ...Object.values(partyChangeRoutes),
     ];
     const grants: readonly RouteContract[] = [

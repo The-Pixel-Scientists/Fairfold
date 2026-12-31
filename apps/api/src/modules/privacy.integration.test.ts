@@ -465,6 +465,62 @@ describe('erasure from a request', () => {
   });
 });
 
+describe('erasure from Settings, for a person with requests open (#1181)', () => {
+  const preview = (member: Member, id: string) =>
+    send(member, 'GET', `/console/people/${id}/erasure-preview`);
+
+  it('shows the open requests first, and keeps the erasure on each and on no closed one', async () => {
+    const subject = await person(tenantA);
+    const log = (change: Record<string, unknown> = {}) =>
+      answer<Created>(
+        send(adminA, 'POST', '/console/rights-requests', requestBody(subject, change)),
+        201,
+      );
+    const asked = await log();
+    const over = await log({ kind: 'complaint' });
+    await answer(
+      send(adminA, 'POST', `/console/rights-requests/${over.id}/closure`, {
+        on: '2026-11-17',
+        reason: 'withdrawn',
+      }),
+    );
+
+    expect(await answer(preview(adminA, subject))).toEqual({
+      onHold: false,
+      kept: [expect.objectContaining({ basis: 'request_records' })],
+      openRequests: [
+        { id: asked.id, kind: 'access', receivedOn: '2026-11-10', dueOn: '2026-12-10' },
+      ],
+    });
+
+    const { requestId } = await answer<{ requestId: string }>(
+      send(
+        adminA,
+        'POST',
+        '/console/erasure-requests',
+        { partyId: subject, reason: 'tenant_instruction', confirm: true },
+        { recent: true },
+      ),
+      202,
+    );
+    const shown = (id: string) =>
+      answer<{ erasureRequestId: string | null }>(
+        send(adminA, 'GET', `/console/rights-requests/${id}`),
+      );
+    expect((await shown(asked.id)).erasureRequestId).toBe(requestId);
+    expect((await shown(over.id)).erasureRequestId).toBeNull();
+    expect(await audited(tenantA, 'privacy.rights_request.erasure_started', asked.id)).toEqual([
+      { subject_party_id: subject },
+    ]);
+  });
+
+  it('is for whoever may erase, and answers another tenant’s person as a missing one', async () => {
+    const subject = await person(tenantA);
+    expect((await preview(managerA, subject)).statusCode).toBe(403);
+    expectLooksMissing(await preview(adminB, subject), await preview(adminB, randomUUID()));
+  });
+});
+
 describe('somebody who asks you to stop (#1178)', () => {
   const stops = (id: string) => `/console/people/${id}/contact-stops`;
   /** Somebody who agreed to hear about funding by email and by phone. */

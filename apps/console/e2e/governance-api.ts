@@ -116,6 +116,11 @@ export async function stubGovernance(
         updatedAt: '2026-10-01T09:00:00.000Z',
         consents: [],
       }),
+      [`GET /console/people/${PARTY}/erasure-preview`]: ok({
+        onHold: false,
+        kept: [],
+        openRequests: [],
+      }),
       'POST /console/subject-access-requests': guarded(accepted),
       'POST /console/erasure-requests': guarded(accepted),
       [`GET /console/subject-access-requests/${REQUEST}`]: ok(ready),

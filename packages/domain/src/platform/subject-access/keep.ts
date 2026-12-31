@@ -51,3 +51,16 @@ export const erasureKeptSchema = z.strictObject({
 });
 
 export type ErasureKept = z.infer<typeof erasureKeptSchema>;
+
+/** One line for each reason: two tables kept for the same one say it once, with the later day. */
+export function keptByReason(kept: readonly ErasureKept[]): ErasureKept[] {
+  const reasons = new Map<string, ErasureKept>();
+  for (const next of kept) {
+    const held = reasons.get(next.basis);
+    const later =
+      held === undefined ||
+      (held.until !== null && (next.until === null || next.until > held.until));
+    if (later) reasons.set(next.basis, next);
+  }
+  return [...reasons.values()];
+}
