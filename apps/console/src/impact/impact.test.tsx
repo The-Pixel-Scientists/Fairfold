@@ -117,6 +117,7 @@ const summary = {
       resultCount: 1,
       latestPeriodEnd: '2026-06-30',
       target: 120,
+      towardsTarget: 30,
       baseline: null,
     },
     {
@@ -125,6 +126,7 @@ const summary = {
       resultCount: 0,
       latestPeriodEnd: null,
       target: null,
+      towardsTarget: null,
       baseline: null,
     },
   ],
@@ -848,6 +850,7 @@ describe('results across the portfolio', () => {
         value: 90,
         resultCount: 4,
         target: 120,
+        towardsTarget: 90,
         baseline: null,
         grantCount: 3,
         byProgramme: [
@@ -856,6 +859,7 @@ describe('results across the portfolio', () => {
             value: 80,
             resultCount: 3,
             target: 100,
+            towardsTarget: 80,
             baseline: null,
             grantCount: 3,
           },
@@ -864,6 +868,7 @@ describe('results across the portfolio', () => {
             value: 10,
             resultCount: 1,
             target: 20,
+            towardsTarget: 10,
             baseline: null,
             grantCount: 0,
           },
@@ -878,6 +883,7 @@ describe('results across the portfolio', () => {
         value: null,
         resultCount: 0,
         target: null,
+        towardsTarget: null,
         baseline: null,
         grantCount: 0,
         byProgramme: [],
@@ -920,11 +926,11 @@ describe('results across the portfolio', () => {
     expect(saved).toHaveLength(1);
     const lines = (await text(saved[0] ?? new Blob())).replace(/^\uFEFF/, '').split('\r\n');
     expect(lines.slice(0, 5)).toEqual([
-      'Outcome,Indicator,Unit,Programme,Combined figure,Target,Baseline,Progress (%),Grants reporting,Results',
-      'Less isolation,Walks led,count,All programmes,90,120,,75,3,4',
-      'Less isolation,Walks led,count,Digital Inclusion,80,100,,80,3,3',
-      'Less isolation,Walks led,count,The funder’s own,10,20,,50,0,1',
-      'Less isolation,Cost per walk,GBP,All programmes,,,,,0,0',
+      'Outcome,Indicator,Unit,Programme,Combined figure,Target,Counts towards the target,Baseline,Progress (%),Grants reporting,Results',
+      'Less isolation,Walks led,count,All programmes,90,120,90,,75,3,4',
+      'Less isolation,Walks led,count,Digital Inclusion,80,100,80,,80,3,3',
+      'Less isolation,Walks led,count,The funder’s own,10,20,10,,50,0,1',
+      'Less isolation,Cost per walk,GBP,All programmes,,,,,,0,0',
     ]);
     click.mockRestore();
   });
