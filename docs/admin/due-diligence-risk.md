@@ -59,6 +59,10 @@ the words under **Risk ratings** in **Settings**.
 To add a figure the registers do not hold, choose **Enter an income** and give
 the amount, its currency, the year end and where it came from.
 
+When two organisations are merged, the one you keep also shows the screening,
+matches, incomes and ratings of the one merged into it. Its rating is the
+newest that either was given.
+
 Ratings and entered incomes are kept for 6 years from the day they were given,
 and a nightly job then deletes them. An organisation nobody has rated since then
 shows no rating.

@@ -4,6 +4,8 @@
 // the saved checks the queue lists. An organisation's figures from the
 // registers come from its lookup snapshots (migration 0054).
 
+import { partiesMergedInto, partyMergeSet } from '@pixel-scientists/party/server';
+
 import type { Income, Rating, RiskSettings } from '../../contracts/index.ts';
 import { assureDb, iso, type Tx } from '../checklists/context.ts';
 
@@ -53,8 +55,12 @@ export async function readRules(tx: Tx): Promise<RiskSettings & { id: string | n
 const day = (value: Date | string): string =>
   typeof value === 'string' ? value.slice(0, 10) : value.toISOString().slice(0, 10);
 
-/** Every income on record for the organisation: the registers' and those entered, newest first. */
+/**
+ * Every income on record for the organisation and those merged into it: the
+ * registers' and those entered, newest first.
+ */
 export async function readIncomes(tx: Tx, organisationId: string): Promise<Income[]> {
+  const organisationIds = await partyMergeSet(tx, organisationId);
   const registry = await db(tx)
     .selectFrom('assure.lookup_snapshot')
     .select((eb) => [
@@ -63,7 +69,7 @@ export async function readIncomes(tx: Tx, organisationId: string): Promise<Incom
       eb.cast<string>('accounts_period_end', 'text').as('period_end'),
       'fetched_at',
     ])
-    .where('organisation_id', '=', organisationId)
+    .where('organisation_id', 'in', organisationIds)
     .where('income_minor', 'is not', null)
     .where('income_currency', 'is not', null)
     .where('accounts_period_end', 'is not', null)
@@ -80,7 +86,7 @@ export async function readIncomes(tx: Tx, organisationId: string): Promise<Incom
       'source',
       'created_at',
     ])
-    .where('organisation_id', '=', organisationId)
+    .where('organisation_id', 'in', organisationIds)
     .orderBy('year_end', 'desc')
     .orderBy('created_at', 'desc')
     .limit(20)
@@ -115,12 +121,16 @@ export async function readIncomes(tx: Tx, organisationId: string): Promise<Incom
   );
 }
 
-/** Every rating the organisation has had, newest first. */
+/**
+ * Every rating the organisation has had, newest first. Ratings given to an
+ * organisation merged into it are among them: a merge moves no rating, and
+ * loses none.
+ */
 export async function readRatings(tx: Tx, organisationId: string): Promise<Rating[]> {
   const rows = await db(tx)
     .selectFrom('assure.organisation_rating')
     .select(['id', 'rating', 'signals', 'created_at'])
-    .where('organisation_id', '=', organisationId)
+    .where('organisation_id', 'in', await partyMergeSet(tx, organisationId))
     .orderBy('created_at', 'desc')
     .orderBy('id', 'desc')
     .limit(100)
@@ -133,22 +143,33 @@ export async function readRatings(tx: Tx, organisationId: string): Promise<Ratin
   }));
 }
 
-/** The newest rating of each organisation named. */
+/** The newest rating of each organisation named, counting those of organisations merged into it. */
 export async function currentRatings(
   tx: Tx,
   organisationIds: readonly string[],
 ): Promise<Map<string, Rating['rating']>> {
   if (organisationIds.length === 0) return new Map();
+  const merged = await partiesMergedInto(tx, organisationIds);
   const rows = await db(tx)
     .selectFrom('assure.organisation_rating')
-    .select(['organisation_id', 'rating'])
+    .select(['organisation_id', 'rating', 'created_at'])
     .distinctOn('organisation_id')
-    .where('organisation_id', 'in', [...new Set(organisationIds)])
+    .where('organisation_id', 'in', [
+      ...new Set([...organisationIds, ...[...merged.values()].flat()]),
+    ])
     .orderBy('organisation_id')
     .orderBy('created_at', 'desc')
     .orderBy('id', 'desc')
     .execute();
-  return new Map(rows.map((row) => [row.organisation_id, row.rating as Rating['rating']]));
+  const newest = new Map(rows.map((row) => [row.organisation_id, row]));
+  const current = new Map<string, Rating['rating']>();
+  for (const id of new Set(organisationIds)) {
+    const [last] = [id, ...(merged.get(id) ?? [])]
+      .flatMap((one) => newest.get(one) ?? [])
+      .sort((a, b) => b.created_at.getTime() - a.created_at.getTime());
+    if (last !== undefined) current.set(id, last.rating as Rating['rating']);
+  }
+  return current;
 }
 
 /**

@@ -15,7 +15,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase } from '../../../../packages/db/src/database.ts';
 import { trustedTenantId, withTenant } from '../../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../../packages/db/test/connect.ts';
-import { addVisit, runRow, snapshotRow } from '../../../../packages/db/test/assure/fixtures.ts';
+import {
+  addList,
+  addVisit,
+  matchRow,
+  runRow,
+  snapshotRow,
+} from '../../../../packages/db/test/assure/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import {
   asMigratorIn,
@@ -24,6 +30,8 @@ import {
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
 import { assureRepoint, closeMergedFlags } from './party-repoint.ts';
+import { currentRatings, readRatings } from './risk/store.ts';
+import { matchPage, partyRuns } from './screening/store.ts';
 
 type Client = Parameters<typeof addVisit>[0];
 
@@ -132,6 +140,58 @@ beforeAll(() => {
 
 afterAll(async () => {
   await db.destroy();
+});
+
+describe('what a merge leaves readable', { timeout: 120_000 }, () => {
+  it("shows the survivor's reader the loser's screening, confirmed match and rating", async () => {
+    const fixture = await addFixture();
+    const { tenant, loserOrganisation: loser, survivorOrganisation: survivor, run } = fixture;
+    const match = await asMigratorIn(tenant.id, async (client) => {
+      const list = await addList(client);
+      const id = await insertRow(
+        client,
+        'assure.screening_match',
+        matchRow(tenant, run, loser, list),
+      );
+      await insertRow(client, 'assure.match_decision', {
+        tenant_id: tenant.id,
+        match_id: id,
+        outcome: 'confirmed',
+        reason_code: 'identity_confirmed',
+        decided_by: fixture.member,
+      });
+      await insertRow(client, 'assure.organisation_rating', {
+        tenant_id: tenant.id,
+        organisation_id: loser,
+        rating: 'high',
+        rated_by: fixture.member,
+      });
+      return id;
+    });
+    const seen = () =>
+      withTenant(db, trustedTenantId(tenant.id), async (tx) => ({
+        runs: (await partyRuns(tx, survivor, 10)).map(({ id }) => id),
+        matches: (await matchPage(tx, { partyId: survivor }, null)).rows.map(({ id, status }) => ({
+          id,
+          status,
+        })),
+        ratings: (await readRatings(tx, survivor)).map(({ rating }) => rating),
+        current: (await currentRatings(tx, [survivor])).get(survivor),
+      }));
+    expect(await seen()).toEqual({ runs: [], matches: [], ratings: [], current: undefined });
+    await asMigratorIn(tenant.id, (client) =>
+      client.query("UPDATE party.party SET status = 'merged', merged_into = $2 WHERE id = $1", [
+        loser,
+        survivor,
+      ]),
+    );
+    expect(await seen()).toEqual({
+      runs: [run],
+      matches: [{ id: match, status: 'confirmed' }],
+      ratings: ['high'],
+      current: 'high',
+    });
+  });
 });
 
 describe('the assure re-point', { timeout: 120_000 }, () => {

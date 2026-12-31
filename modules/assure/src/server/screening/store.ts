@@ -3,11 +3,13 @@
 // The screening store (ADR 0031): the only place the list, runs, matches and
 // decisions are read and written. Columns are the ones the classification map
 // lists; the tenant is the transaction's own and times are the database's.
-// Nothing here reads or writes a party or grants table, and nothing writes a
+// Nothing here reads or writes a party or grants table, but for asking party
+// which records were merged into one, and nothing writes a
 // decision but insertDecision(), which only a named member's request calls.
 
 import type { Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/assure';
+import { partyMergeSet } from '@pixel-scientists/party/server';
 
 import type {
   Match,
@@ -457,10 +459,10 @@ export async function readRun(tx: Tx, runId: string): Promise<ScreeningRun | nul
   return row === undefined ? null : toRun(row);
 }
 
-/** A party's newest runs, newest first. */
+/** A party's newest runs, newest first, with those of parties merged into it: a merge moves none. */
 export async function partyRuns(tx: Tx, partyId: string, limit: number): Promise<ScreeningRun[]> {
   const rows = await runColumns(tx)
-    .where('r.party_id', '=', partyId)
+    .where('r.party_id', 'in', await partyMergeSet(tx, partyId))
     .orderBy('r.created_at', 'desc')
     .orderBy('r.id')
     .limit(limit)
@@ -512,7 +514,10 @@ export async function matchPage(
     .orderBy('m.created_at')
     .orderBy('m.id')
     .limit(PAGE_SIZE + 1);
-  if (query.partyId !== undefined) select = select.where('m.party_id', '=', query.partyId);
+  // A party's matches are also those of the parties merged into it, so a merge hides none.
+  if (query.partyId !== undefined) {
+    select = select.where('m.party_id', 'in', await partyMergeSet(tx, query.partyId));
+  }
   if (query.raisedBefore !== undefined) {
     const before = query.raisedBefore;
     select = select.where((eb) =>

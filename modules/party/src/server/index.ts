@@ -94,7 +94,7 @@ export {
   partyErasureTarget,
   type ErasureTarget,
 } from './erasure.ts';
-export { partyMergeSet, partySubjectData } from './subject-data.ts';
+export { partiesMergedInto, partyMergeSet, partySubjectData } from './subject-data.ts';
 export {
   readOrganisationSnapshot,
   readOrganisationSnapshotNames,
