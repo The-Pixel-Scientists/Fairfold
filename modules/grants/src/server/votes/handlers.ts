@@ -184,12 +184,29 @@ export function voteHandlers(deps: VoteDependencies) {
     input: { params, body },
   }: VoteArgs<OneVote & { body: VoteBody }>): Promise<VoteDetail> {
     const vote = await draft(tx, params.voteId);
+    const values = columns(body, vote.timezone);
     await voteDb(tx)
       .updateTable('grants.vote')
-      .set({ ...columns(body, vote.timezone), updated_by: context.membership.id })
+      .set({ ...values, updated_by: context.membership.id })
       .where('id', '=', vote.id)
       .execute();
-    await record(context, 'grants.vote.changed', vote.id);
+    const { title, sign_up: signUp, postcode_areas: areas } = values;
+    await record(context, 'grants.vote.changed', vote.id, {
+      ...(title === vote.title
+        ? {}
+        : { 'grants.vote.title': { before: vote.title, after: title } }),
+      ...(signUp === vote.sign_up
+        ? {}
+        : { 'grants.vote.sign_up': { before: vote.sign_up, after: signUp } }),
+      ...(areas.join() === vote.postcode_areas.join()
+        ? {}
+        : {
+            'grants.vote.postcode_areas': {
+              before: vote.postcode_areas.join(', '),
+              after: areas.join(', '),
+            },
+          }),
+    });
     return show(tx, vote.id);
   }
 

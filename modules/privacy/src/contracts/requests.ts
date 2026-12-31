@@ -124,6 +124,11 @@ export const extensionInputSchema = z.strictObject({
 export const closeInputSchema = z.strictObject({
   ...onShape,
   reason: choice(closeReasons, m.closeReason),
+  /**
+   * Whether an objection was to marketing, which an objection closed as
+   * completed must say: true stops all of it, on every channel (ADR 0033).
+   */
+  stopMarketing: z.boolean().optional(),
 });
 
 export const clockSchema = z.strictObject({

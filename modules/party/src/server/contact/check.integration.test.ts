@@ -112,6 +112,25 @@ describe('mayContact for marketing', () => {
     expect(await check(a, person, marketing)).toEqual({ allowed: false, code: 'suppressed' });
   });
 
+  it('refuses the record that stays when one that asked to stop is merged into it', async () => {
+    const [stays, stopped] = [await addPersonA(), await addPersonA()];
+    await consent(stays, 'given');
+    await suppress(stopped);
+    expect(await check(a, stays, marketing)).toEqual({ allowed: true });
+    const mergedInto = (survivor: string | null) =>
+      asMigratorIn(a.id, (client) =>
+        client.query('UPDATE party.party SET status = $3, merged_into = $2 WHERE id = $1', [
+          stopped,
+          survivor,
+          survivor === null ? 'active' : 'merged',
+        ]),
+      );
+    await mergedInto(stays);
+    expect(await check(a, stays, marketing)).toEqual({ allowed: false, code: 'suppressed' });
+    await mergedInto(null);
+    expect(await check(a, stays, marketing)).toEqual({ allowed: true });
+  });
+
   it('refuses an erased person', async () => {
     const person = await addPersonA();
     await consent(person, 'given');

@@ -685,7 +685,7 @@ export function registerRoutes(
               const member = { ...caller, files, workflow };
               const act = async (): Promise<unknown> => {
                 if (lastChange !== undefined) {
-                  await refuseStale(tx, lastChange, input.params, openedAt(request.headers));
+                  await refuseStale(tx, lastChange, input, openedAt(request.headers));
                 }
                 return handler({ tx, context: member, input });
               };

@@ -78,7 +78,7 @@ const sealingKeys = ({ settings }: Settings) =>
     ? undefined
     : credentialKeys(settings.connect.secret, 'tps-engage-service-link-credential');
 
-function hashingKeys({ settings }: Settings): SuppressionKeys | undefined {
+export function hashingKeys({ settings }: Settings): SuppressionKeys | undefined {
   if (settings.marketing === undefined) return undefined;
   const { versions, current } = settings.marketing.suppression;
   return suppressionKeys(

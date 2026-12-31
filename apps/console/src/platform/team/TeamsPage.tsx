@@ -25,7 +25,7 @@ import { TEAMS_PATH, TEAM_PATH } from './paths.ts';
 import { ConfirmDialog, NameDialog } from './TeamDialogs.tsx';
 import { useTeamChanges } from './useTeamChanges.tsx';
 
-type Open = { kind: 'create' } | { kind: 'rename' | 'archive'; team: TeamSummary };
+type Open = { kind: 'create' } | { kind: 'rename' | 'archive' | 'restore'; team: TeamSummary };
 
 const loadTeams = () => callApi(listTeams, {}).then(({ teams }) => teams);
 
@@ -79,7 +79,15 @@ function TeamsView() {
       header: <span className="sr-only">Actions</span>,
       align: 'end',
       cell: (team) =>
-        team.archivedAt === null && (
+        team.archivedAt !== null ? (
+          <Button
+            onClick={() => {
+              setOpen({ kind: 'restore', team });
+            }}
+          >
+            Restore <span className="sr-only">{team.name}</span>
+          </Button>
+        ) : (
           <span className="flex justify-end gap-2">
             <Button
               onClick={() => {
@@ -163,9 +171,27 @@ function TeamsView() {
                 {...common}
                 danger
                 title={`Archive ${open.team.name}?`}
-                description="Its members will no longer see records assigned to it. The team and its history stay on file."
+                description={
+                  <>
+                    <p>
+                      Its members will no longer see records assigned to it. A restricted case that
+                      only this team is on is left with nobody who can open it, so put somebody else
+                      on those first.
+                    </p>
+                    <p className="mt-2">You can restore the team later, with its members.</p>
+                  </>
+                }
                 submit="Archive team"
                 change={{ kind: 'archive', team: open.team }}
+              />
+            )}
+            {open?.kind === 'restore' && (
+              <ConfirmDialog
+                {...common}
+                title={`Restore ${open.team.name}?`}
+                description={`${plural(open.team.memberCount, 'member', 'members')} will see the records assigned to it again.`}
+                submit="Restore team"
+                change={{ kind: 'restore', team: open.team }}
               />
             )}
             {done.dialog}

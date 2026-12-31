@@ -44,7 +44,8 @@ export async function readImport(tx: Tx, id: string): Promise<ImportJob | undefi
         eb.fn.count<string>('duplicate_party_id').as('duplicates'),
         count.filterWhere(matched).as('matched'),
         count.filterWhere(eb.and([matched, unchanged])).as('same'),
-        count.filterWhere(eb.and([matched, outcome('left')])).as('left_same'),
+        count.filterWhere(eb.and([matched, unchanged, outcome('left')])).as('left_same'),
+        count.filterWhere(eb.and([matched, eb.not(unchanged), outcome('left')])).as('left_out'),
         count.filterWhere(eb.and([eb.not(matched), outcome('left')])).as('left_duplicates'),
         count.filterWhere(outcome('moved_on')).as('moved_on'),
       ];
@@ -85,6 +86,7 @@ export async function readImport(tx: Tx, id: string): Promise<ImportJob | undefi
             linked: job.linked_count,
             same: Number(tally.left_same),
             movedOn: Number(tally.moved_on),
+            leftOut: Number(tally.left_out),
             skippedDuplicates: Number(tally.left_duplicates),
             skippedErrors: withErrors,
           }

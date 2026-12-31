@@ -518,6 +518,7 @@ export const subjectTables: Readonly<
       'created_by',
       'requested_at',
       'requested_by',
+      'updated_at',
     ),
   },
   'grants.agreement': {

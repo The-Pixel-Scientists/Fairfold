@@ -348,7 +348,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
     const db = partyDb(tx);
     const person = await db
       .selectFrom('party.person')
-      .select(['id', 'given_name', 'family_name', 'email', 'phone', 'updated_at'])
+      .select(['id', 'given_name', 'family_name', 'email', 'phone', 'updated_at', 'user_id'])
       .where('id', '=', personId)
       .executeTakeFirst();
     if (person === undefined) throw notFound();
@@ -360,6 +360,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
       familyName: person.family_name,
       email: person.email,
       phone: person.phone,
+      hasAccount: person.user_id !== null,
       organisations: (await organisationsOfContact(tx, personId)).map(({ id, name }) => ({
         id,
         name,

@@ -169,6 +169,8 @@ export const budgetSchema = z.object({
     actualMinor: z.int(),
     underspendMinor: z.int(),
   }),
+  /** When any line last changed (ADR 0089). Left out where nobody saves the budget whole. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Budget = z.infer<typeof budgetSchema>;
@@ -307,6 +309,8 @@ export const paymentScheduleSchema = z.object({
     paidMinor: z.int(),
     unscheduledMinor: z.int().nullable(),
   }),
+  /** When any instalment last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type PaymentSchedule = z.infer<typeof paymentScheduleSchema>;
@@ -425,6 +429,7 @@ export const getBudget = defineRoute({
 export const setBudget = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/submissions/:submissionId/budget',
   summary: "Replace a submission's project budget",
   params: submission,
@@ -444,6 +449,7 @@ export const getPayments = defineRoute({
 export const setPayments = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/submissions/:submissionId/payments',
   summary: "Replace an award's payment schedule",
   params: submission,

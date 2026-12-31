@@ -19,6 +19,7 @@ import {
   useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 
 import { MAX_BUDGET_LINES } from '../../contracts/index.ts';
@@ -71,10 +72,11 @@ function BudgetEditor({
   const today = useTenantToday();
   const [drafts, setDrafts] = useState(() => lineDraftsOf(budget.lines, budget.currency));
   const nextKey = useRef(0);
+  const opened = useOpened({ updatedAt: budget.updatedAt ?? null });
   const form = useSubmit(
     [...drafts.flatMap((_, index) => LINE_BOXES.map((box) => lineBox(index, box))), 'add-line'],
     naming(lineBoxFor, async () => {
-      onDone(await saveBudget(submissionId, budgetBody(drafts)));
+      onDone(await opened((options) => saveBudget(submissionId, budgetBody(drafts), options)));
     }),
   );
 

@@ -109,6 +109,36 @@ describe("a funder's own fields", () => {
       region: 'south',
     });
 
+    // How many records have each choice, and what a save does once one has gone (#1153).
+    const uses = await answer<{ inUse: unknown[] }>(t.send(t.adminA, 'GET', settings));
+    expect(uses.inUse).toEqual([
+      { field: 'region', option: 'north', records: 1 },
+      { field: 'region', option: 'south', records: 1 },
+    ]);
+    const other = { key: 'west', label: 'West' };
+    const gone = { ...region, options: [region.options[1], other] };
+    await answer(t.send(t.adminA, 'PUT', settings, { fields: [gone, matched] }));
+    await answer(t.send(t.managerA, 'PUT', organisation, { values: { region: null } }));
+    await answer(t.send(t.adminA, 'PUT', settings, { fields: [region, matched] }));
+    expect((await answer<Values>(t.send(t.managerA, 'GET', organisation))).values).toEqual({
+      region: 'north',
+    });
+
+    // What each value said before is in the organisation's value history (#1156).
+    await answer(t.send(t.managerA, 'PUT', organisation, { values: { region: 'south' } }));
+    const history = await answer<{ entries: unknown[] }>(
+      t.send(t.managerA, 'GET', organisation.replace(/fields$/, 'history')),
+    );
+    expect(history.entries).toMatchObject([
+      {
+        fieldId: 'organisation.custom.region',
+        fieldName: 'Region',
+        previousValue: 'North',
+        newValue: 'South',
+      },
+      { fieldId: 'organisation.custom.region', previousValue: null, newValue: 'North' },
+    ]);
+
     const audits = await t.rows<{ action: string; changes: Record<string, unknown> }>(
       `SELECT action, changes FROM app.audit_event
         WHERE action IN ('grants.application.fields_changed', 'party.organisation.updated',

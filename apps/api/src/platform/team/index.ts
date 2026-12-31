@@ -23,6 +23,7 @@ import {
 import type { Auth } from '../../auth/index.ts';
 import { ApiError } from '../../problems.ts';
 import { route, type Handler, type Route } from '../../routes/register.ts';
+import { changeOf } from '../../routes/stale.ts';
 import { inviteMemberHandler, revokeInvitationHandler } from './invitations.ts';
 import {
   changeMemberRolesHandler,
@@ -37,6 +38,7 @@ import {
   listTeamRolesHandler,
   ownRoleById,
   removeTeamRoleHandler,
+  shippedRoleChange,
   updateTeamRoleHandler,
 } from './roles.ts';
 
@@ -66,8 +68,8 @@ export function teamRoutes(auth: TeamAuth): readonly Route[] {
     route(createTeamRole, createTeamRoleHandler, {
       replay: ({ tx, id }) => ownRoleById(tx, id),
     }),
-    route(updateTeamRole, updateTeamRoleHandler),
-    route(changeShippedRole, changeShippedRoleHandler),
+    route(updateTeamRole, updateTeamRoleHandler, changeOf('app.tenant_role', 'roleId')),
+    route(changeShippedRole, changeShippedRoleHandler, shippedRoleChange),
     route(removeTeamRole, removeTeamRoleHandler),
   ];
 }

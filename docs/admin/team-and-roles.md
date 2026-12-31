@@ -28,6 +28,15 @@ address, sets up an authenticator app and accepts. Until then the invitation
 stays under **Invitations waiting**. To cancel it, choose the revoke button on
 its row and confirm.
 
+An invitation ends early if whoever sent it leaves the team, is suspended or
+can no longer manage it. It then shows as ended, and you can invite the person
+again. Before you make such a change, the page names the invitations that end
+with it.
+
+Somebody who already uses your portal, such as a trustee or a past applicant,
+can be invited at the address they use there. They keep their portal access and
+gain the roles you tick.
+
 If the person is already on the team, the page tells you so.
 
 ## What each role can do

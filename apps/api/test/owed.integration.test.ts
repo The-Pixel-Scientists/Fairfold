@@ -36,6 +36,7 @@ import { approvalKinds, createWorkflowService } from '../src/platform/approvals/
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { events } from './settings-api.ts';
 import { smtpTestSettings, testAuth, testSession } from './support.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -531,6 +532,12 @@ describe('writing it off', () => {
     expect(done).toMatchObject({ state: 'written_off', leftMinor: 0 });
     await refused(call(approver, 'POST', `${at}/approve`), financeRefusals.owedWriteOffSettled);
     expect((await ok(call(clerk, 'POST', `${OWED}/${id}/reopen`))).leftMinor).toBe(50_000);
+    const [event] = (await events(tenantA, 'finance.owed.reopened')).filter(
+      (row) => row.entity_id === id,
+    );
+    expect(event?.changes).toMatchObject({
+      'finance.owed.close_reason': { before: 'The charity has closed.', after: '' },
+    });
   });
 
   it('is rejected with a reason or withdrawn by whoever asked, and leaves it owed', async () => {

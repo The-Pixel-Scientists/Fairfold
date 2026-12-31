@@ -68,7 +68,18 @@ your own a year or two ahead.
 3. To take one off the list, choose **Remove** beside it.
 
 Days that have passed stay on the list, so a deadline already counted across
-one does not move. A funder keeps at most 400 days off.
+one does not move. A funder keeps at most 400 days off, none before 2000.
+
+## Choose how many people must approve
+
+In **Settings**, **Approvals**, choose how many people must approve each
+thing, such as a payment run. A change applies to approvals asked for from
+then on. If fewer people than that have a role that lets them approve it, the
+page says so, because nothing could be approved.
+
+If you keep **Delegated authority** in Governance, a rule there for the same
+kind of approval decides instead of the number here. The page says so beside
+each one, with what the rules ask at each amount.
 
 ## Use your own words
 

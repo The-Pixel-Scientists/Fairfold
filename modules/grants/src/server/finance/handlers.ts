@@ -55,6 +55,41 @@ import { isEnteredDay } from '@pixel-scientists/domain/platform';
 type Submission = { params: { submissionId: string } };
 type Instalment = { params: { submissionId: string; paymentId: string } };
 
+/**
+ * When a grant's budget or its payment schedule last changed, whichever line
+ * it was (ADR 0089). With nothing in it, that is when the application was
+ * begun, so the first save of one is checked too. Null for no such grant.
+ */
+async function lastChanged(
+  tx: Tx,
+  table: 'grants.budget_line' | 'grants.payment',
+  applicationId: string,
+): Promise<Date | null> {
+  const db = financeDb(tx);
+  const line = await db
+    .selectFrom(table)
+    .select('updated_at')
+    .where('application_id', '=', applicationId)
+    .orderBy('updated_at', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  if (line !== undefined) return line.updated_at;
+  const application = await db
+    .selectFrom('grants.application')
+    .select('created_at')
+    .where('id', '=', applicationId)
+    .executeTakeFirst();
+  return application?.created_at ?? null;
+}
+
+/** The same, for the save about to be made: the application is held first, as the save holds it. */
+export const moneyChange =
+  (table: 'grants.budget_line' | 'grants.payment') =>
+  async (tx: Tx, { submissionId = '' }: Readonly<Record<string, string>>): Promise<Date | null> =>
+    (await submittedApplication(tx, submissionId, { lock: true })) === undefined
+      ? null
+      : lastChanged(tx, table, submissionId);
+
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
 /** The countries in one pair of lists and not the other, each named with its list. */
@@ -165,6 +200,7 @@ export function financeHandlers(
           await funderToday(tx),
         ),
       },
+      updatedAt: (await lastChanged(tx, 'grants.budget_line', applicationId))?.toISOString(),
     };
   }
 
@@ -247,6 +283,7 @@ export function financeHandlers(
           sum(earlier.map((row) => Number(row.amount_minor))),
         unscheduledMinor: awardMinor === null ? null : awardMinor - scheduledMinor,
       },
+      updatedAt: (await lastChanged(tx, 'grants.payment', applicationId))?.toISOString(),
     };
   }
 

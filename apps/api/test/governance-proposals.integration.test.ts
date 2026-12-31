@@ -500,6 +500,15 @@ describe('changing a proposal', () => {
     expect(await answer<Proposal>(send('PUT', `${PROPOSALS}/${id}`, body))).toMatchObject({
       title: 'Renew the hall lease',
     });
+    const [changed] = (await events(t.tenantA, 'governance.proposal.changed')).filter(
+      (row) => row.entity_id === id,
+    );
+    expect(changed?.changes).toEqual({
+      'governance.proposal.title': {
+        before: proposalBody(group.board).title,
+        after: 'Renew the hall lease',
+      },
+    });
 
     await answer(reply(group.mary, id, 'for'));
     const refused = await answer<Problem>(

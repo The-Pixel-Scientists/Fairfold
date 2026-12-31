@@ -35,8 +35,14 @@ never below 12 months. See
 
 Choose a row, or press Enter on it, to open its details. **What changed**
 lists each field with its old and new value, where the software kept them.
-Some values are not kept, and the details say "Not recorded". The log
-shows the names of team members only, never an applicant's. A trustee who is
+For a list, such as a role's permissions, it shows what was added and what was
+taken away. Some values are not kept, and the details say "Not recorded".
+
+For a change to your team, the log also says whose access changed, which role
+it was, or who was invited. These come from the records as they are now, so
+the name of somebody you have since erased no longer shows.
+
+The log shows the names of team members only, never an applicant's. A trustee who is
 not also on your team is shown as an applicant is, without a name.
 
 ## Find an event
@@ -75,7 +81,8 @@ deleted after the date the page shows. Each row has the time in your time zone
 and in UTC, who acted, the action in words and as a code, the module, what the
 event was about, and what changed.
 
-Asking for an export is itself recorded, with the filters you used.
+Asking for an export is itself recorded. Open that event to see the filters you
+used.
 
 ## Reading the log is not recorded
 

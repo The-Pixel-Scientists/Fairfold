@@ -2,6 +2,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   applyVariation,
@@ -64,14 +65,14 @@ export const loadSpendHistory = async (submissionId: string) => {
   return { budget, work: history.work, reports: history.reports };
 };
 
-export const saveBudget = (submissionId: string, body: BudgetInput) =>
-  call(setBudget, { params: { submissionId }, body });
+export const saveBudget = (submissionId: string, body: BudgetInput, options: OpenedAt) =>
+  call(setBudget, { params: { submissionId }, body }, options);
 
 export const loadPayments = (submissionId: string) =>
   call(getPayments, { params: { submissionId } });
 
-export const savePayments = (submissionId: string, body: PaymentsInput) =>
-  call(setPayments, { params: { submissionId }, body });
+export const savePayments = (submissionId: string, body: PaymentsInput, options: OpenedAt) =>
+  call(setPayments, { params: { submissionId }, body }, options);
 
 export const sendToPayments = (
   submissionId: string,

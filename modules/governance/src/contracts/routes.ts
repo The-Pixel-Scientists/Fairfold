@@ -288,6 +288,7 @@ export const updateDelegationRule = defineRoute({
   ...delegations,
   ...rule,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/delegation-rules/:ruleId',
   summary: 'Change a delegation rule',
   body: delegationRuleInputSchema,

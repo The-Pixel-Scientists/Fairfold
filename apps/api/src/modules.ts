@@ -80,6 +80,7 @@ import {
   voteRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
+  moneyChange,
   applicationTasksAbout,
   boardPackRequestHandlers,
   csvExportHandlers,
@@ -124,6 +125,7 @@ import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
 import {
   partyChangeRoutes,
+  partyContactStopRoutes,
   partyRecordRoutes,
   partyRoutes,
 } from '@pixel-scientists/party/contracts';
@@ -141,6 +143,7 @@ import {
   partyWarehouse,
   peopleByIds,
 } from '@pixel-scientists/party/server';
+import { openRightsRequests, recordErasureElsewhere } from '@pixel-scientists/privacy/server';
 
 import type { SubjectRules } from './audit/writer.ts';
 import { meetingPackHandler } from './modules/governance-pack.ts';
@@ -226,7 +229,7 @@ import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
 import { casesComposition } from './modules/cases.ts';
 import { connectComposition } from './modules/connect.ts';
-import { consentComposition } from './modules/consent.ts';
+import { consentComposition, stopHasher } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
 import { dcaComposition } from './modules/dca.ts';
 import { engageComposition } from './modules/engage.ts';
@@ -715,7 +718,11 @@ export function composeModules(
   const deps = moduleDependencies(inputs);
   const composed = composedFor(inputs, factories, () => modules.routes);
   const party = partyHandlers({ notFound, refuse });
-  const records = partyRecordHandlers({ notFound, refuse });
+  const records = partyRecordHandlers({
+    notFound,
+    refuse,
+    hashAddress: stopHasher(deps),
+  });
   const partyChanges = partyProposals({ notFound });
   const triageChanges = triageProposals({ notFound });
   const changes = changeRequestHandlers({ notFound, refuse });
@@ -830,7 +837,10 @@ export function composeModules(
         portalOrigin: deps.mail.portalOrigin,
       }),
       ...retentionRoutes,
-      ...erasureRoutes(deps.jobs, heldBy(composed.holds), deps.auth),
+      ...erasureRoutes(deps.jobs, heldBy(composed.holds), deps.auth, () => composed.erasure, {
+        open: openRightsRequests,
+        erased: recordErasureElsewhere,
+      }),
       route(
         getWarehouseSnapshot,
         warehouseSnapshotHandler({
@@ -922,6 +932,10 @@ export function composeModules(
       }),
       route(partyRecordRoutes.updatePersonFields, records.updatePersonFields, {
         replay: records.getPersonFields,
+      }),
+      route(partyContactStopRoutes.getContactStops, records.getContactStops),
+      route(partyContactStopRoutes.recordContactStop, records.recordContactStop, {
+        replay: records.getContactStops,
       }),
       route(partyChangeRoutes.getMyOrganisationChange, changes.getMyOrganisationChange),
       route(partyChangeRoutes.askForOrganisationChange, changes.askForOrganisationChange),
@@ -1047,9 +1061,13 @@ export function composeModules(
       route(assistedRoutes.checkAssistedEligibility, grants.checkAssistedEligibility),
       route(assistedRoutes.submitAssistedApplication, grants.submitAssistedApplication),
       route(financeRoutes.getBudget, grants.getBudget),
-      route(financeRoutes.setBudget, grants.setBudget),
+      route(financeRoutes.setBudget, grants.setBudget, {
+        lastChange: moneyChange('grants.budget_line'),
+      }),
       route(financeRoutes.getPayments, grants.getPayments),
-      route(financeRoutes.setPayments, grants.setPayments),
+      route(financeRoutes.setPayments, grants.setPayments, {
+        lastChange: moneyChange('grants.payment'),
+      }),
       route(financeRoutes.sendPayment, grants.sendPayment),
       route(financeRoutes.takeBackPayment, grants.takeBackPayment),
       route(financeRoutes.getCommitments, grants.getCommitments),
@@ -1611,7 +1629,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getDelegationRule({ tx, context, input: { params: { ruleId: created(id) } } }),
       }),
-      route(governanceRoutes.updateDelegationRule, governance.updateDelegationRule),
+      route(
+        governanceRoutes.updateDelegationRule,
+        governance.updateDelegationRule,
+        changeOf('governance.delegation_rule', 'ruleId'),
+      ),
       route(governanceRoutes.removeDelegationRule, governance.removeDelegationRule),
       route(governanceRoutes.checkDelegation, governance.checkDelegation),
       route(governanceRoutes.listMembers, governance.listMembers),

@@ -65,6 +65,14 @@ merge gets a link to the list instead. A name that is only similar is left to
 the list, because it is so common. A pair you mark as not duplicates goes
 from here too.
 
+## Merge records nobody suggested
+
+Some duplicates only a person can spot, such as someone who is here under two
+surnames. On either record's page, choose **Merge with another record**, find
+the other one and choose **Compare with** its name. You go to the same
+comparison as from the list, and nothing is merged until you confirm it. Only
+someone who may merge records sees the button.
+
 ## Mark a pair as not duplicates
 
 Each row has **Mark as not duplicates**. It asks "Why are they not
@@ -78,7 +86,8 @@ duplicates?" with these choices:
 The dialog says "Nothing is merged or changed. These two records are not
 suggested again."
 
-The pair leaves the list. CRM keeps the dismissal, with its reason and who
+The pair leaves the list, and there is no way to put it back. If you marked it
+by mistake, use **Merge with another record** on either record's page. CRM keeps the dismissal, with its reason and who
 made it, as the record of what staff decided.
 
 ## Compare two records

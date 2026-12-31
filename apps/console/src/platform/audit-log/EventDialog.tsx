@@ -27,10 +27,38 @@ function Side({ name, change, side }: { name: string; change: Change; side: 'bef
   );
 }
 
+/** What a list gained and lost. Null when it is not a list on both sides, or only its order changed. */
+function listChange({ before, after }: Change) {
+  if (!Array.isArray(before) || !Array.isArray(after)) return null;
+  const added = after.filter((item) => !before.includes(item));
+  const taken = before.filter((item) => !after.includes(item));
+  return added.length + taken.length === 0 ? null : { added, taken };
+}
+
+/** Long lists are compared for the reader: two of 76 codes hide the one that changed (#1157). */
+function Values({ change }: { change: Change }) {
+  const list = listChange(change);
+  return (
+    <dl className="grid gap-x-4 gap-y-1 text-body sm:grid-cols-2">
+      {list === null ? (
+        <>
+          <Side name="Before" change={change} side="before" />
+          <Side name="After" change={change} side="after" />
+        </>
+      ) : (
+        <>
+          <Side name="Added" change={{ after: list.added }} side="after" />
+          <Side name="Taken away" change={{ after: list.taken }} side="after" />
+        </>
+      )}
+    </dl>
+  );
+}
+
 function Changes({ changes }: { changes: AuditEvent['changes'] }) {
   const fields = Object.entries(changes);
   if (fields.length === 0) {
-    return <p className="text-body text-muted">This event did not change any fields.</p>;
+    return <p className="text-body text-muted">The log holds no details of what changed.</p>;
   }
   return (
     <ul aria-label="Changed fields" className="flex flex-col divide-y divide-divider">
@@ -43,10 +71,7 @@ function Changes({ changes }: { changes: AuditEvent['changes'] }) {
           {change.before === undefined && change.after === undefined ? (
             <p className="text-body">Changed</p>
           ) : (
-            <dl className="grid gap-x-4 gap-y-1 text-body sm:grid-cols-2">
-              <Side name="Before" change={change} side="before" />
-              <Side name="After" change={change} side="after" />
-            </dl>
+            <Values change={change} />
           )}
         </li>
       ))}
@@ -87,6 +112,9 @@ export function EventDialog({ event, zone, onClose }: EventDialogProps) {
                 term: 'Record',
                 value: `${entityLabel(event.entityType)} (${entityModule(event.entityType)})`,
               },
+              ...(event.entityName === undefined
+                ? []
+                : [{ term: 'About', value: event.entityName }]),
               {
                 term: 'Record ID',
                 value: <span className="font-mono text-sm break-all">{event.entityId}</span>,

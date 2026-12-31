@@ -150,6 +150,10 @@ done** beside a task when it is finished. A request can have up to 100 tasks.
 Choose **Close request**, then say how it ended: Completed, Refused, Withdrawn
 by the person, or Identity not confirmed. A closed request cannot change.
 
+When you close an objection as completed, say whether they objected to
+marketing. If they did, all marketing to them stops, by email, text, phone and
+post. They can start it again only by agreeing from their own account.
+
 ## Reminder emails
 
 Every morning at 07:45 UK time, Fairfold emails everyone who may manage rights

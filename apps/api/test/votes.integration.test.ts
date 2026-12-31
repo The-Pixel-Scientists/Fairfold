@@ -219,6 +219,10 @@ describe('setting a vote up', () => {
     expect((await answer<VoteDetail>(move(id, 'draft'))).state).toBe('draft');
     await answer(t.send(t.managerA, 'PUT', path(id), vote({ title: 'Changed', closesAt: at(4) })));
     expect((await read(id)).title).toBe('Changed');
+    const [event] = await t.events('grants.vote.changed', [id]);
+    expect(event).toMatchObject({
+      changes: { 'grants.vote.title': { before: vote().title, after: 'Changed' } },
+    });
   });
 
   it('only moves a closing time later, and never opens a vote again', async () => {

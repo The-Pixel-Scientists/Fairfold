@@ -34,6 +34,19 @@ const repointed = (table: string, ids: readonly { id: string }[]): RepointRow[] 
 const ended = (table: string, ids: readonly { id: string }[]): RepointRow[] =>
   ids.map(({ id }) => ({ table, rowId: id, change: 'link_ended' }));
 
+/**
+ * One line for each row, the first, as the merge keeps them. A booking or a
+ * notice names a person and a member and moves for both, and what was settled
+ * then moves with its member.
+ */
+function eachOnce(rows: readonly RepointRow[]): RepointRow[] {
+  const seen = new Set<string>();
+  return rows.filter(({ table, rowId }) => {
+    const key = `${table}:${rowId}`;
+    return !seen.has(key) && seen.add(key);
+  });
+}
+
 type MemberFacts = Pick<
   MemberRow,
   | 'id'
@@ -548,7 +561,7 @@ async function repoint(
     .set(mergedStatus(survivor, loser))
     .where('id', '=', survivor.id)
     .execute();
-  return { ok: true, rows };
+  return { ok: true, rows: eachOnce(rows) };
 }
 
 /**

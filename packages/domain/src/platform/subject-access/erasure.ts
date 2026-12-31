@@ -13,6 +13,7 @@ import { z } from 'zod';
 
 import { idSchema } from '../../id.ts';
 import { messages } from '../messages.ts';
+import { erasureKeptSchema } from './keep.ts';
 import { failureCodeSchema, tableNameSchema } from './schemas.ts';
 
 export const erasureReasons = ['subject_request', 'tenant_instruction'] as const;
@@ -42,5 +43,39 @@ export const erasureStatusSchema = z.discriminatedUnion('status', [
   z.strictObject({ ...requested, status: z.literal('done'), counts: erasureCountsSchema }),
   z.strictObject({ ...requested, status: z.literal('failed'), failureCode: failureCodeSchema }),
 ]);
+
+/** The kinds of request a person makes of their data, as Data Protection logs them. */
+export const rightsRequestKinds = [
+  'access',
+  'rectification',
+  'erasure',
+  'restriction',
+  'portability',
+  'objection',
+  'automated_decision',
+  'complaint',
+] as const;
+
+export const openRightsRequestSchema = z.strictObject({
+  id: idSchema,
+  kind: z.enum(rightsRequestKinds),
+  receivedOn: z.iso.date(),
+  /** Null while its clock is stopped. */
+  dueOn: z.iso.date().nullable(),
+});
+
+export type OpenRightsRequest = z.infer<typeof openRightsRequestSchema>;
+
+/** What stands in the way of an erasure, what it would leave and what the person is still waiting for. */
+export const personErasurePreviewSchema = z.strictObject({
+  /** An open legal hold: the erasure is refused until somebody lifts it. */
+  onHold: z.boolean(),
+  /** What stays because the law says to keep it. */
+  kept: z.array(erasureKeptSchema),
+  /** The person's own requests about their data that nobody has closed. */
+  openRequests: z.array(openRightsRequestSchema),
+});
+
+export type PersonErasurePreview = z.infer<typeof personErasurePreviewSchema>;
 
 export type ErasureStatus = z.infer<typeof erasureStatusSchema>;

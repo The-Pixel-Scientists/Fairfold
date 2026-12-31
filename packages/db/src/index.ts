@@ -27,6 +27,7 @@ export {
   pinnedDefinitions,
   type ClassifiedAnswer,
 } from './classification-answers.ts';
+export { customChoicesHeld, type ChoiceHeld } from './custom-choices.ts';
 export {
   CLIENT_ROLES,
   createDatabase,
@@ -40,6 +41,7 @@ export { tenantRoleRows, type TenantRoleRow } from './tenant-roles.ts';
 export {
   lockLastChange,
   lockSettingsChange,
+  lockTenantChange,
   type CheckedTable,
   type SettingsTable,
 } from './last-change.ts';

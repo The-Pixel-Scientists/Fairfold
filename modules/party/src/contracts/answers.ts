@@ -124,6 +124,8 @@ export const consolePersonSchema = z.object({
   /** Null for somebody staff added who has none. */
   email: z.string().nullable(),
   phone: z.string().nullable(),
+  /** They sign in with the address, so only they change it. Without an account, staff can correct it. */
+  hasAccount: z.boolean().optional(),
   /** Organisations the person is a current contact for. */
   organisations: z.array(z.object({ id: idSchema, name: z.string() })),
   consents: z.array(consentSchema),

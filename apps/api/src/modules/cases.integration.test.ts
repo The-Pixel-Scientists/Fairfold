@@ -1290,6 +1290,14 @@ describe('settings', () => {
     await ok(send(admin, 'PUT', '/console/case-settings', { lists }));
     const made = await refer(openService, { source: 'library' });
     expect(made.source).toBe('library');
+    const [saved] = await events(tenant, 'cases.setting.updated');
+    const usual = defaultCaseLists.sources.map(({ label }) => label).join(', ');
+    expect(saved?.changes).toEqual({
+      'cases.setting.lists': {
+        before: [`sources: ${usual}`],
+        after: [`sources: ${usual}, The library`],
+      },
+    });
     await refused(
       send(admin, 'PUT', '/console/case-settings', { lists: defaultCaseLists }),
       409,

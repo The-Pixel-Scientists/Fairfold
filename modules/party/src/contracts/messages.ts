@@ -23,7 +23,7 @@ export const partyMessages = {
   phone: 'Enter a phone number, like 01632 960 001 or +44 7700 900 982.',
   identifierOncePerType: 'Add each type of number only once.',
   emailHeld:
-    'This person has an email address already. Only they can change it, from their own account.',
+    'This person signs in with their email address. Only they can change it, from their own account.',
   scheme: "Choose a UK register, or enter another register's code from org-id.guide, like US-EIN.",
   otherIdentifier:
     'Enter the number as the register writes it: up to 40 letters, numbers, brackets, dots, slashes, underscores or hyphens.',
@@ -42,6 +42,9 @@ export const partyMessages = {
     'This number was checked against its register, so it stays. Change the number if it is wrong.',
   suppressionReason:
     'Choose a reason: unsubscribed, bounced, complained, Fundraising Preference Service request or staff entry.',
+  stopReason: 'Choose how they asked: they told you, or a Fundraising Preference Service request.',
+  stopChannels: 'Choose at least one way of contacting them to stop.',
+  stopFps: 'A Fundraising Preference Service request stops all marketing. Choose all marketing.',
   purposeNotOffered:
     'Choose one of the things this funder offers to contact you about. Refresh the page to see them.',
   skipCode:

@@ -8,12 +8,20 @@
 // beside these routes.
 
 import { partyPreferenceRoutes } from '@pixel-scientists/party/contracts';
-import { preferenceHandlers } from '@pixel-scientists/party/server';
+import { preferenceHandlers, type HashAddress } from '@pixel-scientists/party/server';
 
+import { addressHash } from '../email/suppression-hash.ts';
 import { unsubscribeKeys } from '../email/unsubscribe-token.ts';
 import { unsubscribeRoutes, unsubscribeStoreOn } from '../public/unsubscribe/index.ts';
 import { route, type Route } from '../routes/register.ts';
-import type { ModuleFactory } from './types.ts';
+import { hashingKeys } from './engage-service.ts';
+import type { ModuleDependencies, ModuleFactory } from './types.ts';
+
+/** Hashes the address a stop is kept with, on a server with the marketing secrets; none is kept without. */
+export function stopHasher(deps: Pick<ModuleDependencies, 'settings'>): HashAddress {
+  const keys = hashingKeys(deps);
+  return (tenantId, address) => (keys === undefined ? null : addressHash(keys, tenantId, address));
+}
 
 export const consentComposition: ModuleFactory = ({ database, settings, platform }) => {
   const preferences = preferenceHandlers({ refuse: platform.refuse });

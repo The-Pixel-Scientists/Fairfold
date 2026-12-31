@@ -58,6 +58,7 @@ export const deps: PrivacyDependencies = {
   queueReminder: () => Promise.resolve(),
   breachManagers: () => Promise.resolve([]),
   queueDeadlineReminder: () => Promise.resolve(),
+  stopMarketing: () => Promise.reject(new Error('A test of an objection gives its own.')),
   personNames: () => Promise.resolve(new Map()),
 };
 

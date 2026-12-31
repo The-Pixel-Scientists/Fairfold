@@ -10,8 +10,11 @@ import { z } from 'zod';
 
 import { defineRoute } from '../../api/route.ts';
 import { slugSchema } from '../tenant.ts';
-import { consentPurposesSettingSchema } from '../consent-purposes.ts';
-import { customFieldsSchema } from '../fields.ts';
+import {
+  consentPurposesResponseSchema,
+  consentPurposesSettingSchema,
+} from '../consent-purposes.ts';
+import { customFieldsResponseSchema, customFieldsSchema } from '../fields.ts';
 import { navigationLayoutSchema, navigationSettingsResponseSchema } from '../navigation.ts';
 import { wordingSettingsResponseSchema, wordingSettingsSchema } from '../wording.ts';
 import {
@@ -44,6 +47,7 @@ export const getSettings = defineRoute({
 export const updateSettings = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings',
   summary: "Change the tenant's name, time zone and fiscal year",
   body: settingsSchema,
@@ -61,6 +65,7 @@ export const getWording = defineRoute({
 export const updateWording = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/wording',
   summary: "Save the tenant's own words and the stages its new rounds start with",
   body: wordingSettingsSchema,
@@ -89,7 +94,7 @@ export const getCustomFields = defineRoute({
   method: 'GET',
   path: '/console/settings/custom-fields',
   summary: 'Read the fields the tenant defines for its organisations and grants',
-  responses: { 200: customFieldsSchema },
+  responses: { 200: customFieldsResponseSchema },
 });
 
 export const updateCustomFields = defineRoute({
@@ -98,7 +103,7 @@ export const updateCustomFields = defineRoute({
   path: '/console/settings/custom-fields',
   summary: "Save the tenant's own fields: their names, types, choices, records and classification",
   body: customFieldsSchema,
-  responses: { 200: customFieldsSchema },
+  responses: { 200: customFieldsResponseSchema },
 });
 
 export const getConsentPurposes = defineRoute({
@@ -106,18 +111,19 @@ export const getConsentPurposes = defineRoute({
   method: 'GET',
   path: '/console/settings/consent-purposes',
   summary: 'Read what people can agree to be contacted about',
-  responses: { 200: consentPurposesSettingSchema },
+  responses: { 200: consentPurposesResponseSchema },
 });
 
 /** A saved key stays: archive a purpose rather than removing it. */
 export const updateConsentPurposes = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/consent-purposes',
   summary:
     'Save what people can agree to be contacted about: names, descriptions and which are archived',
   body: consentPurposesSettingSchema,
-  responses: { 200: consentPurposesSettingSchema },
+  responses: { 200: consentPurposesResponseSchema },
 });
 
 export const getTheme = defineRoute({

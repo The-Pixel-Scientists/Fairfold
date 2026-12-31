@@ -374,9 +374,16 @@ export function resultHandlers(deps: ImpactDependencies) {
       ...(figure(found.value) === value
         ? {}
         : { 'impact.result.value': { before: figure(found.value), after: value } }),
-      ...(found.note === note ? {} : { 'impact.result.note': {} }),
+      ...(found.note === note ? {} : { 'impact.result.note': { before: found.note, after: note } }),
       ...(added.length + removed.length === 0 ? {} : { 'impact.result_evidence.file_id': {} }),
-      ...(recaptioned.length === 0 ? {} : { 'impact.result_evidence.caption': {} }),
+      ...(recaptioned.length === 0
+        ? {}
+        : {
+            'impact.result_evidence.caption': {
+              before: recaptioned.map(({ fileId }) => caption.get(fileId) ?? ''),
+              after: recaptioned.map((item) => item.caption),
+            },
+          }),
     };
     if (Object.keys(changes).length === 0) {
       return getResult({ tx, context, input: { params: { resultId } } });

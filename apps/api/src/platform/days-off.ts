@@ -6,31 +6,46 @@
 // before and after. Working-day deadlines read it through daysOffOf().
 
 import type { DB as AppDB } from '@pixel-scientists/db/generated/app';
-import { getDaysOff, updateDaysOff, type DaysOff } from '@pixel-scientists/domain/platform';
+import {
+  dayOffMessage,
+  EARLIEST_DAY_OFF,
+  getDaysOff,
+  isEnteredDay,
+  updateDaysOff,
+  type DaysOff,
+} from '@pixel-scientists/domain/platform';
 
 import type { TenantTransaction } from '../database.ts';
+import { ApiError } from '../problems.ts';
 import { route, type Handler, type Route } from '../routes/register.ts';
+import { tenantChange } from '../routes/stale.ts';
 
 type Tables = Pick<AppDB, 'app.tenant'>;
 
 const db = (tx: TenantTransaction) => tx.$extendTables<Tables>();
 
-/** The tenant's days off, `YYYY-MM-DD` in date order. */
-export async function daysOffOf(tx: TenantTransaction, tenant: string): Promise<string[]> {
+async function readDaysOff(tx: TenantTransaction, tenant: string) {
   const row = await db(tx)
     .selectFrom('app.tenant')
-    .select((eb) => eb.cast<string>('days_off', 'text').as('days_off'))
+    .select((eb) => [eb.cast<string>('days_off', 'text').as('days_off'), 'updated_at'])
     .where('id', '=', tenant)
     .executeTakeFirstOrThrow();
   // Read as text, {2026-12-25,2026-12-28}, so no date becomes an instant in some time zone.
   const list = row.days_off.slice(1, -1);
-  return list === '' ? [] : list.split(',').toSorted();
+  return {
+    dates: list === '' ? [] : list.split(',').toSorted(),
+    updatedAt: row.updated_at.toISOString(),
+  };
 }
+
+/** The tenant's days off, `YYYY-MM-DD` in date order. */
+export const daysOffOf = async (tx: TenantTransaction, tenant: string): Promise<string[]> =>
+  (await readDaysOff(tx, tenant)).dates;
 
 export const getDaysOffHandler: Handler<typeof getDaysOff> = async ({
   tx,
   context,
-}): Promise<DaysOff> => ({ dates: await daysOffOf(tx, context.session.tenant) });
+}): Promise<DaysOff> => readDaysOff(tx, context.session.tenant);
 
 export const updateDaysOffHandler: Handler<typeof updateDaysOff> = async ({
   tx,
@@ -39,6 +54,14 @@ export const updateDaysOffHandler: Handler<typeof updateDaysOff> = async ({
 }): Promise<DaysOff> => {
   const tenant = context.session.tenant;
   const before = await daysOffOf(tx, tenant);
+  const wrong = input.body.dates.findIndex(
+    (date) => !before.includes(date) && !isEnteredDay(date, EARLIEST_DAY_OFF),
+  );
+  if (wrong !== -1) {
+    throw new ApiError(400, dayOffMessage, {
+      errors: [{ field: `body.dates.${String(wrong)}`, message: dayOffMessage }],
+    });
+  }
   const after = input.body.dates.toSorted();
   if (before.join(',') !== after.join(',')) {
     await db(tx)
@@ -54,10 +77,10 @@ export const updateDaysOffHandler: Handler<typeof updateDaysOff> = async ({
       },
     });
   }
-  return { dates: after };
+  return readDaysOff(tx, tenant);
 };
 
 export const daysOffRoutes: readonly Route[] = [
   route(getDaysOff, getDaysOffHandler),
-  route(updateDaysOff, updateDaysOffHandler),
+  route(updateDaysOff, updateDaysOffHandler, tenantChange),
 ];

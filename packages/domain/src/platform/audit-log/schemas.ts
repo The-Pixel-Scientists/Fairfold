@@ -87,6 +87,8 @@ export const auditEventSchema = z.object({
   action: actionSchema,
   entityType: entityTypeSchema,
   entityId: idSchema,
+  /** What the record is called now, for the team's own: a member's name, a role's, or who was invited. */
+  entityName: z.string().optional(),
   actor: auditActorSchema,
   changes: z.record(changedFieldSchema, fieldChangeSchema),
 });

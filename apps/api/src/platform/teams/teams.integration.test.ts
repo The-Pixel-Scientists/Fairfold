@@ -263,7 +263,16 @@ describe('creating, renaming and archiving a team', { timeout: 60_000 }, () => {
     const team = await makeTeam(admin);
     const renamed = await call(admin, 'PATCH', `/${team.id}`, { name: uniqueName('Renamed') });
     expect(renamed.statusCode).toBe(200);
-    expect((await events(tenant, 'platform.team.renamed', team.id)).length).toBe(1);
+    const [event, ...others] = await events(tenant, 'platform.team.renamed', team.id);
+    expect(others).toEqual([]);
+    expect(event?.changes).toEqual({ 'app.team.name': {} });
+    // What it was called is kept beside the event, as free text is (ADR 0141).
+    const kept = await rows<{ value: string }>(
+      tenant,
+      "SELECT value FROM app.earlier_value WHERE entity_id = $1 AND field_id = 'app.team.name'",
+      [team.id],
+    );
+    expect(kept).toEqual([{ value: team.name }]);
     // The same name again changes nothing and writes nothing.
     await call(admin, 'PATCH', `/${team.id}`, { name: renamed.json<TeamSummary>().name });
     expect((await events(tenant, 'platform.team.renamed', team.id)).length).toBe(1);
@@ -286,6 +295,28 @@ describe('creating, renaming and archiving a team', { timeout: 60_000 }, () => {
     expect(late.statusCode).toBe(409);
     // An archived team's name is free again.
     expect((await call(admin, 'POST', '', { name: team.name })).statusCode).toBe(201);
+  });
+
+  it('restores an archived team with its members, unless its name is taken (#1159)', async () => {
+    const team = await makeTeam(admin);
+    const member = await add(tenant, 'reviewer');
+    await call(admin, 'PUT', `/${team.id}/members/${member.membershipId}`);
+    await call(admin, 'POST', `/${team.id}/archive`);
+    const other = (await call(admin, 'POST', '', { name: team.name })).json<TeamSummary>();
+
+    const clash = await call(admin, 'POST', `/${team.id}/restore`);
+    expect(clash.statusCode).toBe(409);
+    expect(clash.json<{ detail: string }>().detail).toMatch(/^Another team has this name now/);
+
+    await call(admin, 'PATCH', `/${other.id}`, { name: uniqueName('Other') });
+    const restored = await call(admin, 'POST', `/${team.id}/restore`);
+    expect(restored.statusCode).toBe(200);
+    expect(restored.json<TeamSummary>()).toEqual({ ...team, memberCount: 1, archivedAt: null });
+    await call(admin, 'POST', `/${team.id}/restore`);
+    expect((await events(tenant, 'platform.team.restored', team.id)).length).toBe(1);
+    expect(
+      (await call(admin, 'PATCH', `/${team.id}`, { name: uniqueName('Back') })).statusCode,
+    ).toBe(200);
   });
 
   it('lists every team of the tenant, archived ones too', async () => {

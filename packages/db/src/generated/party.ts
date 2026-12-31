@@ -172,6 +172,7 @@ export interface PartySuppression {
 }
 
 export interface PartyValueHistory {
+  by_import: Generated<boolean | null>;
   changed_at: Generated<Timestamp>;
   changed_by: string | null;
   client_id: Generated<string | null>;

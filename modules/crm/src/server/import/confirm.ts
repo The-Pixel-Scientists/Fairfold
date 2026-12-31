@@ -237,7 +237,7 @@ export function confirmHandlers(deps: CrmDependencies, imports: ImportDependenci
       if (row.matched_party_id !== null) {
         if (holders.get(referenceOf(cells)) !== row.matched_party_id) {
           outcome = 'moved_on';
-        } else if (status === 'change') {
+        } else if (status === 'change' && chosen.get(row.row_number) !== 'skip') {
           outcome = await update(row.matched_party_id, cells, row.compared, false);
         }
       } else if (choice === 'use' && row.duplicate_party_id !== null) {

@@ -69,6 +69,8 @@ export const teamRoleSchema = z.object({
   description: z.string(),
   permissions: z.array(z.string()),
   holders: z.int(),
+  /** When its row last changed (ADR 0089); the start of 1970 for a role still as shipped. Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type TeamRole = z.infer<typeof teamRoleSchema>;
@@ -113,6 +115,7 @@ export const createTeamRole = defineRoute({
 export const updateTeamRole = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/team/roles/:roleId',
   summary: "Rename a role of the funder's own or change what it lets people do",
   params: roleParams,
@@ -123,6 +126,7 @@ export const updateTeamRole = defineRoute({
 export const changeShippedRole = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/team/roles',
   summary: 'Change what a shipped role lets people do',
   body: shippedRoleChangeSchema,

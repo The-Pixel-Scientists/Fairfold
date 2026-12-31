@@ -136,6 +136,8 @@ export interface PrivacyDependencies {
     context: PrivacyContext,
     reminderId: string,
   ) => Promise<void>;
+  /** Records that the person asked for all marketing to stop, on every channel. */
+  readonly stopMarketing: (tx: Tx, context: PrivacyContext, personId: string) => Promise<void>;
   /** People's names by id, null where the record gives none. */
   readonly personNames: (
     tx: Tx,

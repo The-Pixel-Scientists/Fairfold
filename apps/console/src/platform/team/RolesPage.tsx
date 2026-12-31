@@ -40,6 +40,7 @@ import {
   SaidNotice,
 } from '@pixel-scientists/ui';
 import type { CheckboxOption } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -363,6 +364,8 @@ function RoleDialog({ role, label, grantable, hidden, onClose, run }: RoleDialog
     [grantable],
   );
 
+  const opened = useOpened(role && { updatedAt: role.updatedAt ?? null });
+
   const form = useSubmit(fields, () =>
     run(async () => {
       const body = { name, description, permissions: chosen as Permission[] };
@@ -374,15 +377,25 @@ function RoleDialog({ role, label, grantable, hidden, onClose, run }: RoleDialog
         };
       }
       if (role.kind === 'own' && role.id !== null) {
-        const saved = await callApi(updateTeamRole, { params: { roleId: role.id }, body });
+        const params = { roleId: role.id };
+        const saved = await opened((options) => callApi(updateTeamRole, { params, body }, options));
         return {
           message: `${saved.name ?? name.trim()} was saved.`,
           answer: replaced(saved),
         };
       }
-      const saved = await callApi(changeShippedRole, {
-        body: { key: role.key as ShippedRoleChange['key'], permissions: chosen as Permission[] },
-      });
+      const saved = await opened((options) =>
+        callApi(
+          changeShippedRole,
+          {
+            body: {
+              key: role.key as ShippedRoleChange['key'],
+              permissions: chosen as Permission[],
+            },
+          },
+          options,
+        ),
+      );
       return { message: `${label ?? role.key} was saved.`, answer: replaced(saved) };
     }),
   );

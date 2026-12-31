@@ -5,7 +5,8 @@
 // one. The policy has already checked `platform.teams.manage` and step-up.
 // Each change locks the team's row first, so two admins acting at once see
 // each other's work, and writes its audit event with ids only. An archived
-// team and a removed member are final; the database sets when.
+// team takes no change but being restored, and a removed member is final; the
+// database sets when.
 
 import {
   type addTeamMember,
@@ -13,6 +14,7 @@ import {
   type createTeam,
   type removeTeamMember,
   type renameTeam,
+  type restoreTeam,
 } from '@pixel-scientists/domain/platform/team';
 
 import type { TenantTransaction } from '../../database.ts';
@@ -72,7 +74,11 @@ export const renameTeamHandler: Handler<typeof renameTeam> = async ({ tx, contex
       .where('id', '=', teamId)
       .execute()
       .catch(onDuplicate);
-    await context.audit.record({ action: 'platform.team.renamed', entityId: teamId });
+    await context.audit.record({
+      action: 'platform.team.renamed',
+      entityId: teamId,
+      earlier: { 'app.team.name': team.name },
+    });
   }
   return summaryOf(tx, teamId);
 };
@@ -88,6 +94,31 @@ export const archiveTeamHandler: Handler<typeof archiveTeam> = async ({ tx, cont
       .where('id', '=', teamId)
       .execute();
     await context.audit.record({ action: 'platform.team.archived', entityId: teamId });
+  }
+  return summaryOf(tx, teamId);
+};
+
+/** Its members reach the records assigned to it again. Refused while another team has its name. */
+export const restoreTeamHandler: Handler<typeof restoreTeam> = async ({ tx, context, input }) => {
+  const { teamId } = input.params;
+  const team = await findTeam(tx, teamId, { lock: true });
+  if (team === undefined) throw notFound();
+  if (team.archived_at !== null) {
+    await teamTables(tx)
+      .updateTable('app.team')
+      .set({ archived_by: null, updated_by: context.membership.id })
+      .where('id', '=', teamId)
+      .execute()
+      .catch((error: unknown) => {
+        throw (error as { code?: unknown }).code === UNIQUE_VIOLATION
+          ? conflict(
+              'Another team has this name now. Rename that team, then restore this one.',
+              'team_name_taken',
+              error,
+            )
+          : error;
+      });
+    await context.audit.record({ action: 'platform.team.restored', entityId: teamId });
   }
   return summaryOf(tx, teamId);
 };

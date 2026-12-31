@@ -12,6 +12,7 @@ import { figureGroups } from '@pixel-scientists/db';
 import {
   currencyOf,
   customValueProblem,
+  customValueWords,
   fieldsFor,
   mergeCustomValues,
   readCustomValues,
@@ -23,8 +24,9 @@ import {
 
 import { savedValues, type Answers, type FormDefinition } from '@pixel-scientists/domain/forms';
 
+import { writeHistory, type FieldChange } from './history.ts';
 import type { SnapshotContext } from './snapshot.ts';
-import type { Tx } from './tables.ts';
+import { partyDb, type Tx } from './tables.ts';
 
 type FieldTables = {
   'app.tenant': { id: string; custom_fields: unknown; base_currency: string };
@@ -98,32 +100,59 @@ export async function partyFields(
   };
 }
 
+/**
+ * Writes the values and keeps what each one said before in value history, in
+ * words, as the built-in details are kept (#1156). `changedBy` is null for an
+ * answer on a form, which no member of staff typed.
+ */
+async function writeValues(
+  tx: Tx,
+  record: PartyFieldRecord,
+  id: string,
+  current: CustomFieldValues & { stored: unknown },
+  next: CustomValues,
+  changedBy: string | null,
+): Promise<void> {
+  await fieldsDb(tx)
+    .updateTable(tables[record])
+    .set({ custom: JSON.stringify(next) })
+    .where('id', '=', id)
+    .execute();
+  const before = readCustomValues(current.stored);
+  const changes = current.fields.flatMap((field): FieldChange[] => {
+    const words = (values: CustomValues) =>
+      customValueWords(field, values[field.key], current.currency) || null;
+    const [was, now] = [words(before), words(next)];
+    return was === now ? [] : [{ field: `${record}.custom.${field.key}`, before: was, after: now }];
+  });
+  await writeHistory(partyDb(tx), { id, kind: record }, changedBy, changes);
+}
+
 /** Applies a change (CustomValueError when a value does not suit its field) and answers what changed. */
 export async function changePartyFields(
   tx: Tx,
   record: PartyFieldRecord,
   id: string,
   change: CustomValues,
+  changedBy: string,
 ): Promise<{ changed: boolean } | null> {
   const current = await partyFields(tx, record, id, true);
   if (current === null) return null;
   const next = mergeCustomValues(current.fields, record, current.stored, change);
   const changed = JSON.stringify(next) !== JSON.stringify(current.stored ?? {});
-  if (changed) {
-    await fieldsDb(tx)
-      .updateTable(tables[record])
-      .set({ custom: JSON.stringify(next) })
-      .where('id', '=', id)
-      .execute();
-  }
+  if (changed) await writeValues(tx, record, id, current, next, changedBy);
   return { changed };
 }
 
 export const organisationFields = (tx: Tx, organisationId: string, lock = false) =>
   partyFields(tx, 'organisation', organisationId, lock);
 
-export const changeOrganisationFields = (tx: Tx, organisationId: string, change: CustomValues) =>
-  changePartyFields(tx, 'organisation', organisationId, change);
+export const changeOrganisationFields = (
+  tx: Tx,
+  organisationId: string,
+  change: CustomValues,
+  changedBy: string,
+) => changePartyFields(tx, 'organisation', organisationId, change, changedBy);
 
 /**
  * Saves answers a sent form gave for the funder's own fields
@@ -150,11 +179,7 @@ export async function saveAnsweredFields(
   );
   const next = mergeCustomValues(current.fields, record, current.stored, suited);
   if (JSON.stringify(next) === JSON.stringify(current.stored ?? {})) return;
-  await fieldsDb(tx)
-    .updateTable(tables[record])
-    .set({ custom: JSON.stringify(next) })
-    .where('id', '=', id)
-    .execute();
+  await writeValues(tx, record, id, current, next, null);
   await audit.record({
     action: record === 'organisation' ? 'party.organisation.updated' : 'party.person.updated',
     entityId: id,

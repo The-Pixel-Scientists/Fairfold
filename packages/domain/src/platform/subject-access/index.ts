@@ -17,19 +17,26 @@ export {
   erasureRequestSchema,
   erasureStatuses,
   erasureStatusSchema,
+  openRightsRequestSchema,
+  personErasurePreviewSchema,
+  rightsRequestKinds,
   type ErasureCounts,
   type ErasureReason,
   type ErasureRequest,
   type ErasureStatus,
+  type OpenRightsRequest,
+  type PersonErasurePreview,
 } from './erasure.ts';
 export {
   erasureKeptSchema,
   keepBases,
   keepBasisSchema,
+  keptByReason,
   type ErasureKept,
   type KeepBasisId,
 } from './keep.ts';
 export {
+  readErasurePreview,
   readErasureRequest,
   readSubjectAccessDocument,
   readSubjectAccessRequest,

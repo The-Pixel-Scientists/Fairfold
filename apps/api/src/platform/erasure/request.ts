@@ -16,6 +16,8 @@ import { sendJob, type JobSender } from '@pixel-scientists/db/jobs';
 import { isRoleOf, messages } from '@pixel-scientists/domain/platform';
 import type {
   ErasureHold,
+  OpenRightsRequest,
+  readErasurePreview,
   readErasureRequest,
   requestErasure,
 } from '@pixel-scientists/domain/platform/subject-access';
@@ -28,6 +30,7 @@ import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler, Replay } from '../../routes/register.ts';
 import { erasureQueue } from './job.ts';
+import type { Contribution } from './registry.ts';
 import { countsFromChanges, withoutMonitoringCount } from './status.ts';
 
 type Tables = Record<string, Record<string, unknown>>;
@@ -98,11 +101,28 @@ async function endMembership(
   });
 }
 
+/** What Data Protection knows of a person's open requests (#1181). */
+export interface RightsRequests {
+  readonly open: (
+    tx: TenantTransaction,
+    personIds: readonly string[],
+  ) => Promise<OpenRightsRequest[]>;
+  /** Keeps the erasure on each of them. */
+  readonly erased: (
+    tx: TenantTransaction,
+    context: MemberContext,
+    personIds: readonly string[],
+    jobRequestId: string,
+  ) => Promise<void>;
+}
+
+/** `requests` is left out when the erasure starts from one of them, which keeps it itself. */
 export const requestErasureHandler =
   (
     jobs: JobSender,
     held: ErasureHold<TenantTransaction>,
     auth: ErasureAuth,
+    requests?: RightsRequests,
   ): Handler<typeof requestErasure> =>
   async ({ tx, context, input }) => {
     const { partyId, reason } = input.body;
@@ -130,6 +150,7 @@ export const requestErasureHandler =
     );
     // Nothing refuses the request from here on, so nobody loses access to one that was turned down.
     for (const membership of memberships) await endMembership(auth, tx, context, membership);
+    await requests?.erased(tx, context, parties, requestId);
     await sendJob(
       tx,
       erasureQueue,
@@ -138,6 +159,28 @@ export const requestErasureHandler =
       { singletonOn: ['jobRequest'] },
     );
     return { requestId };
+  };
+
+/** What whoever confirms an erasure should know first. */
+export const erasurePreviewHandler =
+  (
+    held: ErasureHold<TenantTransaction>,
+    contributions: () => readonly Contribution[],
+    requests: RightsRequests,
+  ): Handler<typeof readErasurePreview> =>
+  async ({ tx, input }) => {
+    const target = await partyErasureTarget(tx, input.params.personId);
+    if (target?.kind !== 'person' || target.erased) throw notFound();
+    const parties = target.subjects.map((subject) => subject.partyId);
+    const kept = [];
+    for (const module of contributions()) {
+      kept.push(...((await module.kept?.(tx, parties)) ?? []));
+    }
+    return {
+      onHold: await held(tx, parties),
+      kept,
+      openRequests: await requests.open(tx, parties),
+    };
   };
 
 export const readErasureRequestHandler: Handler<typeof readErasureRequest> = async ({

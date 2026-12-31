@@ -85,6 +85,7 @@ interface Rule {
   holderName: string;
   endsOn: string | null;
   daysLeft: number | null;
+  updatedAt: string;
 }
 
 interface Answer {
@@ -543,6 +544,20 @@ describe('delegated authority', () => {
     expect(event?.changes).toEqual({
       'governance.delegation_rule.ceiling_minor': { before: 1_000_000, after: null },
     });
+  });
+
+  it('refuses a change made from a rule somebody else has changed since (#1123)', async () => {
+    const rule = await answer<Rule>(send('POST', RULES, ruleBody({ approvers: 2 })), 201);
+    const save = (change: object) =>
+      t.send(t.adminA, 'PUT', `${RULES}/${rule.id}`, ruleBody(change), 'console', null, undefined, {
+        'opened-at': rule.updatedAt,
+      });
+    expect((await answer<Rule>(save({ approvers: 3 }))).approvers).toBe(3);
+
+    const refused = await answer<Problem & { type: string }>(save({ note: 'An older page' }), 409);
+    expect(refused.type).toBe('/problems/record-changed');
+    const { rules } = await answer<{ rules: Rule[] }>(send('GET', RULES));
+    expect(rules.find(({ id }) => id === rule.id)?.approvers).toBe(3);
   });
 
   it('stops counting a rule after its last day, and lists the ones ending in the overview', async () => {

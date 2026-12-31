@@ -20,7 +20,7 @@ import {
   type ImportRowStatus,
 } from '../../contracts/index.ts';
 import { nextCursor, PAGE, readCursor, type Args, type CrmDependencies } from '../context.ts';
-import { compare, comparedText, valuesOf } from './compare.ts';
+import { columnOf, compare, comparedText, valuesOf } from './compare.ts';
 import { importDb, importRules, type ImportDependencies } from './context.ts';
 import { readStored, type Cells } from './rows.ts';
 
@@ -104,6 +104,10 @@ export function previewHandlers(deps: CrmDependencies, imports: ImportDependenci
           ]),
     );
 
+    const byHand = done
+      ? new Map<string, ReadonlyMap<string, string>>()
+      : await imports.parties.changedByHand(tx, job.target_kind, [...records.keys()]);
+
     const rows: Row[] = [];
     for (const row of page) {
       const cells = row.cells as Cells;
@@ -130,7 +134,10 @@ export function previewHandlers(deps: CrmDependencies, imports: ImportDependenci
           row.matched_party_id ??
           (row.outcome === 'changed' || row.outcome === 'linked' ? row.duplicate_party_id : null),
         duplicates: similar.map(({ partyId, signals }) => ({ partyId, signals: [...signals] })),
-        changes: [...changes],
+        changes: changes.map((change) => {
+          const at = byHand.get(record?.id ?? '')?.get(columnOf(change.field));
+          return at === undefined ? change : { ...change, changedHereAt: at };
+        }),
         changedFields: row.changed_fields as ImportColumnField[],
         notes: [...notes, ...(moved ? (['record_changed'] as const) : [])],
         outcome: row.outcome as ImportRowOutcome | null,

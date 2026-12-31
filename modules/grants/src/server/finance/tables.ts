@@ -42,6 +42,7 @@ type FinanceTables = {
     actual_minor: NullableInt8;
     position: number;
     created_by: string;
+    updated_at: Generated<Date>;
   };
   'grants.application_country': {
     id: Generated<string>;
@@ -65,11 +66,13 @@ type FinanceTables = {
     created_by: string;
     requested_at: Date | null;
     requested_by: string | null;
+    updated_at: Generated<Date>;
   };
   'grants.application': {
     id: string;
     organisation_id: string | null;
     applicant_person_id: string;
+    created_at: Date;
   };
   'grants.decision': {
     application_id: string;

@@ -236,7 +236,10 @@ export function InvitationsTable({ invitations, zone, empty, onRevoke }: Invitat
     {
       key: 'expires',
       header: 'Expires',
-      cell: (invitation) => formatWhen(invitation.expiresAt, zone ?? undefined),
+      cell: (invitation) =>
+        invitation.ended === true
+          ? 'Ended, because whoever sent it can no longer invite people. Invite them again.'
+          : formatWhen(invitation.expiresAt, zone ?? undefined),
     },
     {
       key: 'actions',

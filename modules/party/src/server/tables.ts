@@ -11,6 +11,7 @@ import type {
   ConsentChannel,
   IdentifierScheme,
   LegalForm,
+  OwnValueField,
   ValueHistoryField,
 } from '../contracts/index.ts';
 
@@ -105,11 +106,12 @@ type PartyTables = {
     tenant_id: string;
     party_id: string;
     party_kind: 'organisation' | 'person';
-    field_id: ValueHistoryField;
+    field_id: ValueHistoryField | OwnValueField;
     old_value: string | null;
     new_value: string | null;
     changed_by: string | null;
     client_id: Generated<string | null>;
+    by_import: Generated<boolean | null>;
     changed_at: Generated<Date>;
   };
   'party.consent': {

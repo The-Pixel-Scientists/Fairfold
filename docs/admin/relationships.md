@@ -39,6 +39,19 @@ every organisation and nothing about funding.
 An application counts once it is sent in, and a decision once it is sent out.
 Neither a draft nor a decision you are still keeping to yourselves shows here.
 
+## When somebody asks you to stop
+
+Open the person's page in CRM. **Marketing** shows what they agreed to hear
+about and what they asked you to stop. If they rang, wrote or told you in
+person, or the Fundraising Preference Service sent you their name, choose
+**Record that they asked you to stop**. Say how they asked, what to stop and by
+which ways of reaching them.
+
+Mailings leave them out from then on. Emails they need, such as a decision or a
+receipt, still go to them. You can't undo it: only they can agree again, from
+their own account. If you merge their record into another, the stop holds for
+the record you keep. You need the right to change people's records.
+
 ## What it does not do yet
 
 - Setting how long is too long without speaking is not yet available. The bands

@@ -266,8 +266,7 @@ describe('a fund', () => {
     const [event] = await events(t.tenantA, 'funds.fund.changed');
     expect(event?.changes).toEqual({
       'funds.fund.spend_by': { before: '2028-06-30', after: '2028-07-31' },
-      // What the donor asked for is named and never copied.
-      'funds.fund.restriction': {},
+      'funds.fund.restriction': { before: body.restriction, after: 'Only for halls.' },
     });
     const history = await get<{ events: { action: string }[] }>(`/funds/${fund.id}/history`);
     expect(history.events.map(({ action }) => action)).toEqual([

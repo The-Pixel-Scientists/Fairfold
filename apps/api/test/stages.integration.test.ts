@@ -281,11 +281,13 @@ describe('rubrics', () => {
       actor_id: t.managerA.membershipId,
       changes: {
         'grants.rubric_criterion.label': {},
-        'grants.rubric_criterion.weight': {},
+        'grants.rubric_criterion.weight': {
+          before: expect.arrayContaining(['Value for money: 2']) as string[],
+          after: expect.arrayContaining(['Value for money: 5']) as string[],
+        },
         'grants.rubric_criterion.position': {},
       },
     });
-    expect(JSON.stringify(audit)).not.toContain('Value for money');
   });
 
   it('sets the kind of review and its due date, keeps them when left out, and records each', async () => {

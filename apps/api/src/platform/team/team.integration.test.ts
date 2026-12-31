@@ -346,7 +346,13 @@ describe('listing the team', { timeout: 60_000 }, () => {
     expect(invitations.map((invitation) => invitation.id)).toContain(kept?.id);
     expect(invitations.map((invitation) => invitation.id)).not.toContain(old?.id);
     expect(invitations.map((invitation) => invitation.id)).not.toContain(gone?.id);
-    expect(Object.keys(invitations[0] ?? {}).sort()).toEqual(['email', 'expiresAt', 'id', 'roles']);
+    expect(Object.keys(invitations[0] ?? {}).sort()).toEqual([
+      'email',
+      'expiresAt',
+      'id',
+      'invitedBy',
+      'roles',
+    ]);
   });
 });
 

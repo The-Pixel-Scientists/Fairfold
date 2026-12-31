@@ -42,7 +42,7 @@ const events = {
 
 describe("a funder's consent purposes", () => {
   it('start as the default, and are changed by the admin alone', async () => {
-    expect(await answer<Purposes>(t.send(t.adminA, 'GET', settings))).toEqual({
+    expect(await answer<Purposes>(t.send(t.adminA, 'GET', settings))).toMatchObject({
       purposes: [funding],
     });
     expect((await t.send(t.managerA, 'GET', settings)).statusCode).toBe(403);

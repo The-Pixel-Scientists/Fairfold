@@ -7,8 +7,9 @@
 // their named vote, so a declared interest counts there as it always does.
 //
 // Members read the wording before they answer, so it stays as it was once
-// anybody has. Audit events name the proposal, its dates and its outcome:
-// never its wording, a comment or who answered which way.
+// anybody has. Audit events name the proposal, its dates and its outcome,
+// and keep a title that was changed: never the rest of its wording, a
+// comment or who answered which way.
 
 import { governanceMessages, governanceRefusals } from '../contracts/index.ts';
 import type {
@@ -220,7 +221,7 @@ export function proposalHandlers(deps: GovernanceDependencies) {
       await checkSubjects(deps, tx, subjectIds);
     }
     const values = { title, body: text, closes_on: closesOn };
-    const changes = changesBetween('governance.proposal', found, values, ['title', 'body']);
+    const changes = changesBetween('governance.proposal', found, values, ['body']);
     if (Object.keys(changes).length === 0 && !resubjected) return readProposal(tx, proposalId);
     await governanceDb(tx)
       .updateTable('governance.proposal')

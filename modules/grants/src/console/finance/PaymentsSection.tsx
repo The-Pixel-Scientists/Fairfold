@@ -21,6 +21,7 @@ import {
   SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened, type OpenedAt } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -300,6 +301,19 @@ export function ScheduleEditor({
   );
 }
 
+/** The schedule being changed, which remembers when the copy it was filled from was last changed. */
+function OpenedSchedule({
+  save,
+  ...editor
+}: Omit<ScheduleEditorProps, 'save'> & {
+  save: (drafts: readonly PaymentDraft[], options: OpenedAt) => Promise<void>;
+}) {
+  const opened = useOpened({ updatedAt: editor.schedule.updatedAt ?? null });
+  return (
+    <ScheduleEditor {...editor} save={(drafts) => opened((options) => save(drafts, options))} />
+  );
+}
+
 function PaymentsView({
   submissionId,
   loaded,
@@ -438,11 +452,11 @@ function PaymentsView({
     return (
       <div className="flex flex-col gap-4">
         <EndsSignatures signed={signed} />
-        <ScheduleEditor
+        <OpenedSchedule
           schedule={schedule}
           submit="Save payments"
-          save={async (drafts) => {
-            setSchedule(await savePayments(submissionId, paymentsBody(drafts)));
+          save={async (drafts, options) => {
+            setSchedule(await savePayments(submissionId, paymentsBody(drafts), options));
             setNotice('Payments saved.');
             setEditing(false);
             onChanged?.();

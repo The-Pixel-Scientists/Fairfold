@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { addressSchema } from './answers.ts';
 import { identifierSchemeSchema } from './identifiers.ts';
 import { organisationInputSchema, partyCursorSchema } from './inputs.ts';
-import { legalFormSchema, valueHistoryFieldSchema } from './lists.ts';
+import { legalFormSchema, ownValueFieldSchema, valueHistoryFieldSchema } from './lists.ts';
 import { consoleRelationshipSchema } from './relationships.ts';
 
 /** An organisation's details as staff change them. Identifiers have routes of their own. */
@@ -67,13 +67,19 @@ export type ManagedPerson = z.infer<typeof managedPersonSchema>;
  * staff only; an audit event never holds them.
  */
 export const valueHistoryEntrySchema = z.strictObject({
-  fieldId: valueHistoryFieldSchema,
+  fieldId: z.union([valueHistoryFieldSchema, ownValueFieldSchema]),
+  /** What the funder calls the field, for one of its own; its key once the field has gone. */
+  fieldName: z.string().optional(),
   /** Null when the field was empty. */
   previousValue: z.string().nullable(),
   newValue: z.string().nullable(),
   changedAt: z.iso.datetime(),
   /** The changing membership; null for a change the system made. */
   changedBy: idSchema.nullable(),
+  /** Who that is; null for someone with no name here. */
+  changedByName: z.string().nullable().optional(),
+  /** Whether an import made the change, for one made since the history has said so. */
+  byImport: z.boolean().optional(),
   /** The API client that made the change (ADR 0066), whose approver `changedBy` is; null for anyone else's. */
   clientId: idSchema.nullable(),
 });

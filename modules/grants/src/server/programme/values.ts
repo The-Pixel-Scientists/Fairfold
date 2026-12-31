@@ -165,8 +165,25 @@ export function columnChanges(
   );
 }
 
-/** Audit changes naming the stage and criterion columns a diff changed, with no values. */
-export function stageFields(diff: ConfigDiff): AuditChanges {
+const FIGURES = ['weight', 'scaleMin', 'scaleMax', 'scoreWords'];
+
+/**
+ * Audit changes naming the stage and criterion columns a diff changed. How a
+ * criterion is scored is kept too, a line for each, by the names in `labels`.
+ */
+export function stageFields(
+  diff: ConfigDiff,
+  labels: ReadonlyMap<string, string> = new Map(),
+): AuditChanges {
+  const lines = (name: string, side: 'from' | 'to') =>
+    diff.flatMap((change) => {
+      const names = change.path.split('.');
+      const label = labels.get(names.at(-2) ?? '');
+      const value = change[side];
+      return names.at(-1) !== name || label === undefined || value === null || value === ''
+        ? []
+        : [`${label}: ${String(value).replaceAll('\n', ', ')}`];
+    });
   return Object.fromEntries(
     diff.map(({ path }) => {
       const names = path.split('.');
@@ -176,7 +193,13 @@ export function stageFields(diff: ConfigDiff): AuditChanges {
         : names.includes('questions')
           ? 'review_question'
           : 'stage';
-      return [`grants.${table}.${column}`, {}];
+      const name = names.at(-1) ?? '';
+      return [
+        `grants.${table}.${column}`,
+        table === 'rubric_criterion' && labels.size > 0 && FIGURES.includes(name)
+          ? { before: lines(name, 'from'), after: lines(name, 'to') }
+          : {},
+      ];
     }),
   );
 }

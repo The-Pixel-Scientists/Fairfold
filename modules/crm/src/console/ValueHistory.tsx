@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { ValueHistoryEntry, ValueHistoryPage } from '@pixel-scientists/party/contracts';
+import type {
+  ValueHistoryEntry,
+  ValueHistoryField,
+  ValueHistoryPage,
+} from '@pixel-scientists/party/contracts';
 import {
   Button,
   DataTable,
@@ -25,23 +29,33 @@ const none = (
   </>
 );
 
+const isShipped = (field: ValueHistoryEntry['fieldId']): field is ValueHistoryField =>
+  Object.hasOwn(fieldWords, field);
+
+/** The detail's name: ours for a built-in one, the funder's for its own fields. */
+const detail = (row: ValueHistoryEntry) =>
+  isShipped(row.fieldId) ? fieldWords[row.fieldId] : (row.fieldName ?? row.fieldId);
+
 const value = (row: ValueHistoryEntry, text: string | null) =>
   text === null ? (
     none
   ) : (
     <span className="block max-w-prose whitespace-pre-wrap">
-      {fieldValueWords(row.fieldId, text)}
+      {isShipped(row.fieldId) ? fieldValueWords(row.fieldId, text) : text}
     </span>
   );
 
 function changedBy(row: ValueHistoryEntry): string {
   if (row.clientId !== null) return 'One of your own systems, through the API';
-  return row.changedBy === null ? 'The system' : 'A member of staff';
+  // A null member is nobody on the staff: an answer on a form, say.
+  if (row.changedBy === null) return 'The system, or an answer on a form';
+  const who = row.changedByName ?? 'A member of staff';
+  return row.byImport === true ? `${who}, by an import` : who;
 }
 
 const columns: readonly Column<ValueHistoryEntry>[] = [
   { key: 'when', header: 'When', rowHeader: true, cell: (row) => formatMoment(row.changedAt) },
-  { key: 'field', header: 'Detail', cell: (row) => fieldWords[row.fieldId] },
+  { key: 'field', header: 'Detail', cell: detail },
   { key: 'before', header: 'Before', cell: (row) => value(row, row.previousValue) },
   { key: 'after', header: 'After', cell: (row) => value(row, row.newValue) },
   {

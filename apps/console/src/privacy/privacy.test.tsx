@@ -4,7 +4,7 @@
 // its clock in words, the breach countdown in the funder's time zone, the
 // not-found page, and erasure, which waits for the typed name and sends once.
 
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -334,6 +334,36 @@ describe('the privacy screens', () => {
     openConsole('/northfield/privacy?view=request&id=not-an-id');
 
     await screen.findByRole('heading', { level: 1, name: 'Page not found' });
+  });
+
+  it('asks whether an objection was to marketing before it closes', async () => {
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    const CLOSE = `POST /console/rights-requests/${uid(2)}/closure`;
+    const sent = stubApi({
+      ...member(everything),
+      ...detail({ kind: 'objection' }),
+      [CLOSE]: {
+        status: 200,
+        body: request({ kind: 'objection', clock: { state: 'closed', dueOn: '2027-01-01' } }),
+      },
+    });
+    openConsole(`/northfield/privacy?view=request&id=${uid(2)}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Close request' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.selectOptions(
+      within(dialog).getByLabelText('Did they object to marketing?'),
+      'Yes, stop all marketing to them',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Close request' }));
+
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === CLOSE)?.body).toMatchObject({
+        reason: 'completed',
+        stopMarketing: true,
+      });
+    });
   });
 
   it('offers no erasure without the erasure permission', async () => {

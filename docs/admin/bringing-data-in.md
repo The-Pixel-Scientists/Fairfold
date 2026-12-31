@@ -87,7 +87,15 @@ organisations and people: every column, every message and what to do about it.
 Leave the cell empty. They are added without one and are not emailed. If a
 record here has a similar name, the row says **Likely duplicate**, so check it.
 You can add an address later on the person's page in CRM, or with another
-import. After that only they can change it.
+import. While they have no account you can correct it on that page. Once they
+have one, only they can change it.
+
+## Before you confirm
+
+An import cannot be undone, and there is no way to delete or archive a record
+that was added by mistake. You can only correct it, or
+[merge it into another](../../modules/crm/docs/duplicates-and-merging.md). So
+check that it is the right file, and read the trial run first.
 
 ## Run it again later
 
@@ -96,11 +104,14 @@ reference.
 
 - **A blank cell changes nothing.** A file cannot empty a field.
 - **Some things are never changed by a file:** a person's email address once the
-  record has one, because they may sign in with it, and a charity or company number the record already
+  record has one, and a charity or company number the record already
   has. The row tells you when the file says something different.
 - **If a colleague changes a record between the trial run and your
   confirmation,** that row is left alone and counted. Import the file again to
   look at it afresh.
+- **If someone has put a value right by hand here,** and the file still says
+  something else, the file would undo their correction. The row says when it was
+  changed by hand, and you can leave that row out.
 - **Applications and payments do not change once loaded.** A row that says
   something different is refused, and the message names the field. One thing is
   added: a decision made since, on an application you loaded without one.

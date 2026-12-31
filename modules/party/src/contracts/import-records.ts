@@ -73,6 +73,16 @@ export interface PartyImportRecords<Tx> {
   /** The records of one kind among `ids`; one of the other kind, or not in the tenant, is left out. */
   existing(tx: Tx, kind: PartyKind, ids: readonly Id[]): Promise<readonly ExistingParty[]>;
   /**
+   * When each value was last changed other than by an import, by record and
+   * then by column, as `phone` or `custom.region`. A value an import wrote
+   * last, or that has never changed, is left out.
+   */
+  changedByHand(
+    tx: Tx,
+    kind: PartyKind,
+    ids: readonly Id[],
+  ): Promise<ReadonlyMap<Id, ReadonlyMap<string, string>>>;
+  /**
    * One record, locked until the transaction ends, so what the caller compared is still what it
    * changes. Undefined for a record of the other kind, or not in the tenant.
    */

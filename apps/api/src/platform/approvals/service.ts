@@ -17,12 +17,14 @@ import {
   currencyOf,
   moduleOn,
   roles,
+  type Currency,
   type ModuleId,
   type Permission,
 } from '@pixel-scientists/domain/platform';
 import {
   approvalsReceived,
   approverFloor,
+  authorityBands,
   checkApprovalDecision,
   holdsAuthority,
   MAX_APPROVERS,
@@ -38,6 +40,7 @@ import {
   type ApprovalRequestDetail,
   type ApprovalSettings,
   type ApprovalStep,
+  type ApprovalStepSetting,
   type AuthorityAnswer,
   type DecisionState,
   type Governed,
@@ -53,6 +56,7 @@ import type { RequestAudit, RequestSession } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { STEP_UP_WINDOW_MS } from '../../policy/index.ts';
 import { insertConfigVersion } from '../config-versions.ts';
+import { membersWith } from '../members.ts';
 import { memberNames } from '../members/names.ts';
 import { listTeamNames } from '../teams/read.ts';
 import { ApiError } from '../../problems.ts';
@@ -377,6 +381,16 @@ export function createWorkflowService(
       return pinned;
     }
 
+    /** The organisation's base currency, which its rules' ceilings are in. */
+    async function baseCurrency(): Promise<Currency> {
+      const tenant = await db
+        .selectFrom('app.tenant')
+        .select('base_currency')
+        .where('id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
+        .executeTakeFirst();
+      return currencyOf(tenant?.base_currency ?? 'GBP');
+    }
+
     /** As authorityFor(), with `none` answered rather than refused. */
     async function answerFor(governed: Governed): Promise<RequestAuthority | null | 'none'> {
       if (
@@ -385,12 +399,7 @@ export function createWorkflowService(
       ) {
         return null;
       }
-      const tenant = await db
-        .selectFrom('app.tenant')
-        .select('base_currency')
-        .where('id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
-        .executeTakeFirst();
-      const base = currencyOf(tenant?.base_currency ?? 'GBP');
+      const base = await baseCurrency();
       const currency = governed.currency === undefined ? base : currencyOf(governed.currency);
       let amountMinor = governed.amountMinor;
       if (currency !== base) {
@@ -615,6 +624,32 @@ export function createWorkflowService(
       return reached;
     }
 
+    /** What the rules ask for a step's requests instead of its own number (#1154). */
+    async function governedBy(
+      action: GovernedAction | undefined,
+    ): Promise<Pick<ApprovalStepSetting, 'authority'>> {
+      if (
+        action === undefined ||
+        delegated === undefined ||
+        !moduleOn('governance', (await switches()).get('governance'))
+      ) {
+        return {};
+      }
+      const bands = authorityBands(await delegated.answer(tx, action, 0));
+      if (bands === null) return {};
+      const [first] = bands;
+      return {
+        authority: {
+          currency: await baseCurrency(),
+          // A change of payment details has no amount, so the first band is all of it.
+          bands:
+            action === 'payment_details' && first !== undefined
+              ? [{ ...first, upToMinor: null }]
+              : bands,
+        },
+      };
+    }
+
     async function settings(): Promise<ApprovalSettings> {
       const workflows: ApprovalSettings['workflows'] = [];
       for (const key of await keysOn()) {
@@ -622,6 +657,11 @@ export function createWorkflowService(
         const stored = await latestVersion(key);
         const current =
           stored === undefined ? shipped : workflowDefinitionSchema.parse(stored.document);
+        const authority = await governedBy(byKey.get(key)?.governs);
+        const holders = new Map<string, number>();
+        for (const { id, permission } of shipped.approvalSteps) {
+          holders.set(id, (await membersWith(tx, permission)).length);
+        }
         workflows.push({
           key,
           version: current.version,
@@ -634,6 +674,8 @@ export function createWorkflowService(
             maxApprovers: MAX_APPROVERS,
             shippedApprovers: step.approvers,
             movesMoney: step.movesMoney,
+            holders: holders.get(step.id) ?? 0,
+            ...authority,
           })),
         });
       }

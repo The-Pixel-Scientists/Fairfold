@@ -25,6 +25,7 @@ import { withheldEntityTypes } from '../../audit/withheld.ts';
 import type { TenantTransaction } from '../../database.ts';
 import type { Handler } from '../../routes/register.ts';
 import { withoutMonitoringCount } from '../erasure/status.ts';
+import { withAbout } from './about.ts';
 import { readableChanges } from './changes.ts';
 import { decodeCursor, encodeCursor } from './cursor.ts';
 
@@ -242,8 +243,9 @@ export const listAuditEventsHandler: Handler<typeof listAuditEvents> = async ({
     input.query,
     context.membership.permissions,
   );
+  const about = await withAbout(tx, events, context.membership.permissions);
   return {
-    events: events.map((event) => auditEventSchema.parse(event)),
+    events: about.map((event) => auditEventSchema.parse(event)),
     nextCursor,
   };
 };

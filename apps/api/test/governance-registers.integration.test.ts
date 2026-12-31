@@ -141,6 +141,14 @@ describe('the settings', () => {
       ...input,
       updatedAt: expect.any(String) as string,
     });
+    const [event] = await events(t.tenantA, 'governance.register_setting.changed');
+    expect(event?.changes).toEqual({
+      'governance.register_setting.high_from': { before: registerDefaults.highFrom, after: 20 },
+      'governance.register_setting.likelihood_words': {
+        before: registerDefaults.likelihoodWords.join('\n'),
+        after: '1\n2\n3\n4\n5',
+      },
+    });
     expect(await answer<Risk>(send('GET', `${RISKS}/${risk.id}`))).toMatchObject({
       band: 'medium',
     });

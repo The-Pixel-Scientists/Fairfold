@@ -10,7 +10,11 @@ import { z } from 'zod';
 
 import { defineRoute } from '../../api/route.ts';
 import { idSchema } from '../../id.ts';
-import { erasureRequestSchema, erasureStatusSchema } from './erasure.ts';
+import {
+  erasureRequestSchema,
+  erasureStatusSchema,
+  personErasurePreviewSchema,
+} from './erasure.ts';
 import {
   jobRequestSchema,
   requestAcceptedSchema,
@@ -87,10 +91,22 @@ export const readErasureRequest = defineRoute({
   responses: { 200: erasureStatusSchema },
 });
 
+/** Read before anybody confirms. An organisation, an erased person and an unknown id all get 404. */
+export const readErasurePreview = defineRoute({
+  ...erasure,
+  method: 'GET',
+  path: '/console/people/:personId/erasure-preview',
+  summary:
+    'Read what would stop an erasure of a person, what it leaves and which requests are open',
+  params: z.strictObject({ personId: idSchema }),
+  responses: { 200: personErasurePreviewSchema },
+});
+
 export const subjectAccessRoutes = {
   requestSubjectAccess,
   readSubjectAccessRequest,
   readSubjectAccessDocument,
   requestErasure,
   readErasureRequest,
+  readErasurePreview,
 } as const;

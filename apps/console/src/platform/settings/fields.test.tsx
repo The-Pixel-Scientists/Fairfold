@@ -67,6 +67,36 @@ describe('the own fields settings page', { timeout: 20_000 }, () => {
     expect(body.fields[1]).toMatchObject({ type: 'yes_no', records: ['grant'], options: [] });
   });
 
+  it('says how many records have a choice before taking it off, and can stop offering it instead (#1153)', async () => {
+    const user = userEvent.setup();
+    const west = { key: 'west', label: 'West' };
+    const sent = stubApi({
+      [SESSION]: ok(administrator()),
+      [FIELDS]: ok({
+        fields: [{ ...region, options: [...region.options, west] }],
+        inUse: [{ field: 'region', option: 'west', records: 589 }],
+      }),
+      [SAVE]: (body) => ok(body),
+    });
+    openConsole('/northfield/settings/fields');
+    const remove = { name: 'Remove choice 3 of Region' };
+    await user.click(await screen.findByRole('button', remove));
+    const dialog = screen.getByRole('dialog', { name: '589 records have West' });
+    await user.click(within(dialog).getByRole('button', { name: 'Stop offering it' }));
+    expect(screen.getByText('No longer offered. Records that have it keep it.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Save fields' }));
+    expect(await screen.findByText('Fields saved.')).toBeTruthy();
+    const body = sent.find(({ key }) => key === SAVE)?.body as { fields: { options: unknown[] }[] };
+    expect(body.fields[0]?.options).toEqual([...region.options, { ...west, retired: true }]);
+
+    await user.click(screen.getByRole('button', { name: 'Offer again choice 3 of Region' }));
+    expect(screen.queryByText('No longer offered. Records that have it keep it.')).toBeNull();
+    // Nobody has the first choice, so it goes without asking.
+    await user.click(screen.getByRole('button', { name: 'Remove choice 1 of Region' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Choice 1' })).toHaveProperty('value', 'South');
+  });
+
   it('gives a new list field two choices to fill in, and drops empty ones on save', async () => {
     const user = userEvent.setup();
     const sent = stubApi({

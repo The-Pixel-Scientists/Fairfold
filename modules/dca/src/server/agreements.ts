@@ -664,7 +664,11 @@ export function agreementHandlers(deps: DcaDependencies) {
     const contract = await running(tx, contractId);
     const row = await dcaDb(tx)
       .selectFrom('dca.contract_payment')
-      .select('status')
+      .select((eb) => [
+        'status',
+        'reference',
+        eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+      ])
       .where('id', '=', paymentId)
       .where('contract_id', '=', contractId)
       .executeTakeFirst();
@@ -684,6 +688,13 @@ export function agreementHandlers(deps: DcaDependencies) {
         changes: {
           'dca.contract_payment.id': { after: paymentId },
           'dca.contract_payment.status': { before: row.status, after: 'planned' },
+          // Recalling clears both, so nothing else says what they were.
+          ...(row.paid_on === null
+            ? {}
+            : { 'dca.contract_payment.paid_on': { before: row.paid_on, after: null } }),
+          ...(row.reference === null
+            ? {}
+            : { 'dca.contract_payment.reference': { before: row.reference, after: null } }),
         },
       });
     }

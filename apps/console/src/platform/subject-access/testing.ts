@@ -18,6 +18,7 @@ export const FILE = '5d1c2b9a-3e4f-4a6b-8c7d-9e0f1a2b3c4d';
 
 export const SEARCH = 'POST /console/search';
 export const PERSON = `GET /console/people/${PARTY}`;
+export const PREVIEW = `GET /console/people/${PARTY}/erasure-preview`;
 export const REQUEST_EXPORT = 'POST /console/subject-access-requests';
 export const READ_EXPORT = `GET /console/subject-access-requests/${REQUEST}`;
 export const REQUEST_ERASURE = 'POST /console/erasure-requests';
@@ -56,8 +57,16 @@ export const recordKeeper = () => consoleSession({ roles: ['tenant_admin', 'prog
 
 export type Handlers = Record<string, Reply | ((body: unknown) => Reply)>;
 
+/** Nothing in the way of an erasure, and nothing kept. */
+export const clearPreview = { onHold: false, kept: [], openRequests: [] };
+
 export function open(path: string, more: Handlers = {}) {
-  const sent = stubApi({ [SESSION]: ok(recordKeeper()), [PERSON]: person, ...more });
+  const sent = stubApi({
+    [SESSION]: ok(recordKeeper()),
+    [PERSON]: person,
+    [PREVIEW]: ok(clearPreview),
+    ...more,
+  });
   openConsole(`/northfield${path}`);
   return sent;
 }

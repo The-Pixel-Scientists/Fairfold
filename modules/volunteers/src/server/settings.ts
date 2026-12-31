@@ -174,6 +174,36 @@ export async function toSettings(tx: Tx): Promise<Settings> {
   };
 }
 
+/** The stages that were renamed or wait for something else now, those added and those taken out. */
+function stageChanges(before: Settings, after: readonly StageInput[]) {
+  const was = before.stages;
+  const old = new Map(was.map((stage) => [stage.id, stage]));
+  const now = new Map(after.map((stage) => [stage.id, stage]));
+  const named = {
+    before: was.filter((one) => now.get(one.id)?.name !== one.name).map(({ name }) => name),
+    after: after
+      .filter((one) => one.id === null || old.get(one.id)?.name !== one.name)
+      .map(({ name }) => name),
+  };
+  const gated = after.flatMap((one) => {
+    const stage = one.id === null ? undefined : old.get(one.id);
+    return stage === undefined || stage.gate === one.gate
+      ? []
+      : [{ before: `${stage.name}: ${stage.gate}`, after: `${one.name}: ${one.gate}` }];
+  });
+  return {
+    ...(named.before.length + named.after.length === 0 ? {} : { 'volunteers.stage.name': named }),
+    ...(gated.length === 0
+      ? {}
+      : {
+          'volunteers.stage.gate': {
+            before: gated.map((each) => each.before),
+            after: gated.map((each) => each.after),
+          },
+        }),
+  };
+}
+
 type Table = 'volunteers.stage' | 'volunteers.requirement' | 'volunteers.list_item';
 
 /** What changed in what expenses are paid at, a line for each: none of it is said elsewhere. */
@@ -426,6 +456,7 @@ export function settingsHandlers(deps: VolunteersDependencies) {
       action: 'volunteers.setting.changed',
       entityId: row.id,
       changes: {
+        ...stageChanges(before, body.stages),
         'volunteers.setting.hours_need_confirming': {
           before: before.rules.hoursNeedConfirming,
           after: body.rules.hoursNeedConfirming,

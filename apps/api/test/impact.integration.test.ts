@@ -725,11 +725,16 @@ describe('a result', () => {
     );
     expect(event?.changes).toEqual({
       'impact.result.value': { before: 40, after: 42 },
-      'impact.result.note': {},
+      'impact.result.note': {
+        before: 'Counted at the door.',
+        after: 'Counted at the door, twice.',
+      },
       'impact.result_evidence.file_id': {},
-      'impact.result_evidence.caption': {},
+      'impact.result_evidence.caption': {
+        before: ['Survey summary'],
+        after: ['Survey summary, final'],
+      },
     });
-    expect(JSON.stringify(event)).not.toContain('door');
 
     await answer<Result>(
       send('PUT', url, { value: 42, note: corrected.note, evidence: corrected.evidence }),

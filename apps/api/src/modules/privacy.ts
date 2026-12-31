@@ -16,11 +16,14 @@
 // consent history is party's read, which checks its own permission again.
 
 import {
+  ALL_MARKETING,
   consentPurposesIn,
   partyConsentCounts,
   partyConsentHistory,
+  partiesGone,
   partyErasureTarget,
   peopleByIds,
+  recordStop,
 } from '@pixel-scientists/party/server';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
@@ -50,6 +53,7 @@ import {
 } from '@pixel-scientists/privacy/server';
 import { z } from 'zod';
 
+import { recordAudit } from '../audit/writer.ts';
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
@@ -64,6 +68,7 @@ import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { startSubjectExport, subjectExportStatus } from './privacy-subject-export.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { stopHasher } from './consent.ts';
 import { ownPerson } from './own-person.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -162,7 +167,8 @@ async function isOn(tx: TenantTransaction): Promise<boolean> {
  */
 export const privacyCompositionAt =
   (now: () => Date): ModuleFactory =>
-  ({ platform, jobs, mail, erasure, auth }) => {
+  ({ platform, jobs, mail, erasure, auth, settings }) => {
+    const hashAddress = stopHasher({ settings });
     const deps = {
       notFound: platform.notFound,
       refuse: platform.refuse,
@@ -198,6 +204,31 @@ export const privacyCompositionAt =
           { reminderId },
           { sender: jobs, requestId: context.requestId, causingUserId: context.membership.id },
           { singletonOn: ['reminderId'] },
+        );
+      },
+      stopMarketing: async (
+        tx: TenantTransaction,
+        { requestId, membership }: { requestId: string; membership: { id: string } },
+        personId: string,
+      ) => {
+        // Nothing more is recorded about somebody erased while the request was open: no email reaches them.
+        if ((await partiesGone(tx, [personId])).has(personId)) return;
+        await recordStop(
+          tx,
+          {
+            membership,
+            audit: {
+              record: (event) =>
+                recordAudit(
+                  tx,
+                  { kind: 'user', membershipId: membership.id, requestId },
+                  { ...event, subjectPartyId: personId },
+                ),
+            },
+          },
+          personId,
+          ALL_MARKETING,
+          hashAddress,
         );
       },
       personNames: async (tx: TenantTransaction, personIds: readonly string[]) =>
