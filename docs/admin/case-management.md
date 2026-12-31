@@ -98,10 +98,12 @@ Your team does that.
   the kind of appointment and where it is.
 - **Concerns** are risks and safeguarding worries, at one of three levels. A
   serious one shows at the top of the case and on every list until someone ends
-  it and says why.
+  it and says why. Changing one keeps what it said before, who changed it and
+  when, under **What it said before**.
 - **How to contact them safely** shows at the top of every tab.
 - **Close the case** asks why, for a short summary, and what was reached
-  against each outcome. It says what is still unfinished first.
+  against each outcome. It says what is still unfinished first. Open it again
+  and how it had ended stays on the case, under **How it ended before**.
 
 ## Remind people of appointments
 
@@ -200,6 +202,11 @@ stay, for the figures.
 **Figures** counts every case, month by month: referrals, waits, caseloads,
 where referrals come from, why cases end and what people reached. It opens no
 case and names no client.
+
+A wait runs from the referral to the last start: going back on the waiting list
+undoes the one before. A case that is opened again no longer counts as closed,
+and counts in the month it closes for good. A note that is corrected counts as
+contact only if the correction does.
 
 Reporting gets counts by service and month, and nothing else. A count from 1
 to 4 is left out and marked as withheld, and so is the usual wait of fewer than

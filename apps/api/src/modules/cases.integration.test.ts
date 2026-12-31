@@ -664,6 +664,66 @@ describe('the steps of a case', () => {
     expect(again).toMatchObject({ state: 'open', openedOn: daysAgo(6), closedOn: null });
   });
 
+  it('counts the wait to the start that stood, when one before it was undone', async () => {
+    const made = await refer(closedService);
+    await assign(made, intake);
+    await ok(move(made, 'open', daysAgo(8)));
+    const back = await ok<Case>(move(made, 'waiting', daysAgo(7)));
+    expect(back).toMatchObject({ state: 'waiting', openedOn: null });
+    const going = await ok<Case>(move(made, 'open', daysAgo(1)));
+    expect(going).toMatchObject({ state: 'open', openedOn: daysAgo(1) });
+  });
+
+  it('keeps how a case ended when it is opened again, and counts one closing for it', async () => {
+    const figures = async () => {
+      const service = `serviceId=${closedService.id}`;
+      const read = await ok<CaseFigures>(
+        send(manager, 'GET', `/console/case-figures?months=12&${service}`),
+      );
+      const reasons = read.endReasons.reduce((total, { count }) => total + count, 0);
+      const outcomes = read.outcomes.flatMap(({ results }) => Object.values(results));
+      return {
+        closed: read.months.reduce((total, { closed }) => total + closed, 0),
+        reasons,
+        outcomes: outcomes.reduce((total, count) => total + count, 0),
+      };
+    };
+    const before = await figures();
+    const made = await opened();
+    const close = (reason: string, summary: string, result: string) =>
+      ok<Case>(
+        send(intake, 'POST', at(made, '/close'), {
+          on: today(),
+          reason,
+          summary,
+          outcomes: [{ outcomeId: outcome, result, note: `Noted: ${result}.` }],
+        }),
+      );
+    await close('done', 'Everything they came for.', 'reached');
+    const again = await ok<Case>(move(made, 'open', today()));
+    const first = {
+      closedOn: today(),
+      reason: 'done',
+      summary: 'Everything they came for.',
+      outcomes: [{ outcomeId: outcome, result: 'reached', note: 'Noted: reached.' }],
+    };
+    expect(again.earlierClosings).toMatchObject([first]);
+    expect(await figures()).toEqual(before);
+    const ended = await close('lost_touch', 'They stopped answering.', 'not_reached');
+    expect(ended).toMatchObject({ endReason: 'lost_touch', endSummary: 'They stopped answering.' });
+    expect(ended.earlierClosings).toMatchObject([first]);
+    expect(await figures()).toEqual({
+      closed: before.closed + 1,
+      reasons: before.reasons + 1,
+      outcomes: before.outcomes + 1,
+    });
+
+    await ok(send(manager, 'POST', at(made, '/erase'), { confirm: true }));
+    expect((await read(made, manager)).earlierClosings).toMatchObject([
+      { closedOn: today(), reason: 'done', summary: '', outcomes: [] },
+    ]);
+  });
+
   it('turns a referral down only with a reason, which stands until it is looked at again', async () => {
     const made = await refer(closedService);
     await refused(move(made, 'declined', today()), 400, caseRefusals.reasonNeeded);
@@ -726,6 +786,29 @@ describe('work on a case', () => {
     );
     await refused(note(made, 'Whose?', { correctsId: randomUUID() }), 404);
     expect(await aboutCase('cases.case.notes_viewed', made.id)).toHaveLength(1);
+  });
+
+  it('stops counting a note as contact once a correction says it was none', async () => {
+    const made = await opened();
+    const earlier = new Date(Date.now() - 2 * 86_400_000).toISOString();
+    await ok(note(made, 'They came in.', { happenedAt: earlier }));
+    const wrong = await ok<CaseNote>(note(made, 'We spoke.'));
+    expect((await read(made)).lastContactAt).toBe(wrong.happenedAt);
+    const right = await ok<CaseNote>(
+      note(made, 'Wrong case. I have not spoken to them.', {
+        correctsId: wrong.id,
+        withClient: false,
+      }),
+    );
+    expect((await read(made)).lastContactAt).toBe(earlier);
+    // And counts it again if that was the mistake.
+    await ok(note(made, 'We did speak.', { correctsId: right.id }));
+    expect((await read(made)).lastContactAt).not.toBe(earlier);
+
+    const only = await opened();
+    const mistake = await ok<CaseNote>(note(only, 'We spoke.'));
+    await ok(note(only, 'Wrong case.', { correctsId: mistake.id, withClient: false }));
+    expect((await read(only)).lastContactAt).toBeNull();
   });
 
   it('plans goals and actions, and books and settles an appointment', async () => {
@@ -897,6 +980,40 @@ describe('work on a case', () => {
     const ended = await ok<Case>(send(intake, 'POST', end, { note: 'Looked into and settled.' }));
     expect(ended.flag).toBeNull();
     await refused(send(intake, 'POST', end, { note: 'Twice.' }), 409, caseRefusals.changed);
+  });
+
+  it('keeps what a concern said before it was changed, and who changed it, for the people on the case', async () => {
+    const made = await opened();
+    await assign(made, colleague);
+    const concern = {
+      kind: 'safeguarding_child',
+      level: 'serious',
+      detail: 'An invented worry about a relative.',
+      reviewOn: null,
+    };
+    const raised = await ok<Case>(send(intake, 'POST', at(made, '/flags'), concern));
+    const path = at(made, `/flags/${raised.flags[0]?.id ?? ''}`);
+    // Saved again as it is: nothing changed, so there is nothing to keep.
+    expect((await ok<Case>(send(intake, 'PUT', path, concern))).flags[0]?.earlier).toEqual([]);
+    const softer = { ...concern, level: 'note', detail: 'Nothing to follow up.' };
+    const changed = await ok<Case>(send(colleague, 'PUT', path, softer));
+    expect(changed.flags).toMatchObject([
+      {
+        level: 'note',
+        detail: 'Nothing to follow up.',
+        raisedBy: { id: intake.membershipId },
+        earlier: [{ ...concern, changedBy: { id: colleague.membershipId } }],
+      },
+    ]);
+    // The words are on the case and nowhere else.
+    const told = await aboutCase('cases.case.flag_updated', made.id);
+    expect(told).toHaveLength(1);
+    expect(JSON.stringify(told)).not.toContain('invented worry');
+    await refused(send(lead, 'GET', at(made)), 404);
+
+    await ok(send(manager, 'POST', at(made, '/erase'), { confirm: true }));
+    const [flag] = (await read(made, manager)).flags;
+    expect(flag).toMatchObject({ detail: 'erased', earlier: [{ detail: 'erased' }] });
   });
 
   it('asks the questions the organisation designed, and keeps a finished assessment as it is', async () => {

@@ -76,6 +76,11 @@ for each criterion, with a note if they want one. They see what the others
 gave once they have sent their own. Sent scores cannot be changed, unless
 someone returns them from the candidate's page with a reason.
 
+Someone who withdrew or was turned down can apply again while the job is open,
+and has a new number. While names are hidden, the candidate's page says that they
+have applied before for this job, without saying which number they were. Once
+names show, each application links to the other. **Applied** counts them once.
+
 **Someone who has applied for the job scores nobody for it.** They cannot score,
 move, interview or make an offer to any of its candidates, themselves included,
 or change the criteria, the panel or the references, or finish shortlisting.
@@ -117,7 +122,8 @@ Open the candidate and choose **References**. Anyone they named and you have not
 asked is under **Named by the candidate**, with a button that fills in the form
 for you to check and send. To ask somebody else, choose **Ask for a reference**
 and give a name and email address. Tell the candidate before you ask. You can ask
-at any point, and still ask once someone is hired.
+at any point, and still ask once someone is hired. Fairfold points out a referee
+whose name has the candidate's own in it, so you can check who they are.
 
 Fairfold emails them a link. The email says that someone who applied to you gave
 their name, and leaves out who, because other people may read it. The link opens

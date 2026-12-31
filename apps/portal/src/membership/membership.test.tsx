@@ -153,6 +153,20 @@ describe('my membership', () => {
     expect(await screen.findByText('You have renewed. There is £60 to pay.')).toBeTruthy();
   });
 
+  it('says what is paid ahead and booked before it ends', async () => {
+    const user = userEvent.setup();
+    const paid = { words: 'Practitioner subscription', coversFrom: '2027-05-01', paidMinor: 6000 };
+    const places = [{ title: 'Spring workshop', startsOn: '2027-03-03', person: null }];
+    stub({
+      [`GET ${OWN}`]: ok({ ...all, memberships: [{ ...me, leaving: { paid: [paid], places } }] }),
+    });
+    openPortal('/northfield/my-membership');
+    await user.click(await screen.findByRole('button', { name: /^Leave/ }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'End this membership?' }));
+    expect(dialog.getByText(/^You have paid £60 for Practitioner subscription/)).toBeTruthy();
+    expect(dialog.getByText('Spring workshop, 3 March 2027')).toBeTruthy();
+  });
+
   it('leaves for an organisation without touching the person’s own', async () => {
     const user = userEvent.setup();
     const leave = `POST ${OWN}/${den?.id ?? ''}/leaving`;

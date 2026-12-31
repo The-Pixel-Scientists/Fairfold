@@ -45,6 +45,7 @@ import { membersDirectory } from './directory.ts';
 import { certificates, hasCertificate } from './certificates.ts';
 import { cameAs, canBook, eventReads, isOver, placesLeft, type FullEvent } from './event-reads.ts';
 import { memberEventHandlers, type OnEvent } from './events.ts';
+import { leavingReads } from './leaving.ts';
 import { memberHandlers, termsOf, type OnMember } from './members.ts';
 import { moneyHandlers } from './money.ts';
 import { ownMemberships } from './own.ts';
@@ -98,6 +99,7 @@ export function portalHandlers(deps: MembershipDependencies) {
   const money = moneyHandlers(deps);
   const events = eventReads(deps);
   const places = memberEventHandlers(deps);
+  const leaving = leavingReads(deps);
 
   /** What a membership has been asked for, as the member reads it: soonest due first. */
   async function chargesOf(tx: Tx, memberIds: readonly string[], today: string) {
@@ -200,6 +202,7 @@ export function portalHandlers(deps: MembershipDependencies) {
       terms: await termsOf(tx, row.id),
       canChangeGrade: row.status === 'member' && !open,
       canLeave: row.status === 'member',
+      leaving: await leaving(tx, row.id, today),
       certificate: hasCertificate(row, rules, today),
       directory:
         rules.directory === 'off' || row.status !== 'member' ? null : await entryOf(tx, row.id),

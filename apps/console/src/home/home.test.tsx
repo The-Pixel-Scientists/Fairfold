@@ -627,6 +627,7 @@ describe('the console home', () => {
         overdue: 7,
         attendance: 1,
         reviews: 0,
+        paidAhead: 0,
         noContact: 0,
       },
       applications: [],

@@ -7,6 +7,8 @@
 // history kept. A new price is for the next term: what a member has been
 // asked for already stays as it was.
 
+import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
+
 import type {
   Grade,
   GradeInput,
@@ -20,6 +22,7 @@ import type {
 } from '../contracts/index.ts';
 import { suggestedSettings } from '../contracts/index.ts';
 import {
+  auditLines,
   currencyOf,
   helpers,
   iso,
@@ -207,6 +210,42 @@ const ruleValues = ({ rules }: SettingsInput) => ({
 });
 
 type Table = 'membership.grade' | 'membership.list_item';
+
+/** What changed in the grades' prices and targets, a line for each grade: none of it is said elsewhere. */
+function gradeChanges(
+  before: readonly GradeInput[],
+  after: readonly GradeInput[],
+  { currency, unit }: { readonly currency: string; readonly unit: string },
+) {
+  const money = (amountMinor: number) =>
+    formatMoney({ amountMinor, currency: currency as Currency });
+  const words = {
+    price_minor: (grade: GradeInput) => money(grade.priceMinor),
+    joining_minor: (grade: GradeInput) => money(grade.joiningMinor),
+    development_target: (grade: GradeInput) =>
+      grade.developmentTarget === null ? 'none' : `${String(grade.developmentTarget)} ${unit}`,
+  };
+  const was = new Map(before.map((grade) => [grade.id, grade]));
+  const is = new Map(after.flatMap((grade) => (grade.id === null ? [] : [[grade.id, grade]])));
+  return Object.fromEntries(
+    Object.entries(words).flatMap(([column, say]) => {
+      const lines = (
+        grades: readonly GradeInput[],
+        others: ReadonlyMap<string | null, GradeInput>,
+      ) =>
+        grades.flatMap((grade) => {
+          const other = others.get(grade.id);
+          return other !== undefined && say(other) === say(grade)
+            ? []
+            : [`${grade.name}: ${say(grade)}`];
+        });
+      const [gone, now] = [lines(before, is), lines(after, was)];
+      return gone.length + now.length === 0
+        ? []
+        : [[`membership.grade.${column}`, { before: auditLines(gone), after: auditLines(now) }]];
+    }),
+  );
+}
 
 export function settingsHandlers(deps: MembershipDependencies) {
   const { refuse, field } = helpers(deps);
@@ -486,12 +525,18 @@ export function settingsHandlers(deps: MembershipDependencies) {
     await context.audit.record({
       action: 'membership.setting.changed',
       entityId: row.id,
-      changes: Object.fromEntries(
-        changed.map(([column, rule]) => [
-          `membership.setting.${column}`,
-          { before: before.rules[rule], after: body.rules[rule] },
-        ]),
-      ),
+      changes: {
+        ...Object.fromEntries(
+          changed.map(([column, rule]) => [
+            `membership.setting.${column}`,
+            { before: before.rules[rule], after: body.rules[rule] },
+          ]),
+        ),
+        ...gradeChanges(before.grades, body.grades, {
+          currency: before.currency,
+          unit: before.rules.developmentUnit,
+        }),
+      },
     });
     return toSettings(tx);
   }

@@ -10,7 +10,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
-import { addDays, addMonths, todayIn } from '@pixel-scientists/domain/platform';
+import { addDays, addMonths, formatDay, todayIn } from '@pixel-scientists/domain/platform';
 import { sharedEvents } from '@pixel-scientists/engage/server';
 import {
   membershipMessages,
@@ -460,6 +460,55 @@ describe('setting membership up', () => {
       }),
       'gradeInUse',
     );
+  });
+});
+
+describe('a price that changes', () => {
+  const recorded = async (entityId: string, action: string) =>
+    (
+      await rowsOf<{ changes: Record<string, { before: unknown; after: unknown }> }>(
+        t.tenantA,
+        'SELECT changes FROM app.audit_event WHERE entity_id = $1 AND action = $2 ORDER BY occurred_at DESC',
+        [entityId, action],
+      )
+    )[0]?.changes ?? {};
+
+  it('keeps what each grade cost before', async () => {
+    const [own] = await rowsOf<{ id: string }>(t.tenantA, 'SELECT id FROM membership.setting');
+    const was = settings.grades.find(({ name }) => name === 'Member');
+    if (was === undefined) throw new Error('No grade called Member.');
+    const pence = (amountMinor: number) => `Member: £${(amountMinor / 100).toFixed(0)}`;
+    const priced = (priceMinor: number) =>
+      save({}, (kept) => (kept.id === was.id ? { ...kept, priceMinor } : kept));
+    await priced(12_300);
+    const changes = await recorded(own?.id ?? '', 'membership.setting.changed');
+    await priced(was.priceMinor);
+    expect(changes['membership.grade.price_minor']).toEqual({
+      before: [pence(was.priceMinor)],
+      after: ['Member: £123'],
+    });
+    expect(changes).not.toHaveProperty('membership.grade.joining_minor');
+  });
+
+  it('keeps what an event cost, and when and where it was', async () => {
+    const input = eventInput();
+    const event = await answer<MemberEvent>(send('POST', '/events', input), 201);
+    await answer(
+      send('PUT', `/events/${event.id}`, {
+        ...input,
+        place: 'The library',
+        priceMinor: 2500,
+        prices: [{ gradeId: grade('Student member'), priceMinor: 500 }],
+      }),
+    );
+    expect(await recorded(event.id, 'membership.event.changed')).toEqual({
+      'engage.event.place': { before: 'The hall', after: 'The library' },
+      'membership.event.price_minor': { before: 1500, after: 2500 },
+      'membership.event_price.price_minor': {
+        before: ['Student member: £0'],
+        after: ['Student member: £5'],
+      },
+    });
   });
 });
 
@@ -1727,6 +1776,66 @@ describe('renewing, lapsing and leaving', () => {
     );
   });
 
+  it('says what was paid ahead and booked before a membership ends, and lists the money after', async () => {
+    const { account, memberId } = await joined('Rosalind');
+    for (const charge of await chargesOf(memberId)) {
+      await answer(pay(charge.id, charge.amountMinor), 201);
+    }
+    const [term] = (await get<Belongs>(`/members/${memberId}`)).terms;
+    await rowsOf(
+      t.tenantA,
+      'UPDATE membership.term SET starts_on = $2, ends_on = $3 WHERE id = $1',
+      [term?.id ?? '', day(-345), day(20)],
+    );
+    await scan();
+    const next = (await chargesOf(memberId)).find(({ coversFrom }) => coversFrom === day(21));
+    await answer(pay(next?.id ?? '', next?.amountMinor ?? 0), 201);
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput()), 201);
+    await answer(send('POST', `/events/${event.id}/place`, { memberId }, account));
+
+    const leaving = {
+      paid: [{ words: next?.words, coversFrom: day(21), paidMinor: next?.amountMinor }],
+      places: [{ title: event.title, startsOn: event.startsOn }],
+    };
+    const member = await get<Belongs>(`/members/${memberId}`);
+    expect(member.leaving.paid).toEqual(expect.arrayContaining(leaving.paid));
+    expect(member.leaving.places).toMatchObject(leaving.places);
+    expect((await mineNow(account)).leaving).toEqual(member.leaving);
+
+    const ahead = async () =>
+      (await answer<ChargePage>(send('POST', '/charges/search', { status: 'ahead' }))).items.map(
+        ({ id }) => id,
+      );
+    const waiting = async () => (await get<Overview>('/overview')).waiting.paidAhead;
+    const before = await waiting();
+    expect(await ahead()).not.toContain(next?.id);
+    await answer(send('POST', `/members/${memberId}/leaving`, { reasonId: null, leftOn: today }));
+    expect(await ahead()).toContain(next?.id);
+    expect(await waiting()).toBe(before + 1);
+    const [ended] = await rowsOf<{ changes: object }>(
+      t.tenantA,
+      "SELECT changes FROM app.audit_event WHERE entity_id = $1 AND changes ? 'membership.member.ended_on'",
+      [memberId],
+    );
+    expect(ended?.changes).toMatchObject({
+      'membership.member.ended_on': { after: today },
+      'membership.term.ends_on': { before: day(20), after: today },
+      'membership.term.starts_on': { before: [expect.stringContaining(formatDay(day(21)))] },
+    });
+
+    // Refunded, it is no longer anybody's to decide about.
+    await answer(
+      send('POST', `/charges/${next?.id ?? ''}/refunds`, {
+        amountMinor: next?.amountMinor,
+        paidOn: today,
+        methodId: item('Bank transfer'),
+        reference: '',
+      }),
+      201,
+    );
+    expect(await waiting()).toBe(before);
+  });
+
   it('starts a term tomorrow for someone who comes back the day they left with nothing paid', async () => {
     for (const [name, price] of [
       ['Student member', 0],
@@ -2075,6 +2184,42 @@ describe('events for members', () => {
   });
 });
 
+describe('an event that moves', () => {
+  it('tells everybody with a place where and when it was and is, and nobody when neither changed', async () => {
+    const { account, memberId } = await joined('Viola');
+    const input = eventInput();
+    const event = await answer<MemberEvent>(send('POST', '/events', input), 201);
+    await answer(send('POST', `/events/${event.id}/place`, { memberId }, account));
+    const moved = () =>
+      rowsOf<{ id: string }>(
+        t.tenantA,
+        "SELECT id FROM membership.notice WHERE person_id = $1 AND kind = 'event_moved'",
+        [account.personId],
+      );
+    await answer(send('PUT', `/events/${event.id}`, { ...input, description: 'Another talk.' }));
+    expect(await moved()).toEqual([]);
+    await answer(
+      send('PUT', `/events/${event.id}`, { ...input, startsOn: day(27), place: 'The library' }),
+    );
+    const notices = await moved();
+    expect(notices).toHaveLength(1);
+    const emails: string[] = [];
+    const deliver = sendMemberNotice((_tx, { words }) => {
+      emails.push(
+        words({ organisation: 'Riverside', givenName: 'Viola', link: 'https://example.org/m' })
+          .text,
+      );
+      return Promise.resolve({ status: 'sent', code: null });
+    });
+    await asWorker((tx) =>
+      deliver(tx, { noticeId: notices[0]?.id ?? '', requestId: randomUUID() }),
+    );
+    expect(emails[0]).toContain(`It was: ${formatDay(day(20))}, 6:30pm to 8pm, at The hall`);
+    expect(emails[0]).toContain(`It is now: ${formatDay(day(27))}, 6:30pm to 8pm, at The library`);
+    expect(emails[0]).not.toContain(event.title);
+  });
+});
+
 describe('professional development', () => {
   const activity = (change: object = {}) => ({
     doneOn: today,
@@ -2103,10 +2248,11 @@ describe('professional development', () => {
     );
     expect(logged.year).toMatchObject({ done: 4.5, target: 10, unit: 'hours' });
     const activityId = logged.year.activities[0]?.id ?? '';
+    // On the last day of the year tomorrow is in the next one, which is not open at all.
     await refused(
       send('POST', '/development/activities', activity({ doneOn: day(1) }), account),
       'outsideYear',
-      400,
+      day(1).slice(0, 4) === today.slice(0, 4) ? 400 : 409,
     );
     const files = `/development/activities/${activityId}/files`;
     const key = randomUUID();
@@ -2162,6 +2308,74 @@ describe('professional development', () => {
       );
     expect((await answer<MyDevelopment>(log())).year.activities[0]?.fromEvent).toBe(true);
     await refused(log(), 'loggedAlready');
+  });
+
+  it('shows whoever decides what they asked and what has changed since', async () => {
+    const { account, memberId } = await joined('Trinculo');
+    const log = (change: object) =>
+      answer<MyDevelopment>(send('POST', '/development/activities', activity(change), account));
+    const idOf = ({ year }: MyDevelopment, title: string) =>
+      year.activities.find((one) => one.title === title)?.id ?? '';
+    const firstAid = idOf(await log({ title: 'First aid', amount: 18 }), 'First aid');
+    const reading = idOf(await log({ title: 'Reading', amount: 3 }), 'Reading');
+    const review = await answer<Review>(
+      send('POST', '/reviews', {
+        year: Number(today.slice(0, 4)),
+        gradeIds: [],
+        skipYears: 0,
+        title: 'A second look',
+        size: 1000,
+        words: 'Send us your record.',
+        replyBy: day(21),
+      }),
+      201,
+    );
+    const mine = `/development/reviews/${review.id}`;
+    const path = `/reviews/${review.id}/members/${memberId}`;
+    const part = async () =>
+      (await get<Review>(`/reviews/${review.id}`)).members.find(
+        ({ member }) => member.id === memberId,
+      );
+    await answer(send('POST', mine, undefined, account));
+    expect(await part()).toMatchObject({ sentBack: null, pointedOut: [] });
+    await answer(
+      send('POST', path, { outcome: 'returned', answer: 'Where was First aid?', note: '' }),
+    );
+    await answer(send('DELETE', `/development/activities/${firstAid}`, undefined, account));
+    await answer(
+      send(
+        'PUT',
+        `/development/activities/${reading}`,
+        activity({ title: 'Reading', amount: 999 }),
+        account,
+      ),
+    );
+    await log({ title: 'Conference', amount: 6, doneOn: day(-1) });
+    await log({ title: 'Conference', amount: 6, doneOn: day(-1) });
+    await answer(send('POST', mine, undefined, account));
+    const again = await part();
+    const kind = 'Course or training';
+    expect(again?.sentBack).toMatchObject({
+      question: 'Where was First aid?',
+      changes: expect.arrayContaining([
+        `Removed: ${kind}, ${formatDay(today)}, 18 hours`,
+        `Changed: “Reading”, ${kind}, ${formatDay(today)}, 999 hours. It was: ${kind}, ${formatDay(today)}, 3 hours`,
+      ]) as unknown,
+    });
+    expect(again?.pointedOut).toContain(`999 hours logged for ${formatDay(today)}`);
+    // On the first day of a year, yesterday belongs to the year before.
+    if (day(-1).slice(0, 4) === today.slice(0, 4)) {
+      expect(again?.sentBack?.changes).toHaveLength(4);
+      expect(again?.pointedOut).toContain(`“Conference” logged 2 times for ${formatDay(day(-1))}`);
+    }
+    const [removed] = await rowsOf<{ changes: object }>(
+      t.tenantA,
+      "SELECT changes FROM app.audit_event WHERE entity_id = $1 AND action = 'membership.activity.removed'",
+      [firstAid],
+    );
+    expect(removed?.changes).toMatchObject({
+      'membership.activity.amount': { before: 18, after: null },
+    });
   });
 
   it('is reviewed by a sample anyone can draw again, and decided by a person who is not in it', async () => {

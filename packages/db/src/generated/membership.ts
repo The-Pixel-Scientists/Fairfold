@@ -231,6 +231,8 @@ export interface MembershipNotice {
   id: Generated<string>;
   kind: string;
   member_id: string;
+  moved_from: string | null;
+  moved_to: string | null;
   outcome_code: string | null;
   person_id: string;
   status: Generated<string>;

@@ -89,8 +89,11 @@ export type Charge = z.infer<typeof chargeSchema>;
 export const chargeQuerySchema = z.strictObject({
   words: z.string().trim().max(100).optional(),
   member: idSchema.optional(),
-  /** `overdue` for what is still owed past its day. */
-  status: z.enum([...chargeStatuses, 'overdue']).optional(),
+  /**
+   * `overdue` for what is still owed past its day, and `ahead` for what
+   * somebody paid towards a term they left before it began.
+   */
+  status: z.enum([...chargeStatuses, 'overdue', 'ahead']).optional(),
   kind: z.enum(chargeKinds).optional(),
   cursor: cursorSchema.optional(),
 });

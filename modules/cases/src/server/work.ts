@@ -459,10 +459,28 @@ export function workHandlers<Context extends CaseContext>(
     const before = await openFlag(tx, caseId, flagId);
     await onList(tx, 'flagKinds', input.body.kind, before.kind);
     const values = flagValues(input.body);
-    await casesDb(tx).updateTable('cases.flag').set(values).where('id', '=', flagId).execute();
+    const changes = changesOf('cases.flag', before, values);
+    if (Object.keys(changes).length === 0) return read.readCase(tx, context, caseId);
+    const { kind, level, detail, review_on } = before;
+    const db = casesDb(tx);
+    // The audit log keeps none of these words, so what it said stays here, on the case.
+    await db
+      .insertInto('cases.earlier_flag')
+      .values((eb) => ({
+        tenant_id: tenantId(eb),
+        case_id: caseId,
+        flag_id: flagId,
+        kind,
+        level,
+        detail,
+        review_on,
+        created_by: context.membership.id,
+      }))
+      .execute();
+    await db.updateTable('cases.flag').set(values).where('id', '=', flagId).execute();
     await record(context, 'cases.case.flag_updated', caseId, {
       'cases.flag.id': { after: flagId },
-      ...changesOf('cases.flag', before, values),
+      ...changes,
     });
     return read.readCase(tx, context, caseId);
   }

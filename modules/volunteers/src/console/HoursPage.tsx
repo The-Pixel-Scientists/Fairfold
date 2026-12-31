@@ -289,6 +289,16 @@ function Table({
           {row.waitsFor !== null && (
             <span className="text-sm text-muted">{`${row.waitsFor.name} confirms these`}</span>
           )}
+          {row.shiftMinutes !== null && (
+            <span className="text-sm font-medium text-warning">
+              {`${hoursText(row.shiftMinutes)} from a shift that day is already recorded. Check this is not the same time.`}
+            </span>
+          )}
+          {row.beforeStart && (
+            <span className="text-sm font-medium text-warning">
+              This is before the day they started in this role.
+            </span>
+          )}
         </span>
       ),
     },

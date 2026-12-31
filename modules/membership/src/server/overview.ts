@@ -100,6 +100,23 @@ export function overviewHandlers(deps: MembershipDependencies) {
       .where('r.closed_at', 'is', null)
       .executeTakeFirstOrThrow();
     const money = await owing(tx, today);
+    const { ahead } = await db
+      .selectFrom('membership.charge as c')
+      .innerJoin('membership.member as m', 'm.id', 'c.member_id')
+      .select((eb) => eb.fn.countAll<string>().as('ahead'))
+      .where('m.status', 'in', ['left', 'lapsed'])
+      .where('c.kind', '=', 'subscription')
+      .whereRef('c.covers_from', '>', 'm.ended_on')
+      .where(
+        (eb) =>
+          eb
+            .selectFrom('membership.payment as p')
+            .select((paid) => paid.fn.sum<string>('p.amount_minor').as('paid'))
+            .whereRef('p.charge_id', '=', 'c.id'),
+        '>',
+        '0',
+      )
+      .executeTakeFirstOrThrow();
     const every = await events.every(tx);
     const coming = every.filter((event) => !isOver(event, today) && !event.shared.cancelled);
     const past = await events.summaries(
@@ -127,6 +144,7 @@ export function overviewHandlers(deps: MembershipDependencies) {
         late: await standing('late'),
         over: await standing('over'),
         overdue: money.overdue,
+        paidAhead: Number(ahead),
         attendance: past.filter((event) => event.toRecord > 0).length,
         reviews: Number(reviews),
         noContact: (await reads.withoutContact(tx)).length,

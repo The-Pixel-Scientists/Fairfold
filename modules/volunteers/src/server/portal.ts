@@ -555,7 +555,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
   }: Args<{ params: { hoursId: string } }>): Promise<MyHours> {
     const volunteerId = await mine(tx, context);
     const row = await hours.open(tx, input.params.hoursId, volunteerId);
-    await hours.remove(tx, context, row.id);
+    await hours.remove(tx, context, row);
     return toHours(tx, volunteerId);
   }
 

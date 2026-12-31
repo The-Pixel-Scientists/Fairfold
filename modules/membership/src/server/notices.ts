@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Emails to members, and to the people who look after an organisation's
-// membership (migration 0449). None says what someone owes, what was decided
-// or where an event is: a mailbox can be read by others, so each says to
-// sign in and links to their own page. The row is written with the change it
+// membership (migration 0449). None says what someone owes or what was
+// decided: a mailbox can be read by others, so each says to sign in and links
+// to their own page. One about an event that has moved says when and where it
+// was and is, because somebody may be about to set off for it, and leaves out
+// what the event is. The row is written with the change it
 // tells of, or by the daily scan, and sent by the worker.
 
 import type {
@@ -14,6 +16,12 @@ import type {
 } from '@pixel-scientists/domain/platform';
 
 import { membershipDb, type Tx } from './context.ts';
+
+/** Where and when an event was, and is now, in words. */
+interface Moved {
+  readonly from: string;
+  readonly to: string;
+}
 
 /** What an email is about, and for a reminder whether the term has ended yet. */
 type News = 'application' | 'due' | 'run_out' | 'charge' | 'ended' | 'event' | 'development';
@@ -61,7 +69,25 @@ export function memberNoticeEmail(
   kind: string,
   step: number | null,
   { organisation, givenName, link }: PersonEmailFacts,
+  moved: Moved | null = null,
 ): PersonEmail {
+  if (moved !== null) {
+    return {
+      subject: `An event you have a place at has changed: ${organisation}`,
+      text: [
+        `Hello ${givenName ?? 'there'},`,
+        '',
+        `${organisation} has changed an event you have a place at.`,
+        '',
+        `It was: ${moved.from}`,
+        `It is now: ${moved.to}`,
+        '',
+        `If you can no longer come, sign in to give up your place, or let ${organisation} know.`,
+        '',
+        `Your membership: ${link}`,
+      ].join('\n'),
+    };
+  }
   const reminds = kind === 'renewal' || kind === 'reminder';
   const { subject, says } = WORDS[reminds ? ((step ?? 0) > 0 ? 'run_out' : 'due') : (kind as News)];
   return {
@@ -85,7 +111,7 @@ export function sendMemberNotice(deliver: SendPersonEmail<Tx>) {
     const db = membershipDb(tx);
     const row = await db
       .selectFrom('membership.notice')
-      .select(['status', 'kind', 'step', 'person_id'])
+      .select(['status', 'kind', 'step', 'person_id', 'moved_from', 'moved_to'])
       .where('id', '=', job.noticeId)
       .forUpdate()
       .executeTakeFirst();
@@ -94,7 +120,15 @@ export function sendMemberNotice(deliver: SendPersonEmail<Tx>) {
     const result = await deliver(tx, {
       personId: row.person_id,
       requestId: job.requestId,
-      words: (facts) => memberNoticeEmail(row.kind, row.step, facts),
+      words: (facts) =>
+        memberNoticeEmail(
+          row.kind,
+          row.step,
+          facts,
+          row.moved_from === null || row.moved_to === null
+            ? null
+            : { from: row.moved_from, to: row.moved_to },
+        ),
     });
     if (result === 'retry') return 'retry';
     await db

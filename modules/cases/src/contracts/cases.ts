@@ -267,6 +267,18 @@ export const flagSchema = z.strictObject({
   endedOn: dateSchema.nullable(),
   endedBy: personSchema.nullable(),
   endNote: z.string(),
+  /** What it said before each change, the latest first, and who changed it then. */
+  earlier: z.array(
+    z.strictObject({
+      id: idSchema,
+      kind: codeSchema,
+      level: z.enum(flagLevels),
+      detail: z.string(),
+      reviewOn: dateSchema.nullable(),
+      changedAt: timestampSchema,
+      changedBy: personSchema,
+    }),
+  ),
 });
 
 export type CaseFlag = z.infer<typeof flagSchema>;
@@ -301,6 +313,18 @@ export const caseOutcomeSchema = z.strictObject({
 });
 
 export type CaseOutcome = z.infer<typeof caseOutcomeSchema>;
+
+/** How a case had ended before it was opened again. */
+export const earlierClosingSchema = z.strictObject({
+  id: idSchema,
+  closedOn: dateSchema,
+  /** Null where it was not kept. */
+  reason: codeSchema.nullable(),
+  summary: z.string(),
+  outcomes: z.array(caseOutcomeSchema),
+});
+
+export type EarlierClosing = z.infer<typeof earlierClosingSchema>;
 
 export const copyRequestSchema = z.strictObject({
   id: idSchema,
@@ -339,6 +363,8 @@ export const caseSchema = caseSummarySchema.extend({
   documents: z.array(documentSchema),
   assessments: z.array(assessmentSummarySchema),
   outcomes: z.array(caseOutcomeSchema),
+  /** The latest first. */
+  earlierClosings: z.array(earlierClosingSchema),
   copyRequests: z.array(copyRequestSchema),
   noteCount: z.int().min(0),
   /** When the member's emergency access ends, if that is how they are reading this. */

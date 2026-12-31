@@ -937,6 +937,8 @@ describe('reading a long list', { timeout: 60_000 }, () => {
           'contact',
           'copy_request',
           'document',
+          'earlier_closing',
+          'earlier_flag',
           'flag',
           'goal',
           'outcome',

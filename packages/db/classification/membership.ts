@@ -196,6 +196,8 @@ export const membership = {
     kind: internal,
     term_id: internal,
     step: internal,
+    moved_from: internal,
+    moved_to: internal,
     status: internal,
     outcome_code: internal,
     created_at: internal,

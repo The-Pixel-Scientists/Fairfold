@@ -4,7 +4,10 @@
 // interviews and offers, why each choice was made, and every change.
 
 import { apiBasePath, call } from '@pixel-scientists/domain/api';
-import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
+import type {
+  AuditEventPage,
+  RecordHistoryQuery,
+} from '@pixel-scientists/domain/platform/audit-log';
 import {
   Button,
   Link,
@@ -55,6 +58,7 @@ import { Gate } from './Page.tsx';
 import { Files, Sent, SheetHeading, SheetView } from './parts.tsx';
 import {
   CANDIDATES_PATH,
+  candidatePath,
   candidatesOf,
   crmPersonPath,
   RECRUITMENT_PATH,
@@ -103,6 +107,11 @@ function Application({ candidate, timeZone }: { candidate: Candidate; timeZone: 
         </div>
       </Panel>
       <Panel title="About the application">
+        {candidate.appliedBefore && candidate.otherApplications.length === 0 && (
+          <Notice title="This person has applied before for this job">
+            Their other application is linked here once names are shown.
+          </Notice>
+        )}
         <SummaryList
           items={[
             {
@@ -115,6 +124,20 @@ function Application({ candidate, timeZone }: { candidate: Candidate; timeZone: 
             },
             { term: 'Heard of the job from', value: candidate.heard?.name ?? 'Not said' },
             { term: 'Number for the panel', value: String(candidate.number) },
+            ...(candidate.otherApplications.length === 0
+              ? []
+              : [
+                  {
+                    term: 'Also applied for this job as',
+                    value: (
+                      <span className="flex flex-wrap gap-x-3">
+                        {candidate.otherApplications.map(({ id, number }) => (
+                          <Link key={id} to={candidatePath(id)}>{`Number ${String(number)}`}</Link>
+                        ))}
+                      </span>
+                    ),
+                  },
+                ]),
             ...(candidate.endedAt === null
               ? []
               : [
@@ -362,9 +385,43 @@ function Moves({ candidate, timeZone }: { candidate: Candidate; timeZone: string
   );
 }
 
+const SEEN_BY = 'people.offer_check.seen_by';
+
+/**
+ * Who saw a check, by name. The log keeps them by id, and whoever saw one is
+ * whoever recorded it, so an event nearby names them.
+ */
+function withSeenBy(page: AuditEventPage): AuditEventPage {
+  const names = new Map(
+    page.events.flatMap(({ actor }) =>
+      actor.kind === 'staff' && actor.name !== null
+        ? [[actor.membershipId, actor.name] as const]
+        : [],
+    ),
+  );
+  const name = (id: unknown) =>
+    typeof id === 'string' ? (names.get(id) ?? 'A team member') : null;
+  return {
+    ...page,
+    events: page.events.map((event) => {
+      const seen = event.changes[SEEN_BY];
+      return seen === undefined
+        ? event
+        : {
+            ...event,
+            changes: {
+              ...event.changes,
+              [SEEN_BY]: { before: name(seen.before), after: name(seen.after) },
+            },
+          };
+    }),
+  };
+}
+
 function History({ candidateId }: { candidateId: string }) {
   const load = useCallback(
-    (query: RecordHistoryQuery) => call(getCandidateHistory, { params: { candidateId }, query }),
+    async (query: RecordHistoryQuery) =>
+      withSeenBy(await call(getCandidateHistory, { params: { candidateId }, query })),
     [candidateId],
   );
   return <RecordHistory load={load} what="this candidate" />;

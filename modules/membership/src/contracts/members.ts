@@ -317,6 +317,18 @@ export const memberPlaceSchema = z.object({
 
 export type MemberPlace = z.infer<typeof memberPlaceSchema>;
 
+/** What somebody would leave behind, said before a membership is ended. */
+export const leavingSchema = z.object({
+  /** What has been paid for each term, soonest first, for the caller to compare with the day they leave. */
+  paid: z.array(z.object({ words: z.string(), coversFrom: daySchema, paidMinor: countSchema })),
+  /** Places at events still to come, soonest first. Leaving does not give them up. */
+  places: z.array(
+    z.object({ title: z.string(), startsOn: daySchema, person: z.string().nullable() }),
+  ),
+});
+
+export type Leaving = z.infer<typeof leavingSchema>;
+
 export const memberSchema = z.object({
   ...memberShape,
   /** When it last changed, which a save sends back (ADR 0089). */
@@ -336,6 +348,7 @@ export const memberSchema = z.object({
   canRenew: z.boolean(),
   /** The latest events they had a place at, newest first. */
   places: z.array(memberPlaceSchema),
+  leaving: leavingSchema,
   /** Whether they chose to be in the directory. */
   listed: z.boolean(),
   /** Whether a certificate can be made for them now. */

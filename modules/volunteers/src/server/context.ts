@@ -284,6 +284,14 @@ export function constraintOf(error: unknown): string | undefined {
   return typeof found === 'string' ? found : undefined;
 }
 
+/**
+ * Lines for one field of an audit event, such as each price that changed.
+ * The log keeps a list of 20 at most (packages/db audit), so more are run
+ * together and none is lost.
+ */
+export const auditLines = (lines: readonly string[]): string | readonly string[] =>
+  lines.length > 20 ? lines.join(', ') : lines;
+
 /** The helpers every handler file builds from the dependencies. */
 export function helpers(deps: VolunteersDependencies) {
   const refuse = (code: VolunteersRefusal): Error => deps.refuse(409, volunteersRefusals[code]);

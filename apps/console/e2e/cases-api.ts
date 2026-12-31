@@ -136,6 +136,7 @@ const flag = {
   endedOn: null,
   endedBy: null,
   endNote: '',
+  earlier: [],
 };
 
 const assessmentRow = {
@@ -213,6 +214,7 @@ const fullCase = (more: Record<string, unknown> = {}) => ({
   ],
   assessments: [assessmentRow],
   outcomes: [],
+  earlierClosings: [],
   copyRequests: [
     {
       id: uuid(21),

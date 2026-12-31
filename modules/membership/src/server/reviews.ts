@@ -29,6 +29,7 @@ import {
 } from './context.ts';
 import { doneIn, type Year } from './development-reads.ts';
 import { memberReads } from './rows.ts';
+import { pointedOutIn, sentBackOf } from './sent-back.ts';
 import { gradesById, readRules, type RulesRow } from './settings.ts';
 import { developmentYearFrom } from './terms.ts';
 
@@ -87,6 +88,7 @@ export function reviewHandlers(deps: MembershipDependencies) {
         'r.requested',
         'r.population',
         'r.closed_at',
+        'r.created_at',
         eb.cast<string>('r.starts_on', 'text').as('starts_on'),
         eb.cast<string>('r.ends_on', 'text').as('ends_on'),
         eb.cast<string>('r.reply_by', 'text').as('reply_by'),
@@ -147,6 +149,15 @@ export function reviewHandlers(deps: MembershipDependencies) {
       members.flatMap((member) => member.decided_by ?? []),
     );
     const grades = await gradesById(tx);
+    const unit = (await readRules(tx))?.development_unit ?? '';
+    const sent = members.filter((member) => member.status === 'sent');
+    const sentBack = await sentBackOf(tx, sent, { since: row.created_at, year, unit });
+    const pointedOut = await pointedOutIn(
+      tx,
+      sent.map((member) => member.member_id),
+      year,
+      unit,
+    );
     return {
       ...toSummary(row),
       words: row.words,
@@ -156,7 +167,7 @@ export function reviewHandlers(deps: MembershipDependencies) {
       seed: row.seed,
       requested: row.requested,
       population: row.population,
-      unit: (await readRules(tx))?.development_unit ?? '',
+      unit,
       members: members.map((member) => ({
         id: member.id,
         member: labels.get(member.member_id) ?? reads.unknown(member.member_id),
@@ -170,6 +181,8 @@ export function reviewHandlers(deps: MembershipDependencies) {
         note: member.note,
         decidedBy: member.decided_by === null ? null : (staff.get(member.decided_by) ?? null),
         decidedAt: isoOrNull(member.decided_at),
+        sentBack: sentBack.get(member.id) ?? null,
+        pointedOut: pointedOut.get(member.member_id) ?? [],
       })),
     };
   }

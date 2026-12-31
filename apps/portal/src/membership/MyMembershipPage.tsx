@@ -209,6 +209,7 @@ function Leave({ membership, all, change }: PartProps) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const title = titleOf(membership);
+  const ahead = membership.leaving.paid.filter(({ coversFrom }) => coversFrom > all.today);
   return (
     <>
       <Button
@@ -259,6 +260,21 @@ function Leave({ membership, all, change }: PartProps) {
           </>
         }
       >
+        {ahead.map(({ words, coversFrom, paidMinor }) => (
+          <p key={coversFrom} className="mb-4 text-body text-ink">
+            {`You have paid ${formatPrice(paidMinor, all.currency)} for ${words}, for the term from ${formatDay(coversFrom)}. That term goes when you leave. Ask us about the money if you want it back.`}
+          </p>
+        ))}
+        {membership.leaving.places.length > 0 && (
+          <div className="mb-4 text-body text-ink">
+            <p>These places at events stay booked. Give up any you no longer want first:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {membership.leaving.places.map(({ title: event, startsOn }, index) => (
+                <li key={index}>{`${event}, ${formatDay(startsOn)}`}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {all.leavingReasons.length > 0 && (
           <FormField id="leaving-reason" label="Why are you leaving? (optional)">
             <Select

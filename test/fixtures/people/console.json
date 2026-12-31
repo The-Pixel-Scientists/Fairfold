@@ -26,6 +26,8 @@
       "name": "Kasia Owusu",
       "current": true
     },
+    "appliedBefore": false,
+    "otherApplications": [],
     "source": "staff",
     "heard": {
       "id": "00000000-0000-4000-8000-000000000013",
@@ -273,6 +275,8 @@
       "name": "Tegan Gill",
       "current": true
     },
+    "appliedBefore": false,
+    "otherApplications": [],
     "source": "portal",
     "heard": {
       "id": "00000000-0000-4000-8000-000000000030",
@@ -445,6 +449,8 @@
     "average": null,
     "documentsMissing": 0,
     "person": null,
+    "appliedBefore": false,
+    "otherApplications": [],
     "source": "portal",
     "heard": {
       "id": "00000000-0000-4000-8000-000000000041",
@@ -3840,6 +3846,7 @@
         "answers": []
       }
     ],
+    "sameName": [],
     "questions": [
       "How do you know them, and for how long?",
       "What was their role, and what were they responsible for?",
@@ -3852,6 +3859,7 @@
   },
   "GET /console/recruitment/candidates/00000000-0000-4000-8000-000000000008/references": {
     "references": [],
+    "sameName": [],
     "questions": [
       "How do you know them, and for how long?",
       "What was their role, and what were they responsible for?",

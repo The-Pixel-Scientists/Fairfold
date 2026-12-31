@@ -252,6 +252,18 @@ export const cases = {
     created_by: internal,
     updated_at: internal,
   },
+  // What a concern said until each change, and who changed it (migration 0650).
+  'cases.earlier_flag': {
+    ...key,
+    case_id: internal,
+    flag_id: internal,
+    kind: special,
+    level: special,
+    detail: special,
+    review_on: internal,
+    created_at: internal,
+    created_by: internal,
+  },
   'cases.outcome': {
     ...key,
     case_id: internal,
@@ -263,6 +275,16 @@ export const cases = {
     created_at: internal,
     updated_at: internal,
     updated_by: internal,
+  },
+  // How a case had ended each time it was opened again (migration 0650).
+  'cases.earlier_closing': {
+    ...key,
+    case_id: internal,
+    closed_on: internal,
+    reason: internal,
+    summary: special,
+    outcomes: special,
+    created_at: internal,
   },
   'cases.copy_request': {
     ...key,
@@ -292,7 +314,9 @@ export const casesSubjects: SubjectPathRegistry = {
   'cases.appointment_reminder': ofTheCase,
   'cases.document': ofTheCase,
   'cases.flag': ofTheCase,
+  'cases.earlier_flag': ofTheCase,
   'cases.outcome': ofTheCase,
+  'cases.earlier_closing': ofTheCase,
   'cases.copy_request': ofTheCase,
 };
 
@@ -348,6 +372,8 @@ export const casesProcessing: ProcessingRegistry<typeof cases> = {
   },
   'cases.document': inConfidence,
   'cases.flag': inConfidence,
+  'cases.earlier_flag': inConfidence,
   'cases.outcome': inConfidence,
+  'cases.earlier_closing': inConfidence,
   'cases.copy_request': aboutClient,
 };

@@ -1096,9 +1096,22 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     input,
   }: Args<{ params: { volunteerId: string; evidenceId: string } }>) {
     const { volunteerId, evidenceId } = input.params;
-    await ownEvidence(tx, volunteerId, evidenceId);
+    const row = await ownEvidence(tx, volunteerId, evidenceId);
     await notOwn(tx, context, await readVolunteer(tx, volunteerId));
-    await context.audit.record({ action: 'volunteers.evidence.removed', entityId: evidenceId });
+    const need = (await readRequirements(tx)).find(({ id }) => id === row.requirement_id);
+    // Nothing else can show the check was ever made once the row has gone.
+    await context.audit.record({
+      action: 'volunteers.evidence.removed',
+      entityId: evidenceId,
+      changes: {
+        'volunteers.requirement.name': { before: need?.name ?? null },
+        'volunteers.evidence.status': { before: row.status },
+        'volunteers.evidence.level': { before: row.level },
+        'volunteers.evidence.seen_on': { before: row.seen_on },
+        'volunteers.evidence.seen_by': { before: row.seen_by },
+        'volunteers.evidence.expires_on': { before: row.expires_on },
+      },
+    });
     await volunteersDb(tx).deleteFrom('volunteers.evidence').where('id', '=', evidenceId).execute();
     return toVolunteer(tx, volunteerId);
   }
@@ -1149,13 +1162,22 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const { volunteerId, thanksId } = input.params;
     const db = volunteersDb(tx);
     const row = await db
-      .selectFrom('volunteers.thanks')
-      .select('id')
-      .where('id', '=', thanksId)
-      .where('volunteer_id', '=', volunteerId)
+      .selectFrom('volunteers.thanks as t')
+      .innerJoin('volunteers.list_item as k', 'k.id', 't.kind_id')
+      .select((eb) => ['k.name', eb.cast<string>('t.given_on', 'text').as('given_on'), 't.shown'])
+      .where('t.id', '=', thanksId)
+      .where('t.volunteer_id', '=', volunteerId)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
-    await context.audit.record({ action: 'volunteers.thanks.removed', entityId: thanksId });
+    await context.audit.record({
+      action: 'volunteers.thanks.removed',
+      entityId: thanksId,
+      changes: {
+        'volunteers.list_item.name': { before: row.name },
+        'volunteers.thanks.given_on': { before: row.given_on },
+        'volunteers.thanks.shown': { before: row.shown },
+      },
+    });
     await db.deleteFrom('volunteers.thanks').where('id', '=', thanksId).execute();
     return toVolunteer(tx, volunteerId);
   }

@@ -108,6 +108,22 @@ export function moneyHandlers(deps: MembershipDependencies) {
       ])
       .$narrowType<{ kind: ChargeKind; status: ChargeStatus }>();
 
+  /**
+   * Money towards a term its member left before it began. It waits here until
+   * it is refunded, or until they come back and are given the term.
+   */
+  const paidAhead = (rows: ReturnType<typeof chargeRows>) =>
+    rows
+      .where('c.kind', '=', 'subscription')
+      .where('got.paid', '>', '0')
+      .where('c.member_id', 'in', (eb) =>
+        eb
+          .selectFrom('membership.member as gone')
+          .select('gone.id')
+          .where('gone.status', 'in', ['left', 'lapsed'])
+          .whereRef('c.covers_from', '>', 'gone.ended_on'),
+      );
+
   type ChargeRow = Awaited<ReturnType<ReturnType<typeof chargeRows>['executeTakeFirstOrThrow']>>;
 
   /** An amount as the member it was asked of reads it. */
@@ -239,7 +255,8 @@ export function moneyHandlers(deps: MembershipDependencies) {
     if (kind !== undefined) query = query.where('c.kind', '=', kind);
     if (status === 'overdue') {
       query = query.where('c.status', '=', 'open').where('c.due_on', '<', today);
-    } else if (status !== undefined) query = query.where('c.status', '=', status);
+    } else if (status === 'ahead') query = paidAhead(query);
+    else if (status !== undefined) query = query.where('c.status', '=', status);
     // What is still to come reads longest due first, and everything else newest first.
     const order = status === 'open' || status === 'overdue' ? 'oldest' : 'newest';
     const totals = await query
