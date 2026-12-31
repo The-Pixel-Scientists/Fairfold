@@ -326,6 +326,11 @@ describe('assessments and notifications', () => {
       );
 
     expect(await refusal(tell('2026-11-19T00:00:00.000Z'))).toMatchObject({ status: 400 });
+    // Nobody can have been told of a breach before anyone knew of it.
+    expect(await refusal(tell('2020-01-01T09:00:00.000Z'))).toMatchObject({
+      status: 400,
+      errors: [{ field: 'body.notifiedAt' }],
+    });
     const told = await tell('2026-11-17T09:00:00.000Z');
 
     expect(told.result).toMatchObject({

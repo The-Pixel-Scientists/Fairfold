@@ -4,15 +4,17 @@ import { call } from '@pixel-scientists/domain/api';
 import { Button, LongText, Notice, PageHeader, Panel, SummaryList } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
 
-import { getBreach } from '../../contracts/index.ts';
+import { calendarDateIn, getBreach } from '../../contracts/index.ts';
 import type { Breach } from '../../contracts/index.ts';
 import { useNow, useRegulator, useRead, useZone } from '../hooks.ts';
+import { loadMembers } from '../loaders.ts';
 import { Reading } from '../parts.tsx';
 import { viewPath } from '../paths.ts';
 import {
   breachClockText,
   categoryLabel,
   deadlinePassed,
+  enteredText,
   formatMoment,
   lateWords,
   methodWords,
@@ -36,6 +38,8 @@ function BreachDetail({
   const zone = useZone();
   const now = useNow();
   const regulator = useRegulator();
+  const team = useRead(loadMembers);
+  const members = team.state.status === 'ready' ? team.state.value : null;
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => {
     setDialog(null);
@@ -58,6 +62,28 @@ function BreachDetail({
     zone,
     regulator,
   );
+
+  /** Who recorded that somebody was told and when, where that is not the day given for it. */
+  const entered = (
+    told: { notifiedAt: string; recordedByMembershipId: string; recordedAt: string },
+    deadline: string | null,
+  ) => {
+    const words = enteredText(
+      {
+        on: calendarDateIn(told.notifiedAt, zone),
+        recordedAt: told.recordedAt,
+        deadline: deadline === null ? null : calendarDateIn(deadline, zone),
+        by: members?.find(({ id }) => id === told.recordedByMembershipId)?.name ?? 'a team member',
+      },
+      zone,
+    );
+    return words === null ? '' : `. ${words}`;
+  };
+  const icoEntered =
+    icoNotification === null ? '' : entered(icoNotification, breach.clock.deadline);
+  const enteredLate =
+    icoNotification !== null &&
+    Date.parse(icoNotification.recordedAt) > Date.parse(breach.clock.deadline);
 
   // One polite announcement when the deadline passes, and none for each tick of the countdown.
   const wasPassed = useRef(passed);
@@ -92,7 +118,7 @@ function BreachDetail({
         {announcement}
       </p>
       <Notice
-        tone={passed ? 'danger' : open && !notNeeded ? 'warning' : 'success'}
+        tone={passed ? 'danger' : (open && !notNeeded) || enteredLate ? 'warning' : 'success'}
         title={
           notNeeded
             ? 'Nothing to report'
@@ -104,7 +130,7 @@ function BreachDetail({
         <p>
           {notNeeded
             ? `The current assessment says there is no need to tell the ${regulator}. Add an assessment if that changes.`
-            : countdown}
+            : `${countdown}${icoEntered}`}
         </p>
       </Notice>
       <Panel
@@ -232,14 +258,14 @@ function BreachDetail({
                       icoNotification.lateReason === null
                         ? ''
                         : `. Late: ${lateWords[icoNotification.lateReason].toLowerCase()}`
-                    }`,
+                    }${icoEntered}`,
             },
             {
               term: 'The people affected',
               value:
                 subjectNotification === null
                   ? 'Not recorded'
-                  : `Told at ${formatMoment(subjectNotification.notifiedAt, zone)} by ${methodWords[subjectNotification.method].toLowerCase()}`,
+                  : `Told at ${formatMoment(subjectNotification.notifiedAt, zone)} by ${methodWords[subjectNotification.method].toLowerCase()}${entered(subjectNotification, null)}`,
             },
           ]}
         />

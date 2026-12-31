@@ -379,6 +379,10 @@ export function breachHandlers(deps: PrivacyDependencies) {
     const found = await lockBreach(tx, breachId);
     if (found.subjects_notified_at !== null) throw deps.refuse(409, refusals.alreadyNotified);
     refuseFuture({ notifiedAt });
+    if (Date.parse(notifiedAt) < found.became_aware_at.getTime()) {
+      const message = privacyMessages.notifiedBeforeAware;
+      throw deps.refuse(400, message, [{ field: 'body.notifiedAt', message }]);
+    }
 
     await privacyDb(tx)
       .updateTable(TABLE)
