@@ -72,6 +72,7 @@ export const assignment = (n: number, change: Partial<Assignment> = {}): Assignm
   reviewer: people.priya,
   status: 'assigned',
   scored: false,
+  interest: false,
   assignedAt: '2026-10-22T09:00:00.000Z',
   submittedAt: null,
   ...change,

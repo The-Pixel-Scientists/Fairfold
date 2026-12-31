@@ -309445,6 +309445,7 @@
                             "enum": ["assigned", "submitted", "conflicted"]
                           },
                           "scored": { "type": "boolean" },
+                          "interest": { "type": "boolean" },
                           "assignedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -309468,6 +309469,7 @@
                           "reviewer",
                           "status",
                           "scored",
+                          "interest",
                           "assignedAt",
                           "submittedAt"
                         ],
@@ -347199,6 +347201,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "proposed": { "type": "boolean" },
                           "title": { "type": "string" },
                           "text": { "type": "string" },
                           "outcome": { "type": "string" },
@@ -347286,6 +347289,7 @@
                           "id",
                           "boardId",
                           "meetingId",
+                          "proposed",
                           "title",
                           "text",
                           "outcome",
@@ -347550,6 +347554,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "proposed": { "type": "boolean" },
                           "title": { "type": "string" },
                           "text": { "type": "string" },
                           "outcome": { "type": "string" },
@@ -347638,6 +347643,7 @@
                           "id",
                           "boardId",
                           "meetingId",
+                          "proposed",
                           "title",
                           "text",
                           "outcome",
@@ -347988,6 +347994,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "proposed": { "type": "boolean" },
                     "title": { "type": "string" },
                     "text": { "type": "string" },
                     "outcome": { "type": "string" },
@@ -348075,6 +348082,7 @@
                     "id",
                     "boardId",
                     "meetingId",
+                    "proposed",
                     "title",
                     "text",
                     "outcome",
@@ -348456,6 +348464,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "proposed": { "type": "boolean" },
                     "title": { "type": "string" },
                     "text": { "type": "string" },
                     "outcome": { "type": "string" },
@@ -348543,6 +348552,7 @@
                     "id",
                     "boardId",
                     "meetingId",
+                    "proposed",
                     "title",
                     "text",
                     "outcome",

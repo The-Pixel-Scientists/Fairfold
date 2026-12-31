@@ -96,6 +96,8 @@ export const decisionSchema = z.object({
   id: idSchema,
   boardId: idSchema,
   meetingId: idSchema.nullable(),
+  /** Recorded from a proposal (ADR 0091): its wording, subjects and votes stay as the group had them. */
+  proposed: z.boolean(),
   title: z.string(),
   text: z.string(),
   outcome: z.string(),
@@ -107,7 +109,7 @@ export const decisionSchema = z.object({
       /** Null for a person with no name on record, or whose record was erased. */
       personName: z.string().nullable(),
       choice: z.enum(voteChoices),
-      /** The member had declared an interest in an organisation the decision is about, on its date. */
+      /** The member had declared an interest in an organisation the decision is about, on its date or when they answered. */
       declaredInterest: z.boolean(),
     }),
   ),

@@ -61,6 +61,7 @@ const decision = {
   votes: { for: 6, against: 1, abstained: 0 },
   namedVotes: [],
   subjects: [],
+  proposed: false,
   createdAt: stamp,
   updatedAt: stamp,
 };
@@ -295,6 +296,43 @@ describe('a board', () => {
       namedVotes: [],
       subjectIds: [],
       conflictsConfirmed: false,
+    });
+  });
+
+  it('corrects only the outcome and date of what the group was asked (#1085)', async () => {
+    const user = userEvent.setup();
+    const asked = {
+      ...decision,
+      meetingId: null,
+      proposed: true,
+      namedVotes: [
+        { personId: PERSON, personName: 'Mary Somerville', choice: 'for', declaredInterest: false },
+      ],
+    };
+    const change = `PUT /console/board-decisions/${decision.id}`;
+    const sent = stubApi({
+      ...session(),
+      ...boardReads(),
+      [api.decisions]: ok({ decisions: [asked] }),
+      [change]: ok(asked),
+    });
+    openConsole(`/northfield/governance/${BOARD}`);
+
+    await user.click(await screen.findByRole('button', { name: /^Correct/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Correct this decision' });
+    expect(within(dialog).getByText(/The group was asked this in the portal/)).toBeTruthy();
+    expect(within(dialog).queryByLabelText('What was decided')).toBeNull();
+    expect(within(dialog).queryByRole('group', { name: 'How each member voted' })).toBeNull();
+    const outcome = within(dialog).getByLabelText('Outcome');
+    await user.clear(outcome);
+    await user.type(outcome, 'Deferred');
+    await user.click(within(dialog).getByRole('button', { name: 'Save decision' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === change)?.body).toMatchObject({
+        title: decision.title,
+        outcome: 'Deferred',
+        namedVotes: [{ personId: PERSON, choice: 'for' }],
+      });
     });
   });
 });

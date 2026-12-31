@@ -20,9 +20,12 @@ import {
   fieldProblem,
   governanceDb,
   iso,
+  todayFor,
   type Args,
   type GovernanceDb,
   type GovernanceDependencies,
+  type Personal,
+  type PersonalContext,
   type PersonLabel,
   type Tx,
 } from './context.ts';
@@ -119,6 +122,25 @@ export function interestHandlers(deps: GovernanceDependencies) {
     return person;
   }
 
+  /** Tells whoever gave this person a review, once an interest that holds is linked to its applicant. */
+  async function tellOfReviews(tx: Tx, context: PersonalContext, row: InterestRow): Promise<void> {
+    const today = await todayFor(deps, tx);
+    if (row.organisation_id === null || row.declared_on > today) return;
+    if (row.ended_on !== null && row.ended_on < today) return;
+    // Their access to the trustees' pages may name an account their own record does not.
+    const access = await governanceDb(tx)
+      .selectFrom('governance.trustee_access')
+      .select('membership_id')
+      .where('person_id', '=', row.person_id)
+      .where('membership_id', 'is not', null)
+      .execute();
+    await deps.tellOfReviews?.(tx, context, {
+      personId: row.person_id,
+      membershipIds: access.flatMap(({ membership_id: id }) => (id === null ? [] : [id])),
+      organisationId: row.organisation_id,
+    });
+  }
+
   async function listInterests({ tx, context }: Args<object>): Promise<InterestList> {
     const rows = await selectInterests(governanceDb(tx))
       .orderBy((eb) => eb('ended_on', 'is not', null))
@@ -148,7 +170,7 @@ export function interestHandlers(deps: GovernanceDependencies) {
     tx,
     context,
     input,
-  }: Args<{ body: InterestInput }>): Promise<Interest> {
+  }: Personal<{ body: InterestInput }>): Promise<Interest> {
     const actor = context.membership.id;
     const { personId } = input.body;
     if ((await currentPerson(tx, personId)) === undefined) {
@@ -172,14 +194,16 @@ export function interestHandlers(deps: GovernanceDependencies) {
       entityId: id,
       changes: changesBetween('governance.declared_interest', {}, values, UNKEPT),
     });
-    return named(tx, await readInterest(tx, id));
+    const row = await readInterest(tx, id);
+    await tellOfReviews(tx, context, row);
+    return named(tx, row);
   }
 
   async function updateInterest({
     tx,
     context,
     input,
-  }: Args<InterestParams & { body: InterestUpdate }>): Promise<Interest> {
+  }: Personal<InterestParams & { body: InterestUpdate }>): Promise<Interest> {
     const { interestId } = input.params;
     const found = await readInterest(tx, interestId, true);
     await currentPerson(tx, found.person_id);
@@ -197,7 +221,9 @@ export function interestHandlers(deps: GovernanceDependencies) {
       entityId: interestId,
       changes,
     });
-    return named(tx, await readInterest(tx, interestId));
+    const row = await readInterest(tx, interestId);
+    if (row.organisation_id !== found.organisation_id) await tellOfReviews(tx, context, row);
+    return named(tx, row);
   }
 
   async function removeInterest({ tx, context, input }: Args<InterestParams>): Promise<undefined> {
@@ -209,7 +235,14 @@ export function interestHandlers(deps: GovernanceDependencies) {
       .where('conflict_interest_id', '=', interestId)
       .limit(1)
       .executeTakeFirst();
-    if (weighed !== undefined) throw deps.refuse(409, governanceRefusals.interestWeighed);
+    const answered = await governanceDb(tx)
+      .selectFrom('governance.proposal_answer')
+      .select('id')
+      .where('conflict_interest_id', '=', interestId)
+      .limit(1)
+      .executeTakeFirst();
+    if (weighed !== undefined || answered !== undefined)
+      throw deps.refuse(409, governanceRefusals.interestWeighed);
     // Before the delete: the event's subject is read from the row.
     await context.audit.record({
       action: 'governance.declared_interest.removed',

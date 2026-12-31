@@ -1559,7 +1559,12 @@ export function composeModules(
       route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),
       route(governanceRoutes.listBoards, governance.listBoards),
       route(governanceRoutes.getBoard, governance.getBoard),
-      route(governanceRoutes.getBoardHistory, recordHistory('governance.board', 'boardId')),
+      route(
+        governanceRoutes.getBoardHistory,
+        recordHistory('governance.board', 'boardId', {
+          parts: { table: 'governance.decision_record', column: 'board_id' },
+        }),
+      ),
       route(governanceRoutes.createBoard, governance.createBoard, {
         replay: ({ tx, context, id }) =>
           governance.getBoard({ tx, context, input: { params: { boardId: created(id) } } }),

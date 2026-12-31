@@ -240,6 +240,17 @@ describe("a submission's reviewers", () => {
     expect(within(panel).queryByRole('button', { name: /^Remove/ })).toBeNull();
   });
 
+  it('says which reviewer has declared an interest since (#1086)', async () => {
+    stubApi(detailReads([assignment(1), assignment(2, { reviewer: people.tom, interest: true })]));
+    openConsole(DETAIL);
+
+    const panel = await screen.findByRole('region', { name: 'Reviewers' });
+    const said = await within(panel).findAllByText('Has declared an interest in this applicant.');
+    expect(said.map((line) => line.closest('li')?.textContent)).toEqual([
+      expect.stringContaining('Tom Okafor'),
+    ]);
+  });
+
   it('removes an assignment that has not been scored, after asking', async () => {
     const user = userEvent.setup();
     let removed = false;

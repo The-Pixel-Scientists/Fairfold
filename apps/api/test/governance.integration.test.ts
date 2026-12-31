@@ -420,7 +420,20 @@ describe('meetings and decisions', () => {
       'governance.decision_record.outcome': { before: 'Carried', after: 'Carried as amended' },
     });
 
+    // The group's history shows what the wording said (ADR 0141), until the decision goes.
+    await answer(send('PUT', url, wording({ ...carried, text: 'Other words.' })));
+    const said = async () =>
+      (
+        await answer<{ events: { changes: Record<string, { before?: unknown }> }[] }>(
+          send('GET', `${BOARDS}/${board.id}/history`),
+        )
+      ).events.flatMap(({ changes }) => changes['governance.decision_record.body']?.before ?? []);
+    expect(await said()).toEqual([body.text]);
+
     expect((await send('DELETE', url)).statusCode).toBe(204);
+    expect(
+      await rowsOf(t.tenantA, 'SELECT value FROM app.earlier_value WHERE value = $1', [body.text]),
+    ).toEqual([]);
     const listed = await answer<{ decisions: Decision[] }>(
       send('GET', `${BOARDS}/${board.id}/decisions`),
     );
