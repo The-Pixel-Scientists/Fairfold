@@ -19,7 +19,8 @@ import { peopleDb, type Tx } from './context.ts';
 const SUBJECTS: Readonly<Record<NoticeKind, string>> = {
   received: 'We have your application',
   moved: 'There is news about your application',
-  interview: 'Your interview time has changed',
+  // Sent for a first booking, a new time and a cancelled one.
+  interview: 'There is news about your interview',
   offer: 'There is news about your application',
 };
 

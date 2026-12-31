@@ -216,7 +216,7 @@ function LinkForm({ vote, voteId }: { vote: PublicVote; voteId: string }) {
         <FormField
           id="postcode"
           label="Postcode"
-          hint="To check you live in the area. We keep only the first part of it."
+          hint="To check you live in the area. We do not keep it."
           error={form.errorFor('postcode')}
         >
           <Input

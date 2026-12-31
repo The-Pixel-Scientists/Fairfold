@@ -311,7 +311,7 @@ describe('the grant page', () => {
     });
     expect(
       await screen.findByText(
-        'Nothing is waiting for you. We will email you when the funder asks for something.',
+        'Nothing is waiting for you. When the funder asks for something, it shows here.',
       ),
     ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Progress reports' })).toBeNull();

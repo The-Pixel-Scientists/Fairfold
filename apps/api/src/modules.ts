@@ -751,6 +751,7 @@ export function composeModules(
     addCustomFields: (tx, context, fields) =>
       addCustomFields(tx, context as Parameters<typeof addCustomFields>[1], fields),
     ...deps.mail,
+    consoleBase: deps.agents.consoleBase,
   });
   const impact = impactHandlers({
     notFound,

@@ -96,8 +96,7 @@ function ReportRead({ application, report }: Loaded) {
     <>
       {report.state === 'due' && (
         <p className="max-w-prose text-body text-ink">
-          This report opens on {reportDate(report.opensOn)}. We will email you then, and you can
-          write it here.
+          This report opens on {reportDate(report.opensOn)}. You can write it here from then.
         </p>
       )}
       {report.state !== 'due' && !answered && (

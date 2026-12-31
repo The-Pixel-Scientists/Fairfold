@@ -217,7 +217,7 @@ function ToDo({
   if (tasks.length === 0) {
     return (
       <p className="max-w-prose text-body text-ink">
-        Nothing is waiting for you. We will email you when the funder asks for something.
+        Nothing is waiting for you. When the funder asks for something, it shows here.
       </p>
     );
   }

@@ -12,6 +12,7 @@ import type { MessageDependencies } from '../messages/context.ts';
 import { conversationAbout } from '../messages/conversations.ts';
 import { sendMessage } from '../messages/send.ts';
 import type { NoteContext } from '../notes/context.ts';
+import { portalBase } from '../portal-link.ts';
 import type { Tx } from '../programme/tables.ts';
 import { signaturesOf } from './signatures.ts';
 import { awardDb } from './tables.ts';
@@ -100,7 +101,7 @@ export async function signatureWanted(
 /** Emails the member who offered an agreement that everybody has signed it. Best effort. */
 export async function tellWhoOffered(
   tx: Tx,
-  sender: MailSender,
+  { sender, consoleBase }: { readonly sender: MailSender; readonly consoleBase: string },
   applicationId: string,
   requestId: string,
 ): Promise<void> {
@@ -136,7 +137,8 @@ export async function tellWhoOffered(
       '',
       `${grantee ?? 'The grantee'} has accepted the grant agreement you offered for ${about.programme} (${about.round}), with every signature it needs.`,
       '',
-      'Its payments are no longer held for the agreement. To send one, sign in to the console, open the grant and go to Budget, countries and payments.',
+      'Its payments are no longer held for the agreement. To send one, sign in, open the submission and go to Budget, countries and payments:',
+      `${await portalBase(tx, consoleBase)}/submissions/${applicationId}`,
     ].join('\n'),
     requestId,
   });

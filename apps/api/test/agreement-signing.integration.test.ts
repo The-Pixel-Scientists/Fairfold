@@ -185,7 +185,13 @@ describe('an agreement two people sign', () => {
     expect(done.agreement?.state).toBe('accepted');
     // Whoever offered it hears that it can be paid (#801).
     expect(told()).toMatchObject([
-      { subject: expect.stringContaining('has accepted its grant agreement') as string },
+      {
+        subject: expect.stringContaining('has accepted its grant agreement') as string,
+        // The submission is where its payments are (#1151).
+        text: expect.stringMatching(
+          new RegExp(`https://console\\.invalid/[a-z0-9-]+/submissions/${id}$`),
+        ) as string,
+      },
     ]);
     expect(done.agreement?.signatures.map(({ role, counts }) => [role, counts])).toEqual([
       ['Chair of trustees', true],

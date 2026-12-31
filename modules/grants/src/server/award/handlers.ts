@@ -166,6 +166,8 @@ export function awardHandlers(
     Pick<GrantsDependencies, 'tasks' | 'payments'> & {
       readonly schedule: ScheduleFunctions;
       readonly sender: MailSender;
+      /** The console's address, which emails to staff link to. */
+      readonly consoleBase: string;
     },
 ) {
   const { askForNewDates } = dateChanges(deps);
@@ -1625,7 +1627,7 @@ export function awardHandlers(
       changes: { 'grants.agreement.state': { before: 'offered', after: 'accepted' } },
     });
     await makeTemplateTasks(tx, deps.tasks, context.audit, 'agreement_accepted', [application.id]);
-    await tellWhoOffered(tx, deps.sender, application.id, context.requestId);
+    await tellWhoOffered(tx, deps, application.id, context.requestId);
     return applicantView(tx, application.id, personId, awardMinor);
   }
 
