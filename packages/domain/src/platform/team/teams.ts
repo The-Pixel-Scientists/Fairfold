@@ -107,6 +107,15 @@ export const archiveTeam = defineRoute({
   responses: { 200: teamSummarySchema },
 });
 
+export const restoreTeam = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/teams/:teamId/restore',
+  summary: 'Restore an archived team, so it gives its members reach again',
+  params: teamParams,
+  responses: { 200: teamSummarySchema },
+});
+
 export const addTeamMember = defineRoute({
   ...change,
   method: 'PUT',
@@ -131,6 +140,7 @@ export const teamsRoutes = {
   createTeam,
   renameTeam,
   archiveTeam,
+  restoreTeam,
   addTeamMember,
   removeTeamMember,
 } as const;

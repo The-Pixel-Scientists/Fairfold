@@ -158,7 +158,9 @@ Options 3, 6, 8 and 11.
   `config_version` (rule 10): other configuration, such as a module's
   default team, refers to them. Adding or removing a member is an access
   change, audited like a role change and not versioned.
-- An archived team grants nothing. Its access rows stay as history.
+- An archived team grants nothing. Its access rows stay as history, and
+  restoring it (`platform.team.restored`, migration 0642) makes them count
+  again.
 - Removing a membership deletes its team rows in the same transaction.
   Suspension leaves them, since a removed membership never returns and a
   suspended one has no reach while suspended (below).

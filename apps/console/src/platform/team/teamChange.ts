@@ -10,6 +10,7 @@ import {
   createTeam,
   removeTeamMember,
   renameTeam,
+  restoreTeam,
 } from '@pixel-scientists/domain/platform/team';
 import type { TeamSummary } from '@pixel-scientists/domain/platform/team';
 
@@ -23,7 +24,7 @@ export interface Person {
 export type TeamChange =
   | { kind: 'create'; name: string }
   | { kind: 'rename'; team: TeamSummary; name: string }
-  | { kind: 'archive'; team: TeamSummary }
+  | { kind: 'archive' | 'restore'; team: TeamSummary }
   | { kind: 'add'; team: TeamSummary; person: Person }
   | { kind: 'remove'; team: TeamSummary; person: Person };
 
@@ -55,6 +56,10 @@ export async function performTeamChange(change: TeamChange): Promise<TeamOutcome
     case 'archive': {
       const team = await callApi(archiveTeam, { params: { teamId: change.team.id } });
       return { message: `Team ${team.name} is archived.`, team, change };
+    }
+    case 'restore': {
+      const team = await callApi(restoreTeam, { params: { teamId: change.team.id } });
+      return { message: `Team ${team.name} is restored.`, team, change };
     }
     case 'add':
       await callApi(addTeamMember, {

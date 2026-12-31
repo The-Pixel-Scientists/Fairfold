@@ -102,6 +102,7 @@ export const platformAuditActions = defineAuditActions('platform', [
   'platform.team.created',
   'platform.team.renamed',
   'platform.team.archived',
+  'platform.team.restored',
   'platform.team_member.added',
   'platform.team_member.removed',
   'platform.break_glass.opened',

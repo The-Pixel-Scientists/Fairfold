@@ -82,6 +82,7 @@ export {
   readTeam,
   removeTeamMember,
   renameTeam,
+  restoreTeam,
   teamDetailSchema,
   teamListSchema,
   teamMemberSchema,

@@ -60,6 +60,7 @@ import {
   readTeam,
   removeTeamMember,
   renameTeam,
+  restoreTeam,
   teamRoleRoutes,
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
@@ -263,6 +264,7 @@ describe('composeModules', () => {
       createTeam,
       renameTeam,
       archiveTeam,
+      restoreTeam,
       addTeamMember,
       removeTeamMember,
       ...Object.values(breakGlassRoutes),

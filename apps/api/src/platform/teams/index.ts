@@ -13,6 +13,7 @@ import {
   readTeam,
   removeTeamMember,
   renameTeam,
+  restoreTeam,
 } from '@pixel-scientists/domain/platform/team';
 
 import { ApiError } from '../../problems.ts';
@@ -23,6 +24,7 @@ import {
   createTeamHandler,
   removeTeamMemberHandler,
   renameTeamHandler,
+  restoreTeamHandler,
 } from './handlers.ts';
 import { listTeamSummaries, readTeamDetail, readTeamSummary } from './read.ts';
 
@@ -44,6 +46,7 @@ export const teamsRoutes = (): readonly Route[] => [
   }),
   route(renameTeam, renameTeamHandler),
   route(archiveTeam, archiveTeamHandler),
+  route(restoreTeam, restoreTeamHandler),
   route(addTeamMember, addTeamMemberHandler),
   route(removeTeamMember, removeTeamMemberHandler),
 ];

@@ -31,6 +31,7 @@ platform.sso.domain_removed: SSO domain removed
 platform.team.created: Team created
 platform.team.renamed: Team renamed
 platform.team.archived: Team archived
+platform.team.restored: Team restored
 platform.team_member.added: Team member added
 platform.team_member.removed: Team member removed
 platform.break_glass.opened: Emergency access opened
