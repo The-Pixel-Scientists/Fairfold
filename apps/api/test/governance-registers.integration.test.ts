@@ -33,7 +33,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
-import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
+import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
 import { switchModule } from './modules-on.ts';
 import {
@@ -208,6 +208,33 @@ describe('risks', () => {
       send('GET', `${RISKS}?need=no_owner&search=${low.title}`),
     );
     expect(nobody.risks.map(({ id }) => id)).toEqual([low.id]);
+  });
+
+  it('keep the levels a past month was reported by when they change (#1090)', async () => {
+    const before = await answer<RiskList>(send('GET', RISKS));
+    const past = before.picture.slice(0, -1);
+    const lastMonth = past.at(-1)?.on ?? '';
+    // One high risk at the end of last month, which nobody has judged again since.
+    const { id } = await aRisk({ likelihood: 4, impact: 4 });
+    await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'governance.risk_rating', {
+        tenant_id: t.tenantA.id,
+        risk_id: id,
+        rated_on: lastMonth,
+        likelihood: 4,
+        impact: 4,
+        rated_by: t.adminA.membershipId,
+      }),
+    );
+    const told = await answer<RiskList>(send('GET', RISKS));
+    expect(told.picture.at(-2)?.high).toBe((past.at(-1)?.high ?? 0) + 1);
+
+    await answer(send('PUT', SETTINGS, { ...registerDefaults, highFrom: 25 }));
+    const after = await answer<RiskList>(send('GET', RISKS));
+    expect(after.picture.slice(0, -1)).toEqual(told.picture.slice(0, -1));
+    expect(after.picture.at(-1)?.high).toBeLessThan(told.picture.at(-1)?.high ?? 0);
+    expect(after.levelsChangedOn).toBe(after.today);
+    await answer(send('PUT', SETTINGS, registerDefaults));
   });
 
   it('close with a reason, change no more while closed, and open again', async () => {

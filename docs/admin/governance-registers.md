@@ -45,7 +45,8 @@ the records that already use it.
 ## Risks
 
 **Risks** shows every open risk on a grid, how many were high, medium and low
-at the end of each month, and the list. Choose a square of the grid to see
+at the end of each month, and the list. A past month keeps the scores that
+counted as high and medium at the time, and the page says when they last changed. Choose a square of the grid to see
 what is in it.
 
 1. Choose **Add a risk**. Say what could go wrong, and leave people's names

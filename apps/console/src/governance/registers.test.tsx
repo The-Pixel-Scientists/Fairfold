@@ -42,7 +42,7 @@ describe('the register of risks', () => {
     const user = userEvent.setup();
     stubApi({
       ...session,
-      'GET /console/board-risks': ok(riskList),
+      'GET /console/board-risks': ok({ ...riskList, levelsChangedOn: '2026-12-10' }),
       'GET /console/board-risks?need=no_owner': ok({
         ...riskList,
         risks: [],
@@ -55,6 +55,11 @@ describe('the register of risks', () => {
     expect(within(table).getByRole('link', { name: risk.title }).getAttribute('href')).toBe(
       `/northfield/governance/risks/${risk.id}`,
     );
+    expect(
+      screen.getByText(
+        /What counts as a high or medium risk last changed on 10 December 2026\. Each month uses what counted at the time\./,
+      ),
+    ).toBeTruthy();
     await user.selectOptions(screen.getByLabelText('Needs doing'), 'no_owner');
     await waitFor(() => {
       expect(window.location.search).toBe('?need=no_owner');
