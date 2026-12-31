@@ -6,8 +6,10 @@
 // An award's payments are shared in the proportions of the amounts each
 // fund was given, by the exact split every amount uses (ADR 0041), so that
 // a fund's parts of them add up to what it was given. Where
-// the funds cover only part of an award, the rest of each payment draws on
-// no fund. A payment with funds of its own uses those instead.
+// the funds cover only part of an award, they pay what has been paid already
+// first and then what is due soonest, and the rest draws on no fund: raising
+// an award never takes money that has gone out back into a fund (#1164). A
+// payment with funds of its own uses those instead.
 
 import { splitMinor } from '@pixel-scientists/domain/platform';
 
@@ -74,22 +76,35 @@ export function shareOut(
 /**
  * `amounts` in turn, each shared out so that every fund's parts add up, to
  * the penny, to its share of them all. Each amount takes its parts from what
- * the funds have left, so the last one takes exactly the rest.
+ * the funds have left, so the last one takes exactly the rest. Where the funds do not
+ * cover them all, the last ones go without.
  */
 function shareInTurn(amounts: readonly number[], shares: readonly Share[], wholeMinor: number) {
   const total = amounts.reduce((sum, amount) => sum + amount, 0);
   if (total === 0) return amounts.map(() => []);
-  const left = shareOut(total, shares, wholeMinor);
+  const all = shareOut(total, shares, wholeMinor);
+  const left = all.filter((part) => part.fundId !== null);
   return amounts.map((amount) => {
-    const parts = splitMinor(
+    const covered = Math.min(
       amount,
-      left.map((part) => part.amountMinor),
+      left.reduce((sum, part) => sum + part.amountMinor, 0),
     );
-    return left.flatMap((part, index) => {
-      const amountMinor = parts[index] ?? 0;
-      part.amountMinor -= amountMinor;
-      return amountMinor === 0 ? [] : [{ fundId: part.fundId, amountMinor }];
-    });
+    const parts =
+      covered === 0
+        ? []
+        : splitMinor(
+            covered,
+            left.map((part) => part.amountMinor),
+          );
+    return [
+      ...left.flatMap((part, index) => {
+        const amountMinor = parts[index] ?? 0;
+        part.amountMinor -= amountMinor;
+        return amountMinor === 0 ? [] : [{ fundId: part.fundId, amountMinor }];
+      }),
+      // What the funds do not reach has no fund.
+      ...(amount === covered ? [] : [{ fundId: null, amountMinor: amount - covered }]),
+    ];
   });
 }
 
@@ -112,14 +127,27 @@ export function fundFlows(
   ): FundFlow[] =>
     parts.map((part) => ({ ...part, flowId: flow.id, on: flow.on, state: flow.state }));
 
-  // Money out shares the award between the funds; money back is shared the same way, on its own.
+  // Money out shares the award between the funds, what is paid before what is only due. Money
+  // back is shared the same way, on its own, over what was paid.
+  const short = sum(shares) < use.amountMinor;
+  const spentMinor = flows.reduce(
+    (total, flow) =>
+      flow.state === 'spent' && ownOf(flow) === undefined ? total + flow.amountMinor : total,
+    0,
+  );
   return [false, true].flatMap((back) => {
     const some = flows.filter((flow) => (flow.state === 'returned') === back);
-    const shared = some.filter((flow) => ownOf(flow) === undefined);
+    const open = some.filter((flow) => ownOf(flow) === undefined);
+    const shared = short
+      ? [
+          ...open.filter((flow) => flow.state !== 'promised'),
+          ...open.filter((flow) => flow.state === 'promised'),
+        ]
+      : open;
     const parts = shareInTurn(
       shared.map((flow) => flow.amountMinor),
       shares,
-      use.amountMinor,
+      back && short && spentMinor > 0 ? Math.min(spentMinor, use.amountMinor) : use.amountMinor,
     );
     return [
       ...shared.flatMap((flow, index) => parted(flow, parts[index] ?? [])),

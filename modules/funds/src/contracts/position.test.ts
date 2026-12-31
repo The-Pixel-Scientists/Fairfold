@@ -98,6 +98,40 @@ describe('the payments of an award', () => {
     ]);
   });
 
+  it('stay in the fund that paid them when the award is raised (#1164)', () => {
+    const share = [{ fundId: 'a', amountMinor: 750_050 }];
+    const paid = flow('paid', '2026-09-01', 375_025, 'spent');
+    const before = fundFlows(
+      { amountMinor: 750_050, undatedMinor: 0, flows: [paid, flow('next', '2027-03-01', 375_025)] },
+      share,
+      new Map(),
+    );
+    // Something due before the last payment was made is still only due.
+    const late = flow('late', '2026-08-01', 150_025);
+    const raised = {
+      amountMinor: 900_075,
+      undatedMinor: 0,
+      flows: [late, paid, flow('next', '2027-03-01', 375_025)],
+    };
+    const after = fundFlows(raised, share, new Map());
+    const spentIn = (flows: readonly FundFlow[]) =>
+      figuresOf(
+        flows.filter((part) => part.fundId === 'a'),
+        null,
+      ).spentMinor;
+    expect(spentIn(before)).toBe(375_025);
+    expect(spentIn(after)).toBe(375_025);
+    // Only what no fund covers has none, and it is not in what was paid.
+    expect(totalOf(after, null)).toBe(150_025);
+    expect(after.filter((part) => part.fundId === null)).toMatchObject([
+      { flowId: 'next', state: 'promised' },
+    ]);
+    // What comes back goes back to the fund that paid it.
+    const back = flow('back', '2026-10-01', 100_000, 'returned');
+    const returned = fundFlows({ ...raised, flows: [...raised.flows, back] }, share, new Map());
+    expect(spentIn(returned)).toBe(275_025);
+  });
+
   it('give money paid back to the funds it came from, in proportion', () => {
     const use = {
       amountMinor: 1000,
