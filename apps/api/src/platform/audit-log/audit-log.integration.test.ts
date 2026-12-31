@@ -4,7 +4,7 @@
 // app_api: sessions, the policy, row-level security and the handler, for
 // several tenants.
 
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 import { insertAuditEvent, type AuditEventRow } from '@pixel-scientists/db';
 import type { AuditEventPage } from '@pixel-scientists/domain/platform/audit-log';
@@ -258,6 +258,72 @@ describe('what the log shows', () => {
       action: 'platform.auth.sign_in_succeeded',
       entityType: 'platform.auth',
       entityId: authEventId,
+    });
+  });
+
+  it('says whose access changed, which role, who was invited and what an export held (#1157)', async () => {
+    const own = await createTestTenant();
+    const admin = await addMember(own, 'console', 'tenant_admin', { given: 'Ada', family: 'Moss' });
+    const leaver = await addMember(own, 'console', 'reviewer', { given: 'Sam', family: 'Hill' });
+    const applicant = await addMember(own, 'portal', 'applicant', { given: 'Lee', family: 'Fox' });
+    const [role, invitation, request] = await asMigratorIn(own.id, async (client) => {
+      await client.query("UPDATE app.membership SET status = 'removed' WHERE id = $1", [
+        leaver.membershipId,
+      ]);
+      return [
+        await insertRow(client, 'app.tenant_role', {
+          tenant_id: own.id,
+          key: 'reviewer',
+          permissions: ['grants.reviews.score'],
+          created_by: admin.membershipId,
+          updated_by: admin.membershipId,
+        }),
+        await insertRow(client, 'app.invitation', {
+          tenant_id: own.id,
+          email: 'invited@example.test',
+          roles: ['reviewer'],
+          token_hash: randomBytes(32),
+          created_by: admin.membershipId,
+          updated_by: admin.membershipId,
+        }),
+        await insertRow(client, 'app.job_request', {
+          tenant_id: own.id,
+          kind: 'audit_log_export',
+          requested_by: admin.membershipId,
+          permission: 'platform.audit.export',
+          filters: JSON.stringify({ module: 'grants', byMembershipId: leaver.membershipId }),
+          field_ids: ['app.audit_event.action'],
+          output_sensitivity: 'personal',
+          request_id: randomUUID(),
+        }),
+      ];
+    });
+    const events: [string, string, AuditEventRow['changes']?][] = [
+      ['platform.membership.removed', leaver.membershipId],
+      ['platform.membership.created', applicant.membershipId],
+      ['platform.role.changed', role],
+      ['platform.invitation.sent', invitation],
+      [
+        'platform.audit_log.exported',
+        request,
+        { 'app.job_request.kind': { after: 'audit_log_export' } },
+      ],
+    ];
+    for (const [action, entityId, changes = {}] of events) {
+      const entityType = action.slice(0, action.lastIndexOf('.'));
+      await record(own, { ...by(admin), action, entityType, entityId, changes });
+    }
+
+    const shown = (await page(admin)).events;
+    expect(shown.map(({ action, entityName }) => [action, entityName])).toEqual([
+      ['platform.audit_log.exported', undefined],
+      ['platform.invitation.sent', 'invited@example.test'],
+      ['platform.role.changed', 'Reviewer'],
+      ['platform.membership.created', undefined],
+      ['platform.membership.removed', 'Sam Hill'],
+    ]);
+    expect(shown[0]?.changes['app.job_request.filters']).toEqual({
+      after: ['Module: Grants', 'Person: Sam Hill'],
     });
   });
 

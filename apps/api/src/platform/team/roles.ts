@@ -79,6 +79,9 @@ export const shippedRoleChange: { lastChange: LastChange } = {
   },
 };
 
+const samePermissions = (one: readonly string[], other: readonly string[]): boolean =>
+  one.length === other.length && one.every((permission) => other.includes(permission));
+
 const notFound = () => new ApiError(404, undefined, { reason: 'not_found' });
 
 /** The funder's rows, by key. */
@@ -280,8 +283,13 @@ export const updateTeamRoleHandler: Handler<typeof updateTeamRole> = async ({
     action: 'platform.role.changed',
     entityId: row.id,
     changes: {
-      'app.tenant_role.name': { before: row.name, after: name },
-      'app.tenant_role.permissions': { before: row.permissions, after: permissions },
+      ...(name === row.name ? {} : { 'app.tenant_role.name': { before: row.name, after: name } }),
+      ...(description === row.description
+        ? {}
+        : { 'app.tenant_role.description': { before: row.description, after: description } }),
+      ...(samePermissions(row.permissions, permissions)
+        ? {}
+        : { 'app.tenant_role.permissions': { before: row.permissions, after: permissions } }),
     },
   });
   return describe(tx, row.key);
@@ -346,12 +354,18 @@ export const removeTeamRoleHandler: Handler<typeof removeTeamRole> = async ({
     throw new ApiError(409, messages.roleHeld, { reason: 'held' });
   }
   await tables(tx).deleteFrom('app.tenant_role').where('id', '=', row.id).execute();
+  // A shipped role is not removed: without its row it is again as it was shipped.
+  const own = isCustomRole(row.key);
   await context.audit.record({
-    action: 'platform.role.removed',
+    action: own ? 'platform.role.removed' : 'platform.role.changed',
     entityId: row.id,
     changes: {
-      'app.tenant_role.key': { before: row.key, after: null },
-      'app.tenant_role.permissions': { before: row.permissions, after: null },
+      'app.tenant_role.key': { before: row.key, after: own ? null : row.key },
+      ...(own ? { 'app.tenant_role.name': { before: row.name, after: null } } : {}),
+      'app.tenant_role.permissions': {
+        before: row.permissions,
+        after: own ? null : [...shipped[row.key as Role].permissions],
+      },
     },
   });
   return undefined;

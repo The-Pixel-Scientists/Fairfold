@@ -7,6 +7,7 @@
 
 import { randomUUID } from 'node:crypto';
 
+import { roles as shipped } from '@pixel-scientists/domain/platform';
 import type { TeamRole, TeamRolesAnswer } from '@pixel-scientists/domain/platform/team';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -91,6 +92,19 @@ const actions = (target: TestTenant, entityId: string) =>
     ).rows.map(({ action }) => action),
   );
 
+const lastChanges = (target: TestTenant, entityId: string) =>
+  asMigratorIn(
+    target.id,
+    async (client) =>
+      (
+        await client.query<{ changes: object }>(
+          `SELECT changes FROM app.audit_event WHERE entity_id = $1
+          ORDER BY occurred_at DESC, id DESC LIMIT 1`,
+          [entityId],
+        )
+      ).rows.map(({ changes }) => changes)[0],
+  );
+
 beforeAll(async () => {
   const appApi = connectionSettings('app_api');
   const logger = createLogger({ level: 'silent' });
@@ -172,6 +186,16 @@ describe("a funder's own roles", { timeout: 60_000 }, () => {
       'platform.role.created',
       'platform.role.changed',
     ]);
+
+    // Only what changed is recorded, the description included (#1157).
+    await call(admin, 'PUT', `/console/team/roles/${role.id ?? ''}`, {
+      name: 'Finance officer',
+      description: 'Scores budgets.',
+      permissions: ['grants.reviews.score'],
+    });
+    expect(await lastChanges(tenant, role.id ?? '')).toEqual({
+      'app.tenant_role.description': { before: '', after: 'Scores budgets.' },
+    });
   });
 
   it('refuses a change made from an older copy, of a shipped role nobody had changed too (#1123)', async () => {
@@ -209,11 +233,7 @@ describe("a funder's own roles", { timeout: 60_000 }, () => {
       expect(stale.json<{ type: string }>().type).toBe('/problems/record-changed');
       expect((await listed(key))?.permissions).toEqual(['grants.applications.read']);
     }
-    await call(
-      admin,
-      'DELETE',
-      `/console/team/roles/${(await listed('analyst'))?.id ?? ''}`,
-    );
+    await call(admin, 'DELETE', `/console/team/roles/${(await listed('analyst'))?.id ?? ''}`);
   });
 
   it('refuses to remove a role somebody holds, and removes it once nobody does', async () => {
@@ -270,6 +290,18 @@ describe("a funder's own roles", { timeout: 60_000 }, () => {
     );
     const listed = (await call(admin, 'GET', '/console/team/roles')).json<TeamRolesAnswer>();
     expect(listed.roles.find(({ key }) => key === 'reviewer')?.kind).toBe('shipped');
+    // Putting it back is a change to it, not its removal (#1157).
+    expect(await actions(tenant, role.id ?? '')).toEqual([
+      'platform.role.changed',
+      'platform.role.changed',
+    ]);
+    expect(await lastChanges(tenant, role.id ?? '')).toMatchObject({
+      'app.tenant_role.key': { after: 'reviewer' },
+      'app.tenant_role.permissions': {
+        before: ['grants.reviews.score'],
+        after: [...shipped.reviewer.permissions],
+      },
+    });
 
     const admins = await call(admin, 'PUT', '/console/team/roles', {
       key: 'tenant_admin',
