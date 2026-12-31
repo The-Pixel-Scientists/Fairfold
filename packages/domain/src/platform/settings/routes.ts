@@ -10,7 +10,10 @@ import { z } from 'zod';
 
 import { defineRoute } from '../../api/route.ts';
 import { slugSchema } from '../tenant.ts';
-import { consentPurposesResponseSchema, consentPurposesSettingSchema } from '../consent-purposes.ts';
+import {
+  consentPurposesResponseSchema,
+  consentPurposesSettingSchema,
+} from '../consent-purposes.ts';
 import { customFieldsResponseSchema, customFieldsSchema } from '../fields.ts';
 import { navigationLayoutSchema, navigationSettingsResponseSchema } from '../navigation.ts';
 import { wordingSettingsResponseSchema, wordingSettingsSchema } from '../wording.ts';
@@ -91,7 +94,7 @@ export const getCustomFields = defineRoute({
   method: 'GET',
   path: '/console/settings/custom-fields',
   summary: 'Read the fields the tenant defines for its organisations and grants',
-  responses: { 200: customFieldsSchema },
+  responses: { 200: customFieldsResponseSchema },
 });
 
 export const updateCustomFields = defineRoute({
@@ -100,7 +103,7 @@ export const updateCustomFields = defineRoute({
   path: '/console/settings/custom-fields',
   summary: "Save the tenant's own fields: their names, types, choices, records and classification",
   body: customFieldsSchema,
-  responses: { 200: customFieldsSchema },
+  responses: { 200: customFieldsResponseSchema },
 });
 
 export const getConsentPurposes = defineRoute({

@@ -8,6 +8,8 @@ import {
   customValueProblem,
   customValueWords,
   mergeCustomValues,
+  offeredOptions,
+  shownCustomValues,
   type CustomField,
 } from './fields.ts';
 
@@ -115,6 +117,26 @@ describe('mergeCustomValues and customValueWords', () => {
     expect(() => mergeCustomValues(fields, 'organisation', {}, { region: 'north' })).toThrow(
       'There is no field region on this record',
     );
+  });
+
+  it('keeps a value whose choice has gone when a save clears it unseen (#1153)', () => {
+    const stored = { region: 'coast', areas: ['north'], match: 5 };
+    expect(mergeCustomValues(fields, 'grant', stored, { region: null, match: null })).toEqual({
+      region: 'coast',
+      areas: ['north'],
+    });
+    expect(mergeCustomValues(fields, 'grant', stored, { region: 'south' }).region).toBe('south');
+  });
+
+  it('shows and keeps a choice no longer offered, and offers it only where it is (#1153)', () => {
+    const coast = { key: 'coast', label: 'Coast', retired: true as const };
+    const region = field({ key: 'region', type: 'select', options: [...options, coast] });
+    expect(shownCustomValues([region], 'grant', { region: 'coast' })).toEqual({ region: 'coast' });
+    expect(customValueWords(region, 'coast')).toBe('Coast');
+    expect(offeredOptions(region)).toEqual(options);
+    expect(offeredOptions(region, ['coast'])).toEqual([...options, coast]);
+    const few = { ...region, options: [options[0], coast] };
+    expect(customFieldSchema.safeParse(few).success).toBe(false);
   });
 
   it('shows choices by their labels and money in pounds', () => {

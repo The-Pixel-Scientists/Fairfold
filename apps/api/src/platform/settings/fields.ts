@@ -7,13 +7,16 @@
 // personal data. Values stay on the records, so a removed field's values
 // wait, unread, for the field to come back.
 
+import { customChoicesHeld } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/app';
 import {
   customFieldRecords,
   customFieldTypes,
   readCustomFields,
+  isListed,
   readFigures,
   type CustomField,
+  type CustomFieldsResponse,
 } from '@pixel-scientists/domain/platform';
 import type {
   ConfigDiff,
@@ -42,7 +45,11 @@ export async function readStored(tx: TenantTransaction, tenant: string, lock = f
 /** A definition in one line: `field key: Label (type, records, classification[, choices])`. */
 function line(field: CustomField): string {
   const records = field.records.map((record) => customFieldRecords[record].toLowerCase());
-  const choices = field.options.length === 0 ? '' : `, ${String(field.options.length)} choices`;
+  const retired = field.options.filter((option) => option.retired === true).length;
+  const choices =
+    field.options.length === 0
+      ? ''
+      : `, ${String(field.options.length)} choices${retired === 0 ? '' : `, ${String(retired)} no longer offered`}`;
   const words = `${field.label} (${customFieldTypes[field.type].toLowerCase()}, ${records.join(' and ')}, ${field.classification}${choices})`;
   return `field ${field.key}: ${words.slice(0, 160)}`;
 }
@@ -80,9 +87,38 @@ async function refuseFigureKeys(
 
 const fingerprint = (field: CustomField) => JSON.stringify(field);
 
-export const getCustomFieldsHandler: Handler<typeof getCustomFields> = async ({ tx, context }) => ({
-  fields: await readStored(tx, context.session.tenant),
-});
+/**
+ * How many records have each choice of the list fields, counted in the
+ * database and kept to the tenant by row-level security. Records merged into
+ * another are not counted. A key the page made up itself (`choice_3`) is
+ * counted after its choice has gone too, so that a new choice never takes it
+ * and turns up on old records.
+ */
+async function choicesInUse(
+  tx: TenantTransaction,
+  fields: readonly CustomField[],
+): Promise<NonNullable<CustomFieldsResponse['inUse']>> {
+  const listed = fields.filter(({ type }) => isListed(type));
+  if (listed.length === 0) return [];
+  const rows = await customChoicesHeld(
+    tx,
+    listed.map(({ key }) => key),
+  );
+  const known = new Set(
+    listed.flatMap(({ key, options }) => options.map((option) => `${key} ${option.key}`)),
+  );
+  return rows.filter(
+    ({ field, option }) => known.has(`${field} ${option}`) || /^choice_\d+$/.test(option),
+  );
+}
+
+const answered = async (
+  tx: TenantTransaction,
+  fields: CustomField[],
+): Promise<CustomFieldsResponse> => ({ fields, inUse: await choicesInUse(tx, fields) });
+
+export const getCustomFieldsHandler: Handler<typeof getCustomFields> = async ({ tx, context }) =>
+  answered(tx, await readStored(tx, context.session.tenant));
 
 export const updateCustomFieldsHandler: Handler<typeof updateCustomFields> = async ({
   tx,
@@ -111,7 +147,7 @@ export const updateCustomFieldsHandler: Handler<typeof updateCustomFields> = asy
     .map(line);
   const order = (fields: readonly CustomField[]) => fields.map(({ key }) => key).join(',');
   if (removed.length === 0 && added.length === 0 && order(was) === order(now)) {
-    return { fields: was };
+    return answered(tx, was);
   }
 
   const diff: ConfigDiff<'platform.tenant'> = [
@@ -133,7 +169,7 @@ export const updateCustomFieldsHandler: Handler<typeof updateCustomFields> = asy
       },
     },
   });
-  return { fields: now };
+  return answered(tx, now);
 };
 
 /** Adds fields after those the tenant has, for a set-up file that brings some (#405). The caller checks who may. */

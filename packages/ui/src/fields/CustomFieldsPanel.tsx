@@ -17,6 +17,7 @@ import {
   type Currency,
   MAX_CUSTOM_LONG_TEXT,
   MAX_CUSTOM_TEXT,
+  offeredOptions,
   type CustomField,
   type CustomFieldValues,
   type CustomValue,
@@ -79,15 +80,20 @@ function draftOf(fields: readonly CustomField[], values: CustomValues, currency:
   );
 }
 
-/** The values to send, or the first problem the page can name before sending. */
+/**
+ * The values to send, or the first problem the page can name before sending.
+ * Only what differs from `opened` goes: a field nobody touched keeps its value.
+ */
 function changeOf(
   fields: readonly CustomField[],
   draft: Draft,
+  opened: Draft,
   currency: Currency,
 ): { values: CustomValues } | { problem: string } {
   const values: Record<string, CustomValue> = {};
   for (const field of fields) {
     const entry = draft[field.key];
+    if (JSON.stringify(entry) === JSON.stringify(opened[field.key])) continue;
     if (field.type === 'multi_choice') {
       values[field.key] = Array.isArray(entry) && entry.length > 0 ? entry : null;
     } else if (field.type === 'yes_no') {
@@ -133,15 +139,23 @@ const inputTypes: Partial<Record<CustomField['type'], string>> = {
 function ValueControl({
   field,
   value,
+  has,
   currency,
   onChange,
 }: {
   field: CustomField;
   value: string | string[] | null;
+  /** The value the record has now. */
+  has: CustomValue | undefined;
   currency: Currency;
   onChange: (next: string | string[] | null) => void;
 }) {
   const hint = field.help === '' ? undefined : field.help;
+  // A choice no longer offered stays on the list of a record that has it.
+  const choices = offeredOptions(
+    field,
+    Array.isArray(has) ? has : typeof has === 'string' ? [has] : [],
+  );
   if (field.type === 'date') {
     return (
       <DateInput
@@ -162,7 +176,7 @@ function ValueControl({
         name={boxId(field)}
         values={Array.isArray(value) ? value : []}
         onValuesChange={onChange}
-        options={field.options.map((option) => ({ value: option.key, label: option.label }))}
+        options={choices.map((option) => ({ value: option.key, label: option.label }))}
       />
     );
   }
@@ -177,7 +191,7 @@ function ValueControl({
         value={text}
         onValueChange={onChange}
         options={[
-          ...field.options.map((option) => ({ value: option.key, label: option.label })),
+          ...choices.map((option) => ({ value: option.key, label: option.label })),
           { value: '', label: 'Not recorded' },
         ]}
       />
@@ -204,7 +218,7 @@ function ValueControl({
             { key: 'yes', label: 'Yes' },
             { key: 'no', label: 'No' },
           ]
-        : field.options;
+        : choices;
     return (
       <FormField id={boxId(field)} label={field.label} hint={hint}>
         <Select
@@ -296,7 +310,7 @@ function FieldsView({
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            const change = changeOf(fields, draft, currency);
+            const change = changeOf(fields, draft, draftOf(fields, values, currency), currency);
             if ('problem' in change) {
               setProblem(change.problem);
               return;
@@ -328,6 +342,7 @@ function FieldsView({
               key={field.key}
               field={field}
               value={draft[field.key] ?? null}
+              has={values[field.key]}
               currency={currency}
               onChange={(next) => {
                 setDraft({ ...draft, [field.key]: next });

@@ -17,6 +17,7 @@ import {
   fieldsFor,
   MAX_CUSTOM_LONG_TEXT,
   MAX_CUSTOM_TEXT,
+  offeredOptions,
   type CustomField,
   type CustomFieldRecord,
   type CustomValue,
@@ -83,7 +84,7 @@ export function questionFromField(
     conditions: [],
     savesTo: { record, key: field.key },
   };
-  const options = field.options.map(({ key, label }) => ({ value: key, label }));
+  const options = offeredOptions(field).map(({ key, label }) => ({ value: key, label }));
   switch (questionType[field.type]) {
     case 'short_text':
       return { ...common, type: 'short_text', maxCharacters: MAX_CUSTOM_TEXT };

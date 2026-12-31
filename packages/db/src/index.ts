@@ -27,6 +27,7 @@ export {
   pinnedDefinitions,
   type ClassifiedAnswer,
 } from './classification-answers.ts';
+export { customChoicesHeld, type ChoiceHeld } from './custom-choices.ts';
 export {
   CLIENT_ROLES,
   createDatabase,
