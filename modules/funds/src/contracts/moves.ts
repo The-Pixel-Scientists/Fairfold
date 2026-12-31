@@ -103,7 +103,19 @@ export const moveSchema = z.object({
   amountMinor: z.int(),
   currency: currencySchema,
   reason: z.string(),
+  /** What was found when it was asked for. */
   warnings: z.array(z.enum(moveWarnings)),
+  /** What is found today, for one move that is waiting. Null for any other, and in a list. */
+  now: z
+    .object({
+      warnings: z.array(z.enum(moveWarnings)),
+      /** What the budget it leaves would have free after it. Below nothing when it is short. */
+      freeAfterMinor: z.int(),
+      /** Something is found today that was not when it was asked for. */
+      worse: z.boolean(),
+    })
+    .nullable()
+    .default(null),
   status: z.enum(moveStatuses),
   approval: z.object({
     approvals: z.int(),
@@ -138,6 +150,9 @@ export const moveListSchema = z.object({
 });
 
 export type MoveList = z.infer<typeof moveListSchema>;
+
+/** `confirmed` goes with an approval of a move that has become worse since it was asked for. */
+export const approveMoveQuerySchema = z.strictObject({ confirmed: z.literal('yes').optional() });
 
 export const rejectMoveSchema = z.strictObject({
   reasonCode: choice(rejectionReasons, fundsMessages.rejection),

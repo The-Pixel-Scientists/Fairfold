@@ -407,8 +407,74 @@ describe('the funds an award draws on', () => {
     expect(event?.entity_id).toBe(award.id);
     expect(JSON.stringify(event?.changes)).not.toContain('donor');
 
+    // The fund's own history has it by name, with the amount and the reason (#1110).
+    interface History {
+      events: { action: string; changes: Record<string, { before?: unknown; after?: unknown }> }[];
+    }
+    const latest = async () => (await get<History>(`/funds/${fund.id}/history`)).events[0];
+    const name = (await get<UseDetail>(`/award-funds/${award.id}`)).name;
+    expect(await latest()).toMatchObject({
+      action: 'funds.fund.award_added',
+      changes: {
+        'funds.allocation.source_id': { after: name },
+        'funds.allocation.amount_minor': { after: 1_500_000 },
+        'funds.allocation.reason': { after: reason },
+      },
+    });
+    expect(
+      JSON.stringify((await events(t.tenantA, 'funds.fund.award_added')).map((e) => e.changes)),
+    ).not.toContain('donor');
+    await put<UseDetail>(`/award-funds/${award.id}`, split([]));
+    expect(await latest()).toMatchObject({
+      action: 'funds.fund.award_removed',
+      changes: {
+        'funds.allocation.source_id': { before: name },
+        'funds.allocation.amount_minor': { before: 1_500_000 },
+        'funds.allocation.reason': { before: reason },
+      },
+    });
+    await put<UseDetail>(`/award-funds/${award.id}`, { ...all, reason });
+
     const over = await get<FundList>('/funds?show=over&period=' + year.id);
     expect(over.funds.map(({ id }) => id)).toContain(fund.id);
+  });
+
+  it('stay as they were in a year that is closed (#1103)', async () => {
+    const [first, second] = [await aFund(), await aFund()];
+    const past = await post<Period>('/fund-periods', {
+      name: '2022 to 2023',
+      startsOn: '2022-04-01',
+      endsOn: '2023-03-31',
+    });
+    await Promise.all([setBudget(first, past, 2_000_000), setBudget(second, past, 2_000_000)]);
+    const award = await anAward('2022-06-01', '2027-11-01', '2027-12-01');
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        "UPDATE grants.payment SET paid_on = '2022-06-01' WHERE application_id = $1 AND due_on = '2022-06-01'",
+        [award.id],
+      ),
+    );
+    const reason = 'No budget is set for the later year.';
+    const on = (fund: Fund) => split([[fund, 1_500_000]], reason);
+    await put<UseDetail>(`/award-funds/${award.id}`, on(first));
+    await post<Period>(`/fund-periods/${past.id}/close`, undefined, 200);
+    await refused(
+      call(manager, 'PUT', `/award-funds/${award.id}`, on(second)),
+      fundsRefusals.yearClosed,
+    );
+    // What is not yet paid can still come from somewhere else.
+    const next = (await get<UseDetail>(`/award-funds/${award.id}`)).payments[1]?.id ?? '';
+    await post<Period>(`/fund-periods/${past.id}/reopen`, undefined, 200);
+    await put<UseDetail>(`/award-funds/${award.id}`, on(second));
+    await post<Period>(`/fund-periods/${past.id}/close`, undefined, 200);
+    expect(
+      (
+        await put<UseDetail>(
+          `/award-funds/${award.id}/payments/${next}`,
+          split([[second, 500_000]], reason),
+        )
+      ).payments[1]?.own,
+    ).toBe(true);
   });
 
   it('never add up to more than the award, and are open funds in its currency', async () => {
@@ -504,6 +570,40 @@ describe('a move between budgets', () => {
       call(approver, 'POST', `/fund-moves/${move.id}/approve`, undefined, true),
       fundsRefusals.moveSettled,
     );
+  });
+
+  it('is checked again on the day, and confirmed when it has become worse (#1107)', async () => {
+    const [short, other] = [await aFund({ typeKey: 'unrestricted' }), await aFund()];
+    await setBudget(short, year, 1_000_000);
+    const { id } = await post<Move>(
+      '/fund-moves',
+      ask({ fromFundId: short.id, toFundId: other.id }),
+    );
+    const read = () => get<Move>(`/fund-moves/${id}`, approver);
+    expect(await read()).toMatchObject({
+      warnings: [],
+      now: { warnings: [], freeAfterMinor: 750_000, worse: false },
+    });
+    // £10,000 of an award is put on the fund while the move waits.
+    const award = await anAward('2027-05-01', '2027-11-01');
+    await put<UseDetail>(
+      `/award-funds/${award.id}`,
+      split([[short, 1_000_000]], 'It is all this fund has.'),
+    );
+    expect(await read()).toMatchObject({
+      warnings: [],
+      now: { warnings: ['leaves_short'], freeAfterMinor: -250_000, worse: true },
+    });
+    const approve = (query = '') =>
+      call(approver, 'POST', `/fund-moves/${id}/approve${query}`, undefined, true);
+    await refused(approve(), fundsRefusals.moveWorse);
+    expect((await read()).approval.approvals).toBe(0);
+    expect(await answer<Move>(approve('?confirmed=yes'))).toMatchObject({
+      status: 'applied',
+      now: null,
+    });
+    const [event] = (await events(t.tenantA, 'funds.budget_move.applied')).slice(-1);
+    expect(event?.changes).toEqual({ 'funds.budget_move.warnings': { after: ['leaves_short'] } });
   });
 
   it('is rejected or withdrawn with no change, and never takes more than the budget', async () => {

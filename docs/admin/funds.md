@@ -11,13 +11,13 @@ record.
 
 ## Who can do what
 
-| Task                                                            | Permission                                        | Roles that have it                                                                                     |
-| --------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| See funds, budgets, what draws on them and moves                | View funds, budgets and what each award draws on  | Administrator, Programme manager, Analyst, Look after funds and budgets, Approve moves between budgets |
-| Choose which funds an award and its payments draw on            | Choose which funds an award or a payment draws on | Administrator, Programme manager, Look after funds and budgets                                         |
+| Task                                                                                              | Permission                                        | Roles that have it                                                                                     |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| See funds, budgets, what draws on them and moves                                                  | View funds, budgets and what each award draws on  | Administrator, Programme manager, Analyst, Look after funds and budgets, Approve moves between budgets |
+| Choose which funds an award and its payments draw on                                              | Choose which funds an award or a payment draws on | Administrator, Programme manager, Look after funds and budgets                                         |
 | Add and change funds, set budgets, copy balances from your accounts, and change types and periods | Set up funds, their types, periods and budgets    | Administrator, Look after funds and budgets                                                            |
-| Ask for a move between budgets                                  | Ask to move money between budgets                 | Administrator, Look after funds and budgets                                                            |
-| Approve or reject a move                                        | Approve moves between budgets                     | Approve moves between budgets                                                                          |
+| Ask for a move between budgets                                                                    | Ask to move money between budgets                 | Administrator, Look after funds and budgets                                                            |
+| Approve or reject a move                                                                          | Approve moves between budgets                     | Approve moves between budgets                                                                          |
 
 Nobody can approve a move they asked for, whatever roles they hold.
 
@@ -55,8 +55,9 @@ who can see funds can read it.
 
 These limits do not block an award. If one is broken, or the fund would go
 over its budget, the person choosing the funds sees what is wrong and must say
-why they are going ahead. The warning and the reason stay on the award and on
-the fund.
+why they are going ahead. The warning and the reason stay on the award and in
+the history on the fund's page, which also has each award put on the fund,
+changed or taken off.
 
 ## Choose the funds for an award
 
@@ -69,6 +70,10 @@ Each payment is shared between the award's funds in the same proportions. For
 an award of £10,000 that is £6,000 from one fund and £4,000 from another, a
 payment of £2,500 takes £1,500 from the first and £1,000 from the second. If
 one payment comes from somewhere else, choose **Give it its own funds**.
+
+If the funds do not cover the whole award, for example because it was raised,
+they pay for what has been paid already, then for what is due soonest. Only
+what is left over has no fund.
 
 Only awards you have released are listed.
 
@@ -150,6 +155,10 @@ leaves the fund short.
 This changes two budgets in Fairfold. It moves nothing at the bank, and your
 accounts package needs its own journal.
 
+What a move breaks is worked out again on the day someone looks at it. If more
+has been promised from the budget since the move was asked for, so that it
+would now be left short, the approver sees by how much and has to confirm.
+
 One approval is needed to start with. To ask for more, choose **Settings**,
 **Approvals**.
 
@@ -157,7 +166,10 @@ One approval is needed to start with. To ask for more, choose **Settings**,
 
 Add the next period and set its budgets. When the old year's accounts are
 done, choose **Close** beside it under **Types and periods**. Its budgets then
-stay as they were. **Open again** undoes that.
+stay as they were, and so does what each award's payments took from each fund
+in it: to change the funds of an award that was paid in that year, choose
+**Open again** first. A gift or a project cost recorded later with a date in
+that year still counts in it.
 
 Close a fund when nothing more will be spent from it. Nothing new can draw on
 it, and its figures stay.
