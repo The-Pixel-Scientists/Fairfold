@@ -246,7 +246,7 @@ export function ClockPanel({ request, onChange }: Props) {
                   />
                 </Select>
               </FormField>
-              )}
+            )}
             {action === 'close' && (
               <GoAhead
                 form={{ errorFor }}
