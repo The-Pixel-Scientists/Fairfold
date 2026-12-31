@@ -150,9 +150,12 @@ export function importHandlers(deps: MembershipDependencies) {
         )
       ).keys(),
     );
+    // They apply on the portal, as anyone does, and somebody else answers.
+    const self = await deps.personFor(tx, context.session.userId);
     const wanted = rows.flatMap((row, index) => {
       const partyId = who[index] ?? null;
       if (partyId === null || here.has(partyId)) return [];
+      if (partyId === self) throw field(`${at(index)}partyId`, 'ownRecord');
       here.add(partyId);
       return [{ ...row, partyId, index }];
     });

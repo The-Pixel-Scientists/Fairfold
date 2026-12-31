@@ -1276,6 +1276,13 @@ describe('a membership of their own', () => {
       note: '',
     };
     await refused(send('POST', '/members', joining, own), 'ownRecord');
+    const { partyId, gradeId, number, joinedOn, startsOn, endsOn } = joining;
+    const file = [{ partyId, newPerson: null, gradeId, number, joinedOn, startsOn, endsOn }];
+    await refused(
+      send('POST', '/member-imports', { kind: 'person', rows: file }, own),
+      'ownRecord',
+      400,
+    );
     const mine = await answer<Belongs>(send('POST', '/members', joining), 201);
     await refused(
       send('POST', `/members/${mine.id}/grade`, { gradeId: grade('Honorary member') }, own),

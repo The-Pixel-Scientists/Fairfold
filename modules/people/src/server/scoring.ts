@@ -68,7 +68,7 @@ export const isToScore = ({ standing }: MyScoring['candidates'][number]): boolea
 
 export function scoringHandlers(deps: PeopleDependencies) {
   const { refuse, field } = helpers(deps);
-  const { hold, notOwn } = moving(deps);
+  const { hold, appliedFor, notApplied } = moving(deps);
   const { toCandidate } = candidateHandlers(deps);
 
   async function listMyScoring({ tx, context }: Args<unknown>): Promise<MyScoringList> {
@@ -80,7 +80,12 @@ export function scoringHandlers(deps: PeopleDependencies) {
       .where('p.membership_id', '=', context.membership.id)
       .where('v.status', 'in', ['open', 'closed'])
       .execute();
-    const vacancyIds = mine.map((row) => row.vacancy_id);
+    const applied = await appliedFor(
+      tx,
+      context,
+      mine.map((row) => row.vacancy_id),
+    );
+    const vacancyIds = mine.flatMap((row) => (applied.has(row.vacancy_id) ? [] : [row.vacancy_id]));
     if (vacancyIds.length === 0) return { scoring: [] };
     const vacancies = await readVacancies(tx, vacancyIds);
     const candidates = await candidateRows(tx)
@@ -180,6 +185,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
     if (vacancy === undefined || member === undefined || !doesStep(member, step)) {
       throw deps.notFound();
     }
+    await notApplied(tx, context, [row]);
     // A candidate not at the step yet is not the panel's to read.
     const own = (await readSheets(tx, [row.id])).get(row.id) ?? [];
     if (
@@ -298,7 +304,6 @@ export function scoringHandlers(deps: PeopleDependencies) {
     const { member } = await seat(tx, context, candidateId, step);
     // Held, so the candidate cannot be moved on while the scores are sent.
     const row = await hold(tx, candidateId);
-    await notOwn(tx, context, [row]);
     const vacancy = (await readVacancies(tx, [row.vacancy_id])).get(row.vacancy_id);
     if (vacancy === undefined) throw deps.notFound();
     if (step === 'sift' && vacancy.sift_finished_at !== null) throw refuse('siftOver');
@@ -395,6 +400,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
     const member = ((await readPanels(tx, [row.vacancy_id])).get(row.vacancy_id) ?? []).find(
       (one) => one.membership_id === context.membership.id,
     );
+    await notApplied(tx, context, [row]);
     const reads =
       vacancy !== undefined &&
       (['sift', 'interview'] as const).some(
@@ -413,7 +419,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
   }: Args<{ params: { candidateId: string; sheetId: string } }>): Promise<Candidate> {
     const { candidateId, sheetId } = input.params;
     const row = await hold(tx, candidateId);
-    await notOwn(tx, context, [row]);
+    await notApplied(tx, context, [row]);
     const sheet = ((await readSheets(tx, [candidateId])).get(candidateId) ?? []).find(
       (one) => one.id === sheetId,
     );

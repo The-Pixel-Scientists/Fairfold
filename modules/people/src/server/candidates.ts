@@ -222,7 +222,7 @@ export function candidateReads(deps: PeopleDependencies) {
 export function candidateHandlers(deps: PeopleDependencies) {
   const { refuse, field, place, personOf } = helpers(deps);
   const { summaries } = candidateReads(deps);
-  const { hold, notOwn, move, tell } = moving(deps);
+  const { hold, notApplied, move, tell } = moving(deps);
 
   async function sheetsFor(
     tx: Tx,
@@ -554,6 +554,44 @@ export function candidateHandlers(deps: PeopleDependencies) {
     return ((last as number | null) ?? 0) + 1;
   }
 
+  /**
+   * Sends back what someone scored before they applied for the job themselves,
+   * so it no longer counts for or against the people they are up against.
+   */
+  async function returnTheirScores(
+    tx: Tx,
+    context: PeopleContext,
+    { vacancyId, personId }: { readonly vacancyId: string; readonly personId: string },
+  ): Promise<void> {
+    const db = peopleDb(tx);
+    const panel = await db
+      .selectFrom('people.panel_member as p')
+      .innerJoin('app.membership as m', 'm.id', 'p.membership_id')
+      .select(['p.id', 'm.user_id'])
+      .where('p.vacancy_id', '=', vacancyId)
+      .execute();
+    for (const member of panel) {
+      if ((await deps.personFor(tx, member.user_id)) !== personId) continue;
+      const sheets = await db
+        .updateTable('people.sheet')
+        .set({ submitted_at: null, updated_by: context.membership.id })
+        .where('panel_member_id', '=', member.id)
+        .where('submitted_at', 'is not', null)
+        .where('candidate_id', 'in', (eb) =>
+          eb
+            .selectFrom('people.candidate')
+            .select('id')
+            .where('vacancy_id', '=', vacancyId)
+            .where('ended_at', 'is', null),
+        )
+        .returning('id')
+        .execute();
+      for (const { id } of sheets) {
+        await context.audit.record({ action: 'people.sheet.returned', entityId: id });
+      }
+    }
+  }
+
   /** Adds someone to a held vacancy at its first stage, with the first line of their record. */
   async function add(
     tx: Tx,
@@ -614,6 +652,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
         created_by: by,
       }))
       .execute();
+    await returnTheirScores(tx, context, values);
     return id;
   }
 
@@ -632,7 +671,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
     const person = (await deps.people(tx, [personId])).get(personId);
     if (person?.current !== true) throw field('personId', 'noPerson');
     // They apply on the portal, as anyone does.
-    await notOwn(tx, context, [{ person_id: personId }]);
+    if ((await deps.personFor(tx, context.session.userId)) === personId) throw refuse('ownRecord');
     const id = await add(tx, context, {
       vacancyId,
       personId,
@@ -654,7 +693,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
     const { candidateId } = input.params;
     const { heardId, note } = input.body;
     const row = await hold(tx, candidateId);
-    await notOwn(tx, context, [row]);
+    await notApplied(tx, context, [row]);
     // The page they read shows no note, so what they send back would wipe it.
     if (hiddenFrom(await blindTo(tx, context), row)) throw refuse('siftGoing');
     if (
@@ -693,7 +732,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
     const rows = await holdCandidates(tx, candidateIds);
     if (rows.length !== candidateIds.length) throw deps.notFound();
     if (rows.some((row) => row.cleared_at !== null)) throw refuse('cleared');
-    await notOwn(tx, context, rows);
+    await notApplied(tx, context, rows);
     const to = (await readStages(tx)).find((stage) => stage.id === stageId);
     if (to === undefined || to.archived_at !== null) throw field('stageId', 'stageGone');
     if (rows.some((row) => row.stage_id === stageId)) throw field('stageId', 'sameStage');

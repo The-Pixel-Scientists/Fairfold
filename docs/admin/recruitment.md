@@ -76,6 +76,12 @@ for each criterion, with a note if they want one. They see what the others
 gave once they have sent their own. Sent scores cannot be changed, unless
 someone returns them from the candidate's page with a reason.
 
+**Someone who has applied for the job scores nobody for it.** They cannot score,
+move, interview or make an offer to any of its candidates, themselves included,
+or change the criteria, the panel or the references, or finish shortlisting.
+There is no setting that lifts this. Any scores they had sent before they applied
+go back to unsent and stop counting, so check whether you still have enough.
+
 The **Scores** tab of the vacancy puts everyone's scores side by side.
 **Fairfold never moves or turns down anyone because of a score.** Choose who
 to interview, move them on, and give a reason for those you do not take

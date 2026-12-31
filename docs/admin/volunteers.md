@@ -44,7 +44,8 @@ it, and **Save settings** when you have finished.
   thank you. Give a kind of expense a unit and a rate, such as 45p a mile, and
   claims for it are worked out for you.
 - **Rules.** Whether staff confirm the hours volunteers log, whether only the
-  person who looks after a role confirms its hours, how close to a shift someone
+  person who looks after a role confirms its hours, whether staff who volunteer
+  can place themselves in a role, how close to a shift someone
   can give it up on the portal, how many days before something lapses staff are
   reminded, whether volunteers can claim expenses, whether they are emailed
   about their shifts, applications and claims, and how many years a record is
@@ -108,6 +109,12 @@ To move them to another stage, choose **Move on**. If something is missing,
 the dialog says what. Where the stage only warns, you can tick **Move them
 anyway**, and the record keeps what was missing. Nobody is moved or turned
 away unless one of you does it.
+
+Staff who volunteer apply on the portal like anyone else, and a colleague adds
+them to a role or moves them on. They can always record that they have stopped.
+In a small team an administrator can lift this: in **Settings**, under **Rules**,
+tick **Staff who volunteer can add themselves to a role and move their own
+applications on**. Only an administrator can change it.
 
 Someone who got in touch another way can be added under **People** with **Add
 a volunteer**, or from [a file](#bring-in-the-people-who-volunteer-already) with

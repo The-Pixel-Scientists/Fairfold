@@ -931,6 +931,74 @@ describe('evidence across everyone', () => {
   });
 });
 
+describe('a role of their own', () => {
+  it('is for somebody else to give them, until an administrator says otherwise', async () => {
+    const own = await signedMember(t.tenantA, 'volunteer_coordinator');
+    const personId = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { user_id: own.userId, given_name: 'Synthetic' }),
+    );
+    const role = await aRole();
+    const another = await aRole();
+    const add = (stageName: string, member: Member) =>
+      send(
+        'POST',
+        '/volunteers',
+        { personId, sinceOn: TODAY, roleId: role.id, stageId: stage(stageName) },
+        member,
+      );
+    await refused(add('Active', own), 'ownMove');
+    const { id, involvements } = await answer<Volunteer>(add('Applied', coordinator), 201);
+    const place = involvements[0]?.id ?? '';
+    const moveTo = (stageName: string, member: Member) =>
+      send(
+        'POST',
+        `/involvements/${place}/move`,
+        { stageId: stage(stageName), note: '', goAhead: true },
+        member,
+      );
+    const join = (member: Member) =>
+      send(
+        'POST',
+        `/volunteers/${id}/roles`,
+        { roleId: another.id, stageId: stage('Active') },
+        member,
+      );
+    await refused(moveTo('Active', own), 'ownMove');
+    await refused(join(own), 'ownMove');
+    const row = {
+      personId,
+      newPerson: null,
+      roleId: another.id,
+      sinceOn: TODAY,
+    };
+    const bringIn = (member: Member) =>
+      send('POST', '/volunteer-imports', { rows: [row], stageId: stage('Active') }, member);
+    expect((await bringIn(own)).statusCode).toBe(400);
+
+    const allow = (ownMoves: boolean, member: Member) =>
+      send(
+        'PUT',
+        '/settings',
+        {
+          rules: { ...settings.rules, ownMoves },
+          stages: settings.stages.map((entry) => without(entry, 'people')),
+          requirements: settings.requirements.map((entry) => without(entry, 'roles')),
+          lists: settings.lists,
+        },
+        member,
+      );
+    await refused(allow(true, own), 'ownMovesAdmin');
+    const administrator = await signedMember(t.tenantA, 'tenant_admin');
+    settings = await answer<Settings>(allow(true, administrator));
+    await answer(moveTo('Active', own));
+    await answer(join(own));
+    // Saving the other settings leaves it as the administrator had it.
+    settings = await answer<Settings>(allow(true, own));
+    settings = await answer<Settings>(allow(false, administrator));
+    await answer(moveTo(settings.stages.find(({ kind }) => kind === 'ended')?.name ?? '', own));
+  });
+});
+
 describe('evidence of their own', () => {
   it('is for somebody else to record, change and remove', async () => {
     const own = await signedMember(t.tenantA, 'volunteer_coordinator');

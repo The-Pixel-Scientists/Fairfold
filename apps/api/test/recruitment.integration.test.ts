@@ -1340,11 +1340,11 @@ describe('an application of their own', () => {
     const { id } = await answer<Candidate>(add(recruiter), 201);
 
     const path = `/scoring/${id}?step=sift`;
-    const page = await get<ScoringPage>(path, own);
-    await refused(send('PUT', path, scores(page, 4), own), 'ownRecord');
+    await refused(send('GET', path, undefined, own), 'appliedHere');
+    expect((await get<MyScoringList>('/scoring', own)).scoring).toEqual([]);
     await refused(
       send('PUT', `/candidates/${id}`, { heardId: null, note: 'Good.' }, own),
-      'ownRecord',
+      'appliedHere',
     );
 
     const moveTo = (name: string, member: Member) =>
@@ -1362,7 +1362,7 @@ describe('an application of their own', () => {
         member,
       );
     const hired = settings.stages.find(({ kind }) => kind === 'hired')?.name ?? '';
-    await refused(moveTo(hired, own), 'ownRecord');
+    await refused(moveTo(hired, own), 'appliedHere');
 
     await close(vacancy);
     await answer(send('POST', `/vacancies/${vacancy.id}/sift`, { goAhead: true }));
@@ -1375,17 +1375,75 @@ describe('an application of their own', () => {
       why: 'The best of them.',
       tell: false,
     };
-    await refused(send('POST', `/candidates/${id}/offers`, offer, own), 'ownRecord');
+    await refused(send('POST', `/candidates/${id}/offers`, offer, own), 'appliedHere');
     await answer(send('POST', `/candidates/${id}/offers`, offer), 201);
     await refused(
       send('POST', `/candidates/${id}/offer`, { status: 'accepted', note: '' }, own),
-      'ownRecord',
+      'appliedHere',
     );
     const check = item('Criminal record check');
     const seen = { seenOn: day(0), level: '' };
-    await refused(send('PUT', `/candidates/${id}/checks/${check}`, seen, own), 'ownRecord');
+    await refused(send('PUT', `/candidates/${id}/checks/${check}`, seen, own), 'appliedHere');
     await answer(send('PUT', `/candidates/${id}/checks/${check}`, seen));
     await answer(send('POST', `/candidates/${id}/offer`, { status: 'accepted', note: '' }));
     await answer(moveTo(hired, recruiter));
+  });
+
+  it('stops them scoring and moving the people they are up against, and undoes what they sent', async () => {
+    const own = {
+      ...(await signedMember(t.tenantA, 'recruiter', 'Orla', 'reviewer', 'applicant')),
+      email: `synthetic-${randomUUID()}@example.org`,
+    };
+    const vacancy = await anOpenJob(
+      {},
+      {
+        scorersNeeded: 1,
+        panel: [own, ann].map(({ membershipId }) => ({
+          membershipId,
+          sifts: true,
+          interviews: true,
+        })),
+      },
+    );
+    const rival = await aCandidate(vacancy, 'Rival');
+    await score(rival.id, own, 0);
+    await score(rival.id, ann, 4);
+    const sent = async () =>
+      (await get<Vacancy>(`/vacancies/${vacancy.id}`)).panel.map(({ siftSent }) => siftSent);
+    expect(await sent()).toEqual([1, 1]);
+
+    await applies(vacancy, { ...own, app: 'portal' });
+    expect((await sent()).sort()).toEqual([0, 1]);
+
+    const path = `/scoring/${rival.id}?step=sift`;
+    await refused(send('GET', path, undefined, own), 'appliedHere');
+    await refused(send('PUT', path, { scores: [], comment: '', send: false }, own), 'appliedHere');
+    expect((await get<MyScoringList>('/scoring', own)).scoring).toEqual([]);
+    const turnedDown = {
+      candidateIds: [rival.id],
+      stageId: stage('Interview'),
+      reasonId: null,
+      note: '',
+      tell: false,
+      goAhead: true,
+    };
+    await refused(send('POST', '/candidates/moves', turnedDown, own), 'appliedHere');
+    await refused(
+      send('PUT', `/vacancies/${vacancy.id}/selection`, selection(), own),
+      'appliedHere',
+    );
+    await close(vacancy);
+    await refused(
+      send('POST', `/vacancies/${vacancy.id}/sift`, { goAhead: true }, own),
+      'appliedHere',
+    );
+    await answer(send('POST', '/candidates/moves', turnedDown));
+
+    // Another job is no business of theirs to stay out of.
+    const other = await anOpenJob();
+    const stranger = await aCandidate(other);
+    await answer(
+      send('POST', '/candidates/moves', { ...turnedDown, candidateIds: [stranger.id] }, own),
+    );
   });
 });

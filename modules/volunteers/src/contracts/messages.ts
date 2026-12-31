@@ -125,6 +125,10 @@ export const volunteersRefusals = {
   claimAsked: 'This claim is waiting for approval or is finished, so it cannot be changed.',
   claimNotReady: 'This claim is not at that step any more. Read it again to see where it stands.',
   receiptsFull: 'A claim holds up to 20 receipts. Remove one first.',
+  ownMove:
+    'This is about you, so someone else must do it. An administrator can change that in Settings.',
+  ownMovesAdmin:
+    'Only an administrator can say whether staff may move their own applications on. Leave that as it was.',
   evidenceOwn: 'Someone else must record a check or training of your own.',
   claimOwn: 'Someone else must check and approve a claim of your own.',
   noExpenses: 'This organisation does not take expense claims here.',

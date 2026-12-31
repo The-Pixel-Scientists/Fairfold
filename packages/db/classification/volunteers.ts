@@ -68,6 +68,7 @@ export const volunteers = {
     intro: internal,
     hours_need_confirming: internal,
     lead_confirms_hours: internal,
+    own_moves: internal,
     cancel_notice_hours: internal,
     remind_days: internal,
     takes_expenses: internal,

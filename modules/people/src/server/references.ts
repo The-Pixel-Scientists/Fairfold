@@ -125,7 +125,7 @@ export const canAsk = (row: Pick<CandidateRow, 'ended_at' | 'kind'>): boolean =>
 
 export function referenceHandlers(deps: PeopleDependencies) {
   const { refuse, field } = helpers(deps);
-  const { hold } = moving(deps);
+  const { hold, notApplied } = moving(deps);
   const { requireNamed } = candidateHandlers(deps);
 
   async function toList(tx: Tx, candidateId: string): Promise<ReferenceList> {
@@ -195,10 +195,12 @@ export function referenceHandlers(deps: PeopleDependencies) {
     };
   }
 
-  /** The candidate, held, once the caller may know who they are. */
+  /** The candidate, held, once the caller may know who they are and is not after the same job. */
   async function holdNamed(tx: Tx, context: PeopleContext, candidateId: string) {
     await requireNamed(tx, context, candidateId);
-    return hold(tx, candidateId);
+    const row = await hold(tx, candidateId);
+    await notApplied(tx, context, [row]);
+    return row;
   }
 
   async function listReferences({

@@ -42,7 +42,7 @@ const MAX_LIST = 500;
 
 export function interviewHandlers(deps: PeopleDependencies) {
   const { refuse, field, now } = helpers(deps);
-  const { hold, notOwn, tell } = moving(deps);
+  const { hold, notApplied, tell } = moving(deps);
 
   async function toList(
     tx: Tx,
@@ -352,6 +352,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
       if (had === undefined) throw deps.notFound();
       if (had.candidate_id === null) throw refuse('slotNotBooked');
       const row = await hold(tx, had.candidate_id);
+      await notApplied(tx, context, [row]);
       const slot = await heldSlot(tx, slotId);
       if (slot.candidate_id !== row.id) throw refuse('slotNotBooked');
       if (slot.outcome !== null) throw refuse('slotPast');
@@ -360,6 +361,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
       return toList(tx, context, slot.vacancy_id);
     }
     const row = await hold(tx, candidateId);
+    await notApplied(tx, context, [row]);
     await take(tx, context, row, slotId);
     if (telling) await tell(tx, context, row, 'interview');
     return toList(tx, context, row.vacancy_id);
@@ -373,7 +375,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
     const slot = await heldSlot(tx, input.params.slotId);
     if (slot.candidate_id === null) throw refuse('slotNotBooked');
     if (slot.starts_at > now()) throw refuse('slotStarted');
-    await notOwn(tx, context, [await hold(tx, slot.candidate_id)]);
+    await notApplied(tx, context, [await hold(tx, slot.candidate_id)]);
     await peopleDb(tx)
       .updateTable('people.slot')
       .set({ outcome: input.body.outcome, updated_by: context.membership.id })

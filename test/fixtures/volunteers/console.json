@@ -1536,6 +1536,7 @@
       "intro": "Volunteers run our drop-ins, our community days and half our office. Whatever time you have, there is probably something here for it.",
       "hoursNeedConfirming": true,
       "leadConfirmsHours": false,
+      "ownMoves": false,
       "cancelNoticeHours": 24,
       "remindDays": 30,
       "takesExpenses": true,

@@ -15,6 +15,7 @@ import {
   PageHeader,
   Panel,
   SaidNotice,
+  useCan,
   useLeaveGuard,
   useLoad,
   useSubmit,
@@ -114,6 +115,7 @@ interface Draft {
     intro: string;
     hoursNeedConfirming: boolean;
     leadConfirmsHours: boolean;
+    ownMoves: boolean;
     cancelNoticeHours: string;
     remindDays: string;
     takesExpenses: boolean;
@@ -242,6 +244,7 @@ function Form({
   const [initial] = useState(() => draftOf(settings));
   const [draft, setDraft] = useState(initial);
   const [done, setDone] = useState(false);
+  const administers = useCan('platform.settings.manage');
   useLeaveGuard(!done && draft !== initial);
   const formElement = useRef<HTMLFormElement>(null);
   const clearing = useAskBeforeClearing(formElement, settings.rules.keepYears, findToClear);
@@ -319,6 +322,22 @@ function Form({
                   rule({ leadConfirmsHours });
                 }}
               />
+            )}
+            {administers ? (
+              <Checkbox
+                label="Staff who volunteer can add themselves to a role and move their own applications on"
+                checked={draft.rules.ownMoves}
+                onCheckedChange={(ownMoves) => {
+                  rule({ ownMoves });
+                }}
+              />
+            ) : (
+              <p className="max-w-prose text-body text-muted">
+                {draft.rules.ownMoves
+                  ? 'Staff who volunteer can add themselves to a role and move their own applications on.'
+                  : 'Staff who volunteer cannot add themselves to a role or move their own applications on.'}
+                {' An administrator can change this.'}
+              </p>
             )}
             <Checkbox
               label="Volunteers can claim expenses"

@@ -43,6 +43,7 @@ import {
   type PeopleDependencies,
   type Tx,
 } from './context.ts';
+import { moving } from './moves.ts';
 import { readCriteria, readPanels } from './scores.ts';
 import { inUse, readLists, readRules, readStages } from './settings.ts';
 
@@ -119,6 +120,7 @@ const minor = (value: string | null): number | null => (value === null ? null : 
 
 export function vacancyHandlers(deps: PeopleDependencies) {
   const { refuse, field, place, now } = helpers(deps);
+  const { notApplied } = moving(deps);
 
   async function readRow(tx: Tx, vacancyId: string): Promise<VacancyRow> {
     const row = await rows(tx).where('id', '=', vacancyId).executeTakeFirst();
@@ -911,6 +913,8 @@ export function vacancyHandlers(deps: PeopleDependencies) {
     const { body } = input;
     const row = await held(tx, vacancyId);
     if (row.status === 'cancelled') throw refuse('vacancyCancelled');
+    // What counts, by how much and who scores it is part of choosing between them.
+    await notApplied(tx, context, [{ vacancy_id: vacancyId }]);
     const hidden = unique(body.hiddenFields);
     // Someone may have applied, so what the panel is not told cannot change under them.
     if (row.opened_at !== null && (body.blind !== row.blind || !same(hidden, row.hidden_fields))) {

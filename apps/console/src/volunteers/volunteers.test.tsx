@@ -3,7 +3,7 @@
 // The Volunteers screens, over answers captured from the demo funder
 // (test/fixtures/volunteers), which apps/api checks against the contracts.
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -613,6 +613,23 @@ describe('settings', () => {
     await user.click(await screen.findByRole('button', { name: 'Save and clear them' }));
     expect(await screen.findByText('The settings are saved.')).toBeTruthy();
     expect(sent.find(({ key }) => key === save)?.body).toMatchObject({ rules: { keepYears: 6 } });
+  });
+
+  it('leave it to an administrator to say whether staff may place themselves', async () => {
+    const label = /^Staff who volunteer can add themselves/;
+    stub({}, ['volunteer_coordinator']);
+    openConsole('/northfield/volunteers/settings');
+    expect(await screen.findByText(/An administrator can change this\.$/)).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: label })).toBeNull();
+    cleanup();
+
+    const user = userEvent.setup();
+    const sent = stub({ [save]: ok(settings) }, ['tenant_admin']);
+    openConsole('/northfield/volunteers/settings');
+    await user.click(await screen.findByRole('checkbox', { name: label }));
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('The settings are saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === save)?.body).toMatchObject({ rules: { ownMoves: true } });
   });
 
   it('are not shown to someone who may not change them', async () => {

@@ -702,6 +702,15 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     return stage;
   }
 
+  /**
+   * Refuses a member who would add themselves to a role or move their own
+   * application on, unless an administrator has said that staff may.
+   */
+  async function mayPlace(tx: Tx, context: VolunteersContext, personId: string | null) {
+    if (personId === null || (await readRules(tx))?.own_moves === true) return;
+    if ((await deps.personFor(tx, context.session.userId)) === personId) throw refuse('ownMove');
+  }
+
   /** Adds someone who is not already in the role, at the stage a member chose. */
   async function join(
     tx: Tx,
@@ -744,6 +753,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     if ((await deps.people(tx, [body.personId])).get(body.personId)?.current !== true) {
       throw field('personId', 'noPerson');
     }
+    await mayPlace(tx, context, body.personId);
     if (body.sinceOn > (await funderToday(tx, now()))) throw field('sinceOn', 'futureDay');
     const { id, left } = await ensureVolunteer(tx, context, body.personId, body.sinceOn);
     if (left) throw refuse('left');
@@ -788,6 +798,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const { volunteerId } = input.params;
     const row = await readVolunteer(tx, volunteerId, true);
     if (row.left_on !== null) throw refuse('left');
+    await mayPlace(tx, context, row.person_id);
     await join(tx, context, volunteerId, input.body, await funderToday(tx, now()));
     return toVolunteer(tx, volunteerId);
   }
@@ -816,6 +827,10 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     if (row.ended_on !== null) throw refuse('ended');
     const stage = await stageFor(tx, stageId);
     if (row.stage_id === stage.id) throw field('stageId', 'sameStage');
+    // Anyone may stop. Starting, or coming back from a break, is for somebody else to say.
+    if (stage.kind !== 'ended') {
+      await mayPlace(tx, context, (await readVolunteer(tx, row.volunteer_id)).person_id);
+    }
     const today = await funderToday(tx, now());
     const missing =
       (

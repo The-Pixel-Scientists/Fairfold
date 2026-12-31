@@ -116,6 +116,8 @@ export const peopleRefusals = {
   sayMore: 'Say why you are applying.',
   ended: 'This application has ended, so it cannot be changed. Move them to another stage first.',
   ownRecord: 'This is about you, so someone else must do it.',
+  appliedHere:
+    'You have applied for this job yourself, so someone else must score and choose the candidates.',
   cleared: 'What was held about this candidate has been deleted, as your settings ask.',
   sameStage: 'They are already at that stage.',
   reasonNeeded: 'Choose why they were not taken further.',

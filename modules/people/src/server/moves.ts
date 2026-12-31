@@ -108,14 +108,38 @@ export function moving(deps: PeopleDependencies) {
     return row;
   }
 
-  /** Refuses a member who would decide anything about an application of their own. */
-  async function notOwn(
+  /** Of the jobs, those the caller has applied for, whatever became of it. */
+  async function appliedFor(
     tx: Tx,
     context: PeopleContext,
-    rows: readonly Pick<CandidateRow, 'person_id'>[],
-  ): Promise<void> {
+    vacancyIds: readonly string[],
+  ): Promise<ReadonlySet<string>> {
     const mine = await deps.personFor(tx, context.session.userId);
-    if (mine !== null && rows.some((row) => row.person_id === mine)) throw refuse('ownRecord');
+    if (mine === null || vacancyIds.length === 0) return new Set();
+    const rows = await peopleDb(tx)
+      .selectFrom('people.candidate')
+      .select('vacancy_id')
+      .where('person_id', '=', mine)
+      .where('vacancy_id', 'in', unique(vacancyIds))
+      .execute();
+    return new Set(rows.map((row) => row.vacancy_id));
+  }
+
+  /**
+   * Refuses a member who has applied for the job. They decide nothing about
+   * their own application, or about anybody they are up against.
+   */
+  async function notApplied(
+    tx: Tx,
+    context: PeopleContext,
+    rows: readonly Pick<CandidateRow, 'vacancy_id'>[],
+  ): Promise<void> {
+    const applied = await appliedFor(
+      tx,
+      context,
+      rows.map((row) => row.vacancy_id),
+    );
+    if (applied.size > 0) throw refuse('appliedHere');
   }
 
   /**
@@ -198,5 +222,5 @@ export function moving(deps: PeopleDependencies) {
     }
   }
 
-  return { hold, notOwn, move, tell };
+  return { hold, appliedFor, notApplied, move, tell };
 }

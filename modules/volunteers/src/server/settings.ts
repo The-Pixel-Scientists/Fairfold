@@ -30,6 +30,7 @@ export async function readRules(tx: Tx) {
         'intro',
         'hours_need_confirming',
         'lead_confirms_hours',
+        'own_moves',
         'cancel_notice_hours',
         'remind_days',
         'takes_expenses',
@@ -129,6 +130,7 @@ export async function toSettings(tx: Tx): Promise<Settings> {
       intro: rules.intro,
       hoursNeedConfirming: rules.hours_need_confirming,
       leadConfirmsHours: rules.lead_confirms_hours,
+      ownMoves: rules.own_moves,
       cancelNoticeHours: rules.cancel_notice_hours,
       remindDays: rules.remind_days,
       takesExpenses: rules.takes_expenses,
@@ -276,6 +278,7 @@ export function settingsHandlers(deps: VolunteersDependencies) {
     intro: rules.intro,
     hours_need_confirming: rules.hoursNeedConfirming,
     lead_confirms_hours: rules.leadConfirmsHours,
+    own_moves: rules.ownMoves,
     cancel_notice_hours: rules.cancelNoticeHours,
     remind_days: rules.remindDays,
     takes_expenses: rules.takesExpenses,
@@ -372,6 +375,13 @@ export function settingsHandlers(deps: VolunteersDependencies) {
     // Someone at a stage that goes stays where they are, so it cannot go while they are there.
     const before = await toSettings(tx);
     if (!before.setUp) throw refuse('notSetUp');
+    // Whoever runs volunteering cannot lift a rule that is there to check them.
+    if (
+      body.rules.ownMoves !== before.rules.ownMoves &&
+      !context.membership.permissions.has('platform.settings.manage')
+    ) {
+      throw refuse('ownMovesAdmin');
+    }
     const kept = new Set(body.stages.map((stage) => stage.id));
     if (before.stages.some((stage) => !kept.has(stage.id) && stage.people > 0)) {
       throw refuse('stageInUse');
@@ -399,6 +409,10 @@ export function settingsHandlers(deps: VolunteersDependencies) {
         'volunteers.setting.lead_confirms_hours': {
           before: before.rules.leadConfirmsHours,
           after: body.rules.leadConfirmsHours,
+        },
+        'volunteers.setting.own_moves': {
+          before: before.rules.ownMoves,
+          after: body.rules.ownMoves,
         },
         'volunteers.setting.cancel_notice_hours': {
           before: before.rules.cancelNoticeHours,

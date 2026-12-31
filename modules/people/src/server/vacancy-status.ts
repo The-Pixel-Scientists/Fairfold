@@ -29,7 +29,7 @@ import {
 } from './context.ts';
 import { readCriteria } from './scores.ts';
 import { readRules } from './settings.ts';
-import { tooFewScores } from './moves.ts';
+import { moving, tooFewScores } from './moves.ts';
 import {
   takesApplications,
   vacancyHandlers,
@@ -39,6 +39,7 @@ import {
 
 export function vacancyStatusHandlers(deps: PeopleDependencies) {
   const { refuse, field, now } = helpers(deps);
+  const { notApplied } = moving(deps);
   const { held, toVacancy } = vacancyHandlers(deps);
 
   async function setStatus(
@@ -185,6 +186,7 @@ export function vacancyStatusHandlers(deps: PeopleDependencies) {
     if (takesApplications(row, now())) throw refuse('siftOpen');
     if (row.opened_at === null || row.status === 'cancelled') throw refuse('noSift');
     if (row.sift_finished_at !== null) throw refuse('siftOver');
+    await notApplied(tx, context, [{ vacancy_id: row.id }]);
     const candidates = await peopleDb(tx)
       .selectFrom('people.candidate as c')
       .innerJoin('people.stage as s', 's.id', 'c.stage_id')

@@ -61402,6 +61402,12 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "own_moves",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+      {
         "column": "remind_days",
         "perField": false,
         "retention": {
