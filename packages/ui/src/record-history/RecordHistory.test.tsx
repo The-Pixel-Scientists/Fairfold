@@ -47,6 +47,22 @@ describe('the record history panel', () => {
     expect(load).toHaveBeenLastCalledWith({ by: id(2), cursor: 'next' });
   });
 
+  it('shows what a field said before when only that is kept', async () => {
+    const [event] = page.events;
+    if (event === undefined) throw new Error('No event.');
+    const changes = { 'governance.risk.title': { before: 'Fire at the hall' } };
+    render(
+      <RecordHistory
+        load={() => Promise.resolve({ events: [{ ...event, changes }], nextCursor: null })}
+        what="this risk"
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Show the history' }));
+    expect((await screen.findByText('Fire at the hall')).parentElement?.textContent).toBe(
+      'Title changed. It said: Fire at the hall',
+    );
+  });
+
   it('says so when nothing is recorded yet', async () => {
     render(
       <RecordHistory

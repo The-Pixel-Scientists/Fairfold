@@ -84,6 +84,7 @@ export const notKept: ReadonlySet<string> = new Set([
   'app.idempotency_key.request_hash',
   'app.request_limit.key_hash',
   'app.audit_event.changes',
+  'app.earlier_value.value',
   'app.job_request.filters',
   'app.event_outbox.payload',
   'app.subject_key.wrapped_key',
@@ -360,6 +361,17 @@ export const app = {
     connection_id: audit,
     reach_record_type: audit,
     reach_record_id: audit,
+  },
+  // What personal or free text said before a change (ADR 0141). It goes with
+  // its event, with the record and with the person.
+  'app.earlier_value': {
+    tenant_id: audit,
+    id: audit,
+    audit_event_id: audit,
+    entity_id: audit,
+    subject_party_id: audit,
+    field_id: audit,
+    value: { ...audit, sensitivity: 'personal' },
   },
   // The queue register (ADR 0009): platform configuration.
   'app.job_queue': {
@@ -882,6 +894,7 @@ export const appSubjects: SubjectPathRegistry = {
     reason: 'A hashed client key for rate limits, with no account or tenant.',
   },
   'app.audit_event': { kind: 'party', column: 'subject_party_id' },
+  'app.earlier_value': { kind: 'party', column: 'subject_party_id' },
   'app.job_request': { kind: 'join', column: 'requested_by', table: 'app.membership' },
   'app.subject_key': { kind: 'party', column: 'subject_party_id' },
   // A note is about its author, as a file is about its uploader; the applicant
@@ -1063,6 +1076,7 @@ export const appProcessing: ProcessingRegistry<typeof app> = {
     dataCategories: ['other'],
   },
   'app.audit_event': auditRow,
+  'app.earlier_value': { ...auditRow, dataSubjects: tenantPeople, dataCategories: ['other'] },
   // Who downloaded which list, kept as evidence beside the audit event.
   'app.list_download': auditRow,
   'app.task': {

@@ -10,7 +10,12 @@
 
 import { randomUUID } from 'node:crypto';
 
-import { insertAuditEvent, type AuditChanges, type Transaction } from '@pixel-scientists/db';
+import {
+  insertAuditEvent,
+  type AuditChanges,
+  type EarlierValues,
+  type Transaction,
+} from '@pixel-scientists/db';
 import { idSchema } from '@pixel-scientists/domain';
 import {
   auditEntityType,
@@ -74,6 +79,11 @@ export interface AuditEvent {
   readonly entityId: string;
   /** Keyed by field id, such as `app.membership.roles`. */
   readonly changes?: AuditChanges;
+  /**
+   * What personal or free text said before, by field id (ADR 0141). It shows
+   * on the record's own history and never in the audit log.
+   */
+  readonly earlier?: EarlierValues;
   /**
    * The party the event is about (ADR 0027), from the record the handler
    * loaded: never from a request body or URL.
@@ -173,6 +183,7 @@ export function createAuditWriter(moduleRules: SubjectRules): AuditWriter {
       entityType: auditEntityType(event.action),
       entityId: event.entityId,
       changes: event.changes ?? {},
+      ...(event.earlier === undefined ? {} : { earlier: event.earlier }),
       subjectPartyId: event.subjectPartyId ?? null,
     });
   }

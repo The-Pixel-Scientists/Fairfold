@@ -87,6 +87,8 @@ export interface DeliveryDependencies<J> {
       /** The person or organisation it is about, where it is about one. */
       readonly subjectPartyId?: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     },
   ) => Promise<void>;
   /** Whether a legal hold keeps what there is about any of these people (ADR 0070). */

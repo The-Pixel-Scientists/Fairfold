@@ -7,7 +7,8 @@
 // funder's id is not found rather than an empty history. Events are read
 // as the audit log reads them: values only where the writer kept them
 // (D12), withheld kinds left out for members who may not read them, and only
-// staff named.
+// staff named. What personal or free text said before is added here alone
+// (ADR 0141).
 
 import type {
   AuditEventPage,
@@ -19,6 +20,8 @@ import { ApiError } from '../../problems.ts';
 import type { TenantTransaction } from '../../database.ts';
 import type { MemberContext } from '../../context.ts';
 import { readAuditPage } from './handler.ts';
+
+type Event = AuditEventPage['events'][number];
 
 type Args = {
   tx: TenantTransaction;
@@ -45,6 +48,43 @@ interface Part {
   readonly table: string;
   readonly column: string;
 }
+
+/**
+ * What personal and free text said before each event, by event (ADR 0141).
+ * Only a record's own history asks, since its route holds the permission
+ * that reads the record; the audit log never does.
+ */
+async function earlierValues(
+  tx: TenantTransaction,
+  eventIds: readonly string[],
+): Promise<ReadonlyMap<string, ReadonlyMap<string, string>>> {
+  const byEvent = new Map<string, Map<string, string>>();
+  if (eventIds.length === 0) return byEvent;
+  const rows = await tx
+    .$extendTables<{
+      'app.earlier_value': { audit_event_id: string; field_id: string; value: string };
+    }>()
+    .selectFrom('app.earlier_value')
+    .select(['audit_event_id', 'field_id', 'value'])
+    .where('audit_event_id', 'in', [...eventIds])
+    .execute();
+  for (const row of rows) {
+    const fields = byEvent.get(row.audit_event_id) ?? new Map<string, string>();
+    byEvent.set(row.audit_event_id, fields.set(row.field_id, row.value));
+  }
+  return byEvent;
+}
+
+const withEarlier = (
+  changes: Event['changes'],
+  said: ReadonlyMap<string, string> | undefined,
+): Event['changes'] =>
+  said === undefined
+    ? changes
+    : {
+        ...changes,
+        ...Object.fromEntries([...said].map(([field, before]) => [field, { before }])),
+      };
 
 /**
  * The handler for one kind of record: `table` holds it, `param` names its
@@ -91,6 +131,10 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
         ...(parts.length === 0 ? {} : { alsoEntityIds: parts.map((part) => part.id) }),
       },
     );
+    const said = await earlierValues(
+      tx,
+      page.events.map((event) => event.id),
+    );
     return {
       events: page.events.map((event) => ({
         id: event.id,
@@ -99,7 +143,7 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
         entityType: event.entityType,
         entityId: event.entityId,
         actor: event.actor,
-        changes: event.changes,
+        changes: withEarlier(event.changes, said.get(event.id)),
       })),
       nextCursor: page.nextCursor,
     };

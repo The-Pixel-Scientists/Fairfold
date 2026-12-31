@@ -43,6 +43,8 @@ export interface InsightContext {
       readonly action: InsightAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
   };
   /** Writes the entity's next configuration version (rule 10) in the request's transaction. */

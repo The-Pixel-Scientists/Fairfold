@@ -157,6 +157,16 @@ export interface AppDocumentTemplateVersion {
   version: number;
 }
 
+export interface AppEarlierValue {
+  audit_event_id: string;
+  entity_id: string;
+  field_id: string;
+  id: Generated<string>;
+  subject_party_id: string | null;
+  tenant_id: string;
+  value: string;
+}
+
 export interface AppEmbedOrigin {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -758,6 +768,7 @@ export interface DB {
   'app.calendar_feed': AppCalendarFeed;
   'app.config_version': AppConfigVersion;
   'app.document_template_version': AppDocumentTemplateVersion;
+  'app.earlier_value': AppEarlierValue;
   'app.embed_origin': AppEmbedOrigin;
   'app.erasure_ledger': AppErasureLedger;
   'app.event_cursor': AppEventCursor;

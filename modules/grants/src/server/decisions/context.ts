@@ -58,6 +58,8 @@ export interface DecisionAudit {
     readonly action: GrantsAuditAction;
     readonly entityId: string;
     readonly changes?: AuditChanges;
+    /** What personal or free text said before, by field id (ADR 0141). */
+    readonly earlier?: Readonly<Record<string, string | null>>;
   }): Promise<void>;
 }
 

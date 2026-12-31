@@ -62,6 +62,8 @@ export interface PrivacyContext {
       readonly action: PrivacyAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
     /** A sensitive read. */
     read(entity: { readonly action: PrivacyAuditAction; readonly entityId: string }): Promise<void>;

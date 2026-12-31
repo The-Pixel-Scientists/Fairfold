@@ -30,6 +30,16 @@ export interface RecordHistoryProps {
 }
 
 function Change({ id, change }: { id: string; change: Event['changes'][string] }) {
+  // Only what it said before is kept for personal and free text (ADR 0141).
+  if (typeof change.before === 'string' && change.after === undefined) {
+    return (
+      <li className="text-sm text-ink">
+        <span className="font-medium">{fieldLabel(id)}</span>
+        {' changed. It said: '}
+        <span className="whitespace-pre-line text-muted">{change.before}</span>
+      </li>
+    );
+  }
   const kept = change.before !== undefined || change.after !== undefined;
   return (
     <li className="text-sm text-ink">

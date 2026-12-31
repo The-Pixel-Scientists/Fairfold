@@ -15,6 +15,7 @@ export type {
 export {
   insertAuditEvent,
   type AuditChanges,
+  type EarlierValues,
   type AuditEventRow,
   type FieldChange,
 } from './audit.ts';
