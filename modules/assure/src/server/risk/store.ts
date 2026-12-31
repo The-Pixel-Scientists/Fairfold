@@ -6,7 +6,13 @@
 
 import { partiesMergedInto, partyMergeSet } from '@pixel-scientists/party/server';
 
-import type { Income, Rating, RiskSettings } from '../../contracts/index.ts';
+import type {
+  ChecklistResponse,
+  ChecklistVersion,
+  Income,
+  Rating,
+  RiskSettings,
+} from '../../contracts/index.ts';
 import { assureDb, iso, type Tx } from '../checklists/context.ts';
 
 export const DEFAULT_RULES: RiskSettings = {
@@ -185,6 +191,7 @@ export function savedChecks(tx: Tx, organisationId?: string) {
     )
     .innerJoin('grants.application as a', 'a.id', 'r.application_id')
     .select([
+      'r.id',
       'r.application_id',
       'a.organisation_id',
       'r.checklist_id',
@@ -196,4 +203,29 @@ export function savedChecks(tx: Tx, organisationId?: string) {
     .where('a.status', '<>', 'draft');
   if (organisationId !== undefined) query = query.where('a.organisation_id', '=', organisationId);
   return query.orderBy('r.updated_at').orderBy('r.id').limit(10_000).execute();
+}
+
+/** The answers of these saved checks, with the questions they answer, by id. */
+export async function savedAnswers(tx: Tx, responseIds: readonly string[]) {
+  if (responseIds.length === 0) return new Map<string, SavedAnswers>();
+  const rows = await db(tx)
+    .selectFrom('assure.checklist_response as r')
+    .innerJoin('assure.checklist_version as v', 'v.id', 'r.checklist_version_id')
+    .select(['r.id', 'r.answers', 'v.items'])
+    .where('r.id', 'in', [...responseIds])
+    .execute();
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        answers: row.answers as SavedAnswers['answers'],
+        items: row.items as SavedAnswers['items'],
+      },
+    ]),
+  );
+}
+
+interface SavedAnswers {
+  readonly answers: ChecklistResponse['answers'];
+  readonly items: ChecklistVersion['items'];
 }

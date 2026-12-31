@@ -18,7 +18,7 @@ import {
   type ProjectFlow,
   type BuyingRule,
 } from '../contracts/index.ts';
-import { dcaDb, type DcaDependencies, type Tx } from './context.ts';
+import { dcaDb, daysAfter, type DcaDependencies, type Tx } from './context.ts';
 import { readSettings } from './settings.ts';
 
 export interface PaymentFacts {
@@ -116,16 +116,26 @@ export async function readContracts(
   tx: Tx,
   settings: DcaSettings,
   today: string,
-  only: { readonly projectId?: string | undefined; readonly contractId?: string | undefined } = {},
+  only: {
+    readonly projectId?: string | undefined;
+    readonly contractId?: string | undefined;
+    readonly supplierId?: string | undefined;
+  } = {},
 ): Promise<ContractFacts[]> {
   const db = dcaDb(tx);
   let contracts = db.selectFrom('dca.contract as c');
   let payments = db.selectFrom('dca.contract_payment as p');
-  const { projectId, contractId } = only;
+  const { projectId, contractId, supplierId } = only;
   if (projectId !== undefined) {
     contracts = contracts.where('c.project_id', '=', projectId);
     payments = payments.where('p.contract_id', 'in', (eb) =>
       eb.selectFrom('dca.contract').select('id').where('project_id', '=', projectId),
+    );
+  }
+  if (supplierId !== undefined) {
+    contracts = contracts.where('c.supplier_party_id', '=', supplierId);
+    payments = payments.where('p.contract_id', 'in', (eb) =>
+      eb.selectFrom('dca.contract').select('id').where('supplier_party_id', '=', supplierId),
     );
   }
   if (contractId !== undefined) {
@@ -375,4 +385,56 @@ export async function ruleOf(
     settings.buyingRules,
     (await deps.inBase(tx, amountMinor, currency)) ?? amountMinor,
   );
+}
+
+/** How far back what a supplier has had is added up. */
+const SUPPLIER_DAYS = 365;
+
+/**
+ * The buying rule for an amount with what else its supplier has had: every
+ * other contract that started in the last 12 months with no approval
+ * recorded, so one purchase split in two meets the limit it was split to
+ * miss (#1109). What someone approved has been looked at, and is left out.
+ */
+export async function ruleInTotal(
+  deps: DcaDependencies,
+  tx: Tx,
+  { settings, today }: Pick<Work, 'settings' | 'today'>,
+  asked: {
+    readonly supplierId: string;
+    readonly amountMinor: number;
+    readonly currency: string;
+    readonly contractId: string | null;
+  },
+): Promise<BuyingRule> {
+  const since = daysAfter(today, -SUPPLIER_DAYS);
+  const others = (
+    await readContracts(deps, tx, settings, today, { supplierId: asked.supplierId })
+  ).filter((contract) => contract.id !== asked.contractId && contract.startsOn >= since);
+  const bought = others.flatMap(({ purchaseId }) => (purchaseId === null ? [] : [purchaseId]));
+  const approved = new Set(
+    bought.length === 0
+      ? []
+      : (
+          await dcaDb(tx)
+            .selectFrom('dca.purchase_approval')
+            .select('purchase_id')
+            .where('purchase_id', 'in', bought)
+            .where('status', '=', 'applied')
+            .execute()
+        ).map((row) => row.purchase_id),
+  );
+  let total = 0;
+  for (const { amountMinor, currency } of [
+    asked,
+    ...others
+      .filter(({ purchaseId }) => purchaseId === null || !approved.has(purchaseId))
+      .map((contract) => ({
+        amountMinor: contractFlows(contract).reduce((sum, flow) => sum + flow.amountMinor, 0),
+        currency: contract.currency,
+      })),
+  ]) {
+    total += (await deps.inBase(tx, amountMinor, currency)) ?? amountMinor;
+  }
+  return ruleFor(settings.buyingRules, total);
 }

@@ -21,6 +21,7 @@ import type {
 } from '../contracts/index.ts';
 import { MAX_STORY_PEOPLE, engageRefusals } from '../contracts/index.ts';
 import {
+  changesTo,
   engageDb,
   iso,
   type Args,
@@ -240,8 +241,14 @@ export function storyHandlers(deps: EngageDependencies) {
   }: Args<StoryParams & { body: StoryInput }>): Promise<Story> {
     const { storyId } = input.params;
     const before = await draft(tx, storyId, engageRefusals.storyNotDraft);
-    const changed = (['title', 'body'] as const).filter((key) => before[key] !== input.body[key]);
-    if (changed.length === 0) return toStory(tx, before);
+    const { title, body } = input.body;
+    const changed = changesTo(
+      'engage.story',
+      { ...before },
+      { title, body },
+      { words: ['title', 'body'] },
+    );
+    if (Object.keys(changed.changes).length === 0) return toStory(tx, before);
     const row = (await engageDb(tx)
       .updateTable('engage.story')
       .set({ title: input.body.title, body: input.body.body, updated_by: context.membership.id })
@@ -251,7 +258,7 @@ export function storyHandlers(deps: EngageDependencies) {
     await context.audit.record({
       action: 'engage.story.changed',
       entityId: storyId,
-      changes: Object.fromEntries(changed.map((key) => [`engage.story.${key}`, {}])),
+      ...changed,
     });
     return toStory(tx, row);
   }

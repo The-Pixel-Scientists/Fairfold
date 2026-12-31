@@ -53,6 +53,8 @@ export interface Answer {
   readonly proposal_id: string;
   readonly person_id: string;
   readonly choice: VoteChoice;
+  /** The interest they had declared when they answered, in an organisation it is about. */
+  readonly conflict_interest_id: string | null;
   readonly updated_at: Date;
 }
 
@@ -78,7 +80,7 @@ export async function answersTo(
   const rows = await governanceDb(tx)
     .selectFrom('governance.proposal_answer as a')
     .innerJoin('governance.proposal as p', 'p.id', 'a.proposal_id')
-    .select(['a.proposal_id', 'a.person_id', 'a.choice', 'a.updated_at'])
+    .select(['a.proposal_id', 'a.person_id', 'a.choice', 'a.conflict_interest_id', 'a.updated_at'])
     .where(
       'a.proposal_id',
       'in',

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DateInput, FormField, Input, RadioGroup } from '@pixel-scientists/ui';
+import { DateInput, FormField, Input, RadioGroup, useTenantDay } from '@pixel-scientists/ui';
 
-import { yesNoValues, type ChecklistVersion } from '../../contracts/index.ts';
-import { yesNoWords } from '../words.ts';
+import { asksWhenItRunsOut, yesNoValues, type ChecklistVersion } from '../../contracts/index.ts';
+import { formatDay, yesNoWords } from '../words.ts';
 
 const TEXT_LIMIT = 500;
 
@@ -22,6 +22,7 @@ export function AnswerField({
   error: string | undefined;
   onChange: (value: string) => void;
 }) {
+  const tenantDay = useTenantDay();
   const hint = item.help === '' ? undefined : item.help;
   const label = item.required ? item.label : `${item.label} (optional)`;
   if (item.kind === 'yes_no') {
@@ -39,10 +40,14 @@ export function AnswerField({
     );
   }
   if (item.kind === 'date') {
+    const ranOut =
+      asksWhenItRunsOut(item) && value !== '' && value < tenantDay(new Date().toISOString());
     return (
       <DateInput
         legend={label}
-        hint={hint}
+        hint={
+          ranOut ? [hint, `This ran out on ${formatDay(value)}.`].filter(Boolean).join(' ') : hint
+        }
         id={field}
         value={value}
         onChange={(next) => {

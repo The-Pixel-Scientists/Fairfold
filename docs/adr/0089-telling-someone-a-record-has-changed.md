@@ -30,7 +30,8 @@ answers, the question bank, a payment's reference.
 Option 4, in one place for every tool.
 
 - A route that changes one record sets `refusesStale: true` in its contract. It
-  must be a console or portal `PUT` or `PATCH`.
+  must be a console or portal `PUT` or `PATCH`, or a `POST` that approves the
+  record (below).
 - The request says when the copy being changed was last changed, in the
   `Opened-At` header. That is the `updatedAt` the record was read with.
 - The API locks the row and compares. If the times differ, it answers 409 with
@@ -58,6 +59,17 @@ other route, stops the API from starting.
 - The four older guards stay as they are.
 - Lists such as reasons and stages, where they are saved apart from a tool's
   settings, are not covered yet.
+
+## Approving a record
+
+Approving a policy's draft or a meeting's minutes, or signing off an impact
+assessment, puts a person's name to words. If a colleague changes the words
+while the page is open, the person would approve something they never read. So
+these three `POST` routes set `refusesStale` too.
+
+Pressing again is not enough here, because the point is to read the words. The
+page closes the form, shows what is there now and says that nothing was
+approved. A `POST` that creates a record can't set it.
 
 ## A tool's settings
 

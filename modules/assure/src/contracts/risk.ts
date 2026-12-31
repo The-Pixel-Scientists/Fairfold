@@ -23,6 +23,7 @@ import { defineRoute } from '@pixel-scientists/domain/api';
 import { isCountryCode } from '@pixel-scientists/party/contracts';
 import { z } from 'zod';
 
+import { answerConcernsSchema } from './checklists.ts';
 import { assureMessages, says } from './messages.ts';
 import { choice, dateSchema, timestampSchema, unique } from './schemas.ts';
 
@@ -39,7 +40,7 @@ const optionalLine = (max: number) =>
 export const riskRatings = ['low', 'medium', 'high'] as const;
 export type RiskRating = (typeof riskRatings)[number];
 
-export const signalKinds = ['country', 'size', 'reports'] as const;
+export const signalKinds = ['screening', 'country', 'size', 'reports'] as const;
 export type SignalKind = (typeof signalKinds)[number];
 
 export const incomeSources = [
@@ -135,7 +136,15 @@ export const reportsSignalSchema = z.strictObject({
   ),
 });
 
+/** Sanctions matches a member confirmed. Shown only when there is one. */
+export const screeningSignalSchema = z.strictObject({
+  kind: z.literal('screening'),
+  raised: z.boolean(),
+  confirmed: z.int().min(1),
+});
+
 export const signalSchema = z.discriminatedUnion('kind', [
+  screeningSignalSchema,
   countrySignalSchema,
   sizeSignalSchema,
   reportsSignalSchema,
@@ -153,9 +162,13 @@ export const ratingSchema = z.strictObject({
 
 export type Rating = z.infer<typeof ratingSchema>;
 
-/** The rating the raised signals suggest: none raised is low, one is medium, more is high. */
-export function suggestedRating(raised: number): RiskRating {
-  return raised === 0 ? 'low' : raised === 1 ? 'medium' : 'high';
+/**
+ * The rating the raised signals suggest: none raised is low, one is medium,
+ * more is high. A confirmed sanctions match is high on its own.
+ */
+export function suggestedRating(raised: readonly SignalKind[]): RiskRating {
+  if (raised.includes('screening')) return 'high';
+  return raised.length === 0 ? 'low' : raised.length === 1 ? 'medium' : 'high';
 }
 
 export const applicationRiskSchema = z.strictObject({
@@ -230,6 +243,7 @@ export const checkQueueSchema = z.strictObject({
       status: z.enum(checkStatuses),
       savedAt: timestampSchema,
       completedAt: timestampSchema.nullable(),
+      concerns: answerConcernsSchema,
       /** When a finished check runs out, if the funder sets a time it stays good. */
       expiresOn: dateSchema.nullable(),
       rating: z.enum(riskRatings).nullable(),

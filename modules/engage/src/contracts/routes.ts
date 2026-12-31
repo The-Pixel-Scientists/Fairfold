@@ -701,6 +701,16 @@ export const updateTemplate = defineRoute({
   responses: { 200: templateSchema },
 });
 
+export const getTemplateHistory = defineRoute({
+  ...read,
+  ...template,
+  method: 'GET',
+  path: '/console/mailing-templates/:templateId/history',
+  summary: 'Read the changes to a mailing template, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
 export const removeTemplate = defineRoute({
   ...manage,
   ...template,
@@ -727,6 +737,7 @@ export const engageRoutes = {
   listTemplates,
   createTemplate,
   updateTemplate,
+  getTemplateHistory,
   removeTemplate,
   listStories,
   listPublishedStories,

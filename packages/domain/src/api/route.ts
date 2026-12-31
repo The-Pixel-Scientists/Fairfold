@@ -117,7 +117,8 @@ interface RouteBase {
   /**
    * On a PUT or PATCH of one record: a save whose `Opened-At` is not when the
    * record last changed is refused, so nobody writes over a colleague's words
-   * without being told (ADR 0089).
+   * without being told (ADR 0089). On a POST that approves one record, so
+   * nobody puts their name to words they have not read.
    */
   readonly refusesStale?: true;
 }
@@ -424,8 +425,12 @@ function markerProblems(route: RouteContract): string[] {
   const problems: string[] = [];
   if (refusesStale !== undefined) {
     if (refusesStale !== true) problems.push('refusesStale is true or left out.');
-    if ((route.method !== 'PUT' && route.method !== 'PATCH') || !isMember(route.audience)) {
-      problems.push('Only a console or portal PUT or PATCH refuses a stale save.');
+    const changes =
+      route.method === 'PUT' ||
+      route.method === 'PATCH' ||
+      (route.method === 'POST' && !Object.hasOwn(route.responses, 201));
+    if (!changes || !isMember(route.audience)) {
+      problems.push('Only a console or portal route that changes one record refuses a stale save.');
     }
   }
   const creates = route.method === 'POST' && Object.hasOwn(route.responses, 201);

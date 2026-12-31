@@ -4,7 +4,7 @@
 // what is missing are worked out from the rows each time, by the pure
 // functions in the contracts. Nothing is stored as paid or late.
 
-import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
+import { currencyOf, formatDay, formatMoney, LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
   dueDates,
@@ -55,6 +55,10 @@ export interface PromiseParams {
 }
 
 const UNKEPT = ['note', 'stop_reason'];
+
+/** One instalment as its history says it: "1 April 2027: £500". */
+const instalment = (dueOn: string, amountMinor: number, currency: string) =>
+  `${formatDay(dueOn)}: ${formatMoney({ amountMinor, currency: currencyOf(currency) })}`;
 
 /** A promise with its days and what has come in for it. */
 export interface PromiseWork {
@@ -483,6 +487,13 @@ export function promiseHandlers(deps: FundraisingDependencies) {
             'fundraising.promise_date.due_on': {
               before: had.map((date) => date.due_on),
               after: dates.map(({ dueOn }) => dueOn),
+            },
+            // In words with its day, since the dates alone never said what was promised.
+            'fundraising.promise_date.amount_minor': {
+              before: had.map((date) =>
+                instalment(date.due_on, Number(date.amount_minor), before.currency),
+              ),
+              after: dates.map((date) => instalment(date.dueOn, date.amountMinor, body.currency)),
             },
           }
         : {}),

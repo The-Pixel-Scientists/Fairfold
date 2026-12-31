@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { idSchema } from '../../id.ts';
 import { messages } from '../messages.ts';
 import { erasureKeptSchema } from './keep.ts';
+import { currencySchema } from '../money.ts';
 import { failureCodeSchema, tableNameSchema } from './schemas.ts';
 
 export const erasureReasons = ['subject_request', 'tenant_instruction'] as const;
@@ -77,5 +78,26 @@ export const personErasurePreviewSchema = z.strictObject({
 });
 
 export type PersonErasurePreview = z.infer<typeof personErasurePreviewSchema>;
+
+/** A grant that is not closed whose applicant, and so its contact, is one person. */
+export const contactGrantsSchema = z.strictObject({
+  grants: z.array(
+    z.strictObject({
+      /** The submission's id. */
+      id: idSchema,
+      /** The organisation; empty where the grant is in the person's own name. */
+      grantee: z.string(),
+      individual: z.boolean(),
+      round: z.string(),
+      currency: currencySchema,
+      /** What is still to pay on it. */
+      unpaidMinor: z.int(),
+      /** Whether a colleague already works on it who could be made its applicant. */
+      hasColleague: z.boolean(),
+    }),
+  ),
+});
+
+export type ContactGrants = z.infer<typeof contactGrantsSchema>;
 
 export type ErasureStatus = z.infer<typeof erasureStatusSchema>;

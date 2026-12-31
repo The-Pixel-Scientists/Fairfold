@@ -179,6 +179,8 @@ export const refusals = {
   fileIdentity: "Check and record the person's identity before you hand them a file.",
   tooManyFiles: 'This request has the most files it can take. Remove one first.',
   portalChannel: 'A request keeps the portal as how it arrived, and no other request can take it.',
+  portalSummary:
+    'The person wrote this in the portal, so it stays as they wrote it. Write to them under Messages, or add a task.',
   sameKindOpen: 'This person already has an open request of that kind from the portal.',
   holdLifted: 'This hold has been lifted. Place a new one to hold their records again.',
   alreadyNotified: 'This notification is already recorded and cannot change.',

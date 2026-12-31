@@ -125,6 +125,7 @@ function PolicyView({ initial }: { initial: Policy }) {
     setOpen(null);
   };
   const saved = (next: Policy) => {
+    setProblem('');
     setPolicy(next);
     close();
   };
@@ -354,7 +355,18 @@ function PolicyView({ initial }: { initial: Policy }) {
         <PolicyDialog policy={policy} {...open.change} onClose={close} onSaved={saved} />
       )}
       {open !== null && typeof open === 'object' && 'approve' in open && (
-        <ApproveDialog policy={policy} decisions={open.approve} onClose={close} onSaved={saved} />
+        <ApproveDialog
+          policy={policy}
+          decisions={open.approve}
+          onClose={close}
+          onSaved={saved}
+          onChanged={async () => {
+            saved(await loadPolicy(policy.id));
+            setProblem(
+              'This draft has changed since you opened it, so its approval is not recorded. Read what it says now, then record its approval.',
+            );
+          }}
+        />
       )}
     </>
   );

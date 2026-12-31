@@ -768,11 +768,20 @@ export function giftHandlers(deps: FundraisingDependencies) {
     }
     const after = giftValues(body);
     const changes = changesBetween('fundraising.gift', before, after, GIFT_UNKEPT);
+    // A letter already written thanked another donor, or for another amount.
+    const thankAgain =
+      before.donor_party_id !== after.donor_party_id ||
+      before.amount_minor !== after.amount_minor ||
+      before.currency !== after.currency;
     if (Object.keys(changes).length > 0) {
       await refused(() =>
         fundraisingDb(tx)
           .updateTable('fundraising.gift')
-          .set({ ...onlyChanged(before, after), updated_by: context.membership.id })
+          .set((eb) => ({
+            ...onlyChanged(before, after),
+            ...(thankAgain ? { thanks_due_since: eb.fn<Date>('now', []) } : {}),
+            updated_by: context.membership.id,
+          }))
           .where('id', '=', giftId)
           .execute(),
       );

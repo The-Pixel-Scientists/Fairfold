@@ -49,7 +49,8 @@ interface Props {
 }
 
 function Request({ request, onChange, reload }: Props) {
-  const today = todayIn(useNow(), useZone());
+  const zone = useZone();
+  const today = todayIn(useNow(), zone);
   const name = useRead(loadPersonName, request.personId);
   const person = name.state.status === 'ready' ? name.state.value : null;
   const [editing, setEditing] = useState(false);
@@ -69,7 +70,7 @@ function Request({ request, onChange, reload }: Props) {
         ]}
         title={`${kindWords[request.kind]} request`}
         eyebrow={<Tag tone={stateTone[clock.state]}>{stateWords[clock.state]}</Tag>}
-        description={clockText(clock, today, request.clockEvents)}
+        description={clockText(clock, today, request.clockEvents, zone)}
         actions={
           <Button
             onClick={() => {
@@ -99,7 +100,7 @@ function Request({ request, onChange, reload }: Props) {
                   : identityWords[request.identityCheck],
             },
             {
-              term: 'Summary',
+              term: fromPortal ? 'What they wrote' : 'Summary',
               value: (
                 <LongText as="span" lines={6} label="the summary">
                   {request.summary}
@@ -126,7 +127,10 @@ function Request({ request, onChange, reload }: Props) {
         />
       </Panel>
       <ClockPanel request={request} onChange={onChange} />
-      {fromPortal && <MessagesPanel requestId={request.id} person={person} />}
+      {fromPortal && (
+        // A change of kind writes the person a message, so the panel is read again.
+        <MessagesPanel key={request.kind} requestId={request.id} person={person} />
+      )}
       <TasksPanel requestId={request.id} />
       <SubjectPanel request={request} person={person} onStarted={reload} />
       {fromPortal && <FilesPanel request={request} person={person} />}
@@ -154,7 +158,7 @@ function Request({ request, onChange, reload }: Props) {
                     kind: text(data, 'kind'),
                     channel: text(data, 'channel'),
                     identityCheck: text(data, 'identityCheck'),
-                    summary: text(data, 'summary'),
+                    summary: fromPortal ? request.summary : text(data, 'summary'),
                   },
                 },
                 options,

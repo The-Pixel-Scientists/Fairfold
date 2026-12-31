@@ -49,7 +49,7 @@ import {
 } from './context.ts';
 import { readDocuments } from './documents.ts';
 import { mayUse, readSettings, wordOf } from './settings.ts';
-import { ruleOf } from './work.ts';
+import { ruleInTotal, ruleOf } from './work.ts';
 
 export interface PurchaseParams {
   readonly params: { readonly purchaseId: string };
@@ -294,6 +294,17 @@ export function purchaseHandlers(deps: DcaDependencies) {
           await ruleOf(deps, tx, settings, chosen.amountMinor, row.currency),
           row.estimateMinor,
           today,
+          await ruleInTotal(
+            deps,
+            tx,
+            { settings, today },
+            {
+              supplierId: quote.supplier_party_id,
+              amountMinor: chosen.amountMinor,
+              currency: row.currency,
+              contractId: row.contract_id,
+            },
+          ),
         ),
       });
     }
@@ -618,7 +629,9 @@ export function purchaseHandlers(deps: DcaDependencies) {
       quote.amountMinor,
       purchase.currency,
     );
-    if (!rule.approval) throw deps.refuse(409, dcaRefusals.noApprovalNeeded);
+    // One the rule alone lets through may still need it with what else the supplier has had.
+    if (!rule.approval && !quote.warnings.includes('supplier_total'))
+      throw deps.refuse(409, dcaRefusals.noApprovalNeeded);
     const requestId = await context.workflow.request({
       definitionKey: PURCHASE_WORKFLOW,
       stepId: PURCHASE_STEP,

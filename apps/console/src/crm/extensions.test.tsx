@@ -268,7 +268,10 @@ describe("an organisation's record in CRM", () => {
         neverLookedUp: [],
         notSetUp: [],
       }),
-      [`GET /console/parties/${ORGANISATION}/screening-runs`]: ok({ runs: [] }),
+      [`GET /console/parties/${ORGANISATION}/screening-runs`]: ok({
+        runs: [],
+        matches: { open: 0, needsInformation: 0, confirmed: 0, cleared: 0 },
+      }),
       [`GET /console/screening-matches?status=open&partyId=${ORGANISATION}`]: ok({
         matches: [],
         nextCursor: null,
@@ -320,7 +323,8 @@ describe("an organisation's record in CRM", () => {
         neverLookedUp: [],
         notSetUp: [],
       }),
-      [`GET /console/parties/${ORGANISATION}/screening-runs`]: () => ok({ runs }),
+      [`GET /console/parties/${ORGANISATION}/screening-runs`]: () =>
+        ok({ runs, matches: { open: 0, needsInformation: 0, confirmed: 0, cleared: 0 } }),
       [`POST /console/parties/${ORGANISATION}/screening-runs`]: () => {
         runs = [run];
         return { status: 201, body: run };

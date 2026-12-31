@@ -165,13 +165,13 @@ them as not gifts.
 **Payments** lists what came in and waits for somebody. For each one you see what
 the service said and who we think it is:
 
-| It says                                | What it means                                                   |
-| -------------------------------------- | --------------------------------------------------------------- |
-| **Has paid this way before**           | The service names the same payer as on an earlier gift          |
-| **Same email address**                 | Somebody on record has that address                             |
-| **Same reference as an earlier gift**  | The reference is one you have recorded                          |
-| **Same name only, so check**           | Two people can share a name                                     |
-| **More than one person has this name** | You have to choose                                              |
+| It says                                | What it means                                                  |
+| -------------------------------------- | -------------------------------------------------------------- |
+| **Has paid this way before**           | The service names the same payer as on an earlier gift         |
+| **Same email address**                 | Somebody on record has that address                            |
+| **Same reference as an earlier gift**  | The reference is one you have recorded                         |
+| **Same name only, so check**           | Two people can share a name                                    |
+| **More than one person has this name** | You have to choose                                             |
 | **Looks recorded already**             | A gift you recorded by hand is for the same amount around then |
 
 1. Under **What it is**, choose the donor, add a new one, or leave **Nobody
@@ -310,12 +310,12 @@ should match a line on your statement.
 A **payout** comes from a service or a site's file. Open one to see **How it adds
 up**: the gifts, less fees and refunds.
 
-| Where it stands       | What it means                                                       |
-| --------------------- | ------------------------------------------------------------------- |
-| **On its way**        | The service has sent it and the bank does not have it yet           |
-| **Payments to check** | It has arrived, and something in it still waits for you             |
-| **Matched**           | Everything in it is settled. What is in it is fixed                 |
-| **Did not arrive**    | The service could not pay it in. Look at your account there         |
+| Where it stands       | What it means                                               |
+| --------------------- | ----------------------------------------------------------- |
+| **On its way**        | The service has sent it and the bank does not have it yet   |
+| **Payments to check** | It has arrived, and something in it still waits for you     |
+| **Matched**           | Everything in it is settled. What is in it is fixed         |
+| **Did not arrive**    | The service could not pay it in. Look at your account there |
 
 Where something still waits, **Say what they are** on its page lists only the
 payments in that payout. Somebody who may only look sees the payout and how it adds
@@ -400,7 +400,9 @@ wait first. Tick them, then:
 - **I thanked them already**, if you rang.
 
 One letter covers all of a donor's waiting gifts. An email that does not go, or
-is still waiting a day later, puts the donor back on the list. A thank-you needs no consent to marketing, so do not
+is still waiting a day later, puts the donor back on the list. So does a gift
+whose donor or amount you correct after the thank-you. A thank-you needs no
+consent to marketing, so do not
 use one to ask for more. Send appeals from Communications,
 which checks consent for each person.
 

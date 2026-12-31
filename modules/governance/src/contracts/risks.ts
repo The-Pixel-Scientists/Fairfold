@@ -147,6 +147,8 @@ export const riskListSchema = z.object({
   grid: z.array(z.object({ likelihood: levelSchema, impact: levelSchema, count: z.int() })),
   /** Open risks by band at the end of each month, oldest first, and today. */
   picture: z.array(countsSchema.extend({ on: dateSchema })),
+  /** When what counts as high or medium last changed in that time, or null. */
+  levelsChangedOn: dateSchema.nullable(),
   /** For the filters: what the register uses. */
   categories: z.array(z.string()),
   owners: z.array(namedSchema),

@@ -23,6 +23,7 @@ export const REQUEST_EXPORT = 'POST /console/subject-access-requests';
 export const READ_EXPORT = `GET /console/subject-access-requests/${REQUEST}`;
 export const REQUEST_ERASURE = 'POST /console/erasure-requests';
 export const READ_ERASURE = `GET /console/erasure-requests/${REQUEST}`;
+export const LIVE_GRANTS = `GET /console/people/${PARTY}/live-grants`;
 export const STEP_UP = 'POST /auth/step-up';
 
 export const person = ok({
@@ -65,6 +66,7 @@ export function open(path: string, more: Handlers = {}) {
     [SESSION]: ok(recordKeeper()),
     [PERSON]: person,
     [PREVIEW]: ok(clearPreview),
+    [LIVE_GRANTS]: ok({ grants: [] }),
     ...more,
   });
   openConsole(`/northfield${path}`);

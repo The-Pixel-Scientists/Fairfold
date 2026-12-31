@@ -31,7 +31,7 @@ import { ScreeningPanel } from './OrganisationChecks.tsx';
 import { applicationPath, NEW_VISIT_PATH, visitPath, ASSURE_PATH } from './paths.ts';
 import { RegistryPanel } from './RegistryPanel.tsx';
 import { OrganisationRiskPanel } from './risk/RiskPanel.tsx';
-import { age, checkStatusWords, formatDay, untilWords, visitTypeWords } from './words.ts';
+import { age, checkWords, formatDay, untilWords, visitTypeWords } from './words.ts';
 
 type Loaded = Exclude<Awaited<ReturnType<typeof loadOrganisationRecord>>, { state: 'not_found' }>;
 type Check = CheckQueue['checks'][number];
@@ -50,9 +50,7 @@ const checkColumns: readonly Column<Check>[] = [
   {
     key: 'status',
     header: 'Where it stands',
-    cell: (check) => (
-      <Tag tone={checkStatusWords[check.status].tone}>{checkStatusWords[check.status].text}</Tag>
-    ),
+    cell: (check) => <Tag tone={checkWords(check).tone}>{checkWords(check).text}</Tag>,
   },
   {
     key: 'saved',

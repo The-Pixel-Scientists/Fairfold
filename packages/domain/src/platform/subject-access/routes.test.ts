@@ -77,6 +77,7 @@ describe('E3 routes', () => {
       requestErasure: 'platform.erasure.request',
       readErasurePreview: 'platform.erasure.request',
       readErasureRequest: 'platform.erasure.request',
+      readContactGrants: 'platform.erasure.request',
       listAuditEvents: 'platform.audit.read',
       searchAuditEvents: 'platform.audit.read',
       exportAuditEvents: 'platform.audit.export',

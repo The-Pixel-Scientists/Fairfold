@@ -57,6 +57,8 @@ export const dcaOverviewSchema = z.object({
     contractsEnding: z.int(),
     contractsOver: z.int(),
     contractsLate: z.int(),
+    /** With less approval than the buying rules ask for at their value now. */
+    contractsUnapproved: z.int(),
   }),
   /** Late first, then what falls in the next `warnDays` days, soonest first; up to 12. */
   coming: z.array(comingSchema),

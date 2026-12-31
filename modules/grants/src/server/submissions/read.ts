@@ -20,6 +20,7 @@ import {
   organisationDetails,
   organisationNames,
   organisationSummaries,
+  peopleByIds,
   peopleByUserIds,
   readOrganisationSnapshot,
 } from '@pixel-scientists/party/server';
@@ -529,6 +530,10 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
   const applicant = row.created_by === null ? undefined : people.get(row.created_by);
   const details = await contactDetails(tx, row.applicant_person_id);
   if (details === null) return undefined;
+  // An erased record keeps an address made up to stay unique, which is nobody's.
+  const contactable =
+    (await peopleByIds(tx, [row.applicant_person_id])).get(row.applicant_person_id)?.current ===
+    true;
   const current =
     row.organisation_id === null ? null : await organisationDetails(tx, row.organisation_id);
   if (row.organisation_id !== null && current === null) return undefined;
@@ -628,7 +633,7 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       // Party's contact details have no family name, so it is read from the applicant's own account.
       familyName:
         applicant?.personId === row.applicant_person_id ? (applicant.familyName ?? null) : null,
-      email: details.email,
+      email: contactable ? details.email : null,
     },
     ...(sentAlso.length === 0 ? {} : { sentAlso }),
     ...(sameNumber === undefined ? {} : { sameNumber }),

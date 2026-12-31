@@ -37,7 +37,9 @@ weekend or a clock change does not move the deadline. Times show in your
 funder's time zone.
 
 If the deadline passes, the page says "ICO deadline passed 4 hours ago". The
-breaches list shows the same.
+breaches list shows the same. The **Overview** puts a breach the ICO may need to
+hear of first until somebody records that they told the ICO, or an assessment
+says there is no need to.
 
 ## Reminder emails
 
@@ -75,7 +77,12 @@ refuses a time before you became aware.
 ## Record that you told the people affected
 
 After you have told them, choose **Record that we told the people affected**.
-Enter when and how: email, post, phone or in person.
+Enter when and how: email, post, phone or in person. The tool refuses a time
+before you became aware.
+
+If you record either of these on another day, or after the deadline, the page
+says so beside the time you gave: "Recorded on 31 December 2026 by" and the
+name, "7 days after the deadline".
 
 ## What is recorded
 

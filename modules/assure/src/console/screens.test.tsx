@@ -179,7 +179,10 @@ describe('registry panel', () => {
     };
     const sent = stubFetch({
       [LOOKUPS]: { status: 200, body: { snapshots: [], neverLookedUp: [], notSetUp: [] } },
-      [`GET ${SCREENING}`]: { status: 200, body: { runs: [] } },
+      [`GET ${SCREENING}`]: {
+        status: 200,
+        body: { runs: [], matches: { open: 0, needsInformation: 0, confirmed: 0, cleared: 0 } },
+      },
       [LIST]: { status: 200, body: { matches: [], nextCursor: null } },
       [`POST ${SCREENING}`]: { status: 201, body: run },
     });
@@ -192,6 +195,36 @@ describe('registry panel', () => {
     await user.click(screen.getByRole('button', { name: 'Screen now' }));
     expect(await screen.findByText(/Screening has started/)).toBeTruthy();
     expect(sent.some(({ key }) => key === `POST ${SCREENING}`)).toBe(true);
+  });
+
+  it('shows a confirmed match in red and says what was cleared (#1083)', async () => {
+    const run = {
+      id: id(31),
+      partyId: ORGANISATION,
+      trigger: 'on_demand',
+      status: 'completed',
+      list: null,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      namesScreened: 1,
+      matchesRaised: 2,
+    };
+    stubFetch({
+      [LOOKUPS]: { status: 200, body: { snapshots: [], neverLookedUp: [], notSetUp: [] } },
+      [`GET /console/parties/${ORGANISATION}/screening-runs`]: {
+        status: 200,
+        body: {
+          runs: [run],
+          matches: { open: 0, needsInformation: 0, confirmed: 1, cleared: 1 },
+        },
+      },
+      [LIST]: { status: 200, body: { matches: [], nextCursor: null } },
+    });
+    open(`/assure/organisations/${ORGANISATION}`, session(allowed, ['assure']));
+
+    expect(await screen.findByText('1 confirmed match')).toBeTruthy();
+    expect(screen.getByText('1 name, 1 match cleared')).toBeTruthy();
+    expect(screen.queryByText(/possible match/)).toBeNull();
   });
 
   it('says which download a register was read from, and looks up a number nobody has', async () => {

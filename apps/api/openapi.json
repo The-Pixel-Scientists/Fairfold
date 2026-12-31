@@ -31153,6 +31153,324 @@
         }
       }
     },
+    "/console/people/{personId}/live-grants": {
+      "get": {
+        "summary": "List the grants not closed that a person is the contact for, before erasing them",
+        "tags": ["Platform"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "personId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "grants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "grantee": { "type": "string" },
+                          "individual": { "type": "boolean" },
+                          "round": { "type": "string" },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "GBP",
+                              "EUR",
+                              "USD",
+                              "CAD",
+                              "AUD",
+                              "NZD",
+                              "CHF",
+                              "SEK",
+                              "NOK",
+                              "DKK",
+                              "PLN",
+                              "CZK",
+                              "HUF",
+                              "RON",
+                              "JPY",
+                              "KRW",
+                              "CNY",
+                              "HKD",
+                              "SGD",
+                              "TWD",
+                              "INR",
+                              "PKR",
+                              "BDT",
+                              "LKR",
+                              "NPR",
+                              "MYR",
+                              "IDR",
+                              "PHP",
+                              "THB",
+                              "VND",
+                              "AED",
+                              "SAR",
+                              "QAR",
+                              "ILS",
+                              "TRY",
+                              "EGP",
+                              "MAD",
+                              "NGN",
+                              "GHS",
+                              "KES",
+                              "UGX",
+                              "TZS",
+                              "RWF",
+                              "ETB",
+                              "ZAR",
+                              "ZMW",
+                              "MWK",
+                              "XOF",
+                              "XAF",
+                              "BRL",
+                              "MXN",
+                              "ARS",
+                              "CLP",
+                              "COP",
+                              "PEN"
+                            ]
+                          },
+                          "unpaidMinor": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "hasColleague": { "type": "boolean" }
+                        },
+                        "required": [
+                          "id",
+                          "grantee",
+                          "individual",
+                          "round",
+                          "currency",
+                          "unpaidMinor",
+                          "hasColleague"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["grants"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/console/warehouse/snapshot": {
       "get": {
         "summary": "Download the tenant's warehouse snapshot as a PostgreSQL load script",
@@ -141863,7 +142181,7 @@
                         },
                         "givenName": { "type": ["string", "null"] },
                         "familyName": { "type": ["string", "null"] },
-                        "email": { "type": "string" }
+                        "email": { "type": ["string", "null"] }
                       },
                       "required": ["personId", "givenName", "familyName", "email"],
                       "additionalProperties": false
@@ -159227,7 +159545,7 @@
                         },
                         "givenName": { "type": ["string", "null"] },
                         "familyName": { "type": ["string", "null"] },
-                        "email": { "type": "string" }
+                        "email": { "type": ["string", "null"] }
                       },
                       "required": ["personId", "givenName", "familyName", "email"],
                       "additionalProperties": false
@@ -315083,6 +315401,7 @@
                             "enum": ["assigned", "submitted", "conflicted"]
                           },
                           "scored": { "type": "boolean" },
+                          "interest": { "type": "boolean" },
                           "assignedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -315107,6 +315426,7 @@
                           "reviewer",
                           "status",
                           "scored",
+                          "interest",
                           "assignedAt",
                           "submittedAt"
                         ],
@@ -352640,6 +352960,17 @@
             "in": "path",
             "name": "meetingId",
             "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
           }
         ],
         "responses": {
@@ -352916,6 +353247,54 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         }
       }
@@ -352969,6 +353348,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "proposed": { "type": "boolean" },
                           "title": { "type": "string" },
                           "text": { "type": "string" },
                           "outcome": { "type": "string" },
@@ -353056,6 +353436,7 @@
                           "id",
                           "boardId",
                           "meetingId",
+                          "proposed",
                           "title",
                           "text",
                           "outcome",
@@ -353320,6 +353701,7 @@
                               { "type": "null" }
                             ]
                           },
+                          "proposed": { "type": "boolean" },
                           "title": { "type": "string" },
                           "text": { "type": "string" },
                           "outcome": { "type": "string" },
@@ -353408,6 +353790,7 @@
                           "id",
                           "boardId",
                           "meetingId",
+                          "proposed",
                           "title",
                           "text",
                           "outcome",
@@ -353758,6 +354141,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "proposed": { "type": "boolean" },
                     "title": { "type": "string" },
                     "text": { "type": "string" },
                     "outcome": { "type": "string" },
@@ -353845,6 +354229,7 @@
                     "id",
                     "boardId",
                     "meetingId",
+                    "proposed",
                     "title",
                     "text",
                     "outcome",
@@ -354226,6 +354611,7 @@
                         { "type": "null" }
                       ]
                     },
+                    "proposed": { "type": "boolean" },
                     "title": { "type": "string" },
                     "text": { "type": "string" },
                     "outcome": { "type": "string" },
@@ -354313,6 +354699,7 @@
                     "id",
                     "boardId",
                     "meetingId",
+                    "proposed",
                     "title",
                     "text",
                     "outcome",
@@ -363504,6 +363891,16 @@
                         "additionalProperties": false
                       }
                     },
+                    "levelsChangedOn": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "categories": { "type": "array", "items": { "type": "string" } },
                     "owners": {
                       "type": "array",
@@ -363548,6 +363945,7 @@
                     "figures",
                     "grid",
                     "picture",
+                    "levelsChangedOn",
                     "categories",
                     "owners",
                     "boards"
@@ -371136,6 +371534,17 @@
             "in": "path",
             "name": "policyId",
             "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            "in": "header",
+            "name": "opened-at",
+            "required": false,
+            "description": "The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved."
           }
         ],
         "responses": {
@@ -371605,6 +372014,54 @@
             }
           },
           "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details (RFC 9457).",
             "content": {
               "application/problem+json": {
@@ -412830,9 +413287,28 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "matches": {
+                      "type": "object",
+                      "properties": {
+                        "open": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                        "needsInformation": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "confirmed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "cleared": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                      },
+                      "required": ["open", "needsInformation", "confirmed", "cleared"],
+                      "additionalProperties": false
                     }
                   },
-                  "required": ["runs"],
+                  "required": ["runs", "matches"],
                   "additionalProperties": false
                 }
               }
@@ -417098,6 +417574,23 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
                           "complete": { "type": "boolean" },
+                          "concerns": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "ranOut": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["no", "ranOut"],
+                            "additionalProperties": false
+                          },
                           "savedAt": {
                             "anyOf": [
                               {
@@ -417109,7 +417602,14 @@
                             ]
                           }
                         },
-                        "required": ["checklistId", "name", "versionId", "complete", "savedAt"],
+                        "required": [
+                          "checklistId",
+                          "name",
+                          "versionId",
+                          "complete",
+                          "concerns",
+                          "savedAt"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -417995,6 +418495,418 @@
                     "complete",
                     "savedAt"
                   ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/applications/{applicationId}/checklists/{checklistId}/history": {
+      "get": {
+        "summary": "Read the changes to an application's answers to a checklist, newest first",
+        "tags": ["Due Diligence"],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "by",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*|f_[a-z0-9]{1,32})$"
+            },
+            "in": "query",
+            "name": "field",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "applicationId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "checklistId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "action": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "pattern": "^[a-z]+\\.[a-z][a-z_]*\\.[a-z][a-z_]*$"
+                          },
+                          "entityType": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "pattern": "^[a-z]+\\.[a-z][a-z_]*$"
+                          },
+                          "entityId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "actor": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["staff"] },
+                                  "membershipId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] }
+                                },
+                                "required": ["kind", "membershipId", "name"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["applicant"] },
+                                  "membershipId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "membershipId"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["client"] },
+                                  "clientId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "approvedBy": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "membershipId": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "name": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["membershipId", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["kind", "clientId", "name", "approvedBy"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["system", "operator"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "changes": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "pattern": "^(?:[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*|f_[a-z0-9]{1,32})$"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "before": {
+                                  "anyOf": [
+                                    { "type": ["string", "number", "boolean", "null"] },
+                                    {
+                                      "type": "array",
+                                      "items": { "type": ["string", "number", "boolean", "null"] }
+                                    }
+                                  ]
+                                },
+                                "after": {
+                                  "anyOf": [
+                                    { "type": ["string", "number", "boolean", "null"] },
+                                    {
+                                      "type": "array",
+                                      "items": { "type": ["string", "number", "boolean", "null"] }
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "occurredAt",
+                          "action",
+                          "entityType",
+                          "entityId",
+                          "actor",
+                          "changes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["events", "nextCursor"],
                   "additionalProperties": false
                 }
               }
@@ -421257,6 +422169,408 @@
         }
       }
     },
+    "/console/visits/{visitId}/history": {
+      "get": {
+        "summary": "Read the changes to a monitoring visit, newest first",
+        "tags": ["Due Diligence"],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "by",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*|f_[a-z0-9]{1,32})$"
+            },
+            "in": "query",
+            "name": "field",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "visitId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "action": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "pattern": "^[a-z]+\\.[a-z][a-z_]*\\.[a-z][a-z_]*$"
+                          },
+                          "entityType": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "pattern": "^[a-z]+\\.[a-z][a-z_]*$"
+                          },
+                          "entityId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "actor": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["staff"] },
+                                  "membershipId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] }
+                                },
+                                "required": ["kind", "membershipId", "name"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["applicant"] },
+                                  "membershipId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "membershipId"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["client"] },
+                                  "clientId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "approvedBy": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "membershipId": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "name": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["membershipId", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["kind", "clientId", "name", "approvedBy"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["system", "operator"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "changes": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "pattern": "^(?:[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*|f_[a-z0-9]{1,32})$"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "before": {
+                                  "anyOf": [
+                                    { "type": ["string", "number", "boolean", "null"] },
+                                    {
+                                      "type": "array",
+                                      "items": { "type": ["string", "number", "boolean", "null"] }
+                                    }
+                                  ]
+                                },
+                                "after": {
+                                  "anyOf": [
+                                    { "type": ["string", "number", "boolean", "null"] },
+                                    {
+                                      "type": "array",
+                                      "items": { "type": ["string", "number", "boolean", "null"] }
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "occurredAt",
+                          "action",
+                          "entityType",
+                          "entityId",
+                          "actor",
+                          "changes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["events", "nextCursor"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/console/visit-files": {
       "post": {
         "summary": "Upload a file to add to a visit's evidence, scanned before it is stored",
@@ -422518,6 +423832,20 @@
                           {
                             "type": "object",
                             "properties": {
+                              "kind": { "type": "string", "enum": ["screening"] },
+                              "raised": { "type": "boolean" },
+                              "confirmed": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["kind", "raised", "confirmed"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
                               "kind": { "type": "string", "enum": ["country"] },
                               "raised": { "type": "boolean" },
                               "threshold": {
@@ -422691,7 +424019,10 @@
                             "rating": { "type": "string", "enum": ["low", "medium", "high"] },
                             "signals": {
                               "type": "array",
-                              "items": { "type": "string", "enum": ["country", "size", "reports"] }
+                              "items": {
+                                "type": "string",
+                                "enum": ["screening", "country", "size", "reports"]
+                              }
                             },
                             "ratedAt": {
                               "type": "string",
@@ -422953,6 +424284,20 @@
                           {
                             "type": "object",
                             "properties": {
+                              "kind": { "type": "string", "enum": ["screening"] },
+                              "raised": { "type": "boolean" },
+                              "confirmed": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["kind", "raised", "confirmed"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
                               "kind": { "type": "string", "enum": ["country"] },
                               "raised": { "type": "boolean" },
                               "threshold": {
@@ -423126,7 +424471,10 @@
                           "roundName": { "type": "string" },
                           "raised": {
                             "type": "array",
-                            "items": { "type": "string", "enum": ["country", "size", "reports"] }
+                            "items": {
+                              "type": "string",
+                              "enum": ["screening", "country", "size", "reports"]
+                            }
                           }
                         },
                         "required": ["applicationId", "roundName", "raised"],
@@ -423181,7 +424529,10 @@
                             "rating": { "type": "string", "enum": ["low", "medium", "high"] },
                             "signals": {
                               "type": "array",
-                              "items": { "type": "string", "enum": ["country", "size", "reports"] }
+                              "items": {
+                                "type": "string",
+                                "enum": ["screening", "country", "size", "reports"]
+                              }
                             },
                             "ratedAt": {
                               "type": "string",
@@ -423208,7 +424559,10 @@
                           "rating": { "type": "string", "enum": ["low", "medium", "high"] },
                           "signals": {
                             "type": "array",
-                            "items": { "type": "string", "enum": ["country", "size", "reports"] }
+                            "items": {
+                              "type": "string",
+                              "enum": ["screening", "country", "size", "reports"]
+                            }
                           },
                           "ratedAt": {
                             "type": "string",
@@ -423504,6 +424858,20 @@
                           {
                             "type": "object",
                             "properties": {
+                              "kind": { "type": "string", "enum": ["screening"] },
+                              "raised": { "type": "boolean" },
+                              "confirmed": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["kind", "raised", "confirmed"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
                               "kind": { "type": "string", "enum": ["country"] },
                               "raised": { "type": "boolean" },
                               "threshold": {
@@ -423677,7 +425045,10 @@
                           "roundName": { "type": "string" },
                           "raised": {
                             "type": "array",
-                            "items": { "type": "string", "enum": ["country", "size", "reports"] }
+                            "items": {
+                              "type": "string",
+                              "enum": ["screening", "country", "size", "reports"]
+                            }
                           }
                         },
                         "required": ["applicationId", "roundName", "raised"],
@@ -423732,7 +425103,10 @@
                             "rating": { "type": "string", "enum": ["low", "medium", "high"] },
                             "signals": {
                               "type": "array",
-                              "items": { "type": "string", "enum": ["country", "size", "reports"] }
+                              "items": {
+                                "type": "string",
+                                "enum": ["screening", "country", "size", "reports"]
+                              }
                             },
                             "ratedAt": {
                               "type": "string",
@@ -423759,7 +425133,10 @@
                           "rating": { "type": "string", "enum": ["low", "medium", "high"] },
                           "signals": {
                             "type": "array",
-                            "items": { "type": "string", "enum": ["country", "size", "reports"] }
+                            "items": {
+                              "type": "string",
+                              "enum": ["screening", "country", "size", "reports"]
+                            }
                           },
                           "ratedAt": {
                             "type": "string",
@@ -424091,6 +425468,20 @@
                           {
                             "type": "object",
                             "properties": {
+                              "kind": { "type": "string", "enum": ["screening"] },
+                              "raised": { "type": "boolean" },
+                              "confirmed": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["kind", "raised", "confirmed"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
                               "kind": { "type": "string", "enum": ["country"] },
                               "raised": { "type": "boolean" },
                               "threshold": {
@@ -424264,7 +425655,10 @@
                           "roundName": { "type": "string" },
                           "raised": {
                             "type": "array",
-                            "items": { "type": "string", "enum": ["country", "size", "reports"] }
+                            "items": {
+                              "type": "string",
+                              "enum": ["screening", "country", "size", "reports"]
+                            }
                           }
                         },
                         "required": ["applicationId", "roundName", "raised"],
@@ -424319,7 +425713,10 @@
                             "rating": { "type": "string", "enum": ["low", "medium", "high"] },
                             "signals": {
                               "type": "array",
-                              "items": { "type": "string", "enum": ["country", "size", "reports"] }
+                              "items": {
+                                "type": "string",
+                                "enum": ["screening", "country", "size", "reports"]
+                              }
                             },
                             "ratedAt": {
                               "type": "string",
@@ -424346,7 +425743,10 @@
                           "rating": { "type": "string", "enum": ["low", "medium", "high"] },
                           "signals": {
                             "type": "array",
-                            "items": { "type": "string", "enum": ["country", "size", "reports"] }
+                            "items": {
+                              "type": "string",
+                              "enum": ["screening", "country", "size", "reports"]
+                            }
                           },
                           "ratedAt": {
                             "type": "string",
@@ -424692,6 +426092,23 @@
                               { "type": "null" }
                             ]
                           },
+                          "concerns": {
+                            "type": "object",
+                            "properties": {
+                              "no": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "ranOut": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["no", "ranOut"],
+                            "additionalProperties": false
+                          },
                           "expiresOn": {
                             "anyOf": [
                               {
@@ -424718,6 +426135,7 @@
                           "status",
                           "savedAt",
                           "completedAt",
+                          "concerns",
                           "expiresOn",
                           "rating"
                         ],
@@ -493573,7 +494991,7 @@
                           },
                           "hoursRemaining": {
                             "type": "integer",
-                            "minimum": 0,
+                            "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           }
                         },
@@ -558199,6 +559617,408 @@
         ],
         "responses": {
           "204": { "description": "No content." },
+          "400": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details (RFC 9457).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "about:blank",
+                        "/problems/idempotency-key-reused",
+                        "/problems/idempotency-key-in-progress",
+                        "/problems/record-changed",
+                        "/problems/form-changed",
+                        "/problems/form-closed",
+                        "/problems/form-full",
+                        "/problems/form-answered",
+                        "/problems/proof-invalid"
+                      ]
+                    },
+                    "title": { "type": "string" },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": { "type": "string" },
+                    "requestId": { "type": "string" },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": { "type": "string" },
+                          "message": { "type": "string" }
+                        },
+                        "required": ["field", "message"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["type", "title", "status", "detail", "requestId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/console/mailing-templates/{templateId}/history": {
+      "get": {
+        "summary": "Read the changes to a mailing template, newest first",
+        "tags": ["Communications"],
+        "parameters": [
+          {
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "by",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*|f_[a-z0-9]{1,32})$"
+            },
+            "in": "query",
+            "name": "field",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "templateId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "action": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "pattern": "^[a-z]+\\.[a-z][a-z_]*\\.[a-z][a-z_]*$"
+                          },
+                          "entityType": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "pattern": "^[a-z]+\\.[a-z][a-z_]*$"
+                          },
+                          "entityId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "actor": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["staff"] },
+                                  "membershipId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] }
+                                },
+                                "required": ["kind", "membershipId", "name"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["applicant"] },
+                                  "membershipId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  }
+                                },
+                                "required": ["kind", "membershipId"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["client"] },
+                                  "clientId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": { "type": ["string", "null"] },
+                                  "approvedBy": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "membershipId": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "name": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["membershipId", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
+                                },
+                                "required": ["kind", "clientId", "name", "approvedBy"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": { "type": "string", "enum": ["system", "operator"] }
+                                },
+                                "required": ["kind"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "changes": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "pattern": "^(?:[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*|f_[a-z0-9]{1,32})$"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "before": {
+                                  "anyOf": [
+                                    { "type": ["string", "number", "boolean", "null"] },
+                                    {
+                                      "type": "array",
+                                      "items": { "type": ["string", "number", "boolean", "null"] }
+                                    }
+                                  ]
+                                },
+                                "after": {
+                                  "anyOf": [
+                                    { "type": ["string", "number", "boolean", "null"] },
+                                    {
+                                      "type": "array",
+                                      "items": { "type": ["string", "number", "boolean", "null"] }
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "occurredAt",
+                          "action",
+                          "entityType",
+                          "entityId",
+                          "actor",
+                          "changes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,200}$" },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["events", "nextCursor"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "400": {
             "description": "Problem details (RFC 9457).",
             "content": {
@@ -901198,6 +903018,11 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "contractsUnapproved": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
@@ -901210,7 +903035,8 @@
                         "purchasesApproved",
                         "contractsEnding",
                         "contractsOver",
-                        "contractsLate"
+                        "contractsLate",
+                        "contractsUnapproved"
                       ],
                       "additionalProperties": false
                     },
@@ -919528,7 +921354,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           }
                         },
@@ -919591,7 +921423,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           },
                           "reason": { "type": "string" },
@@ -920221,7 +922059,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           }
                         },
@@ -920284,7 +922128,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           },
                           "reason": { "type": "string" },
@@ -920896,7 +922746,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           }
                         },
@@ -920959,7 +922815,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           },
                           "reason": { "type": "string" },
@@ -921602,7 +923464,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           }
                         },
@@ -921665,7 +923533,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           },
                           "reason": { "type": "string" },
@@ -922685,7 +924559,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           }
                         },
@@ -922748,7 +924628,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           },
                           "reason": { "type": "string" },
@@ -923388,7 +925274,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           }
                         },
@@ -923451,7 +925343,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           },
                           "reason": { "type": "string" },
@@ -924063,7 +925961,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           }
                         },
@@ -924126,7 +926030,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           },
                           "reason": { "type": "string" },
@@ -924766,7 +926676,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           }
                         },
@@ -924829,7 +926745,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           },
                           "reason": { "type": "string" },
@@ -925445,7 +927367,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           }
                         },
@@ -925508,7 +927436,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           },
                           "reason": { "type": "string" },
@@ -926100,7 +928034,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           }
                         },
@@ -926163,7 +928103,13 @@
                             "type": "array",
                             "items": {
                               "type": "string",
-                              "enum": ["few_quotes", "not_cheapest", "expired", "over_estimate"]
+                              "enum": [
+                                "few_quotes",
+                                "not_cheapest",
+                                "expired",
+                                "over_estimate",
+                                "supplier_total"
+                              ]
                             }
                           },
                           "reason": { "type": "string" },
@@ -926530,6 +928476,7 @@
                 "over",
                 "ended",
                 "late",
+                "unapproved",
                 "warned",
                 "all"
               ]
@@ -927268,7 +929215,13 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["not_approved", "over_approved", "other_supplier", "over_budget"]
+                        "enum": [
+                          "not_approved",
+                          "over_approved",
+                          "other_supplier",
+                          "over_budget",
+                          "supplier_total"
+                        ]
                       }
                     },
                     "reason": { "type": "string" },
@@ -927913,7 +929866,13 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["not_approved", "over_approved", "other_supplier", "over_budget"]
+                        "enum": [
+                          "not_approved",
+                          "over_approved",
+                          "other_supplier",
+                          "over_budget",
+                          "supplier_total"
+                        ]
                       }
                     },
                     "reason": { "type": "string" },
@@ -928564,7 +930523,13 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["not_approved", "over_approved", "other_supplier", "over_budget"]
+                        "enum": [
+                          "not_approved",
+                          "over_approved",
+                          "other_supplier",
+                          "over_budget",
+                          "supplier_total"
+                        ]
                       }
                     },
                     "reason": { "type": "string" },
@@ -929225,7 +931190,13 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["not_approved", "over_approved", "other_supplier", "over_budget"]
+                        "enum": [
+                          "not_approved",
+                          "over_approved",
+                          "other_supplier",
+                          "over_budget",
+                          "supplier_total"
+                        ]
                       }
                     },
                     "reason": { "type": "string" },
@@ -930252,7 +932223,13 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["not_approved", "over_approved", "other_supplier", "over_budget"]
+                        "enum": [
+                          "not_approved",
+                          "over_approved",
+                          "other_supplier",
+                          "over_budget",
+                          "supplier_total"
+                        ]
                       }
                     },
                     "reason": { "type": "string" },
@@ -930924,7 +932901,13 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["not_approved", "over_approved", "other_supplier", "over_budget"]
+                        "enum": [
+                          "not_approved",
+                          "over_approved",
+                          "other_supplier",
+                          "over_budget",
+                          "supplier_total"
+                        ]
                       }
                     },
                     "reason": { "type": "string" },
@@ -931529,7 +933512,13 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["not_approved", "over_approved", "other_supplier", "over_budget"]
+                        "enum": [
+                          "not_approved",
+                          "over_approved",
+                          "other_supplier",
+                          "over_budget",
+                          "supplier_total"
+                        ]
                       }
                     },
                     "reason": { "type": "string" },
@@ -932136,7 +934125,13 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["not_approved", "over_approved", "other_supplier", "over_budget"]
+                        "enum": [
+                          "not_approved",
+                          "over_approved",
+                          "other_supplier",
+                          "over_budget",
+                          "supplier_total"
+                        ]
                       }
                     },
                     "reason": { "type": "string" },
@@ -932743,7 +934738,13 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["not_approved", "over_approved", "other_supplier", "over_budget"]
+                        "enum": [
+                          "not_approved",
+                          "over_approved",
+                          "other_supplier",
+                          "over_budget",
+                          "supplier_total"
+                        ]
                       }
                     },
                     "reason": { "type": "string" },
@@ -933366,7 +935367,13 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["not_approved", "over_approved", "other_supplier", "over_budget"]
+                        "enum": [
+                          "not_approved",
+                          "over_approved",
+                          "other_supplier",
+                          "over_budget",
+                          "supplier_total"
+                        ]
                       }
                     },
                     "reason": { "type": "string" },

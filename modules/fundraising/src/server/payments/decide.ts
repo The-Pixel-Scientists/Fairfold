@@ -35,7 +35,7 @@ import {
 import { checkMoney } from '../money.ts';
 import { addDonors, donorKey } from '../new-donors.ts';
 import { smallClaimsOf } from '../small-donations.ts';
-import { thankingLetters } from '../thanking.ts';
+import { stillThanks, thankingLetters } from '../thanking.ts';
 import { readReturns, type WaitingPayment } from './match.ts';
 import { writeReceipts, type ReceiptGift } from './receipts.ts';
 import { claimedByTheSite } from './site-aid.ts';
@@ -476,8 +476,10 @@ export function decideHandlers(deps: FundraisingDependencies) {
     const thanked = await db
       .selectFrom('fundraising.letter_gift as t')
       .innerJoin(thankingLetters(db).as('l'), 'l.id', 't.letter_id')
+      .innerJoin('fundraising.gift as g', 'g.id', 't.gift_id')
       .select('t.id')
       .where('t.gift_id', '=', giftId)
+      .where(stillThanks)
       .limit(1)
       .executeTakeFirst();
     const { id } = await db

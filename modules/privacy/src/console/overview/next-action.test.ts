@@ -33,4 +33,13 @@ it('puts a person waiting for a reply first, and a hold to look at only for some
   const answered = { ...requests, awaitingReply: 0, awaitingFirst: null };
   expect(nextAction({ ...parts, requests: answered })?.to).toBe('/privacy?view=holds');
   expect(nextAction({ ...parts, requests: answered, holds: false })).toBeNull();
+
+  // A breach the regulator should have heard of comes before all of them.
+  const late = { id: ID, becameAwareAt: '2026-12-21T09:00:00.000Z', hoursRemaining: -170 };
+  const steps = { assess: 0, tell_ico: 1, tell_people: 0, done: 0 };
+  const breaches = { steps, clockRunning: [{ ...late, step: 'tell_ico' as const }] };
+  expect(nextAction({ ...parts, breaches })).toEqual({
+    text: 'Tell the ICO: the 72 hours to tell the ICO of a breach ended 7 days ago.',
+    to: `/privacy?view=breach&id=${ID}`,
+  });
 });

@@ -16,6 +16,7 @@ import {
   dcaMessages,
   dcaRefusals,
   noticeBy,
+  unapprovedWarnings,
   type Contract,
   type ContractChange,
   type ContractInput,
@@ -43,7 +44,14 @@ import {
 } from './context.ts';
 import { readDocuments } from './documents.ts';
 import { mayUse, readSettings, wordOf } from './settings.ts';
-import { contractFlows, readContracts, readWork, ruleOf, type ContractFacts } from './work.ts';
+import {
+  contractFlows,
+  readContracts,
+  readWork,
+  ruleInTotal,
+  ruleOf,
+  type ContractFacts,
+} from './work.ts';
 
 export interface ContractParams {
   readonly params: { readonly supplierContractId: string };
@@ -80,6 +88,10 @@ const owed = (
 /** Whether a payment still to be made is past the day it was due. */
 export const paymentLate = (contract: ContractFacts, today: string): boolean =>
   contract.payments.some((payment) => owed(contract, payment) && payment.dueOn < today);
+
+/** Whether it has had less approval than the buying rules asked for when it was last saved. */
+export const unapproved = (contract: ContractFacts): boolean =>
+  contract.warnings.some((code) => unapprovedWarnings.includes(code));
 
 export function agreementHandlers(deps: DcaDependencies) {
   const field = fieldProblem(deps);
@@ -214,6 +226,7 @@ export function agreementHandlers(deps: DcaDependencies) {
         if (show === 'all') return true;
         if (show === 'live') return contract.endedOn === null;
         if (show === 'late') return contract.endedOn === null && paymentLate(contract, today);
+        if (show === 'unapproved') return contract.endedOn === null && unapproved(contract);
         if (show === 'warned') return contract.warnings.length > 0;
         return contract.state === show;
       },
@@ -285,6 +298,14 @@ export function agreementHandlers(deps: DcaDependencies) {
       valueMinor: body.valueMinor,
       supplierId: body.supplierId,
       needsApproval: rule.approval,
+      needsApprovalInTotal: (
+        await ruleInTotal(deps, tx, work, {
+          supplierId: body.supplierId,
+          amountMinor: body.valueMinor,
+          currency: project.currency,
+          contractId,
+        })
+      ).approval,
       approved:
         approval === undefined
           ? null
@@ -458,6 +479,8 @@ export function agreementHandlers(deps: DcaDependencies) {
       'supplier_party_id',
     ]);
     if (Object.keys(changes).length > 0) {
+      const { supplier_party_id: supplierId } = before;
+      const names = await deps.partyNames(tx, [supplierId]);
       await refused(() =>
         dcaDb(tx)
           .updateTable('dca.contract')
@@ -465,6 +488,16 @@ export function agreementHandlers(deps: DcaDependencies) {
           .where('id', '=', contractId)
           .execute(),
       );
+      if (values.supplier_party_id !== supplierId) {
+        // An event of the old supplier's own: they may be a person, and an erasure reaches it there.
+        await context.audit.record({
+          action: 'dca.contract.changed',
+          entityId: contractId,
+          subjectPartyId: supplierId,
+          changes: {},
+          earlier: { 'dca.contract.supplier_party_id': names.get(supplierId) ?? null },
+        });
+      }
       await context.audit.record({
         action: 'dca.contract.changed',
         entityId: contractId,
@@ -666,8 +699,8 @@ export function agreementHandlers(deps: DcaDependencies) {
       .selectFrom('dca.contract_payment')
       .select((eb) => [
         'status',
-        'reference',
         eb.cast<string | null>('paid_on', 'text').as('paid_on'),
+        'reference',
       ])
       .where('id', '=', paymentId)
       .where('contract_id', '=', contractId)
@@ -688,13 +721,7 @@ export function agreementHandlers(deps: DcaDependencies) {
         changes: {
           'dca.contract_payment.id': { after: paymentId },
           'dca.contract_payment.status': { before: row.status, after: 'planned' },
-          // Recalling clears both, so nothing else says what they were.
-          ...(row.paid_on === null
-            ? {}
-            : { 'dca.contract_payment.paid_on': { before: row.paid_on, after: null } }),
-          ...(row.reference === null
-            ? {}
-            : { 'dca.contract_payment.reference': { before: row.reference, after: null } }),
+          ...changesBetween('dca.contract_payment', row, { paid_on: null, reference: null }),
         },
       });
     }

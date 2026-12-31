@@ -9,6 +9,7 @@
 import {
   calendarDateIn,
   clockRefusalMessages,
+  kindChangedMessage,
   rightsRequestClock,
   type RightsRequest,
   type RightsRequestInput,
@@ -27,6 +28,8 @@ import {
   type ReplayArgs,
 } from '../context.ts';
 import { decodeCursor, PAGE_SIZE, toPage } from '../page.ts';
+import { addMessage } from './messages.ts';
+import { tellSender } from './notices.ts';
 import {
   clockEnv,
   clockOf,
@@ -214,6 +217,11 @@ export function requestHandlers(deps: PrivacyDependencies) {
       const message = refusals.portalChannel;
       throw deps.refuse(400, message, [{ field: 'body.channel', message }]);
     }
+    // What somebody wrote in the portal shows there as their own words, so nobody else changes them.
+    if (found.sent_by !== null && summary !== found.summary) {
+      const message = refusals.portalSummary;
+      throw deps.refuse(400, message, [{ field: 'body.summary', message }]);
+    }
     const after = { kind, channel, identity_check: identityCheck };
     const changes = changedColumns(
       TABLE,
@@ -245,6 +253,17 @@ export function requestHandlers(deps: PrivacyDependencies) {
         entityId: requestId,
         changes,
       });
+      // The person asked for one thing and now reads another, so they are told, with both kinds.
+      if (found.sent_by !== null && found.kind !== kind) {
+        const from = found.kind as RightsRequest['kind'];
+        await addMessage(deps, tx, context, {
+          requestId,
+          side: 'staff',
+          body: kindChangedMessage(from, kind),
+        });
+        const { today } = await clockEnv(deps, tx, context);
+        await tellSender(deps, tx, context, { requestId, sentBy: found.sent_by, today });
+      }
     }
     return readRequest({ tx, context, input: { params: { requestId } } });
   }

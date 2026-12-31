@@ -101,7 +101,11 @@ function Picture({ list }: { list: RiskList }) {
           ? `${plural(last.high, 'high risk')} now, the same as a year ago.`
           : `${plural(last.high, 'high risk')} now, ${String(Math.abs(change))} ${change > 0 ? 'more' : 'fewer'} than a year ago.`
       }
-      footnote="Each column is the end of a month, and the last is today. A risk counts by how it was judged then."
+      footnote={`Each column is the end of a month, and the last is today. A risk counts by how it was judged then.${
+        list.levelsChangedOn === null
+          ? ''
+          : ` What counts as a high or medium risk last changed on ${formatDay(list.levelsChangedOn)}. Each month uses what counted at the time.`
+      }`}
       numbers={
         <DataTable
           caption="Open risks at the end of each month"

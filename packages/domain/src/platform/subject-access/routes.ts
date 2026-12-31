@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { defineRoute } from '../../api/route.ts';
 import { idSchema } from '../../id.ts';
 import {
+  contactGrantsSchema,
   erasureRequestSchema,
   erasureStatusSchema,
   personErasurePreviewSchema,
@@ -102,6 +103,16 @@ export const readErasurePreview = defineRoute({
   responses: { 200: personErasurePreviewSchema },
 });
 
+/** Read before a person is erased, so somebody takes their grants over first (#1127). */
+export const readContactGrants = defineRoute({
+  ...erasure,
+  method: 'GET',
+  path: '/console/people/:personId/live-grants',
+  summary: 'List the grants not closed that a person is the contact for, before erasing them',
+  params: z.strictObject({ personId: idSchema }),
+  responses: { 200: contactGrantsSchema },
+});
+
 export const subjectAccessRoutes = {
   requestSubjectAccess,
   readSubjectAccessRequest,
@@ -109,4 +120,5 @@ export const subjectAccessRoutes = {
   requestErasure,
   readErasureRequest,
   readErasurePreview,
+  readContactGrants,
 } as const;

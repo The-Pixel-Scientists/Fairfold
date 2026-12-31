@@ -8,7 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { consoleSession, problem, stubApi } from '../testing/api.ts';
+import { consoleSession, problem, stale, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 
 setUpConsoleTests();
@@ -327,6 +327,92 @@ describe('the privacy screens', () => {
     openConsole('/northfield/privacy?view=dpias');
 
     await screen.findByRole('heading', { level: 1, name: 'Page not found' });
+  });
+
+  it('shows what an assessment says now when somebody changed it, and signs nothing off', async () => {
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    let dpoAdvice = '';
+    const dpia = () => ({
+      id: uid(70),
+      title: 'Home visits',
+      status: 'in_review',
+      processingActivityIds: [],
+      screening: {},
+      risks: [],
+      dpoAdvice,
+      signOff: null,
+      ...stamps,
+    });
+    stubApi({
+      ...member(['privacy.dpias.manage']),
+      [`GET /console/dpias/${uid(70)}`]: () => ({ status: 200, body: dpia() }),
+      'GET /console/processing-activities': {
+        status: 200,
+        body: { activities: [], nextCursor: null },
+      },
+      [`POST /console/dpias/${uid(70)}/sign-off`]: () => {
+        dpoAdvice = 'Do not go ahead.';
+        return stale;
+      },
+    });
+    openConsole(`/northfield/privacy?view=dpia&id=${uid(70)}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Sign off DPIA' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.type(dialog.getByLabelText('Review on'), '2028-01-01');
+    await user.click(dialog.getByRole('button', { name: 'Sign off DPIA' }));
+
+    expect(await screen.findByText(/so it is not signed off/)).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: /^Advice/ })).toHaveProperty(
+      'value',
+      'Do not go ahead.',
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('asks before a request is closed as completed with nothing sent, and says when it was entered', async () => {
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    const close = `POST /console/rights-requests/${uid(2)}/closure`;
+    const closed = request({
+      clock: { state: 'closed', dueOn: '2026-12-01' },
+      clockEvents: [
+        {
+          kind: 'closed',
+          on: '2026-11-10',
+          reason: 'completed',
+          membershipId: uid(60),
+          recordedAt: '2026-12-31T10:00:00.000Z',
+        },
+      ],
+    });
+    const sent = stubApi({
+      ...member(['privacy.requests.manage']),
+      ...detail(),
+      'GET /console/rights-request-colleagues': {
+        status: 200,
+        body: { colleagues: [{ id: uid(60), name: 'Maeve Robson' }] },
+      },
+      [close]: { status: 200, body: closed },
+    });
+    openConsole(`/northfield/privacy?view=request&id=${uid(2)}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Close request' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.selectOptions(dialog.getByLabelText('How it ended'), 'completed');
+    await user.click(dialog.getByRole('button', { name: 'Close request' }));
+    expect(await dialog.findAllByText(/^Nothing has been exported/)).not.toEqual([]);
+    expect(sent.some(({ key }) => key === close)).toBe(false);
+
+    await user.click(dialog.getByLabelText('Close it as completed anyway'));
+    await user.click(dialog.getByRole('button', { name: 'Close request' }));
+    expect(
+      await screen.findByText(
+        'Recorded on 31 December 2026 by Maeve Robson, 30 days after the deadline.',
+      ),
+    ).toBeTruthy();
+    expect(sent.filter(({ key }) => key === close)).toHaveLength(1);
   });
 
   it('shows the not-found page for an id that is not one', async () => {

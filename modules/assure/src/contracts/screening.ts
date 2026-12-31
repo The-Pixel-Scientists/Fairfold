@@ -54,8 +54,22 @@ export const screeningRunSchema = z.strictObject({
 
 export type ScreeningRun = z.infer<typeof screeningRunSchema>;
 
-/** A party's 50 newest runs, newest first. */
-export const screeningRunListSchema = z.strictObject({ runs: z.array(screeningRunSchema) });
+/** A party's 50 newest runs, newest first, and what was decided about its matches. */
+export const screeningRunListSchema = z.strictObject({
+  runs: z.array(screeningRunSchema),
+  /**
+   * Its matches from every run by the newest decision on each. The same
+   * designation found again for the same name counts once.
+   */
+  matches: z.strictObject({
+    open: z.int().min(0),
+    needsInformation: z.int().min(0),
+    confirmed: z.int().min(0),
+    cleared: z.int().min(0),
+  }),
+});
+
+export type MatchCounts = z.infer<typeof screeningRunListSchema>['matches'];
 
 const staff = { audience: 'console', module: 'assure', scope: 'tenant' } as const;
 

@@ -135,6 +135,7 @@ function Form({ dpia }: { dpia: Dpia | null }) {
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [signing, setSigning] = useState(false);
   const [done, setDone] = useState(false);
+  const [changed, setChanged] = useState(false);
   const focusId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -247,6 +248,11 @@ function Form({ dpia }: { dpia: Dpia | null }) {
           <p>Saving changes reopens it as a draft. It needs signing off again.</p>
         </Notice>
       )}
+      <p role="alert" className="text-body font-medium text-danger empty:hidden">
+        {changed
+          ? 'This DPIA has changed since you opened it, so it is not signed off. Read what it says now, then sign it off.'
+          : ''}
+      </p>
       <SaidNotice>{done ? 'DPIA saved.' : ''}</SaidNotice>
       <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">
         <ErrorSummary key={form.attempt} errors={form.errors} />
@@ -414,9 +420,17 @@ function Form({ dpia }: { dpia: Dpia | null }) {
           }}
           dpiaId={saved.id}
           signing={opened}
+          onChanged={async () => {
+            // The form goes on from the copy it now shows, so signing off again needs that one.
+            const now = await opened(() => loadDpia(saved.id));
+            setSaved(now);
+            setDraft(draftOf(now));
+            setChanged(true);
+          }}
           onSigned={(signed) => {
             setSaved(signed);
             setDraft(draftOf(signed));
+            setChanged(false);
           }}
         />
       )}

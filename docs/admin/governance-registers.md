@@ -45,7 +45,8 @@ the records that already use it.
 ## Risks
 
 **Risks** shows every open risk on a grid, how many were high, medium and low
-at the end of each month, and the list. Choose a square of the grid to see
+at the end of each month, and the list. A past month keeps the scores that
+counted as high and medium at the time, and the page says when they last changed. Choose a square of the grid to see
 what is in it.
 
 1. Choose **Add a risk**. Say what could go wrong, and leave people's names
@@ -71,7 +72,9 @@ person, with a date, and turns up in their **My tasks**.
 2. Write the first version, or upload it as a PDF or a document. It is a
    draft, and only people who manage policies can see it.
 3. Once your board or whoever decides has approved it, choose **Record the
-   approval**. Pick the decision if it is on your register.
+   approval**. Pick the decision if it is on your register. If somebody has
+   changed the draft since you opened the page, nothing is recorded: the page
+   shows what it says now, so that you can read it first.
 
 After that the version cannot be changed. To change the policy, choose **Write
 a new version**. The one in force stays in force until the new one takes
@@ -177,8 +180,12 @@ To change the wording, withdraw it and ask again.
 When you have what you need, choose **Record the outcome**. Add how anybody
 voted who told you another way, such as by phone. The decision goes on your
 register with each member's vote, and the members see the outcome and the
-count. If you record it by mistake, remove the decision from the group's page
-and the question opens again.
+count. An interest somebody had when they answered stays with their vote, even
+if they have ended it since.
+
+The wording and the votes stay as the group gave them. **Correct** changes only
+the outcome and the date. If you record it by mistake, remove the decision from
+the group's page and the question opens again.
 
 ## When a reviewer has declared an interest
 
@@ -192,7 +199,12 @@ In **Register settings** you choose what comes next:
   that they have considered it.
 - **Do not let them be chosen.**
 
-**Assign automatically** always leaves that reviewer out.
+**Assign automatically** always leaves that reviewer out. An interest counts
+until the end of the day it ends.
+
+If the interest is declared after the review was given out, and the application
+is still to be decided, whoever chose the reviewer gets a task. **Reviewers** on
+the application's page says who has declared an interest.
 
 This works only for interests linked to an organisation on your records. When
 someone declares an interest in their own words, open **Register of interests**

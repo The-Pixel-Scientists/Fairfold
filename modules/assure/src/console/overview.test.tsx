@@ -63,6 +63,7 @@ function stub(permissions: string[]) {
                     status: 'expiring',
                     savedAt: '2026-01-01T00:00:00.000Z',
                     completedAt: '2026-01-02T00:00:00.000Z',
+                    concerns: { no: 0, ranOut: 0 },
                     expiresOn: addDays(todayIn('Europe/London'), 20),
                     rating: null,
                   },

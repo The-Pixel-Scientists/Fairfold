@@ -35,12 +35,18 @@ Recruitment and Volunteers.
 Publishing a form's draft saves it first, changed or not, so that nobody
 publishes what a colleague saved without having seen it.
 
+Approving a policy's draft or a meeting's minutes, and signing off an impact
+assessment, are refused in the same way. There the page shows what is there now
+and the person approves again, so nobody puts their name to words they have not
+read. The form sends `openedAt` and uses `hasChanged()` to tell this refusal
+from others.
+
 ## How a module uses it
 
 ### 1. Mark the route
 
 Add `refusesStale: true` to the contract of a `PUT` or `PATCH` that changes one
-record. Both it and the route that reads the record must answer `updatedAt`,
+record, or a `POST` that approves one. Both it and the route that reads the record must answer `updatedAt`,
 from the row's own `updated_at`. Read the row again after you write it: an
 answer that repeats the old time makes the person's next save look out of date.
 

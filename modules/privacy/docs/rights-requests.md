@@ -91,6 +91,10 @@ To change the kind, how it arrived, the summary or the identity check, open the
 request and choose to edit it, then **Save request**. The person and the
 received time cannot change. If either is wrong, log a new request.
 
+What a person wrote in the portal stays as they wrote it. If you change the kind
+of a request they sent, they get a message with the kind it was and the kind it
+is now, and an email that a message is waiting.
+
 ## Read the list
 
 The **Data protection requests** list shows the soonest due date first. Stopped
@@ -153,6 +157,13 @@ by the person, or Identity not confirmed. A closed request cannot change.
 When you close an objection as completed, say whether they objected to
 marketing. If they did, all marketing to them stops, by email, text, phone and
 post. They can start it again only by agreeing from their own account.
+
+If you close an access, portability or erasure request as completed and nothing
+has been exported, handed over or erased, the tool asks you to confirm it. You
+may have answered it another way.
+
+If you enter another day, or close it after its due date, the request says when
+that was recorded, who by, and how long after the deadline.
 
 ## Reminder emails
 

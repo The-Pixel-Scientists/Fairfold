@@ -17,7 +17,7 @@ import { tasksDb } from './tables.ts';
 import { funderToday } from '@pixel-scientists/db';
 import { addDays, type Permission } from '@pixel-scientists/domain/platform';
 
-interface Audit {
+export interface Audit {
   record(event: {
     readonly action: GrantsAuditAction;
     readonly entityId: string;

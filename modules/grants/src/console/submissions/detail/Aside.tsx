@@ -67,16 +67,28 @@ export function Aside({ submission }: { submission: Submission }) {
         )}
       </Panel>
       <Panel title="Contact">
+        {contact.email === null && (
+          <Notice tone="warning" title="Their personal data was erased">
+            <p>
+              {individual
+                ? 'Nobody can be written to about this.'
+                : 'This needs a new contact. Agree with the organisation who to write to, and keep them in CRM. Nobody can be made the applicant in their place.'}
+            </p>
+          </Notice>
+        )}
         <SummaryList
           items={[
-            { term: 'Name', value: name === '' ? 'Not given' : name },
+            { term: 'Name', value: contact.email === null ? 'Erased' : name || 'Not given' },
             {
               term: 'Email',
-              value: (
-                <a href={`mailto:${contact.email}`} className="break-all">
-                  {contact.email}
-                </a>
-              ),
+              value:
+                contact.email === null ? (
+                  'Erased'
+                ) : (
+                  <a href={`mailto:${contact.email}`} className="break-all">
+                    {contact.email}
+                  </a>
+                ),
             },
           ]}
         />

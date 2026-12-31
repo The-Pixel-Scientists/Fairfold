@@ -126,6 +126,12 @@ const nameOf = (
 ) => (personId === null ? null : (names.get(personId)?.name ?? null));
 
 export function colleagueHandlers(deps: ColleagueDependencies) {
+  /** Nothing that names an erased person changes (ADR 0027), so it is refused before the database does. */
+  async function refuseErasedApplicant(tx: Tx, { applicantPersonId }: LockedApplication) {
+    const applicant = (await peopleByIds(tx, [applicantPersonId])).get(applicantPersonId);
+    if (applicant?.current !== true) throw deps.refuse(409, colleagueMessages.applicantErased);
+  }
+
   /** The session's person and how they stand on the application; a 404 where they do not work on it. */
   async function caller(tx: Tx, context: Context, applicationId: string) {
     const personId = await personIdForUser(tx, context.session.userId);
@@ -200,6 +206,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     colleague: { id: string; personId: string },
     handover: { by: 'applicant' } | { by: 'staff'; approving: string | null },
   ): Promise<void> {
+    await refuseErasedApplicant(tx, application);
     const db = colleagueDb(tx);
     await db
       .updateTable('grants.application')
@@ -635,6 +642,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     const { personId, standing } = await caller(tx, context, applicationId);
     if (standing.part === 'applicant') throw deps.refuse(409, colleagueMessages.yourself);
     if (application.status === 'withdrawn') throw deps.refuse(409, colleagueMessages.withdrawn);
+    await refuseErasedApplicant(tx, application);
     const colleagueId = await ownPlace(tx, applicationId, personId);
     let id: string;
     try {
@@ -861,7 +869,10 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
     );
     const person = (personId: string | null) => ({ personId, name: nameOf(names, personId) });
     return {
-      open: application.organisationId !== null && application.status !== 'withdrawn',
+      open:
+        application.organisationId !== null &&
+        application.status !== 'withdrawn' &&
+        names.get(application.applicantPersonId)?.current === true,
       applicant: person(application.applicantPersonId),
       colleagues: rows.map((row) => ({
         id: row.id,

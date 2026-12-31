@@ -14,12 +14,15 @@ import {
   type GovernanceDependencies,
   type MemberLabel,
 } from '@pixel-scientists/governance/server';
+import { tellOfInterest } from '@pixel-scientists/grants/server';
 import { peopleByUserIds, personAccounts } from '@pixel-scientists/party/server';
 
 import { recordAudit } from '../audit/writer.ts';
+import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
 import { membersWith } from '../platform/members.ts';
 import { memberNames } from '../platform/members/names.ts';
+import { tasksPlatform } from '../platform/tasks/index.ts';
 import { ApiError } from '../problems.ts';
 import { emailAboutComment, emailAboutProposal } from './governance-emails.ts';
 import { ownPerson } from './own-person.ts';
@@ -182,6 +185,7 @@ export const governancePlatform = (
   | 'trustees'
   | 'emailAboutProposal'
   | 'emailAboutComment'
+  | 'tellOfReviews'
 > => ({
   memberNames,
   members,
@@ -190,6 +194,17 @@ export const governancePlatform = (
   trustees: trustees(mail),
   emailAboutProposal: emailAboutProposal(jobs),
   emailAboutComment: emailAboutComment(jobs),
+  async tellOfReviews(tx, context, { personId, membershipIds, organisationId }) {
+    const own = await trustees(mail).membershipOf(tx, personId);
+    await tellOfInterest(
+      tx,
+      tasksPlatform,
+      // The context is the request's own; the audit's actions are its caller's to name.
+      (context as unknown as MemberContext).audit,
+      [...membershipIds, ...(own === null ? [] : [own])],
+      organisationId,
+    );
+  },
 });
 
 /** Which reviewers have declared an interest in an applicant; none where Governance is off. */

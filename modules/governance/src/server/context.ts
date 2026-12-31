@@ -265,6 +265,21 @@ export interface GovernanceDependencies {
     record: CommentedRecord,
     readers: readonly CommentReader[],
   ) => Promise<void>;
+  /**
+   * Tells whoever gave this person a review of an application this
+   * organisation is part of that an interest is now declared in it. Left out,
+   * nobody is told.
+   */
+  readonly tellOfReviews?: (
+    tx: Tx,
+    context: PersonalContext,
+    declared: {
+      readonly personId: string;
+      /** Memberships known to be theirs besides the one on their record. */
+      readonly membershipIds: readonly string[];
+      readonly organisationId: string;
+    },
+  ) => Promise<void>;
   /** Today's date, `YYYY-MM-DD`, in the tenant's time zone; UTC's when left out. */
   readonly today?: (tx: Tx) => Promise<string>;
 }

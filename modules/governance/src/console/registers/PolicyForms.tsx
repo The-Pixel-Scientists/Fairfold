@@ -5,7 +5,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { Checkbox, useSubmit } from '@pixel-scientists/ui';
-import { useOpened } from '@pixel-scientists/ui/tool';
+import { hasChanged, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addMonths, approvePolicy, createPolicy, updatePolicy } from '../../contracts/index.ts';
@@ -176,15 +176,20 @@ export function ApproveDialog({
   decisions,
   onClose,
   onSaved,
+  onChanged,
 }: {
   policy: Policy;
   decisions: readonly (Named & { decidedOn: string })[];
   onClose: () => void;
   onSaved: (policy: Policy) => void;
+  /** Somebody changed the draft while it was open, so nothing was approved. */
+  onChanged: () => Promise<void>;
 }) {
   const [approvedOn, setApprovedOn] = useState(policy.today);
   const [effectiveOn, setEffectiveOn] = useState(policy.today);
   const [decisionId, setDecisionId] = useState('');
+  // The version this person has read (ADR 0089).
+  const openedAt = policy.versions.find((version) => version.approvedOn === null)?.updatedAt;
   const form = useSubmit(
     ['decisionId', 'approvedOn', 'effectiveOn'],
     naming(topField, async () => {
@@ -196,12 +201,21 @@ export function ApproveDialog({
           ? [{ field: 'effectiveOn', message: 'Enter the date it takes effect.' }]
           : []),
       ]);
-      onSaved(
-        await call(approvePolicy, {
-          params: { policyId: policy.id },
-          body: { approvedOn, effectiveOn, decisionId: orNull(decisionId) },
-        }),
-      );
+      try {
+        onSaved(
+          await call(
+            approvePolicy,
+            {
+              params: { policyId: policy.id },
+              body: { approvedOn, effectiveOn, decisionId: orNull(decisionId) },
+            },
+            { openedAt },
+          ),
+        );
+      } catch (error) {
+        if (!hasChanged(error)) throw error;
+        await onChanged();
+      }
     }),
   );
   const asked = [

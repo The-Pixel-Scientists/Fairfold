@@ -40,6 +40,24 @@ export const requestMessageSchema = z.strictObject({
 
 export type RequestMessage = z.infer<typeof requestMessageSchema>;
 
+const kindsForPerson: Readonly<Record<(typeof requestKinds)[number], string>> = {
+  access: 'a copy of your data',
+  rectification: 'a correction to your data',
+  erasure: 'your data deleted',
+  restriction: 'a pause on using your data',
+  portability: 'your data to take elsewhere',
+  objection: 'an objection to how your data is used',
+  automated_decision: 'a person to look at an automatic decision',
+  complaint: 'a complaint about your data',
+};
+
+/** What the person reads when staff change the kind of a request they sent. */
+export const kindChangedMessage = (
+  from: (typeof requestKinds)[number],
+  to: (typeof requestKinds)[number],
+): string =>
+  `We have changed what this request is for. It was: ${kindsForPerson[from]}. It is now: ${kindsForPerson[to]}. What you wrote has not changed. Write to us here if this is not right.`;
+
 /** The console also reads which member of staff wrote it; the person sees only that the funder did. */
 export const staffRequestMessageSchema = requestMessageSchema.extend({
   membershipId: idSchema.nullable(),

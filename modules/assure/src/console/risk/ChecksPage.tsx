@@ -29,7 +29,7 @@ import { Gate } from '../Gate.tsx';
 import { loadCheckQueue } from '../loaders.ts';
 import { applicationPath, organisationLookupsPath } from '../paths.ts';
 import { SectionNav } from '../SectionNav.tsx';
-import { age, checkStatusWords, formatDay, ratingTones } from '../words.ts';
+import { age, checkStatusWords, checkWords, formatDay, ratingTones } from '../words.ts';
 
 type Check = CheckQueue['checks'][number];
 
@@ -84,9 +84,7 @@ function Queue({ queue }: { queue: CheckQueue }) {
     {
       key: 'status',
       header: 'Where it stands',
-      cell: (check) => (
-        <Tag tone={checkStatusWords[check.status].tone}>{checkStatusWords[check.status].text}</Tag>
-      ),
+      cell: (check) => <Tag tone={checkWords(check).tone}>{checkWords(check).text}</Tag>,
     },
     {
       key: 'saved',
@@ -156,7 +154,7 @@ function Queue({ queue }: { queue: CheckQueue }) {
     csv: [
       { header: 'Organisation', value: (check) => check.organisationName },
       { header: 'Checklist', value: (check) => check.checklistName },
-      { header: 'Where it stands', value: (check) => checkStatusWords[check.status].text },
+      { header: 'Where it stands', value: (check) => checkWords(check).text },
       { header: 'Last saved', value: (check) => csvDay(check.savedAt, timeZone) },
       { header: 'Runs out', value: (check) => check.expiresOn ?? '' },
       {

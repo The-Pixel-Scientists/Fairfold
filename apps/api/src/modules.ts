@@ -1586,7 +1586,12 @@ export function composeModules(
       route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),
       route(governanceRoutes.listBoards, governance.listBoards),
       route(governanceRoutes.getBoard, governance.getBoard),
-      route(governanceRoutes.getBoardHistory, recordHistory('governance.board', 'boardId')),
+      route(
+        governanceRoutes.getBoardHistory,
+        recordHistory('governance.board', 'boardId', {
+          parts: { table: 'governance.decision_record', column: 'board_id' },
+        }),
+      ),
       route(governanceRoutes.createBoard, governance.createBoard, {
         replay: ({ tx, context, id }) =>
           governance.getBoard({ tx, context, input: { params: { boardId: created(id) } } }),
@@ -1617,7 +1622,11 @@ export function composeModules(
         changeOf('governance.meeting', 'meetingId'),
       ),
       // Approving twice answers the approved meeting, so the route needs no key.
-      route(governanceRoutes.approveMinutes, governance.approveMinutes),
+      route(
+        governanceRoutes.approveMinutes,
+        governance.approveMinutes,
+        changeOf('governance.meeting', 'meetingId'),
+      ),
       route(governanceRoutes.listDecisions, governance.listDecisions),
       route(governanceRoutes.listDecisionsAbout, governance.listDecisionsAbout),
       route(governanceRoutes.createDecision, governance.createDecision, {
@@ -1708,7 +1717,7 @@ export function composeModules(
       ),
       route(governanceRoutes.savePolicyDraft, governance.savePolicyDraft, policyDraftChange),
       route(governanceRoutes.discardPolicyDraft, governance.discardPolicyDraft),
-      route(governanceRoutes.approvePolicy, governance.approvePolicy),
+      route(governanceRoutes.approvePolicy, governance.approvePolicy, policyDraftChange),
       route(governanceRoutes.retirePolicy, governance.retirePolicy),
       route(governanceRoutes.listPolicyDecisions, governance.listPolicyDecisions),
       route(governanceRoutes.uploadPolicyFile, governance.uploadPolicyFile, {

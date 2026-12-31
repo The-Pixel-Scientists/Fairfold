@@ -179,6 +179,17 @@ describe('a submission', () => {
     expect(contact.getByText('Not given')).toBeTruthy();
   });
 
+  it('says a contact was erased, and asks for a new one, never showing an address (#1127)', async () => {
+    const contact = { personId: uuid(400), givenName: null, familyName: null, email: null };
+    stubApi(reads(detail({ contact })));
+    openConsole(PATH);
+
+    const panel = within(await screen.findByRole('region', { name: 'Contact' }));
+    expect(panel.getAllByText('Erased')).toHaveLength(2);
+    expect(panel.getByText(/This needs a new contact/)).toBeTruthy();
+    expect(panel.queryByRole('link')).toBeNull();
+  });
+
   it('shows each eligibility check with its date, and the question that stopped the applicant', async () => {
     const user = userEvent.setup();
     stubApi(

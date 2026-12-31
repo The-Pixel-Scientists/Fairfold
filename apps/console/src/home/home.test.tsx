@@ -515,6 +515,7 @@ describe('the console home', () => {
         contractsEnding: 0,
         contractsOver: 1,
         contractsLate: 0,
+        contractsUnapproved: 0,
       },
       coming: [
         coming(1, 'payment', 'Hall hire', '2026-12-01', true),

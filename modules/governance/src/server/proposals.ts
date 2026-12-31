@@ -119,7 +119,8 @@ export function proposalHandlers(deps: GovernanceDependencies) {
           name: people.get(personId)?.name ?? null,
           choice: answer?.choice ?? null,
           answeredAt: answer === undefined ? null : iso(answer.updated_at),
-          declaredInterest: conflicts.has(personId),
+          declaredInterest:
+            conflicts.has(personId) || (answer?.conflict_interest_id ?? null) !== null,
           hasAccess: access.has(personId),
           sits: seated.includes(personId),
         };
@@ -347,6 +348,14 @@ export function proposalHandlers(deps: GovernanceDependencies) {
     const given = answers
       .filter((answer) => people.get(answer.person_id)?.current === true)
       .map(({ person_id: personId, choice }) => ({ personId, choice }));
+    // What each had declared when they answered, though it may have ended since.
+    const held = new Map(
+      answers.flatMap(({ person_id: personId, conflict_interest_id: interestId }) =>
+        interestId === null || !given.some((each) => each.personId === personId)
+          ? []
+          : [[personId, interestId]],
+      ),
+    );
     if (board.conflict_rule === 'stop') {
       const voted = given.filter(({ choice }) => choice !== 'recused');
       const conflicts = await conflictsOn(
@@ -355,26 +364,31 @@ export function proposalHandlers(deps: GovernanceDependencies) {
         subjectIds,
         decidedOn,
       );
-      if (conflicts.size > 0) throw deps.refuse(409, governanceRefusals.proposalConflict);
+      if (conflicts.size > 0 || voted.some(({ personId }) => held.has(personId))) {
+        throw deps.refuse(409, governanceRefusals.proposalConflict);
+      }
     }
-    const decision = await createDecision({
-      tx,
-      context,
-      input: {
-        body: {
-          boardId: found.board_id,
-          meetingId: null,
-          title: found.title,
-          text: found.body,
-          outcome,
-          decidedOn,
-          votes: null,
-          namedVotes: [...given, ...otherVotes],
-          subjectIds,
-          conflictsConfirmed,
+    const decision = await createDecision(
+      {
+        tx,
+        context,
+        input: {
+          body: {
+            boardId: found.board_id,
+            meetingId: null,
+            title: found.title,
+            text: found.body,
+            outcome,
+            decidedOn,
+            votes: null,
+            namedVotes: [...given, ...otherVotes],
+            subjectIds,
+            conflictsConfirmed,
+          },
         },
       },
-    });
+      held,
+    );
     await governanceDb(tx)
       .updateTable('governance.proposal')
       .set({ status: 'decided', decision_id: decision.id, updated_by: context.membership.id })

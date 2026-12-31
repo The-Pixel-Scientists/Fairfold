@@ -178,6 +178,7 @@ export const signOffDpia = defineRoute({
   ...manage,
   ...dpia,
   method: 'POST',
+  refusesStale: true,
   idempotent: true,
   path: '/console/dpias/:dpiaId/sign-off',
   summary: 'Sign off a data protection impact assessment, with a date to review it',

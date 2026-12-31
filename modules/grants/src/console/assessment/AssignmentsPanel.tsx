@@ -117,6 +117,11 @@ function Body({
                 {assignment.answersChanged === true && (
                   <span className="text-sm text-warning">Answers changed since this review</span>
                 )}
+                {assignment.interest && assignment.status !== 'conflicted' && (
+                  <span className="text-sm text-ink">
+                    Has declared an interest in this applicant.
+                  </span>
+                )}
                 {removable(assignment) && heldBack(assignment) && (
                   <span className="text-sm text-muted">
                     Someone else has reviewed this, and their scores are hidden until you submit

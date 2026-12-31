@@ -80,6 +80,7 @@ export {
 export { applicantRefereeHandlers } from './references/referee.ts';
 export type { RefereeLink } from './references/referee.ts';
 export { sendTemplateEmail, type SendChecked, type TemplateEmail } from './email/index.ts';
+export { contactGrants } from './contact-grants.ts';
 export { readApplicantContact, type ApplicantContact } from './applicant-contact.ts';
 export { grantsSubjectRules } from './audit.ts';
 export { grantsTimelineItems, grantsTimelineReads } from './timeline-reads.ts';
@@ -130,6 +131,7 @@ export { baseConverter, type BaseConverter } from './currency.ts';
 export { grantsWarehouse } from './warehouse.ts';
 export { applicationsForFigures } from './warehouse-tables.ts';
 export { scoresOpenTo } from './assessment/withheld.ts';
+export { tellOfInterest } from './assessment/interests.ts';
 export { triageProposals } from './triage/proposals.ts';
 export { grantsErasure } from './erasure.ts';
 export { grantsRepoint } from './party-repoint.ts';

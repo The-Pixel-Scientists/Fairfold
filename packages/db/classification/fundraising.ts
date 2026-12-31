@@ -242,6 +242,7 @@ export const fundraising = {
     replaces_id: internal,
     restriction: personal,
     status: internal,
+    thanks_due_since: internal,
     thanks_wanted: internal,
     void_reason: internal,
     voided_at: internal,

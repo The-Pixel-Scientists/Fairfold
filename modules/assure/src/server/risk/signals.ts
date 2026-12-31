@@ -5,6 +5,7 @@
 // database. A signal whose rule is switched off is left out; one with nothing
 // to look at yet shows, not raised, so a member sees the rule is on.
 
+import { signalKinds } from '../../contracts/index.ts';
 import type { Income, RiskSettings, Signal, SignalKind } from '../../contracts/index.ts';
 
 export interface ApplicationFacts {
@@ -81,10 +82,14 @@ export function reportsSignal(rules: Rules, overdue: readonly Report[], except?:
   return [{ kind: 'reports', raised: earlier.length > 0, overdue: earlier }];
 }
 
+/** The screening signal: only once a member has confirmed a sanctions match. */
+export const screeningSignal = (confirmed: number): Signal[] =>
+  confirmed === 0 ? [] : [{ kind: 'screening', raised: true, confirmed }];
+
 /** The kinds raised, each once, in a fixed order. */
 export function raisedKinds(signals: readonly Signal[]): SignalKind[] {
   const raised = new Set(signals.filter(({ raised }) => raised).map(({ kind }) => kind));
-  return (['country', 'size', 'reports'] as const).filter((kind) => raised.has(kind));
+  return signalKinds.filter((kind) => raised.has(kind));
 }
 
 /** The figure to compare with: the one with the latest year end, an entered one on a tie. */

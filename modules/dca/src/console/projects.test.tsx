@@ -32,6 +32,7 @@ const none = {
   contractsEnding: 0,
   contractsOver: 0,
   contractsLate: 0,
+  contractsUnapproved: 0,
 };
 
 const overview = (change: Partial<DcaOverview> = {}): DcaOverview => ({

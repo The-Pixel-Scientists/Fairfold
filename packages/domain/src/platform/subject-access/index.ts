@@ -12,6 +12,7 @@ export type {
   SubjectDataContribution,
 } from './contribution.ts';
 export {
+  contactGrantsSchema,
   erasureCountsSchema,
   erasureReasons,
   erasureRequestSchema,
@@ -20,6 +21,7 @@ export {
   openRightsRequestSchema,
   personErasurePreviewSchema,
   rightsRequestKinds,
+  type ContactGrants,
   type ErasureCounts,
   type ErasureReason,
   type ErasureRequest,
@@ -37,6 +39,7 @@ export {
 } from './keep.ts';
 export {
   readErasurePreview,
+  readContactGrants,
   readErasureRequest,
   readSubjectAccessDocument,
   readSubjectAccessRequest,

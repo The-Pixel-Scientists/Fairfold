@@ -71,6 +71,7 @@ describe('engage routes', () => {
         'GET /console/mailings/:mailingId/deliveries',
         'GET /console/mailing-deliveries',
         'GET /console/mailing-templates',
+        'GET /console/mailing-templates/:templateId/history',
         'GET /console/stories',
         'GET /console/published-stories',
         'GET /console/stories/:storyId',

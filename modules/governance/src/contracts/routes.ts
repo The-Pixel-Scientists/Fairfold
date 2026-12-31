@@ -204,6 +204,7 @@ export const approveMinutes = defineRoute({
   ...meetings,
   ...meeting,
   method: 'POST',
+  refusesStale: true,
   path: '/console/board-meetings/:meetingId/approve-minutes',
   summary: "Approve a held meeting's minutes, after which it changes no more",
   responses: { 200: meetingSchema },

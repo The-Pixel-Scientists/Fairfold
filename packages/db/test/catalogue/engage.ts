@@ -254,6 +254,9 @@ export const engage: SchemaCatalogue = {
             'picture_id',
             'consent_id',
           ]),
+          // What a story and its pictures said before a change (migration 0663).
+          'DELETE on app.earlier_value',
+          ...columns('SELECT', 'app.earlier_value', ['tenant_id', 'entity_id']),
           ...columns('SELECT', 'app.file', ['tenant_id', 'id', 'released_at']),
           ...columns('UPDATE', 'app.file', ['released_at']),
           'EXECUTE on function app.release_file(uuid)',

@@ -153,8 +153,13 @@ whether you must keep some of the data.
    once their data is gone.
 4. Under **Why is this data being erased?**, choose **The person asked for
    their data to be erased** or **Your funder has decided to erase it**.
-5. Tick **I understand this cannot be undone**.
-6. Choose the button to erase. Confirm it is you if asked.
+5. If the page lists grants the person is the contact for, agree who takes each
+   one over. A colleague who works on the grant can be made its applicant on the
+   grant's page. If nobody else works on it, ask the person to invite a colleague
+   in the portal. Do this first: once the person is erased, nobody can take their
+   place on the grant.
+6. Tick **I understand this cannot be undone**.
+7. Choose the button to erase. Confirm it is you if asked.
 
 The next page says the erasure is waiting to start or running, and updates by itself.
 When it finishes it says "The personal data is erased" and lists the rows

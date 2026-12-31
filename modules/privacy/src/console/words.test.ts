@@ -7,6 +7,7 @@ import type { RightsRequest } from '../contracts/index.ts';
 import {
   breachClockText,
   clockText,
+  enteredText,
   deadlinePassed,
   formatDate,
   formatMoment,
@@ -50,6 +51,37 @@ describe('clockText', () => {
       'Extended to 12 March 2027',
     );
     expect(clockText({ state: 'closed', dueOn: '2027-01-12' }, '2027-01-20')).toBe('Closed');
+  });
+});
+
+describe('when something was entered', () => {
+  const entered = (on: string, recordedAt: string, deadline: string | null = '2026-12-01') =>
+    enteredText({ on, recordedAt, deadline, by: 'Maeve Robson' }, 'Europe/London');
+
+  it('is said where the day given is another one, or the deadline had gone', () => {
+    expect(entered('2026-11-10', '2026-12-31T10:00:00.000Z')).toBe(
+      'Recorded on 31 December 2026 by Maeve Robson, 30 days after the deadline',
+    );
+    expect(entered('2026-12-31', '2026-12-31T10:00:00.000Z')).toContain('30 days after');
+    expect(entered('2026-11-10', '2026-11-12T10:00:00.000Z')).toBe(
+      'Recorded on 12 November 2026 by Maeve Robson',
+    );
+    expect(entered('2026-11-10', '2026-11-10T10:00:00.000Z')).toBeNull();
+  });
+
+  it('shows on a request closed after its time', () => {
+    const closed = {
+      kind: 'closed' as const,
+      on: '2026-11-10',
+      membershipId: '00000000-0000-4000-8000-000000000001',
+      recordedAt: '2026-12-31T10:00:00.000Z',
+      reason: 'completed' as const,
+    };
+    expect(
+      clockText({ state: 'closed', dueOn: '2026-12-01' }, '2027-01-04', [closed], 'Europe/London'),
+    ).toBe(
+      'Closed on 10 November 2026: completed. Recorded on 31 December 2026, 30 days after the deadline',
+    );
   });
 });
 

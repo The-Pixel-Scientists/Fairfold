@@ -18,9 +18,11 @@ import type {
   ErasureHold,
   OpenRightsRequest,
   readErasurePreview,
+  readContactGrants,
   readErasureRequest,
   requestErasure,
 } from '@pixel-scientists/domain/platform/subject-access';
+import { contactGrants } from '@pixel-scientists/grants/server';
 import { partyErasureTarget } from '@pixel-scientists/party/server';
 
 import type { Auth } from '../../auth/index.ts';
@@ -182,6 +184,13 @@ export const erasurePreviewHandler =
       openRequests: await requests.open(tx, parties),
     };
   };
+
+/** The grants a person is the contact for, to hand over before they are erased (#1127). */
+export const contactGrantsHandler: Handler<typeof readContactGrants> = async ({ tx, input }) => {
+  const target = await partyErasureTarget(tx, input.params.personId);
+  if (target?.kind !== 'person' || target.erased) throw notFound();
+  return contactGrants(tx, input.params.personId);
+};
 
 export const readErasureRequestHandler: Handler<typeof readErasureRequest> = async ({
   tx,
