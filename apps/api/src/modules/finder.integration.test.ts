@@ -1013,6 +1013,21 @@ describe('a bid', () => {
     }
   });
 
+  it('keeps each answer and budget as it was before somebody changed it', async () => {
+    type Seen = { changes: Record<string, { before?: unknown; after?: unknown }> };
+    const { events: seen } = await ok<{ events: Seen[] }>('GET', at('/history'));
+    const said = (field: string) => seen.flatMap(({ changes }) => changes[field]?.before ?? []);
+    const { answers } = await ok<Material>('GET', '/material');
+    expect(said('finder.bid_question.answer')).toContain(answers[0]?.body);
+    expect(said('finder.bid_question.question')).toContain('Why?');
+    expect(said('finder.budget_line.what')).toContain(
+      [
+        'A youth worker, year 1, paid by this funder, £15,000',
+        'The hall, year 1, paid by us, £3,000',
+      ].join('\n'),
+    );
+  });
+
   it('is the same bid when a request is sent twice', async () => {
     const key = randomUUID();
     const body = bidBody(funder.id, { title: 'Sent twice' });

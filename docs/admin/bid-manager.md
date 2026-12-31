@@ -119,4 +119,6 @@ it. Whoever signs off reads the Organisation Profile. You can make roles of your
 own in [Team and roles](team-and-roles.md).
 
 Every change is in the [audit log](audit-log.md), and each bid, fund and funder
-has its own history.
+has its own history. A bid's history keeps each answer and budget as it was
+before a change, with who changed it and when. To put an answer back, copy it
+from there.
