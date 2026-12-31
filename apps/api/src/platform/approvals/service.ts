@@ -331,12 +331,12 @@ export function createWorkflowService(
 
     /** Whether the subject is about the member, or pays them. */
     async function concernsSelf(kind: ApprovalKind, subjectId: string): Promise<boolean> {
-      const { partyId, pays } = kind.subjects;
-      if (partyId === undefined && pays === undefined) return false;
+      const { subjects } = kind;
+      if (!('partyId' in subjects) && !('pays' in subjects)) return false;
       const own = await ownParty();
       if (own === null) return false;
-      if ((await partyId?.(tx, subjectId)) === own) return true;
-      return (await pays?.(tx, subjectId, own)) ?? false;
+      if ((await subjects.partyId?.(tx, subjectId)) === own) return true;
+      return (await subjects.pays?.(tx, subjectId, own)) ?? false;
     }
 
     /**

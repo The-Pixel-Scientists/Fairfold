@@ -416,6 +416,7 @@ describe('a payment run', () => {
         items: run().items.map((item) => ({
           ...item,
           newAccount: false,
+          sameDetailsElsewhere: false,
           paysAgain: { ...paysAgain, sameDetails },
         })),
       });
@@ -440,6 +441,7 @@ describe('a payment run', () => {
       items: run().items.map((item) => ({
         ...item,
         newAccount: false,
+        sameDetailsElsewhere: false,
         paysAgain: { ...paysAgain, sameDetails: true },
       })),
     });
@@ -517,6 +519,7 @@ describe('a payment run', () => {
       payeeName: 'Hilltop Club',
       amountMinor: 220_000,
       newAccount: false,
+      sameDetailsElsewhere: false,
     };
     const two = run({ itemCount: 2, totalMinor: 470_000, items: [...run().items, second] });
     const sent = stubFetch({
