@@ -14,6 +14,8 @@ release brought is on the
   be cleared.
 - The board's Move button warns about what is left to do, as the bid's own page
   does.
+- A bid's history shows each report owed to the funder as it is added, changed,
+  put off or removed, with what it said before.
 - A bid cannot be recorded as won with an award of nothing, so a funder no
   longer reads as a 100% win rate and £0.
 

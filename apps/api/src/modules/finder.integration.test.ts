@@ -907,7 +907,30 @@ describe('a bid', () => {
     bid = await ok<Bid>('PUT', one, { ...report, sentOn: day(0) });
     expect(bid.reports[0]).toMatchObject({ daysLeft: null, sentOn: day(0) });
     expect((await overview()).todo.items).toEqual([]);
+    await ok<Bid>('PUT', one, { ...report, name: 'The last report', dueOn: day(372) });
     expect((await send(writer, 'DELETE', one)).statusCode).toBe(204);
+    // Put off, renamed or removed, the bid's own history says so, and what it said (#1215).
+    const { events: seen } = await ok<{ events: { entityId: string; changes: object }[] }>(
+      'GET',
+      at('/history'),
+    );
+    const told = seen.filter(({ entityId }) => entityId === due?.id).map(({ changes }) => changes);
+    expect(told).toEqual([
+      {
+        'finder.bid_report.name': { before: 'The last report', after: null },
+        'finder.bid_report.due_on': { before: day(372), after: null },
+      },
+      {
+        'finder.bid_report.name': { before: report.name, after: 'The last report' },
+        'finder.bid_report.due_on': { before: report.dueOn, after: day(372) },
+        'finder.bid_report.sent_on': { before: day(0), after: null },
+      },
+      { 'finder.bid_report.sent_on': { before: null, after: day(0) } },
+      {
+        'finder.bid_report.name': { before: null, after: report.name },
+        'finder.bid_report.due_on': { before: null, after: report.dueOn },
+      },
+    ]);
   });
 
   it('keeps how it went when it is moved from a page opened before that was said (#1213)', async () => {

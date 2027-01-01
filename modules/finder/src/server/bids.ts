@@ -833,7 +833,14 @@ export function bidHandlers(deps: FinderDependencies) {
       await context.audit.record({
         action: 'finder.bid_report.added',
         entityId: id,
-        changes: { 'finder.bid_report.bid_id': { after: bidId } },
+        changes: {
+          'finder.bid_report.bid_id': { after: bidId },
+          'finder.bid_report.name': { before: null, after: name },
+          'finder.bid_report.due_on': { before: null, after: dueOn },
+          ...(sentOn === null
+            ? {}
+            : { 'finder.bid_report.sent_on': { before: null, after: sentOn } }),
+        },
       });
       return refresh(args, bidId);
     },
@@ -858,7 +865,11 @@ export function bidHandlers(deps: FinderDependencies) {
       if (before === undefined) throw deps.notFound();
       await notInFuture(tx, sentOn, finderMessages.reportSent);
       const after = { name, due_on: dueOn, sent_on: sentOn };
-      const changes = changesBetween('finder.bid_report', before, after, ['due_on', 'sent_on']);
+      const changes = changesBetween('finder.bid_report', before, after, [
+        'name',
+        'due_on',
+        'sent_on',
+      ]);
       if (Object.keys(changes).length > 0) {
         await finderDb(tx)
           .updateTable('finder.bid_report')
@@ -884,13 +895,25 @@ export function bidHandlers(deps: FinderDependencies) {
         .deleteFrom('finder.bid_report')
         .where('id', '=', reportId)
         .where('bid_id', '=', bidId)
-        .returning('id')
+        .returning((eb) => [
+          'name',
+          eb.cast<string>('due_on', 'text').as('due_on'),
+          eb.cast<string | null>('sent_on', 'text').as('sent_on'),
+        ])
         .executeTakeFirst();
       if (removed === undefined) throw deps.notFound();
+      const { name, due_on: dueOn, sent_on: sentOn } = removed;
       await context.audit.record({
         action: 'finder.bid_report.removed',
         entityId: reportId,
-        changes: { 'finder.bid_report.bid_id': { before: bidId } },
+        changes: {
+          'finder.bid_report.bid_id': { before: bidId },
+          'finder.bid_report.name': { before: name, after: null },
+          'finder.bid_report.due_on': { before: dueOn, after: null },
+          ...(sentOn === null
+            ? {}
+            : { 'finder.bid_report.sent_on': { before: sentOn, after: null } }),
+        },
       });
       return undefined;
     },

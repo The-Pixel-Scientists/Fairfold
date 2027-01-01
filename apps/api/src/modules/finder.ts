@@ -290,7 +290,12 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       route(routes.updateBid, handlers.updateBid, changeOf('finder.bid', 'bidId')),
       route(routes.moveBid, handlers.moveBid, changeOf('finder.bid', 'bidId')),
       route(routes.setBidResult, handlers.setBidResult, changeOf('finder.bid', 'bidId')),
-      route(routes.getBidHistory, recordHistory('finder.bid', 'bidId')),
+      route(
+        routes.getBidHistory,
+        recordHistory('finder.bid', 'bidId', {
+          parts: { table: 'finder.bid_report', column: 'bid_id' },
+        }),
+      ),
       route(routes.addBidQuestions, handlers.addBidQuestions, {
         replay: ({ tx, context, input }) => handlers.readBid({ tx, context }, input.params.bidId),
       }),
