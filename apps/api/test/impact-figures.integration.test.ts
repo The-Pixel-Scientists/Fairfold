@@ -15,9 +15,11 @@ import { randomUUID } from 'node:crypto';
 import { impactMessages, impactRefusals } from '@pixel-scientists/impact/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { accepted } from './decisions-api.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, savingFrom } from './opened-at.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { addMember } from './settings-api.ts';
 
@@ -233,6 +235,25 @@ describe("a grantee's figures", () => {
       ),
     );
     expect(changed).toMatchObject({ state: 'submitted', value: 165 });
+    await expectChecksItsCopy<{ figures: { updatedAt: string }[] }>({
+      read: () => answer(t.send(t.ann, 'GET', mine(grant.id), undefined, 'portal')),
+      at: ({ figures }) => figures[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          t.ann,
+          mine(grant.id, `/${reported.id}`),
+        )({ value: 165, note: `Counted ${String(turn)}` }, openedAt),
+    });
+    expect(
+      await asMigratorIn(t.tenantA.id, async (client) => {
+        const { rows } = await client.query<{ value: string }>(
+          'SELECT value FROM app.earlier_value WHERE entity_id = $1 ORDER BY value',
+          [reported.id],
+        );
+        return rows.map(({ value }) => value);
+      }),
+    ).toEqual(expect.arrayContaining(['Counted 1', 'Counted once each.']));
 
     const accepted = await answer<Figure>(
       t.send(t.managerA, 'POST', `${REPORTED}/${reported.id}/accept`),
@@ -297,6 +318,9 @@ describe("a grantee's figures", () => {
     expect(events.map(({ action }) => action)).toEqual([
       'impact.figure.reported',
       'impact.figure.queried',
+      'impact.figure.changed',
+      // Two more from the copies that were up to date; the refused one wrote nothing.
+      'impact.figure.changed',
       'impact.figure.changed',
       'impact.figure.accepted',
     ]);

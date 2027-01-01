@@ -14,6 +14,7 @@ import { addApplication, addFile } from '../../../packages/db/test/grants/applic
 import { addSubmission } from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { asMigratorIn, createTestTenant } from '../../../packages/db/test/tenants.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -47,6 +48,7 @@ interface Target {
   periodStart: string;
   baseline: number | null;
   target: number;
+  updatedAt: string;
 }
 
 interface Result {
@@ -657,6 +659,15 @@ describe('a target', () => {
     );
     expect(changes).toHaveLength(1);
     expect(changes[0]?.changes).toEqual({ 'impact.target.target': { before: 100, after: 150 } });
+    await expectChecksItsCopy<Target | undefined>({
+      read: async () =>
+        (
+          await answer<{ targets: Target[] }>(send('GET', `${FRAMEWORKS}/${id}/targets`))
+        ).targets.find((row) => row.id === overall.id),
+      at: (row) => row?.updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(t, t.managerA, url)({ baseline: 20, target: 150 + turn }, openedAt),
+    });
 
     expect((await send('DELETE', `${TARGETS}/${forProgramme.id}`)).statusCode).toBe(204);
     expect((await send('DELETE', `${TARGETS}/${forProgramme.id}`)).statusCode).toBe(404);

@@ -108,9 +108,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /portal/applications/:applicationId/monitoring': 'TODO',
   'PUT /portal/applications/:applicationId/progress-reports/:reportId/draft': 'TODO',
   'PUT /portal/applications/:applicationId/spend': 'TODO',
-  // Impact
-  'PUT /console/indicator-targets/:targetId': 'TODO',
-  'PUT /portal/applications/:applicationId/figures/:figureId': 'TODO',
   // Integrations
   'PUT /console/agent-access': 'TODO',
   'PUT /console/agent-clients/:agentClientId/limit': 'TODO',

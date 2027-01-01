@@ -1531,7 +1531,7 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           impact.getTarget({ tx, context, input: { params: { targetId: created(id) } } }),
       }),
-      route(impactRoutes.updateTarget, impact.updateTarget),
+      route(impactRoutes.updateTarget, impact.updateTarget, changeOf('impact.target', 'targetId')),
       route(impactRoutes.removeTarget, impact.removeTarget),
       route(impactRoutes.listResults, impact.listResults),
       route(impactRoutes.exportResults, impact.exportResults),
@@ -1560,7 +1560,10 @@ export function composeModules(
       route(impactRoutes.reportFigure, impact.reportFigure, {
         replay: ({ tx, id }) => impact.replayFigure(tx, created(id)),
       }),
-      route(impactRoutes.changeFigure, impact.changeFigure),
+      route(impactRoutes.changeFigure, impact.changeFigure, {
+        lastChange: (tx, { applicationId = '', figureId = '' }, _, { session }) =>
+          impact.figureChanged(tx, session.userId, applicationId, figureId),
+      }),
       route(impactRoutes.withdrawFigure, impact.withdrawFigure),
       route(impactRoutes.addFigureEvidence, impact.addFigureEvidence, {
         replay: async ({ tx, input, id }) =>

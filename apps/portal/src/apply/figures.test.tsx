@@ -4,9 +4,10 @@
 // target, the check before sending, the figure sent, the funder's question
 // answered by changing the figure, and an accepted figure left as it is.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { problem, stubApi } from '../testing/api.ts';
 import { APPLICATION_ID, application, applicationServer } from '../testing/apply.ts';
@@ -150,6 +151,38 @@ describe('the figures page', () => {
       value: 165,
       note: '',
     });
+  });
+
+  it('keeps what was typed when the figure has changed elsewhere, and sends it on a second press', async () => {
+    const user = userEvent.setup();
+    const sentOn = figure({ state: 'queried', question: 'Does this count anyone twice?' });
+    let tries = 0;
+    open(`${home}/figures`, figures([sentOn]), {
+      [`PUT ${route}/${FIGURE}`]: () => {
+        tries += 1;
+        return tries === 1
+          ? { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } }
+          : ok(figure({ value: 165, state: 'submitted' }));
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: /^Change/ }));
+    const box = screen.getAllByRole('textbox', { name: /^Figure for People/ })[0];
+    if (box === undefined) throw new Error('No box.');
+    await user.clear(box);
+    await user.type(box, '165');
+    await user.click(screen.getByRole('button', { name: 'Send it again' }));
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(box).toHaveProperty('value', '165');
+    await user.click(screen.getByRole('button', { name: 'Send it again' }));
+    expect(
+      await screen.findByText('Your figure is sent again. The funder will check it.'),
+    ).toBeTruthy();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader)),
+    ).toEqual([sentOn.updatedAt, null]);
   });
 
   it('names the report a figure came in, and takes no other for an indicator with no target', async () => {
