@@ -71,6 +71,7 @@ export function proposableRoutes(routes: readonly Route[]): readonly ProposableR
           carries: proposes.carries,
           does: 'proposes',
           permission: contract.permission,
+          needs: [contract.permission, 'connect.proposals.decide'],
           fields: proposes.fields,
         },
         contract,

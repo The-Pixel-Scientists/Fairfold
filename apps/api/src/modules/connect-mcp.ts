@@ -102,6 +102,7 @@ const draftingTool: DraftingTool = {
   // It sends nothing out: it answers with the new draft's id alone.
   carries: 'internal',
   does: 'drafts',
+  needs: [],
   inputSchema: z.toJSONSchema(agentDraftInputSchema, { io: 'input' }),
 };
 
@@ -159,13 +160,14 @@ export function toolCatalogue(routes: readonly Route[]): readonly CatalogueTool[
         module: contract.module,
         carries,
         does: 'reads',
+        needs: contract.permission === null ? [] : [contract.permission],
         contract,
         ...inputOf(contract),
       },
     ];
   });
   const proposals = proposableRoutes(routes).map((change): ProposingTool => {
-    const { name, title, module, carries, does } = change.tool;
+    const { name, title, module, carries, does, needs } = change.tool;
     return {
       kind: 'propose',
       name,
@@ -173,6 +175,7 @@ export function toolCatalogue(routes: readonly Route[]): readonly CatalogueTool[
       module,
       carries,
       does,
+      needs,
       inputSchema: z.toJSONSchema(proposalInput(change), {
         io: 'input',
         unrepresentable: 'any',

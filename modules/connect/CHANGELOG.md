@@ -10,6 +10,7 @@ release brought is on the
 
 - The audit log says which agent made a call, the tool it used and the records
   it read, for calls made before this release too.
+- Connecting an agent offers only the tools your own role can use.
 
 ## v1.2.3
 

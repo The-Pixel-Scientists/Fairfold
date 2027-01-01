@@ -348,6 +348,15 @@ describe('a member approves an agent', () => {
     );
     expect(consent.client.id).toBe(agentA);
     expect(consent.tools.map(({ name }) => name)).toEqual([LIST, READ]);
+    // An administrator may connect an agent and reads no applications, so neither is offered (#1205).
+    const none = await answer<{ tools: unknown[] }>(
+      asMember(
+        adminA,
+        'GET',
+        `/console/agent-consent?clientId=${agentA}&redirectUri=${encodeURIComponent(REDIRECT)}`,
+      ),
+    );
+    expect(none.tools).toEqual([]);
 
     const { redirectTo, code } = await approve(managerA, agentA);
     expect(redirectTo.origin + redirectTo.pathname).toBe(REDIRECT);
