@@ -46,7 +46,12 @@ interface Partnerships {
   partnerships: {
     partnerId: string;
     role: string;
-    submission: { id: string; lead: { id: string }; awardMinor: number | null };
+    submission: {
+      id: string;
+      lead: { id: string };
+      awardMinor: number | null;
+      offerWithdrawn?: true;
+    };
   }[];
 }
 
@@ -144,6 +149,7 @@ describe('partners', () => {
     expect(only?.submission.id).toBe(first);
     expect(only?.submission.lead.id).toBe(lead);
     expect(only?.submission.awardMinor).toBe(2_000_000);
+    expect(only?.submission.offerWithdrawn).toBeUndefined();
     const people = await answer<Partnerships>(
       t.send(t.managerA, 'GET', `/console/partnerships?person=${person}`),
     );
@@ -167,6 +173,28 @@ describe('partners', () => {
     expect(events).toHaveLength(2);
     expect(JSON.stringify(events)).not.toContain('evening');
     expect(await t.events('grants.application.partner_removed', [first])).toHaveLength(1);
+  });
+
+  it('says that an offer was withdrawn, and measures no share against it (#1207)', async () => {
+    const { first, other } = await twoSubmissions();
+    await answer(
+      t.send(t.managerA, 'POST', path(first), {
+        role: 'delivery_partner',
+        organisationId: other,
+        shareMinor: 500_000,
+      }),
+    );
+    await answer(
+      t.send(t.managerA, 'POST', `/console/submissions/${first}/lifecycle/status`, {
+        status: 'offer_withdrawn',
+        effectiveOn: '2026-12-01',
+      }),
+    );
+    expect(await list(first)).toMatchObject({ sharedMinor: 500_000, awardMinor: null });
+    const { partnerships } = await answer<Partnerships>(
+      t.send(t.managerA, 'GET', `/console/partnerships?organisation=${other}`),
+    );
+    expect(partnerships.map(({ submission }) => submission.offerWithdrawn)).toEqual([true]);
   });
 
   it('refuses a change made from an older copy, and keeps what the note said', async () => {

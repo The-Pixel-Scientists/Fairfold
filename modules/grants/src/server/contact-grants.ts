@@ -2,7 +2,7 @@
 //
 // The grants an erasure would leave with nobody to write to (#1127), for
 // the platform's erasure page (ADR 0016): each one awarded and released, not
-// closed, whose applicant is this person. Nothing while grants is switched
+// closed and its offer not withdrawn, whose applicant is this person. Nothing while grants is switched
 // off, as nobody could open them.
 
 import type { DB } from '@pixel-scientists/db/generated/grants';
@@ -10,6 +10,7 @@ import { currencyOf } from '@pixel-scientists/domain/platform';
 import type { ContactGrants } from '@pixel-scientists/domain/platform/subject-access';
 import { organisationNames } from '@pixel-scientists/party/server';
 
+import { withdrawnOffers } from './award/status.ts';
 import type { Tx } from './programme/tables.ts';
 import { grantsIsOn } from './timeline-reads.ts';
 
@@ -26,7 +27,7 @@ type Tables = Pick<
 /** The first awarded comes first. */
 export async function contactGrants(tx: Tx, personId: string): Promise<ContactGrants> {
   if (!(await grantsIsOn(tx))) return { grants: [] };
-  const rows = await tx
+  const found = await tx
     .$extendTables<Tables>()
     .selectFrom('grants.decision as d')
     .innerJoin('grants.application as a', 'a.id', 'd.application_id')
@@ -62,6 +63,12 @@ export async function contactGrants(tx: Tx, personId: string): Promise<ContactGr
     .orderBy('d.recorded_at')
     .orderBy('a.id')
     .execute();
+  // Nothing more is due on an offer withdrawn, so nobody has to take it over (#1207).
+  const takenBack = await withdrawnOffers(
+    tx,
+    found.map((row) => row.id),
+  );
+  const rows = found.filter((row) => !takenBack.has(row.id));
   const organisations = await organisationNames(
     tx,
     rows.flatMap((row) => row.organisation_id ?? []),

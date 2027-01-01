@@ -218,6 +218,9 @@ Things to know when you query it:
 - **`fct_commitment` holds released awards only.** An award that has been decided
   but not released is not in the file, in any table. In `fct_application`,
   `outcome` and `commitment_id` are empty until the decision is released.
+- **An award whose offer was withdrawn keeps its row**, for what was paid on it.
+  Its `current_amount_minor` is 0, so leave out the rows where it is 0 to count
+  or total awards. `agg_commitment_month` leaves them out already.
 - **A budget shows the plan to everyone and the award only once released.**
   In `fct_budget_line`, `planned_minor` is what the application asked for,
   by category and year or quarter. `contracted_minor` and `actual_minor` are
@@ -415,6 +418,7 @@ FROM fct_commitment_current c
 JOIN dim_organisation_current o ON o.organisation_id = c.organisation_id
 JOIN dim_programme_current p ON p.programme_id = c.programme_id
 JOIN dim_date d ON d.date = c.committed_on
+WHERE c.current_amount_minor > 0
 ORDER BY c.committed_on, o.name;
 ```
 
@@ -455,6 +459,7 @@ SELECT d.fiscal_year,
 FROM fct_commitment_current c
 JOIN dim_programme_current p ON p.programme_id = c.programme_id
 JOIN dim_date d ON d.date = c.committed_on
+WHERE c.current_amount_minor > 0
 GROUP BY d.fiscal_year, d.fiscal_quarter, p.title
 ORDER BY d.fiscal_year, d.fiscal_quarter, p.title;
 ```
@@ -469,7 +474,7 @@ SELECT r.title AS round,
        (coalesce(sum(c.amount_minor), 0) / 100.0)::numeric(14,2) AS committed
 FROM dim_round_current r
 LEFT JOIN fct_application_current a ON a.round_id = r.round_id
-LEFT JOIN fct_commitment_current c ON c.commitment_id = a.commitment_id
+LEFT JOIN fct_commitment_current c ON c.commitment_id = a.commitment_id AND c.current_amount_minor > 0
 GROUP BY r.round_id, r.title, r.budget_minor
 ORDER BY r.title;
 ```

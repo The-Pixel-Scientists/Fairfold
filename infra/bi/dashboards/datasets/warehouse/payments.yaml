@@ -2,7 +2,9 @@
 #
 # Every released award with its programme, what it is committed at now and
 # what has been paid. An award is committed at its last applied variation,
-# or its decision, less what its closeout released. An instalment counts as
+# or its decision, less what its closeout released. One whose offer was
+# withdrawn is committed at what was paid before, and is left out where
+# nothing was. An instalment counts as
 # paid once staff record it paid, or once the bank pays it through
 # Payments. Amounts are in major units.
 table_name: payments
@@ -11,9 +13,9 @@ description: Money committed and paid on released awards, by programme.
 sql: |-
   SELECT p.title AS programme,
          c.currency AS currency,
-         (COALESCE(v.award_after_minor, c.amount_minor) - COALESCE(x.released_minor, 0)) / 100.0 AS committed,
+         now.committed_minor / 100.0 AS committed,
          COALESCE(paid.amount_minor, 0) / 100.0 AS paid,
-         (COALESCE(v.award_after_minor, c.amount_minor) - COALESCE(x.released_minor, 0) - COALESCE(paid.amount_minor, 0)) / 100.0 AS to_pay,
+         (now.committed_minor - COALESCE(paid.amount_minor, 0)) / 100.0 AS to_pay,
          x.closeout_id IS NOT NULL AS closed
     FROM warehouse.fct_commitment_current AS c
     JOIN warehouse.dim_programme_current AS p ON p.programme_id = c.programme_id
@@ -33,6 +35,12 @@ sql: |-
           ON f.source_module = 'grants' AND f.source_id = i.instalment_id AND f.paid_on IS NOT NULL
        WHERE i.application_id = a.application_id AND (i.paid_on IS NOT NULL OR f.payment_id IS NOT NULL)
     ) AS paid ON true
+    CROSS JOIN LATERAL (
+      SELECT CASE WHEN c.current_amount_minor = 0 THEN COALESCE(paid.amount_minor, 0)
+                  ELSE COALESCE(v.award_after_minor, c.amount_minor) - COALESCE(x.released_minor, 0)
+             END AS committed_minor
+    ) AS now
+   WHERE c.current_amount_minor IS DISTINCT FROM 0 OR paid.amount_minor > 0
 main_dttm_col: null
 filter_select_enabled: true
 uuid: 0e885041-1c26-4184-9f4d-3a7f20e8bd64

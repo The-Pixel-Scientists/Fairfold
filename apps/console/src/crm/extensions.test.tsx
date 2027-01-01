@@ -164,6 +164,40 @@ describe("an organisation's record in CRM", () => {
     expect(sent.filter((request) => request.key === submissionsKey)).toHaveLength(1);
   });
 
+  it('says that the offer of a grant it is a partner on was withdrawn (#1207)', async () => {
+    const partnership = (n: number, change: Record<string, unknown> = {}) => ({
+      partnerId: uuid(900 + n),
+      role: 'delivery_partner',
+      currency: 'GBP',
+      shareMinor: null,
+      submission: {
+        id: uuid(800 + n),
+        lead: { id: uuid(950), name: 'Mill Lane Trust' },
+        programme: { id: uuid(300), title: 'Community Fund' },
+        round: { id: uuid(301), title: 'Autumn 2026' },
+        awardMinor: 1_000_000,
+        ...change,
+      },
+    });
+    stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['grants', 'crm'] })),
+      [recordKey]: ok(record),
+      [timelineKey]: ok({ interactions: [], nextCursor: null }),
+      [grantsKey]: ok(register([])),
+      [submissionsKey]: ok(applications),
+      [`GET /console/partnerships?organisation=${ORGANISATION}`]: ok({
+        partnerships: [partnership(1), partnership(2, { offerWithdrawn: true })],
+      }),
+    });
+    openConsole(page);
+
+    const panel = await screen.findByRole('region', { name: 'Partner on' });
+    const [standing, withdrawn] = within(panel).getAllByRole('row').slice(1);
+    expect(standing?.textContent).toContain('£10,000');
+    expect(withdrawn?.textContent).toContain('Offer withdrawn');
+    expect(withdrawn?.textContent).not.toContain('£10,000');
+  });
+
   it('adds nothing, and asks nothing, while grants is off for the funder', async () => {
     const sent = stubApi({
       [SESSION]: ok(consoleSession({ modules: ['crm'] })),

@@ -20,6 +20,7 @@ import type {
   PartnershipsQuery,
 } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
+import { withdrawnOffers } from '../award/status.ts';
 import { applicationCurrency } from '../currency.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import type { NoteArgs } from '../notes/context.ts';
@@ -98,7 +99,9 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
 
   const gone = partiesGone;
 
+  /** What the partners share: nothing before an award, or once its offer is withdrawn (#1207). */
   async function awardOf(tx: Tx, applicationId: string): Promise<number | null> {
+    if ((await withdrawnOffers(tx, [applicationId])).size > 0) return null;
     const decision = await partnerDb(tx)
       .selectFrom('grants.decision')
       .select('amount_minor')
@@ -381,6 +384,10 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
     else return { partnerships: [] };
     const rows = await query.execute();
     const leads = await applicantNames(tx, rows.map(applicantParty));
+    const takenBack = await withdrawnOffers(
+      tx,
+      rows.flatMap((row) => (row.amount_minor === null ? [] : [row.application_id])),
+    );
     return {
       partnerships: rows.map((row) => ({
         partnerId: row.id,
@@ -393,6 +400,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
           programme: { id: row.programme_id, title: row.programme_title },
           round: { id: row.round_id, title: row.round_title },
           awardMinor: asMinor(row.amount_minor),
+          ...(takenBack.has(row.application_id) ? { offerWithdrawn: true as const } : {}),
         },
       })),
     };

@@ -47,7 +47,8 @@ it. Each shows "Data as of", the time of the snapshot it was loaded from.
 Things to know when you read them:
 
 - Only released awards count. A decision that has not been released shows as
-  "No decision released".
+  "No decision released". An award whose offer was withdrawn is left out.
+  **Payments** keeps one only for what was paid on it.
 - Amounts are shown per currency and are never added across currencies.
 - The dashboards use your financial year, as set in the console.
 

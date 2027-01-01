@@ -46,7 +46,9 @@ function PartnershipsTable({ rows }: { rows: readonly Partnership[] }) {
       cell: (row) =>
         row.submission.awardMinor === null
           ? 'Not awarded'
-          : pounds(row.submission.awardMinor, row.currency),
+          : row.submission.offerWithdrawn
+            ? 'Offer withdrawn'
+            : pounds(row.submission.awardMinor, row.currency),
     },
     {
       key: 'share',

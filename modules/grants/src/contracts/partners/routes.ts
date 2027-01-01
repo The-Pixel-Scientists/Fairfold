@@ -59,7 +59,10 @@ export const partnerListSchema = z.object({
   partners: z.array(partnerSchema),
   /** The round's currency, which every amount here is in. */
   currency: currencySchema,
-  /** What the partners' shares add up to, and the award where there is one, both in minor units. */
+  /**
+   * What the partners' shares add up to, and the award where there is one, both in minor units.
+   * An award whose offer was withdrawn is none.
+   */
   sharedMinor: z.int(),
   awardMinor: z.int().nullable(),
 });
@@ -116,6 +119,8 @@ export const partnershipSchema = z.object({
     round: z.object({ id: idSchema, title: z.string() }),
     /** The award, once one is released; null before or without one. */
     awardMinor: z.int().nullable(),
+    /** Whether the funder has withdrawn the offer since. Absent when it has not. */
+    offerWithdrawn: z.literal(true).optional(),
   }),
 });
 

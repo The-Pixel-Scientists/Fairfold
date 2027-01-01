@@ -125,7 +125,7 @@ function details(
     rows.push(['Organisation', plain(organisation)]);
   }
   if (showsDecision(requester, application)) {
-    const { outcome, amountMinor, currency } = application.decision;
+    const { outcome, amountMinor, currency, offerWithdrawn } = application.decision;
     rows.push(['Decision', outcomes[outcome]]);
     if (amountMinor !== null) {
       rows.push([
@@ -136,6 +136,7 @@ function details(
         ),
       ]);
     }
+    if (offerWithdrawn === true) rows.push(['Offer', 'Withdrawn']);
   }
   return rows;
 }
