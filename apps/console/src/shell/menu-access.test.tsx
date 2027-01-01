@@ -50,15 +50,19 @@ const routes = [
       .flatMap((exports) => Object.values(exports))
       .flatMap(routesIn),
   ),
-].map(({ method, path, permission }) => ({
-  method,
-  path,
-  permission,
-  address: new RegExp(`^${path.replace(/:[A-Za-z]+/g, '[^/]+')}$`),
-}));
+];
+
+/** Whether an address is one of a route's, whose path names its parameters `:fundId`. */
+function isAt(path: string, address: string): boolean {
+  const [parts, given] = [path.split('/'), address.split('/')];
+  return (
+    parts.length === given.length &&
+    parts.every((part, i) => (part.startsWith(':') ? given[i] !== '' : part === given[i]))
+  );
+}
 
 function permissionFor(method: string, path: string): string | null {
-  const found = routes.filter((route) => route.method === method && route.address.test(path));
+  const found = routes.filter((route) => route.method === method && isAt(route.path, path));
   const route = found.find((each) => each.path === path) ?? found[0];
   if (route === undefined) throw new Error(`No contract for ${method} ${path}`);
   return route.permission;

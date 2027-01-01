@@ -81,21 +81,6 @@ export const recordPersonChange = (
     fieldChanges('person', current, next),
   );
 
-/** Says that the changes from here on are an import's, or no longer, which the column's default keeps (migration 0644). */
-export async function markImport(tx: Tx, on: boolean): Promise<void> {
-  await tx
-    .selectNoFrom((eb) =>
-      eb
-        .fn<string>('set_config', [
-          eb.val('app.party_import'),
-          eb.val(on ? 'on' : ''),
-          eb.lit(true),
-        ])
-        .as('marked'),
-    )
-    .execute();
-}
-
 /**
  * The fields of each party whose last change was not an import's, with when
  * it was made. A change from before imports were marked is left out.

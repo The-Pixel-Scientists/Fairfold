@@ -8,10 +8,10 @@
 import type { IncomingHttpHeaders } from 'node:http';
 
 import {
+  currentTenant,
   lockLastChange,
   lockTenantChange,
   type CheckedTable,
-  type TenantId,
 } from '@pixel-scientists/db';
 import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 
@@ -57,10 +57,8 @@ export const tenantChange: { lastChange: LastChange } = {
  * Holds a name in the tenant until the transaction ends, so that saves of
  * something with no row of its own to lock take turns. Answers the tenant.
  */
-export async function takeTurns(tx: TenantTransaction, name: string): Promise<TenantId> {
-  const { tenant } = await tx
-    .selectNoFrom((eb) => eb.fn<TenantId>('app.current_tenant_id', []).as('tenant'))
-    .executeTakeFirstOrThrow();
+export async function takeTurns(tx: TenantTransaction, name: string) {
+  const tenant = await currentTenant(tx);
   await tx
     .selectNoFrom((eb) =>
       eb

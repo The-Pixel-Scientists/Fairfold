@@ -10,6 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase, internalsOf } from '../src/database.ts';
 import {
   allowLongWaits,
+  currentTenant,
+  markPartyImport,
   TenantLeakError,
   trustedJobRequest,
   trustedSessionUser,
@@ -280,6 +282,41 @@ describe('trustedTenantId', () => {
     ['a uuid with SQL after it', "7d0f3f5e-0c1b-4a57-9d43-6c2b1f0a9e01'; RESET ALL; --"],
   ])('refuses %s', (_, value) => {
     expect(() => trustedTenantId(value)).toThrow('A tenant id must be a uuid in lower case.');
+  });
+});
+
+describe('currentTenant', () => {
+  it('is the tenant the transaction was opened for', async () => {
+    const db = createDatabase(databaseSettings('app_api', 1));
+    try {
+      expect(await withTenant(db, tenantA, currentTenant)).toBe(tenantA);
+    } finally {
+      await db.destroy();
+    }
+  });
+});
+
+describe('markPartyImport', () => {
+  it('marks its own transaction alone, until it says no longer', async () => {
+    const db = createDatabase(databaseSettings('app_api', 1));
+    const marked = (trx: Kysely<unknown>) =>
+      sql<{ marked: string | null }>`
+        SELECT pg_catalog.current_setting('app.party_import', true) AS marked
+      `
+        .execute(trx)
+        .then(({ rows }) => rows[0]?.marked);
+    try {
+      await withTenant(db, tenantA, async (trx) => {
+        await markPartyImport(trx, true);
+        expect(await marked(trx)).toBe('on');
+        await markPartyImport(trx, false);
+        expect(await marked(trx)).toBe('');
+        await markPartyImport(trx, true);
+      });
+      expect((await withTenant(db, tenantA, marked)) ?? '').toBe('');
+    } finally {
+      await db.destroy();
+    }
   });
 });
 

@@ -6,6 +6,7 @@
 // a staff change by hand, so it checks the record can change, locks it
 // against a merge and keeps the value history.
 
+import { markPartyImport } from '@pixel-scientists/db';
 import { readCustomValues } from '@pixel-scientists/domain/platform';
 
 import {
@@ -17,7 +18,7 @@ import {
   type PartyKind,
 } from '../contracts/index.ts';
 import { changePartyFields } from './fields.ts';
-import { changedByHand, markImport } from './history.ts';
+import { changedByHand } from './history.ts';
 import { mayCreate, type NewRecordDependencies } from './new-records.ts';
 import { addIdentifier, changeOrganisation, changePerson, partyState } from './records.ts';
 import { partyDb, type PartyDb, type Tx } from './tables.ts';
@@ -130,7 +131,7 @@ export function partyImportRecords(deps: NewRecordDependencies): PartyImportReco
         throw deps.forbidden();
       }
       if ((await partyState(db, change.id, change.kind)) !== 'open') return 'closed';
-      await markImport(tx, true);
+      await markPartyImport(tx, true);
       const updated: string[] = [];
       let identifierAdded = false;
       if (change.kind === 'organisation') {
@@ -161,7 +162,7 @@ export function partyImportRecords(deps: NewRecordDependencies): PartyImportReco
         );
         if (outcome?.changed === true) updated.push(`${change.kind}.custom`);
       }
-      await markImport(tx, false);
+      await markPartyImport(tx, false);
       return { updated, identifierAdded };
     },
   };

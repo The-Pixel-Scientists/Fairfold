@@ -71,6 +71,8 @@ export { sessionContext, touchSession, type SessionContextRow } from './sessions
 export { isLoopbackHost, readSecret, readSetting, type Env } from './settings.ts';
 export {
   allowLongWaits,
+  currentTenant,
+  markPartyImport,
   nameApiClient,
   nameSessionToken,
   TenantLeakError,

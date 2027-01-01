@@ -814,16 +814,15 @@ describe('value history reads', () => {
           )
         ).rows[0]?.user_id,
       });
-      for (const [value, setting] of [
-        ['https://file.example.org', 'on'],
-        ['https://hand.example.org', ''],
+      for (const [value, imported] of [
+        ['https://file.example.org', true],
+        ['https://hand.example.org', false],
       ]) {
-        await client.query("SELECT set_config('app.party_import', $1, true)", [setting]);
         await client.query(
           `INSERT INTO party.value_history
-             (tenant_id, party_id, party_kind, field_id, new_value, changed_by)
-           VALUES ($1, $2, 'organisation', 'organisation.website', $3, $4)`,
-          [a.tenant.id, id, value, a.member],
+             (tenant_id, party_id, party_kind, field_id, new_value, changed_by, by_import)
+           VALUES ($1, $2, 'organisation', 'organisation.website', $3, $4, $5)`,
+          [a.tenant.id, id, value, a.member, imported],
         );
       }
       return id;
