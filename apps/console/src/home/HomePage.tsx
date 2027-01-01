@@ -29,6 +29,7 @@ import {
 import type { SwitchableModuleId } from '@pixel-scientists/domain/platform';
 import { AwardedPaidYears, figureNotes } from '@pixel-scientists/grants/console';
 
+import { AskForBackupCodes } from '../account/security/BackupCodesSection.tsx';
 import { AskForName } from '../account/preferences/OwnName.tsx';
 import type { NavigationSession } from '../shell/navigation.ts';
 import { HOME_DASHBOARDS, HOME_REPORTS, loadHome, tasksShownFirst } from './home.ts';
@@ -401,6 +402,7 @@ function HomeFor({ session }: { session: SessionData }) {
         }
       />
       <AskForName />
+      <AskForBackupCodes />
       <WhenLoaded state={state} label="Loading what is waiting for you" retry={retry}>
         {(home) => (
           <>

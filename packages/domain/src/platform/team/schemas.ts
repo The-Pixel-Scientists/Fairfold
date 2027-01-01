@@ -48,7 +48,7 @@ export const memberSchema = z.object({
 
 export type Member = z.infer<typeof memberSchema>;
 
-/** A pending invitation. Accepted, revoked and expired ones are not listed. */
+/** A pending invitation, one that ran out among them. Accepted and revoked ones are not listed. */
 export const invitationSchema = z.object({
   id: idSchema,
   email: z.string(),
@@ -58,6 +58,8 @@ export const invitationSchema = z.object({
   invitedBy: idSchema.nullable().optional(),
   /** Whoever sent it has left or can no longer manage the team, so its link does not work. */
   ended: z.literal(true).optional(),
+  /** Its time is up, so its link does not work. */
+  expired: z.literal(true).optional(),
 });
 
 export type Invitation = z.infer<typeof invitationSchema>;

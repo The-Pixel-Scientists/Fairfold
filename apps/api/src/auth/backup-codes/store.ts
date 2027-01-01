@@ -65,10 +65,10 @@ export async function useBackupCode(
   return hmacs.length;
 }
 
-/** How many codes the user has left. */
-export async function countCodes(db: Kysely<unknown>, userId: string): Promise<number> {
+/** How many codes the user has left, or undefined if they have no authenticator. */
+export async function countCodes(db: Kysely<unknown>, userId: string): Promise<number | undefined> {
   const row = await confirmed(db, userId).executeTakeFirst();
-  return decodeSet(row?.backup_codes ?? null)?.hmacs.length ?? 0;
+  return row && (decodeSet(row.backup_codes)?.hmacs.length ?? 0);
 }
 
 /** Remove the user's set, with the authenticator it backs up. */

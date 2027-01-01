@@ -322,7 +322,7 @@ describe('listing the team', { timeout: 60_000 }, () => {
     ]);
   });
 
-  it('shows only pending invitations that have not expired', async () => {
+  it('shows pending invitations, and says which have run out (#1203)', async () => {
     const pending = await call(admin, 'POST', '/invitations', {
       email: `${testSlug()}@example.test`,
       roles: ['reviewer'],
@@ -346,15 +346,26 @@ describe('listing the team', { timeout: 60_000 }, () => {
 
     const { invitations } = await team(admin);
     expect(invitations.map((invitation) => invitation.id)).toContain(kept?.id);
-    expect(invitations.map((invitation) => invitation.id)).not.toContain(old?.id);
+    expect(invitations.find(({ id }) => id === kept?.id)).not.toHaveProperty('expired');
+    expect(invitations.find(({ id }) => id === old?.id)).toMatchObject({ expired: true });
     expect(invitations.map((invitation) => invitation.id)).not.toContain(gone?.id);
-    expect(Object.keys(invitations[0] ?? {}).sort()).toEqual([
+    expect(Object.keys(invitations.find(({ id }) => id === kept?.id) ?? {}).sort()).toEqual([
       'email',
       'expiresAt',
       'id',
       'invitedBy',
       'roles',
     ]);
+
+    // Inviting the person again replaces it.
+    const again = await call(admin, 'POST', '/invitations', {
+      email: old?.email,
+      roles: ['reviewer'],
+    });
+    expect(again.statusCode, again.body).toBe(201);
+    expect(
+      (await team(admin)).invitations.filter(({ email }) => email === old?.email),
+    ).toMatchObject([{ id: again.json<Invitation>().id }]);
   });
 });
 

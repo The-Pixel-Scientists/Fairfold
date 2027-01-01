@@ -64,7 +64,8 @@ If you have none, ask the operator.
 ## Backup codes
 
 Backup codes let you sign in if you lose your authenticator app. Each works
-once. The page shows how many you have left.
+once. The page shows how many you have left. While you have none, the home page
+asks you to save some.
 
 1. Choose **Generate backup codes**, or **Generate new backup codes** if you
    already have some.

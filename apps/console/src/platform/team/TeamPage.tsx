@@ -25,7 +25,7 @@ import type { NavigationSession } from '../../shell/navigation.ts';
 import { loadTimeZone } from '../audit-log/loaders.ts';
 import { ConfirmDialog, EndingInvitations, InviteDialog, RolesDialog } from './ChangeDialogs.tsx';
 import type { DialogProps } from './ChangeDialogs.tsx';
-import { displayName, perform, sentBy } from './change.ts';
+import { displayName, perform, sentBy, works } from './change.ts';
 import type { Change } from './change.ts';
 import { InvitationsTable, MembersTable } from './MembersTable.tsx';
 import { EMERGENCY_ACCESS_PATH, ROLES_PATH } from './paths.ts';
@@ -118,7 +118,7 @@ function TeamView() {
   const invite = () => {
     setOpen({ kind: 'invite' });
   };
-  const waiting = team?.invitations.filter(({ ended }) => ended !== true).length ?? 0;
+  const waiting = team?.invitations.filter(works).length ?? 0;
   const ending = (member: Member) => (
     <EndingInvitations invitations={sentBy(team?.invitations ?? [], member)} />
   );

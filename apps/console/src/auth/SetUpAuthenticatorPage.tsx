@@ -91,6 +91,10 @@ function SetUp() {
             <li>Install an authenticator app on your phone, if you do not have one.</li>
             <li>In the app, add an account and type in the set-up key below.</li>
             <li>Enter the 6-digit code the app shows, then finish.</li>
+            <li>
+              Once you are in, open Account security and save your backup codes. They let you sign
+              in if you lose your phone.
+            </li>
           </ol>
           <AuthenticatorKey secret={setup.key} uri={setup.uri} />
           <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">

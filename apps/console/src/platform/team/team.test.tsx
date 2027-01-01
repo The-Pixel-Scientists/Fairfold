@@ -427,6 +427,16 @@ describe('changing a member', () => {
     });
   });
 
+  it('says which invitation ran out before the person joined, and counts it as waiting no more (#1203)', async () => {
+    await openTeam({
+      [TEAM]: team(undefined, [{ ...invitation, expired: true }]),
+    });
+    const row = within(await screen.findByRole('row', { name: /fatima@example\.org/ }));
+    expect(row.getByText(/^Ran out on 4 November 2026, 5:00pm before they joined\./)).toBeTruthy();
+    expect(row.getByRole('button', { name: /^Revoke invitation/ })).toBeTruthy();
+    expect(screen.queryByText(/and 1 invitation is waiting/)).toBeNull();
+  });
+
   it('revokes an invitation after confirming', async () => {
     const user = userEvent.setup();
     await openTeam({ [`DELETE /console/team/invitations/${invitation.id}`]: { status: 204 } });

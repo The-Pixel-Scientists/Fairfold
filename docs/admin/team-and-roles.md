@@ -30,6 +30,9 @@ organisation, or as somebody else, the page says so and offers to sign out
 first. To cancel an invitation, choose the revoke button on its row and
 confirm.
 
+If the 7 days pass and they have not joined, the invitation shows when it ran
+out. Invite them again, or revoke it to take it off the page.
+
 An invitation ends early if whoever sent it leaves the team, is suspended or
 can no longer manage it. It then shows as ended, and you can invite the person
 again. Before you make such a change, the page names the invitations that end
