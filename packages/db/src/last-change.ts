@@ -7,7 +7,13 @@ import { sql, type Transaction } from 'kysely';
 
 /** Every table whose saves are checked. Each is named here, and never built at run time. */
 const TABLES = {
+  'app.import_source': sql.table('app.import_source'),
+  'app.question_bank': sql.table('app.question_bank'),
+  'app.task': sql.table('app.task'),
+  'app.team': sql.table('app.team'),
   'app.tenant_role': sql.table('app.tenant_role'),
+  'app.warehouse_feed': sql.table('app.warehouse_feed'),
+  'app.warehouse_source': sql.table('app.warehouse_source'),
   'assure.monitoring_visit': sql.table('assure.monitoring_visit'),
   'atlas.gap': sql.table('atlas.gap'),
   'cases.action': sql.table('cases.action'),
@@ -17,6 +23,9 @@ const TABLES = {
   'cases.client': sql.table('cases.client'),
   'cases.flag': sql.table('cases.flag'),
   'cases.goal': sql.table('cases.goal'),
+  'connect.agent_client': sql.table('connect.agent_client'),
+  'connect.api_client': sql.table('connect.api_client'),
+  'connect.webhook': sql.table('connect.webhook'),
   'crm.relationship': sql.table('crm.relationship'),
   'crm.segment': sql.table('crm.segment'),
   'dca.contract': sql.table('dca.contract'),
@@ -93,10 +102,14 @@ export async function lockLastChange<DB>(
 
 /** Every tool's settings, of which an organisation has one row. */
 const SETTINGS = {
+  'app.portal_css': sql.table('app.portal_css'),
+  'app.tenant_theme': sql.table('app.tenant_theme'),
   'assure.risk_setting': sql.table('assure.risk_setting'),
   'atlas.setting': sql.table('atlas.setting'),
   'cases.setting': sql.table('cases.setting'),
+  'connect.agent_settings': sql.table('connect.agent_settings'),
   'dca.settings': sql.table('dca.settings'),
+  'field.setting': sql.table('field.setting'),
   'finance.owed_settings': sql.table('finance.owed_settings'),
   'finder.setting': sql.table('finder.setting'),
   'fundraising.settings': sql.table('fundraising.settings'),
