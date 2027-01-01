@@ -1628,6 +1628,27 @@ describe('an application of their own', () => {
       send('PUT', `/vacancies/${vacancy.id}/selection`, selection(), own),
       'appliedHere',
     );
+
+    // Nor what the panel will ask and listen for, and they do not change or close the job.
+    const asks = {
+      questions: [
+        { id: null, words: 'Why us?', listenFor: 'They have read the plan.', criterionId: null },
+      ],
+    };
+    await answer(send('PUT', `/vacancies/${vacancy.id}/questions`, asks));
+    const shown = await get<Vacancy>(`/vacancies/${vacancy.id}`, own);
+    expect(shown).toMatchObject({ appliedMyself: true, questions: [] });
+    expect(shown.criteria.every(({ guidance }) => guidance === '')).toBe(true);
+    expect(await get<Vacancy>(`/vacancies/${vacancy.id}`)).toMatchObject({
+      appliedMyself: false,
+      questions: [{ words: 'Why us?' }],
+    });
+    await refused(send('PUT', `/vacancies/${vacancy.id}/questions`, asks, own), 'ownJob');
+    await refused(send('PUT', `/vacancies/${vacancy.id}`, vacancyBody(), own), 'ownJob');
+    await refused(send('POST', `/vacancies/${vacancy.id}/copies`, undefined, own), 'ownJob');
+    const shut = { status: 'closed', goAhead: false };
+    await refused(send('POST', `/vacancies/${vacancy.id}/status`, shut, own), 'ownJob');
+
     await close(vacancy);
     await refused(
       send('POST', `/vacancies/${vacancy.id}/sift`, { goAhead: true }, own),

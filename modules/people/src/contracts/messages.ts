@@ -118,6 +118,7 @@ export const peopleRefusals = {
   ownRecord: 'This is about you, so someone else must do it.',
   appliedHere:
     'You have applied for this job yourself, so you cannot see its candidates. Someone else must score and choose them.',
+  ownJob: 'You have applied for this job yourself, so someone else must change it.',
   cleared: 'What was held about this candidate has been deleted, as your settings ask.',
   sameStage: 'They are already at that stage.',
   reasonNeeded: 'Choose why they were not taken further.',

@@ -2403,7 +2403,8 @@
     "needsApproval": true,
     "hiddenFromMe": false,
     "removable": false,
-    "createdAt": "2026-10-07T11:00:00.000Z"
+    "createdAt": "2026-10-07T11:00:00.000Z",
+    "appliedMyself": false
   },
   "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000002/scores": {
     "step": "interview",
@@ -2712,7 +2713,8 @@
     "needsApproval": true,
     "hiddenFromMe": false,
     "removable": false,
-    "createdAt": "2026-09-22T11:00:00.000Z"
+    "createdAt": "2026-09-22T11:00:00.000Z",
+    "appliedMyself": false
   },
   "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000003/scores": {
     "step": "interview",
@@ -3016,7 +3018,8 @@
     "needsApproval": true,
     "hiddenFromMe": true,
     "removable": false,
-    "createdAt": "2026-11-06T12:00:00.000Z"
+    "createdAt": "2026-11-06T12:00:00.000Z",
+    "appliedMyself": false
   },
   "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000001/scores": {
     "step": "sift",
@@ -3386,7 +3389,8 @@
     "needsApproval": true,
     "hiddenFromMe": true,
     "removable": true,
-    "createdAt": "2026-12-17T12:00:00.000Z"
+    "createdAt": "2026-12-17T12:00:00.000Z",
+    "appliedMyself": false
   },
   "GET /console/recruitment/vacancies/00000000-0000-4000-8000-000000000005/scores": {
     "step": "sift",

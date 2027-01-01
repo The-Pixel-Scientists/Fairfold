@@ -83,9 +83,10 @@ names show, each application links to the other. **Applied** counts them once.
 
 **Someone who has applied for the job sees none of its candidates.** They cannot
 open, score, move, interview or make an offer to any of them, themselves included,
-or read their files, references or answers to the job's form. They cannot change
-the criteria, the panel or the references, or finish shortlisting either. Lists
-leave those candidates out. There is no setting that lifts this. Any scores they had sent before they applied
+or read their files, references or answers to the job's form. They are not shown
+the interview questions or what the panel looks for. They cannot change or copy
+the job, open or close it, or finish shortlisting either. Lists leave those
+candidates out. There is no setting that lifts this. Any scores they had sent before they applied
 go back to unsent and stop counting, so check whether you still have enough.
 
 The **Scores** tab of the vacancy puts everyone's scores side by side.

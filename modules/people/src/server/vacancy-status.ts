@@ -39,7 +39,7 @@ import {
 
 export function vacancyStatusHandlers(deps: PeopleDependencies) {
   const { refuse, field, now } = helpers(deps);
-  const { notApplied } = moving(deps);
+  const { notApplied, leftToOthers } = moving(deps);
   const { held, toVacancy } = vacancyHandlers(deps);
 
   async function setStatus(
@@ -139,6 +139,7 @@ export function vacancyStatusHandlers(deps: PeopleDependencies) {
     const row = await held(tx, input.params.vacancyId);
     if (row.status === 'cancelled') throw refuse('vacancyCancelled');
     if (row.status === status) throw refuse('vacancyChanged');
+    await leftToOthers(tx, context, row.id);
     if (status === 'open') {
       if (row.status === 'asked') throw refuse('beingApproved');
       await readyToOpen(tx, row);

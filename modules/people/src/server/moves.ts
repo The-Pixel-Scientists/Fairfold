@@ -127,6 +127,11 @@ export function moving(deps: PeopleDependencies) {
     if (rows.some((row) => applied.includes(row.vacancy_id))) throw refuse('appliedHere');
   }
 
+  /** The advert, the questions and when the job closes are for somebody who has not applied for it. */
+  async function leftToOthers(tx: Tx, context: PeopleContext, vacancyId: string): Promise<void> {
+    if ((await jobsAppliedFor(tx, context)).includes(vacancyId)) throw refuse('ownJob');
+  }
+
   /**
    * Emails a candidate that there is news, and nothing of what it is. Only
    * someone who applied on the portal has a page there to read it on.
@@ -207,5 +212,5 @@ export function moving(deps: PeopleDependencies) {
     }
   }
 
-  return { hold, jobsAppliedFor, notApplied, move, tell };
+  return { hold, jobsAppliedFor, notApplied, leftToOthers, move, tell };
 }
