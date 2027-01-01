@@ -150,6 +150,7 @@ export const reviewRisk = defineRoute({
   ...risks,
   ...risk,
   method: 'POST',
+  refusesStale: true,
   path: '/console/board-risks/:riskId/review',
   summary: 'Record how a risk is judged today, and when to look again',
   body: riskReviewSchema,

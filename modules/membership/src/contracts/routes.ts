@@ -566,6 +566,7 @@ export const recordMemberAttendance = defineRoute({
   ...events,
   ...event,
   method: 'POST',
+  refusesStale: true,
   path: '/console/membership/events/:eventId/attendance',
   summary: 'Record who came',
   body: recordAttendanceSchema,

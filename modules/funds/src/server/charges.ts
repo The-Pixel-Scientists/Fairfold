@@ -62,6 +62,7 @@ interface FundChargeRecord {
   readonly rule: Rule;
   readonly startsOn: string;
   readonly endsOn: string | null;
+  readonly updatedAt: string;
 }
 
 export interface FundParams {
@@ -124,6 +125,7 @@ export async function readFundCharges(tx: Tx, funds: Funds): Promise<FundChargeR
       'rule_id',
       eb.cast<string>('starts_on', 'text').as('starts_on'),
       eb.cast<string | null>('ends_on', 'text').as('ends_on'),
+      'updated_at',
     ])
     .orderBy('funds.fund_charge.starts_on')
     .orderBy('created_at')
@@ -140,6 +142,7 @@ export async function readFundCharges(tx: Tx, funds: Funds): Promise<FundChargeR
             rule,
             startsOn: row.starts_on,
             endsOn: row.ends_on,
+            updatedAt: iso(row.updated_at),
           },
         ];
   });
@@ -456,6 +459,7 @@ export function chargeHandlers(deps: FundsDependencies) {
           endsOn: charge.endsOn,
           ends: endsOf(charge, taken, book.today),
           next: nextOf(charge, taken),
+          updatedAt: charge.updatedAt,
         };
       }),
       rules: (await readRules(tx, book.funds)).filter(

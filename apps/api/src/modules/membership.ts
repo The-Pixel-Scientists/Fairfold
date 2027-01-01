@@ -44,6 +44,7 @@ import {
   publicMembershipRoutes,
 } from '@pixel-scientists/membership/contracts';
 import {
+  memberAttendanceChange,
   membershipErasure,
   membershipHandlers,
   membershipRepoint,
@@ -328,7 +329,10 @@ export const membershipCompositionAt =
         route(routes.cancelMemberEvent, handlers.cancelMemberEvent),
         route(routes.bookMemberPlace, handlers.bookMemberPlace),
         route(routes.cancelMemberPlace, handlers.cancelMemberPlace),
-        route(routes.recordMemberAttendance, handlers.recordMemberAttendance),
+        route(routes.recordMemberAttendance, handlers.recordMemberAttendance, {
+          lastChange: (tx, { eventId = '' }) =>
+            memberAttendanceChange(tx, { events: sharedEvents }, eventId),
+        }),
 
         route(routes.searchMemberDevelopment, handlers.searchMemberDevelopment),
         route(routes.getMemberDevelopment, handlers.getMemberDevelopment),

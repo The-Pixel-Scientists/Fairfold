@@ -38,6 +38,7 @@ import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
 import { expectOlderCopyRefused, sending } from './older-copy.ts';
+import { expectRecordChanged } from './opened-at.ts';
 import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
 import { events, type Member } from './settings-api.ts';
 
@@ -601,6 +602,28 @@ describe('charges', () => {
     await answer(start(fund, rule.id, '2026-06-01'));
     // The first one cannot go on now, because it would run into the second.
     await refused(end(null), fundsRefusals.chargeOnFund);
+  });
+
+  it('are not ended from a copy that somebody has changed since (#1213)', async () => {
+    const fund = await aFund();
+    const rule = await aRule();
+    const opened = (await answer<FundCharges>(start(fund, rule.id, '2026-01-01'))).charges[0];
+    const end = (endsOn: string | null, openedAt = '') =>
+      t.send(
+        manager,
+        'POST',
+        `/console/funds/${fund.id}/charges/${opened?.id ?? ''}/end`,
+        { endsOn },
+        'console',
+        null,
+        randomUUID(),
+        { 'opened-at': openedAt },
+      );
+    const ended = await answer<FundCharges>(end('2026-03-31', opened?.updatedAt));
+    await expectRecordChanged(end('2025-12-31', opened?.updatedAt));
+    expect(await get<FundCharges>(`/funds/${fund.id}/charges`)).toEqual(ended);
+    const goesOn = await answer<FundCharges>(end(null, ended.charges[0]?.updatedAt));
+    expect(goesOn.charges).toMatchObject([{ endsOn: null }]);
   });
 
   it('keep the rate they were added with, and are archived to stop offering them', async () => {

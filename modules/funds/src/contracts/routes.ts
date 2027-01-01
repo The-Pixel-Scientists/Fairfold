@@ -367,6 +367,7 @@ const endFundCharge = defineRoute({
   ...manage,
   params: z.strictObject({ fundId: idSchema, fundChargeId: idSchema }),
   method: 'POST',
+  refusesStale: true,
   path: '/console/funds/:fundId/charges/:fundChargeId/end',
   summary: 'End a charge on a fund, or let it go on',
   body: fundChargeEndSchema,

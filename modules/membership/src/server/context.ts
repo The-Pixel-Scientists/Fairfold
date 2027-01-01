@@ -284,6 +284,8 @@ export interface MembershipDependencies {
       tx: Tx,
       attendeeIds: readonly string[],
     ) => Promise<ReadonlyMap<string, AttendanceStatus>>;
+    /** When what is recorded of any of these people last changed, or null where there are none. */
+    readonly attendanceChangedAt: (tx: Tx, attendeeIds: readonly string[]) => Promise<Date | null>;
   };
   /** Queues the email a notice row stands for. */
   readonly queueNotice: (

@@ -13,6 +13,8 @@ release brought is on the
 - A member's history shows an entry they removed from their development record.
 - Merging two members who both had a place at the same event to come leaves one
   place, with whichever was paid for.
+- Recording who came to an event is refused once if a colleague has recorded it
+  since the page was opened.
 
 ## v1.2.3
 

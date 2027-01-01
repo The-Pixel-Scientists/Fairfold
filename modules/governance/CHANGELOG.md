@@ -12,6 +12,8 @@ release brought is on the
   asked.
 - A version of a policy cannot be recorded as approved before the version it
   replaces.
+- A risk's review is refused once if a colleague has reviewed or changed the
+  risk since the page was opened.
 
 ## v1.2.3
 

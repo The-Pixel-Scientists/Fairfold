@@ -461,6 +461,7 @@ export const recordInterview = defineRoute({
   ...manage,
   ...slot,
   method: 'POST',
+  refusesStale: true,
   path: '/console/recruitment/interviews/:slotId/outcome',
   summary: 'Record whether a candidate came to their interview',
   body: slotOutcomeSchema,

@@ -70,6 +70,7 @@ import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
 import { expectOlderCopyRefused, sending } from './older-copy.ts';
+import { expectRecordChanged } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -1082,6 +1083,50 @@ describe('shortlisting', () => {
 });
 
 describe('interviews and offers', () => {
+  it('keeps who came from a colleague with an older copy of the list (#1213)', async () => {
+    const vacancy = await anOpenJob();
+    const { id: candidateId } = await aCandidate(vacancy);
+    await answer(move([candidateId], 'Interview', { goAhead: true }));
+    const made = await answer<SlotList>(
+      send('POST', `/vacancies/${vacancy.id}/interviews`, {
+        stageId: stage('Interview'),
+        startsAt: at(5),
+        minutes: 45,
+        gap: 15,
+        count: 1,
+        place: 'Room 2',
+      }),
+      201,
+    );
+    const slotId = made.slots[0]?.id ?? '';
+    await answer(send('POST', `/interviews/${slotId}/candidate`, { candidateId, tell: false }));
+    await rowsOf(
+      t.tenantA,
+      `UPDATE people.slot SET starts_at = starts_at - interval '6 days',
+              ends_at = ends_at - interval '6 days' WHERE id = $1`,
+      [slotId],
+    );
+    const list = () => get<SlotList>(`/interviews?vacancy=${vacancy.id}`);
+    const [opened] = (await list()).slots;
+    const record = (outcome: string, openedAt = '') =>
+      t.send(
+        recruiter,
+        'POST',
+        `${BASE}/interviews/${slotId}/outcome`,
+        { outcome },
+        recruiter.app,
+        null,
+        randomUUID(),
+        { 'opened-at': openedAt },
+      );
+    const { slots } = await answer<SlotList>(record('came', opened?.updatedAt));
+    expect(slots).toMatchObject([{ outcome: 'came' }]);
+    await expectRecordChanged(record('missed', opened?.updatedAt));
+    expect((await list()).slots).toEqual(slots);
+    const again = await answer<SlotList>(record('missed', slots[0]?.updatedAt));
+    expect(again.slots).toMatchObject([{ outcome: 'missed' }]);
+  });
+
   it('goes from a time chosen on the portal to a job accepted, with checks recorded as seen', async () => {
     const vacancy = await anOpenJob();
     const applicant = await anAccount('Iris');

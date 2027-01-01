@@ -121,8 +121,12 @@ export const loadFundCharges = (fundId: string) =>
   call(routes.listFundCharges, { params: { fundId } });
 export const startFundCharge = (fundId: string, body: FundChargeInput) =>
   call(routes.startFundCharge, { params: { fundId }, body });
-export const endFundCharge = (fundId: string, fundChargeId: string, body: FundChargeEnd) =>
-  call(routes.endFundCharge, { params: { fundId, fundChargeId }, body });
+export const endFundCharge = (
+  fundId: string,
+  fundChargeId: string,
+  body: FundChargeEnd,
+  options: OpenedAt,
+) => call(routes.endFundCharge, { params: { fundId, fundChargeId }, body }, options);
 
 export const loadChargeRules = () => call(routes.listChargeRules, {});
 export const createChargeRule = (body: ChargeRuleInput) => call(routes.createChargeRule, { body });

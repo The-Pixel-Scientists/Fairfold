@@ -42,7 +42,7 @@ import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { dcaDependencies } from './dca-parts.ts';
 import { grantsPayments } from './grants-payments.ts';
-import { settingsChange } from './last-changes.ts';
+import { partOf, settingsChange } from './last-changes.ts';
 import { partyLabels } from './party-labels.ts';
 import { switchedOn } from './switched-on.ts';
 import type { ModuleFactory } from './types.ts';
@@ -147,7 +147,11 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
       route(fundsRoutes.getFundStatement, handlers.getFundStatement),
       route(fundsRoutes.listFundCharges, handlers.listFundCharges),
       route(fundsRoutes.startFundCharge, handlers.startFundCharge),
-      route(fundsRoutes.endFundCharge, handlers.endFundCharge),
+      route(
+        fundsRoutes.endFundCharge,
+        handlers.endFundCharge,
+        partOf(['funds.fund', 'fundId'], ['funds.fund_charge', 'fundChargeId']),
+      ),
       route(fundsRoutes.listChargeRules, handlers.listChargeRules),
       route(fundsRoutes.createChargeRule, handlers.createChargeRule),
       route(
