@@ -284119,14 +284119,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -285773,14 +285775,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -286908,14 +286912,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -287995,14 +288001,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -289145,14 +289153,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -290303,14 +290313,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -291400,14 +291412,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -292560,14 +292574,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -293705,14 +293721,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -294826,14 +294844,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -295923,14 +295943,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -297020,14 +297042,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -298127,14 +298151,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -299257,14 +299283,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -300402,14 +300430,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -301520,14 +301550,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -307267,14 +307299,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -517989,14 +518023,16 @@
                                     "minimum": -9007199254740991,
                                     "maximum": 9007199254740991
                                   },
-                                  "canDecide": { "type": "boolean" }
+                                  "canDecide": { "type": "boolean" },
+                                  "needsAuthority": { "type": "boolean" }
                                 },
                                 "required": [
                                   "requestId",
                                   "status",
                                   "approvals",
                                   "requiredApprovals",
-                                  "canDecide"
+                                  "canDecide",
+                                  "needsAuthority"
                                 ],
                                 "additionalProperties": false
                               },
@@ -518414,14 +518450,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -519230,14 +519268,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -519613,14 +519653,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -520001,14 +520043,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -520389,14 +520433,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -520777,14 +520823,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -525698,14 +525746,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -526379,14 +526429,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -527395,14 +527447,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -528008,14 +528062,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -528645,14 +528701,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -529511,14 +529569,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -530124,14 +530184,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
@@ -530747,14 +530809,16 @@
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
                             },
-                            "canDecide": { "type": "boolean" }
+                            "canDecide": { "type": "boolean" },
+                            "needsAuthority": { "type": "boolean" }
                           },
                           "required": [
                             "requestId",
                             "status",
                             "approvals",
                             "requiredApprovals",
-                            "canDecide"
+                            "canDecide",
+                            "needsAuthority"
                           ],
                           "additionalProperties": false
                         },
