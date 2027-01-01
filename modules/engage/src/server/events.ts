@@ -638,12 +638,16 @@ export function eventHandlers(deps: EngageDependencies) {
     const before = await readAttendee(tx, input.params);
     const { organisationId, status } = input.body;
     if (organisationId !== before.organisation_id) await checkOrganisation(tx, organisationId);
-    const changes: Record<string, { before?: string; after?: string }> = {};
+    const changes: Record<string, { before: string | null; after: string | null }> = {};
     if (status !== before.status) {
       changes['engage.event_attendee.status'] = { before: before.status, after: status };
     }
-    if (organisationId !== before.organisation_id)
-      changes['engage.event_attendee.organisation_id'] = {};
+    if (organisationId !== before.organisation_id) {
+      changes['engage.event_attendee.organisation_id'] = {
+        before: before.organisation_id,
+        after: organisationId,
+      };
+    }
     if (Object.keys(changes).length === 0) return toEvent(tx, event);
     await engageDb(tx)
       .updateTable('engage.event_attendee')

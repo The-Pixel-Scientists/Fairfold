@@ -45,10 +45,8 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/case-assessment-forms/:formId/draft': 'TODO',
   'PUT /console/case-services/:serviceId': 'TODO',
   // Communications
-  'PUT /console/events/:eventId/attendees/:attendeeId': 'TODO',
-  'PUT /console/mailing-service/audience': 'TODO',
-  'PUT /console/mailing-service/key': 'TODO',
-  'PUT /console/stories/:storyId/pictures/:pictureId': 'TODO',
+  'PUT /console/mailing-service/audience':
+    'An audience and its purpose are chosen once: a second choice is refused, so none is ever replaced.',
   // Data Protection
   'PUT /console/rights-request-settings': 'TODO',
   'PUT /console/rights-requests/:requestId/tasks/:taskId': 'TODO',

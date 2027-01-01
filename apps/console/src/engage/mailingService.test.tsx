@@ -52,6 +52,7 @@ const link = {
   purpose: 'future_funding' as string | null,
   status: 'working',
   problem: null as string | null,
+  keyChangedAt: stamp,
   syncedAt: stamp as string | null,
   createdAt: stamp,
   endedAt: null as string | null,

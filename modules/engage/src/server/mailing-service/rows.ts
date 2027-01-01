@@ -23,6 +23,7 @@ const columns = [
   'audience_id',
   'audience_name',
   'purpose',
+  'key_changed_at',
   'status',
   'problem',
   'synced_at',
@@ -54,11 +55,20 @@ export async function readLink(
     purpose: row.purpose,
     status: row.status as ServiceLink['status'],
     problem: row.problem as ServiceLink['problem'],
+    keyChangedAt: iso(row.key_changed_at),
     syncedAt: row.synced_at === null ? null : iso(row.synced_at),
     createdAt: iso(row.created_at),
     endedAt: row.ended_at === null ? null : iso(row.ended_at),
   };
 }
+
+/** When the open link was last given a key, for refusing a new one sent from an older page (ADR 0089). */
+export const serviceKeyChange = {
+  lastChange: async (tx: Tx): Promise<Date | null> => {
+    const link = await readLink(tx, { lock: true });
+    return link === null ? null : new Date(link.keyChangedAt);
+  },
+};
 
 export interface ShareRow {
   readonly id: string;

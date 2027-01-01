@@ -41,6 +41,7 @@ import { mailingSendQueue } from '../src/modules/engage.ts';
 import type { Mail } from '../src/modules/types.ts';
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused, sending } from './older-copy.ts';
 import {
   answer,
   rowsOf,
@@ -351,6 +352,29 @@ describe('linking', () => {
     } finally {
       await demo.close();
     }
+  });
+
+  it('takes no new key from a page somebody has given one since, and no second audience (ADR 0089)', async () => {
+    const { link } = await linked();
+    // What the worker does to the link is no new key.
+    await hourly();
+    expect((await overview()).link?.keyChangedAt).toBe(link?.keyChangedAt);
+    await expectOlderCopyRefused<ServiceOverview>(
+      sending(t, manager, { recentAuthAt: new Date() }),
+      {
+        url: `${SERVICE}/key`,
+        read: SERVICE,
+        bodies: [{ apiKey: standInKey }, { apiKey: standInKey }],
+        timeOf: (read) => read.link?.keyChangedAt,
+      },
+    );
+    await runQueued();
+    await refused(
+      'PUT',
+      `${SERVICE}/audience`,
+      { audienceId: standInAudience, purpose: PURPOSE },
+      engageRefusals.serviceAudienceFixed,
+    );
   });
 
   it('stops when the key is refused, and starts again with a new one', async () => {

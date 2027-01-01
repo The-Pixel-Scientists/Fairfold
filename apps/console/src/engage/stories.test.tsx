@@ -46,6 +46,7 @@ const picture = {
   consentIds: [AGREED],
   agreed: true,
   removedAt: null as string | null,
+  updatedAt: stamp,
 };
 
 const story = {

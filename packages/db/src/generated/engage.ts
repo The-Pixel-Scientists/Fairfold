@@ -130,6 +130,7 @@ export interface EngageServiceLink {
   ended_at: Timestamp | null;
   ended_by: string | null;
   id: Generated<string>;
+  key_changed_at: Generated<Timestamp>;
   key_version: number | null;
   problem: string | null;
   purpose: string | null;
