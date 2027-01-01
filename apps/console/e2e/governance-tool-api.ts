@@ -192,7 +192,7 @@ export async function stubGovernance(
       members.push(member);
       return created(member);
     },
-    'POST /console/search': ok({
+    'POST /console/party-search': ok({
       audience: 'staff',
       groups: [
         {

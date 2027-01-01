@@ -205,7 +205,10 @@ export function assistedHandlers(deps: SubmissionDependencies) {
   }: SubmissionArgs<DraftParams & { body: SubmitApplicationInput }>): Promise<Submission> {
     const application = await lockLive(tx, input.params.applicationId);
     await submitDraft(tx, deps, context, application, input.body.basedOn, 'assisted');
-    return (await readSubmission(tx, application.id)) ?? Promise.reject(deps.notFound());
+    return (
+      (await readSubmission(tx, context.membership, application.id)) ??
+      Promise.reject(deps.notFound())
+    );
   }
 
   return {

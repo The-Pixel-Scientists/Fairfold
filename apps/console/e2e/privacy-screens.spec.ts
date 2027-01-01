@@ -46,7 +46,7 @@ async function fixClock(page: Page, time = TODAY) {
 
 /** The platform search, which finds one person. */
 const findsThePerson: Record<string, Handler> = {
-  'POST /console/search': ok({
+  'POST /console/party-search': ok({
     audience: 'staff',
     groups: [
       {

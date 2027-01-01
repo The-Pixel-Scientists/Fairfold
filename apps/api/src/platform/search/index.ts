@@ -13,7 +13,11 @@ import { grantsSearch } from '@pixel-scientists/grants/server';
 import { partySearch } from '@pixel-scientists/party/server';
 import { peopleSearch } from '@pixel-scientists/people/server';
 import { volunteersSearch } from '@pixel-scientists/volunteers/server';
-import { checkSearchProvider, type searchTerm } from '@pixel-scientists/domain/platform/search';
+import {
+  checkSearchProvider,
+  type findParty,
+  type searchTerm,
+} from '@pixel-scientists/domain/platform/search';
 
 import type { Handler } from '../../routes/register.ts';
 import { runSearch, type SearchEntry } from './runner.ts';
@@ -51,3 +55,16 @@ export function searchHandler(
       entries,
     });
 }
+
+/** People and organisations alone: no other tool's provider is asked, whatever the caller holds (#1192). */
+export const findPartyHandler: Handler<typeof findParty> = async ({ tx, context, input }) => {
+  const answer = await runSearch({
+    tx,
+    permissions: context.membership.permissions,
+    audit: context.audit,
+    term: input.body.term,
+    entries: partySearch,
+  });
+  if (answer.audience !== 'staff') throw new Error('The shared record is searched by staff only.');
+  return answer;
+};

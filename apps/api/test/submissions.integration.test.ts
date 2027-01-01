@@ -23,7 +23,7 @@ import {
 } from './applications-api.ts';
 import { switchModule } from './modules-on.ts';
 import { answer, type Method, type Problem } from './programme-api.ts';
-import { events, type Member } from './settings-api.ts';
+import { addMember, events, type Member } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
@@ -423,6 +423,18 @@ describe('reading a submission', () => {
       expect((await read(application.id)).currentOrganisation?.href).toBe(
         `/crm/organisations/${organisationId}`,
       );
+      // Nobody is led to a page that turns them away (#1193).
+      const key = 'custom_reads_only';
+      await asMigratorIn(t.tenantA.id, (client) =>
+        client.query(
+          `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+           VALUES ($1, $2, 'Reads only', $3, $4, $4)`,
+          [t.tenantA.id, key, ['grants.applications.read'], t.managerA.membershipId],
+        ),
+      );
+      const reader = await addMember(t.tenantA, 'console', key);
+      const seen = (await read(application.id, reader)).currentOrganisation;
+      expect(seen).toMatchObject({ name: 'Renamed Allotment Society', href: null });
       // Another tenant's crm switch changes nothing for this one.
       await switchModule(t.tenantB, 'crm');
       await switchModule(t.tenantA, 'crm', false);

@@ -63,6 +63,8 @@ release brought is on the
   submission and its grant, reviewers' scores, votes, labels and saved views.
 - A variation is offered for approval only to somebody whose delegated authority
   covers it.
+- Tabs, buttons and the link to an organisation's current record show only to
+  somebody who can open what they lead to.
 
 ## v1.2.2
 

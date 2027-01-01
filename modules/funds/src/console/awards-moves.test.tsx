@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { staleProblem } from '@pixel-scientists/domain/api';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -189,6 +189,21 @@ describe('the funds an award draws on', () => {
     expect(await screen.findByRole('link', { name: 'General fund' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Save funds' })).toBeNull();
     expect(screen.queryByRole('button', { name: /own funds/ })).toBeNull();
+  });
+
+  it('leads to the grant or the project only for somebody who may open it (#1193)', async () => {
+    const links = async (permissions: string[], use: 'grants' | 'activities') => {
+      cleanup();
+      stubFetch({ ...page, [`GET /award-funds/${AWARD}`]: ok(award({ use })) });
+      open(`/funds/awards/${AWARD}`, session(permissions));
+      await screen.findByRole('link', { name: 'General fund' });
+      return screen.queryAllByRole('link', { name: /^Open the / }).length;
+    };
+    expect(await links([], 'activities')).toBe(0);
+    expect(await links(['grants.applications.read'], 'activities')).toBe(0);
+    expect(await links(['dca.records.read'], 'activities')).toBe(1);
+    expect(await links([], 'grants')).toBe(0);
+    expect(await links(['grants.applications.read'], 'grants')).toBe(1);
   });
 });
 

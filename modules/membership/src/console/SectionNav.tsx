@@ -15,8 +15,10 @@ import {
 
 /** The section's pages, each to those who may open it. */
 export function SectionNav() {
+  const read = useCan('membership.records.read');
   const develop = useCan('membership.development.read');
   const configure = useCan('membership.settings.manage');
+  if (!read) return null;
   return (
     <SectionTabs
       label="Membership sections"

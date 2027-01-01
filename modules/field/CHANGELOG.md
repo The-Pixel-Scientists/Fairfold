@@ -14,6 +14,7 @@ release brought is on the
   own save goes through: its settings.
 - Somebody who only checks the work sent from phones is told so, and what else
   they need to open it.
+- The tabs leave out the overview for somebody who may not read visits.
 
 ## Up to v1.2.0
 

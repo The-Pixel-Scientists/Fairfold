@@ -54,7 +54,8 @@ import {
   undoReturn,
 } from './loaders.ts';
 import { leftOutOf } from './left-out.ts';
-import { PAYMENTS_PATH, payeePath, remittancePath, runPath } from './paths.ts';
+import { PayeeLink } from './owed-parts.tsx';
+import { PAYMENTS_PATH, remittancePath, runPath } from './paths.ts';
 import { runTones } from './PaymentsPage.tsx';
 import { ChoiceForm, Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
@@ -116,9 +117,9 @@ const itemColumnsIn = (
     cell: (item) => (
       <>
         <span className="flex max-w-96 min-w-40 flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal @4xl:max-w-140">
-          <Link to={payeePath(item.payeePartyId)} className="min-w-0 wrap-break-word">
+          <PayeeLink partyId={item.payeePartyId} className="min-w-0 wrap-break-word">
             {item.payeeName}
-          </Link>
+          </PayeeLink>
           {open && item.sanctions !== null && (
             <Tag tone={item.sanctions === 'confirmed' ? 'danger' : 'warning'}>
               {item.sanctions === 'confirmed'

@@ -169,7 +169,7 @@ function stub(
       }),
       'GET /console/visits': ok({ visits: [summary], nextCursor: null }),
       'GET /console/visit-choices': ok({ members: [], checklists: [] }),
-      'POST /console/search': ok(search),
+      'POST /console/party-search': ok(search),
       ...more,
     },
   );

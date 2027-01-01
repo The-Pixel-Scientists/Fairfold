@@ -144,7 +144,7 @@ const api = {
   decisions: `GET /console/boards/${BOARD}/decisions`,
   members: `GET /console/boards/${BOARD}/members`,
   addMember: `POST /console/boards/${BOARD}/members`,
-  search: 'POST /console/search',
+  search: 'POST /console/party-search',
   interests: 'GET /console/declared-interests',
   createInterest: 'POST /console/declared-interests',
   meeting: `GET /console/board-meetings/${MEETING}`,
@@ -391,7 +391,6 @@ describe("a board's members", () => {
     });
     expect(sent.find(({ key }) => key === api.search)?.body).toEqual({
       term: 'Somerville',
-      modules: ['party'],
     });
   });
 

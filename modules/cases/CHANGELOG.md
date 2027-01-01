@@ -17,6 +17,8 @@ release brought is on the
   own save goes through: services, and an assessment form and its draft.
 - Somebody whose role opens no case is told what their role does give, whether
   settings, totals or neither.
+- The tabs leave out the overview for somebody who may not read cases.
+- Choosing an organisation or a person needs only the permission to view them.
 
 ## v1.2.2
 

@@ -52,7 +52,8 @@ import type {
 import { cancelRequest, loadPayments, loadRuns, loadWaiting, makeRun } from './loaders.ts';
 import { PaymentsOverview } from './PaymentsOverview.tsx';
 import { keepLeftOut } from './left-out.ts';
-import { payeePath, runPath } from './paths.ts';
+import { PayeeLink } from './owed-parts.tsx';
+import { runPath } from './paths.ts';
 import { Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
@@ -388,7 +389,7 @@ function Payments({
       cell: (request) => (
         <>
           <span className={nameCell}>
-            <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>
+            <PayeeLink partyId={request.payeePartyId}>{request.payeeName}</PayeeLink>
           </span>
           {request.offerWithdrawn && <Tag tone="danger">Offer withdrawn</Tag>}
           {request.paysAgain !== null && (

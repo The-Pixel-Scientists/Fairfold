@@ -134,7 +134,7 @@ describe('visit form', () => {
     const user = userEvent.setup();
     const sent = stubFetch({
       ...choices,
-      'POST /console/search': {
+      'POST /console/party-search': {
         status: 200,
         body: {
           audience: 'staff',

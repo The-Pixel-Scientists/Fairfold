@@ -17,6 +17,7 @@ release brought is on the
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: periods, budgets, charge rules and the funds on an
   award.
+- The link to an award's grant or project shows only to somebody who can open it.
 
 ## v1.2.1
 

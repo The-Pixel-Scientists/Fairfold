@@ -79,6 +79,19 @@ describe('the payments ledger', () => {
     expect(sent.at(-1)?.key).toBe('GET /ledger?from=2026-11-01&to=2026-11-30');
   });
 
+  it('shows a payee as plain text to somebody who may not open payees (#1193)', async () => {
+    stubFetch({
+      [`GET /ledger?payee=${id(1)}`]: { status: 200, body: ledger([paid(10, '2026-12-02')]) },
+    });
+    open(`/payments/ledger?payee=${id(1)}`, {
+      ...reader,
+      permissions: ['finance.payments.read'],
+    });
+    const table = await screen.findByRole('table', { name: 'Payments made, newest first' });
+    expect(within(table).getByText('Riverside Trust')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Riverside Trust' })).toBeNull();
+  });
+
   it('heads it with what stayed paid, beside what went out and what came back (#960)', async () => {
     stubFetch({
       'GET /ledger': {

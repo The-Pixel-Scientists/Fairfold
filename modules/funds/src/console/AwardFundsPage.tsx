@@ -137,6 +137,7 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
   const [warned, setWarned] = useState(false);
   const [viewsChanged, setViewsChanged] = useState(0);
   const canChange = useCan('funds.uses.manage') && !award.closed;
+  const opens = useCan(award.use === 'grants' ? 'grants.applications.read' : 'dca.records.read');
   const action = useAction();
   const { noun, amount, open } = useNouns[award.use];
   const split = useSplit(award.funds, award.currency);
@@ -245,7 +246,7 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
           { label: 'Awards and projects', to: `${AWARDS_PATH}?show=all` },
           { label: award.name },
         ]}
-        actions={<LinkButton to={award.path}>{open}</LinkButton>}
+        actions={opens && <LinkButton to={award.path}>{open}</LinkButton>}
       />
       {action.said}
       <Stats

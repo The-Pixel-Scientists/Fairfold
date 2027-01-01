@@ -21,6 +21,7 @@ release brought is on the
 - Correcting a decision's votes, or the organisations it is about, keeps what
   they were. Removing a decision keeps its wording and votes.
 - A role your organisation made itself can hold delegated authority.
+- The tabs leave out the pages somebody may not read.
 
 ## v1.2.0
 

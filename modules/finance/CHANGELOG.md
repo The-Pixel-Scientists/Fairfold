@@ -35,6 +35,9 @@ release brought is on the
   the link to the accounts.
 - A payment run or new bank details are offered for approval only to somebody whose
   delegated authority covers them. Anyone else is told who has to approve.
+- The tabs leave out the pages somebody may not read.
+- A payee's name, and what a record in the accounts package came from, are plain
+  text for somebody who can't open them.
 
 ## v1.2.2
 

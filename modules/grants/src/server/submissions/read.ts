@@ -49,11 +49,15 @@ import { stillLate } from '../applications/late.ts';
 import { newestApplicationForm } from '../forms/application-form.ts';
 import { definitionOf } from '../forms/read.ts';
 import type { Tx } from '../programme/tables.ts';
+import type { SubmissionContext } from './context.ts';
 import { decodeCursor, encodeCursor } from './cursor.ts';
 import { alsoSentBy, sameNumbers } from './connected.ts';
 import { submissionsDb, type SubmissionTables } from './tables.ts';
 
 const PAGE_SIZE = 50;
+
+/** Who a submission is read for. */
+type Reader = Pick<SubmissionContext['membership'], 'permissions'>;
 
 const STATUSES = Object.keys(submissionStatuses) as [
   keyof typeof submissionStatuses,
@@ -401,8 +405,13 @@ export async function peopleByMembership(
   return new Map(members.map((member) => [member.id, people.get(member.user_id)] as const));
 }
 
-/** Where staff read an organisation's record: the crm tool's page, or none while crm is off. */
-async function organisationHref(tx: Tx, organisationId: string): Promise<string | null> {
+/** Where the reader opens an organisation's record: the crm tool's page, or none while crm is off or closed to them. */
+async function organisationHref(
+  tx: Tx,
+  reader: Reader,
+  organisationId: string,
+): Promise<string | null> {
+  if (!reader.permissions.has('crm.records.read')) return null;
   const crm = await submissionsDb(tx)
     .selectFrom('app.tenant_module')
     .select('enabled')
@@ -437,7 +446,11 @@ async function neverAsked(
 }
 
 /** One submission, or undefined where there is none, a draft's id included. */
-export async function readSubmission(tx: Tx, id: string): Promise<Submission | undefined> {
+export async function readSubmission(
+  tx: Tx,
+  reader: Reader,
+  id: string,
+): Promise<Submission | undefined> {
   const db = submissionsDb(tx);
   const row = await matching(tx, {})
     .innerJoin('grants.form_version as f', 'f.id', 'a.form_version_id')
@@ -546,7 +559,7 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
             (await organisationNames(tx, [row.host_organisation_id])).get(
               row.host_organisation_id,
             ) ?? '',
-          href: await organisationHref(tx, row.host_organisation_id),
+          href: await organisationHref(tx, reader, row.host_organisation_id),
         };
   // A snapshot is evidence: it is shown as it was taken, never merged with the record.
   const snapshot =
@@ -623,7 +636,7 @@ export async function readSubmission(tx: Tx, id: string): Promise<Submission | u
       : {
           currentOrganisation: {
             ...current,
-            href: await organisationHref(tx, row.organisation_id),
+            href: await organisationHref(tx, reader, row.organisation_id),
           },
         }),
     host,

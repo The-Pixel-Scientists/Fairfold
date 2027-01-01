@@ -17,6 +17,8 @@ import type { ButtonVariant, NoticeTone } from '@pixel-scientists/ui';
 import { ProblemError } from '@pixel-scientists/domain/api';
 import type { ReactNode } from 'react';
 
+import { payeePath } from './paths.ts';
+
 /** A parameter of the page's address. The route has checked that it is an id. */
 export function useParam(name: string): string {
   return useParams()[name] ?? '';
@@ -77,11 +79,19 @@ export function LinkButton({
   );
 }
 
-/** A link to the grant or the money owed that a record came from. Who sends payments cannot always open a grant. */
+/** The tools a record can come from, by where their pages are, with the permission that opens them. */
+const sources = {
+  '/grants/': 'grants.applications.read',
+  '/fundraising/': 'fundraising.records.read',
+  '/activities/': 'dca.records.read',
+};
+
+/** A link to what a record came from, such as a grant or a gift. Who sends payments cannot always open it. */
 export function SourceLink({ to, children }: { to: string; children: ReactNode }) {
-  if (!to.startsWith('/grants/')) return <Link to={to}>{children}</Link>;
+  const [, permission] = Object.entries(sources).find(([path]) => to.startsWith(path)) ?? [];
+  if (permission === undefined) return <Link to={to}>{children}</Link>;
   return (
-    <PermittedLink permission="grants.applications.read" to={to}>
+    <PermittedLink permission={permission} to={to}>
       {children}
     </PermittedLink>
   );
@@ -94,6 +104,27 @@ export function None({ words = 'None' }: { words?: string }) {
       <span aria-hidden="true">–</span>
       <span className="sr-only">{words}</span>
     </>
+  );
+}
+
+/** A payee's name, which opens their record for a member who may read payees. */
+export function PayeeLink({
+  partyId,
+  className,
+  children,
+}: {
+  partyId: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <PermittedLink
+      permission="finance.payees.read"
+      to={payeePath(partyId)}
+      {...(className !== undefined && { className })}
+    >
+      {children}
+    </PermittedLink>
   );
 }
 

@@ -13,6 +13,7 @@ release brought is on the
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: the profile and each part of it, question sets, shares
   and received profiles.
+- The tabs leave out the pages somebody may not read.
 
 ## Up to v1.2.0
 

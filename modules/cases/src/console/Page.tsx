@@ -81,8 +81,12 @@ export function CaseSections() {
   const figures = useCan('cases.figures.read');
   const settings = useCan('cases.settings.manage');
   const sections = [
-    { to: CASES_PATH, label: 'Overview' },
-    ...(read ? [{ to: ALL_CASES_PATH, label: 'All cases' }] : []),
+    ...(read
+      ? [
+          { to: CASES_PATH, label: 'Overview' },
+          { to: ALL_CASES_PATH, label: 'All cases' },
+        ]
+      : []),
     ...(lookUp ? [{ to: LOOK_UP_PATH, label: 'Restricted cases' }] : []),
     ...(figures ? [{ to: FIGURES_PATH, label: 'Figures' }] : []),
     ...(settings

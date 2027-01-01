@@ -308,6 +308,44 @@ describe('the tools that have a record of their own to find', () => {
     expect(await kinds('case_worker')).toEqual([]);
   });
 
+  it('finds people and organisations alone for a form, with no permission to search (#1192)', async () => {
+    const url = '/api/console/party-search';
+    // Reads funds as well, so only the route can be what leaves them out.
+    await asMigratorIn(tenantA.id, (client) =>
+      client.query(
+        `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+         SELECT $1, 'custom_gifts', 'Gifts', $2, id, id FROM app.membership
+          WHERE user_id = $3`,
+        [tenantA.id, ['party.records.read', 'funds.records.read'], managerA.userId],
+      ),
+    );
+    const member = await addMember(tenantA, 'console', 'custom_gifts');
+    const seen = async (term: string, body = {}) => {
+      const answer = await search(member, { term, ...body }, url);
+      expect(answer.statusCode, answer.body).toBe(200);
+      return answer.json<SearchResponse>();
+    };
+    const viewed = () =>
+      rows(tenantA, `SELECT id FROM app.audit_event WHERE action = 'party.person.viewed'`);
+    const before = (await viewed()).length;
+
+    const { groups } = await seen(TERM);
+    expect(groups.map(({ module }) => module)).toEqual(['party']);
+    expect(resultIds(await seen(TERM)).sort()).toEqual([ids.orgA, ids.personA].sort());
+    expect(await viewed()).toHaveLength(before + 2);
+    // A fund by this name is there to find, and theirs to read.
+    expect((await found(admin, { term: NAME })).groups.map(({ module }) => module)).toContain(
+      'funds',
+    );
+    expect(await seen(NAME)).toEqual({ audience: 'staff', groups: [] });
+
+    expect((await search(member, { term: TERM })).statusCode).toBe(403);
+    expect((await search(member, { term: TERM, modules: ['funds'] }, url)).statusCode).toBe(400);
+    expect((await search(reviewerA, { term: TERM }, url)).statusCode).toBe(403);
+    expect((await search(applicantA, { term: TERM }, url)).statusCode).toBe(403);
+    expect((await search(undefined, { term: TERM }, url)).statusCode).toBe(401);
+  });
+
   it('finds nothing of a tool that is switched off', async () => {
     // Tenant B's, as the switch names any one of its members and tenant A deletes one at the end.
     const other = await addMember(tenantB, 'console', 'tenant_admin');

@@ -8,6 +8,7 @@ import {
   HorizontalBars,
   Link,
   PageHeader,
+  useCan,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -146,14 +147,15 @@ function RoundsPanel({ dashboard }: { dashboard: ProgrammeDashboard }) {
 function ProgrammeDashboardDetail({ programmeId }: { programmeId: string }) {
   const { state, retry } = useLoad(loadProgrammeDashboard, programmeId);
   const loaded = state.status === 'ready' ? state.value : null;
+  const manages = useCan('grants.programmes.manage');
   return (
     <>
       <PageHeader
         breadcrumbs={[
-          { label: 'Programmes', to: PROGRAMMES_PATH },
+          { label: 'Programmes', ...(manages && { to: PROGRAMMES_PATH }) },
           {
             label: loaded?.programme.title ?? 'Programme',
-            to: programmePath(programmeId),
+            ...(manages && { to: programmePath(programmeId) }),
           },
           { label: 'Dashboard' },
         ]}

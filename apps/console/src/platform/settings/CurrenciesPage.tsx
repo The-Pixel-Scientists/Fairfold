@@ -237,6 +237,7 @@ const historyColumns: readonly Column<ExchangeRate>[] = [
 ];
 
 function Rates({ initial }: { initial: ExchangeRateList }) {
+  const canChoose = useCan('platform.settings.manage');
   const [list, setList] = useState(initial);
   const waiting = list.current.filter(({ rate }) => rate === null).map(({ currency }) => currency);
   const [currency, setCurrency] = useState(waiting[0] ?? list.current[0]?.currency ?? '');
@@ -273,8 +274,10 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
     return (
       <SettingsCard title="Exchange rates">
         <p className="text-body text-muted">
-          You award only in {list.base}, so no rates are needed. Add another currency above and its
-          rate is asked for here.
+          You award only in {list.base}, so no rates are needed.{' '}
+          {canChoose
+            ? 'Add another currency above and its rate is asked for here.'
+            : 'If an administrator adds another currency, its rate is asked for here.'}
         </p>
       </SettingsCard>
     );
@@ -392,18 +395,21 @@ function ExchangeRates() {
   );
 }
 
-/** The funder's currencies and exchange rates. */
+/** The funder's currencies, for whoever may change settings, and its exchange rates, for whoever records them. */
 export default function CurrenciesPage() {
+  const canChoose = useCan('platform.settings.manage');
   const canRecord = useCan('platform.rates.manage');
   // The rates asked for follow the currencies, so a change there reads them again.
   const [saves, setSaves] = useState(0);
   return (
-    <SettingsFrame title="Currencies">
-      <Currencies
-        onSaved={() => {
-          setSaves((count) => count + 1);
-        }}
-      />
+    <SettingsFrame title="Currencies" or="platform.rates.manage">
+      {canChoose && (
+        <Currencies
+          onSaved={() => {
+            setSaves((count) => count + 1);
+          }}
+        />
+      )}
       {canRecord && <ExchangeRates key={saves} />}
     </SettingsFrame>
   );
