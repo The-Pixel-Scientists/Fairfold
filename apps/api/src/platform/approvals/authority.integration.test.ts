@@ -246,6 +246,11 @@ describe('a request under delegated authority', () => {
     expect(await standing(signatory)).toBe('may_decide');
     expect(await standing(outsider)).toBe('not_holder');
     expect(await standing(requester)).not.toBe('may_decide');
+    expect(
+      await asActor(service, requester, (workflow) =>
+        workflow.holdersAmong(id, [outsider.id, signatory.id]),
+      ),
+    ).toEqual([signatory.id]);
 
     const decided = await asActor(service, signatory, (workflow) =>
       workflow.decide(id, { outcome: 'approve' }),

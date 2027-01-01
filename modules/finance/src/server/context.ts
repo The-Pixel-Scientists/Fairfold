@@ -103,6 +103,8 @@ export interface FinanceContext {
     ): Promise<ApprovalRequestDetail>;
     /** Whether the member may decide each pending request now, or why not (#1187). */
     standing(requestIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
+    /** Which of these members hold a request's delegated authority: all of them where it has none. */
+    holdersAmong(requestId: string, membershipIds: readonly string[]): Promise<readonly string[]>;
   };
 }
 
@@ -389,7 +391,7 @@ export interface FinanceDependencies {
   /** The ids of the active members who hold a permission. */
   readonly membersWith: (
     tx: Tx,
-    permission: 'finance.payment_runs.approve',
+    permission: 'finance.payment_runs.approve' | 'platform.approvals.decide',
   ) => Promise<readonly string[]>;
   /**
    * Which of `partyIds` may be on a sanctions list, as Due Diligence found:

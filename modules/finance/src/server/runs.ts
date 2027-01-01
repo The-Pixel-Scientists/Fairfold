@@ -391,7 +391,11 @@ export function runHandlers(deps: FinanceDependencies) {
     return {
       ...found.summary,
       items,
-      heldUpBy: await heldUpBy(deps, tx, { ...found.summary, items, approval: found.approval }),
+      heldUpBy: await heldUpBy(deps, tx, context, {
+        ...found.summary,
+        items,
+        approval: found.approval,
+      }),
       approval: found.approval,
       releaseProblem: problemOf(problem),
       fileSha256: row.file_sha256?.toString('hex') ?? null,

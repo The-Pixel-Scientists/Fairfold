@@ -5,10 +5,11 @@
 // the run's approvers did not approve the payee's bank details, and none of
 // them entered details the run pays. It is only tested at the release, so
 // this says beforehand which payees would hold a run up and who could help.
-// Nor could anybody whom the run pays, since nobody approves their own payment.
+// Nor could anybody whom the run pays, since nobody approves their own payment,
+// or who may not decide requests, or does not hold the authority this one needs.
 
 import type { PaymentRunItem, PaymentRunStatus } from '../contracts/index.ts';
-import { financeDb, type FinanceDependencies, type Tx } from './context.ts';
+import { financeDb, type FinanceContext, type FinanceDependencies, type Tx } from './context.ts';
 
 type People = {
   'app.membership': { id: string; user_id: string };
@@ -39,6 +40,7 @@ export interface HeldUp {
 export async function heldUpBy(
   deps: Pick<FinanceDependencies, 'membersWith' | 'memberNames'>,
   tx: Tx,
+  context: Pick<FinanceContext, 'workflow'>,
   run: {
     readonly id: string;
     readonly status: PaymentRunStatus;
@@ -53,7 +55,7 @@ export async function heldUpBy(
 ): Promise<HeldUp[]> {
   if (run.status !== 'draft' && run.status !== 'submitted' && run.status !== 'approved') return [];
   const db = financeDb(tx);
-  const [versions, decided, members] = await Promise.all([
+  const [versions, decided, members, deciders] = await Promise.all([
     db
       .selectFrom('finance.payment_run_item as i')
       .innerJoin('finance.bank_account_version as v', 'v.id', 'i.bank_account_version_id')
@@ -73,6 +75,7 @@ export async function heldUpBy(
           .where('outcome', '=', 'approve')
           .execute(),
     deps.membersWith(tx, 'finance.payment_runs.approve'),
+    deps.membersWith(tx, 'platform.approvals.decide'),
   ]);
   const approved = new Set(decided.map((row) => row.decided_by));
   const entered = new Set(versions.map((row) => row.proposed_by));
@@ -80,9 +83,18 @@ export async function heldUpBy(
     tx,
     versions.map((row) => row.payee_party_id),
   );
-  const couldApprove = members.filter(
-    (id) => id !== run.createdBy && !approved.has(id) && !entered.has(id) && !paid.has(id),
+  const able = members.filter(
+    (id) =>
+      deciders.includes(id) &&
+      id !== run.createdBy &&
+      !approved.has(id) &&
+      !entered.has(id) &&
+      !paid.has(id),
   );
+  const couldApprove =
+    run.approval === null
+      ? able
+      : await context.workflow.holdersAmong(run.approval.requestId, able);
   const last =
     run.approval !== null && run.approval.requiredApprovals - run.approval.approvals <= 1;
   const held = [...Map.groupBy(versions, (row) => row.payee_party_id)].flatMap(

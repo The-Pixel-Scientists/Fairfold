@@ -2985,6 +2985,20 @@ describe('what a payment run keeps and warns about', () => {
       const run = await ok<Held>(call(maker, 'POST', '/runs', { requestIds: [request] }), 201);
       return { run, sent: await ok<Held>(call(maker, 'POST', `/runs/${run.id}/submit`)) };
     };
+    // Somebody who may approve runs but not decide requests is no help, and is not named.
+    const key = 'custom_runs_only';
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'app.tenant_role', {
+        tenant_id: tenant.id,
+        key,
+        name: 'Runs only',
+        description: '',
+        permissions: ['finance.payments.read', 'finance.payment_runs.approve'],
+        created_by: maker.id,
+        updated_by: maker.id,
+      }),
+    );
+    await addActor(tenant, [key]);
     const { run, sent } = await make();
     // One other member could still approve it, and two approvals are to come.
     expect(run.heldUpBy).toEqual([]);

@@ -269,6 +269,7 @@ const noWorkflow: WorkflowService = () => ({
   list: withoutWorkflow,
   authority: withoutWorkflow,
   holds: withoutWorkflow,
+  holdersAmong: withoutWorkflow,
   describeAuthority: withoutWorkflow,
   settings: withoutWorkflow,
   setApprovers: withoutWorkflow,

@@ -204,6 +204,8 @@ export interface RequestWorkflow {
   authority(governed: Governed): Promise<RequestAuthority | null | 'none'>;
   /** Whether a member holds an authority now, by their roles and teams. */
   holds(membershipId: string, authority: RequestAuthority): Promise<boolean>;
+  /** Which of these members hold a request's authority now: all of them where it has none. */
+  holdersAmong(requestId: string, membershipIds: readonly string[]): Promise<readonly string[]>;
   /** Who holds an authority, by name as each reads now, for the screens. */
   describeAuthority(authority: RequestAuthority): Promise<NonNullable<AuthorityNames>>;
   settings(): Promise<ApprovalSettings>;
@@ -863,6 +865,16 @@ export function createWorkflowService(
 
       async holds(membershipId, authority) {
         return holdsAuthority(authority, await holdingsOf(membershipId));
+      },
+
+      async holdersAmong(requestId, membershipIds) {
+        const { row } = await loadOrThrow(requestId);
+        const authority = authorityOf(row);
+        const found: string[] = [];
+        for (const id of membershipIds) {
+          if (holdsAuthority(authority, await holdingsOf(id))) found.push(id);
+        }
+        return found;
       },
 
       async describeAuthority(authority) {
