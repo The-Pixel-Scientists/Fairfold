@@ -7,6 +7,7 @@
 
 import { randomUUID } from 'node:crypto';
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { encodeFileNameHeader } from '@pixel-scientists/domain/files';
 import type {
   Answer,
@@ -876,6 +877,10 @@ describe('a bid', () => {
     ).toEqual([409, expect.stringContaining('still open')]);
     const won = { ...nothingYet, stageId: await stageOf('won'), decidedOn: day(-2) };
     expect(await refused('POST', at('/move'), won)).toEqual([400, 'Enter how much was awarded.']);
+    expect(await refused('POST', at('/move'), { ...won, awardedMinor: 0 })).toEqual([
+      400,
+      expect.stringMatching(/^Enter more than nothing\./),
+    ]);
     const { choices } = await ok<{ choices: Choice[] }>('GET', '/choices');
     const reason = choices.find(({ list }) => list === 'result_reason');
     bid = await ok<Bid>('POST', at('/move'), {
@@ -902,7 +907,48 @@ describe('a bid', () => {
     bid = await ok<Bid>('PUT', one, { ...report, sentOn: day(0) });
     expect(bid.reports[0]).toMatchObject({ daysLeft: null, sentOn: day(0) });
     expect((await overview()).todo.items).toEqual([]);
+    await ok<Bid>('PUT', one, { ...report, name: 'The last report', dueOn: day(372) });
     expect((await send(writer, 'DELETE', one)).statusCode).toBe(204);
+    // Put off, renamed or removed, the bid's own history says so, and what it said (#1215).
+    const { events: seen } = await ok<{ events: { entityId: string; changes: object }[] }>(
+      'GET',
+      at('/history'),
+    );
+    const told = seen.filter(({ entityId }) => entityId === due?.id).map(({ changes }) => changes);
+    expect(told).toEqual([
+      {
+        'finder.bid_report.name': { before: 'The last report', after: null },
+        'finder.bid_report.due_on': { before: day(372), after: null },
+      },
+      {
+        'finder.bid_report.name': { before: report.name, after: 'The last report' },
+        'finder.bid_report.due_on': { before: report.dueOn, after: day(372) },
+        'finder.bid_report.sent_on': { before: day(0), after: null },
+      },
+      { 'finder.bid_report.sent_on': { before: null, after: day(0) } },
+      {
+        'finder.bid_report.name': { before: null, after: report.name },
+        'finder.bid_report.due_on': { before: null, after: report.dueOn },
+      },
+    ]);
+  });
+
+  it('keeps how it went when it is moved from a page opened before that was said (#1213)', async () => {
+    const opened = bid.updatedAt;
+    const waiting = { ...nothingYet, stageId: await stageOf('sent'), sentOn: day(-30) };
+    const from = (openedAt: string) =>
+      send(writer, 'POST', `/bids/${bid.id}/move`, waiting, randomUUID(), openedAt);
+    bid = await ok<Bid>('PUT', at('/result'), {
+      decidedOn: bid.decidedOn,
+      awardedMinor: bid.awardedMinor,
+      reasonId: bid.reason?.id ?? null,
+      feedback: 'Clear, local and ready to start.',
+      learned: bid.learned,
+    });
+    const refused = await from(opened);
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.json()).toMatchObject({ type: staleProblem.type });
+    expect(await ok<Bid>('GET', at())).toEqual(bid);
   });
 
   it('is found by its words, its stage, its funder and its owner', async () => {
@@ -1003,6 +1049,42 @@ describe('a bid', () => {
     const { items } = await ok<FunderList>('GET', '/funders');
     expect(items.find(({ id }) => id === other.id)?.wonMinor).toBe(40_000);
     await ok('PUT', '/settings', rules, admin);
+  });
+
+  it('takes its deadline from the fund, and says when it asks for more or comes too late (#1214)', async () => {
+    const small = await ok<Fund>(
+      'POST',
+      '/funds',
+      fundBody(funder.id, {
+        name: 'Small Steps',
+        smallestMinor: null,
+        largestMinor: 100_000,
+        closesOn: day(5),
+      }),
+    );
+    const change = (part: object) => bidBody(funder.id, { fundId: small.id, ...part });
+    const made = await ok<Bid>('POST', '/bids', change({ askedMinor: 450_000, deadlineOn: null }));
+    expect(made.deadlineOn).toBe(day(5));
+    expect(made.gaps).toContain('over_fund_limit');
+    expect((await overview()).todo.items).toContainEqual(
+      expect.objectContaining({ kind: 'bid_due', id: made.id, on: day(5) }),
+    );
+    const late = await ok<Bid>(
+      'PUT',
+      `/bids/${made.id}`,
+      change({ askedMinor: 100_000, deadlineOn: day(45) }),
+    );
+    expect(late.gaps).toContain('after_fund_closes');
+    expect(late.gaps).not.toContain('over_fund_limit');
+    // Another currency is not held against the fund's own, and an emptied date is the fund's again.
+    const euros = await ok<Bid>(
+      'PUT',
+      `/bids/${made.id}`,
+      change({ askedMinor: 450_000, currency: 'EUR', deadlineOn: null }),
+    );
+    expect(euros.deadlineOn).toBe(day(5));
+    expect(euros.gaps.filter((gap) => gap.includes('fund'))).toEqual([]);
+    await move(made.id, 'dropped');
   });
 
   it('says who changed what, and never what a bid says', async () => {

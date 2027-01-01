@@ -364,6 +364,25 @@ describe('policies', () => {
     expect(dropped.versions.map(({ number }) => number)).toEqual([1]);
   });
 
+  it('take no version approved before the one it replaces (#1222)', async () => {
+    const { id } = await aPolicy();
+    await answer(
+      send('PUT', `${POLICIES}/${id}/draft`, { body: 'Three do.', fileId: null, changeNote: '' }),
+    );
+    const approve = (on: string) =>
+      send('POST', `${POLICIES}/${id}/approve`, {
+        approvedOn: on,
+        effectiveOn: on,
+        decisionId: null,
+      });
+    const early = await answer<Problem>(approve('2026-11-30'), 400);
+    expect(early.errors?.[0]).toEqual({
+      field: 'body.approvedOn',
+      message: governanceMessages.approvedBeforeLast,
+    });
+    expect(await answer<Policy>(approve('2026-12-01'))).toMatchObject({ inForce: { number: 2 } });
+  });
+
   it('are read by the people asked, once each, and only the version in force', async () => {
     const policy = await aPolicy();
     const asked = policy.readers.map(({ membershipId }) => membershipId);

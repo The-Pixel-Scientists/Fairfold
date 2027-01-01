@@ -640,6 +640,7 @@ export const decideDevelopmentReview = defineRoute({
   ...review,
   params: z.strictObject({ reviewId: idSchema, memberId: idSchema }),
   method: 'POST',
+  refusesStale: true,
   path: '/console/membership/reviews/:reviewId/members/:memberId',
   summary: 'Say whether a member in a review has met it, or send it back',
   body: decideReviewSchema,

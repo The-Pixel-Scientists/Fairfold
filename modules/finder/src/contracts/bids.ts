@@ -202,6 +202,8 @@ export type SignOffDecision = z.infer<typeof signOffDecisionSchema>;
 /** What stands between a bid and being sent, worked out for whoever is writing it. */
 export const bidGaps = [
   'no_amount',
+  'over_fund_limit',
+  'after_fund_closes',
   'questions_not_ready',
   'answer_too_long',
   'budget_differs',

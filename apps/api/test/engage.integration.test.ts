@@ -15,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../packages/db/test/connect.ts';
-import { listRow } from '../../../packages/db/test/crm/fixtures.ts';
+import { listRow, segmentRow } from '../../../packages/db/test/crm/fixtures.ts';
 import { addErasureRequest, erase } from '../../../packages/db/test/erasure/fixtures.ts';
 import { formRow, publishVersion } from '../../../packages/db/test/forms/fixtures.ts';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
@@ -929,6 +929,52 @@ describe('a mailing sent later', () => {
   });
 });
 
+describe('a mailing, and a record merged into another (#1220)', () => {
+  const mergeInto = (goes: string, stays: string) =>
+    asMigratorIn(t.tenantA.id, (client) =>
+      client.query("UPDATE party.party SET status = 'merged', merged_into = $2 WHERE id = $1", [
+        goes,
+        stays,
+      ]),
+    );
+
+  it('is not sent to it, though it was queued for both records before the merge', async () => {
+    const [goes, stays] = await Promise.all([
+      aPerson(t.tenantA, t.managerA, 'given'),
+      aPerson(t.tenantA, t.managerA, 'given'),
+    ]);
+    const list = await aList(t.tenantA, t.managerA, [goes.id, stays.id]);
+    const { id } = await aMailing({ audience: { kind: 'list', id: list } });
+    await answer<Mailing>(send('POST', `${MAILINGS}/${id}/send`, NOW));
+    await mergeInto(goes.id, stays.id);
+    await runSend(t.tenantA, id);
+    expect(emailsTo(goes.email)).toEqual([]);
+    expect(emailsTo(stays.email)).toHaveLength(1);
+  });
+
+  it('does not count it in a segment', async () => {
+    const [goes, stays] = await Promise.all([
+      aPerson(t.tenantA, t.managerA, 'given'),
+      aPerson(t.tenantA, t.managerA, 'given'),
+    ]);
+    const list = await aList(t.tenantA, t.managerA, [goes.id, stays.id]);
+    const segment = await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'crm.segment', {
+        ...segmentRow(t.tenantA, t.managerA.membershipId),
+        definition: JSON.stringify({
+          [randomUUID()]: { field: 'list', operator: 'eq', value: list },
+        }),
+      }),
+    );
+    const { id } = await aMailing({ audience: { kind: 'segment', id: segment } });
+    const people = async () =>
+      (await answer<Estimate>(send('GET', `${MAILINGS}/${id}/audience`))).people;
+    expect(await people()).toBe(2);
+    await mergeInto(goes.id, stays.id);
+    expect(await people()).toBe(1);
+  });
+});
+
 describe('after a mailing is sent', () => {
   it('counts who unsubscribed from its purpose or bounced soon after, and no one before', async () => {
     const [first, second, third] = await Promise.all([
@@ -1292,6 +1338,12 @@ describe('a story', () => {
       send('DELETE', `${STORIES}/${off.id}/consents/${String(taken.consents[0]?.id)}`),
     );
     expect(await earlierRows(off.id)).toBe(0);
+    // Its history says that somebody was taken off it, and not who (#1211).
+    const { events: seen } = await answer<{ events: { action: string; changes: object }[] }>(
+      send('GET', `${STORIES}/${off.id}/history`),
+    );
+    expect(seen[0]).toMatchObject({ action: 'engage.story_consent.removed', changes: {} });
+    expect(JSON.stringify(seen)).not.toContain(kept.id);
     await answer<Story>(send('POST', `${STORIES}/${live.id}/publish`));
     const request = await asMigratorIn(t.tenantA.id, (client) =>
       addErasureRequest(client, t.tenantA, t.adminA.membershipId, erased.id),

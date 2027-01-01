@@ -80,6 +80,7 @@ import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route, type Route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { stopHasher } from './consent.ts';
 import { emailGrantsChange, settingsChange } from './last-changes.ts';
 import type { ModuleComposition, ModuleDependencies, ModuleFactory } from './types.ts';
 
@@ -181,6 +182,7 @@ export const crmComposition: ModuleFactory = ({
     (executor ??= createPartyMerges({
       repoints: registerRepoints(repoints()),
       notFound: platform.notFound,
+      hashAddress: stopHasher({ settings }),
     }));
   const handlerDeps: CrmDependencies = {
     notFound: platform.notFound,

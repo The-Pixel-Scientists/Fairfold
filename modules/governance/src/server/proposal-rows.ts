@@ -195,6 +195,31 @@ export async function lockOpen(
   return row;
 }
 
+/** The day the group was asked, where the organisation is, from the proposal or the decision it became. */
+export async function askedOn(
+  tx: Tx,
+  column: 'id' | 'decision_id',
+  value: string,
+): Promise<string | null> {
+  const row = await governanceDb(tx)
+    .$extendTables<{ 'app.tenant': { timezone: string } }>()
+    .selectFrom('governance.proposal')
+    .select((eb) =>
+      eb
+        .cast<string>(
+          eb.cast(
+            eb.fn('timezone', [eb.selectFrom('app.tenant').select('timezone'), 'created_at']),
+            'date',
+          ),
+          'text',
+        )
+        .as('asked_on'),
+    )
+    .where(column, '=', value)
+    .executeTakeFirst();
+  return row?.asked_on ?? null;
+}
+
 /** A decision removed as a mistake gives its proposal back, still to be decided. */
 export async function reopenProposal(
   tx: Tx,

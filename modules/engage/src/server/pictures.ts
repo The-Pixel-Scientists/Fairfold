@@ -326,7 +326,11 @@ export function pictureHandlers(deps: EngageDependencies, stories: StoryReads) {
     const { storyId, pictureId } = input.params;
     const story = await stories.read(tx, storyId, true);
     await readPicture(tx, input.params);
-    await context.audit.record({ action: 'engage.story_picture.removed', entityId: pictureId });
+    await context.audit.record({
+      action: 'engage.story_picture.removed',
+      entityId: pictureId,
+      changes: { 'engage.story_picture.story_id': { before: storyId } },
+    });
     const db = engageDb(tx);
     if (story.state === 'draft') {
       await db.deleteFrom('engage.story_picture').where('id', '=', pictureId).execute();

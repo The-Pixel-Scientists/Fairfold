@@ -15,9 +15,13 @@ type Tx = Transaction<unknown>;
 
 const partyDb = (tx: Tx) => tx.$extendTables<Omit<DB, never>>();
 
+/** Parties merged into another: what is theirs now is asked of the record that was kept. */
+const mergedAway = (tx: Tx) =>
+  partyDb(tx).selectFrom('party.party').select('id').where('status', '=', 'merged');
+
 /**
  * The people whose latest consent for the purpose on the channel is given,
- * in id order, at most `limit`.
+ * in id order, at most `limit`. A record merged into another is not one.
  */
 export async function consentedPeople(
   tx: Tx,
@@ -30,6 +34,7 @@ export async function consentedPeople(
     .where('purpose', '=', consent.purpose)
     .where('channel', '=', consent.channel)
     .where('state', '=', 'given')
+    .where('person_id', 'not in', mergedAway(tx))
     .orderBy('person_id')
     .limit(limit)
     .execute();
@@ -53,6 +58,7 @@ export async function currentContacts(
     .where('type', '=', 'contact_for')
     .where('ends_on', 'is', null)
     .where('object_id', 'in', [...organisationIds])
+    .where('subject_id', 'not in', mergedAway(tx))
     .orderBy('subject_id')
     .limit(limit)
     .execute();
@@ -72,6 +78,7 @@ export async function contactsOfEach(
     .where('type', '=', 'contact_for')
     .where('ends_on', 'is', null)
     .where('object_id', 'in', [...new Set(organisationIds)])
+    .where('subject_id', 'not in', mergedAway(tx))
     .orderBy('subject_id')
     .execute();
   const found = new Map<string, string[]>();
@@ -102,6 +109,7 @@ export async function consentAnswers(
     .select(['person_id', 'purpose', 'channel', 'state', 'suppressed'])
     .where('person_id', 'in', [...new Set(personIds)])
     .where('purpose', 'in', [...new Set(purposes)])
+    .where('person_id', 'not in', mergedAway(tx))
     .execute();
   return rows.flatMap(({ person_id: personId, purpose, channel, state, suppressed }) =>
     personId === null || purpose === null || channel === null
@@ -175,6 +183,7 @@ export async function lastAgreed(
     .where('purpose', '=', purpose)
     .where('channel', '=', 'email')
     .where('state', '=', 'given')
+    .where('person_id', 'not in', mergedAway(tx))
     .execute();
   return new Map(
     rows.flatMap(({ person_id: id, recorded_at: at }) =>

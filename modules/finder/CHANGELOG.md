@@ -4,6 +4,26 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- Moving a bid from a page opened before a colleague changed it is refused, as
+  other saves are, instead of wiping the win they recorded.
+- Moving a bid back from Won, Lost or Dropped says first that how it went will
+  be cleared.
+- The board's Move button warns about what is left to do, as the bid's own page
+  does.
+- A bid to a fund takes the day the fund closes as its deadline unless somebody
+  gives another, so it stays on the list of what needs doing and its owner is
+  emailed.
+- A bid says when it asks for more than its fund gives, or when its deadline is
+  after the fund closes.
+- A bid's history shows each report owed to the funder as it is added, changed,
+  put off or removed, with what it said before.
+- A bid cannot be recorded as won with an award of nothing, so a funder no
+  longer reads as a 100% win rate and £0.
+
 ## v1.2.3
 
 ### Fixed

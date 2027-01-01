@@ -51,6 +51,8 @@ export const finderMessages = {
   sentOn: 'Enter the day it was sent, which cannot be in the future.',
   decidedOn: 'Enter the day you heard, which cannot be in the future or before it was sent.',
   awarded: 'Enter how much was awarded.',
+  awardedNothing:
+    'Enter more than nothing. If the funder gave nothing, move the bid to a stage for bids that were lost.',
   noAmount: 'Say how much this bid asks for first.',
   needsSignOff: 'This bid must be signed off as it stands before it is sent.',
   signOffWaiting: 'This bid is already waiting to be signed off.',

@@ -612,9 +612,21 @@ describe('recording what came of it', () => {
       ...change,
     });
 
+  /** As if the group had been asked some days ago. */
+  const asked = (id: string, days: number) =>
+    rowsOf(t.tenantA, 'UPDATE governance.proposal SET created_at = $2 WHERE id = $1', [
+      id,
+      `${dayFrom(days)}T12:00:00Z`,
+    ]);
+
   it('makes a decision with the answers as its votes, and takes no more', async () => {
     const group = await aGroup();
     const { id } = await propose(group.board);
+    const early = await answer<Problem>(decide(id, { decidedOn: dayFrom(-1) }), 400);
+    expect(early.errors?.[0]).toEqual({
+      field: 'body.decidedOn',
+      message: governanceMessages.decidedBeforeAsked,
+    });
     await answer(reply(group.mary, id, 'for'));
     await answer(reply(group.noor, id, 'against'));
     const twice = await answer<Problem>(
@@ -712,6 +724,10 @@ describe('recording what came of it', () => {
       expect(refused.detail).toBe(governanceRefusals.decisionProposed);
     }
     expect(await listed()).toEqual(made);
+    // No earlier than the day the group was asked (#1222).
+    const early = await answer<Problem>(send('PUT', url, as({ decidedOn: dayFrom(-1) })), 400);
+    expect(early.errors?.[0]?.message).toBe(governanceMessages.decidedBeforeAsked);
+    await asked(id, -1);
     await answer(send('PUT', url, as({ outcome: 'Deferred', decidedOn: dayFrom(-1) })));
     expect(await listed()).toMatchObject({ outcome: 'Deferred', namedVotes: made?.namedVotes });
   });
@@ -735,6 +751,7 @@ describe('recording what came of it', () => {
       interestId,
       dayFrom(0),
     ]);
+    await asked(id, -3);
     // It holds on neither day, and she had it when she answered.
     for (const decidedOn of [dayFrom(-3), dayFrom(3)]) {
       const warned = await answer<Problem>(decide(id, { decidedOn }), 400);

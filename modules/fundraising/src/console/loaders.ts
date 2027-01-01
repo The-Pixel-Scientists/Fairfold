@@ -370,8 +370,8 @@ export const saveAsk = (askId: string | null, body: AskInput, options: OpenedAt)
   askId === null
     ? call(routes.createAsk, { body })
     : call(routes.updateAsk, { params: { askId }, body }, options);
-export const moveAsk = (askId: string, stageKey: string) =>
-  call(routes.moveAsk, { params: { askId }, body: { stageKey } });
+export const moveAsk = (askId: string, stageKey: string, options: OpenedAt) =>
+  call(routes.moveAsk, { params: { askId }, body: { stageKey } }, options);
 
 /** `key` is the address's search, and a number after a # that changes to read the list again. */
 export async function loadThanks(key: string) {

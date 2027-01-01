@@ -204,8 +204,9 @@ where referrals come from, why cases end and what people reached. It opens no
 case and names no client.
 
 A wait runs from the referral to the last start: going back on the waiting list
-undoes the one before. A case that is opened again no longer counts as closed,
-and counts in the month it closes for good. A note that is corrected counts as
+undoes the one before. A case counts as started once, in the month of that
+start. A case that is opened again no longer counts as closed, and counts in
+the month it closes for good. A note that is corrected counts as
 contact only if the correction does.
 
 Reporting gets counts by service and month, and nothing else. A count from 1

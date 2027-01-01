@@ -10,6 +10,7 @@ release brought is on the
 
 - Somebody who has applied for a job leaves it to a colleague: they are not shown
   its questions or guidance, and cannot change or close it.
+- A candidate's history shows a file, referee or reference that was removed.
 
 ## v1.2.3
 

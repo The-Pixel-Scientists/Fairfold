@@ -245,6 +245,7 @@ export const passport: SchemaCatalogue = {
             'version_id',
             'title',
             'expires_on',
+            'not_held',
           ]),
           ...columns('SELECT', 'passport.share_person', [
             'tenant_id',

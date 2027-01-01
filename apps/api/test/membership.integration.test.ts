@@ -369,6 +369,8 @@ const eventInput = (change: object = {}) => ({
   ...change,
 });
 
+const repoints = membershipRepoint({ events: sharedEvents });
+
 /** The day an event started, moved back, as time passing would. */
 const held = (eventId: string, daysAgo: number) =>
   rowsOf(
@@ -2303,6 +2305,9 @@ describe('professional development', () => {
     expect((await send('DELETE', `${files}/${file.id}`, undefined, account)).statusCode).toBe(204);
     await answer(send('DELETE', `/development/activities/${activityId}`, undefined, account));
     expect((await get<MyDevelopment>('/development', account)).year.done).toBe(0);
+    // Removed, it is still in their history, for the same readers (#1211).
+    expect(await told()).toContain(activityId);
+    expect(await told(clerk)).not.toContain(activityId);
   });
 
   it('adds an event they came to once', async () => {
@@ -2426,9 +2431,25 @@ describe('professional development', () => {
     await refused(send('POST', mine, undefined, account), 'sent');
     // Sent, the record stays as it was read until it is sent back.
     await refused(send('POST', '/development/activities', activity(), account), 'underReview');
+    const opened = (await get<Review>(`/reviews/${review.id}`)).members.find(
+      ({ member }) => member.id === memberId,
+    );
     await answer(send('POST', path, decision('returned')));
     await answer(send('POST', '/development/activities', activity(), account));
     await answer(send('POST', mine, undefined, account));
+    // Decided from a page that shows the record as it was first sent (#1213).
+    await expectRecordChanged(
+      t.send(
+        manager,
+        'POST',
+        `${BASE}${path}`,
+        decision('met'),
+        manager.app,
+        new Date(),
+        randomUUID(),
+        { 'opened-at': opened?.updatedAt ?? '' },
+      ),
+    );
     const decided = await answer<Review>(send('POST', path, decision('met')));
     expect(decided.members.find(({ id }) => id === picked?.id)).toMatchObject({
       status: 'met',
@@ -2764,7 +2785,7 @@ describe('the person or organisation behind it', () => {
     const [loserId, survivorId] = [loser.party.id, keeps.party.id];
     const merge = (tenant: TestTenant) =>
       withTenant(asApi, trustedTenantId(tenant.id), (tx) =>
-        membershipRepoint.repoint(tx, { loserId, survivorId, kind: 'person' }),
+        repoints.repoint(tx, { loserId, survivorId, kind: 'person' }),
       );
     expect(await merge(t.tenantB)).toEqual({ ok: true, rows: [] });
     const joined = await merge(t.tenantA);
@@ -2775,7 +2796,7 @@ describe('the person or organisation behind it', () => {
     expect(about.members).toHaveLength(1);
     // Two memberships made into one cannot be told apart again.
     const undo = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
-      membershipRepoint.restore(tx, {
+      repoints.restore(tx, {
         loserId,
         survivorId,
         kind: 'person',
@@ -2808,7 +2829,7 @@ describe('the person or organisation behind it', () => {
       send('POST', `/events/${event.id}/bookings`, { memberId: loser.id, personId: null }),
     );
     const merged = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
-      membershipRepoint.repoint(tx, {
+      repoints.repoint(tx, {
         loserId: loser.party.id,
         survivorId: keeps.party.id,
         kind: 'person',
@@ -2827,6 +2848,83 @@ describe('the person or organisation behind it', () => {
     ).toEqual([{ person_id: keeps.party.id, member_id: keeps.id }]);
   });
 
+  it.each([
+    { paid: 'neither', stays: 'keeps' },
+    { paid: 'loser', stays: 'loser' },
+    { paid: 'keeps', stays: 'keeps' },
+  ] as const)(
+    'keeps one place at an event to come when both had one and $paid had paid (#1223)',
+    async ({ paid, stays }) => {
+      const members = { loser: await aMember({}, 'Curan'), keeps: await aMember({}, 'Oswin') };
+      const event = await answer<MemberEvent>(
+        send('POST', '/events', eventInput({ prices: [] })),
+        201,
+      );
+      const book = (memberId: string, status = 200) =>
+        answer(send('POST', `/events/${event.id}/bookings`, { memberId, personId: null }), status);
+      await book(members.loser.id);
+      await book(members.keeps.id);
+      const asked = async (memberId: string) => {
+        const [row] = await rowsOf<{ charge_id: string }>(
+          t.tenantA,
+          'SELECT charge_id FROM membership.booking WHERE event_id = $1 AND member_id = $2',
+          [event.id, memberId],
+        );
+        return row?.charge_id ?? '';
+      };
+      const charges = {
+        loser: await asked(members.loser.id),
+        keeps: await asked(members.keeps.id),
+      };
+      if (paid !== 'neither') await answer(pay(charges[paid], 1500), 201);
+      const merged = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+        repoints.repoint(tx, {
+          loserId: members.loser.party.id,
+          survivorId: members.keeps.party.id,
+          kind: 'person',
+        }),
+      );
+      const spare = charges[stays === 'keeps' ? 'loser' : 'keeps'];
+      expect(merged.ok ? merged.rows : []).toEqual(
+        expect.arrayContaining([
+          {
+            table: 'membership.booking',
+            rowId: expect.any(String) as string,
+            change: 'link_ended',
+          },
+          { table: 'membership.charge', rowId: spare, change: 'link_ended' },
+        ]),
+      );
+      expect(
+        await rowsOf(
+          t.tenantA,
+          `SELECT person_id, member_id, charge_id FROM membership.booking
+            WHERE event_id = $1 AND status = 'booked'`,
+          [event.id],
+        ),
+      ).toEqual([
+        {
+          person_id: members.keeps.party.id,
+          member_id: members.keeps.id,
+          charge_id: charges[stays],
+        },
+      ]);
+      expect(
+        await rowsOf(
+          t.tenantA,
+          'SELECT id, status FROM membership.charge WHERE id = ANY($1) ORDER BY id = $2',
+          [Object.values(charges), spare],
+        ),
+      ).toEqual([
+        { id: charges[stays], status: paid === 'neither' ? 'open' : 'paid' },
+        { id: spare, status: 'cancelled' },
+      ]);
+      // The place given back is free, and nobody can be booked twice after it.
+      expect(await get<MemberEvent>(`/events/${event.id}`)).toMatchObject({ taken: 1 });
+      await book(members.keeps.id, 409);
+    },
+  );
+
   it('is given back when a merge with somebody who was never a member is undone', async () => {
     const member = await aMember({}, 'Viola');
     const parties = {
@@ -2839,13 +2937,13 @@ describe('the person or organisation behind it', () => {
         await answer<PartyMembership>(send('POST', '/parties/search', { kind: 'person', partyId }))
       ).members.map(({ id }) => id);
     const merged = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
-      membershipRepoint.repoint(tx, parties),
+      repoints.repoint(tx, parties),
     );
     const rows = merged.ok ? merged.rows : [];
     expect(rows.map(({ table }) => table)).toContain('membership.member');
     expect(await holder(parties.survivorId)).toEqual([member.id]);
     const undo = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
-      membershipRepoint.restore(tx, { ...parties, rows }),
+      repoints.restore(tx, { ...parties, rows }),
     );
     expect(undo).toEqual({ ok: true, rows });
     expect(await holder(parties.loserId)).toEqual([member.id]);
@@ -2887,7 +2985,7 @@ describe('the person or organisation behind it', () => {
       201,
     );
     const merged = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
-      membershipRepoint.repoint(tx, {
+      repoints.repoint(tx, {
         loserId: loser.party.id,
         survivorId: account.personId,
         kind: 'person',

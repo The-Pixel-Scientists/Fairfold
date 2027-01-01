@@ -547,6 +547,14 @@ export function policyHandlers(deps: GovernanceDependencies) {
     if (draft.body === '' && draft.file_id === null) {
       throw deps.refuse(409, governanceMessages.wording);
     }
+    const { last } = await governanceDb(tx)
+      .selectFrom('governance.policy_version')
+      .select((eb) => eb.cast<string | null>(eb.fn.max('approved_on'), 'text').as('last'))
+      .where('policy_id', '=', policyId)
+      .executeTakeFirstOrThrow();
+    if (last !== null && approvedOn < last) {
+      throw field('approvedOn', governanceMessages.approvedBeforeLast);
+    }
     if (decisionId !== null) {
       const decision = await governanceDb(tx)
         .selectFrom('governance.decision_record')

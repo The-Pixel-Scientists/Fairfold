@@ -113,6 +113,28 @@ export async function activeIn(tx: Tx, roleId: string, volunteerId?: string) {
     .execute();
 }
 
+/**
+ * When anybody's place on the shift, or the hours they gave, last changed, for
+ * refusing attendance saved from an older copy of it (ADR 0089). The whole
+ * list is saved at once, and no booking is ever deleted.
+ */
+async function attendanceTime(tx: Tx, shiftId: string): Promise<Date> {
+  const rows = await volunteersDb(tx)
+    .selectFrom('volunteers.booking as b')
+    .leftJoin('volunteers.hours as h', 'h.booking_id', 'b.id')
+    .select(['b.updated_at', 'h.updated_at as hours_at'])
+    .where('b.shift_id', '=', shiftId)
+    .execute();
+  return rows
+    .flatMap(({ updated_at, hours_at }) => [updated_at, ...(hours_at === null ? [] : [hours_at])])
+    .reduce((newest, at) => (at > newest ? at : newest), new Date(0));
+}
+
+/** The same, holding the shift for the save, or null where there is none. */
+export async function attendanceChange(tx: Tx, shiftId: string): Promise<Date | null> {
+  return (await lockShift(tx, shiftId)) === undefined ? null : attendanceTime(tx, shiftId);
+}
+
 export async function lockShift(tx: Tx, shiftId: string) {
   return volunteersDb(tx)
     .selectFrom('volunteers.shift')
@@ -434,6 +456,7 @@ export function shiftHandlers(deps: VolunteersDependencies) {
         clash: clashes.has(entry.id),
       })),
       updatedAt: iso(row.updated_at),
+      attendanceUpdatedAt: iso(await attendanceTime(tx, shiftId)),
     };
   }
 

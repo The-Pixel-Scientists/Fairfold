@@ -52,6 +52,7 @@ import {
   membershipWarehouse,
   publicDirectory,
   publicMembership,
+  reviewDecisionChange,
   scanMemberships,
   sendMemberNotice,
 } from '@pixel-scientists/membership/server';
@@ -343,7 +344,10 @@ export const membershipCompositionAt =
             }),
         }),
         route(routes.getDevelopmentReview, handlers.getDevelopmentReview),
-        route(routes.decideDevelopmentReview, handlers.decideDevelopmentReview),
+        route(routes.decideDevelopmentReview, handlers.decideDevelopmentReview, {
+          lastChange: (tx, { reviewId = '', memberId = '' }) =>
+            reviewDecisionChange(tx, reviewId, memberId),
+        }),
         route(routes.closeDevelopmentReview, handlers.closeDevelopmentReview),
 
         route(portal.getMyMemberships, handlers.getMyMemberships),
@@ -394,7 +398,7 @@ export const membershipCompositionAt =
       erasure: [membershipErasure({ events: sharedEvents })],
       warehouse: [membershipWarehouse],
       subjectData: [membershipSubjectData],
-      repoints: [membershipRepoint],
+      repoints: [membershipRepoint({ events: sharedEvents })],
       subjectRules: membershipSubjectRules,
       openToAll: [
         {

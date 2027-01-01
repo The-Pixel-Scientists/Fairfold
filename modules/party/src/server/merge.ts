@@ -30,6 +30,7 @@ import {
   type UnmergeInput,
   type UnmergeOutcome,
 } from '../contracts/index.ts';
+import { shareStopsSince, type HashAddress } from './contact/stops.ts';
 import { duplicateCandidates } from './duplicates.ts';
 import type { PartyRequest } from './request.ts';
 import { repointParty, restoreParty } from './repoint.ts';
@@ -91,9 +92,12 @@ const refused = (conflict: MergeConflict): MergeOutcome => ({ merged: false, con
 export function createPartyMerges({
   repoints,
   notFound,
+  hashAddress = () => null,
 }: {
   readonly repoints: readonly RepointParty<Tx>[];
   readonly notFound: () => Error;
+  /** For a stop an unmerge gives to both people; without it none keeps a hash of the address. */
+  readonly hashAddress?: HashAddress;
 }): PartyMerges<PartyRequest> {
   const ordered = [...repoints].sort(
     (a, b) => Number(b.module === 'party') - Number(a.module === 'party'),
@@ -178,7 +182,7 @@ export function createPartyMerges({
     { tx, audit, membership }: PartyRequest,
     request: UnmergeInput,
   ): Promise<UnmergeOutcome> {
-    const { loserStatus, rows } = request;
+    const { loserStatus, mergedAt, rows } = request;
     const { loserId, survivorId, kind } = mergeInputSchema.parse({
       loserId: request.loserId,
       survivorId: request.survivorId,
@@ -243,6 +247,10 @@ export function createPartyMerges({
     if (!done) {
       if (stopped.conflict !== undefined) return { unmerged: false, conflict: stopped.conflict };
       throw new Error('The unmerge failed and was undone.');
+    }
+    if (kind === 'person') {
+      const people = [loserId, survivorId] as const;
+      await shareStopsSince(tx, { audit, membership }, people, mergedAt, hashAddress);
     }
 
     await audit.record({

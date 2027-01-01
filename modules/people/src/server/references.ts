@@ -269,9 +269,18 @@ export function referenceHandlers(deps: PeopleDependencies) {
     );
   }
 
-  async function removeNamed(tx: Tx, context: PeopleContext, refereeId: string): Promise<void> {
+  async function removeNamed(
+    tx: Tx,
+    context: PeopleContext,
+    candidateId: string,
+    refereeId: string,
+  ): Promise<void> {
     // Recorded first, so the event finds whose it was.
-    await context.audit.record({ action: 'people.named_referee.removed', entityId: refereeId });
+    await context.audit.record({
+      action: 'people.named_referee.removed',
+      entityId: refereeId,
+      changes: { 'people.named_referee.candidate_id': { before: candidateId } },
+    });
     await peopleDb(tx).deleteFrom('people.named_referee').where('id', '=', refereeId).execute();
   }
 
@@ -297,7 +306,7 @@ export function referenceHandlers(deps: PeopleDependencies) {
     if (found === undefined) throw deps.notFound();
     if (found.email.toLowerCase() === address.toLowerCase()) return;
     if (!sameName(found.name, name)) return;
-    await removeNamed(tx, context, refereeId);
+    await removeNamed(tx, context, candidateId, refereeId);
     const written = await peopleDb(tx)
       .insertInto('people.named_referee')
       .values((eb) => ({
@@ -437,7 +446,10 @@ export function referenceHandlers(deps: PeopleDependencies) {
     await context.audit.record({
       action: 'people.reference.removed',
       entityId: params.referenceId,
-      changes: { 'people.reference.status': { before: found.status } },
+      changes: {
+        'people.reference.candidate_id': { before: params.candidateId },
+        'people.reference.status': { before: found.status },
+      },
     });
     const db = peopleDb(tx);
     await db
@@ -448,7 +460,7 @@ export function referenceHandlers(deps: PeopleDependencies) {
     // The same name and address, as the candidate gave them.
     const named = (await namedReferees(tx, [params.candidateId])).get(params.candidateId);
     const same = named?.find(({ email }) => email.toLowerCase() === found.email.toLowerCase());
-    if (same !== undefined) await removeNamed(tx, context, same.id);
+    if (same !== undefined) await removeNamed(tx, context, params.candidateId, same.id);
     return toList(tx, params.candidateId);
   }
 
@@ -465,7 +477,7 @@ export function referenceHandlers(deps: PeopleDependencies) {
     const found = named?.find(({ id }) => id === refereeId);
     if (found === undefined) throw deps.notFound();
     if (found.asked) throw refuse('refereeAsked');
-    await removeNamed(tx, context, refereeId);
+    await removeNamed(tx, context, candidateId, refereeId);
     return toList(tx, candidateId);
   }
 

@@ -193,6 +193,11 @@ For an organisation, choose which of its contacts is coming. Afterwards, tick
 who came and choose what to record. People who came can add the event to their
 development record.
 
+If two records of one person are merged and both had a place at an event still
+to come, one place stays, with whichever was paid for. What was asked for the
+other is cancelled. If both were paid for, the second payment stays on the
+member's record for you to refund.
+
 If you change the day, time or place of an event still to come, everybody with a
 place is emailed what it was and what it is now, unless you have switched members'
 emails off. The email leaves out what the event is.

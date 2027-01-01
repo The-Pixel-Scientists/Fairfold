@@ -74,7 +74,8 @@ person, with a date, and turns up in their **My tasks**.
 3. Once your board or whoever decides has approved it, choose **Record the
    approval**. Pick the decision if it is on your register. If somebody has
    changed the draft since you opened the page, nothing is recorded: the page
-   shows what it says now, so that you can read it first.
+   shows what it says now, so that you can read it first. The approval cannot be
+   dated before that of the version it replaces.
 
 After that the version cannot be changed. To change the policy, choose **Write
 a new version**. The one in force stays in force until the new one takes
@@ -180,8 +181,8 @@ To change the wording, withdraw it and ask again.
 When you have what you need, choose **Record the outcome**. Add how anybody
 voted who told you another way, such as by phone. The decision goes on your
 register with each member's vote, and the members see the outcome and the
-count. An interest somebody had when they answered stays with their vote, even
-if they have ended it since.
+count. The date cannot be before the day you asked. An interest somebody had
+when they answered stays with their vote, even if they have ended it since.
 
 The wording and the votes stay as the group gave them. **Correct** changes only
 the outcome and the date. If you record it by mistake, remove the decision from

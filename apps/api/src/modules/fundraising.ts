@@ -148,7 +148,7 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
       }),
       route(fundraisingRoutes.getAsk, handlers.getAsk),
       route(fundraisingRoutes.updateAsk, handlers.updateAsk, changeOf('fundraising.ask', 'askId')),
-      route(fundraisingRoutes.moveAsk, handlers.moveAsk),
+      route(fundraisingRoutes.moveAsk, handlers.moveAsk, changeOf('fundraising.ask', 'askId')),
       route(fundraisingRoutes.getAskHistory, recordHistory('fundraising.ask', 'askId')),
       route(fundraisingRoutes.recordDeclaration, handlers.recordDeclaration, {
         replay: ({ tx, id }) => handlers.readDeclaration(tx, platform.created(id)),

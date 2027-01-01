@@ -40,6 +40,10 @@ each report's due date. So are the budget, countries, colleagues, spending and
 report drafts an applicant saves in the portal. A report draft saves itself as it
 is written. Once one is refused, nothing more is saved until the person asks.
 
+A few buttons and dialogs write over what a record already says, and are checked
+too: moving a bid or an ask to another stage, deciding on a member's development
+record, and saving who came to a volunteers' shift.
+
 A tool's settings are read and saved as one, so they do more. The page keeps
 what a colleague has changed since it was opened, down to one line of a list,
 and adds this person's own changes. It tells them only where both changed the

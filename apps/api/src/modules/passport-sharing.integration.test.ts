@@ -630,6 +630,34 @@ describe('a share, from asking to the copy', () => {
 });
 
 describe('a share that does not go', () => {
+  it('tells the funder that a document got no answer, and not that there is none (#1212)', async () => {
+    const wanted = (name: string) => ({ code: null, name, needed: false });
+    const opened = await openedShare({ documents: [wanted('Annual plan'), wanted('Travel plan')] });
+    await ok(keeper, 'PUT', `/console/profile-shares/${opened.share.id}`, {
+      sections: opened.share.sections,
+      documents: [
+        { position: 0, documentId: null, notHeld: false },
+        { position: 1, documentId: null, notHeld: true },
+      ],
+    });
+    await ok(
+      keeper,
+      'POST',
+      `/console/profile-shares/${opened.share.id}/approve`,
+      await asShown(opened.share),
+    );
+    const { receivedId } = await readRequest(opened.request.id);
+    const got = await ok<ReceivedProfile>(
+      asker,
+      'GET',
+      `/console/received-profiles/${receivedId ?? ''}`,
+    );
+    expect(got.documents).toMatchObject([
+      { title: null, notHeld: false },
+      { title: null, notHeld: true },
+    ]);
+  });
+
   it('is refused with a reason the funder never sees', async () => {
     const { request, share } = await openedShare();
     const reason = 'We are not applying after all.';

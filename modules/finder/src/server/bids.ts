@@ -153,6 +153,17 @@ export function bidHandlers(deps: FinderDependencies) {
     expected_on: body.expectedOn,
   });
 
+  /** The day given, or the day the fund closes where none is, so that a bid to a fund is never without one. */
+  const deadlineOf = async (tx: Tx, { deadlineOn, fundId }: BidInput): Promise<string | null> => {
+    if (deadlineOn !== null || fundId === null) return deadlineOn;
+    const fund = await finderDb(tx)
+      .selectFrom('finder.fund')
+      .select((eb) => eb.cast<string | null>('closes_on', 'text').as('closes_on'))
+      .where('id', '=', fundId)
+      .executeTakeFirst();
+    return fund?.closes_on ?? null;
+  };
+
   const checkReason = async (tx: Tx, reasonId: string | null, now: string | null) => {
     if (reasonId === null || reasonId === now) return;
     const reason = await finderDb(tx)
@@ -180,6 +191,10 @@ export function bidHandlers(deps: FinderDependencies) {
     }
     if (kind === 'won' && result.awardedMinor === null) {
       throw problem('awardedMinor', finderMessages.awarded);
+    }
+    // It would count as won in every figure, beside no money.
+    if (kind === 'won' && result.awardedMinor === 0) {
+      throw problem('awardedMinor', finderMessages.awardedNothing);
     }
     await checkReason(tx, result.reasonId, reasonNow);
     return {
@@ -377,11 +392,13 @@ export function bidHandlers(deps: FinderDependencies) {
       );
       if (first === undefined) throw deps.refuse(409, finderMessages.stageLast);
       const by = context.membership.id;
+      const deadline = await deadlineOf(tx, input.body);
       const { id } = await finderDb(tx)
         .insertInto('finder.bid')
         .values((eb) => ({
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           ...columnsOf(input.body),
+          deadline_on: deadline,
           stage_id: first.id,
           state: first.kind,
           created_by: by,
@@ -397,7 +414,11 @@ export function bidHandlers(deps: FinderDependencies) {
       const { tx, context, input } = args;
       const { bidId } = input.params;
       const before = await lockBid(tx, bidId);
-      const after = columnsOf(input.body);
+      const after = {
+        ...columnsOf(input.body),
+        // One that has gone to the funder has met its deadline, whatever it was.
+        ...(before.state === 'preparing' ? { deadline_on: await deadlineOf(tx, input.body) } : {}),
+      };
       const asks = (['funder_id', 'fund_id', 'currency', 'asked_minor'] as const).some(
         (column) => before[column] !== after[column],
       );
@@ -829,7 +850,14 @@ export function bidHandlers(deps: FinderDependencies) {
       await context.audit.record({
         action: 'finder.bid_report.added',
         entityId: id,
-        changes: { 'finder.bid_report.bid_id': { after: bidId } },
+        changes: {
+          'finder.bid_report.bid_id': { after: bidId },
+          'finder.bid_report.name': { before: null, after: name },
+          'finder.bid_report.due_on': { before: null, after: dueOn },
+          ...(sentOn === null
+            ? {}
+            : { 'finder.bid_report.sent_on': { before: null, after: sentOn } }),
+        },
       });
       return refresh(args, bidId);
     },
@@ -854,7 +882,11 @@ export function bidHandlers(deps: FinderDependencies) {
       if (before === undefined) throw deps.notFound();
       await notInFuture(tx, sentOn, finderMessages.reportSent);
       const after = { name, due_on: dueOn, sent_on: sentOn };
-      const changes = changesBetween('finder.bid_report', before, after, ['due_on', 'sent_on']);
+      const changes = changesBetween('finder.bid_report', before, after, [
+        'name',
+        'due_on',
+        'sent_on',
+      ]);
       if (Object.keys(changes).length > 0) {
         await finderDb(tx)
           .updateTable('finder.bid_report')
@@ -880,13 +912,25 @@ export function bidHandlers(deps: FinderDependencies) {
         .deleteFrom('finder.bid_report')
         .where('id', '=', reportId)
         .where('bid_id', '=', bidId)
-        .returning('id')
+        .returning((eb) => [
+          'name',
+          eb.cast<string>('due_on', 'text').as('due_on'),
+          eb.cast<string | null>('sent_on', 'text').as('sent_on'),
+        ])
         .executeTakeFirst();
       if (removed === undefined) throw deps.notFound();
+      const { name, due_on: dueOn, sent_on: sentOn } = removed;
       await context.audit.record({
         action: 'finder.bid_report.removed',
         entityId: reportId,
-        changes: { 'finder.bid_report.bid_id': { before: bidId } },
+        changes: {
+          'finder.bid_report.bid_id': { before: bidId },
+          'finder.bid_report.name': { before: name, after: null },
+          'finder.bid_report.due_on': { before: dueOn, after: null },
+          ...(sentOn === null
+            ? {}
+            : { 'finder.bid_report.sent_on': { before: sentOn, after: null } }),
+        },
       });
       return undefined;
     },

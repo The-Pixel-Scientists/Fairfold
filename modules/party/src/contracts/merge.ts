@@ -156,8 +156,13 @@ export type MergeOutcome =
     }
   | { readonly merged: false; readonly conflict: MergeConflict };
 
-/** An unmerge: the merge's parties, the loser's earlier status and the rows the merge recorded. */
+/**
+ * An unmerge: the merge's parties, when it was made, the loser's earlier
+ * status and the rows the merge recorded.
+ */
 export interface UnmergeInput extends MergeInput {
+  /** Stops and withdrawn consents given since then go to both people. */
+  readonly mergedAt: Date;
   readonly loserStatus: LoserStatus;
   readonly rows: readonly MergedRow[];
 }
