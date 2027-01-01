@@ -50,7 +50,7 @@ export const aboutCaller =
   };
 
 export function ownMemberships(deps: MembershipDependencies) {
-  async function reach(tx: Tx, context: MembershipContext): Promise<Reach> {
+  async function reach(tx: Tx, context: Pick<MembershipContext, 'session'>): Promise<Reach> {
     const personId = await deps.personFor(tx, context.session.userId);
     if (personId === null) return { personId, rows: [] };
     const looksAfter = await membershipDb(tx)
@@ -92,7 +92,10 @@ export function ownMemberships(deps: MembershipDependencies) {
   }
 
   /** The caller's own personal membership, or null for someone who has none. */
-  async function personal(tx: Tx, context: MembershipContext): Promise<MemberRow | null> {
+  async function personal(
+    tx: Tx,
+    context: Pick<MembershipContext, 'session'>,
+  ): Promise<MemberRow | null> {
     return (await reach(tx, context)).rows.find((row) => row.person_id !== null) ?? null;
   }
 

@@ -23,6 +23,7 @@ import {
   auditLines,
   currencyOf,
   helpers,
+  iso,
   membershipDb,
   PAGE,
   paged,
@@ -35,6 +36,7 @@ import {
 } from './context.ts';
 import {
   canBook,
+  changedAt,
   eventReads,
   eventRows,
   isOver,
@@ -142,6 +144,7 @@ export function memberEventHandlers(deps: MembershipDependencies) {
           : [{ gradeId: grade.id, grade: grade.name, priceMinor }];
       }),
       bookings: await bookingsOf(tx, eventId),
+      updatedAt: iso(changedAt(event)),
     };
   }
 
@@ -282,6 +285,8 @@ export function memberEventHandlers(deps: MembershipDependencies) {
           ends_on: [shared.endsOn, body.endsOn],
           place: [shared.place, body.place],
           capacity: [shared.capacity, body.capacity],
+          kind: [shared.kind, body.kind],
+          description: [shared.description, body.description],
         }),
         ...changed('membership.event', {
           starts_time: [row.starts_time, body.startsTime],
@@ -289,6 +294,7 @@ export function memberEventHandlers(deps: MembershipDependencies) {
           open: [row.open, body.open],
           closes_on: [row.closes_on, body.closesOn],
           price_minor: [Number(row.price_minor), body.priceMinor],
+          joining_words: [row.joining_words, body.joiningWords],
         }),
         ...(pricesBefore.join() === pricesAfter.join()
           ? {}

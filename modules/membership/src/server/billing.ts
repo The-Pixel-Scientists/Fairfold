@@ -60,6 +60,7 @@ const chargeColumns = [
   'id',
   'member_id',
   'kind',
+  'words',
   'amount_minor',
   'status',
   'grade_id',
@@ -72,6 +73,7 @@ function chargesWith(tx: Tx, ids: readonly string[]) {
     .selectFrom('membership.charge')
     .select((eb) => [
       ...chargeColumns,
+      eb.cast<string>('due_on', 'text').as('due_on'),
       eb.cast<string | null>('covers_from', 'text').as('covers_from'),
       eb.cast<string | null>('covers_to', 'text').as('covers_to'),
     ])

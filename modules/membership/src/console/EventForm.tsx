@@ -25,6 +25,7 @@ import {
   TextField,
   topField,
   typedNumber,
+  useOpened,
 } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
@@ -86,6 +87,7 @@ export function EventForm({ event, choices }: { event?: MemberEvent; choices: Me
   const [initial] = useState(() => draftOf(event, choices.currency));
   const [draft, setDraft] = useState(initial);
   const [savedTo, setSavedTo] = useState<string | null>(null);
+  const opened = useOpened(event);
   useLeaveGuard(savedTo === null && draft !== initial);
 
   // Leave once the guard has gone: it goes when the page draws again without it.
@@ -120,7 +122,9 @@ export function EventForm({ event, choices }: { event?: MemberEvent; choices: Me
       const saved =
         event === undefined
           ? await call(createMemberEvent, { body })
-          : await call(updateMemberEvent, { params: { eventId: event.id }, body });
+          : await opened((options) =>
+              call(updateMemberEvent, { params: { eventId: event.id }, body }, options),
+            );
       setSavedTo(eventPath(saved.id));
     }),
   );

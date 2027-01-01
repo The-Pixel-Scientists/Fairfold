@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { addDays, addMonths, formatDay, todayIn } from '@pixel-scientists/domain/platform';
+import type { AuditEventPage } from '@pixel-scientists/domain/platform/audit-log';
 import { sharedEvents } from '@pixel-scientists/engage/server';
 import {
   membershipMessages,
@@ -76,6 +77,7 @@ import { sweepTenant } from '../src/platform/retention/sweep.ts';
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, expectRecordChanged, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -2489,6 +2491,142 @@ describe('the directory', () => {
       expect((await answer<PublicDirectory>(inPublic({ words: 'ariel' }))).items).toEqual([]);
     } finally {
       await save({ directory: 'members' });
+    }
+  });
+});
+
+describe('a save from a copy that is out of date', () => {
+  const plan = (aims: string) => ({ aims, lookingBack: '' });
+  const goal = (words: string) => ({
+    words,
+    how: '',
+    dueOn: null,
+    doneOn: null,
+    cameOfIt: '',
+  });
+
+  it('is refused for what a member was asked for, and keeps what it said', async () => {
+    const held = await aMember({}, 'Trinculo');
+    await answer(
+      send('POST', '/charges', {
+        memberIds: [held.id],
+        words: 'Late fee',
+        amountMinor: 500,
+        dueOn: day(10),
+      }),
+      201,
+    );
+    const found = (await chargesOf(held.id)).find(({ words }) => words === 'Late fee');
+    const path = `/charges/${found?.id ?? ''}`;
+    const change = savingFrom(t, manager, `${BASE}${path}`);
+    await expectChecksItsCopy<Charge>({
+      read: () => get(path),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        change(
+          { words: `Late fee ${String(turn)}`, amountMinor: 500, dueOn: day(10 + turn) },
+          openedAt,
+        ),
+    });
+    const { events: said } = await get<AuditEventPage>(`${path}/history`);
+    expect(said[0]?.changes).toMatchObject({
+      'membership.charge.words': { before: 'Late fee 1' },
+      'membership.charge.due_on': { before: day(11), after: day(13) },
+    });
+  });
+
+  it('is refused for an event, whichever tool changed it since', async () => {
+    const input = eventInput();
+    const event = await answer<MemberEvent>(send('POST', '/events', input), 201);
+    const path = `/events/${event.id}`;
+    const change = savingFrom(t, manager, `${BASE}${path}`);
+    const read = () => get<MemberEvent>(path);
+    await expectChecksItsCopy<MemberEvent>({
+      read,
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        change({ ...input, joiningWords: `Ring ${String(turn)}.` }, openedAt),
+    });
+    const { updatedAt } = await read();
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        `UPDATE engage.event SET place = 'The barn'
+          WHERE id = (SELECT event_id FROM membership.event WHERE id = $1)`,
+        [event.id],
+      ),
+    );
+    await expectRecordChanged(change(input, updatedAt));
+    expect((await read()).place).toBe('The barn');
+  });
+
+  it('is refused for what a member wrote themselves', async () => {
+    const { account, memberId } = await joined('Antonio');
+    const mine = () => get<MyDevelopment>('/development', account);
+    const save = (path: string) => savingFrom(t, account, `${MINE}${path}`);
+
+    await answer(send('PUT', '/development/plan', plan('To begin.'), account));
+    await answer(send('POST', '/development/goals', goal('Learn to weld'), account));
+    const logged = {
+      doneOn: today,
+      kindId: item('Course or training'),
+      title: 'A course on bridges',
+      amount: 1,
+      learned: '',
+      goalId: null,
+      bookingId: null,
+    };
+    await answer(send('POST', '/development/activities', logged, account));
+    const begun = (await mine()).year;
+    await expectChecksItsCopy<MyDevelopment>({
+      read: mine,
+      at: ({ year }) => year.plan?.updatedAt,
+      save: (openedAt, turn) => save('/development/plan')(plan(`Aim ${String(turn)}.`), openedAt),
+    });
+    await expectChecksItsCopy<MyDevelopment>({
+      read: mine,
+      at: ({ year }) => year.plan?.goals[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        save(`/development/goals/${begun.plan?.goals[0]?.id ?? ''}`)(
+          goal(`Goal ${String(turn)}`),
+          openedAt,
+        ),
+    });
+    await expectChecksItsCopy<MyDevelopment>({
+      read: mine,
+      at: ({ year }) => year.activities[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        save(`/development/activities/${begun.activities[0]?.id ?? ''}`)(
+          { ...logged, amount: turn + 1 },
+          openedAt,
+        ),
+    });
+
+    const entry = {
+      shown: false,
+      forAnyone: false,
+      about: '',
+      place: '',
+      link: '',
+      showEmail: false,
+      interestIds: [],
+    };
+    expect((await mineNow(account)).directory?.updatedAt).toBeNull();
+    await answer(send('PUT', `/${memberId}/directory`, entry, account));
+    await expectChecksItsCopy<MyMembership>({
+      read: () => mineNow(account),
+      at: ({ directory }) => directory?.updatedAt,
+      save: (openedAt, turn) =>
+        save(`/${memberId}/directory`)({ ...entry, place: `Town ${String(turn)}` }, openedAt),
+    });
+    // Somebody else's reads as missing, and never as changed.
+    const stranger = await joined('Alonso');
+    const old = new Date(0).toISOString();
+    for (const [path, body] of [
+      [`/${memberId}/directory`, entry],
+      [`/development/goals/${begun.plan?.goals[0]?.id ?? ''}`, goal('Not mine')],
+      [`/development/activities/${begun.activities[0]?.id ?? ''}`, logged],
+    ] as const) {
+      await answer(savingFrom(t, stranger.account, `${MINE}${path}`)(body, old), 404);
     }
   });
 });

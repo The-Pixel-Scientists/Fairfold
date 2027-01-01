@@ -144,13 +144,25 @@ export function portalHandlers(deps: MembershipDependencies) {
     };
   }
 
-  async function entryOf(tx: Tx, memberId: string): Promise<DirectoryEntryInput> {
+  async function entryOf(
+    tx: Tx,
+    memberId: string,
+  ): Promise<NonNullable<MyMembership['directory']>> {
     const row = await membershipDb(tx)
       .selectFrom('membership.directory_entry')
-      .select(['shown', 'for_anyone', 'about', 'place', 'link', 'show_email', 'interest_ids'])
+      .select([
+        'shown',
+        'for_anyone',
+        'about',
+        'place',
+        'link',
+        'show_email',
+        'interest_ids',
+        'updated_at',
+      ])
       .where('member_id', '=', memberId)
       .executeTakeFirst();
-    if (row === undefined) return NOTHING;
+    if (row === undefined) return { ...NOTHING, updatedAt: null };
     return {
       shown: row.shown,
       forAnyone: row.for_anyone,
@@ -159,6 +171,7 @@ export function portalHandlers(deps: MembershipDependencies) {
       link: row.link,
       showEmail: row.show_email,
       interestIds: row.interest_ids,
+      updatedAt: iso(row.updated_at),
     };
   }
 

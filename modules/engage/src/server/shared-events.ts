@@ -20,6 +20,8 @@ export interface SharedEvent {
   readonly cancelled: boolean;
   /** Everyone with a place: all but those only invited, and those recorded as not coming. */
   readonly taken: number;
+  /** When any of this last changed, but for who has a place. */
+  readonly updatedAt: Date;
 }
 
 export type SharedEventInput = Pick<
@@ -56,6 +58,7 @@ const eventRows = (tx: Tx) =>
       'e.description',
       'e.capacity',
       'e.cancelled_at',
+      'e.updated_at',
       eb
         .selectFrom('engage.event_attendee as a')
         .select((count) => count.fn.countAll<string>().as('n'))
@@ -77,6 +80,7 @@ const toShared = (
   capacity: row.capacity,
   cancelled: row.cancelled_at !== null,
   taken: Number(row.taken),
+  updatedAt: row.updated_at,
 });
 
 /** The events among `ids`, soonest first. */

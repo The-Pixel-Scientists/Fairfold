@@ -100,6 +100,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
         'c.write_off_reason_id',
         'c.created_at',
         'c.created_by',
+        'c.updated_at',
         eb.cast<string>('c.due_on', 'text').as('due_on'),
         eb.cast<string | null>('c.settled_on', 'text').as('settled_on'),
         eb.cast<string | null>('c.covers_from', 'text').as('covers_from'),
@@ -224,6 +225,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
         row.created_by === null
           ? null
           : ((await deps.memberNames(tx, [row.created_by])).get(row.created_by) ?? null),
+      updatedAt: iso(row.updated_at),
     };
   }
 
@@ -518,8 +520,15 @@ export function moneyHandlers(deps: MembershipDependencies) {
       action: 'membership.charge.changed',
       entityId: charge.id,
       changes: {
-        'membership.charge.amount_minor': { before: charge.amount, after: amountMinor },
+        ...(amountMinor === charge.amount
+          ? {}
+          : { 'membership.charge.amount_minor': { before: charge.amount, after: amountMinor } }),
+        ...(dueOn === charge.due_on
+          ? {}
+          : { 'membership.charge.due_on': { before: charge.due_on, after: dueOn } }),
+        ...(words === charge.words ? {} : { 'membership.charge.words': {} }),
       },
+      ...(words === charge.words ? {} : { earlier: { 'membership.charge.words': charge.words } }),
     });
     // Brought down to what they have paid already, so nothing is left to pay.
     if (amountMinor === charge.paid) await settle(tx, context, charge, await todayFor(tx));

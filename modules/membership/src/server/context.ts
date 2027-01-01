@@ -169,6 +169,7 @@ export interface SharedEvent {
   readonly capacity: number | null;
   readonly cancelled: boolean;
   readonly taken: number;
+  readonly updatedAt: Date;
 }
 
 export type SharedEventInput = Pick<

@@ -65,7 +65,7 @@ import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
-import { settingsChange } from './last-changes.ts';
+import { memberEventChange, settingsChange, within } from './last-changes.ts';
 import { certificatePdf } from './membership-certificate.ts';
 import { formInvitations, formResponse, latestResponse } from './forms-invitations.ts';
 import { newPeople } from './new-people.ts';
@@ -292,7 +292,11 @@ export const membershipCompositionAt =
         }),
         route(routes.writeOffMembershipCharges, handlers.writeOffMembershipCharges),
         route(routes.getMembershipCharge, handlers.getMembershipCharge),
-        route(routes.changeMembershipCharge, handlers.changeMembershipCharge),
+        route(
+          routes.changeMembershipCharge,
+          handlers.changeMembershipCharge,
+          within('membership.member', 'member_id', ['membership.charge', 'chargeId']),
+        ),
         route(routes.cancelMembershipCharge, handlers.cancelMembershipCharge),
         route(routes.recordMembershipPayment, handlers.recordMembershipPayment, {
           replay: ({ tx, context, input }) =>
@@ -316,7 +320,7 @@ export const membershipCompositionAt =
             handlers.getMemberEvent({ tx, context, input: { params: { eventId: created(id) } } }),
         }),
         route(routes.getMemberEvent, handlers.getMemberEvent),
-        route(routes.updateMemberEvent, handlers.updateMemberEvent),
+        route(routes.updateMemberEvent, handlers.updateMemberEvent, memberEventChange),
         route(routes.cancelMemberEvent, handlers.cancelMemberEvent),
         route(routes.bookMemberPlace, handlers.bookMemberPlace),
         route(routes.cancelMemberPlace, handlers.cancelMemberPlace),
@@ -346,18 +350,30 @@ export const membershipCompositionAt =
         route(portal.withdrawMyMembershipApplication, handlers.withdrawMyMembershipApplication),
         route(portal.renewMyMembership, handlers.renewMyMembership),
         route(portal.leaveMyMembership, handlers.leaveMyMembership),
-        route(portal.saveMyDirectoryEntry, handlers.saveMyDirectoryEntry),
+        route(portal.saveMyDirectoryEntry, handlers.saveMyDirectoryEntry, {
+          lastChange: (tx, { memberId = '' }, _, { session }) =>
+            handlers.changed.directoryEntry(tx, session, memberId),
+        }),
         route(portal.searchMembersDirectory, handlers.searchMembersDirectory),
         route(portal.listMyEvents, handlers.listMyEvents),
         route(portal.bookMyPlace, handlers.bookMyPlace),
         route(portal.cancelMyPlace, handlers.cancelMyPlace),
         route(portal.getMyDevelopment, handlers.getMyDevelopment),
-        route(portal.saveMyPlan, handlers.saveMyPlan),
+        route(portal.saveMyPlan, handlers.saveMyPlan, {
+          lastChange: (tx, _, __, { session, query }) =>
+            handlers.changed.plan(tx, session, query['year'] as number | undefined),
+        }),
         route(portal.addMyGoal, handlers.addMyGoal),
-        route(portal.saveMyGoal, handlers.saveMyGoal),
+        route(portal.saveMyGoal, handlers.saveMyGoal, {
+          lastChange: (tx, { goalId = '' }, _, { session }) =>
+            handlers.changed.goal(tx, session, goalId),
+        }),
         route(portal.removeMyGoal, handlers.removeMyGoal),
         route(portal.logMyActivity, handlers.logMyActivity),
-        route(portal.saveMyActivity, handlers.saveMyActivity),
+        route(portal.saveMyActivity, handlers.saveMyActivity, {
+          lastChange: (tx, { activityId = '' }, _, { session }) =>
+            handlers.changed.activity(tx, session, activityId),
+        }),
         route(portal.removeMyActivity, handlers.removeMyActivity),
         route(portal.addMyEvidence, handlers.addMyEvidence, {
           replay: ({ tx, context, input, id }) =>

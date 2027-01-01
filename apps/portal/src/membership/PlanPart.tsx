@@ -20,6 +20,7 @@ import {
   Textarea,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -71,14 +72,18 @@ function PlanForm({
 }) {
   const [aims, setAims] = useState(record.year.plan?.aims ?? '');
   const [lookingBack, setLookingBack] = useState(record.year.plan?.lookingBack ?? '');
+  const opened = useOpened(record.year.plan);
   const form = useSubmit(
     ['aims', 'lookingBack'],
     naming(lastPart, async () => {
       onSaved(
-        await callApi(saveMyPlan, {
-          query: { year: yearOf(record) },
-          body: { aims, lookingBack },
-        }),
+        await opened((options) =>
+          callApi(
+            saveMyPlan,
+            { query: { year: yearOf(record) }, body: { aims, lookingBack } },
+            options,
+          ),
+        ),
         'Your plan is saved.',
       );
     }),
@@ -138,6 +143,7 @@ function GoalForm({
     doneOn: goal?.doneOn ?? '',
     cameOfIt: goal?.cameOfIt ?? '',
   });
+  const opened = useOpened(goal);
   const set = (key: keyof typeof draft) => (change: { currentTarget: { value: string } }) => {
     setDraft({ ...draft, [key]: change.currentTarget.value });
   };
@@ -152,7 +158,9 @@ function GoalForm({
       onSaved(
         goal === null
           ? await callApi(addMyGoal, { query: { year: yearOf(record) }, body })
-          : await callApi(saveMyGoal, { params: { goalId: goal.id }, body }),
+          : await opened((options) =>
+              callApi(saveMyGoal, { params: { goalId: goal.id }, body }, options),
+            ),
         goal === null ? 'Your goal is added.' : 'Your goal is saved.',
       );
     }),

@@ -17,6 +17,7 @@ const eventColumns = [
   'open',
   'price_minor',
   'joining_words',
+  'updated_at',
 ] as const;
 
 /** The members' side of every event, or of those named. */
@@ -34,6 +35,10 @@ export interface FullEvent {
 
 /** The last day of an event. */
 export const lastDay = ({ shared }: FullEvent): string => shared.endsOn ?? shared.startsOn;
+
+/** When it last changed: the shared event, or what members need beside it. */
+export const changedAt = ({ row, shared }: FullEvent): Date =>
+  shared.updatedAt > row.updated_at ? shared.updatedAt : row.updated_at;
 
 export const isOver = (event: FullEvent, today: string): boolean => lastDay(event) < today;
 

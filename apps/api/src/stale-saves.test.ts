@@ -136,13 +136,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/agent-tools': 'TODO',
   'PUT /console/api-clients/:clientId': 'TODO',
   'PUT /console/webhooks/:webhookId': 'TODO',
-  // Membership
-  'PUT /console/membership/charges/:chargeId': 'TODO',
-  'PUT /console/membership/events/:eventId': 'TODO',
-  'PUT /portal/membership/:memberId/directory': 'TODO',
-  'PUT /portal/membership/development/activities/:activityId': 'TODO',
-  'PUT /portal/membership/development/goals/:goalId': 'TODO',
-  'PUT /portal/membership/development/plan': 'TODO',
   // Organisation Profile
   'PUT /console/organisation-profile': 'TODO',
   'PUT /console/organisation-profile/bank-evidence/:accountId': 'TODO',
