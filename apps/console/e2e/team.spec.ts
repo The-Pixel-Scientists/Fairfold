@@ -240,7 +240,7 @@ test.describe('the invitation page', () => {
     const sent = await stubApi(page, {
       'GET /auth/session': () => ({
         status: 200,
-        body: consoleSession(accepted ? {} : { active: null }),
+        body: consoleSession(accepted ? {} : { active: null, memberships: [] }),
       }),
       'POST /auth/invitations/accept': () => {
         accepted = true;
@@ -260,18 +260,19 @@ test.describe('the invitation page', () => {
     });
   });
 
-  test('says the link is not valid when the token is refused', async ({ page }) => {
+  test('says what can be wrong when the token is refused, and offers to sign out', async ({
+    page,
+  }) => {
     await stubApi(page, {
-      'GET /auth/session': { status: 200, body: consoleSession({ active: null }) },
+      'GET /auth/session': { status: 200, body: consoleSession({ active: null, memberships: [] }) },
       'POST /auth/invitations/accept': problem(404, 'Not found.'),
     });
     await page.goto(`/northfield/invitation#token=${TOKEN}`);
 
     await page.getByRole('button', { name: 'Accept invitation' }).click();
 
-    await expect(h1(page, 'This invitation link is not valid')).toBeFocused();
-    await expect(
-      page.getByText(/Ask the person who invited you for a new invitation/),
-    ).toBeVisible();
+    await expect(h1(page, 'You cannot accept this invitation')).toBeFocused();
+    await expect(page.getByText(/Ask the person who invited you for a new one/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   });
 });

@@ -25,8 +25,10 @@ goes ahead. If you cancel, nothing changes.
 The page says the invitation is sent and works for 7 days. The person opens
 the link in the email, creates an account or signs in with the same email
 address, sets up an authenticator app and accepts. Until then the invitation
-stays under **Invitations waiting**. To cancel it, choose the revoke button on
-its row and confirm.
+stays under **Invitations waiting**. If they are signed in at another
+organisation, or as somebody else, the page says so and offers to sign out
+first. To cancel an invitation, choose the revoke button on its row and
+confirm.
 
 An invitation ends early if whoever sent it leaves the team, is suspended or
 can no longer manage it. It then shows as ended, and you can invite the person
