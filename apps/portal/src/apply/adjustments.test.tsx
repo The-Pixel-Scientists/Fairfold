@@ -134,6 +134,25 @@ describe('an application the funder sent', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
+  it('keeps changes that were never sent apart from what was sent', async () => {
+    const typed = application({ answers: { ...completeAnswers, f_summary: 'A minibus.' } });
+    open(`${home}/sent`, {
+      ...assisted,
+      unsent: {
+        takenBackAt: SENT,
+        changed: ['f_summary'],
+        answers: typed.answers,
+        files: [],
+      },
+    });
+
+    expect(await screen.findByText('A weekly lunch for older people.')).toBeTruthy();
+    const apart = screen.getByRole('region', { name: 'Changes you did not send' });
+    expect(apart.textContent).toContain('A minibus.');
+    expect(apart.textContent).toContain('They are not part of your application.');
+    expect(apart.querySelectorAll('dd')).toHaveLength(1);
+  });
+
   it('does not show a draft’s answers as sent', async () => {
     open(`${home}/sent`, application({ answers: completeAnswers }));
 

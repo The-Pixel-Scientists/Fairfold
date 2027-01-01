@@ -43,6 +43,7 @@ import {
 } from './rounds.ts';
 import { submitHandlers } from './submit.ts';
 import { applicationsDb } from './tables.ts';
+import { readUnsent } from './unsent.ts';
 
 const column = (name: string) => `grants.application.${name}`;
 
@@ -212,7 +213,14 @@ export function applicationHandlers(deps: ApplicationDependencies) {
     context,
     input,
   }: ApplicationArgs<ApplicationParams>): Promise<Application> {
-    return ownApplication(tx, deps, context.session.userId, input.params.applicationId);
+    const application = await ownApplication(
+      tx,
+      deps,
+      context.session.userId,
+      input.params.applicationId,
+    );
+    const unsent = await readUnsent(tx, application);
+    return { ...application, ...(unsent === undefined ? {} : { unsent }) };
   }
 
   async function saveApplicationAnswers({

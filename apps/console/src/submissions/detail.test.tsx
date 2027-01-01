@@ -445,6 +445,24 @@ describe('an application sent back for changes', () => {
     expect(said('After')).toBe('Riverside Lunch Club');
   });
 
+  it('shows what was not sent when the request was taken back beside what was', async () => {
+    const user = userEvent.setup();
+    const taken = { ...revision, closing: 'cancelled' as const, unsent: true as const };
+    stubApi({
+      ...reads(detail()),
+      [api.revisions(one.id)]: ok({ open: null, revisions: [taken] }),
+    });
+    openConsole(PATH);
+
+    expect(await screen.findByText(/The applicant had not sent this change\./)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'See what was not sent' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'What was not sent' }));
+    const said = (side: string) =>
+      dialog.getByText(side).closest('div')?.querySelector('dd')?.textContent;
+    expect(said('Sent')).toBe('Riverside Lunch');
+    expect(said('Not sent')).toBe('Riverside Lunch Club');
+  });
+
   it('says so while the applicant is changing it, and where earlier answers were not kept', async () => {
     const old = { ...revision, answers: undefined };
     stubApi({

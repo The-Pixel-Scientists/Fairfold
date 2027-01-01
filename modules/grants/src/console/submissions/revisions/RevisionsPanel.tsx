@@ -52,13 +52,24 @@ function reasonOf(message: string): string {
 function Compared({
   submission,
   answers: { before, after, files },
+  unsent,
 }: {
   submission: Placed;
   answers: NonNullable<Revision['answers']>;
+  /** The changes were never sent, so the answers from before them still stand. */
+  unsent: boolean;
 }) {
   const sides = [
-    { side: 'before', label: 'Before', answers: before as Record<string, unknown> },
-    { side: 'after', label: 'After', answers: after as Record<string, unknown> },
+    {
+      side: 'before',
+      label: unsent ? 'Sent' : 'Before',
+      answers: before as Record<string, unknown>,
+    },
+    {
+      side: 'after',
+      label: unsent ? 'Not sent' : 'After',
+      answers: after as Record<string, unknown>,
+    },
   ];
   // A question neither side holds is one staff may not read, or one no longer shown.
   const changed = questionsOf(submission.form.definition).filter(({ id }) =>
@@ -106,12 +117,19 @@ function Changed({ submission, revision }: { submission: Placed; revision: Revis
     );
   }
   const names = revision.changedFields.map(({ id, label }) => label ?? id);
+  const unsent = revision.unsent === true;
   return (
     <>
       <span className="text-sm text-muted">
         {names.length === 1 ? 'Changed answer: ' : `${String(names.length)} answers changed: `}
         {names.join(', ')}
       </span>
+      {unsent && (
+        <span className="text-sm text-muted">
+          The applicant had not sent {names.length === 1 ? 'this change' : 'these changes'}. The
+          submission says what they last sent.
+        </span>
+      )}
       {revision.closing !== null && revision.answers === undefined && (
         <span className="text-sm text-muted">What they said before was not kept.</span>
       )}
@@ -122,15 +140,21 @@ function Changed({ submission, revision }: { submission: Placed; revision: Revis
               setComparing(true);
             }}
           >
-            See what changed
+            {unsent ? 'See what was not sent' : 'See what changed'}
           </Button>
           <Dialog
             open={comparing}
             onOpenChange={setComparing}
-            title="What changed"
-            description={`What ${submission.organisation.name} said before and after you sent the application back.`}
+            title={unsent ? 'What was not sent' : 'What changed'}
+            description={
+              unsent
+                ? `What ${submission.organisation.name} last sent, and the changes they had not sent when you took the request back.`
+                : `What ${submission.organisation.name} said before and after you sent the application back.`
+            }
           >
-            {comparing && <Compared submission={submission} answers={revision.answers} />}
+            {comparing && (
+              <Compared submission={submission} answers={revision.answers} unsent={unsent} />
+            )}
           </Dialog>
         </>
       )}

@@ -258,6 +258,103 @@ describe('sending an application back for changes', () => {
     ).toBe(409);
   });
 
+  it('puts back what was last sent when a request is taken back, and keeps the unsent changes beside it', async () => {
+    const open = await t.openRound(t.managerA, [...fields, accounts]);
+    const draft = await t.aDraft(t.ann, open.round.id);
+    const link = (file: string) =>
+      asMigratorIn(t.tenantA.id, (client) =>
+        insertRow(client, 'grants.application_file', {
+          tenant_id: t.tenantA.id,
+          application_id: draft.id,
+          file_id: file,
+          field_id: 'f_accounts',
+          created_by: t.ann.membershipId,
+        }),
+      );
+    const [good, edited] = await asMigratorIn(t.tenantA.id, async (client) => [
+      await addFile(client, t.tenantA, t.ann.membershipId),
+      await addFile(client, t.tenantA, t.ann.membershipId),
+    ]);
+    await link(good);
+    const application = await answer<Application>(
+      t.submit(t.ann, await t.saved(t.ann, draft, complete)),
+    );
+    const before = await stored(application.id);
+    const sent = await answer<RevisionList>(
+      t.send(t.managerA, 'POST', revisions(application.id), { reason: 'Only the wording.' }),
+    );
+    // Required answers emptied and another project written in, a file swapped, and nothing sent.
+    await t.saved(t.ann, application, { f_charity: false, f_title: 'Another project' });
+    await answer(t.send(t.ann, 'POST', t.path(application.id, '/eligibility-check')));
+    await t.send(t.ann, 'DELETE', t.path(application.id, `/files/${good}`));
+    await link(edited);
+
+    const taken = await answer<RevisionList>(
+      t.send(t.managerA, 'POST', revisions(application.id, `/${sent.open?.id ?? ''}/cancel`)),
+    );
+    const after = await stored(application.id);
+    expect(after?.answers).toEqual(before?.answers);
+    expect(after?.version).toBeGreaterThan(before?.version ?? 0);
+    const read = await answer<Submission>(
+      t.send(t.managerA, 'GET', `/console/submissions/${application.id}`),
+    );
+    expect(read.answers).toMatchObject({ f_title: 'Village hall roof', f_accounts: [good] });
+    expect(read.answersChangedAt).toBeUndefined();
+    expect(read.eligibility).toBe('eligible');
+
+    // The history has both, and staff can open the file that was never sent.
+    const [item] = taken.revisions;
+    expect(item).toMatchObject({ closing: 'cancelled', unsent: true });
+    expect(item?.changedFields.map(({ id }) => id)).toEqual([
+      'f_accounts',
+      'f_charity',
+      'f_haveweb',
+      'f_title',
+    ]);
+    expect(item?.answers?.before).toMatchObject({
+      f_title: 'Village hall roof',
+      f_accounts: [good],
+    });
+    expect(item?.answers?.after).toMatchObject({
+      f_title: 'Another project',
+    });
+    const files = await answer<AttachmentList>(
+      t.send(t.managerA, 'GET', `/console/submissions/${application.id}/files`),
+    );
+    expect(files.attachments.map(({ id }) => id)).toEqual([good]);
+
+    // So has the applicant, beside what was sent.
+    const mine = await answer<Application>(
+      t.send(t.ann, 'GET', `/portal/applications/${application.id}`),
+    );
+    expect(mine.answers).toMatchObject({ f_title: 'Village hall roof' });
+    expect(mine.unsent?.answers).toMatchObject({ f_title: 'Another project' });
+    expect(mine.unsent?.changed).toContain('f_title');
+    const thread = await t.rows<{ body: string }>(
+      `SELECT m.body FROM app.message m
+         JOIN grants.application_message l ON l.thread_id = m.thread_id
+        WHERE l.application_id = $1`,
+      [application.id],
+    );
+    expect(thread.map(({ body }) => body).join('\n')).toContain('not sent your changes');
+
+    // Sent back again and answered, the application is what they send then.
+    await answer(t.send(t.managerA, 'POST', revisions(application.id), { reason: 'Once more.' }));
+    const again = await t.saved(t.ann, mine, { ...complete, f_title: 'Village hall roof, again' });
+    await answer(
+      t.send(t.ann, 'POST', `/portal/applications/${application.id}/resubmit`, {
+        basedOn: again.answersVersion,
+      }),
+    );
+    const last = await answer<Application>(
+      t.send(t.ann, 'GET', `/portal/applications/${application.id}`),
+    );
+    expect(last.unsent).toBeUndefined();
+    const list = await answer<RevisionList>(t.send(t.managerA, 'GET', revisions(application.id)));
+    expect(list.revisions[0]?.answers?.before).toEqual({ f_title: 'Village hall roof' });
+    expect(list.revisions[1]?.answers?.after).toMatchObject({ f_title: 'Another project' });
+  });
+
   it('refuses to submit it a second time, and changes nothing', async () => {
     const application = await submitted();
     await answer(

@@ -14,7 +14,9 @@ import type { AttachmentList } from '../../contracts/index.ts';
 import type { ApplicationDependencies } from '../applications/context.ts';
 import { keepSubmitted, noteChanged } from '../applications/kept.ts';
 import { lockOwn, openForAnswers } from '../applications/lock.ts';
+import { ownApplication } from '../applications/read.ts';
 import { applicationsDb } from '../applications/tables.ts';
+import { readUnsent } from '../applications/unsent.ts';
 import type { AttachmentArgs } from './context.ts';
 import { readAttachments, readStaffAttachments } from './read.ts';
 import { refusals, uploadHandlers } from './upload.ts';
@@ -63,7 +65,12 @@ export function attachmentHandlers(deps: ApplicationDependencies) {
     const { applicationId, fileId } = input.params;
     await lockOwn(tx, deps, context.session.userId, applicationId, false);
     const attachments = await readAttachments(tx, applicationId);
-    if (!attachments.some((attachment) => attachment.id === fileId)) throw deps.notFound();
+    if (!attachments.some((attachment) => attachment.id === fileId)) {
+      // One they had added and not sent when the request for changes was taken back.
+      const application = await ownApplication(tx, deps, context.session.userId, applicationId);
+      const unsent = await readUnsent(tx, application);
+      if (!unsent?.files.some((file) => file.id === fileId)) throw deps.notFound();
+    }
     return context.files.send(fileId, { audit: false });
   }
 

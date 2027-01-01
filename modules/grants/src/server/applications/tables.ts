@@ -155,6 +155,8 @@ type ApplicationTables = {
     revision_id: string;
     answers_version: number;
     answers: Json;
+    /** Changes under way when staff took the request back (migration 0740). */
+    unsent: Generated<boolean>;
   };
 };
 

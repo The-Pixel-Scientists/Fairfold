@@ -1270,6 +1270,7 @@ export interface GrantsSubmittedAnswers {
   kept_at: Generated<Timestamp>;
   revision_id: string;
   tenant_id: string;
+  unsent: Generated<boolean>;
 }
 
 export interface GrantsTaskTemplate {
