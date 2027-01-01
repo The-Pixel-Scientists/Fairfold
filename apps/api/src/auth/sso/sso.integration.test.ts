@@ -20,6 +20,7 @@ import {
   testSlug,
   type TestTenant,
 } from '../../../../../packages/db/test/tenants.ts';
+import { expectOlderCopyRefused } from '../../../test/older-copy.ts';
 import { buildApp } from '../../app.ts';
 import { Secret } from '../../config.ts';
 import { openDatabase, type ApiDatabase } from '../../database.ts';
@@ -132,11 +133,13 @@ function inConsole(
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   url: string,
   payload?: object,
+  openedAt?: string,
 ): Promise<LightMyRequestResponse> {
   return app.inject({
     method,
     url: `/api${url}`,
     headers: {
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
       host: 'console.example.org',
       cookie,
       'idempotency-key': randomUUID(),
@@ -313,7 +316,7 @@ describe('setting up single sign-on', { timeout: 60_000 }, () => {
     expect(elsewhere.statusCode).toBe(404);
   });
 
-  it('changes a provider, keeps a secret left out, and records what changed but no value', async () => {
+  it('changes a provider, keeps a secret left out, and records what changed but no secret', async () => {
     const stored = () =>
       asMigratorIn(tenant.id, async (client) => {
         const provider = await client.query<{ client_secret: string }>(
@@ -356,17 +359,37 @@ describe('setting up single sign-on', { timeout: 60_000 }, () => {
     expect(after.secret).not.toEqual(before.secret);
     expect(after.changes).toEqual([
       {
-        'auth.sso_provider.name': { after: 'Example Trust staff' },
-        'auth.sso_provider.client_id': {},
-        'auth.sso_provider.mfa_acr': {},
+        'auth.sso_provider.name': { before: oidcProvider.name, after: 'Example Trust staff' },
+        'auth.sso_provider.client_id': { before: oidcProvider.clientId, after: 'another-client' },
+        'auth.sso_provider.mfa_acr': { before: oidcProvider.mfa.acr, after: ['urn:example:mfa'] },
       },
       {
-        'auth.sso_provider.name': { after: oidcProvider.name },
-        'auth.sso_provider.client_id': {},
+        'auth.sso_provider.name': { before: 'Example Trust staff', after: oidcProvider.name },
+        'auth.sso_provider.client_id': { before: 'another-client', after: oidcProvider.clientId },
         'auth.sso_provider.client_secret': {},
-        'auth.sso_provider.mfa_acr': {},
+        'auth.sso_provider.mfa_acr': { before: ['urn:example:mfa'], after: oidcProvider.mfa.acr },
       },
     ]);
+  });
+
+  it('refuses a change made from an older copy of a provider, and changes nothing', async () => {
+    const url = `/console/sso/providers/${providerId}`;
+    await expectOlderCopyRefused({
+      read: async () =>
+        (await inConsole(adminCookie, 'GET', url)).json<{ name: string; updatedAt: string }>(),
+      save: (which, openedAt) =>
+        inConsole(
+          adminCookie,
+          'PUT',
+          url,
+          {
+            ...oidcProvider,
+            clientSecret: undefined,
+            name: which === 'first' ? 'Example Trust staff' : oidcProvider.name,
+          },
+          openedAt,
+        ),
+    });
   });
 
   it('refuses a SAML provider unless the operator has switched SAML on', async () => {

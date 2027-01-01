@@ -434,6 +434,8 @@ const noSso: SsoAuth = {
     },
     add: missingAuth,
     change: missingAuth,
+    // There are no providers to have changed.
+    lastChange: () => Promise.resolve(null),
     remove: missingAuth,
     addDomain: missingAuth,
     verifyDomain: missingAuth,

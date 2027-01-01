@@ -23,6 +23,7 @@ import type { SsoAdmin, SsoTenant } from '../../auth/index.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import { route, type Route } from '../../routes/register.ts';
+import { takeTurns, type LastChange } from '../../routes/stale.ts';
 import type { MemberContext } from '../../context.ts';
 
 /** What the SSO routes need of the auth module. */
@@ -39,6 +40,18 @@ async function tenantOf(tx: TenantTransaction, context: MemberContext): Promise<
   if (row === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
   return { id: context.session.tenant, slug: row.slug };
 }
+
+/**
+ * The change is made as app_auth, in a transaction of its own, so a lock on
+ * the provider itself would stop it. Saves of one provider take turns on a
+ * lock named after it instead.
+ */
+const providerChange = (sso: SsoAdmin): { lastChange: LastChange } => ({
+  lastChange: async (tx, { providerId = '' }) => {
+    const tenant = await takeTurns(tx, `sso_provider:${providerId}`);
+    return sso.lastChange(tenant, providerId);
+  },
+});
 
 /** The id a replayed creation recorded; a creation that recorded none answers as missing. */
 const created = (id: string | null): string => {
@@ -76,26 +89,32 @@ export function ssoAdminRoutes(auth: SsoAuth): readonly Route[] {
       },
     ),
 
-    route(changeSsoProvider, async ({ tx, context, input }) => {
-      const done = await sso.change(
-        await tenantOf(tx, context),
-        context.membership.id,
-        input.params.providerId,
-        input.body,
-      );
-      await context.audit.record({
-        action: 'platform.sso.provider_changed',
-        entityId: done.value.id,
-        // Each changed column by name alone, whatever it holds; the name always, to say which one.
-        changes: {
-          ...Object.fromEntries(
-            done.changed.map((column) => [`auth.sso_provider.${column}`, {}] as const),
-          ),
-          'auth.sso_provider.name': { after: done.name },
-        },
-      });
-      return done.value;
-    }),
+    route(
+      changeSsoProvider,
+      async ({ tx, context, input }) => {
+        const done = await sso.change(
+          await tenantOf(tx, context),
+          context.membership.id,
+          input.params.providerId,
+          input.body,
+        );
+        await context.audit.record({
+          action: 'platform.sso.provider_changed',
+          entityId: done.value.id,
+          // A column that holds a secret by name alone; the name always, to say which one.
+          changes: {
+            'auth.sso_provider.name': { after: done.name },
+            ...Object.fromEntries(
+              done.changed.map(
+                (column) => [`auth.sso_provider.${column}`, done.values?.[column] ?? {}] as const,
+              ),
+            ),
+          },
+        });
+        return done.value;
+      },
+      providerChange(sso),
+    ),
 
     route(removeSsoProvider, async ({ tx, context, input }) => {
       const done = await sso.remove(await tenantOf(tx, context), input.params.providerId);
