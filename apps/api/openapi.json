@@ -3116,7 +3116,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "term": { "type": "string", "minLength": 2, "maxLength": 100 } },
+                "properties": {
+                  "term": { "type": "string", "minLength": 2, "maxLength": 100 },
+                  "limit": { "type": "integer", "minimum": 1, "maximum": 50 }
+                },
                 "required": ["term"],
                 "additionalProperties": false
               }

@@ -37,7 +37,7 @@ export const findParty = defineRoute({
   method: 'POST',
   path: '/console/party-search',
   summary: 'Search the people and organisations on record, with the term in the body',
-  body: searchRequestSchema.pick({ term: true }),
+  body: searchRequestSchema.pick({ term: true, limit: true }),
   responses: { 200: searchResponseSchemas.staff },
 });
 

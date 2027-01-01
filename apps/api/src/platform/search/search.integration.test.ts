@@ -333,6 +333,8 @@ describe('the tools that have a record of their own to find', () => {
     expect(groups.map(({ module }) => module)).toEqual(['party']);
     expect(resultIds(await seen(TERM)).sort()).toEqual([ids.orgA, ids.personA].sort());
     expect(await viewed()).toHaveLength(before + 2);
+    // A page that lists them says how many it has room for.
+    expect((await seen(TERM, { limit: 1 })).groups).toMatchObject([{ results: [{}], more: true }]);
     // A fund by this name is there to find, and theirs to read.
     expect((await found(admin, { term: NAME })).groups.map(({ module }) => module)).toContain(
       'funds',

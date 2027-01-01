@@ -63,6 +63,7 @@ export const findPartyHandler: Handler<typeof findParty> = async ({ tx, context,
     permissions: context.membership.permissions,
     audit: context.audit,
     term: input.body.term,
+    limit: input.body.limit,
     entries: partySearch,
   });
   if (answer.audience !== 'staff') throw new Error('The shared record is searched by staff only.');

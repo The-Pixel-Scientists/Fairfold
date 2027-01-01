@@ -16,7 +16,7 @@ export const PARTY = '3f1e5a7b-9c2d-4e6f-8a1b-0c9d8e7f6a5b';
 export const REQUEST = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 export const FILE = '5d1c2b9a-3e4f-4a6b-8c7d-9e0f1a2b3c4d';
 
-export const SEARCH = 'POST /console/search';
+export const SEARCH = 'POST /console/party-search';
 export const PERSON = `GET /console/people/${PARTY}`;
 export const PREVIEW = `GET /console/people/${PARTY}/erasure-preview`;
 export const REQUEST_EXPORT = 'POST /console/subject-access-requests';

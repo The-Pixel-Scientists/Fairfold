@@ -7,11 +7,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { messageForIssue } from '@pixel-scientists/domain/platform';
-import {
-  SEARCH_LIST_LIMIT,
-  searchRequestSchema,
-  searchTerm,
-} from '@pixel-scientists/domain/platform/search';
+import { findParty, SEARCH_LIST_LIMIT } from '@pixel-scientists/domain/platform/search';
 import {
   Button,
   DataTable,
@@ -39,17 +35,12 @@ interface Found {
 }
 
 async function search(term: string): Promise<Found> {
-  const body = searchRequestSchema.safeParse({
-    term,
-    modules: ['party'],
-    limit: SEARCH_LIST_LIMIT,
-  });
+  const body = findParty.body.safeParse({ term, limit: SEARCH_LIST_LIMIT });
   if (!body.success) {
     const message = body.error.issues[0] ? messageForIssue(body.error.issues[0]) : '';
     throw new ProblemError(400, message, { errors: [{ field: 'body.term', message }] });
   }
-  const found = await callApi(searchTerm, { body: body.data });
-  if (found.audience !== 'staff') return { results: [], more: false };
+  const found = await callApi(findParty, { body: body.data });
   return {
     results: found.groups
       .flatMap((group) => group.results)

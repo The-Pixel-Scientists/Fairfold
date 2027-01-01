@@ -11,9 +11,10 @@ import * as search from './routes.ts';
 const { findParty, searchTerm } = search;
 
 describe('findParty', () => {
-  it('asks for the permission to view people and organisations, and takes a term and nothing else', () => {
+  it('asks for the permission to view people and organisations, and takes a term, how many to answer and nothing else', () => {
     expect(findParty).toMatchObject({ method: 'POST', permission: 'party.records.read' });
     expect(findParty.body.safeParse({ term: 'Zebedee' }).success).toBe(true);
+    expect(findParty.body.safeParse({ term: 'Zebedee', limit: 50 }).success).toBe(true);
     expect(findParty.body.safeParse({ term: 'Zebedee', modules: ['grants'] }).success).toBe(false);
   });
 });
