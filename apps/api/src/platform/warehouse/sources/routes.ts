@@ -5,7 +5,8 @@
 // Setting a source up or changing it asks for a read at once, which the
 // worker makes, so the person sees whether the table is right. Archiving one
 // takes its figures off every record. Audit events carry its name, table and
-// schedule and which parts changed, never a figure.
+// schedule and which parts changed, never a figure. What the figures were set
+// up as before is kept beside the event (ADR 0141).
 
 import { sendJob, type JobSender } from '@pixel-scientists/db/jobs';
 import {
@@ -35,6 +36,7 @@ import {
 import type { TenantTransaction } from '../../../database.ts';
 import { ApiError } from '../../../problems.ts';
 import { route, type Handler } from '../../../routes/register.ts';
+import { changeOf } from '../../../routes/stale.ts';
 import { readStored } from '../../settings/fields.ts';
 import { warehouseReadQueue } from '../feeds/jobs.ts';
 import { sourceTables } from './read.ts';
@@ -325,13 +327,13 @@ export function warehouseSourceRouteList(deps: SourceRouteDependencies) {
         changes[`app.warehouse_source.${column}`] = { before: before[column], after: row[column] };
       }
     }
-    if (JSON.stringify(was) !== JSON.stringify(figures)) {
-      changes['app.warehouse_source.figures'] = {};
-    }
+    const reshaped = JSON.stringify(was) !== JSON.stringify(figures);
+    if (reshaped) changes['app.warehouse_source.figures'] = {};
     await context.audit.record({
       action: 'platform.warehouse_source.changed',
       entityId: row.id,
       changes,
+      earlier: reshaped ? { 'app.warehouse_source.figures': JSON.stringify(was) } : {},
     });
     return shape(tx, row);
   };
@@ -373,7 +375,7 @@ export function warehouseSourceRouteList(deps: SourceRouteDependencies) {
         return shape(tx, await find(tx, id));
       },
     }),
-    route(changeWarehouseSource, change),
+    route(changeWarehouseSource, change, changeOf('app.warehouse_source', 'sourceId')),
     route(archiveWarehouseSource, archive),
     route(readWarehouseSource, read),
     route(listWarehouseSourceReads, reads),

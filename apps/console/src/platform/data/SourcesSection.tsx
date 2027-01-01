@@ -55,12 +55,13 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
 import { formatWhen } from '../audit-log/words.ts';
 import { useStepUp } from '../team/useStepUp.tsx';
-import { loadFeeds } from './FeedsSection.tsx';
+import { loadFeeds, type Opened } from './FeedsSection.tsx';
 
 const GUIDE_URL =
   'https://github.com/The-Pixel-Scientists/Fairfold/blob/main/docs/self-hosting/warehouse-snapshot.md#figures-that-come-back';
@@ -495,9 +496,10 @@ function SourceForm({
   source: WarehouseSource | null;
   /** The feeds a new source can be read through. */
   feeds: readonly WarehouseFeed[];
-  save: (body: unknown) => Promise<void>;
+  save: (body: unknown, opened: Opened) => Promise<void>;
   onCancel: () => void;
 }) {
+  const opened = useOpened(source);
   const [record, setRecord] = useState<FigureRecord>(source?.record ?? 'organisation');
   const [idColumn, setIdColumn] = useState(source?.idColumn ?? idColumns.organisation);
   const [figures, setFigures] = useState<readonly FigureDraft[]>(() =>
@@ -538,6 +540,7 @@ function SourceForm({
       source === null
         ? checked(createSourceSchema, { ...body, feedId: value('feedId'), record })
         : checked(changeSourceSchema, body),
+      opened,
     );
   });
 
@@ -689,7 +692,10 @@ function SourceForm({
 }
 
 /** A new source's form, once the feeds it can be read through are known. */
-function NewSource(props: { save: (body: unknown) => Promise<void>; onCancel: () => void }) {
+function NewSource(props: {
+  save: (body: unknown, opened: Opened) => Promise<void>;
+  onCancel: () => void;
+}) {
   const { state, retry } = useLoad(loadFeeds);
   return (
     <WhenLoaded state={state} label="Loading your feeds" retry={retry}>
@@ -811,15 +817,18 @@ function Sources({ initial }: { initial: readonly WarehouseSource[] }) {
     });
   };
 
-  async function save(body: unknown) {
+  async function save(body: unknown, opened: Opened) {
     const target = editing;
     const saved = await stepUp.run(() =>
       target === 'new' || target === null
         ? callApi(createWarehouseSource, { body: body as never })
-        : callApi(changeWarehouseSource, {
-            params: { sourceId: target.id },
-            body: body as never,
-          }),
+        : opened((options) =>
+            callApi(
+              changeWarehouseSource,
+              { params: { sourceId: target.id }, body: body as never },
+              options,
+            ),
+          ),
     );
     if (saved === null) return;
     put(saved);

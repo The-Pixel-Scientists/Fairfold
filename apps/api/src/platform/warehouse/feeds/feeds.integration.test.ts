@@ -547,7 +547,7 @@ describe('warehouse feeds', () => {
     });
 
     it('is off until somebody chooses it, and then no feed or snapshot holds any', async () => {
-      expect(await chosen()).toEqual({ allowed: false, choices: [] });
+      expect(await chosen()).toMatchObject({ allowed: false, choices: [] });
       expect(await runNow(personal)).toMatchObject({ status: 'succeeded', whole: true });
       expect(await rows(`SELECT to_regclass('"${own}".dim_person_details') AS found`)).toEqual([
         { found: null },
@@ -566,7 +566,7 @@ describe('warehouse feeds', () => {
       expect((await t.send(t.managerA, 'GET', PERSONAL)).statusCode).toBe(403);
       expect((await choose(yes, false)).statusCode).toBe(403);
       expect((await choose({ allowed: true })).statusCode).toBe(400);
-      expect(await chosen()).toEqual({ allowed: false, choices: [] });
+      expect(await chosen()).toMatchObject({ allowed: false, choices: [] });
     });
 
     it('goes out once chosen, with who chose it on record, and says so in the snapshot', async () => {

@@ -80,9 +80,11 @@ function PersonalData({ initial }: { initial: WarehousePersonalData }) {
     setBusy(true);
     try {
       const saved = await stepUp.run(() =>
-        callApi(chooseWarehousePersonalData, {
-          body: allowed ? { allowed, understood: true } : { allowed },
-        }),
+        callApi(
+          chooseWarehousePersonalData,
+          { body: allowed ? { allowed, understood: true } : { allowed } },
+          data.updatedAt === undefined ? {} : { openedAt: data.updatedAt },
+        ),
       );
       if (saved === null) return;
       setData(saved);
@@ -97,6 +99,8 @@ function PersonalData({ initial }: { initial: WarehousePersonalData }) {
         tone: 'danger',
         text: asProblem(error)?.detail ?? 'Something went wrong. Try again.',
       });
+      // Somebody else has made this choice already: show it, and who did.
+      if (asProblem(error)?.status === 409) await load().then(setData, () => undefined);
     } finally {
       setBusy(false);
     }

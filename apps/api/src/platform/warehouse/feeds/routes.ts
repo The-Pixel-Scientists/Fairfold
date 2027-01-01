@@ -7,7 +7,8 @@
 // its next run sends everything to the new place. Archiving wipes the
 // credential and stops the feed. A run asked for here waits for the worker.
 // Audit events carry the feed's name, kind, credential type and schedule,
-// never a destination's details or a credential.
+// never a destination's details or a credential. Where a feed sent before is
+// kept beside the event (ADR 0141).
 
 import { randomUUID } from 'node:crypto';
 
@@ -32,6 +33,7 @@ import {
 import type { TenantTransaction } from '../../../database.ts';
 import { ApiError } from '../../../problems.ts';
 import { route, type Handler } from '../../../routes/register.ts';
+import { changeOf } from '../../../routes/stale.ts';
 import { archiveSourcesOf } from '../sources/routes.ts';
 import { warehouseFeedQueue } from './jobs.ts';
 import { feedTables } from './run.ts';
@@ -95,6 +97,12 @@ type RunRecord = {
   read_tools: string[] | null;
   problem: string | null;
 };
+
+/** A destination, a line for each part. It never holds a key or a password. */
+const targetWords = (target: unknown): string =>
+  Object.entries(target as Record<string, unknown>)
+    .map(([part, value]) => `${part}: ${String(value)}`)
+    .join('\n');
 
 const iso = (value: Date | string): string => new Date(value).toISOString();
 
@@ -323,6 +331,7 @@ export function warehouseFeedRouteList(deps: FeedRouteDependencies) {
       action: 'platform.warehouse_feed.changed',
       entityId: row.id,
       changes,
+      earlier: moved ? { 'app.warehouse_feed.target': targetWords(before.target) } : {},
     });
     return shapeOne(tx, row);
   };
@@ -409,7 +418,7 @@ export function warehouseFeedRouteList(deps: FeedRouteDependencies) {
         return shapeOne(tx, await find(tx, id));
       },
     }),
-    route(changeWarehouseFeed, change),
+    route(changeWarehouseFeed, change, changeOf('app.warehouse_feed', 'feedId')),
     route(archiveWarehouseFeed, archive),
     route(runWarehouseFeed, run),
     route(listWarehouseFeedRuns, runs),

@@ -276,6 +276,7 @@ export const createWarehouseSource = defineRoute({
 export const changeWarehouseSource = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   stepUp: true,
   path: '/console/warehouse/sources/:sourceId',
   summary: "Change a source's name, table, figures or schedule, and read it again",
