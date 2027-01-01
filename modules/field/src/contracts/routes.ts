@@ -12,6 +12,7 @@
 // - `field.settings.manage` sets the rules and stops any phone.
 
 import { idSchema } from '@pixel-scientists/domain';
+import { slugSchema } from '@pixel-scientists/domain/platform';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { fileViewSchema, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
 import { z } from 'zod';
@@ -25,6 +26,7 @@ import {
   fieldSettingsInputSchema,
   fieldSettingsSchema,
   phoneStateSchema,
+  phoneStoppedSchema,
 } from './devices.ts';
 import {
   packetSchema,
@@ -86,6 +88,23 @@ export const checkInPhone = defineRoute({
   path: '/console/my-phones/:deviceId/check-in',
   summary: 'Tell a phone whether it was stopped, and the rules it keeps',
   responses: { 200: phoneStateSchema },
+});
+
+/**
+ * Needs no session, so that a stopped phone erases itself once its member has
+ * been suspended or removed, or lost the permission. The phone's own id, made
+ * at random and known to it, is all it takes, and a yes or no is all it gets.
+ */
+export const isPhoneStopped = defineRoute({
+  audience: 'public',
+  module: 'field',
+  permission: null,
+  scope: null,
+  method: 'GET',
+  path: '/public/tenants/:slug/field-phones/:deviceId',
+  summary: 'Tell a phone whether it was stopped',
+  params: z.strictObject({ slug: slugSchema, deviceId: idSchema }),
+  responses: { 200: phoneStoppedSchema },
 });
 
 export const stopMyPhone = defineRoute({
@@ -217,6 +236,7 @@ export const fieldRoutes = {
   setUpPhone,
   listMyPhones,
   checkInPhone,
+  isPhoneStopped,
   stopMyPhone,
   listPhones,
   stopPhone,

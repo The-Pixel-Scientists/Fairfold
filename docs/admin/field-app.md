@@ -109,10 +109,10 @@ never clash, so they are added at once.
 1. Open **Field App**, then **Phones**.
 2. Choose **Stop** beside the phone.
 
-It erases itself the next time it is online with its member signed in. Until
-then it is protected by its passcode, by erasing itself after too many wrong
-tries, and by records running out. Members can stop their own phones from the
-Field App page. If the phone held records that were not sent, treat it as a
+It erases itself the next time it is opened with a signal, whether or not its
+member is still signed in. Until then it is protected by its passcode, by
+erasing itself after too many wrong tries, and by records running out. Members
+can stop their own phones from the Field App page. If the phone held records that were not sent, treat it as a
 possible data breach and record it in **Data Protection**.
 
 Also suspend the member, or have them change their password, if someone else

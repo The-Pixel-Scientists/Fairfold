@@ -70,7 +70,7 @@ beforeAll(async () => {
     inTenant: database.inTenant,
     files: createFileService(loadFileSettings(process.env)),
     auth: auth.module,
-    ...composeModules({ publicTenants: database.publicTenants, jobs, settings }),
+    ...composeModules({ publicTenants: database.publicTenants, database, jobs, settings }),
   });
   tenant = await createTestTenant();
   other = await createTestTenant();
@@ -536,11 +536,18 @@ describe('phones', () => {
     const packet = await ok<Packet>(take(deviceId, visit.id));
     const checkIn = (member: Member) =>
       send(member, 'POST', `/console/my-phones/${deviceId}/check-in`);
+    const asked = (slug: string, id = deviceId) =>
+      api.inject({ method: 'GET', url: `/api/public/tenants/${slug}/field-phones/${id}` });
     expect(await ok(checkIn(officer))).toMatchObject({ stopped: false, rules: { holdDays: 7 } });
+    expect((await asked(tenant.slug)).json()).toEqual({ stopped: false });
     await refused(checkIn(colleague), 404);
     await refused(send(colleague, 'POST', `/console/field-phones/${deviceId}/stop`), 403);
     await ok(send(admin, 'POST', `/console/field-phones/${deviceId}/stop`));
     expect(await ok(checkIn(officer))).toMatchObject({ stopped: true });
+    // With no session, for a member who has been suspended since; and only at their own organisation.
+    expect((await asked(tenant.slug)).json()).toEqual({ stopped: true });
+    expect((await asked(other.slug)).statusCode).toBe(404);
+    expect((await asked(tenant.slug, randomUUID())).statusCode).toBe(404);
     await refused(sendBack(packet.id, { findings: 'x' }), 409, fieldRefusals.phoneStopped);
     await refused(take(deviceId, visit.id), 409, fieldRefusals.phoneStopped);
     await refused(

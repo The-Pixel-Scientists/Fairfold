@@ -67,6 +67,7 @@ function fakeApi() {
     checkIn: vi.fn(() =>
       Promise.resolve({ deviceId: DEVICE, name: 'Work phone', stopped: false, rules }),
     ),
+    stopped: vi.fn(() => Promise.resolve(false)),
     stop: vi.fn(() => Promise.resolve()),
     work: vi.fn(() => Promise.resolve([])),
     takeOut: vi.fn(() => Promise.resolve(next)),
@@ -288,6 +289,21 @@ describe('checking in', () => {
       rules,
     });
     await phone.checkIn();
+    expect(phone.state).toEqual({ status: 'wiped', why: 'stopped' });
+    expect(await store.readSetup()).toBeNull();
+  });
+
+  it('erases a stopped phone that nobody is signed in on, and no other', async () => {
+    const { phone, api, store } = await setUp();
+    write(phone, 'One.');
+    await phone.lock();
+    await phone.eraseIfStopped('fairfold');
+    api.stopped.mockImplementationOnce(noSignal);
+    await phone.eraseIfStopped('fairfold');
+    expect(phone.state.status).toBe('locked');
+    api.stopped.mockResolvedValueOnce(true);
+    await phone.eraseIfStopped('fairfold');
+    expect(api.stopped).toHaveBeenLastCalledWith('fairfold', DEVICE);
     expect(phone.state).toEqual({ status: 'wiped', why: 'stopped' });
     expect(await store.readSetup()).toBeNull();
   });

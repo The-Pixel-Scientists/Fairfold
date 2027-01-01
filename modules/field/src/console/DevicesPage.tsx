@@ -167,10 +167,10 @@ export default function DevicesPage() {
       </PageHeader>
       <Notice title="A phone with no signal cannot be wiped from here" icon="lock">
         <p>
-          Stopping a phone deletes everything on it the next time it is online with its member
-          signed in. Until then it is protected by its passcode, by erasing itself after too many
-          wrong tries, and by records running out. Ask members to keep a screen lock on their phones
-          as well.
+          Stopping a phone deletes everything on it the next time it is opened with a signal, even
+          if its member has been suspended. Until then it is protected by its passcode, by erasing
+          itself after too many wrong tries, and by records running out. Ask members to keep a
+          screen lock on their phones as well.
         </p>
       </Notice>
       <RadioGroup

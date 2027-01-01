@@ -101,8 +101,10 @@ likely next step once every phone browser we support has it.
 
 - The member can remove one record, or everything, at any time.
 - An administrator can stop a phone from the devices page. The phone wipes
-  itself the next time it reaches the server with the member signed in,
-  unsent work included.
+  itself the next time it reaches the server, unsent work included. _It needs
+  nobody signed in, since a member whose phone is lost is often suspended as
+  well: the phone asks by its own random id, and is told only whether it was
+  stopped._
 - **An offline phone cannot be wiped from the office.** The devices page says
   so in those words beside the button. What protects it until then is the
   passcode, the limit on tries and the number of days.

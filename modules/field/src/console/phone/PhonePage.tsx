@@ -72,8 +72,15 @@ function useKeptFormats(kept: FormatCountry | undefined): void {
 }
 
 /** Checks in and sends what is ready each time the server can be reached. */
-function useSending(phone: Phone, state: PhoneState, connection: Connection, tries: number): void {
+function useSending(
+  phone: Phone,
+  slug: string,
+  state: PhoneState,
+  connection: Connection,
+  tries: number,
+): void {
   const ready = connection.kind === 'ready';
+  const unreached = connection.kind === 'offline' || connection.kind === 'checking';
   const formats = connection.kind === 'ready' ? connection.formats : undefined;
   const { status } = state;
   const stuck = state.status === 'open' && state.held === 'offline';
@@ -81,6 +88,10 @@ function useSending(phone: Phone, state: PhoneState, connection: Connection, tri
     if (!ready || (status !== 'open' && status !== 'locked')) return;
     void phone.checkIn(formats).then(() => phone.send());
   }, [phone, ready, status, tries, formats]);
+  useEffect(() => {
+    if (ready || unreached || (status !== 'open' && status !== 'locked')) return;
+    void phone.eraseIfStopped(slug);
+  }, [phone, slug, ready, unreached, status, tries]);
   useEffect(() => {
     if (!ready || !stuck) return undefined;
     const timer = setInterval(() => {
@@ -177,7 +188,7 @@ export function PhoneScreens({ phone, slug, path }: { phone: Phone; slug: string
   const [kept, setKept] = useState<Kept | 'checking'>('checking');
   const online = connection.kind !== 'offline';
   const setUp = owner !== null;
-  useSending(phone, state, connection, tries);
+  useSending(phone, slug, state, connection, tries);
   useBadge(unsentCount(state));
 
   useEffect(() => {

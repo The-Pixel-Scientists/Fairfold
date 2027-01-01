@@ -27,6 +27,7 @@ import {
   fieldWarehouse,
 } from '@pixel-scientists/field/server';
 
+import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
 import { memberNames } from '../platform/members/names.ts';
@@ -53,7 +54,12 @@ type Tables = {
   };
 };
 
-export const fieldComposition: ModuleFactory = ({ platform, fieldSources }) => {
+export const fieldComposition: ModuleFactory = ({
+  platform,
+  fieldSources,
+  database,
+  publicTenants,
+}) => {
   const handlers = fieldHandlers<MemberContext>({
     notFound: platform.notFound,
     refuse: platform.refuse,
@@ -106,6 +112,15 @@ export const fieldComposition: ModuleFactory = ({ platform, fieldSources }) => {
     }),
     route(fieldRoutes.listMyPhones, handlers.listMyPhones),
     route(fieldRoutes.checkInPhone, handlers.checkInPhone),
+    route(fieldRoutes.isPhoneStopped, async ({ input }) => {
+      const { slug, deviceId } = input.params;
+      const tenant = await publicTenants.tenant(slug);
+      if (tenant === undefined) throw platform.notFound();
+      // The phone's own id is its credential here, and the transaction looks up nothing but that.
+      return database.inTenant(trustedTenantId(tenant.id), (tx) =>
+        handlers.phoneStopped(tx, deviceId),
+      );
+    }),
     route(fieldRoutes.stopMyPhone, handlers.stopMyPhone),
     route(fieldRoutes.listPhones, handlers.listPhones),
     route(fieldRoutes.stopPhone, handlers.stopPhone),
