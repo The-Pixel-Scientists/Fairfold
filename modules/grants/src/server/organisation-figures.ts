@@ -12,6 +12,7 @@
 
 import { currencyOf as currencyOfCode, type Currency } from '@pixel-scientists/domain/platform';
 
+import { withdrawnOffers } from './award/status.ts';
 import { baseConverter } from './currency.ts';
 import { variedAwards } from './export/awards.ts';
 import type { GrantsPayments, SentPaymentState } from './programme/context.ts';
@@ -87,6 +88,8 @@ export async function organisationFigures(
     decisions.map((row) => row.application_id),
   );
   const funded = new Set(decisions.map(({ application_id }) => application_id));
+  // What was paid before an offer was withdrawn was still paid, but it is no grant now (#1207).
+  const takenBack = await withdrawnOffers(tx, [...funded]);
   const instalments =
     funded.size === 0
       ? []
@@ -124,10 +127,10 @@ export async function organisationFigures(
     return {
       organisationId,
       applications: applications.filter((row) => row.organisation_id === organisationId).length,
-      funded: [...funded].filter(own).length,
+      funded: [...funded].filter((id) => own(id) && !takenBack.has(id)).length,
       currency: converter.base,
       awardedMinor: decisions
-        .filter((row) => own(row.application_id))
+        .filter((row) => own(row.application_id) && !takenBack.has(row.application_id))
         .reduce(
           (sum, row) =>
             sum +

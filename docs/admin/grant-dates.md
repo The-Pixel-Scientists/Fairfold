@@ -18,8 +18,9 @@ beside the current ones.
 ## When the original is kept
 
 The original is kept for good when the grantee accepts the agreement. If you do
-not use agreements, it is kept when the first payment is made. Before then you
-can change the dates, the payments and the budget freely.
+not use agreements, it is kept when the first payment is sent to **Payments** or
+recorded as paid, even if that payment is taken back later. Before then you can
+change the dates, the payments and the budget freely.
 
 ## Changing a date
 

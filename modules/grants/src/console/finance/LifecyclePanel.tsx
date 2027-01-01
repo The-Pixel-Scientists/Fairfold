@@ -233,7 +233,15 @@ function RoleForm({
   );
 }
 
-function LifecycleView({ submissionId, initial }: { submissionId: string; initial: Lifecycle }) {
+function LifecycleView({
+  submissionId,
+  initial,
+  onStatus,
+}: {
+  submissionId: string;
+  initial: Lifecycle;
+  onStatus: () => void;
+}) {
   const today = useTenantToday();
   const words = useLifecycleWords();
   const canChange = useCan('grants.decisions.record');
@@ -329,7 +337,10 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
         <StatusForm
           submissionId={submissionId}
           current={lifecycle.status?.status ?? null}
-          onSaved={saved('The status has changed.')}
+          onSaved={(next) => {
+            saved('The status has changed.')(next);
+            onStatus();
+          }}
         />
       )}
 
@@ -413,12 +424,21 @@ function LifecycleView({ submissionId, initial }: { submissionId: string; initia
 }
 
 /** The grant's status and the people looking after it, with the history behind both. */
-export function LifecyclePanel({ submissionId }: { submissionId: string }) {
+export function LifecyclePanel({
+  submissionId,
+  onStatus,
+}: {
+  submissionId: string;
+  /** Told once the status has changed, as the rest of the page goes by it. */
+  onStatus: () => void;
+}) {
   const { state, retry } = useLoad(loadLifecycle, submissionId);
   return (
     <Panel title="Status and people">
       <WhenLoaded state={state} label="Loading the grant's status" retry={retry}>
-        {(lifecycle) => <LifecycleView submissionId={submissionId} initial={lifecycle} />}
+        {(lifecycle) => (
+          <LifecycleView submissionId={submissionId} initial={lifecycle} onStatus={onStatus} />
+        )}
       </WhenLoaded>
     </Panel>
   );

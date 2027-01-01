@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { cx } from '../cx.ts';
+import { DialogCloser } from './DialogClose.tsx';
 import { shareStyleNonce } from './nonce.ts';
 
 export interface DialogProps {
@@ -17,7 +18,11 @@ export interface DialogProps {
   description?: ReactNode;
   /** The form fields or other content. */
   children?: ReactNode;
-  /** Buttons at the foot. Say what each does. Mark the one to focus first with `data-autofocus`. */
+  /**
+   * Buttons at the foot, one of which closes it: a phone has no Escape and next to no outside to
+   * press. Leave it out only where the content has them. Say what each does. Mark the one
+   * to focus first with `data-autofocus`.
+   */
   actions?: ReactNode;
   /** Makes room for a list or table of details. It still fills a narrow screen. */
   wide?: boolean;
@@ -84,7 +89,17 @@ export function Dialog({
               <div className="text-body text-muted">{description}</div>
             </Primitive.Description>
           )}
-          {children}
+          <DialogCloser
+            value={
+              actions
+                ? null
+                : () => {
+                    onOpenChange(false);
+                  }
+            }
+          >
+            {children}
+          </DialogCloser>
           {actions && <div className="flex flex-wrap justify-end gap-2">{actions}</div>}
         </Primitive.Content>
       </Primitive.Portal>

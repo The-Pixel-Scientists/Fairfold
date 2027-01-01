@@ -99,6 +99,8 @@ export const awardMessages = {
     'Enter a reference of up to 60 letters, numbers, spaces and . / _ : # -, starting with a letter or number, or leave it empty.',
   nothingPaid: 'Nothing has been paid on this award yet, so nothing can be repaid.',
   repaymentVoided: 'This repayment has been voided already.',
+  repaymentWriteOff:
+    'Somebody has asked in Payments to write off money owed on this grant, and this repayment would take in that money too. Approve, reject or withdraw the write-off there first.',
   repaymentInPayments:
     'This came in for money recorded as owed in Payments. Take it back out there, and it goes from here too.',
 } as const;

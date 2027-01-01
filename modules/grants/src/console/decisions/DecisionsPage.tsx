@@ -116,6 +116,7 @@ function Decisions({
   const canSeePatterns = useCan('grants.reviews.assign');
   const canSetUp = useCan('grants.programmes.manage');
   const counts = tally(list.submissions);
+  const withdrawn = list.submissions.filter((row) => row.offerWithdrawn).length;
   const over = overBudget(list);
   const total = list.submissions.length;
   const chosen = list.submissions.filter((row) => selected.has(row.submissionId));
@@ -206,7 +207,7 @@ function Decisions({
             {
               label: 'Awarded',
               value: formatMoney(list.awarded),
-              detail: `to ${countOf(counts.accepted, 'submission')}`,
+              detail: `to ${countOf(counts.accepted - withdrawn, 'submission')}`,
             },
             { label: 'Waitlisted', value: counts.waitlisted },
             { label: 'Declined', value: counts.declined },

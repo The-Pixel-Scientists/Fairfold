@@ -216,6 +216,19 @@ describe('the confirmation', () => {
     expect(screen.getByRole('main').textContent).not.toMatch(/score|stage|reviewer|shortlist/i);
   });
 
+  it('says that changes were sent, and when (#1210)', async () => {
+    open(
+      `${home}/submitted`,
+      application({ ...submitted, changesSentAt: '2026-11-04T09:30:00.000Z' }),
+    );
+
+    expect(
+      await screen.findByText(/has received the changes to your application for Community Spaces/),
+    ).toBeTruthy();
+    expect(screen.getByText('First sent').nextSibling?.textContent).toMatch(/21 October 2026/);
+    expect(screen.getByText('Changes sent').nextSibling?.textContent).toMatch(/4 November 2026/);
+  });
+
   it('says it was marked late (#1173)', async () => {
     open(`${home}/submitted`, application({ ...submitted, late: true }));
 

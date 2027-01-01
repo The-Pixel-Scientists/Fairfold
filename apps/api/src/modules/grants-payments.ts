@@ -5,7 +5,12 @@
 // instalment and Payments the request; neither reads the other's tables,
 // and both change in the request's one transaction.
 
-import { financeOwed, financePayments, type LedgerSources } from '@pixel-scientists/finance/server';
+import {
+  financeOwed,
+  financeOwedOnGrant,
+  financePayments,
+  type LedgerSources,
+} from '@pixel-scientists/finance/server';
 import { grantsLedger, type GrantsPayments } from '@pixel-scientists/grants/server';
 
 import { switchedOn, switchedOnSince } from './switched-on.ts';
@@ -50,6 +55,12 @@ export const grantsPayments: GrantsPayments = {
 
   holdsRepayment: async (tx, repaymentId) =>
     (await switchedOn(tx, 'finance')) && (await financeOwed.holds(tx, repaymentId)),
+
+  owedOn: async (tx, grantId, lock) =>
+    (await switchedOn(tx, 'finance')) ? financeOwedOnGrant.open(tx, grantId, lock) : [],
+
+  settleOwed: (tx, context, paid) =>
+    financeOwedOnGrant.settle(tx, context as unknown as Caller, paid),
 };
 
 /** The instalments among the sources of some requests. */

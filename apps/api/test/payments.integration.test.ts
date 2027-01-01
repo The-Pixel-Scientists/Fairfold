@@ -1477,6 +1477,8 @@ describe('an instalment of an award', () => {
     const early = await withdraw();
     expect(early.status).toBe(409);
     expect(early.body.detail).toBe(lifecycleMessages.paymentsWaiting);
+    // Only a draft run can leave a payment out, so that is not the way given (#1210).
+    expect(early.body.detail).toMatch(/made the run to cancel it, or an approver to reject it/);
 
     // A status given from a day that has come since says so to whoever pays.
     const waiting = async () =>

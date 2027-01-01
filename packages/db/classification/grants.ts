@@ -812,6 +812,7 @@ export const grants = {
     answers_version: internal,
     answers: special,
     kept_at: internal,
+    unsent: internal,
   },
   // Colleagues on an application (0381): a waiting invitation's address is
   // personal and is cleared once it is accepted or ended; from then on the

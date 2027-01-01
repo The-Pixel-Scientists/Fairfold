@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { asProblem } from '../auth/problems.ts';
 import { Button } from '../Button.tsx';
+import { DialogClose } from '../dialog/DialogClose.tsx';
 import { EmptyState } from '../EmptyState.tsx';
 import { LoadingState } from '../LoadingState.tsx';
 
@@ -15,6 +16,8 @@ export interface UseLoad<T> {
   state: Loaded<T>;
   /** Reads it again from the start, showing the loading state. */
   retry: () => void;
+  /** Reads it again behind what is shown, for after a change. Where that fails, what is shown stays. */
+  refresh: () => void;
 }
 
 const UNEXPECTED = 'Something went wrong. Try again.';
@@ -32,16 +35,22 @@ export function useLoad<T, K>(load: (key: K) => Promise<T>, key: K): UseLoad<T>;
 export function useLoad<T, K>(load: (key?: K) => Promise<T>, key?: K): UseLoad<T> {
   const [state, setState] = useState<Loaded<T>>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const quiet = useRef(false);
 
   useEffect(() => {
     let current = true;
+    const keepShown = quiet.current;
+    quiet.current = false;
     load(key).then(
       (value) => {
         if (current) setState({ status: 'ready', value });
       },
       (error: unknown) => {
-        if (current)
-          setState({ status: 'failed', message: asProblem(error)?.detail ?? UNEXPECTED });
+        if (!current) return;
+        const message = asProblem(error)?.detail ?? UNEXPECTED;
+        setState((now) =>
+          keepShown && now.status === 'ready' ? now : { status: 'failed', message },
+        );
       },
     );
     return () => {
@@ -54,7 +63,12 @@ export function useLoad<T, K>(load: (key?: K) => Promise<T>, key?: K): UseLoad<T
     setAttempt((count) => count + 1);
   }, []);
 
-  return { state, retry };
+  const refresh = useCallback(() => {
+    quiet.current = true;
+    setAttempt((count) => count + 1);
+  }, []);
+
+  return { state, retry, refresh };
 }
 
 export interface WhenLoadedProps<T> {
@@ -69,10 +83,20 @@ export interface WhenLoadedProps<T> {
 /** Shows what useLoad has: the loading state, why it failed with a way to try again, or the page. */
 export function WhenLoaded<T>({ state, label, retry, children }: WhenLoadedProps<T>) {
   if (state.status === 'loading') {
-    return <LoadingState label={label} className="rounded-lg bg-surface" />;
+    return (
+      <>
+        <LoadingState label={label} className="rounded-lg bg-surface" />
+        <DialogClose />
+      </>
+    );
   }
   if (state.status === 'failed') {
-    return <LoadFailed message={state.message} retry={retry} />;
+    return (
+      <>
+        <LoadFailed message={state.message} retry={retry} />
+        <DialogClose />
+      </>
+    );
   }
   return children(state.value);
 }

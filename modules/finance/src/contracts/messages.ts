@@ -47,6 +47,8 @@ export const financeMessages = {
   owedReferenceTaken: 'Other money owed already has this reference. Choose another.',
   owedGrant: 'Choose one of the grants of whoever owes this, or leave it empty.',
   owedGrantUnpaid: 'More cannot come back on a grant than was paid. Check the amount.',
+  owedGrantRepaid:
+    'More cannot come back on a grant than was paid. If this money is recorded on the grant already, void it there first, then record it here. It then counts in both places.',
   owedGrantOwed:
     'This is more than was paid on the grant, less what has come back and what is already recorded as owed for it. Check the amount, and the records there already.',
   owedDueOn: 'Enter a date it is due.',

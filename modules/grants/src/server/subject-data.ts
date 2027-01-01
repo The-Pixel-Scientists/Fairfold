@@ -327,14 +327,14 @@ export const subjectTables: Readonly<
       'removed_at',
     ),
   },
-  // What they had submitted before they changed it (migration 0610).
+  // What they had submitted before they changed it (migration 0610), and changes they never sent (0740).
   'grants.submitted_answers': {
     column: 'application_id',
     parent: 'grants.application',
     columns: [
       ...internal('tenant_id', 'id', 'application_id', 'revision_id', 'answers_version'),
       ['answers', 'special_category'],
-      ...internal('kept_at'),
+      ...internal('kept_at', 'unsent'),
     ],
   },
   // A progress report's answers are the grantee's own words (migration 0231).

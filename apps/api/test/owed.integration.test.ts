@@ -416,6 +416,58 @@ describe('money that comes in', () => {
       leftMinor: 50_000,
     });
   });
+
+  it('is paid off by a repayment recorded on the grant itself (#1221)', async () => {
+    const repay = (amountMinor: number, another = false) =>
+      call(lead, 'POST', `/submissions/${grant}/repayments`, {
+        amountMinor,
+        receivedOn: LAST,
+        reference: 'BACS 78',
+        note: '',
+        ...(another ? { another } : {}),
+      });
+    const award = () =>
+      ok<{
+        repaidMinor: number;
+        owedMinor: number;
+        repayments: { id: string; status: string }[];
+      }>(call(lead, 'GET', `/submissions/${grant}/award`));
+    const open = async () =>
+      (
+        await ok<{ owed: { id: string; leftMinor: number }[] }>(
+          call(clerk, 'GET', `${OWED}?show=open&grant=${grant}&q=&page=1`),
+        )
+      ).owed.filter(({ leftMinor }) => leftMinor > 0);
+    // The tests before this one left 50,000 owed twice, of the 100,000 paid.
+    expect((await open()).map(({ leftMinor }) => leftMinor)).toEqual([50_000, 50_000]);
+    const { repaidMinor } = await ok<{ repaidMinor: number }>(repay(60_000));
+    expect(repaidMinor).toBe(60_000);
+    const [left, ...others] = await open();
+    expect(others).toEqual([]);
+    expect(left?.leftMinor).toBe(40_000);
+    const now = await award();
+    const held = now.repayments.find(({ status }) => status === 'recorded')?.id ?? '';
+    await refused(
+      call(lead, 'POST', `/submissions/${grant}/repayments/${held}/void`),
+      awardMessages.repaymentInPayments,
+    );
+
+    // While a write-off waits nothing is received against it, and the grant says so too.
+    const asked = await ok(
+      call(clerk, 'POST', `${OWED}/${left?.id ?? ''}/write-offs`, { reason: 'They cannot pay.' }),
+    );
+    await refused(repay(40_000), awardMessages.repaymentWriteOff);
+    await ok(
+      call(
+        clerk,
+        'POST',
+        `${OWED}/${left?.id ?? ''}/write-offs/${asked.writeOffs[0]?.id ?? ''}/withdraw`,
+      ),
+    );
+    await ok(repay(40_000));
+    expect(await open()).toEqual([]);
+    expect(await award()).toMatchObject({ repaidMinor: 100_000, owedMinor: 0 });
+  });
 });
 
 describe('chasing it', () => {

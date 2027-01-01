@@ -185,6 +185,6 @@ export const lifecycleMessages = {
   startBeforeCurrent:
     'The current holder started after that date. Choose a start date on or after the day they started.',
   paymentsWaiting:
-    'A payment on this grant is with Payments and could still be paid. Take it back, under Budget, countries and payments, before you withdraw the offer. If it is in a payment run, ask whoever made the run to leave it out first.',
+    'A payment on this grant is with Payments and could still be paid. Take it back, under Budget, countries and payments, before you withdraw the offer. If it is in a payment run, ask whoever made the run to cancel it, or an approver to reject it, and then take the payment back.',
   sameHolder: 'That member holds this role already.',
 } as const;

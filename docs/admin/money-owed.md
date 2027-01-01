@@ -45,6 +45,14 @@ Open the record and choose **Record money in**. It covers the oldest date
 first. If you record something by mistake, choose **Take out** beside it. For
 money owed on a grant, that takes it off the grant too.
 
+A repayment recorded on the grant's own page counts here as well. It pays off
+what is owed on that grant, the first agreed first, so do not record the same
+money in both places. To take it out again, use **Take out** on the record here.
+
+If you are told that more cannot come back than was paid, the money may be on the
+grant already. Choose **Void** beside it on the grant, then record it here. It
+then counts in both places.
+
 If the dates change, choose **Agree new dates** and say why. The old dates
 stay on the record.
 

@@ -217,6 +217,25 @@ describe('grants.application_revision', { timeout: 60_000 }, () => {
       await client.query(mark, [link]);
       const back = 'UPDATE grants.application_file SET removed_at = NULL WHERE id = $1';
       expect(await outcome(client, back, [link])).toBe('55000');
+      // It goes back only with the submitted answers that name it (migration 0740).
+      const revision = (
+        await client.query<{ id: string }>(
+          'SELECT id FROM grants.application_revision WHERE application_id = $1',
+          [made.id],
+        )
+      ).rows[0]?.id;
+      const kept = (unsent: boolean, name: string) => ({
+        tenant_id: tenant.id,
+        application_id: made.id,
+        revision_id: revision,
+        answers_version: 1,
+        answers: JSON.stringify({ f_accounts: [name] }),
+        unsent,
+      });
+      await insertRow(client, 'grants.submitted_answers', kept(true, file));
+      expect(await outcome(client, back, [link])).toBe('55000');
+      await insertRow(client, 'grants.submitted_answers', kept(false, file));
+      expect(await outcome(client, back, [link])).toBe('ok');
       const { rows } = await client.query<{ released_at: Date | null }>(
         'SELECT released_at FROM app.file WHERE id = $1',
         [file],

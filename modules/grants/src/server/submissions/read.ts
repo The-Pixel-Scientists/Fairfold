@@ -50,7 +50,7 @@ import {
   type SubmissionSort,
   type SubmissionSummary,
 } from '../../contracts/index.ts';
-import { submittedAnswers } from '../applications/kept.ts';
+import { submittedAnswers, unsentAnswers } from '../applications/kept.ts';
 import { stillLate } from '../applications/late.ts';
 import { newestApplicationForm } from '../forms/application-form.ts';
 import { definitionOf } from '../forms/read.ts';
@@ -549,15 +549,25 @@ export async function readSubmission(
 
   const returns = await db
     .selectFrom('grants.application_revision')
-    .select(['requested_at', 'requested_by', 'closing', 'closed_at', 'closed_by', 'changed_fields'])
+    .select([
+      'id',
+      'requested_at',
+      'requested_by',
+      'closing',
+      'closed_at',
+      'closed_by',
+      'changed_fields',
+    ])
     .where('application_id', '=', id)
     .orderBy('requested_at')
     .orderBy('id')
     .execute();
-  // Taken back, the application keeps whatever had been changed by then.
+  // Taken back before v1.2.4, the application kept whatever had been changed by then.
+  const unsent = await unsentAnswers(tx, id);
   const changedAt = returns.findLast(
     (row) =>
-      row.closed_at !== null && (row.closing === 'resubmitted' || row.changed_fields.length > 0),
+      row.closed_at !== null &&
+      (row.closing === 'resubmitted' || (row.changed_fields.length > 0 && !unsent.has(row.id))),
   )?.closed_at;
 
   // The applicant made the application and submitted it, and only they can withdraw it.

@@ -279,7 +279,15 @@ export async function readApplication(
   const row = await summaryRows(db)
     .innerJoin('grants.form_version as f', 'f.id', 'a.form_version_id')
     .select(['a.answers', 'a.answers_version', 'a.withdrawn_at', 'f.id as form_id', 'f.definition'])
-    .select((eb) => stillLate(eb).as('late'))
+    .select((eb) => [
+      stillLate(eb).as('late'),
+      eb
+        .selectFrom('grants.application_revision as v')
+        .select(({ fn }) => fn.max('v.closed_at').as('at'))
+        .whereRef('v.application_id', '=', 'a.id')
+        .where('v.closing', '=', 'resubmitted')
+        .as('changes_sent_at'),
+    ])
     .where('a.id', '=', applicationId)
     .where((eb) =>
       eb.or([
@@ -323,6 +331,9 @@ export async function readApplication(
       row.status === 'submitted' && row.revision_requested_at !== null
         ? { requestedAt: new Date(row.revision_requested_at).toISOString() }
         : null,
+    ...(row.changes_sent_at === null
+      ? {}
+      : { changesSentAt: new Date(row.changes_sent_at).toISOString() }),
     ...(stopped === null ? {} : { stopped }),
     ...((round === undefined ? row.late : stopped === null && round.closed) ? { late: true } : {}),
   };

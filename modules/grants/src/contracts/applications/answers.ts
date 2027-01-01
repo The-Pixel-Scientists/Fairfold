@@ -13,6 +13,7 @@ import { moneySchema } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { roundApplicants, roundHosts } from '../programme/entry.ts';
+import { attachmentViewSchema } from '../attachments/answers.ts';
 import { applicantRevisionSchema } from '../submissions/revisions.ts';
 
 import { budgetRequestSchema, countriesRequestSchema } from '../programme/lists.ts';
@@ -159,6 +160,21 @@ export const applicationSchema = applicationSummarySchema.extend({
    * them. Absent from an older server, which sends none back.
    */
   revision: applicantRevisionSchema.nullable().optional(),
+  /** When the applicant last sent changes the funder had asked for. Absent when they never have. */
+  changesSentAt: z.iso.datetime().optional(),
+  /**
+   * Changes the applicant had made and not sent when staff last took a request for changes back
+   * (migration 0740). They are no part of the application. Absent when there are none.
+   */
+  unsent: z
+    .object({
+      takenBackAt: z.iso.datetime(),
+      /** The questions whose answers differed from those sent. */
+      changed: z.array(fieldIdSchema),
+      answers: projectedAnswersSchemas.applicant,
+      files: z.array(attachmentViewSchema),
+    })
+    .optional(),
   /** Why one in progress cannot be submitted as its round stands now, in words. Absent when it can be. */
   stopped: z.string().optional(),
   /**

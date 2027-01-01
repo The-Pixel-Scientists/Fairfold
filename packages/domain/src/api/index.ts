@@ -62,6 +62,8 @@ export {
   oneClickUnsubscribeBodySchema,
   openedAtHeader,
   openedAtHeadersSchema,
+  saveIdHeader,
+  unansweredSavesHeader,
   outsideCeilings,
   proposalName,
   proposalOf,
