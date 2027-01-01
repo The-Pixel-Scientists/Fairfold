@@ -14,6 +14,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -43,6 +44,7 @@ function TemplateDialog({
   const [name, setName] = useState(template?.name ?? '');
   const [forApplicants, setForApplicants] = useState(template?.forApplicants ?? false);
   const [asked, setAsked] = useState<Asked>(template ?? asksNothing);
+  const opened = useOpened(template);
   const form = useSubmit(
     ['name', 'sections', 'documents'],
     naming(topField, async () => {
@@ -54,7 +56,9 @@ function TemplateDialog({
       };
       await (template === undefined
         ? call(addRequestTemplate, { body })
-        : call(updateRequestTemplate, { params: { templateId: template.id }, body }));
+        : opened((options) =>
+            call(updateRequestTemplate, { params: { templateId: template.id }, body }, options),
+          ));
       onSaved(template === undefined ? 'Question set added.' : 'Question set saved.');
     }),
   );

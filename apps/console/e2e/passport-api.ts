@@ -55,6 +55,7 @@ const kinds: DocumentKind[] = [
     lastsMonths: 12,
     remindDays: 30,
     archived: false,
+    updatedAt: STAMP,
   },
   {
     id: uuid(11),
@@ -65,6 +66,7 @@ const kinds: DocumentKind[] = [
     lastsMonths: null,
     remindDays: 30,
     archived: false,
+    updatedAt: STAMP,
   },
   {
     id: uuid(12),
@@ -75,6 +77,7 @@ const kinds: DocumentKind[] = [
     lastsMonths: 36,
     remindDays: 60,
     archived: false,
+    updatedAt: STAMP,
   },
 ];
 
@@ -102,7 +105,9 @@ const profile: OrganisationProfile = {
     confirmedAt: null,
     updatedAt: STAMP,
   },
-  extraDetails: [{ id: uuid(21), label: 'Social media', answer: 'We post once a week.' }],
+  extraDetails: [
+    { id: uuid(21), label: 'Social media', answer: 'We post once a week.', updatedAt: STAMP },
+  ],
   people: [
     {
       id: uuid(22),
@@ -114,6 +119,7 @@ const profile: OrganisationProfile = {
       isSignatory: true,
       startedOn: '2021-06-01',
       endedOn: null,
+      updatedAt: STAMP,
     },
     {
       id: uuid(24),
@@ -125,6 +131,7 @@ const profile: OrganisationProfile = {
       isSignatory: false,
       startedOn: null,
       endedOn: null,
+      updatedAt: STAMP,
     },
   ],
   documents: [
@@ -165,6 +172,7 @@ const profile: OrganisationProfile = {
       volunteers: 42,
       accountsChecked: 'examined',
       documentId: ids.accounts,
+      updatedAt: STAMP,
     },
     {
       id: uuid(41),
@@ -177,6 +185,7 @@ const profile: OrganisationProfile = {
       volunteers: 38,
       accountsChecked: 'examined',
       documentId: null,
+      updatedAt: STAMP,
     },
   ],
   bankAccounts: [
@@ -186,6 +195,7 @@ const profile: OrganisationProfile = {
       bankName: 'Example Bank',
       lastFour: '0042',
       documentId: null,
+      updatedAt: STAMP,
     },
   ],
   todo: [
@@ -213,6 +223,7 @@ const version = (number: number, expiresOn: string) => ({
   note: number === 2 ? 'Agreed at the November meeting.' : null,
   addedBy: 'Ada Example',
   addedAt: STAMP,
+  updatedAt: STAMP,
 });
 
 const document: ProfileDocument = {
@@ -226,6 +237,7 @@ const document: ProfileDocument = {
   approvedOn: '2025-11-01',
   expiresOn: '2026-11-01',
   state: 'run_out',
+  updatedAt: STAMP,
   versions: [version(2, '2026-11-01'), version(1, '2025-11-01')],
   sharedWith: [{ shareId: ids.shared, funder: 'Eastmere Trust', number: 1, at: STAMP }],
 };
@@ -316,6 +328,7 @@ const share: Share = {
   people: [chair],
   decidedBy: null,
   reason: null,
+  updatedAt: STAMP,
 };
 
 const approved: Share = {
@@ -381,7 +394,7 @@ const received: ReceivedProfile = {
   asked: ['details', 'people', 'figures', 'bank'],
   sections: ['details', 'people', 'figures'],
   content: { ...content, name: 'Millbrook Youth Theatre' },
-  people: [{ ...chair, id: uuid(70), personId: null }],
+  people: [{ ...chair, id: uuid(70), personId: null, updatedAt: STAMP }],
   documents: [
     {
       id: uuid(71),
@@ -405,6 +418,7 @@ const templates: RequestTemplate[] = [
     sections: ['details', 'people'],
     documents: [policyAsked],
     forApplicants: true,
+    updatedAt: STAMP,
   },
 ];
 

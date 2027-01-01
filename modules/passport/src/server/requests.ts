@@ -10,6 +10,7 @@ import {
   passportMessages,
   passportRefusals,
   requestStatuses,
+  profileSectionLabels,
   type AskAgain,
   type AskedDocument,
   type EarlierCopy,
@@ -428,6 +429,7 @@ export function requestHandlers(deps: PassportDependencies) {
         'is_signatory',
         eb.cast<string | null>('started_on', 'text').as('started_on'),
         'person_id',
+        'updated_at',
       ]);
 
   type PersonRow = Awaited<
@@ -443,6 +445,7 @@ export function requestHandlers(deps: PassportDependencies) {
     isSignatory: row.is_signatory,
     startedOn: row.started_on,
     personId: row.person_id,
+    updatedAt: iso(row.updated_at),
   });
 
   const selectReceivedDocuments = (tx: Tx) =>
@@ -682,7 +685,7 @@ export function requestHandlers(deps: PassportDependencies) {
   const selectTemplates = (tx: Tx) =>
     passportDb(tx)
       .selectFrom('passport.request_template')
-      .select(['id', 'name', 'sections', 'documents', 'for_applicants']);
+      .select(['id', 'name', 'sections', 'documents', 'for_applicants', 'updated_at']);
 
   type TemplateRow = Awaited<
     ReturnType<ReturnType<typeof selectTemplates>['executeTakeFirstOrThrow']>
@@ -694,6 +697,7 @@ export function requestHandlers(deps: PassportDependencies) {
     sections: knownSections(row.sections),
     documents: askedDocuments(row.documents),
     forApplicants: row.for_applicants,
+    updatedAt: iso(row.updated_at),
   });
 
   const listRequestTemplates = async ({ tx }: { tx: Tx }) => ({
@@ -774,6 +778,15 @@ export function requestHandlers(deps: PassportDependencies) {
     return readTemplate(tx, id);
   }
 
+  const askedInWords: Record<string, (asked: RequestTemplate | RequestTemplateInput) => string> = {
+    'passport.request_template.sections': ({ sections }) =>
+      knownSections(sections)
+        .map((section) => profileSectionLabels[section])
+        .join('; '),
+    'passport.request_template.documents': ({ documents }) =>
+      documents.map(({ name, needed }) => (needed ? `${name} (needed)` : name)).join('; '),
+  };
+
   async function updateRequestTemplate({
     tx,
     context,
@@ -793,12 +806,18 @@ export function requestHandlers(deps: PassportDependencies) {
       documents: JSON.stringify(askedDocuments(template.documents)),
       for_applicants: template.forApplicants,
     });
+    const before = toTemplate(found);
     const changes = changesBetween(
       'passport.request_template',
-      comparable(toTemplate(found)),
+      comparable(before),
       comparable(input.body),
       ['name', 'for_applicants'],
     );
+    // What it asked for, in words: the lists themselves are codes.
+    for (const [field, asksFor] of Object.entries(askedInWords)) {
+      if (field in changes)
+        changes[field] = { before: asksFor(before), after: asksFor(input.body) };
+    }
     if (Object.keys(changes).length > 0) {
       await passportDb(tx)
         .updateTable('passport.request_template')

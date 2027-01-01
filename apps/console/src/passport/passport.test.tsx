@@ -3,9 +3,10 @@
 // The Organisation Profile screens at work: what each sends, and what each
 // refuses to do. How they look is checked by e2e/passport-accessibility.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ok } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
@@ -133,6 +134,7 @@ const share = {
   people: [],
   decidedBy: null,
   reason: null,
+  updatedAt: stamp,
 };
 
 const request = {
@@ -175,6 +177,7 @@ const received = {
       isSignatory: false,
       startedOn: null,
       personId: null,
+      updatedAt: stamp,
     },
   ],
   documents: [],
@@ -240,6 +243,7 @@ describe('the profile', () => {
           isSignatory: false,
           startedOn: null,
           endedOn: null,
+          updatedAt: stamp,
         },
       },
     });
@@ -289,6 +293,7 @@ describe('the profile', () => {
           volunteers: 12,
           accountsChecked: 'examined',
           documentId: null,
+          updatedAt: stamp,
         },
       },
     });
@@ -470,6 +475,7 @@ describe('asking for a profile', () => {
             sections: ['details'],
             documents: [asked],
             forApplicants: false,
+            updatedAt: stamp,
           },
         ],
       }),
@@ -724,5 +730,65 @@ describe('a profile received', () => {
       ['Year to 31 March 2025', 'Income £39,000', 'Not listed'],
       ['Insurance certificate: good until', '31 May 2026', '31 May 2036Same file as before'],
     ]);
+  });
+});
+
+describe('a change somebody else made first', () => {
+  const stale = { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } };
+  /** The copy each save said it was made from. */
+  const openedAts = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([, init]) => init?.method === 'PUT')
+      .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));
+  /** Refused the first time, and saved the second. */
+  const once = (after: unknown) => {
+    let told = false;
+    return () => {
+      if (told) return ok(after);
+      told = true;
+      return stale;
+    };
+  };
+
+  it('is said on the details, which keep what was typed, and a second press saves', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      ...session(),
+      [`GET ${PROFILE}`]: ok(profile),
+      [`PUT ${PROFILE}`]: once(details),
+    });
+    openConsole(`${AT}/profile/edit`);
+    const purpose = await screen.findByLabelText<HTMLTextAreaElement>(/^What you are for/);
+    await user.type(purpose, 'A warm meal.');
+    await user.click(screen.getByRole('button', { name: /^Save/ }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(purpose.value).toBe('A warm meal.');
+    await user.click(screen.getByRole('button', { name: /^Save/ }));
+    await waitFor(() => {
+      expect(openedAts()).toEqual([stamp, null]);
+    });
+    expect(bodyOf(sent, `PUT ${PROFILE}`)).toMatchObject({ purpose: 'A warm meal.' });
+  });
+
+  it('is said on what goes in a share, whose choices stay as they were ticked', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...session(),
+      [`GET ${PROFILE}`]: ok(profile),
+      [`GET /console/profile-shares/${SHARE}`]: ok(share),
+      [`PUT /console/profile-shares/${SHARE}`]: once(share),
+    });
+    openConsole(`${AT}/shares/${SHARE}`);
+    const people = await screen.findByRole<HTMLInputElement>('checkbox', {
+      name: 'Trustees and people',
+    });
+    await user.click(people);
+    await user.click(screen.getByRole('button', { name: 'Save choices' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(people.checked).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Save choices' }));
+    expect(await screen.findByText(/Choices saved/)).toBeTruthy();
+    expect(openedAts()).toEqual([stamp, null]);
   });
 });

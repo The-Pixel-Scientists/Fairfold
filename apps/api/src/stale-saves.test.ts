@@ -127,18 +127,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /portal/membership/development/activities/:activityId': 'TODO',
   'PUT /portal/membership/development/goals/:goalId': 'TODO',
   'PUT /portal/membership/development/plan': 'TODO',
-  // Organisation Profile
-  'PUT /console/organisation-profile': 'TODO',
-  'PUT /console/organisation-profile/bank-evidence/:accountId': 'TODO',
-  'PUT /console/organisation-profile/document-kinds/:kindId': 'TODO',
-  'PUT /console/organisation-profile/documents/:documentId': 'TODO',
-  'PUT /console/organisation-profile/documents/:documentId/versions/:versionId/expiry': 'TODO',
-  'PUT /console/organisation-profile/extra-details/:detailId': 'TODO',
-  'PUT /console/organisation-profile/people/:entryId': 'TODO',
-  'PUT /console/organisation-profile/years/:yearId': 'TODO',
-  'PUT /console/profile-request-templates/:templateId': 'TODO',
-  'PUT /console/profile-shares/:shareId': 'TODO',
-  'PUT /console/received-profiles/:receivedId/people/:entryId': 'TODO',
   // Organisations and people
   'PATCH /console/relationships/:relationshipId': 'TODO',
   'PUT /console/organisations/:organisationId/fields': 'TODO',

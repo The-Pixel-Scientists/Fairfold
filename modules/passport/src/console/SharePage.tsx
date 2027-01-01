@@ -25,6 +25,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, SummaryItem } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { approveShare, chooseShare, refuseShare } from '../contracts/index.ts';
@@ -67,20 +68,21 @@ function Choices({
     if (next.answers !== undefined) setAnswers(next.answers);
     onDirty(true);
   };
+  const opened = useOpened(share);
   const form = useSubmit(
     ['sections'],
     naming(topField, async () => {
-      await call(chooseShare, {
-        params: { shareId: share.id },
-        body: {
-          sections: share.asked.filter((section) => sections.includes(section)),
-          documents: share.documents.map(({ position }) => {
-            const answer = answers[position] ?? '';
-            const notHeld = answer === NOT_HELD;
-            return { position, documentId: notHeld || answer === '' ? null : answer, notHeld };
-          }),
-        },
-      });
+      const body = {
+        sections: share.asked.filter((section) => sections.includes(section)),
+        documents: share.documents.map(({ position }) => {
+          const answer = answers[position] ?? '';
+          const notHeld = answer === NOT_HELD;
+          return { position, documentId: notHeld || answer === '' ? null : answer, notHeld };
+        }),
+      };
+      await opened((options) =>
+        call(chooseShare, { params: { shareId: share.id }, body }, options),
+      );
       onDirty(false);
       onSaved();
     }),

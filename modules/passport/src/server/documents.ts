@@ -48,6 +48,7 @@ type KindRow = {
   lasts_months: number | null;
   remind_days: number;
   archived_at: Date | null;
+  updated_at: Date;
 };
 
 const kindColumns = [
@@ -59,6 +60,7 @@ const kindColumns = [
   'lasts_months',
   'remind_days',
   'archived_at',
+  'updated_at',
 ] as const;
 
 const knownCode = (code: string | null): DocumentKind['code'] =>
@@ -73,6 +75,7 @@ const toKind = (row: KindRow): DocumentKind => ({
   lastsMonths: row.lasts_months,
   remindDays: row.remind_days,
   archived: row.archived_at !== null,
+  updatedAt: iso(row.updated_at),
 });
 
 /** The kinds in the organisation's order, archived ones last. */
@@ -207,6 +210,11 @@ export function documentHandlers(deps: PassportDependencies) {
     const [summary] = await readDocuments(tx, await deps.today(tx), documentId);
     if (summary === undefined) throw deps.notFound();
     const db = passportDb(tx);
+    const { updated_at } = await db
+      .selectFrom('passport.document')
+      .select('updated_at')
+      .where('id', '=', documentId)
+      .executeTakeFirstOrThrow();
     const versions = await db
       .selectFrom('passport.document_version')
       .select((eb) => [
@@ -218,6 +226,7 @@ export function documentHandlers(deps: PassportDependencies) {
         'note',
         'created_by',
         'created_at',
+        'updated_at',
       ])
       .where('document_id', '=', documentId)
       .orderBy('number', 'desc')
@@ -242,6 +251,7 @@ export function documentHandlers(deps: PassportDependencies) {
     ]);
     return {
       ...summary,
+      updatedAt: iso(updated_at),
       versions: versions.map((row) => ({
         id: row.id,
         number: row.number,
@@ -251,6 +261,7 @@ export function documentHandlers(deps: PassportDependencies) {
         note: row.note,
         addedBy: members.get(row.created_by) ?? null,
         addedAt: iso(row.created_at),
+        updatedAt: iso(row.updated_at),
       })),
       sharedWith: shared.map((row) => ({
         shareId: row.id,

@@ -97,6 +97,10 @@ function Profile({
     close();
     onSaved(words);
   };
+  // The history is read again once any part of the profile has changed.
+  const changed = [details, ...people, ...years, ...bankAccounts, ...extraDetails]
+    .map(({ updatedAt }) => updatedAt)
+    .join();
   const titles = new Map(documents.map(({ id, title }) => [id, title]));
   const evidence = (documentId: string | null) =>
     documentId === null ? (
@@ -382,7 +386,7 @@ function Profile({
           />
         )}
       </Panel>
-      <History key={details.updatedAt} profileId={details.id} />
+      <History key={changed} profileId={details.id} />
       {editing?.part === 'person' && (
         <PersonDialog
           {...(editing.person && { person: editing.person })}

@@ -193,6 +193,7 @@ export const passport = {
     started_on: internal,
     person_id: internal,
     matched_by: internal,
+    updated_at: internal,
   },
   'passport.received_document': {
     ...key,
