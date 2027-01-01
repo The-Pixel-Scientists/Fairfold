@@ -30,6 +30,8 @@ export interface Draft<T> {
   restored: boolean;
   /** True when what was kept was typed on top of a version that is no longer the one saved. */
   moved: boolean;
+  /** The saved version the values were typed on top of when the form opened. */
+  openedOn: string;
   /** Call once the values are saved. */
   discard: () => void;
   /** Says which saved version the values now follow, for what is kept and for later changes. */
@@ -69,6 +71,7 @@ export function useDraft<T>(form: string, saved: T, basis = ''): Draft<T> {
     },
     restored: initial !== undefined && JSON.stringify(initial.values) !== JSON.stringify(saved),
     moved: initial !== undefined && initial.basis !== basis,
+    openedOn: initial?.basis ?? basis,
     discard,
     follow,
   };
