@@ -387,6 +387,19 @@ describe('a signed-in respondent', () => {
     );
   });
 
+  it('keeps one of two first saves sent at the same moment, and refuses the other', async () => {
+    const { form, version } = await aForm();
+    const url = `${PORTAL}/${form.id}/draft`;
+    const saves = await Promise.all(
+      ['From the phone', 'From the desktop', 'From the tablet'].map((note) =>
+        send(applicantA, 'PUT', url, { ...sent(version.id, { f_note: note }), basedOn: null }),
+      ),
+    );
+    expect(saves.map(({ statusCode }) => statusCode).toSorted()).toEqual([200, 409, 409]);
+    const kept = saves.find(({ statusCode }) => statusCode === 200)?.json<Draft>();
+    expect(await answer<Draft>(send(applicantA, 'GET', url))).toEqual(kept);
+  });
+
   it('audits a submission with the person as its subject and no answer, and a draft with nothing', async () => {
     const { form, version } = await aForm();
     await answer(send(applicantA, 'PUT', `${PORTAL}/${form.id}/draft`, sent(version.id)));

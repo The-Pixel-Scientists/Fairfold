@@ -28,7 +28,7 @@ import type {
 import { personIdForUser } from '@pixel-scientists/party/server';
 
 import type { TenantTransaction } from '../database.ts';
-import type { LastChange } from '../routes/stale.ts';
+import { takeTurns, type LastChange } from '../routes/stale.ts';
 
 /** A jsonb column, which pg reads as a value and takes as text. */
 type Json = {
@@ -695,6 +695,8 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
     draft: readDraft,
 
     async lockDraft(formId, personId) {
+      // With no draft yet there is no row to hold, and two first saves would both find none.
+      await takeTurns(tx, `forms.draft:${formId}:${personId}`);
       const row = await d
         .selectFrom('forms.response')
         .select('updated_at')
