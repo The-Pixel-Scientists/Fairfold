@@ -42,6 +42,7 @@ const selectTasks = (db: PrivacyDb) =>
       eb.cast<string | null>('t.due_on', 'text').as('due_on'),
       't.completed_at',
       't.created_at',
+      't.updated_at',
     ])
     .orderBy('t.created_at')
     .orderBy('t.id');
@@ -57,6 +58,7 @@ const toTask = (row: TaskRow): RequestTask => ({
   dueOn: row.due_on,
   completedAt: row.completed_at === null ? null : iso(row.completed_at),
   createdAt: iso(row.created_at),
+  updatedAt: iso(row.updated_at),
 });
 
 export function taskHandlers(deps: PrivacyDependencies) {
@@ -185,6 +187,7 @@ export function taskHandlers(deps: PrivacyDependencies) {
       action: 'privacy.request_task.updated',
       entityId: taskId,
       changes,
+      ...(found.title === title ? {} : { earlier: { [`${TABLE}.title`]: found.title } }),
     });
     return toTask(await readTaskOrThrow(tx, requestId, taskId));
   }

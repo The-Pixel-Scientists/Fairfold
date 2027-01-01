@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectChecksItsCopy } from '../../test/opened-at.ts';
 import { rowsOf } from '../../test/programme-api.ts';
 import { addMember, events, type Member } from '../../test/settings-api.ts';
 import { expectLooksMissing, smtpTestSettings, testAuth, testSession } from '../../test/support.ts';
@@ -87,13 +88,18 @@ const send = (
   method: Method,
   url: string,
   payload?: unknown,
-  { key = randomUUID(), recent = false } = {},
+  {
+    key = randomUUID(),
+    recent = false,
+    openedAt,
+  }: { key?: string; recent?: boolean; openedAt?: string | undefined } = {},
 ) =>
   api.inject({
     method,
     url: `/api${url}`,
     headers: {
       ...(method === 'POST' ? { 'idempotency-key': key } : {}),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
       ...auth.as({
         app: member.app,
         session: testSession({
@@ -338,6 +344,39 @@ describe('rights requests', () => {
     expect(await audited(tenantA, 'privacy.rights_request.paused', id)).toHaveLength(1);
     expect(await audited(tenantA, 'privacy.rights_request.viewed', id)).toEqual([
       { subject_party_id: subject },
+    ]);
+  });
+
+  it('refuses a change to a task from a copy that is out of date, and keeps what it was called', async () => {
+    const subject = await person(tenantA);
+    const { id } = await answer<Created>(
+      send(adminA, 'POST', '/console/rights-requests', requestBody(subject)),
+      201,
+    );
+    const tasks = `/console/rights-requests/${id}/tasks`;
+    const task = { title: 'First', assigneeMembershipId: null, moduleId: null, dueOn: null };
+    const made = await answer<Created>(send(adminA, 'POST', tasks, task), 201);
+    await expectChecksItsCopy<{ tasks: { updatedAt: string }[] }>({
+      read: () => answer(send(adminA, 'GET', tasks)),
+      at: (read) => read.tasks[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        send(
+          adminA,
+          'PUT',
+          `${tasks}/${made.id}`,
+          { ...task, title: `Title ${String(turn)}` },
+          { openedAt },
+        ),
+    });
+    expect(
+      await rowsOf(
+        tenantA,
+        'SELECT value, subject_party_id FROM app.earlier_value WHERE entity_id = $1 ORDER BY value',
+        [made.id],
+      ),
+    ).toEqual([
+      { value: 'First', subject_party_id: subject },
+      { value: 'Title 1', subject_party_id: subject },
     ]);
   });
 

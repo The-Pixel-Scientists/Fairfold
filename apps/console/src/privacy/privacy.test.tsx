@@ -4,6 +4,7 @@
 // its clock in words, the breach countdown in the funder's time zone, the
 // not-found page, and erasure, which waits for the typed name and sends once.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -369,6 +370,41 @@ describe('the privacy screens', () => {
       'Do not go ahead.',
     );
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps the settings typed when somebody else has saved them, and saves on a second press', async () => {
+    vi.useRealTimers();
+    const user = userEvent.setup();
+    const path = '/console/rights-request-settings';
+    const setting = { takesRequests: true, staffCheck: false, introduction: '' };
+    let tries = 0;
+    const sent = stubApi({
+      ...member(['privacy.requests.manage']),
+      [`GET ${path}`]: { status: 200, body: { ...setting, updatedAt: stamps.updatedAt } },
+      [`PUT ${path}`]: (body) => {
+        tries += 1;
+        return tries === 1
+          ? stale
+          : { status: 200, body: { ...(body as object), updatedAt: '2027-01-03T09:00:00.000Z' } };
+      },
+    });
+    openConsole('/northfield/privacy?view=settings');
+    const introduction = await screen.findByLabelText('Introduction (optional)');
+    await user.type(introduction, 'Ask our data lead.');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(introduction).toHaveProperty('value', 'Ask our data lead.');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('Settings saved.')).toBeTruthy();
+    expect(sent.filter(({ key }) => key.startsWith('PUT')).map(({ body }) => body)).toEqual(
+      Array.from({ length: 2 }, () => ({ ...setting, introduction: 'Ask our data lead.' })),
+    );
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader)),
+    ).toEqual([stamps.updatedAt, null]);
   });
 
   it('asks before a request is closed as completed with nothing sent, and says when it was entered', async () => {

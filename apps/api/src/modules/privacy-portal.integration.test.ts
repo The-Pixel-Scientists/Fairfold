@@ -20,6 +20,7 @@ import type {
   RequestFile,
   RequestOverview,
   RightsRequest,
+  SavedPortalSetting,
   StaffRequestMessages,
 } from '@pixel-scientists/privacy/contracts';
 import { privacyHold } from '@pixel-scientists/privacy/server';
@@ -30,6 +31,7 @@ import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectChecksItsCopy, savingFrom } from '../../test/opened-at.ts';
 import {
   rowsOf,
   startProgrammeApi,
@@ -202,6 +204,22 @@ describe('sending a request from the portal', () => {
       ['takesRequests', 'staffCheck', 'introduction'],
       ['takesRequests'],
     ]);
+    // A save from a copy that has been saved over since is refused.
+    const settingPath = '/console/rights-request-settings';
+    await expectChecksItsCopy<SavedPortalSetting>({
+      read: () => answer<SavedPortalSetting>(200, t.adminA, 'GET', settingPath),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          t.adminA,
+          settingPath,
+        )(
+          { takesRequests: true, staffCheck: false, introduction: `Ask ${String(turn)}` },
+          openedAt,
+        ),
+    });
+    await setting({});
     // Another tenant's setting is its own.
     expect(
       (await answer<PortalSetting>(200, adminB, 'GET', '/console/rights-request-settings'))

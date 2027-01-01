@@ -81,6 +81,13 @@ export const portalSettingSchema = z.strictObject({
 
 export type PortalSetting = z.infer<typeof portalSettingSchema>;
 
+/** The same for staff, with when it last changed, which a save sends back (ADR 0089). Null while it is as shipped. */
+export const savedPortalSettingSchema = portalSettingSchema.extend({
+  updatedAt: timestampSchema.nullable(),
+});
+
+export type SavedPortalSetting = z.infer<typeof savedPortalSettingSchema>;
+
 export const portalRequestInputSchema = z.strictObject({
   kind: choice(requestKinds, m.portalKind),
   summary: paragraphs(2000, m.requestSummary),
@@ -212,16 +219,17 @@ export const getPortalSetting = defineRoute({
   method: 'GET',
   path: '/console/rights-request-settings',
   summary: 'Read how the portal takes rights requests',
-  responses: { 200: portalSettingSchema },
+  responses: { 200: savedPortalSettingSchema },
 });
 
 export const updatePortalSetting = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rights-request-settings',
   summary: 'Change whether the portal takes rights requests, who checks identity and what it says',
   body: portalSettingSchema,
-  responses: { 200: portalSettingSchema },
+  responses: { 200: savedPortalSettingSchema },
 });
 
 export const portalRequestRoutes = {
