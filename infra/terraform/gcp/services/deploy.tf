@@ -9,7 +9,8 @@
 # from the tag (never a release image, ADR 0005) to the seed image's own
 # repository, change the demo-reset job's image and run it, so a release
 # reaches the demo with no hand steps (.github/workflows/release.yml,
-# promote-demo).
+# promote-demo), unless it raises the roles script's version: a person then
+# runs the prepare job first.
 
 data "google_service_account" "deployer" {
   account_id = "${local.name}-deployer"
