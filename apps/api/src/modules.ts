@@ -1825,7 +1825,11 @@ export function composeModules(
         governance.updateRisk,
         changeOf('governance.risk', 'riskId'),
       ),
-      route(governanceRoutes.reviewRisk, governance.reviewRisk),
+      route(
+        governanceRoutes.reviewRisk,
+        governance.reviewRisk,
+        changeOf('governance.risk', 'riskId'),
+      ),
       route(governanceRoutes.closeRisk, governance.closeRisk),
       route(governanceRoutes.reopenRisk, governance.reopenRisk),
       route(governanceRoutes.listPolicies, governance.listPolicies),

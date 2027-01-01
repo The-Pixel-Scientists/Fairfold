@@ -27,6 +27,7 @@ export { membershipSubjectRules } from './audit.ts';
 export { scanMemberships, type ScanInput } from './daily.ts';
 export { publicDirectory, publicMembership } from './directory.ts';
 export { membershipErasure } from './erasure.ts';
+export { memberAttendanceChange } from './events.ts';
 export { memberNoticeEmail, sendMemberNotice } from './notices.ts';
 export { membershipRepoint } from './repoint.ts';
 export { reviewDecisionChange } from './reviews.ts';

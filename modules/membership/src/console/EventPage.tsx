@@ -31,6 +31,7 @@ import {
   count,
   counted,
   FormDialog,
+  hasChanged,
   LinkButton,
   money,
   naming,
@@ -173,6 +174,9 @@ function Places({
   const [adding, setAdding] = useState(false);
   const [cancelling, setCancelling] = useState<EventBooking | null>(null);
   const [recording, setRecording] = useState<Attendance | null>(null);
+  // The list can change while this page is open, so the copy is the one shown now. Once somebody has
+  // been told it is out of date, the next save is theirs to make.
+  const [told, setTold] = useState(false);
   const recordable = manage && begun;
   const who = (row: EventBooking) => row.person ?? 'Someone no longer on record';
   const columns: readonly Column<EventBooking>[] = [
@@ -302,10 +306,15 @@ function Places({
             setRecording(null);
           }}
           action={async () => {
-            const next = await call(recordMemberAttendance, {
-              params,
-              body: { bookingIds: [...selected], attendance: recording },
+            const next = await call(
+              recordMemberAttendance,
+              { params, body: { bookingIds: [...selected], attendance: recording } },
+              told ? {} : { openedAt: event.attendanceUpdatedAt },
+            ).catch((error: unknown) => {
+              if (hasChanged(error)) setTold(true);
+              throw error;
             });
+            setTold(false);
             setRecording(null);
             setSelected(nobody);
             onSaved(next, 'Recorded.');

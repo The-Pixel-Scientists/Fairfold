@@ -69,6 +69,7 @@ const TABLES = {
   'forms.response': sql.table('forms.response'),
   'funds.charge_rule': sql.table('funds.charge_rule'),
   'funds.fund': sql.table('funds.fund'),
+  'funds.fund_charge': sql.table('funds.fund_charge'),
   'funds.period': sql.table('funds.period'),
   'governance.board': sql.table('governance.board'),
   'governance.board_member': sql.table('governance.board_member'),

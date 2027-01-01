@@ -2095,10 +2095,23 @@ describe('events for members', () => {
     await refused(send('POST', past, { bookingIds, attendance: 'attended' }), 'eventNotOver');
     await held(event.id, 2);
     const before = await get<Overview>('/overview');
-    const came = await answer<MemberEvent>(
-      send('POST', past, { bookingIds, attendance: 'attended' }),
-    );
+    const from = (openedAt: string, attendance: string) =>
+      t.send(
+        manager,
+        'POST',
+        `${BASE}${past}`,
+        { bookingIds, attendance },
+        manager.app,
+        new Date(),
+        randomUUID(),
+        { 'opened-at': openedAt },
+      );
+    const came = await answer<MemberEvent>(from(now.attendanceUpdatedAt, 'attended'));
     expect(came).toMatchObject({ came: 2, toRecord: 0 });
+    // Recorded from a page that shows nobody recorded yet, then from the page as it is (#1213).
+    await expectRecordChanged(from(now.attendanceUpdatedAt, 'did_not_attend'));
+    expect(await get<MemberEvent>(`/events/${event.id}`)).toEqual(came);
+    await answer(from(came.attendanceUpdatedAt, 'attended'));
     expect((await get<Overview>('/overview')).waiting.attendance).toBe(
       before.waiting.attendance - 1,
     );

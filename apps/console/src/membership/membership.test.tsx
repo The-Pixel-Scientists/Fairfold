@@ -3,13 +3,14 @@
 // The Membership screens, over answers captured from the demo funder
 // (test/fixtures/membership), which apps/api checks against the contracts.
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import answers from '../../../../test/fixtures/membership/console.json' with { type: 'json' };
 import { openedAts } from '../platform/settings/testing.ts';
-import { consoleSession, problem, stubApi } from '../testing/api.ts';
+import { consoleSession, problem, stale, stubApi } from '../testing/api.ts';
 import type { Reply } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 
@@ -19,6 +20,7 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 const MEMBER = uuid(1);
 const JOINING = uuid(3);
 const EVENT = uuid(5);
+const PAST_EVENT = uuid(6);
 const CHARGE = uuid(7);
 const REVIEW = uuid(8);
 const PRACTITIONER = uuid(11);
@@ -664,6 +666,26 @@ describe('an event', () => {
     await user.click(screen.getByRole('button', { name: 'Save event' }));
     expect(await heading(event.title)).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('who came, recorded by two people (#1213)', () => {
+  it('says which copy it was made from, and is told once when that has changed', async () => {
+    const user = userEvent.setup();
+    const event = answer(`GET ${BASE}/events/${PAST_EVENT}`) as { attendanceUpdatedAt: string };
+    stub({
+      [`POST ${BASE}/events/${PAST_EVENT}/attendance`]: stale,
+    });
+    openConsole(`/northfield/membership/events/${PAST_EVENT}`);
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Chen Fraser' }));
+    await user.click(screen.getByRole('button', { name: 'Record: Did not attend' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(dialog.getByRole('button', { name: 'Record it' }));
+    expect(await dialog.findByText(staleProblem.detail)).toBeTruthy();
+    await user.click(dialog.getByRole('button', { name: 'Record it' }));
+    await waitFor(() => {
+      expect(openedAts('POST')).toEqual([event.attendanceUpdatedAt, null]);
+    });
   });
 });
 

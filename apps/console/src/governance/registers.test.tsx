@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { STEP_UP_NEEDED } from '../platform/team/change.ts';
+import { openedAts } from '../platform/settings/testing.ts';
 import { ok } from '../programme/fixtures.ts';
 import { consoleSession, problem, stale, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
@@ -144,6 +145,7 @@ describe('the register of risks', () => {
       impact: 2,
       note: 'A second donor has signed.',
     });
+    expect(openedAts('POST')).toEqual([risk.updatedAt]);
   });
 });
 

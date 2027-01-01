@@ -608,7 +608,8 @@
         "owedMinor": 0
       }
     ],
-    "updatedAt": "2026-12-01T09:00:00.000Z"
+    "updatedAt": "2026-12-01T09:00:00.000Z",
+    "attendanceUpdatedAt": "2026-12-01T10:00:00.000Z"
   },
   "GET /console/membership/events/00000000-0000-4000-8000-000000000005": {
     "id": "00000000-0000-4000-8000-000000000005",
@@ -873,7 +874,8 @@
         "owedMinor": 0
       }
     ],
-    "updatedAt": "2026-12-01T09:00:00.000Z"
+    "updatedAt": "2026-12-01T09:00:00.000Z",
+    "attendanceUpdatedAt": "2026-12-01T10:00:00.000Z"
   },
   "GET /console/membership/figures": {
     "currency": "GBP",

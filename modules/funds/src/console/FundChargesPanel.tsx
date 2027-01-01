@@ -15,6 +15,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Action, Column } from '@pixel-scientists/ui';
+import { orReadAgain, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { fundsMessages } from '../contracts/index.ts';
@@ -92,9 +93,10 @@ function EndDialog({
   onSaved: (charges: FundCharges) => void;
 }) {
   const [endsOn, setEndsOn] = useState(charge.endsOn ?? '');
+  const opened = useOpened(charge);
   const form = useSubmit(['endsOn'], async () => {
     if (endsOn === '') refuse('endsOn', fundsMessages.chargeEnds);
-    onSaved(await endFundCharge(fund.id, charge.id, { endsOn }));
+    onSaved(await opened((options) => endFundCharge(fund.id, charge.id, { endsOn }, options)));
   });
   return (
     <FormDialog
@@ -144,6 +146,13 @@ export function FundChargesPanel({
     keep(charges);
     action.say(words);
   };
+  const letGoOn = (charge: FundCharge) =>
+    orReadAgain(
+      endFundCharge(fund.id, charge.id, { endsOn: null }, { openedAt: charge.updatedAt }),
+      async () => {
+        keep(await loadFundCharges(fund.id));
+      },
+    );
   const columns: readonly Column<FundCharge>[] = [
     {
       key: 'name',
@@ -194,7 +203,7 @@ export function FundChargesPanel({
                     submit="Let it go on"
                     tone="primary"
                     variant="quiet"
-                    action={() => endFundCharge(fund.id, charge.id, { endsOn: null })}
+                    action={() => letGoOn(charge)}
                     onDone={(charges) => {
                       changed(charges, `${charge.rule.name} goes on.`);
                     }}

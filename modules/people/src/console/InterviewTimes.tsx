@@ -292,6 +292,7 @@ export function InterviewTimes({
 }) {
   const manage = useCan('people.candidates.manage');
   const [asking, setAsking] = useState<Asking | null>(null);
+  const opened = useOpened(null);
   const [said, setSaid] = useState('');
   const { timeZone } = list;
   const close = () => {
@@ -306,6 +307,7 @@ export function InterviewTimes({
     <Button
       variant={to.kind === 'remove' ? 'dangerOutline' : 'secondary'}
       onClick={() => {
+        opened.again(slot);
         setAsking(to);
       }}
     >
@@ -468,10 +470,16 @@ export function InterviewTimes({
           onClose={close}
           action={async () => {
             saved('Recorded.')(
-              await call(recordInterview, {
-                params: { slotId: asking.slot.id },
-                body: { outcome: asking.came ? 'came' : 'missed' },
-              }),
+              await opened((options) =>
+                call(
+                  recordInterview,
+                  {
+                    params: { slotId: asking.slot.id },
+                    body: { outcome: asking.came ? 'came' : 'missed' },
+                  },
+                  options,
+                ),
+              ),
             );
           }}
         />

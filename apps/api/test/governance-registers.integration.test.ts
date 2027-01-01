@@ -45,6 +45,7 @@ import {
   type ProgrammeApi,
 } from './programme-api.ts';
 import { addMember, events, type Member } from './settings-api.ts';
+import { expectRecordChanged } from './opened-at.ts';
 import { expectLooksMissing } from './support.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -194,6 +195,25 @@ describe('risks', () => {
       (row) => row.entity_id === risk.id,
     );
     expect(JSON.stringify(event?.changes)).not.toContain('signatories');
+  });
+
+  it('are not judged again from a copy that somebody has reviewed since (#1213)', async () => {
+    const risk = await aRisk();
+    const review = (openedAt: string, impact: number) =>
+      t.send(
+        t.managerA,
+        'POST',
+        `${RISKS}/${risk.id}/review`,
+        { likelihood: 2, impact, note: '', nextReviewOn: null },
+        'console',
+        null,
+        randomUUID(),
+        { 'opened-at': openedAt },
+      );
+    const first = await answer<Risk>(review(risk.updatedAt, 4));
+    await expectRecordChanged(review(risk.updatedAt, 1));
+    expect(await answer<Risk>(send('GET', `${RISKS}/${risk.id}`))).toEqual(first);
+    expect(await answer<Risk>(review(first.updatedAt, 1))).toMatchObject({ score: 2 });
   });
 
   it('are listed highest first, filtered, and counted for the picture', async () => {

@@ -287,6 +287,8 @@ export const fundChargeSchema = z.object({
   ends: z.array(dateSchema),
   /** The days the next one is for. Null once it has ended. */
   next: z.object({ from: dateSchema, to: dateSchema }).nullable(),
+  /** When it last changed, for a save made from an older copy (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type FundCharge = z.infer<typeof fundChargeSchema>;

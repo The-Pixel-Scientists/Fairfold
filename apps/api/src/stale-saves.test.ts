@@ -54,8 +54,12 @@ const UNCHECKED: Readonly<Record<string, string>> = {
 /** Every POST that writes over what a record already says, where nothing else stops a second one. */
 const CHECKED_POSTS: readonly string[] = [
   'POST /console/bid-manager/bids/:bidId/move',
+  'POST /console/board-risks/:riskId/review',
   'POST /console/fundraising-asks/:askId/move',
+  'POST /console/funds/:fundId/charges/:fundChargeId/end',
+  'POST /console/membership/events/:eventId/attendance',
   'POST /console/membership/reviews/:reviewId/members/:memberId',
+  'POST /console/recruitment/interviews/:slotId/outcome',
   'POST /console/volunteering/shifts/:shiftId/attendance',
 ];
 
