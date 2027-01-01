@@ -434,6 +434,7 @@ export const returnReport = defineRoute({
 
 export const remindReport = defineRoute({
   ...read,
+  permission: 'grants.applications.message',
   method: 'POST',
   idempotent: true,
   path: '/console/submissions/:submissionId/progress-reports/:reportId/reminder',

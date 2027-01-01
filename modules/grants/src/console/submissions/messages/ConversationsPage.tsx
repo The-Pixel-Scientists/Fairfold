@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useLoad, useNavigate } from '@pixel-scientists/ui';
+import { useCan, useLoad, useNavigate } from '@pixel-scientists/ui';
 
 import { useParam } from '../../programme/Page.tsx';
 import { conversationPath } from '../paths.ts';
@@ -12,6 +12,7 @@ import { loadConversations } from './loaders.ts';
 export default function ConversationsPage() {
   const submissionId = useParam('submissionId');
   const navigate = useNavigate();
+  const canWrite = useCan('grants.applications.message');
   const loaded = useLoad(loadConversations, submissionId);
   return (
     <ConversationsFrame submissionId={submissionId} loaded={loaded} open="nothing">
@@ -22,7 +23,7 @@ export default function ConversationsPage() {
               ? 'Nobody has written yet. Emails you send from here, and the answers to them, are all kept.'
               : 'Choose a conversation to read it.'}
           </p>
-          {list.people.length > 0 && (
+          {canWrite && list.people.length > 0 && (
             <section aria-labelledby="add-email" className="flex flex-col gap-3">
               <h2 id="add-email" className="text-lg font-semibold tracking-tight text-ink">
                 Start one from an email

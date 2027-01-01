@@ -252,6 +252,12 @@ export const permissions = {
     label: 'Move applications between stages',
     scopes: ['tenant'],
   },
+  /** Only on an application the member can already read: the console's pages ask for both. */
+  'grants.applications.message': {
+    app: 'console',
+    label: "Write to applicants in the organisation's name, and send them reminders",
+    scopes: ['tenant'],
+  },
   'grants.reviews.assign': { app: 'console', label: 'Assign reviewers', scopes: ['tenant'] },
   'grants.reviews.score': {
     app: 'console',
@@ -436,6 +442,7 @@ export const permissions = {
     label: 'Mark form responses as spam',
     scopes: ['tenant'],
   },
+  /** Only what the member can already read: the server also asks for `forms.responses.read`. */
   'forms.responses.export': {
     app: 'console',
     label: 'Export form responses',

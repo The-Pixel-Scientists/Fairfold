@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, LoadingState, Panel, useLoad } from '@pixel-scientists/ui';
+import { Button, LoadingState, Panel, useCan, useLoad } from '@pixel-scientists/ui';
 
 import { LinkButton } from '../../programme/Page.tsx';
 import { conversationsPath, newConversationPath } from '../paths.ts';
@@ -12,11 +12,16 @@ const SHOWN = 3;
 
 /** The newest conversations on a submission or grant, each opening on the conversations page. */
 export function ConversationsPanel({ submissionId }: { submissionId: string }) {
+  const canWrite = useCan('grants.applications.message');
   const { state, retry } = useLoad(loadConversations, submissionId);
   return (
     <Panel
       title="Conversations"
-      actions={<LinkButton to={newConversationPath(submissionId)}>Start a conversation</LinkButton>}
+      actions={
+        canWrite && (
+          <LinkButton to={newConversationPath(submissionId)}>Start a conversation</LinkButton>
+        )
+      }
     >
       {state.status === 'loading' && <LoadingState label="Loading conversations" />}
       {state.status === 'failed' && (

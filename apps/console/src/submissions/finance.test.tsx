@@ -762,7 +762,13 @@ describe('an award after it is made', () => {
             status: 'waiting',
             createdAt: '2027-01-07T10:00:00.000Z',
             mine: false,
-            approval: null,
+            approval: {
+              requestId: uuid(963),
+              status: 'pending',
+              approvals: 0,
+              requiredApprovals: 1,
+              canDecide: true,
+            },
             past: {
               maximumMinor: 1_500_000,
               budget: { budgetMinor: 12_000_000, awardedMinor: 50_500_000 },
@@ -780,7 +786,11 @@ describe('an award after it is made', () => {
     expect(
       panel.getByText('The round’s awards would come to £505,000, and its budget is £120,000.'),
     ).toBeDefined();
-    expect(panel.getByText(/^Your delegated authority would not let you approve/)).toBeDefined();
+    expect(panel.getByText(/^Your delegated authority does not let you approve/)).toBeDefined();
+    // They may still turn it down.
+    expect(panel.getByText(/^You cannot approve this\. Ask an administrator/)).toBeDefined();
+    expect(panel.queryByRole('button', { name: 'Approve this variation' })).toBeNull();
+    expect(panel.getByRole('button', { name: 'Reject this variation' })).toBeDefined();
   });
 
   it('asks for a variation once the agreement is accepted, and shows it waiting', async () => {

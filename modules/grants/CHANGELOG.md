@@ -56,6 +56,8 @@ release brought is on the
 - Unsaved answers on one device ask before they replace newer ones from another.
 - The person who gave out a review is told when the reviewer declares an interest
   later.
+- Writing to applicants and sending them reminders has its own permission, which
+  **Programme manager** gives. Tick it in a role you have made or changed.
 
 ## v1.2.2
 

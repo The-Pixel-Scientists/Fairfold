@@ -21,6 +21,7 @@ export const permissions = [
   'forms.forms.publish',
   'forms.retention.manage',
   'forms.responses.read',
+  'forms.responses.export',
   'forms.responses.manage',
 ];
 

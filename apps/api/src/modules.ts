@@ -272,6 +272,7 @@ import { queueCsvExport } from './csv-exports.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import type { ScopeResolvers } from './policy/index.ts';
 import { reachResolvers } from './policy/reach.ts';
+import { alsoNeeds, type Called } from './policy/also-needs.ts';
 import { ApiError } from './problems.ts';
 import { publicRoutes } from './public/index.ts';
 import type { PublicLog } from './public/tenants.ts';
@@ -328,6 +329,10 @@ const created = (id: string | null): string => id ?? missing();
 
 /** A member's own action refused, with no reason beyond the status. */
 const forbidden = (): Error => new ApiError(403, undefined, { reason: 'not_allowed' });
+
+/** Writing to an applicant shows the application they wrote about, so it takes reading it too. */
+const readsToo = <A extends Called, T>(handler: (args: A) => Promise<T>) =>
+  alsoNeeds('grants.applications.read', handler);
 
 /** More test emails than a member may send in an hour. */
 const slowDown = (retryAfterSeconds: number): Error =>
@@ -1232,7 +1237,7 @@ export function composeModules(
         grants.downloadApplicantConversationFile,
       ),
       route(messageRoutes.listStaffConversations, grants.listStaffConversations),
-      route(messageRoutes.startStaffConversation, grants.startStaffConversation, {
+      route(messageRoutes.startStaffConversation, readsToo(grants.startStaffConversation), {
         replay: ({ tx, context, input, id }) =>
           grants.getStaffConversation({
             tx,
@@ -1241,18 +1246,18 @@ export function composeModules(
           }),
       }),
       route(messageRoutes.getStaffConversation, grants.getStaffConversation),
-      route(messageRoutes.sendStaffMessage, grants.sendStaffMessage, {
+      route(messageRoutes.sendStaffMessage, readsToo(grants.sendStaffMessage), {
         replay: ({ tx, context, input }) => grants.getStaffConversation({ tx, context, input }),
       }),
       route(messageRoutes.markStaffConversationRead, grants.markStaffConversationRead),
       route(messageRoutes.downloadStaffConversationFile, grants.downloadStaffConversationFile),
-      route(messageRoutes.decideHeldEmail, grants.decideHeldEmail),
-      route(messageRoutes.readConversationEmail, grants.readConversationEmail),
-      route(messageRoutes.addConversationEmail, grants.addConversationEmail, {
+      route(messageRoutes.decideHeldEmail, readsToo(grants.decideHeldEmail)),
+      route(messageRoutes.readConversationEmail, readsToo(grants.readConversationEmail)),
+      route(messageRoutes.addConversationEmail, readsToo(grants.addConversationEmail), {
         replay: ({ tx, context, input }) =>
           grants.getStaffConversation({ tx, context, input: { params: input.params } }),
       }),
-      route(messageRoutes.startConversationFromEmail, grants.startConversationFromEmail, {
+      route(messageRoutes.startConversationFromEmail, readsToo(grants.startConversationFromEmail), {
         replay: ({ tx, context, input, id }) =>
           grants.getStaffConversation({
             tx,
@@ -1353,7 +1358,7 @@ export function composeModules(
           (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
           missing(),
       }),
-      route(reportRoutes.remindReport, grants.remindReport, {
+      route(reportRoutes.remindReport, readsToo(grants.remindReport), {
         replay: async ({ tx, context, input, id }) =>
           (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
           missing(),

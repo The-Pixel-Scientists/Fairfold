@@ -17,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { submit } from '../../../../packages/db/test/forms/fixtures.ts';
 import { asMigratorIn, createTestTenant } from '../../../../packages/db/test/tenants.ts';
 import { solve } from '../../../../modules/forms/src/server/public/testing.ts';
+import { addActor } from '../../test/approvals-support.ts';
 import { switchModule } from '../../test/modules-on.ts';
 import {
   answer,
@@ -975,6 +976,25 @@ describe('staff reading responses', () => {
         WHERE action = 'forms.form.responses_exported'`,
     );
     expect(exported).toEqual([{ entity_id: form.id, actor_id: t.managerA.membershipId }]);
+
+    // Every response at once takes its own permission, and reading them one at a time as well.
+    for (const [key, permission, reads] of [
+      ['custom_reads_responses', 'forms.responses.read', 200],
+      ['custom_exports_responses', 'forms.responses.export', 403],
+    ] as const) {
+      await rowsOf(
+        t.tenantA,
+        `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+         VALUES ('${t.tenantA.id}', '${key}', '${key}', '{${permission}}',
+                 '${t.managerA.membershipId}', '${t.managerA.membershipId}')`,
+      );
+      const actor = await addActor(t.tenantA, [key]);
+      const member: Member = { ...actor, membershipId: actor.id, app: 'console' };
+      expect((await send(member, 'GET', `${FORMS}/${form.id}/responses`)).statusCode).toBe(reads);
+      expect((await send(member, 'GET', `${FORMS}/${form.id}/response-export`)).statusCode).toBe(
+        403,
+      );
+    }
   });
 
   it('page with a cursor, filter by route and refuse a cursor that is not theirs', async () => {

@@ -50,7 +50,7 @@ export type StartFromEmailQuery = z.infer<typeof startFromEmailQuerySchema>;
 const staff = {
   audience: 'console',
   module: 'grants',
-  permission: 'grants.applications.read',
+  permission: 'grants.applications.message',
   scope: 'tenant',
   method: 'POST',
   body: { raw: ['application/octet-stream'], maxBytes: MAX_FILE_BYTES },

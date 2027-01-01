@@ -10,6 +10,8 @@ release brought is on the
 
 - A form can't be saved over newer answers from another window or device. The page
   shows both and asks which to keep.
+- Downloading every response needs the permission to export them, which the shipped
+  roles that read responses now have. Tick it in a role you have made or changed.
 
 ## v1.2.2
 

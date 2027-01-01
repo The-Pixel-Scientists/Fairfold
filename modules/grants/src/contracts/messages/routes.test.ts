@@ -54,7 +54,11 @@ describe('message routes', () => {
           : {
               audience: 'console',
               module: 'grants',
-              permission: 'grants.applications.read',
+              // Reading what was said takes one permission, and saying something another.
+              permission:
+                route.method === 'GET' || route.path.endsWith('/read')
+                  ? 'grants.applications.read'
+                  : 'grants.applications.message',
               scope: 'tenant',
             },
       );

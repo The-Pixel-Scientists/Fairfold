@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { fileTypeLabels } from '@pixel-scientists/domain/files';
-import { ConfirmButton, fileSize, Tag } from '@pixel-scientists/ui';
+import { ConfirmButton, fileSize, Tag, useCan } from '@pixel-scientists/ui';
 import { useEffect, useRef } from 'react';
 
 import type {
@@ -136,6 +136,7 @@ export function Held({
   email: HeldEmail;
   onDecided: (detail: StaffConversationDetail, said: string) => void;
 }) {
+  const canDecide = useCan('grants.applications.message');
   const from = email.fromName ?? email.fromAddress;
   const author = email.repliesFor ?? 'the person it was sent to';
   return (
@@ -150,32 +151,34 @@ export function Held({
       <p className="text-sm text-ink">{heldWords[email.reason]}</p>
       <Body text={email.body} label="the email" />
       <Files place={place} files={email.files} />
-      <div className="flex flex-wrap gap-3">
-        <ConfirmButton
-          label="Add to the conversation"
-          about={`the email from ${from}`}
-          title={`Add this as a message from ${author}?`}
-          detail={`It was sent to the reply address we gave ${author}. Everyone in the conversation will be able to read it.`}
-          submit="Add it"
-          tone="primary"
-          variant="secondary"
-          action={() => decideHeld(place, email.id, 'add')}
-          onDone={(detail) => {
-            onDecided(detail, 'The email was added');
-          }}
-        />
-        <ConfirmButton
-          label="Set aside"
-          about={`the email from ${from}`}
-          title="Set this email aside?"
-          detail="Its words and files are deleted, and this cannot be undone. We keep a note that it came and who set it aside."
-          submit="Set it aside"
-          action={() => decideHeld(place, email.id, 'discard')}
-          onDone={(detail) => {
-            onDecided(detail, 'The email was set aside');
-          }}
-        />
-      </div>
+      {canDecide && (
+        <div className="flex flex-wrap gap-3">
+          <ConfirmButton
+            label="Add to the conversation"
+            about={`the email from ${from}`}
+            title={`Add this as a message from ${author}?`}
+            detail={`It was sent to the reply address we gave ${author}. Everyone in the conversation will be able to read it.`}
+            submit="Add it"
+            tone="primary"
+            variant="secondary"
+            action={() => decideHeld(place, email.id, 'add')}
+            onDone={(detail) => {
+              onDecided(detail, 'The email was added');
+            }}
+          />
+          <ConfirmButton
+            label="Set aside"
+            about={`the email from ${from}`}
+            title="Set this email aside?"
+            detail="Its words and files are deleted, and this cannot be undone. We keep a note that it came and who set it aside."
+            submit="Set it aside"
+            action={() => decideHeld(place, email.id, 'discard')}
+            onDone={(detail) => {
+              onDecided(detail, 'The email was set aside');
+            }}
+          />
+        </div>
+      )}
     </li>
   );
 }

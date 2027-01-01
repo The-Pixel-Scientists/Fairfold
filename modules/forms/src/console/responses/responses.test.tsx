@@ -718,6 +718,17 @@ describe('answers at a glance', () => {
     expect(sent.some(({ key }) => key === `GET ${base}/response-export`)).toBe(true);
     expect(created).toHaveBeenCalledTimes(1);
   });
+
+  it('offers no download to somebody who may only read them', async () => {
+    stubApi({
+      ...opening,
+      [`GET ${base}/responses?view=received`]: ok({ responses: [], nextCursor: null }),
+    });
+    openForms(`/forms/${formId}/responses`, ['forms.responses.read']);
+
+    expect(await screen.findByText('No responses to show')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Download responses (CSV)' })).toBeNull();
+  });
 });
 
 describe('the name of a response download', () => {

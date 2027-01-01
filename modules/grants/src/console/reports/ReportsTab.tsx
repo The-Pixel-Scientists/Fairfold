@@ -364,6 +364,7 @@ function ReportItem({
   submissionId,
   report,
   canChange,
+  canRemind,
   onChange,
   problem,
   setProblem,
@@ -371,6 +372,7 @@ function ReportItem({
   submissionId: string;
   report: Report;
   canChange: boolean;
+  canRemind: boolean;
   onChange: Change;
   /** What was wrong with the last thing pressed on this report, or nothing. */
   problem: string;
@@ -419,7 +421,7 @@ function ReportItem({
           Reminders sent: {remindersWords(report.reminders, report.remindedAt)}.
         </p>
       )}
-      {(report.state === 'due' || report.state === 'returned') && (
+      {canRemind && (report.state === 'due' || report.state === 'returned') && (
         <div>
           <Button
             onClick={() =>
@@ -515,6 +517,7 @@ function Reports({
   // One for the tab, so a refusal goes as soon as anything else is pressed or works.
   const [failed, setFailed] = useState({ id: '', problem: '' });
   const canChange = useCan('grants.decisions.record');
+  const canRemind = useCan('grants.applications.message');
 
   const change: Change = (report, removed, action) => {
     setFailed({ id: '', problem: '' });
@@ -551,6 +554,7 @@ function Reports({
                 submissionId={submissionId}
                 report={report}
                 canChange={canChange}
+                canRemind={canRemind}
                 onChange={change}
                 problem={failed.id === report.id ? failed.problem : ''}
                 setProblem={(problem) => {

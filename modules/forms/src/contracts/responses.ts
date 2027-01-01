@@ -534,6 +534,7 @@ export const setFormWatch = defineRoute({
 
 export const exportResponses = defineRoute({
   ...read,
+  permission: 'forms.responses.export',
   ...form,
   method: 'GET',
   path: '/console/forms/:formId/response-export',

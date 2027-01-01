@@ -64,6 +64,7 @@ import { recordHistory } from '../platform/audit-log/index.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { readStored as readTenantFields } from '../platform/settings/fields.ts';
 import type { TenantTransaction } from '../database.ts';
+import { alsoNeeds } from '../policy/also-needs.ts';
 import { route, type Route } from '../routes/register.ts';
 import { formsEmailJobs, placeSendQueue, queueAbout, receiptSendQueue } from './forms-emails.ts';
 import {
@@ -190,7 +191,10 @@ export const formsComposition: ModuleFactory = ({
     route(consoleResponseRoutes.compareAnswers, unlessApplied(responses.compareAnswers)),
     route(consoleResponseRoutes.getFormWatch, responses.getFormWatch),
     route(consoleResponseRoutes.setFormWatch, responses.setFormWatch),
-    route(consoleResponseRoutes.exportResponses, unlessApplied(responses.exportResponses)),
+    route(
+      consoleResponseRoutes.exportResponses,
+      alsoNeeds('forms.responses.read', unlessApplied(responses.exportResponses)),
+    ),
     route(consoleResponseRoutes.getResponse, unlessApplied(responses.getResponse)),
     route(consoleResponseRoutes.markResponseSpam, unlessApplied(responses.markResponseSpam)),
     route(consoleResponseRoutes.unmarkResponseSpam, unlessApplied(responses.unmarkResponseSpam)),

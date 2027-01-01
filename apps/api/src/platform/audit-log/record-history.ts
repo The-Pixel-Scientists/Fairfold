@@ -49,6 +49,8 @@ export interface WithParts {
 interface Part {
   readonly table: string;
   readonly column: string;
+  /** What opens the part, when reading the record is not enough to. */
+  readonly permission?: Permission;
   /**
    * For a part not everyone who reads the record may see at first, such as a
    * grant's decision: who may, and the column that is filled once all may.
@@ -112,9 +114,10 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
       .executeTakeFirst();
     if (found === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
     const parts: { id: string }[] = [];
-    for (const { table: from, column, until } of scope !== undefined && 'parts' in scope
+    for (const { table: from, column, permission, until } of scope !== undefined && 'parts' in scope
       ? [scope.parts].flat()
       : []) {
+      if (permission !== undefined && !context.membership.permissions.has(permission)) continue;
       let rows = tx
         .$extendTables<Record<string, { id: string } & Record<string, string>>>()
         .selectFrom(from)

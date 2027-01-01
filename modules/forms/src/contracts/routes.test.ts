@@ -121,7 +121,7 @@ describe('forms routes', () => {
         "GET /console/forms/:formId/answer-comparison forms.responses.read tenant",
         "GET /console/forms/:formId/watch forms.responses.read tenant",
         "PUT /console/forms/:formId/watch forms.responses.read tenant",
-        "GET /console/forms/:formId/response-export forms.responses.read tenant",
+        "GET /console/forms/:formId/response-export forms.responses.export tenant",
         "GET /console/form-responses/:responseId forms.responses.read tenant",
         "POST /console/form-responses/lookup forms.responses.read tenant",
         "POST /console/form-responses/:responseId/spam forms.responses.manage tenant",

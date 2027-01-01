@@ -253,14 +253,17 @@ export const membershipCompositionAt =
           routes.getMembershipMemberHistory,
           recordHistory('membership.member', 'memberId', {
             parts: [
-              'application',
-              'charge',
-              'booking',
-              'plan',
-              'activity',
-              'review_member',
-              'directory_entry',
-            ].map((table) => ({ table: `membership.${table}`, column: 'member_id' })),
+              ...['application', 'charge', 'booking', 'directory_entry'].map((table) => ({
+                table: `membership.${table}`,
+                column: 'member_id',
+              })),
+              // Their development has its own page, with its own permission.
+              ...['plan', 'activity', 'review_member'].map((table) => ({
+                table: `membership.${table}`,
+                column: 'member_id',
+                permission: 'membership.development.read' as const,
+              })),
+            ],
           }),
         ),
         route(routes.readPartyMembership, handlers.readPartyMembership),

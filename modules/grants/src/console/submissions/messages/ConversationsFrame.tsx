@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cx, PageHeader, useRecordTitle, WhenLoaded } from '@pixel-scientists/ui';
+import { cx, PageHeader, useCan, useRecordTitle, WhenLoaded } from '@pixel-scientists/ui';
 import type { UseLoad } from '@pixel-scientists/ui';
 import type { ReactNode } from 'react';
 
@@ -47,10 +47,16 @@ export function ConversationsFrame({
   open: 'nothing' | 'new' | 'conversation';
   children: (list: StaffConversationList) => ReactNode;
 }) {
+  const canWrite = useCan('grants.applications.message');
   const list = state.status === 'ready' ? state.value : null;
   useRecordTitle(list?.applicant || undefined);
   return (
-    <ReadPage title="Conversations" what="submissions">
+    <ReadPage
+      title="Conversations"
+      {...(open === 'new'
+        ? { permission: 'grants.applications.message' }
+        : { what: 'submissions' })}
+    >
       <PageHeader
         breadcrumbs={[
           ...trail(submissionId, list),
@@ -70,7 +76,7 @@ export function ConversationsFrame({
         {(value) => (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
             <div className={cx('flex flex-col gap-3', open !== 'nothing' && 'max-lg:hidden')}>
-              {open !== 'new' && (
+              {open !== 'new' && canWrite && (
                 <LinkButton to={newConversationPath(submissionId)} variant="primary">
                   Start a conversation
                 </LinkButton>

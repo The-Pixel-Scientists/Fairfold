@@ -15,6 +15,7 @@ import {
   PageHeader,
   Select,
   Tag,
+  useCan,
   useLoad,
   useTenantTimeZone,
   useWording,
@@ -222,6 +223,7 @@ function Responses({ formId }: { formId: string }) {
   const { state, retry } = useLoad(load, formId);
   const [filters, setFilters] = useRemembered<Filters>(`responses:${formId}`, noFilters);
   const word = useWording();
+  const canDownload = useCan('forms.responses.export');
   const extensions = useResponsesExtensions();
   // The table starts again with each filter, so what it found is said from here.
   const [found, setFound] = useState<readonly ResponseSummary[] | null>(null);
@@ -258,13 +260,15 @@ function Responses({ formId }: { formId: string }) {
                 title="Responses"
                 description="Staff see only the answers the form allows them to read. Marking a response as spam keeps it but leaves it out of lists, exports and reports."
                 actions={
-                  <DownloadResponses
-                    formId={formId}
-                    title={loaded.title}
-                    filters={filters}
-                    followedUp={loaded.followedUp}
-                    limited={loaded.places !== null}
-                  />
+                  canDownload && (
+                    <DownloadResponses
+                      formId={formId}
+                      title={loaded.title}
+                      filters={filters}
+                      followedUp={loaded.followedUp}
+                      limited={loaded.places !== null}
+                    />
+                  )
                 }
               />
               {freeFor(loaded) > 0 && (

@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { conversationMessages } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
 import { MESSAGE, REPLY, startMessagesApi, SUBJECT, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
@@ -383,6 +384,38 @@ describe('who may use the conversation routes', () => {
       expect((await t.send(undefined, method, url, body)).statusCode, url).toBe(401);
     }
     expect(await messagesOf(id)).toHaveLength(1);
+  });
+
+  it('lets a member who may only read applications read what was said and write nothing', async () => {
+    const { id } = await t.submitted();
+    const { id: conversation } = await t.applicantStarted(id);
+    const given = async (key: string, permissions: string) => {
+      await t.rows(
+        `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+         VALUES ($1, $2, $2, $3, $4, $4)`,
+        [t.tenantA.id, key, permissions, t.managerA.membershipId],
+      );
+      const actor = await addActor(t.tenantA, [key]);
+      return { ...actor, membershipId: actor.id, app: 'console' as const };
+    };
+    const reader = await given('custom_reads', '{grants.applications.read}');
+    const writer = await given('custom_writes', '{grants.applications.message}');
+    const both = await given(
+      'custom_reads_writes',
+      '{grants.applications.read,grants.applications.message}',
+    );
+
+    for (const [method, url, body] of staffRoutes(id, conversation)) {
+      const writes = method === 'PUT' || (method === 'POST' && !url.endsWith('/read'));
+      const { statusCode } = await t.send(reader, method, url, body);
+      if (writes) expect(statusCode, url).toBe(403);
+      else expect(statusCode, url).not.toBe(403);
+      // Writing answers with the conversation, so it opens nothing by itself.
+      expect((await t.send(writer, method, url, body)).statusCode, url).toBe(403);
+    }
+    expect(await messagesOf(id)).toHaveLength(1);
+    await answer(t.startStaff(id, {}, both), 201);
+    expect(await messagesOf(id)).toHaveLength(2);
   });
 
   it('answers another applicant, another tenant, a draft and a missing id as one missing record', async () => {

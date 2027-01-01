@@ -333,7 +333,8 @@ export function taskRoutes(owners: readonly TaskOwner[], now = () => Date.now())
     const [task] = await readTasks(
       tx,
       [row.id],
-      about === undefined
+      // Somebody who can no longer open the record is not told what it is called either.
+      !reads
         ? new Map()
         : new Map([[row.id, { kind: about.kind, label: about.label, path: about.path }]]),
       now(),

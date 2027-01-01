@@ -2254,6 +2254,23 @@ describe('professional development', () => {
       'outsideYear',
       day(1).slice(0, 4) === today.slice(0, 4) ? 400 : 409,
     );
+    // Their record's history tells of it only to somebody who may read members' development.
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+         VALUES ($1, 'custom_members_only', 'Members only', '{membership.records.read}', $2, $2)`,
+        [t.tenantA.id, manager.membershipId],
+      ),
+    );
+    const clerk = await signedMember(t.tenantA, ['custom_members_only']);
+    const told = async (member?: Member) =>
+      (
+        await get<{ events: { entityId: string }[] }>(`/members/${memberId}/history`, member)
+      ).events.map(({ entityId }) => entityId);
+    expect(await told()).toContain(activityId);
+    const clerkReads = await told(clerk);
+    expect(clerkReads).toContain(memberId);
+    expect(clerkReads).not.toContain(activityId);
     const files = `/development/activities/${activityId}/files`;
     const key = randomUUID();
     const file = await answer<{ id: string }>(
