@@ -38,6 +38,7 @@ type FellowshipTables = {
     starts_on: string;
     ends_on: string | null;
     created_by: string;
+    updated_at: Generated<Date>;
     updated_by: string;
   };
   'grants.fellowship_review': {
@@ -198,6 +199,7 @@ export async function supportersOf(tx: Tx, fellowshipIds: readonly string[]) {
       'role',
       eb.cast<string>('starts_on', 'text').as('starts_on'),
       eb.cast<string | null>('ends_on', 'text').as('ends_on'),
+      'updated_at',
     ])
     .where('fellowship_id', 'in', fellowshipIds)
     .orderBy('starts_on')

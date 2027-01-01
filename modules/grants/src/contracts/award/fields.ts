@@ -38,6 +38,7 @@ export const updateSubmissionFields = defineRoute({
   permission: 'grants.applications.triage',
   method: 'PUT',
   path: '/console/submissions/:submissionId/fields',
+  refusesStale: true,
   summary: "Change a submission's values for the funder's own fields",
   params: submission,
   body: customValuesChangeSchema,

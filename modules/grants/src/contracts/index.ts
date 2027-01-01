@@ -251,8 +251,10 @@ export {
 export { grantsAuditActions, type GrantsAuditAction } from './audit.ts';
 export {
   awardAuthoritySchema,
+  namedBoardDecisionSchema,
   awardAuthorityStates,
   type AwardAuthority,
+  type NamedBoardDecision,
   type AwardAuthorityState,
   decisionListSchema,
   decisionRowSchema,

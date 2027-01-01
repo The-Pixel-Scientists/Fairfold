@@ -96,10 +96,31 @@ async function withDefinition(
 }
 
 /**
- * With `lock` false, the application is read without waiting for other
- * requests on it. An assisted draft is not there for its applicant until
- * staff have submitted it.
+ * The row of an application the person works on, if it is theirs. An assisted
+ * draft is not there for its applicant until staff have submitted it.
  */
+export async function ownRow(
+  tx: Tx,
+  userId: string,
+  applicationId: string,
+  lock: boolean,
+): Promise<LockRow | undefined> {
+  const personId = await personIdForUser(tx, userId);
+  if (personId === null) return undefined;
+  const db = applicationsDb(tx);
+  return db
+    .selectFrom('grants.application')
+    .select(lockColumns)
+    .where('id', '=', applicationId)
+    .where((eb) =>
+      eb.or([eb('applicant_person_id', '=', personId), eb('id', 'in', colleagueOf(db, personId))]),
+    )
+    .where((eb) => eb.or([eb('submission_route', '=', 'portal'), eb('status', '<>', 'draft')]))
+    .$if(lock, (query) => query.forUpdate())
+    .executeTakeFirst();
+}
+
+/** With `lock` false, the application is read without waiting for other requests on it. */
 export async function lockOwn(
   tx: Tx,
   deps: ApplicationDependencies,
@@ -107,27 +128,7 @@ export async function lockOwn(
   applicationId: string,
   lock = true,
 ): Promise<LockedApplication> {
-  const personId = await personIdForUser(tx, userId);
-  const db = applicationsDb(tx);
-  const row =
-    personId === null
-      ? undefined
-      : await db
-          .selectFrom('grants.application')
-          .select(lockColumns)
-          .where('id', '=', applicationId)
-          .where((eb) =>
-            eb.or([
-              eb('applicant_person_id', '=', personId),
-              eb('id', 'in', colleagueOf(db, personId)),
-            ]),
-          )
-          .where((eb) =>
-            eb.or([eb('submission_route', '=', 'portal'), eb('status', '<>', 'draft')]),
-          )
-          .$if(lock, (query) => query.forUpdate())
-          .executeTakeFirst();
-  return withDefinition(tx, deps, row);
+  return withDefinition(tx, deps, await ownRow(tx, userId, applicationId, lock));
 }
 
 /** An application staff started or submitted for the applicant, locked until the request ends. */

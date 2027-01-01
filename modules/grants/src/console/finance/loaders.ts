@@ -50,8 +50,11 @@ import type {
 export const loadCountries = (submissionId: string) =>
   call(getSubmissionCountries, { params: { submissionId } });
 
-export const saveCountries = (submissionId: string, body: SubmissionCountriesInput) =>
-  call(setSubmissionCountries, { params: { submissionId }, body });
+export const saveCountries = (
+  submissionId: string,
+  body: SubmissionCountriesInput,
+  options: OpenedAt,
+) => call(setSubmissionCountries, { params: { submissionId }, body }, options);
 
 export const loadBudget = (submissionId: string) => call(getBudget, { params: { submissionId } });
 
@@ -94,8 +97,8 @@ export const loadCommitmentMonth = (query: CommitmentMonthQuery) =>
 
 export const loadAward = (submissionId: string) => call(getAward, { params: { submissionId } });
 
-export const saveAgreement = (submissionId: string, body: AgreementInput) =>
-  call(setAgreement, { params: { submissionId }, body });
+export const saveAgreement = (submissionId: string, body: AgreementInput, options: OpenedAt) =>
+  call(setAgreement, { params: { submissionId }, body }, options);
 
 export const offerTheAgreement = (submissionId: string) =>
   call(offerAgreement, { params: { submissionId } });
@@ -103,8 +106,8 @@ export const offerTheAgreement = (submissionId: string) =>
 export const takeBackTheAgreement = (submissionId: string) =>
   call(takeBackAgreement, { params: { submissionId } });
 
-export const saveConditions = (submissionId: string, body: ConditionsInput) =>
-  call(setConditions, { params: { submissionId }, body });
+export const saveConditions = (submissionId: string, body: ConditionsInput, options: OpenedAt) =>
+  call(setConditions, { params: { submissionId }, body }, options);
 
 export const decideTheCondition = (
   submissionId: string,
@@ -148,5 +151,8 @@ export const recordTheRepayment = (submissionId: string, body: RepaymentInput) =
 export const voidTheRepayment = (submissionId: string, repaymentId: string) =>
   call(voidRepayment, { params: { submissionId, repaymentId } });
 
-export const saveFinanceReference = (submissionId: string, reference: string | null) =>
-  call(setGrantFinanceReference, { params: { submissionId }, body: { reference } });
+export const saveFinanceReference = (
+  submissionId: string,
+  reference: string | null,
+  options: OpenedAt,
+) => call(setGrantFinanceReference, { params: { submissionId }, body: { reference } }, options);

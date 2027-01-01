@@ -65,6 +65,8 @@ export const fellowshipPersonSchema = z.object({
   role: z.string(),
   startsOn: day,
   endsOn: day.nullable(),
+  /** When their place last changed (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
 });
 export type FellowshipPerson = z.infer<typeof fellowshipPersonSchema>;
 
@@ -143,6 +145,8 @@ export const fellowshipViewSchema = z.object({
   }),
   /** Null until staff set the fellowship up. */
   fellowship: fellowshipDetailSchema.nullable(),
+  /** When the fellowship was set up or last changed, or when the application was begun (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
 });
 export type FellowshipView = z.infer<typeof fellowshipViewSchema>;
 
@@ -373,6 +377,7 @@ export const setFellowship = defineRoute({
   ...change,
   method: 'PUT',
   path: base,
+  refusesStale: true,
   summary: 'Set up a fellowship, or change its host, title, hours, cohort or first dates',
   params: submission,
   body: fellowshipInputSchema,
@@ -395,6 +400,7 @@ export const changeFellowshipPerson = defineRoute({
   ...change,
   method: 'PUT',
   path: `${base}/people/:fellowshipPersonId`,
+  refusesStale: true,
   summary: "Change a supporter's role or the days they started and stopped",
   params: onePerson,
   body: fellowshipPersonChangeSchema,

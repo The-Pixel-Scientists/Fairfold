@@ -15,6 +15,7 @@ import {
   Select,
   useLoad,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import type { AwardAuthority as Standing } from '../../contracts/index.ts';
@@ -28,16 +29,19 @@ const SELECT_ID = 'award-board-decision';
 
 function BoardForm({
   submissionId,
+  updatedAt,
   current,
   onDone,
   onCancel,
 }: {
   submissionId: string;
+  updatedAt: string | null;
   current: string | null;
   onDone: (standing: Standing) => void;
   onCancel: () => void;
 }) {
   const { state, retry } = useLoad(loadBoardChoices, submissionId);
+  const opened = useOpened({ updatedAt });
   const [chosen, setChosen] = useState(current ?? '');
   const [failure, setFailure] = useState<readonly string[]>([]);
   const [unchosen, setUnchosen] = useState(false);
@@ -53,7 +57,7 @@ function BoardForm({
     setPending(true);
     setFailure([]);
     try {
-      onDone(await linkBoardDecision(submissionId, chosen));
+      onDone(await opened((options) => linkBoardDecision(submissionId, chosen, options)));
     } catch (error) {
       setFailure(problemLines(error));
     } finally {
@@ -149,11 +153,14 @@ function BoardForm({
 /** What an unreleased award still needs under the delegated authority, and the ways to give it. */
 export function AwardAuthority({
   submissionId,
+  updatedAt,
   organisation,
   standing,
   onChanged,
 }: {
   submissionId: string;
+  /** When the decision last changed, or null where the server does not say. */
+  updatedAt: string | null;
   organisation: string;
   standing: Standing;
   onChanged: (notice: string) => void;
@@ -225,6 +232,7 @@ export function AwardAuthority({
         {naming && (
           <BoardForm
             submissionId={submissionId}
+            updatedAt={updatedAt}
             current={standing.boardDecision?.id ?? null}
             onCancel={() => {
               setNaming(false);

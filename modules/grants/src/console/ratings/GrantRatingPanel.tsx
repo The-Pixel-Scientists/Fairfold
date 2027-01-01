@@ -19,7 +19,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import { FormDialog, naming } from '@pixel-scientists/ui/tool';
+import { FormDialog, naming, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -59,11 +59,13 @@ const ORDER = ['rating', 'reason', 'until'];
 
 function SetByHand({
   submissionId,
+  updatedAt,
   current,
   onDone,
   onClose,
 }: {
   submissionId: string;
+  updatedAt: string | null;
   current: GrantRating;
   onDone: (next: SubmissionRating) => void;
   onClose: () => void;
@@ -71,12 +73,13 @@ function SetByHand({
   const [rating, setChosen] = useState<Rating | null>(current.byHand?.rating ?? null);
   const [reason, setReason] = useState(current.byHand?.reason ?? '');
   const [until, setUntil] = useState<string | null>(current.byHand?.until ?? null);
+  const opened = useOpened({ updatedAt });
   const form = useSubmit(
     FIELDS,
     naming(boxFor, async () => {
       const body = { rating: rating as Rating, reason, until: until ?? '' };
       refuseUnless(ratingByHandInputSchema, body, [], (field) => ORDER.indexOf(field));
-      onDone(await setRating(submissionId, body));
+      onDone(await opened((options) => setRating(submissionId, body, options)));
     }),
   );
   return (
@@ -177,7 +180,7 @@ function History({ history }: { history: SubmissionRating['history'] }) {
 
 function Rated({
   submissionId,
-  rating: { current, history },
+  rating: { current, history, updatedAt },
   rules,
   onChange,
 }: {
@@ -245,6 +248,7 @@ function Rated({
       {setting && (
         <SetByHand
           submissionId={submissionId}
+          updatedAt={updatedAt ?? null}
           current={current}
           onClose={() => {
             setSetting(false);

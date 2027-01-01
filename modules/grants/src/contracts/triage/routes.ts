@@ -51,6 +51,7 @@ export const setOwner = defineRoute({
   ...triage,
   method: 'PUT',
   path: '/console/submissions/:submissionId/owner',
+  refusesStale: true,
   summary: "Set or clear a submission's owner",
   params: submission,
   body: ownerInputSchema,

@@ -33,6 +33,7 @@ import {
   useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -189,6 +190,7 @@ function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps)
   const agreement = award.agreement;
   const [editing, setEditing] = useState(false);
   const [terms, setTerms] = useState(agreement?.terms ?? '');
+  const opened = useOpened({ updatedAt: award.changed?.agreement ?? null });
   const { signing } = award;
   const signers = String(agreement?.signaturesNeeded ?? signing.usual);
   const [signatures, setSignatures] = useState(signers);
@@ -202,12 +204,19 @@ function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps)
         refuseUnless(agreementInputSchema, body, [], (field) =>
           field.includes('signaturesNeeded') ? 1 : 0,
         );
-        setAward(await saveAgreement(submissionId, body));
+        setAward(await opened((options) => saveAgreement(submissionId, body, options)));
         setEditing(false);
       },
     ),
   );
   const closed = award.closeout !== null;
+  function write(from: string) {
+    outcome.clear();
+    opened.again({ updatedAt: award.changed?.agreement ?? null });
+    setTerms(from);
+    setSignatures(signers);
+    setEditing(true);
+  }
 
   const body = (() => {
     if (editing) {
@@ -271,10 +280,7 @@ function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps)
             <div>
               <Button
                 onClick={() => {
-                  outcome.clear();
-                  setTerms(award.standardTerms);
-                  setSignatures(signers);
-                  setEditing(true);
+                  write(award.standardTerms);
                 }}
               >
                 Write the agreement
@@ -318,10 +324,7 @@ function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps)
               <>
                 <Button
                   onClick={() => {
-                    outcome.clear();
-                    setTerms(agreement.terms);
-                    setSignatures(signers);
-                    setEditing(true);
+                    write(agreement.terms);
                   }}
                 >
                   Change the terms
@@ -400,6 +403,7 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
   const words = useWording();
   const canChange = useCan('grants.decisions.record');
   const [drafts, setDrafts] = useState<ConditionDraft[] | null>(null);
+  const opened = useOpened({ updatedAt: award.changed?.conditions ?? null });
   const nextKey = useRef(0);
   const outcome = useOutcome();
   const closed = award.closeout !== null;
@@ -432,7 +436,7 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
         paymentId: draft.paymentId === '' ? null : draft.paymentId,
         reportId: draft.reportId === '' ? null : draft.reportId,
       }));
-      setAward(await saveConditions(submissionId, { conditions }));
+      setAward(await opened((options) => saveConditions(submissionId, { conditions }, options)));
       setDrafts(null);
     }),
   );
@@ -664,6 +668,7 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
             <Button
               onClick={() => {
                 outcome.clear();
+                opened.again({ updatedAt: award.changed?.conditions ?? null });
                 setDrafts(
                   award.conditions.map((condition) => ({
                     key: condition.id,

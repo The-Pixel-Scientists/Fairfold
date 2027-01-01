@@ -81,6 +81,8 @@ export const colleagueSchema = z.object({
   acceptedAt: z.iso.datetime().nullable(),
   /** Whether this is the caller. */
   you: z.boolean(),
+  /** When their place on the application last changed (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Colleague = z.infer<typeof colleagueSchema>;
@@ -245,6 +247,7 @@ export const changeColleague = defineRoute({
   ...apply,
   method: 'PUT',
   path: '/portal/applications/:applicationId/colleagues/:colleagueId',
+  refusesStale: true,
   summary: 'Change whether a colleague may submit for the organisation',
   params: oneColleague,
   body: changeColleagueSchema,

@@ -39,6 +39,7 @@ import { z } from 'zod';
 import { boardDecisionSchema } from '../programme/case.ts';
 import {
   awardAuthoritySchema,
+  namedBoardDecisionSchema,
   decisionListSchema,
   decisionSchema,
   emailDeliverySchema,
@@ -180,9 +181,10 @@ export const linkAwardBoardDecision = defineRoute({
   ...submission,
   method: 'PUT',
   path: '/console/submissions/:submissionId/decision/board-decision',
+  refusesStale: true,
   summary: "Name the board's decision that approves a submission's unreleased award",
   body: boardDecisionLinkSchema,
-  responses: { 200: awardAuthoritySchema },
+  responses: { 200: namedBoardDecisionSchema },
 });
 
 export const getDecisionReasons = defineRoute({

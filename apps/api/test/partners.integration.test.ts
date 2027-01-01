@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { expectLooksMissing } from './support.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -166,6 +167,41 @@ describe('partners', () => {
     expect(events).toHaveLength(2);
     expect(JSON.stringify(events)).not.toContain('evening');
     expect(await t.events('grants.application.partner_removed', [first])).toHaveLength(1);
+  });
+
+  it('refuses a change made from an older copy, and keeps what the note said', async () => {
+    const { first, other } = await twoSubmissions();
+    const added = await answer<PartnerList>(
+      t.send(t.managerA, 'POST', path(first), {
+        role: 'co_funder',
+        organisationId: other,
+        note: 'Runs the evening sessions.',
+      }),
+    );
+    const url = path(first, `/${added.partners[0]?.id ?? ''}`);
+    const noted = (note: string) => ({
+      role: 'co_funder',
+      personId: null,
+      shareMinor: null,
+      note,
+    });
+    await expectOlderCopyRefused<{ partners: { updatedAt: string }[] }>(t, {
+      member: t.managerA,
+      url,
+      read: path(first),
+      bodies: [noted('Runs the morning sessions.'), noted('Lends the hall.')],
+      timeOf: ({ partners }) => partners[0]?.updatedAt,
+    });
+    await answer(t.send(t.managerA, 'DELETE', url));
+    const kept = await t.rows<{ value: string }>(
+      `SELECT value FROM app.earlier_value WHERE entity_id = $1 AND field_id = 'grants.application_partner.note'`,
+      [first],
+    );
+    expect(kept.map(({ value }) => value).toSorted()).toEqual([
+      'Lends the hall.',
+      'Runs the evening sessions.',
+      'Runs the morning sessions.',
+    ]);
   });
 
   it('shows another tenant nothing', async () => {

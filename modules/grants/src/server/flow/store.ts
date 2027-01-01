@@ -23,7 +23,7 @@ import {
 } from '../../contracts/index.ts';
 import type { GrantsAuditAction } from '../../contracts/index.ts';
 import { answersUnderChange } from '../applications/kept.ts';
-import { tenantFields } from '../award/fields.ts';
+import { earlierGrantFields, tenantFields } from '../award/fields.ts';
 import { newestApplicationForm } from '../forms/application-form.ts';
 import type { Tx } from '../programme/tables.ts';
 import { actionsFor, type Facts } from './evaluate.ts';
@@ -400,7 +400,7 @@ async function setField(
   await context.audit.record({
     action: 'grants.application.fields_changed',
     entityId: applicationId,
-    changes: { 'grants.application.custom': {} },
+    earlier: await earlierGrantFields(tx, row.custom, next),
   });
 }
 

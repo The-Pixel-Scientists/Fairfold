@@ -80,7 +80,6 @@ import {
   voteRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
-  moneyChange,
   applicationTasksAbout,
   boardPackRequestHandlers,
   csvExportHandlers,
@@ -101,6 +100,12 @@ import {
   ownGrant,
   submissionProgramme,
   triageProposals,
+  colleagueChange,
+  ownApplicationChange,
+  reportDraftChange,
+  reportDueDateChange,
+  submissionChange,
+  submissionFieldsChange,
 } from '@pixel-scientists/grants/server';
 import {
   delegatedActions,
@@ -1062,11 +1067,11 @@ export function composeModules(
       route(assistedRoutes.submitAssistedApplication, grants.submitAssistedApplication),
       route(financeRoutes.getBudget, grants.getBudget),
       route(financeRoutes.setBudget, grants.setBudget, {
-        lastChange: moneyChange('grants.budget_line'),
+        lastChange: submissionChange('budget'),
       }),
       route(financeRoutes.getPayments, grants.getPayments),
       route(financeRoutes.setPayments, grants.setPayments, {
-        lastChange: moneyChange('grants.payment'),
+        lastChange: submissionChange('payments'),
       }),
       route(financeRoutes.sendPayment, grants.sendPayment),
       route(financeRoutes.takeBackPayment, grants.takeBackPayment),
@@ -1081,11 +1086,17 @@ export function composeModules(
       route(financeRoutes.getRoundDashboard, grants.getRoundDashboard),
       route(financeRoutes.getProgrammeDashboard, grants.getProgrammeDashboard),
       route(financeRoutes.getApplicantBudget, grants.getApplicantBudget),
-      route(financeRoutes.setApplicantBudget, grants.setApplicantBudget),
+      route(financeRoutes.setApplicantBudget, grants.setApplicantBudget, {
+        lastChange: ownApplicationChange('budget'),
+      }),
       route(financeRoutes.getSubmissionCountries, grants.getSubmissionCountries),
-      route(financeRoutes.setSubmissionCountries, grants.setSubmissionCountries),
+      route(financeRoutes.setSubmissionCountries, grants.setSubmissionCountries, {
+        lastChange: submissionChange('countries'),
+      }),
       route(financeRoutes.getApplicantCountries, grants.getApplicantCountries),
-      route(financeRoutes.setApplicantCountries, grants.setApplicantCountries),
+      route(financeRoutes.setApplicantCountries, grants.setApplicantCountries, {
+        lastChange: ownApplicationChange('countries'),
+      }),
       route(lifecycleRoutes.getLifecycle, grants.getLifecycle),
       route(
         lifecycleRoutes.getSubmissionHistory,
@@ -1102,7 +1113,9 @@ export function composeModules(
       route(lifecycleRoutes.giveGrantRole, grants.giveGrantRole),
       route(lifecycleRoutes.endGrantRole, grants.endGrantRole),
       route(submissionFieldRoutes.getSubmissionFields, grants.getSubmissionFields),
-      route(submissionFieldRoutes.updateSubmissionFields, grants.updateSubmissionFields),
+      route(submissionFieldRoutes.updateSubmissionFields, grants.updateSubmissionFields, {
+        lastChange: submissionFieldsChange,
+      }),
       route(submissionFieldRoutes.getProgrammeFields, grants.getProgrammeFields),
       route(submissionFieldRoutes.getFormFieldLibrary, grants.getFormFieldLibrary),
       route(submissionFieldRoutes.updateProgrammeFields, grants.updateProgrammeFields),
@@ -1132,7 +1145,9 @@ export function composeModules(
       route(riskRoutes.getRiskRegister, grants.getRiskRegister),
       route(ratingRoutes.getScorecard, grants.getScorecard),
       route(ratingRoutes.getGrantRating, grants.getGrantRating),
-      route(ratingRoutes.setGrantRating, grants.setGrantRating),
+      route(ratingRoutes.setGrantRating, grants.setGrantRating, {
+        lastChange: submissionChange('rating'),
+      }),
       route(ratingRoutes.clearGrantRating, grants.clearGrantRating),
       route(ratingRoutes.getRatingRules, grants.getRatingRules),
       route(
@@ -1151,7 +1166,11 @@ export function composeModules(
       route(auditSampleRoutes.listGrantAudits, grants.listGrantAudits),
       route(partnerRoutes.listPartners, grants.listPartners),
       route(partnerRoutes.addPartner, grants.addPartner),
-      route(partnerRoutes.changePartner, grants.changePartner),
+      route(
+        partnerRoutes.changePartner,
+        grants.changePartner,
+        partOf(['grants.application', 'submissionId'], ['grants.application_partner', 'partnerId']),
+      ),
       route(partnerRoutes.removePartner, grants.removePartner),
       route(partnerRoutes.listPartnerships, grants.listPartnerships),
       route(programmeAreaRoutes.getProgrammeArea, grants.getProgrammeArea),
@@ -1263,7 +1282,9 @@ export function composeModules(
       route(messageRoutes.listWaitingConversations, grants.listWaitingConversations),
       route(colleagueRoutes.getApplicationColleagues, grants.getApplicationColleagues),
       route(colleagueRoutes.inviteColleague, grants.inviteColleague),
-      route(colleagueRoutes.changeColleague, grants.changeColleague),
+      route(colleagueRoutes.changeColleague, grants.changeColleague, {
+        lastChange: colleagueChange,
+      }),
       route(colleagueRoutes.removeColleague, grants.removeColleague),
       route(colleagueRoutes.handOverApplication, grants.handOverApplication),
       route(colleagueRoutes.askToTakeOver, grants.askToTakeOver),
@@ -1307,9 +1328,18 @@ export function composeModules(
       ),
       route(fellowshipRoutes.listFellowships, grants.listFellowships),
       route(fellowshipRoutes.getFellowship, grants.getFellowship),
-      route(fellowshipRoutes.setFellowship, grants.setFellowship),
+      route(fellowshipRoutes.setFellowship, grants.setFellowship, {
+        lastChange: submissionChange('fellowship'),
+      }),
       route(fellowshipRoutes.addFellowshipPerson, grants.addFellowshipPerson),
-      route(fellowshipRoutes.changeFellowshipPerson, grants.changeFellowshipPerson),
+      route(
+        fellowshipRoutes.changeFellowshipPerson,
+        grants.changeFellowshipPerson,
+        partOf(
+          ['grants.application', 'submissionId'],
+          ['grants.fellowship_person', 'fellowshipPersonId'],
+        ),
+      ),
       route(fellowshipRoutes.removeFellowshipPerson, grants.removeFellowshipPerson),
       route(fellowshipRoutes.planFellowshipReviews, grants.planFellowshipReviews),
       route(fellowshipRoutes.recordFellowshipReview, grants.recordFellowshipReview),
@@ -1361,7 +1391,9 @@ export function composeModules(
       route(reportRoutes.getLadder, grants.getLadder),
       route(reportRoutes.listApplicantReports, grants.listApplicantReports),
       route(reportRoutes.getApplicantReport, grants.getApplicantReport),
-      route(reportRoutes.saveReportDraft, grants.saveReportDraft),
+      route(reportRoutes.saveReportDraft, grants.saveReportDraft, {
+        lastChange: reportDraftChange,
+      }),
       route(reportRoutes.submitReport, grants.submitReport, {
         replay: async ({ tx, context, input, id }) =>
           (await grants.listApplicantReports({ tx, context, input })).reports.find(
@@ -1377,10 +1409,14 @@ export function composeModules(
         grants.setSigningSetting,
         settingsChange('grants.agreement_setting'),
       ),
-      route(awardRoutes.setAgreement, grants.setAgreement),
+      route(awardRoutes.setAgreement, grants.setAgreement, {
+        lastChange: submissionChange('agreement'),
+      }),
       route(awardRoutes.offerAgreement, grants.offerAgreement),
       route(awardRoutes.takeBackAgreement, grants.takeBackAgreement),
-      route(awardRoutes.setConditions, grants.setConditions),
+      route(awardRoutes.setConditions, grants.setConditions, {
+        lastChange: submissionChange('conditions'),
+      }),
       route(awardRoutes.decideCondition, grants.decideCondition),
       route(awardRoutes.reopenCondition, grants.reopenCondition),
       route(awardRoutes.requestVariation, grants.requestVariation, {
@@ -1395,19 +1431,28 @@ export function composeModules(
         replay: ({ tx, context, input }) => grants.getAward({ tx, context, input }),
       }),
       route(awardRoutes.voidRepayment, grants.voidRepayment),
-      route(awardRoutes.setGrantFinanceReference, grants.setGrantFinanceReference),
+      route(awardRoutes.setGrantFinanceReference, grants.setGrantFinanceReference, {
+        lastChange: submissionChange('financeReference'),
+      }),
       route(awardRoutes.getSpendHistory, grants.getSpendHistory),
       route(awardRoutes.getApplicantAgreement, grants.getApplicantAgreement),
       route(awardRoutes.acceptApplicantAgreement, grants.acceptApplicantAgreement),
       route(awardRoutes.getApplicantSpend, grants.getApplicantSpend),
-      route(awardRoutes.reportApplicantSpend, grants.reportApplicantSpend),
+      route(awardRoutes.reportApplicantSpend, grants.reportApplicantSpend, {
+        lastChange: ownApplicationChange('spend'),
+      }),
       route(termsRoutes.getTerms, grants.getTerms),
       route(termsRoutes.setGrantDates, grants.setGrantDates, grantDatesChange),
       route(termsRoutes.requestNewDates, grants.requestNewDates, {
         replay: ({ tx, context, input }) => grants.getAward({ tx, context, input }),
       }),
-      route(termsRoutes.moveReportDueDate, grants.moveReportDueDate),
-      route(triageRoutes.setOwner, grants.setOwner, { proposal: triageChanges.owner }),
+      route(termsRoutes.moveReportDueDate, grants.moveReportDueDate, {
+        lastChange: reportDueDateChange,
+      }),
+      route(triageRoutes.setOwner, grants.setOwner, {
+        proposal: triageChanges.owner,
+        lastChange: submissionChange('owner'),
+      }),
       route(triageRoutes.setOwners, grants.setOwners),
       route(triageRoutes.changeLabels, grants.changeLabels, { proposal: triageChanges.labels }),
       route(triageRoutes.changeLabelsInBulk, grants.changeLabelsInBulk),
@@ -1471,7 +1516,7 @@ export function composeModules(
       route(decisionRoutes.sendDecisionEmails, grants.sendDecisionEmails),
       route(decisionRoutes.askAwardApproval, grants.askAwardApproval),
       route(decisionRoutes.listAwardBoardDecisions, grants.listAwardBoardDecisions),
-      route(decisionRoutes.linkAwardBoardDecision, grants.linkAwardBoardDecision),
+      route(decisionRoutes.linkAwardBoardDecision, grants.linkAwardBoardDecision, decisionChange),
       route(decisionRoutes.getDecisionReasons, grants.getDecisionReasons),
       route(
         decisionRoutes.setDecisionReasons,

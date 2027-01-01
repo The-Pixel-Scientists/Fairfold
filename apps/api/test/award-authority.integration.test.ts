@@ -17,6 +17,7 @@ import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.
 import { switchModule } from './modules-on.ts';
 import { answer, type Problem } from './programme-api.ts';
 import type { Member } from './settings-api.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -348,6 +349,19 @@ describe('an award under delegated authority', () => {
     expect(mismatch.statusCode).toBe(409);
     expect(mismatch.json<Problem>().detail).toMatch(/decision of the Trustees/);
 
+    await expectOlderCopyRefused<
+      { submissions: { submissionId: string; decision: { updatedAt: string } | null }[] },
+      { updatedAt?: string }
+    >(t, {
+      member: recorder,
+      url: `${path}/board-decision`,
+      read: `/console/rounds/${roundId}/decisions`,
+      bodies: [{ boardDecisionId: since }, { boardDecisionId: null }],
+      timeOf: ({ submissions }) =>
+        submissions.find(({ submissionId }) => submissionId === a)?.decision?.updatedAt,
+      savedAt: ({ updatedAt }) => updatedAt,
+    });
+
     const linked = await answer<Authority>(
       t.send(recorder, 'PUT', `${path}/board-decision`, { boardDecisionId: theirs }),
     );
@@ -356,11 +370,11 @@ describe('an award under delegated authority', () => {
       ready: true,
       boardDecision: { id: theirs, board: 'Grants committee' },
     });
-    const [event] = await t.events<{ changes: Record<string, { after: unknown }> }>(
+    const named = await t.events<{ changes: Record<string, { after: unknown }> }>(
       'grants.decision.board_decision_named',
       [(await t.decisions<{ id: string }>('application_id = $1', [a]))[0]?.id ?? ''],
     );
-    expect(event?.changes['grants.decision.board_decision_id']?.after).toBe(theirs);
+    expect(named.at(-1)?.changes['grants.decision.board_decision_id']?.after).toBe(theirs);
 
     const released = await answer<ReleaseResult>(t.release(roundId, chosen(a), recorder));
     expect(released.released).toBe(1);

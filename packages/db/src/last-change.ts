@@ -49,6 +49,8 @@ const TABLES = {
   'governance.proposal': sql.table('governance.proposal'),
   'governance.risk': sql.table('governance.risk'),
   'grants.application': sql.table('grants.application'),
+  'grants.application_partner': sql.table('grants.application_partner'),
+  'grants.fellowship_person': sql.table('grants.fellowship_person'),
   'grants.form_version': sql.table('grants.form_version'),
   'grants.programme': sql.table('grants.programme'),
   'grants.round': sql.table('grants.round'),

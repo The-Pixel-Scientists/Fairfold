@@ -80,6 +80,13 @@ export const awardAuthoritySchema = z.object({
 
 export type AwardAuthority = z.infer<typeof awardAuthoritySchema>;
 
+/** The same once the board's decision is named, with when the decision last changed (ADR 0089). */
+export const namedBoardDecisionSchema = awardAuthoritySchema.extend({
+  updatedAt: z.iso.datetime().optional(),
+});
+
+export type NamedBoardDecision = z.infer<typeof namedBoardDecisionSchema>;
+
 /**
  * A submission as the decisions page shows it. `meanScore` is the mean of
  * the weighted totals of its submitted reviews in the round, to two decimal

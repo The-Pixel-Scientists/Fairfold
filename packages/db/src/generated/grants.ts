@@ -98,6 +98,7 @@ export interface GrantsApplication {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   custom: Generated<Json>;
+  custom_changed_at: Timestamp | null;
   external_reference: string | null;
   form_version_id: string;
   host_organisation_id: string | null;
@@ -130,6 +131,7 @@ export interface GrantsApplicationColleague {
   may_submit: Generated<boolean>;
   person_id: string | null;
   tenant_id: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface GrantsApplicationCountry {
@@ -293,6 +295,7 @@ export interface GrantsAwardCondition {
   state: Generated<string>;
   tenant_id: string;
   title: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface GrantsBudgetLine {

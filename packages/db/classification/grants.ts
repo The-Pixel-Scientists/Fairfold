@@ -202,6 +202,7 @@ export const grants = {
     submitted_by: internal,
     // Values of the funder's own fields on the grant (migration 0261): facts about it, never a person.
     custom: internal,
+    custom_changed_at: internal,
     external_reference: internal,
     applicant_kind: internal,
     host_organisation_id: internal,
@@ -646,6 +647,7 @@ export const grants = {
     position: internal,
     created_at: internal,
     created_by: internal,
+    updated_at: internal,
   },
   // A variation's reason is staff's account of the change to the award, written as configuration is.
   'grants.variation': {
@@ -829,6 +831,7 @@ export const grants = {
     ending: internal,
     ended_at: internal,
     ended_by: internal,
+    updated_at: internal,
   },
   'grants.application_handover': {
     tenant_id: internal,

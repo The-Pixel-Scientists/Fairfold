@@ -82,6 +82,8 @@ export const submissionRatingSchema = z.object({
   current: grantRatingSchema.nullable(),
   /** Every rating set by hand, newest first. `endedOn` is the day staff went back to the worked-out one early. */
   history: z.array(ratingByHandSchema.extend({ endedAt: z.iso.datetime().nullable() })),
+  /** When a rating was last set or cleared by hand, or when the application was begun (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type SubmissionRating = z.infer<typeof submissionRatingSchema>;
@@ -175,6 +177,7 @@ export const setGrantRating = defineRoute({
   permission: 'grants.applications.triage',
   method: 'PUT',
   path: '/console/submissions/:submissionId/rating',
+  refusesStale: true,
   summary: "Set a live grant's rating by hand until a day, with the reason",
   params: submission,
   body: ratingByHandInputSchema,

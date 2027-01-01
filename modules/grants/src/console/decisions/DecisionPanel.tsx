@@ -124,6 +124,7 @@ function Body({
       {row?.authority && (
         <AwardAuthority
           submissionId={row.submissionId}
+          updatedAt={row.decision?.updatedAt ?? null}
           organisation={row.organisation.name}
           standing={row.authority}
           onChanged={(changed) => {

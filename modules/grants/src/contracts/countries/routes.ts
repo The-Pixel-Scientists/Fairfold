@@ -49,6 +49,8 @@ const countryListSchema = z
 export const submissionCountriesSchema = z.object({
   work: z.array(z.string()),
   benefit: z.array(z.string()),
+  /** When either list was last saved (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type SubmissionCountries = z.infer<typeof submissionCountriesSchema>;
@@ -81,6 +83,7 @@ export const setSubmissionCountries = defineRoute({
   permission: 'grants.decisions.record',
   method: 'PUT',
   path: '/console/submissions/:submissionId/countries',
+  refusesStale: true,
   summary: 'Replace the countries where the work happens and the countries that benefit',
   body: submissionCountriesInputSchema,
   responses: { 200: submissionCountriesSchema },
@@ -114,6 +117,7 @@ export const setApplicantCountries = defineRoute({
   ...own,
   method: 'PUT',
   path: '/portal/applications/:applicationId/countries',
+  refusesStale: true,
   summary: "Replace a draft application's countries, where its round asks for them",
   body: submissionCountriesInputSchema,
   responses: { 200: applicantCountriesSchema },

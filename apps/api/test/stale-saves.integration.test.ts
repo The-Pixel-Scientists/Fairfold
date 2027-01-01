@@ -360,7 +360,8 @@ it('every route that refuses one can say when its record last changed', async ()
       const params = Object.fromEntries(
         [...contract.path.matchAll(/:(\w+)/g)].map(([, name = '']) => [name, randomUUID()]),
       );
-      const changed = await lastChange?.(tx, params, { key: 'reviewer' });
+      const by = { userId: randomUUID(), membershipId: randomUUID(), query: {} };
+      const changed = await lastChange?.(tx, params, { key: 'reviewer' }, by);
       // What the organisation itself is set up with is there from the start.
       if (lastChange === tenantChange.lastChange) {
         expect(changed, contract.path).toBeInstanceOf(Date);

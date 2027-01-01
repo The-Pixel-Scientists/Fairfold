@@ -207,6 +207,8 @@ export const applicantBudgetSchema = z.object({
     }),
   ),
   totalMinor: z.int(),
+  /** When any line was last saved (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type ApplicantBudget = z.infer<typeof applicantBudgetSchema>;
@@ -531,6 +533,7 @@ export const setApplicantBudget = defineRoute({
   ...own,
   method: 'PUT',
   path: '/portal/applications/:applicationId/budget',
+  refusesStale: true,
   summary: "Replace a draft application's project budget, where its round asks for one",
   body: applicantBudgetInputSchema,
   responses: { 200: applicantBudgetSchema },

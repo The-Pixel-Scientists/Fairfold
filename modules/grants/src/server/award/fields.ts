@@ -11,9 +11,11 @@ import { figureGroups } from '@pixel-scientists/db';
 import {
   currencyOf,
   CustomValueError,
+  customValueWords,
   fieldsFor,
   mergeCustomValues,
   readCustomFields,
+  readCustomValues,
   shownCustomValues,
   type CustomFieldValues,
   type CustomValues,
@@ -23,6 +25,7 @@ import { savedValues, type Answers, type FormDefinition } from '@pixel-scientist
 import { saveAnsweredFields } from '@pixel-scientists/party/server';
 
 import type { ActingContext } from '../applications/context.ts';
+import { fieldsChanged } from '../last-change.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { MessageDependencies } from '../messages/context.ts';
@@ -68,6 +71,23 @@ export async function baseCurrency(tx: Tx) {
   return currencyOf(row?.base_currency ?? 'GBP');
 }
 
+/**
+ * What the fields that change said, each on its own line, for the
+ * application's own history alone (ADR 0141): the values are one column,
+ * and the change writes over it.
+ */
+export async function earlierGrantFields(tx: Tx, stored: unknown, next: CustomValues) {
+  const before = readCustomValues(stored);
+  const currency = await baseCurrency(tx);
+  const said = fieldsFor(await tenantFields(tx), 'grant').flatMap((field) => {
+    const was = customValueWords(field, before[field.key], currency);
+    return was === '' || was === customValueWords(field, next[field.key], currency)
+      ? []
+      : [`${field.label}: ${was}`];
+  });
+  return { 'grants.application.custom': said.join('\n') };
+}
+
 export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refuse'>) {
   async function stored(tx: Tx, submissionId: string, lock = false) {
     const application = await submittedApplication(tx, submissionId, { lock });
@@ -101,6 +121,7 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
         ...(await figureGroups(tx, 'grant', id)),
         ...(organisationId === null ? [] : await figureGroups(tx, 'organisation', organisationId)),
       ],
+      updatedAt: (await fieldsChanged(tx, id))?.toISOString(),
     };
   }
 
@@ -137,7 +158,7 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
       await context.audit.record({
         action: 'grants.application.fields_changed',
         entityId: application.id,
-        changes: { 'grants.application.custom': {} },
+        earlier: await earlierGrantFields(tx, application.custom, next),
       });
     }
     return view(tx, application, next);
@@ -263,7 +284,7 @@ export async function saveFormAnswers(
       await context.audit.record({
         action: 'grants.application.fields_changed',
         entityId: sent.applicationId,
-        changes: { 'grants.application.custom': {} },
+        earlier: await earlierGrantFields(tx, row.custom, next),
       });
     }
   }

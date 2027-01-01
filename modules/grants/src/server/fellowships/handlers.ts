@@ -38,6 +38,7 @@ import type { MessageDependencies } from '../messages/context.ts';
 import { startConversation } from '../messages/conversations.ts';
 import { sendMessage } from '../messages/send.ts';
 import type { financeHandlers } from '../finance/handlers.ts';
+import { partUpdatedAt } from '../last-change.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { Args, GrantsDependencies } from '../programme/context.ts';
@@ -200,6 +201,7 @@ export function fellowshipHandlers(
         role: row.role,
         startsOn: row.starts_on,
         endsOn: row.ends_on,
+        updatedAt: row.updated_at.toISOString(),
       })),
       reviews: [
         ...listed.filter((review) => review.held === null),
@@ -269,6 +271,7 @@ export function fellowshipHandlers(
         fellowship === null || record === undefined
           ? null
           : { ...fellowship, host: party(record.host_organisation_id) },
+      updatedAt: await partUpdatedAt(tx, 'fellowship', application.id),
     };
   }
 

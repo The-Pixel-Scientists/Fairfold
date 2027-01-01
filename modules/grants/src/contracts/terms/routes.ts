@@ -235,6 +235,7 @@ export const moveReportDueDate = defineRoute({
   ...change,
   method: 'PUT',
   path: '/console/submissions/:submissionId/progress-reports/:reportId/due-date',
+  refusesStale: true,
   summary: "Move a progress report's due date, with the reason",
   params: z.strictObject({ submissionId: idSchema, reportId: idSchema }),
   body: reportDueDateInputSchema,

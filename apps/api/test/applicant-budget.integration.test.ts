@@ -15,6 +15,7 @@ import { complete, startApplicationsApi, type ApplicationsApi } from './applicat
 import { answer, type Problem } from './programme-api.ts';
 import { events } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -74,6 +75,17 @@ describe("a round's budget request", () => {
 });
 
 describe("an applicant's budget", () => {
+  it('is not saved from an older copy, whether lines were added or taken off since', async () => {
+    const { draft } = await draftIn('optional');
+    const staff = { lines: [line('Staff')] };
+    for (const bodies of [
+      [staff, { lines: [line('Travel')] }],
+      [{ lines: [] }, staff],
+    ] as const) {
+      await expectOlderCopyRefused(t, { member: t.ann, url: budgetPath(draft.id), bodies });
+    }
+  });
+
   it('is not asked for unless the round asks, and nothing can be saved', async () => {
     const { draft } = await draftIn();
     expect(draft.budget).toEqual({ request: 'none', lines: 0 });
@@ -83,6 +95,7 @@ describe("an applicant's budget", () => {
       currency: 'GBP',
       lines: [],
       totalMinor: 0,
+      updatedAt: expect.any(String) as string,
     });
     const response = await t.send(t.ann, 'PUT', budgetPath(draft.id), { lines: [line('Staff')] });
     expect(response.statusCode).toBe(409);
@@ -106,6 +119,7 @@ describe("an applicant's budget", () => {
       currency: 'GBP',
       lines: [line('Staff', { quarter: 1 }), line('Equipment', { plannedMinor: 120_050 })],
       totalMinor: 620_050,
+      updatedAt: expect.any(String) as string,
     });
     const read = await answer<Application>(t.send(t.ann, 'GET', t.path(draft.id)));
     expect(read.budget).toEqual({ request: 'optional', lines: 2 });

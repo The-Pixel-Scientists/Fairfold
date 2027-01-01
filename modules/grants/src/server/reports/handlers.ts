@@ -164,6 +164,7 @@ function applicantDetail(row: Row, day: string): ApplicantReportDetail {
       'applicant',
     ) as ApplicantReportDetail['answers'],
     savedAt: row.answers_saved_at?.toISOString() ?? null,
+    updatedAt: (row.answers_saved_at ?? row.created_at).toISOString(),
   };
 }
 
@@ -234,6 +235,7 @@ export function reportHandlers(
       reviewedAt: row.reviewed_at?.toISOString() ?? null,
       reminders: row.reminders,
       remindedAt: row.reminded_at?.toISOString() ?? null,
+      updatedAt: (row.moved_at ?? row.created_at).toISOString(),
     };
   }
 
@@ -617,7 +619,8 @@ export function reportHandlers(
       .where('id', '=', row.id)
       .returning('answers_saved_at')
       .executeTakeFirstOrThrow();
-    return { savedAt: (answers_saved_at ?? new Date()).toISOString() };
+    const savedAt = (answers_saved_at ?? new Date()).toISOString();
+    return { savedAt, updatedAt: savedAt };
   }
 
   async function submitReport(

@@ -35768,6 +35768,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "custom_changed_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "external_reference",
         "perField": false,
         "retention": {
@@ -36019,6 +36027,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "tenant_id",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_at",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
@@ -37317,6 +37333,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "title",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "updated_at",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
