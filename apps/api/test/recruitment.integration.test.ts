@@ -803,6 +803,31 @@ describe('applying on the portal', () => {
     const zebedee = { name: 'Zebedee Applicant', email: applicant.email };
     expect(await sentBy(reader)).toEqual([zebedee, [zebedee]]);
     expect(await sentBy(sifter)).toEqual([null, [null]]);
+
+    // Whoever has applied for the job reads none of them, whatever their role.
+    const rival = await signedMember(t.tenantA, 'programme_manager', 'Remi', 'recruiter');
+    const [person] = await rowsOf<{ id: string }>(
+      t.tenantA,
+      `SELECT id FROM party.person WHERE user_id = '${rival.userId}'`,
+    );
+    expect(await sentBy(rival)).toEqual([zebedee, [zebedee]]);
+    await answer(
+      send('POST', '/candidates', {
+        vacancyId: vacancy.id,
+        personId: person?.id,
+        heardId: null,
+        message: 'I would like to.',
+      }),
+      201,
+    );
+    for (const url of [
+      `/console/form-responses/${responseId}`,
+      `/console/forms/${parts.form}/responses`,
+      `/console/forms/${parts.form}/response-export`,
+      `/console/forms/${parts.form}/answer-summary`,
+    ]) {
+      await refused(t.send(rival, 'GET', url), 'appliedHere');
+    }
   });
 
   it('reads a job that is not advertised as a missing one', async () => {
@@ -1486,8 +1511,32 @@ describe('an application of their own', () => {
       (await get<Vacancy>(`/vacancies/${vacancy.id}`)).panel.map(({ siftSent }) => siftSent);
     expect(await sent()).toEqual([1, 1]);
 
+    const { total } = await answer<CandidatePage>(send('POST', '/candidates/search', {}, own));
     await applies(vacancy, { ...own, app: 'portal' });
     expect((await sent()).sort()).toEqual([0, 1]);
+
+    // Nor do they read about them: the page, a list, a reference, a score or an interview.
+    for (const url of [
+      `/candidates/${rival.id}`,
+      `/candidates/${rival.id}/references`,
+      `/candidates/${rival.id}/history`,
+      `/vacancies/${vacancy.id}/scores?step=sift`,
+      `/interviews?vacancy=${vacancy.id}`,
+    ]) {
+      await refused(send('GET', url, undefined, own), 'appliedHere');
+    }
+    await refused(send('POST', '/candidates/search', { vacancy: vacancy.id }, own), 'appliedHere');
+    const left = await answer<CandidatePage>(send('POST', '/candidates/search', {}, own));
+    expect(left.total).toBe(total - 1);
+    expect(left.items.map(({ id }) => id)).not.toContain(rival.id);
+    expect((await get<Overview>('/overview', own)).candidates.map(({ id }) => id)).not.toContain(
+      rival.id,
+    );
+    expect(
+      await answer<PersonRecruitment>(
+        send('POST', '/people/search', { person: rival.person?.personId }, own),
+      ),
+    ).toEqual({ candidates: [], heldBack: true });
 
     const path = `/scoring/${rival.id}?step=sift`;
     await refused(send('GET', path, undefined, own), 'appliedHere');

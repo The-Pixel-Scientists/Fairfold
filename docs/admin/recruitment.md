@@ -81,10 +81,11 @@ and has a new number. While names are hidden, the candidate's page says that the
 have applied before for this job, without saying which number they were. Once
 names show, each application links to the other. **Applied** counts them once.
 
-**Someone who has applied for the job scores nobody for it.** They cannot score,
-move, interview or make an offer to any of its candidates, themselves included,
-or change the criteria, the panel or the references, or finish shortlisting.
-There is no setting that lifts this. Any scores they had sent before they applied
+**Someone who has applied for the job sees none of its candidates.** They cannot
+open, score, move, interview or make an offer to any of them, themselves included,
+or read their files, references or answers to the job's form. They cannot change
+the criteria, the panel or the references, or finish shortlisting either. Lists
+leave those candidates out. There is no setting that lifts this. Any scores they had sent before they applied
 go back to unsent and stop counting, so check whether you still have enough.
 
 The **Scores** tab of the vacancy puts everyone's scores side by side.

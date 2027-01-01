@@ -68,7 +68,7 @@ export const isToScore = ({ standing }: MyScoring['candidates'][number]): boolea
 
 export function scoringHandlers(deps: PeopleDependencies) {
   const { refuse, field } = helpers(deps);
-  const { hold, appliedFor, notApplied } = moving(deps);
+  const { hold, jobsAppliedFor, notApplied } = moving(deps);
   const { toCandidate } = candidateHandlers(deps);
 
   async function listMyScoring({ tx, context }: Args<unknown>): Promise<MyScoringList> {
@@ -80,12 +80,10 @@ export function scoringHandlers(deps: PeopleDependencies) {
       .where('p.membership_id', '=', context.membership.id)
       .where('v.status', 'in', ['open', 'closed'])
       .execute();
-    const applied = await appliedFor(
-      tx,
-      context,
-      mine.map((row) => row.vacancy_id),
+    const applied = await jobsAppliedFor(tx, context);
+    const vacancyIds = mine.flatMap((row) =>
+      applied.includes(row.vacancy_id) ? [] : [row.vacancy_id],
     );
-    const vacancyIds = mine.flatMap((row) => (applied.has(row.vacancy_id) ? [] : [row.vacancy_id]));
     if (vacancyIds.length === 0) return { scoring: [] };
     const vacancies = await readVacancies(tx, vacancyIds);
     const candidates = await candidateRows(tx)
@@ -449,6 +447,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
     const { step } = input.query;
     const vacancy = (await readVacancies(tx, [vacancyId])).get(vacancyId);
     if (vacancy === undefined) throw deps.notFound();
+    await notApplied(tx, context, [{ vacancy_id: vacancyId }]);
     const criteria = usedAt((await readCriteria(tx, [vacancyId])).get(vacancyId) ?? [], step);
     const panel = (await readPanels(tx, [vacancyId])).get(vacancyId) ?? [];
     const at = await candidateRows(tx)

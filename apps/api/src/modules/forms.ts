@@ -53,9 +53,11 @@ import {
   ensurePersonForUser,
   peopleByIds,
   personAccounts,
+  personIdForUser,
   savePartyAnswers,
 } from '@pixel-scientists/party/server';
-import { blindResponses } from '@pixel-scientists/people/server';
+import { peopleRefusals } from '@pixel-scientists/people/contracts';
+import { appliedJobs, blindResponses } from '@pixel-scientists/people/server';
 
 import type { MemberContext } from '../context.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
@@ -145,22 +147,57 @@ export const formsComposition: ModuleFactory = ({
     saveAnswers: (tx, audit, personId, definition, answers) =>
       savePartyAnswers({ tx, audit }, { personId }, definition, answers),
   });
+  /**
+   * Keeps the answers to a job's form from a member who has applied for that
+   * job: they are what the people they are up against wrote.
+   */
+  const unlessApplied =
+    <
+      A extends {
+        readonly tx: TenantTransaction;
+        readonly context: MemberContext;
+        readonly input: {
+          readonly params: { readonly formId: string } | { readonly responseId: string };
+        };
+      },
+      T,
+    >(
+      read: (args: A) => Promise<T>,
+    ) =>
+    async (args: A): Promise<T> => {
+      const { tx, context, input } = args;
+      if (await switchedOn(tx, 'people')) {
+        const { forms } = await appliedJobs(tx, await personIdForUser(tx, context.session.userId));
+        if (forms.size > 0) {
+          const { params } = input;
+          const formId =
+            'formId' in params
+              ? params.formId
+              : (await formsResponseStore(tx).find(params.responseId, false))?.formId;
+          if (formId !== undefined && forms.has(formId)) {
+            throw platform.refuse(409, peopleRefusals.appliedHere);
+          }
+        }
+      }
+      return read(args);
+    };
+
   const responseRoutes: Route[] = [
-    route(consoleResponseRoutes.listResponses, responses.listResponses),
-    route(consoleResponseRoutes.getResponseTotals, responses.getResponseTotals),
-    route(consoleResponseRoutes.getAnswerSummary, responses.getAnswerSummary),
-    route(consoleResponseRoutes.getResponseTrend, responses.getResponseTrend),
-    route(consoleResponseRoutes.compareAnswers, responses.compareAnswers),
+    route(consoleResponseRoutes.listResponses, unlessApplied(responses.listResponses)),
+    route(consoleResponseRoutes.getResponseTotals, unlessApplied(responses.getResponseTotals)),
+    route(consoleResponseRoutes.getAnswerSummary, unlessApplied(responses.getAnswerSummary)),
+    route(consoleResponseRoutes.getResponseTrend, unlessApplied(responses.getResponseTrend)),
+    route(consoleResponseRoutes.compareAnswers, unlessApplied(responses.compareAnswers)),
     route(consoleResponseRoutes.getFormWatch, responses.getFormWatch),
     route(consoleResponseRoutes.setFormWatch, responses.setFormWatch),
-    route(consoleResponseRoutes.exportResponses, responses.exportResponses),
-    route(consoleResponseRoutes.getResponse, responses.getResponse),
-    route(consoleResponseRoutes.markResponseSpam, responses.markResponseSpam),
-    route(consoleResponseRoutes.unmarkResponseSpam, responses.unmarkResponseSpam),
-    route(consoleResponseRoutes.followUpResponse, responses.followUpResponse),
-    route(consoleResponseRoutes.setResponsePlace, responses.setResponsePlace),
-    route(consoleResponseRoutes.listResponseNotes, responses.listResponseNotes),
-    route(consoleResponseRoutes.addResponseNote, responses.addResponseNote, {
+    route(consoleResponseRoutes.exportResponses, unlessApplied(responses.exportResponses)),
+    route(consoleResponseRoutes.getResponse, unlessApplied(responses.getResponse)),
+    route(consoleResponseRoutes.markResponseSpam, unlessApplied(responses.markResponseSpam)),
+    route(consoleResponseRoutes.unmarkResponseSpam, unlessApplied(responses.unmarkResponseSpam)),
+    route(consoleResponseRoutes.followUpResponse, unlessApplied(responses.followUpResponse)),
+    route(consoleResponseRoutes.setResponsePlace, unlessApplied(responses.setResponsePlace)),
+    route(consoleResponseRoutes.listResponseNotes, unlessApplied(responses.listResponseNotes)),
+    route(consoleResponseRoutes.addResponseNote, unlessApplied(responses.addResponseNote), {
       replay: ({ tx, context, input, id }) =>
         responses.replayNote({ tx, context, input, id: platform.created(id) }),
     }),

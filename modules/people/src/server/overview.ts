@@ -21,7 +21,7 @@ import {
   type PeopleDependencies,
 } from './context.ts';
 import { interviewHandlers } from './interviews.ts';
-import { candidateRows } from './moves.ts';
+import { candidateRows, moving } from './moves.ts';
 import { isToScore, scoringHandlers } from './scoring.ts';
 import { readRules } from './settings.ts';
 import { readVacancies, vacancyHandlers } from './vacancies.ts';
@@ -58,6 +58,7 @@ export function median(values: readonly number[]): number | null {
 
 export function overviewHandlers(deps: PeopleDependencies) {
   const { now } = helpers(deps);
+  const { jobsAppliedFor } = moving(deps);
   const { summaries: vacancySummaries } = vacancyHandlers(deps);
   const { summaries: candidateSummaries } = candidateReads(deps);
   const { toList } = interviewHandlers(deps);
@@ -71,6 +72,8 @@ export function overviewHandlers(deps: PeopleDependencies) {
     const { tx, context } = args;
     const db = peopleDb(tx);
     const moment = now();
+    // The lists leave these jobs' candidates out, so what counts towards one does too.
+    const applied = await jobsAppliedFor(tx, context);
     const { timeZone } = await tenantOf(tx);
     const today = todayIn(timeZone, moment);
     const rules = await readRules(tx);
@@ -85,7 +88,8 @@ export function overviewHandlers(deps: PeopleDependencies) {
       .innerJoin('people.stage as s', 's.id', 'c.stage_id')
       .innerJoin('people.vacancy as v', 'v.id', 'c.vacancy_id')
       .where('c.ended_at', 'is', null)
-      .where('c.cleared_at', 'is', null);
+      .where('c.cleared_at', 'is', null)
+      .$if(applied.length > 0, (rows) => rows.where('c.vacancy_id', 'not in', [...applied]));
     const candidates = await open
       .select((eb) => [
         eb.fn.countAll<string>().as('all'),
@@ -169,10 +173,12 @@ export function overviewHandlers(deps: PeopleDependencies) {
     const referencesToRead = context.membership.permissions.has('people.candidates.manage')
       ? await countOf(
           db
-            .selectFrom('people.reference')
-            .select((eb) => eb.fn.count<string>('candidate_id').distinct().as('n'))
-            .where('status', '=', 'given')
-            .where('read_at', 'is', null),
+            .selectFrom('people.reference as r')
+            .innerJoin('people.candidate as c', 'c.id', 'r.candidate_id')
+            .select((eb) => eb.fn.count<string>('c.id').distinct().as('n'))
+            .where('r.status', '=', 'given')
+            .where('r.read_at', 'is', null)
+            .$if(applied.length > 0, (rows) => rows.where('c.vacancy_id', 'not in', [...applied])),
         )
       : 0;
     const clearing =
@@ -234,6 +240,7 @@ export function overviewHandlers(deps: PeopleDependencies) {
       live.map(({ id }) => id),
     );
     const waiting = await candidateRows(tx)
+      .$if(applied.length > 0, (rows) => rows.where('c.vacancy_id', 'not in', [...applied]))
       .where('c.ended_at', 'is', null)
       .where('c.cleared_at', 'is', null)
       .orderBy((eb) =>

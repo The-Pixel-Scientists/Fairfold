@@ -42,7 +42,7 @@ const MAX_LIST = 500;
 
 export function interviewHandlers(deps: PeopleDependencies) {
   const { refuse, field, now } = helpers(deps);
-  const { hold, notApplied, tell } = moving(deps);
+  const { hold, jobsAppliedFor, notApplied, tell } = moving(deps);
 
   async function toList(
     tx: Tx,
@@ -51,6 +51,8 @@ export function interviewHandlers(deps: PeopleDependencies) {
   ): Promise<SlotList> {
     const db = peopleDb(tx);
     const { timeZone } = await tenantOf(tx);
+    if (vacancyId !== undefined) await notApplied(tx, context, [{ vacancy_id: vacancyId }]);
+    const applied = await jobsAppliedFor(tx, context);
     let query = db
       .selectFrom('people.slot as t')
       .innerJoin('people.vacancy as v', 'v.id', 't.vacancy_id')
@@ -69,7 +71,8 @@ export function interviewHandlers(deps: PeopleDependencies) {
         't.candidate_id',
         'c.number',
         'c.person_id',
-      ]);
+      ])
+      .$if(applied.length > 0, (rows) => rows.where('t.vacancy_id', 'not in', [...applied]));
     query =
       vacancyId === undefined
         ? // Those over with nobody recorded as coming are still to do.
@@ -93,6 +96,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
       .select(['c.id', 'c.number', 'c.person_id', 'c.stage_id'])
       .where('s.kind', '=', 'interview')
       .where('c.cleared_at', 'is', null)
+      .$if(applied.length > 0, (rows) => rows.where('c.vacancy_id', 'not in', [...applied]))
       .where((eb) =>
         eb.not(
           eb.exists(

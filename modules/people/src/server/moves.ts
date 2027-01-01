@@ -16,6 +16,7 @@ import {
   type PeopleDependencies,
   type Tx,
 } from './context.ts';
+import { appliedJobs } from './blind.ts';
 import { readCriteria, readSheets, usedAt } from './scores.ts';
 import { readRules, type StageRow } from './settings.ts';
 
@@ -108,38 +109,22 @@ export function moving(deps: PeopleDependencies) {
     return row;
   }
 
-  /** Of the jobs, those the caller has applied for, whatever became of it. */
-  async function appliedFor(
-    tx: Tx,
-    context: PeopleContext,
-    vacancyIds: readonly string[],
-  ): Promise<ReadonlySet<string>> {
-    const mine = await deps.personFor(tx, context.session.userId);
-    if (mine === null || vacancyIds.length === 0) return new Set();
-    const rows = await peopleDb(tx)
-      .selectFrom('people.candidate')
-      .select('vacancy_id')
-      .where('person_id', '=', mine)
-      .where('vacancy_id', 'in', unique(vacancyIds))
-      .execute();
-    return new Set(rows.map((row) => row.vacancy_id));
+  /** The jobs the caller has applied for. A list leaves their candidates out. */
+  async function jobsAppliedFor(tx: Tx, context: PeopleContext): Promise<readonly string[]> {
+    return (await appliedJobs(tx, await deps.personFor(tx, context.session.userId))).vacancies;
   }
 
   /**
-   * Refuses a member who has applied for the job. They decide nothing about
-   * their own application, or about anybody they are up against.
+   * Refuses a member who has applied for the job. They read and decide nothing
+   * about their own application, or about anybody they are up against.
    */
   async function notApplied(
     tx: Tx,
     context: PeopleContext,
     rows: readonly Pick<CandidateRow, 'vacancy_id'>[],
   ): Promise<void> {
-    const applied = await appliedFor(
-      tx,
-      context,
-      rows.map((row) => row.vacancy_id),
-    );
-    if (applied.size > 0) throw refuse('appliedHere');
+    const applied = await jobsAppliedFor(tx, context);
+    if (rows.some((row) => applied.includes(row.vacancy_id))) throw refuse('appliedHere');
   }
 
   /**
@@ -222,5 +207,5 @@ export function moving(deps: PeopleDependencies) {
     }
   }
 
-  return { hold, appliedFor, notApplied, move, tell };
+  return { hold, jobsAppliedFor, notApplied, move, tell };
 }
