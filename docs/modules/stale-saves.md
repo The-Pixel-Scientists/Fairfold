@@ -112,6 +112,12 @@ A list is merged a line at a time where every line has a `key`, `code` or `id`,
 and is taken whole where not. Two values that only make sense together go in as
 a list of one: see `signing` in the Bid Manager's settings.
 
+### A save with no form
+
+A switch or a choice that saves at once has nothing typed to keep. Send the time
+read with the list, and wrap the save in `orReadAgain(save, read)`. On a refusal
+it reads the page again, so the message stands beside what is there now.
+
 ## What breaks if you go around it
 
 - `useOpened()` in a page that stays up while a dialog opens and closes keeps
