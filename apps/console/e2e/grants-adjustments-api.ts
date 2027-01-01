@@ -38,6 +38,7 @@ const permissions = [
   'party.records.read',
   'grants.programmes.manage',
   'grants.applications.read',
+  'grants.applications.message',
   'grants.applications.triage',
   'grants.reviews.assign',
   'grants.decisions.record',

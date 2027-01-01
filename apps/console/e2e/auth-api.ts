@@ -27,6 +27,7 @@ export const programmeManager = [
   'party.records.read',
   'grants.programmes.manage',
   'grants.applications.read',
+  'grants.applications.message',
   'grants.applications.triage',
   'grants.progress.read',
   'grants.reviews.assign',
