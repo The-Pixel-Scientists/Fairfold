@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { staleProblem } from '@pixel-scientists/domain/api';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -69,10 +69,7 @@ describe('the Field App settings', () => {
 });
 
 describe('the Field App for a role that takes nothing out', () => {
-  it.each([
-    ['field.settings.manage', /^You set the rules phones keep/],
-    ['field.sends.oversee', /^Your role is for checking the work everyone sends/],
-  ])('says what %s gives and no more (#1194)', async (permission, words) => {
+  const openAs = (permission: string) => {
     stubApi({
       [SESSION]: ok({
         ...consoleSession({ roles: ['tenant_admin'], modules: ['grants', 'field'] }),
@@ -80,7 +77,19 @@ describe('the Field App for a role that takes nothing out', () => {
       }),
     });
     openConsole('/northfield/field');
+  };
 
-    expect(await screen.findByText(words)).toBeTruthy();
+  it('says what checking everyone’s work gives and no more (#1194)', async () => {
+    openAs('field.sends.oversee');
+    expect(
+      await screen.findByText(/^Your role is for checking the work everyone sends/),
+    ).toBeTruthy();
+  });
+
+  it('opens on everyone’s phones for somebody who only sets the rules (#1188)', async () => {
+    openAs('field.settings.manage');
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/northfield/field/devices');
+    });
   });
 });

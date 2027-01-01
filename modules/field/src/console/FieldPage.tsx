@@ -294,7 +294,6 @@ function Overview() {
 
 export default function FieldPage() {
   const use = useCan('field.work.use');
-  const settings = useCan('field.settings.manage');
   return (
     <div className="flex flex-col gap-stack">
       <PageHeader
@@ -309,9 +308,9 @@ export default function FieldPage() {
       ) : (
         <Panel title="What you look after">
           <p className="text-body text-ink">
-            {settings
-              ? 'You set the rules phones keep, and can stop any phone that is lost. Taking records out needs a role that does the visits.'
-              : 'Your role is for checking the work everyone sends from their phones. Opening that work needs a role that can take records out as well. Ask an administrator at your organisation for one.'}
+            Your role is for checking the work everyone sends from their phones. Opening that work
+            needs a role that can take records out as well. Ask an administrator at your
+            organisation for one.
           </p>
         </Panel>
       )}

@@ -530,9 +530,9 @@ describe('a place on a form that has a number of them', () => {
           Promise.resolve(places.map((n, i) => ({ formId: i === 0 ? OTHER : ID, places: n }))),
       });
     for (const [places, expected] of [
-      [[], { count: 0, formId: null }],
-      [[2], { count: 2, formId: OTHER }],
-      [[2, 1], { count: 3, formId: null }],
+      [[], { count: 0, formId: null, mostFormId: null }],
+      [[2], { count: 2, formId: OTHER, mostFormId: OTHER }],
+      [[1, 2], { count: 3, formId: null, mostFormId: ID }],
     ] as const) {
       const { handlers, args } = free(...places);
       expect((await handlers.getFollowUpsWaiting(args({}))).places).toEqual(expected);

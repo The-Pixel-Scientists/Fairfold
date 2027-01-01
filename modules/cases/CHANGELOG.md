@@ -15,8 +15,8 @@ release brought is on the
   corrects dates already recorded.
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: services, and an assessment form and its draft.
-- Somebody whose role opens no case is told what their role does give, whether
-  settings, totals or neither.
+- Somebody whose role opens no case goes to the page it does open, the settings or
+  the figures, or is told who to ask.
 - The tabs leave out the overview for somebody who may not read cases.
 - Choosing an organisation or a person needs only the permission to view them.
 
