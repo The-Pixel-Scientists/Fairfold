@@ -46,6 +46,7 @@ import { composeModules } from '../src/modules.ts';
 import { approvalKinds, createWorkflowService } from '../src/platform/approvals/index.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused } from './older-copy.ts';
 import { events, versions } from './settings-api.ts';
 import { smtpTestSettings, testAuth, testSession } from './support.ts';
 
@@ -103,6 +104,7 @@ async function call<T = Record<string, unknown>>(
   payload?: object,
   stale = false,
   base = '/api/console/payments',
+  headers: Readonly<Record<string, string>> = {},
 ): Promise<Answer<T>> {
   const session = testSession({
     userId: actor.userId,
@@ -113,6 +115,7 @@ async function call<T = Record<string, unknown>>(
     method,
     url: `${base}${path}`,
     headers: {
+      ...headers,
       ...auth.as({ app: 'console', session }, actor.token),
       ...(method === 'POST' ? { 'idempotency-key': randomUUID() } : {}),
     },
@@ -1229,7 +1232,7 @@ describe('an instalment of an award', () => {
       (await call(clerkB, 'PUT', `/payees/${trust}/reference`, { reference: 'X' })).status,
     ).toBe(404);
     await ok(call(clerk, 'PUT', `/payees/${trust}/reference`, { reference: 'SUP-0042' }));
-    expect(await ok(call(checkerA, 'GET', `/payees/${trust}/reference`))).toEqual({
+    expect(await ok(call(checkerA, 'GET', `/payees/${trust}/reference`))).toMatchObject({
       reference: 'SUP-0042',
     });
     const [paid] = await requested('paid');
@@ -1299,6 +1302,55 @@ describe('an instalment of an award', () => {
       `PRJ/7,500000,${day ?? ''}/${month ?? ''}/${year ?? ''}`,
     );
     expect((await call(clerkB, 'GET', '/ledger-layout')).body).toMatchObject({ saved: false });
+
+    // Each is refused from a copy that somebody has changed since (ADR 0089).
+    const sendIt: Parameters<typeof expectOlderCopyRefused>[0] = async (...request) => {
+      const [method, url, body, headers] = request;
+      const { status: statusCode, body: answer } = await call(
+        clerk,
+        method,
+        url,
+        body,
+        false,
+        undefined,
+        headers,
+      );
+      return { statusCode, body: JSON.stringify(answer) };
+    };
+    for (const url of [`/payees/${trust}/reference`, `/requests/${paid?.id ?? ''}/reference`]) {
+      await expectOlderCopyRefused(sendIt, {
+        url,
+        bodies: [{ reference: null }, { reference: 'NEW 1' }],
+      });
+      await expectOlderCopyRefused(sendIt, {
+        url,
+        bodies: [{ reference: 'NEW 2' }, { reference: 'NEW 3' }],
+      });
+    }
+    const exported = await ok<{
+      rows: { paymentId: string | null; paymentReferenceUpdatedAt: string | null }[];
+    }>(call(clerk, 'GET', `/ledger-export?what=payments&from=${today}&to=${today}`));
+    expect(
+      exported.rows.find(({ paymentId }) => paymentId === paid?.id)?.paymentReferenceUpdatedAt,
+    ).toBe((await ok(call(clerk, 'GET', `/requests/${paid?.id ?? ''}/reference`)))['updatedAt']);
+    const layout = (columns: string[]) => ({
+      columns,
+      dateFormat: 'uk',
+      amountFormat: 'pence',
+      header: false,
+    });
+    const kept = ['grant_reference', 'amount', 'date'];
+    await expectOlderCopyRefused(sendIt, {
+      url: '/ledger-layout',
+      bodies: [layout(['date', 'amount']), layout(kept)],
+    });
+    const [change] = (await events(tenantA, 'finance.ledger_layout.changed')).slice(-1);
+    expect(change?.changes).toEqual({
+      'finance.ledger_layout.columns': {
+        before: ['date', 'amount'],
+        after: kept,
+      },
+    });
   });
 
   it('waits for its decision to be released to the applicant (#802)', async () => {

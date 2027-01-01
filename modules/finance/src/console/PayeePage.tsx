@@ -50,6 +50,7 @@ import type {
   BankDetailsReveal,
   BankDetailsStatus,
   BankDetailsVersion,
+  ReferenceAnswer,
 } from '../contracts/index.ts';
 import {
   approveDetails,
@@ -608,7 +609,7 @@ function Version({
 /** The payee's finance system reference, such as a supplier number. */
 function PayeeReference({ partyId }: { partyId: string }) {
   const { state, retry } = useLoad(loadPayeeReference, partyId);
-  const [saved, setSaved] = useState<{ reference: string | null } | null>(null);
+  const [saved, setSaved] = useState<ReferenceAnswer | null>(null);
   return (
     <Panel title="Finance system reference">
       <WhenLoaded state={state} label="Loading the reference" retry={retry}>
@@ -621,11 +622,9 @@ function PayeeReference({ partyId }: { partyId: string }) {
             <ReferenceEditor
               subject="payee"
               subjectId={partyId}
-              reference={(saved ?? loaded).reference}
+              saved={saved ?? loaded}
               label="this payee"
-              onSaved={(reference) => {
-                setSaved({ reference });
-              }}
+              onSaved={setSaved}
             />
           </div>
         )}

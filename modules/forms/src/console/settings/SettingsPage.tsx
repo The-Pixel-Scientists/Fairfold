@@ -22,6 +22,7 @@ import {
   zoneWords,
 } from '@pixel-scientists/ui';
 import type { ErrorSummaryItem } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { SyntheticEvent } from 'react';
 
@@ -103,7 +104,18 @@ function Setting({
   );
 }
 
-function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void }) {
+/** Runs a save with when this page's copy of the form was last changed. Every save on the page moves it. */
+type Opened = ReturnType<typeof useOpened>;
+
+function Settings({
+  form,
+  opened,
+  onSaved,
+}: {
+  form: Form;
+  opened: Opened;
+  onSaved: (form: Form) => void;
+}) {
   // Opening and closing times are typed and shown on the funder's own wall clock.
   const zone = useTenantTimeZone();
   const [title, setTitle] = useState(form.title);
@@ -154,26 +166,32 @@ function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void
     setBusy(true);
     try {
       onSaved(
-        await call(updateFormSettings, {
-          params: { formId: form.id },
-          body: {
-            title,
-            description,
-            respondents,
-            kind,
-            opensAt,
-            closesAt,
-            confirmationMessage: confirmation,
-            responseLimit,
-            // Only a form people sign in to answer knows who has answered it, and who to
-            // tell when a place comes free.
-            waitingList: waitingList && respondents === 'signed_in' && responseLimit !== null,
-            oneEach: oneEach && respondents === 'signed_in',
-            closedMessage,
-            sendReceipt,
-            followUp,
-          },
-        }),
+        await opened((options) =>
+          call(
+            updateFormSettings,
+            {
+              params: { formId: form.id },
+              body: {
+                title,
+                description,
+                respondents,
+                kind,
+                opensAt,
+                closesAt,
+                confirmationMessage: confirmation,
+                responseLimit,
+                // Only a form people sign in to answer knows who has answered it, and who to
+                // tell when a place comes free.
+                waitingList: waitingList && respondents === 'signed_in' && responseLimit !== null,
+                oneEach: oneEach && respondents === 'signed_in',
+                closedMessage,
+                sendReceipt,
+                followUp,
+              },
+            },
+            options,
+          ),
+        ),
       );
       setProblems(({ count }) => ({ items: [], count }));
       setSaved('Settings saved.');
@@ -371,9 +389,9 @@ function Settings({ form, onSaved }: { form: Form; onSaved: (form: Form) => void
  * a shorter period destroys responses, so it is kept apart from building
  * forms, and anyone else is told the period and who to ask.
  */
-function Kept({ form }: { form: Form }) {
+function Kept({ form, opened }: { form: Form; opened: Opened }) {
   const allowed = useCan('forms.retention.manage');
-  if (allowed) return <Retention form={form} />;
+  if (allowed) return <Retention form={form} opened={opened} />;
   return (
     <section aria-labelledby="retention-heading" className="flex max-w-2xl flex-col gap-3">
       <h2 id="retention-heading" className="text-lg font-semibold tracking-tight text-ink">
@@ -392,11 +410,13 @@ function Kept({ form }: { form: Form }) {
 
 function Loaded({ form: loaded }: { form: Form }) {
   const [form, setForm] = useState(loaded);
+  const opened = useOpened(loaded);
   // Closing or bringing back a form changes what the boxes should show, so they start again from it.
   const [changes, setChanges] = useState(0);
   const changed = (next: Form) => {
     setForm(next);
     setChanges((count) => count + 1);
+    void opened(() => Promise.resolve(next));
   };
   return (
     <>
@@ -410,7 +430,7 @@ function Loaded({ form: loaded }: { form: Form }) {
         description="Who can answer, when the form is open, and how long responses are kept."
       />
       {form.archivedAt === null ? (
-        <Settings key={changes} form={form} onSaved={setForm} />
+        <Settings key={changes} form={form} opened={opened} onSaved={setForm} />
       ) : (
         <Notice tone="info" title="This form is archived">
           <p>
@@ -422,7 +442,7 @@ function Loaded({ form: loaded }: { form: Form }) {
       )}
       {/* Bringing a form back starts these again too, so what archiving it said has gone. */}
       <Actions key={`actions-${String(form.archivedAt)}`} form={form} onChanged={changed} />
-      <Kept form={form} />
+      <Kept key={`kept-${String(changes)}`} form={form} opened={opened} />
       <FormHistory key={form.updatedAt} formId={form.id} />
     </>
   );

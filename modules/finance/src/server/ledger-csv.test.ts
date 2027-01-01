@@ -22,6 +22,7 @@ const payment: LedgerRow = {
   instalmentId: id(3),
   paymentId: id(4),
   paymentReference: null,
+  paymentReferenceUpdatedAt: null,
   basis: null,
   status: 'paid',
 };
@@ -56,6 +57,7 @@ describe('the ledger export file', () => {
       instalmentId: null,
       paymentId: null,
       paymentReference: 'RTN 1',
+      paymentReferenceUpdatedAt: null,
       status: 'received',
     };
     const layout = ledgerLayoutSchema.parse({

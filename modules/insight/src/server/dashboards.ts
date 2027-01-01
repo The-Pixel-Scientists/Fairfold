@@ -123,6 +123,15 @@ const partsOf = ({ reportId, chart, target }: DashboardBody['tiles'][number]) =>
   target === null ? null : [target.value, target.better, target.within],
 ];
 
+/** A tile in one line, for the log: "Awards by year (figure, higher is better than 20, within 10%)". */
+const tileLine = ({ reportName, chart, target }: Dashboard['tiles'][number]): string =>
+  `${reportName} (${[
+    chart,
+    ...(target === null
+      ? []
+      : [`target ${String(target.value)}, ${target.better}, within ${String(target.within)}`]),
+  ].join(', ')})`;
+
 export function dashboardHandlers(deps: InsightDependencies) {
   async function read(tx: Tx, dashboardId: string, membershipId: string): Promise<Dashboard> {
     const row = await visible(tx, membershipId).where('d.id', '=', dashboardId).executeTakeFirst();
@@ -302,39 +311,44 @@ export function dashboardHandlers(deps: InsightDependencies) {
     const before = await own(tx, dashboardId, me);
     const was = await read(tx, dashboardId, me);
     await check(tx, body, me, was.tiles);
-    const changed = [
-      before.name === body.name ? [] : ['name'],
-      before.description === body.description ? [] : ['description'],
-      before.shared_with === body.sharedWith && before.team_id === body.teamId
-        ? []
-        : ['shared_with', 'team_id'],
-    ].flat();
+    const set = {
+      name: body.name,
+      description: body.description,
+      shared_with: body.sharedWith,
+      team_id: body.teamId,
+    };
+    const changed = (['name', 'description', 'shared_with', 'team_id'] as const).filter(
+      (field) => before[field] !== set[field],
+    );
     const tilesChanged =
       JSON.stringify(was.tiles.map(partsOf)) !== JSON.stringify(body.tiles.map(partsOf));
     if (changed.length === 0 && !tilesChanged) return was;
     await db(tx)
       .updateTable('insight.dashboard')
-      .set({
-        name: body.name,
-        description: body.description,
-        shared_with: body.sharedWith,
-        team_id: body.teamId,
-        updated_by: me,
-      })
+      .set({ ...set, updated_by: me })
       .where('id', '=', dashboardId)
       .execute();
     if (tilesChanged) await writeTiles(tx, dashboardId, body.tiles);
+    const now = await read(tx, dashboardId, me);
     await context.audit.record({
       action: 'insight.dashboard.changed',
       entityId: dashboardId,
-      changes: Object.fromEntries(
-        [
-          ...changed.map((field) => `insight.dashboard.${field}`),
-          ...(tilesChanged ? ['insight.dashboard_tile.report_id'] : []),
-        ].map((column): [string, object] => [column, {}]),
-      ),
+      changes: {
+        ...Object.fromEntries(
+          changed.map((field) => [
+            `insight.dashboard.${field}`,
+            { before: before[field], after: set[field] },
+          ]),
+        ),
+        ...(tilesChanged && {
+          'insight.dashboard_tile.report_id': {
+            before: was.tiles.map(tileLine),
+            after: now.tiles.map(tileLine),
+          },
+        }),
+      },
     });
-    return read(tx, dashboardId, me);
+    return now;
   }
 
   async function removeDashboard({ tx, context, input }: Args<DashboardParams>) {

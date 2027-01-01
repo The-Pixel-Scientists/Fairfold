@@ -92,6 +92,7 @@ export function toSummary(row: SummaryRow, names: Names): ResponseSummary {
     followUp: row.followUp,
     assignedTo: row.assignedTo === null ? null : memberOf(names, row.assignedTo),
     followedUpAt: row.followedUpAt?.toISOString() ?? null,
+    updatedAt: row.updatedAt.toISOString(),
   };
 }
 
@@ -229,7 +230,7 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
         ...(found.personId === null ? {} : { subjectPartyId: found.personId }),
       });
     }
-    const after = { ...found, spamReason: reason };
+    const after = { ...found, spamReason: reason, updatedAt: await changedAt(tx, responseId) };
     return toSummary(after, await namesFor(tx, [after]));
   }
 
@@ -239,6 +240,9 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
 
   const unmarkResponseSpam = (args: Args<Tx, { params: { responseId: string } }>) =>
     mark(args, args.input.params.responseId, null);
+
+  /** When the response last changed, once a change to it is written. */
+  const changedAt = async (tx: Tx, responseId: string) => (await read(tx, responseId)).updatedAt;
 
   /** Replaces how far staff have got and who has it; a request that would change nothing writes nothing. */
   async function followUpResponse({
@@ -274,7 +278,8 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
       },
       ...(found.personId === null ? {} : { subjectPartyId: found.personId }),
     });
-    const after = { ...found, followUp, assignedTo, followedUpAt };
+    const updatedAt = await changedAt(tx, found.id);
+    const after = { ...found, followUp, assignedTo, followedUpAt, updatedAt };
     return toSummary(after, await namesFor(tx, [after]));
   }
 
@@ -304,7 +309,7 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
         await deps.queuePlace?.(tx, found.id, { requestId: context.requestId, membershipId: by });
       }
     }
-    const after = { ...found, place };
+    const after = { ...found, place, updatedAt: await changedAt(tx, found.id) };
     return toSummary(after, await namesFor(tx, [after]));
   }
 
@@ -368,7 +373,10 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     const { formId } = input.params;
     await formOf(tx, formId);
     const watching = await deps.store(tx).watch(formId, context.membership.id);
-    return { howOften: watching ?? ('off' as const) };
+    return {
+      howOften: watching.howOften ?? ('off' as const),
+      updatedAt: watching.updatedAt.toISOString(),
+    };
   }
 
   async function setFormWatch({
@@ -379,10 +387,10 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
     const { formId } = input.params;
     const { howOften } = input.body;
     await formOf(tx, formId);
-    await deps
-      .store(tx)
-      .setWatch(formId, context.membership.id, howOften === 'off' ? null : howOften);
-    return { howOften };
+    const store = deps.store(tx);
+    await store.setWatch(formId, context.membership.id, howOften === 'off' ? null : howOften);
+    const { updatedAt } = await store.watch(formId, context.membership.id);
+    return { howOften, updatedAt: updatedAt.toISOString() };
   }
 
   async function getFollowUpsWaiting({ tx, context }: Args<Tx, unknown>) {

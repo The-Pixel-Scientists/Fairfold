@@ -4,6 +4,7 @@
 // API that answers `fetch`, so the real contracts check every request and
 // reply. Not part of the screens.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { Router, SessionProvider } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 import { configure, render } from '@testing-library/react';
@@ -51,11 +52,16 @@ export function problem(
   };
 }
 
+/** Refuses a save because somebody has changed the record since it was opened (ADR 0089). */
+export const stale = { status: staleProblem.status, body: { ...staleProblem, requestId: 'test' } };
+
 export interface Sent {
   /** `POST /console/forms`, without the `/api` prefix, with any query. */
   key: string;
   body: unknown;
   idempotencyKey: string | null;
+  /** When the copy a save was made from was last changed, as the save says (ADR 0089). */
+  openedAt: string | null;
 }
 
 type Handler = Reply | ((body: unknown, sent: readonly Sent[]) => Reply);
@@ -73,7 +79,12 @@ export function stubApi(handlers: Record<string, Handler>): Sent[] {
       const key = `${init.method ?? 'GET'} ${url.replace(/^\/api/, '')}`;
       const body: unknown = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
       const headers = new Headers(init.headers);
-      sent.push({ key, body, idempotencyKey: headers.get('idempotency-key') });
+      sent.push({
+        key,
+        body,
+        idempotencyKey: headers.get('idempotency-key'),
+        openedAt: headers.get(openedAtHeader),
+      });
       const handler =
         handlers[key] ??
         Object.entries(handlers).find(

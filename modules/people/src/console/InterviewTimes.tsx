@@ -31,6 +31,7 @@ import {
   TextField,
   topField,
   typedNumber,
+  useOpened,
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
@@ -169,6 +170,7 @@ function ChangeTimeDialog({ slot, timeZone, onSaved, onClose }: DialogProps & { 
     minutes: String((Date.parse(slot.endsAt) - Date.parse(slot.startsAt)) / 60_000),
     place: slot.place,
   }));
+  const opened = useOpened(slot);
   const set = (key: keyof typeof draft) => (value: string) => {
     setDraft({ ...draft, [key]: value });
   };
@@ -176,14 +178,20 @@ function ChangeTimeDialog({ slot, timeZone, onSaved, onClose }: DialogProps & { 
     ['startsAt', 'minutes', 'place'],
     naming(topField, async () => {
       onSaved(
-        await call(changeInterview, {
-          params: { slotId: slot.id },
-          body: {
-            startsAt: instantOf(timeZone, draft.startsAt, 'startsAt'),
-            minutes: typedNumber(draft.minutes),
-            place: draft.place,
-          },
-        }),
+        await opened((options) =>
+          call(
+            changeInterview,
+            {
+              params: { slotId: slot.id },
+              body: {
+                startsAt: instantOf(timeZone, draft.startsAt, 'startsAt'),
+                minutes: typedNumber(draft.minutes),
+                place: draft.place,
+              },
+            },
+            options,
+          ),
+        ),
       );
     }),
   );

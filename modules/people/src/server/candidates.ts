@@ -350,6 +350,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
         'k.level',
         eb.cast<string | null>('k.seen_on', 'text').as('seen_on'),
         'k.seen_by',
+        'k.updated_at',
       ])
       .where('k.candidate_id', '=', row.id)
       .orderBy('i.position')
@@ -430,6 +431,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
         level: check.level,
         seenOn: check.seen_on,
         seenBy: by(check.seen_by),
+        updatedAt: iso(check.updated_at),
       })),
       moves: moves.map((line) => ({
         id: line.id,

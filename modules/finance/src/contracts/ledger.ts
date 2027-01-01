@@ -42,7 +42,11 @@ export const referenceInputSchema = z.strictObject({
 
 export type ReferenceInput = z.input<typeof referenceInputSchema>;
 
-export const referenceAnswerSchema = z.object({ reference: z.string().nullable() });
+export const referenceAnswerSchema = z.object({
+  reference: z.string().nullable(),
+  /** When it was last set; the start of 1970 where there is none. */
+  updatedAt: z.iso.datetime(),
+});
 
 export type ReferenceAnswer = z.infer<typeof referenceAnswerSchema>;
 
@@ -148,6 +152,7 @@ export const ledgerLayoutAnswerSchema = z.object({
   layout: ledgerLayoutSchema,
   /** False while the shipped layout is in use. */
   saved: z.boolean(),
+  updatedAt: z.iso.datetime().nullable(),
 });
 
 export type LedgerLayoutAnswer = z.infer<typeof ledgerLayoutAnswerSchema>;
@@ -185,6 +190,8 @@ export const ledgerRowSchema = z.object({
   instalmentId: idSchema.nullable(),
   paymentId: idSchema.nullable(),
   paymentReference: z.string().nullable(),
+  /** When that was last set, for a save to say which one it changes; null where there is no payment yet. */
+  paymentReferenceUpdatedAt: z.iso.datetime().nullable(),
   basis: z.enum(['liability', 'contingent']).nullable(),
   status: z.enum(['paid', 'came_back', 'received', 'not_sent', 'waiting', 'in_run']),
 });
@@ -222,6 +229,7 @@ export const getPayeeReference = defineRoute({
 export const setPayeeReference = defineRoute({
   ...prepare,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/payments/payees/:partyId/reference',
   summary: "Set or take away the finance system's reference for a payee",
   params: payee,
@@ -241,6 +249,7 @@ export const getPaymentReference = defineRoute({
 export const setPaymentReference = defineRoute({
   ...prepare,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/payments/requests/:requestId/reference',
   summary: "Set or take away the finance system's reference for a payment",
   params: payment,
@@ -259,6 +268,7 @@ export const getLedgerLayout = defineRoute({
 export const setLedgerLayout = defineRoute({
   ...prepare,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/payments/ledger-layout',
   summary: 'Choose the columns and formats of the ledger export',
   body: ledgerLayoutSchema,

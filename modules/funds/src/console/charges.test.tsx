@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,6 +19,7 @@ import {
   ok,
   open,
   refused,
+  refusedOnce,
   rule,
   RULE,
   session,
@@ -285,5 +287,28 @@ describe('the charges an organisation sets', () => {
     expect(await screen.findByText('Administration archived.')).toBeTruthy();
     expect(screen.getByText('Archived')).toBeTruthy();
     expect(sent.to(key)).toEqual([{ name: 'Administration', archived: true }]);
+  });
+
+  it('archives one that somebody has changed since only once the list shows what they did', async () => {
+    const openedAt: (string | null)[] = [];
+    const newer = rule({ name: 'Running costs', updatedAt: '2026-12-02T09:00:00.000Z' });
+    let list = chargeRules();
+    stubFetch({
+      ...page(),
+      [RULES]: () => ok(list),
+      [`PUT /fund-charge-rules/${RULE}`]: refusedOnce(openedAt, chargeRules({ rules: [] })),
+    });
+    open('/funds/charges', manager);
+    await userEvent.click(
+      await screen.findByRole('button', { name: /^Archive\s*Administration$/ }),
+    );
+    list = chargeRules({ rules: [{ ...newer, funds: 1 }] });
+    await userEvent.click(screen.getByRole('button', { name: 'Archive it' }));
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(await screen.findByText('Archive Running costs?')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Archive it' }));
+    await waitFor(() => {
+      expect(openedAt).toEqual([rule().updatedAt, newer.updatedAt]);
+    });
   });
 });

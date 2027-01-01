@@ -34,7 +34,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Action, Column } from '@pixel-scientists/ui';
-import { refuseFields } from '@pixel-scientists/ui/tool';
+import { orReadAgain, refuseFields, useOpened } from '@pixel-scientists/ui/tool';
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { currencyName, plainNumber } from '@pixel-scientists/domain/platform';
 import { useState } from 'react';
@@ -668,9 +668,14 @@ function RenameDialog({
   onSaved: (list: ChargeRuleList) => void;
 }) {
   const [name, setName] = useState(rule.name);
+  const opened = useOpened(rule);
   const form = useSubmit(['name'], async () => {
     if (name.trim() === '') refuse('name', fundsMessages.chargeName);
-    onSaved(await changeChargeRule(rule.id, { name, archived: rule.archived }));
+    onSaved(
+      await opened((options) =>
+        changeChargeRule(rule.id, { name, archived: rule.archived }, options),
+      ),
+    );
   });
   return (
     <FormDialog title={`Rename ${rule.name}`} submit="Save name" form={form} onClose={onClose}>
@@ -684,6 +689,13 @@ function Rules({ loaded, action }: { loaded: ChargeRuleList; action: Action }) {
   const [list, setList] = useState(loaded);
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<ChargeRule | null>(null);
+  const setArchived = (rule: ChargeRule, archived: boolean) =>
+    orReadAgain(
+      changeChargeRule(rule.id, { name: rule.name, archived }, { openedAt: rule.updatedAt }),
+      async () => {
+        setList(await loadChargeRules());
+      },
+    );
   const columns: readonly Column<ChargeRule>[] = [
     {
       key: 'name',
@@ -721,7 +733,7 @@ function Rules({ loaded, action }: { loaded: ChargeRuleList; action: Action }) {
                   <Button
                     onClick={() =>
                       void action.run(
-                        () => changeChargeRule(rule.id, { name: rule.name, archived: false }),
+                        () => setArchived(rule, false),
                         (saved) => {
                           setList(saved);
                           return `${rule.name} can be put on funds again.`;
@@ -744,7 +756,7 @@ function Rules({ loaded, action }: { loaded: ChargeRuleList; action: Action }) {
                     submit="Archive it"
                     tone="primary"
                     variant="secondary"
-                    action={() => changeChargeRule(rule.id, { name: rule.name, archived: true })}
+                    action={() => setArchived(rule, true)}
                     onDone={(saved) => {
                       setList(saved);
                       action.say(`${rule.name} archived.`);

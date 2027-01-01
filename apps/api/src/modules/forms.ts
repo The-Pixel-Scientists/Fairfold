@@ -66,6 +66,7 @@ import { readStored as readTenantFields } from '../platform/settings/fields.ts';
 import type { TenantTransaction } from '../database.ts';
 import { alsoNeeds } from '../policy/also-needs.ts';
 import { route, type Route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { formsEmailJobs, placeSendQueue, queueAbout, receiptSendQueue } from './forms-emails.ts';
 import {
   draftChanged,
@@ -73,7 +74,7 @@ import {
   portalProblems,
   publicProblems,
 } from './forms-public.ts';
-import { formsResponseStore } from './forms-responses-store.ts';
+import { formsResponseStore, watchChange } from './forms-responses-store.ts';
 import { embedFunder, formsStore } from './forms-store.ts';
 import { formsRepoint } from './forms-repoint.ts';
 import { formsWarehouse } from './forms-warehouse.ts';
@@ -84,6 +85,9 @@ import type { ModuleFactory } from './types.ts';
 
 /** Room for a definition at its limit, written with spaces, in a request; the contract's schema checks the size itself. */
 const DRAFT_BODY_LIMIT_BYTES = 2 * FORM_DEFINITION_MAX_BYTES;
+
+const formChange = changeOf('forms.form', 'formId');
+const responseChange = changeOf('forms.response', 'responseId');
 
 export const formsComposition: ModuleFactory = ({
   database,
@@ -190,7 +194,7 @@ export const formsComposition: ModuleFactory = ({
     route(consoleResponseRoutes.getResponseTrend, unlessApplied(responses.getResponseTrend)),
     route(consoleResponseRoutes.compareAnswers, unlessApplied(responses.compareAnswers)),
     route(consoleResponseRoutes.getFormWatch, responses.getFormWatch),
-    route(consoleResponseRoutes.setFormWatch, responses.setFormWatch),
+    route(consoleResponseRoutes.setFormWatch, responses.setFormWatch, watchChange),
     route(
       consoleResponseRoutes.exportResponses,
       alsoNeeds('forms.responses.read', unlessApplied(responses.exportResponses)),
@@ -198,8 +202,8 @@ export const formsComposition: ModuleFactory = ({
     route(consoleResponseRoutes.getResponse, unlessApplied(responses.getResponse)),
     route(consoleResponseRoutes.markResponseSpam, unlessApplied(responses.markResponseSpam)),
     route(consoleResponseRoutes.unmarkResponseSpam, unlessApplied(responses.unmarkResponseSpam)),
-    route(consoleResponseRoutes.followUpResponse, unlessApplied(responses.followUpResponse)),
-    route(consoleResponseRoutes.setResponsePlace, unlessApplied(responses.setResponsePlace)),
+    route(consoleResponseRoutes.followUpResponse, unlessApplied(responses.followUpResponse), responseChange),
+    route(consoleResponseRoutes.setResponsePlace, unlessApplied(responses.setResponsePlace), responseChange),
     route(consoleResponseRoutes.listResponseNotes, unlessApplied(responses.listResponseNotes)),
     route(consoleResponseRoutes.addResponseNote, unlessApplied(responses.addResponseNote), {
       replay: ({ tx, context, input, id }) =>
@@ -244,14 +248,14 @@ export const formsComposition: ModuleFactory = ({
           parts: [{ table: 'forms.form_version', column: 'form_id' }],
         }),
       ),
-      route(updateFormSettings, staff.updateFormSettings),
+      route(updateFormSettings, staff.updateFormSettings, formChange),
       route(copyForm, staff.copyForm, { replay: readForm }),
       route(closeForm, staff.closeForm),
       route(archiveForm, staff.archiveForm),
       route(restoreForm, staff.restoreForm),
       route(listFormRetention, staff.listFormRetention),
       route(getFormRetention, staff.getFormRetention),
-      route(updateFormRetention, staff.updateFormRetention),
+      route(updateFormRetention, staff.updateFormRetention, formChange),
       route(getFormDraft, staff.getFormDraft),
       route(saveFormDraft, staff.saveFormDraft, {
         bodyLimit: DRAFT_BODY_LIMIT_BYTES,

@@ -32,9 +32,12 @@ const TABLES = {
   'dca.shared_cost': sql.table('dca.shared_cost'),
   'dca.support': sql.table('dca.support'),
   'engage.event': sql.table('engage.event'),
+  'engage.event_attendee': sql.table('engage.event_attendee'),
   'engage.mailing': sql.table('engage.mailing'),
   'engage.mailing_template': sql.table('engage.mailing_template'),
   'engage.story': sql.table('engage.story'),
+  'engage.story_picture': sql.table('engage.story_picture'),
+  'finance.owed': sql.table('finance.owed'),
   'finder.answer': sql.table('finder.answer'),
   'finder.bid': sql.table('finder.bid'),
   'finder.bid_question': sql.table('finder.bid_question'),
@@ -54,7 +57,10 @@ const TABLES = {
   'fundraising.payment_source': sql.table('fundraising.payment_source'),
   'fundraising.promise': sql.table('fundraising.promise'),
   'forms.form': sql.table('forms.form'),
+  'forms.response': sql.table('forms.response'),
+  'funds.charge_rule': sql.table('funds.charge_rule'),
   'funds.fund': sql.table('funds.fund'),
+  'funds.period': sql.table('funds.period'),
   'governance.board': sql.table('governance.board'),
   'governance.board_member': sql.table('governance.board_member'),
   'governance.decision_record': sql.table('governance.decision_record'),
@@ -99,6 +105,7 @@ const TABLES = {
   'passport.request_template': sql.table('passport.request_template'),
   'passport.share': sql.table('passport.share'),
   'people.candidate': sql.table('people.candidate'),
+  'people.slot': sql.table('people.slot'),
   'people.vacancy': sql.table('people.vacancy'),
   'privacy.breach': sql.table('privacy.breach'),
   'privacy.dpia': sql.table('privacy.dpia'),
@@ -140,6 +147,7 @@ const SETTINGS = {
   'cases.setting': sql.table('cases.setting'),
   'crm.mail_log_address': sql.table('crm.mail_log_address'),
   'dca.settings': sql.table('dca.settings'),
+  'finance.ledger_layout': sql.table('finance.ledger_layout'),
   'finance.owed_settings': sql.table('finance.owed_settings'),
   'finder.setting': sql.table('finder.setting'),
   'fundraising.settings': sql.table('fundraising.settings'),
@@ -151,6 +159,7 @@ const SETTINGS = {
   'grants.agreement_setting': sql.table('grants.agreement_setting'),
   'grants.rating_setting': sql.table('grants.rating_setting'),
   'governance.register_setting': sql.table('governance.register_setting'),
+  'insight.disclosure_rule': sql.table('insight.disclosure_rule'),
   'membership.setting': sql.table('membership.setting'),
   'passport.profile': sql.table('passport.profile'),
   'people.setting': sql.table('people.setting'),
@@ -178,3 +187,9 @@ export async function lockTenantChange<DB>(trx: Transaction<DB>): Promise<Date |
   `.execute(trx);
   return rows[0]?.updated_at ?? null;
 }
+
+/**
+ * The member whose request this transaction runs, as withTenant() set them, or
+ * null. For a record that is each member's own, such as how they follow a form.
+ */
+export const theMember = sql<string>`NULLIF(pg_catalog.current_setting('app.membership_id', true), '')::uuid`;

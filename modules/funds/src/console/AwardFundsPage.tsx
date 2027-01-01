@@ -19,6 +19,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { orReadAgain, useOpened } from '@pixel-scientists/ui/tool';
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { useState } from 'react';
 
@@ -97,9 +98,10 @@ function PaymentDialog({
 }) {
   const split = useSplit(payment.funds, award.currency);
   const [warned, setWarned] = useState(false);
+  const opened = useOpened(payment);
   const form = useSubmit(splitFields(split.rows.length, PAYMENT), async () => {
     try {
-      onSaved(await savePayment(award.id, payment.id, split.body));
+      onSaved(await opened((options) => savePayment(award.id, payment.id, split.body, options)));
     } catch (error) {
       if (error instanceof Error && error.message === fundsRefusals.warned) setWarned(true);
       throw error instanceof ProblemError ? ofPayment(error) : error;
@@ -139,9 +141,10 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
   const { noun, amount, open } = useNouns[award.use];
   const split = useSplit(award.funds, award.currency);
   useRecordTitle(`Funds for ${award.name}`);
+  const opened = useOpened(loaded.award);
   const form = useSubmit(splitFields(split.rows.length), async () => {
     try {
-      setAward(await saveAward(award.id, split.body));
+      setAward(await opened((options) => saveAward(award.id, split.body, options)));
       setWarned(false);
       action.say(`The funds for this ${noun} are saved.`);
     } catch (error) {
@@ -201,7 +204,18 @@ function Award({ loaded }: { loaded: Awaited<ReturnType<typeof load>> }) {
                   <Button
                     onClick={() =>
                       void action.run(
-                        () => savePayment(award.id, payment.id, { funds: [], reason: '' }),
+                        () =>
+                          orReadAgain(
+                            savePayment(
+                              award.id,
+                              payment.id,
+                              { funds: [], reason: '' },
+                              { openedAt: payment.updatedAt },
+                            ),
+                            async () => {
+                              setAward(await loadAward(award.id));
+                            },
+                          ),
                         (saved) => {
                           setAward(saved);
                           return `This payment now follows the ${noun}.`;

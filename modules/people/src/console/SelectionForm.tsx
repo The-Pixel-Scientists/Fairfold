@@ -25,6 +25,7 @@ import {
   send,
   TextField,
   typedNumber,
+  useOpened,
   without,
   wrongIn,
 } from '@pixel-scientists/ui/tool';
@@ -202,14 +203,18 @@ export function SelectionForm({
   const [draft, setDraft] = useState(initial);
   const [done, setDone] = useState(false);
   useLeaveGuard(!done && draft !== initial);
+  const opened = useOpened(vacancy);
   const advertised = vacancy.openedAt !== null;
   const form = useSubmit(
     fieldsOf(draft),
     naming(pathField, async () => {
-      const saved = await call(saveVacancySelection, {
-        params: { vacancyId: vacancy.id },
-        body: inputOf(draft),
-      });
+      const saved = await opened((options) =>
+        call(
+          saveVacancySelection,
+          { params: { vacancyId: vacancy.id }, body: inputOf(draft) },
+          options,
+        ),
+      );
       setDone(true);
       onSaved(saved);
     }),

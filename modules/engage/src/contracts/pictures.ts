@@ -60,6 +60,7 @@ export const storyPictureSchema = z.object({
   agreed: z.boolean(),
   /** When it was taken away and its file deleted. */
   removedAt: timestampSchema.nullable(),
+  updatedAt: timestampSchema,
 });
 
 export type StoryPicture = z.infer<typeof storyPictureSchema>;

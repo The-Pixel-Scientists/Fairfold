@@ -19,12 +19,15 @@ import type {
   ReferenceSubject,
 } from '../contracts/index.ts';
 import {
+  changesBetween,
   financeDb,
+  iso,
   type Args,
   type FinanceDependencies,
   type LedgerGrant,
   type Tx,
 } from './context.ts';
+import { NEVER } from './last-changes.ts';
 import { ledgerCsv } from './ledger-csv.ts';
 
 const UNIQUE_VIOLATION = '23505';
@@ -50,14 +53,18 @@ export function ledgerHandlers(deps: FinanceDependencies) {
     }
     return financeDb(tx)
       .selectFrom('finance.reference')
-      .select(['id', 'reference'])
+      .select(['id', 'reference', 'updated_at'])
       .where(subjectColumn(subject), '=', subjectId)
       .forUpdate()
       .executeTakeFirst();
   }
 
   async function getReference(tx: Tx, subject: Subject): Promise<ReferenceAnswer> {
-    return { reference: (await referenceOf(tx, subject))?.reference ?? null };
+    const found = await referenceOf(tx, subject);
+    return {
+      reference: found?.reference ?? null,
+      updatedAt: iso(found?.updated_at ?? NEVER),
+    };
   }
 
   async function setReference(
@@ -68,8 +75,17 @@ export function ledgerHandlers(deps: FinanceDependencies) {
   ): Promise<ReferenceAnswer> {
     const input = { params: subject };
     const found = await referenceOf(tx, subject);
-    if ((found?.reference ?? null) === reference) return { reference };
+    if ((found?.reference ?? null) === reference) return getReference(tx, subject);
     const db = financeDb(tx);
+    const record = (entityId: string) =>
+      context.audit.record({
+        action: 'finance.reference.changed',
+        entityId,
+        changes: {
+          'finance.reference.reference': { before: found?.reference ?? null, after: reference },
+        },
+        ...(input.params.subject === 'payee' ? { subjectPartyId: input.params.subjectId } : {}),
+      });
     let id: string;
     try {
       if (found === undefined) {
@@ -85,6 +101,8 @@ export function ledgerHandlers(deps: FinanceDependencies) {
           .returning('id')
           .executeTakeFirstOrThrow());
       } else if (reference === null) {
+        // Audited first, while the row still says whose payee it was.
+        await record(found.id);
         await db.deleteFrom('finance.reference').where('id', '=', found.id).execute();
         id = found.id;
       } else {
@@ -99,24 +117,17 @@ export function ledgerHandlers(deps: FinanceDependencies) {
       if (isTaken(error)) throw deps.refuse(409, financeRefusals.referenceChanged);
       throw error;
     }
-    await context.audit.record({
-      action: 'finance.reference.changed',
-      entityId: id,
-      changes: {
-        'finance.reference.reference': { before: found?.reference ?? null, after: reference },
-      },
-      ...(input.params.subject === 'payee' ? { subjectPartyId: input.params.subjectId } : {}),
-    });
-    return { reference };
+    if (reference !== null) await record(id);
+    return getReference(tx, subject);
   }
 
   async function storedLayout(tx: Tx): Promise<LedgerLayoutAnswer> {
     const row = await financeDb(tx)
       .selectFrom('finance.ledger_layout')
-      .select(['columns', 'date_format', 'amount_format', 'header'])
+      .select(['columns', 'date_format', 'amount_format', 'header', 'updated_at'])
       .executeTakeFirst();
     return row === undefined
-      ? { layout: DEFAULT_LEDGER_LAYOUT, saved: false }
+      ? { layout: DEFAULT_LEDGER_LAYOUT, saved: false, updatedAt: null }
       : {
           layout: {
             columns: row.columns as LedgerLayout['columns'],
@@ -125,6 +136,7 @@ export function ledgerHandlers(deps: FinanceDependencies) {
             header: row.header,
           },
           saved: true,
+          updatedAt: iso(row.updated_at),
         };
   }
 
@@ -135,35 +147,56 @@ export function ledgerHandlers(deps: FinanceDependencies) {
     context,
     input,
   }: Args<{ body: LedgerLayout }>): Promise<LedgerLayoutAnswer> {
-    const { columns, dateFormat, amountFormat, header } = input.body;
-    const values = {
+    const columnsOf = ({ columns, dateFormat, amountFormat, header }: LedgerLayout) => ({
       columns,
       date_format: dateFormat,
       amount_format: amountFormat,
       header,
-      updated_by: context.membership.id,
-    };
+    });
+    const before = (await storedLayout(tx)).layout;
+    const values = { ...columnsOf(input.body), updated_by: context.membership.id };
     const { id } = await financeDb(tx)
       .insertInto('finance.ledger_layout')
       .values((eb) => ({ tenant_id: eb.fn<string>('app.current_tenant_id', []), ...values }))
       .onConflict((conflict) => conflict.column('tenant_id').doUpdateSet(values))
       .returning('id')
       .executeTakeFirstOrThrow();
-    await context.audit.record({ action: 'finance.ledger_layout.changed', entityId: id });
+    await context.audit.record({
+      action: 'finance.ledger_layout.changed',
+      entityId: id,
+      changes: changesBetween('finance.ledger_layout', columnsOf(before), columnsOf(input.body)),
+    });
     return storedLayout(tx);
   }
+
+  type References = Awaited<ReturnType<typeof referencesOf>>;
+
+  /** A payment's own reference, for its row of the export, with when it was set. */
+  const referenceShown = ({ requests }: References, requestId: string) => {
+    const found = requests.get(requestId);
+    return {
+      paymentReference: found?.reference ?? null,
+      paymentReferenceUpdatedAt: iso(found?.updatedAt ?? NEVER),
+    };
+  };
 
   /** The references of these payees and payment requests. */
   async function referencesOf(
     tx: Tx,
     payees: readonly string[],
     requests: readonly string[],
-  ): Promise<{ payees: Map<string, string>; requests: Map<string, string> }> {
-    const found = { payees: new Map<string, string>(), requests: new Map<string, string>() };
+  ): Promise<{
+    payees: Map<string, string>;
+    requests: Map<string, { reference: string; updatedAt: Date }>;
+  }> {
+    const found = {
+      payees: new Map<string, string>(),
+      requests: new Map<string, { reference: string; updatedAt: Date }>(),
+    };
     if (payees.length === 0 && requests.length === 0) return found;
     const rows = await financeDb(tx)
       .selectFrom('finance.reference')
-      .select(['payee_party_id', 'payment_request_id', 'reference'])
+      .select(['payee_party_id', 'payment_request_id', 'reference', 'updated_at'])
       .where((eb) =>
         eb.or([
           ...(payees.length > 0 ? [eb('payee_party_id', 'in', [...new Set(payees)])] : []),
@@ -174,7 +207,10 @@ export function ledgerHandlers(deps: FinanceDependencies) {
     for (const row of rows) {
       if (row.payee_party_id !== null) found.payees.set(row.payee_party_id, row.reference);
       if (row.payment_request_id !== null) {
-        found.requests.set(row.payment_request_id, row.reference);
+        found.requests.set(row.payment_request_id, {
+          reference: row.reference,
+          updatedAt: row.updated_at,
+        });
       }
     }
     return found;
@@ -268,7 +304,7 @@ export function ledgerHandlers(deps: FinanceDependencies) {
         grantReference: grant?.reference ?? null,
         instalmentId: grant === undefined ? null : row.source_id,
         paymentId: row.id,
-        paymentReference: references.requests.get(row.id) ?? null,
+        ...referenceShown(references, row.id),
         basis: null,
         status: 'paid',
       };
@@ -313,6 +349,7 @@ export function ledgerHandlers(deps: FinanceDependencies) {
       instalmentId: null,
       paymentId: null,
       paymentReference: row.repaymentReference,
+      paymentReferenceUpdatedAt: null,
       basis: null,
       status: 'received',
     }));
@@ -383,8 +420,9 @@ export function ledgerHandlers(deps: FinanceDependencies) {
         grantReference: row.reference,
         instalmentId: row.source.id,
         paymentId: request?.id ?? null,
-        paymentReference:
-          request === undefined ? null : (references.requests.get(request.id) ?? null),
+        ...(request === undefined
+          ? { paymentReference: null, paymentReferenceUpdatedAt: null }
+          : referenceShown(references, request.id)),
         basis: row.basis,
         status: request === undefined ? 'not_sent' : request.run_id === null ? 'waiting' : 'in_run',
       });

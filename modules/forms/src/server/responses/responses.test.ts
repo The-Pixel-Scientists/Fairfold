@@ -68,6 +68,7 @@ const summary: SummaryRow = {
   followUp: 'new',
   assignedTo: null,
   followedUpAt: null,
+  updatedAt: new Date('2027-03-01T10:00:00.123Z'),
 };
 
 const detail = (change: Partial<DetailRow> = {}): DetailRow => ({

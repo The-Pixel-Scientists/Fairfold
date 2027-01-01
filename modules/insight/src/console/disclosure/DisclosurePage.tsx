@@ -14,6 +14,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import { disclosureFloor } from '../../contracts/index.ts';
@@ -46,6 +47,7 @@ function Change({
   useEffect(() => {
     first.current?.focus();
   }, []);
+  const opened = useOpened(rule);
   const form = useSubmit(FIELDS, async (data) => {
     const threshold = Number(data.get('threshold'));
     const minimumGroup = Number(data.get('minimumGroup'));
@@ -58,7 +60,9 @@ function Change({
         : []),
     ];
     if (errors.length > 0) throw new ProblemError(400, 'Check the numbers.', { errors });
-    const changed = await stepUp.run(() => changeDisclosureRule({ threshold, minimumGroup }));
+    const changed = await stepUp.run(() =>
+      opened((options) => changeDisclosureRule({ threshold, minimumGroup }, options)),
+    );
     if (changed !== null) onChanged(changed);
   });
   return (

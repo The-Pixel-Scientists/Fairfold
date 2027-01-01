@@ -95,8 +95,8 @@ export const saveFund = (fundId: string | null, body: FundInput, options: Opened
 export const closeFund = (fundId: string) => call(routes.closeFund, { params: { fundId } });
 export const reopenFund = (fundId: string) => call(routes.reopenFund, { params: { fundId } });
 
-export const setBudget = (fundId: string, periodId: string, body: BudgetInput) =>
-  call(routes.setFundBudget, { params: { fundId, periodId }, body });
+export const setBudget = (fundId: string, periodId: string, body: BudgetInput, options: OpenedAt) =>
+  call(routes.setFundBudget, { params: { fundId, periodId }, body }, options);
 
 export const loadFigures = (fundId: string) =>
   call(routes.listAccountsFigures, { params: { fundId } });
@@ -126,8 +126,8 @@ export const endFundCharge = (fundId: string, fundChargeId: string, body: FundCh
 
 export const loadChargeRules = () => call(routes.listChargeRules, {});
 export const createChargeRule = (body: ChargeRuleInput) => call(routes.createChargeRule, { body });
-export const changeChargeRule = (ruleId: string, body: ChargeRuleChange) =>
-  call(routes.changeChargeRule, { params: { ruleId }, body });
+export const changeChargeRule = (ruleId: string, body: ChargeRuleChange, options: OpenedAt) =>
+  call(routes.changeChargeRule, { params: { ruleId }, body }, options);
 
 /** What is due on one fund, or on every fund when `fundId` is empty. */
 export const loadDueCharges = (fundId: string) =>
@@ -149,10 +149,10 @@ export async function loadBudgets(period: string) {
   return { ...budgets, periods };
 }
 
-export const savePeriod = (periodId: string | null, body: PeriodInput) =>
+export const savePeriod = (periodId: string | null, body: PeriodInput, options: OpenedAt) =>
   periodId === null
     ? call(routes.createPeriod, { body })
-    : call(routes.updatePeriod, { params: { periodId }, body });
+    : call(routes.updatePeriod, { params: { periodId }, body }, options);
 export const closePeriod = (periodId: string) => call(routes.closePeriod, { params: { periodId } });
 export const reopenPeriod = (periodId: string) =>
   call(routes.reopenPeriod, { params: { periodId } });
@@ -182,10 +182,14 @@ export async function findAward(awardId: string) {
 }
 export const checkAward = (awardId: string, body: UseInput) =>
   call(routes.checkAwardFunds, { params: { awardId }, body });
-export const saveAward = (awardId: string, body: UseInput) =>
-  call(routes.setAwardFunds, { params: { awardId }, body });
-export const savePayment = (awardId: string, paymentId: string, body: UseInput) =>
-  call(routes.setPaymentFunds, { params: { awardId, paymentId }, body });
+export const saveAward = (awardId: string, body: UseInput, options: OpenedAt) =>
+  call(routes.setAwardFunds, { params: { awardId }, body }, options);
+export const savePayment = (
+  awardId: string,
+  paymentId: string,
+  body: UseInput,
+  options: OpenedAt,
+) => call(routes.setPaymentFunds, { params: { awardId, paymentId }, body }, options);
 
 /** The most funds a list to choose from offers, a page of the list at a time. */
 const MOST_CHOICES = 1000;

@@ -68,6 +68,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
         't.ends_at',
         't.place',
         't.outcome',
+        't.updated_at',
         't.candidate_id',
         'c.number',
         'c.person_id',
@@ -162,6 +163,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
                 name: hides(slot.candidate_id) ? null : named(slot.person_id),
               },
         outcome: slot.outcome as Slot['outcome'],
+        updatedAt: iso(slot.updated_at),
       })),
       waiting: waiting.map((row) => ({
         id: row.id,
@@ -256,11 +258,12 @@ export function interviewHandlers(deps: PeopleDependencies) {
     if (slot.candidate_id !== null) throw refuse('slotBooked');
     const starts = new Date(startsAt);
     if (starts <= now()) throw field('startsAt', 'slotPast');
+    const ends = new Date(starts.getTime() + minutes * MINUTE);
     await peopleDb(tx)
       .updateTable('people.slot')
       .set({
         starts_at: starts,
-        ends_at: new Date(starts.getTime() + minutes * MINUTE),
+        ends_at: ends,
         place,
         updated_by: context.membership.id,
       })
@@ -271,6 +274,8 @@ export function interviewHandlers(deps: PeopleDependencies) {
       entityId: slot.id,
       changes: {
         'people.slot.starts_at': { before: iso(slot.starts_at), after: iso(starts) },
+        'people.slot.ends_at': { before: iso(slot.ends_at), after: iso(ends) },
+        'people.slot.place': { before: slot.place, after: place },
       },
     });
     return toList(tx, context, slot.vacancy_id);

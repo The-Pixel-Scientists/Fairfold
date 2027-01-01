@@ -142,6 +142,8 @@ export const serviceLinkSchema = z.object({
   purpose: consentPurposeSchema.nullable(),
   status: z.enum(serviceLinkStatuses),
   problem: z.enum(serviceProblems).nullable(),
+  /** When its key was last given. The rest of the link moves as people are sent. */
+  keyChangedAt: timestampSchema,
   /** When everyone waiting had last been dealt with. */
   syncedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
@@ -273,6 +275,7 @@ export const mailingServiceRoutes = {
     ...manage,
     method: 'PUT',
     path: '/console/mailing-service/key',
+    refusesStale: true,
     summary: 'Give the link a new key for the same account',
     body: serviceKeyInputSchema,
     ...answer,

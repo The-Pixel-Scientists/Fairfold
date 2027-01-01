@@ -224,6 +224,7 @@ function Grid({
           setMinor={editing.setMinor}
           movedMinor={editing.movedMinor}
           note={editing.note}
+          updatedAt={editing.updatedAt}
           onClose={() => {
             setEditing(null);
           }}

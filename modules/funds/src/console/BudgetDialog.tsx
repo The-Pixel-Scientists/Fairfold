@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { CurrencyInput, FormDialog, FormField, Textarea, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { useState } from 'react';
 
@@ -27,6 +28,7 @@ export function BudgetDialog({
   setMinor,
   movedMinor,
   note: savedNote,
+  updatedAt,
   onClose,
   onSaved,
 }: {
@@ -35,6 +37,7 @@ export function BudgetDialog({
   setMinor: number | null;
   movedMinor: number;
   note: string;
+  updatedAt: string;
   onClose: () => void;
   onSaved: (budgets: FundBudgets) => void;
 }) {
@@ -42,9 +45,12 @@ export function BudgetDialog({
     setMinor === null ? null : { amountMinor: setMinor, currency: fund.currency },
   );
   const [note, setNote] = useState(savedNote);
+  const opened = useOpened({ updatedAt });
   const form = useSubmit(['amountMinor', 'note'], async () => {
     const amountMinor = minorOf(amount) ?? refuse('amountMinor', fundsMessages.budgetAmount);
-    onSaved(await setBudget(fund.id, period.id, { amountMinor, note }));
+    onSaved(
+      await opened((options) => setBudget(fund.id, period.id, { amountMinor, note }, options)),
+    );
   });
   return (
     <FormDialog

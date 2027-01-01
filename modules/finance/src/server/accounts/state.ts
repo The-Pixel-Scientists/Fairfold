@@ -90,6 +90,9 @@ function linkQuery(tx: Tx) {
       'refreshed_at',
       'checked_at',
       'created_at',
+      'settings_changed_at',
+      'credentials_changed_at',
+      'layout_changed_at',
     ])
     .where('status', '!=', 'ended');
 }
@@ -123,6 +126,9 @@ export async function openLink(tx: Tx, lock = false): Promise<AccountsLink | nul
     refreshedAt: isoOrNull(row.refreshed_at),
     checkedAt: isoOrNull(row.checked_at),
     createdAt: iso(row.created_at),
+    settingsUpdatedAt: iso(row.settings_changed_at),
+    credentialsUpdatedAt: iso(row.credentials_changed_at),
+    layoutUpdatedAt: iso(row.layout_changed_at),
     settings,
     layout: row.file_layout === null ? null : fileLayoutSchema.parse(row.file_layout),
   };
@@ -161,10 +167,20 @@ export async function readItems(tx: Tx, linkId: string): Promise<PackageItem[]> 
 
 const mappingKey = (subject: string, key: string) => `${subject} ${key}`;
 
-export async function readMappings(tx: Tx, linkId: string): Promise<ReadonlyMap<string, Mapping>> {
+export async function readMappings(
+  tx: Tx,
+  linkId: string,
+): Promise<ReadonlyMap<string, Mapping & { readonly updatedAt: string }>> {
   const rows = await financeDb(tx)
     .selectFrom('finance.accounts_mapping')
-    .select(['subject', 'subject_key', 'account_code', 'income_account_code', 'option_id'])
+    .select([
+      'subject',
+      'subject_key',
+      'account_code',
+      'income_account_code',
+      'option_id',
+      'updated_at',
+    ])
     .where('link_id', '=', linkId)
     .execute();
   return new Map(
@@ -174,6 +190,7 @@ export async function readMappings(tx: Tx, linkId: string): Promise<ReadonlyMap<
         accountCode: row.account_code,
         incomeAccountCode: row.income_account_code,
         optionId: row.option_id,
+        updatedAt: iso(row.updated_at),
       },
     ]),
   );

@@ -30,6 +30,7 @@ import {
   type PeopleDependencies,
   type Tx,
 } from './context.ts';
+import { NEVER } from './last-changes.ts';
 import { candidateRows, moving, type CandidateRow } from './moves.ts';
 import {
   doesStep,
@@ -280,6 +281,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
               comment: sheet.comment,
             })),
       nextId: (left?.find((one) => one.number > row.number) ?? left?.[0])?.id ?? null,
+      updatedAt: iso(mine?.changedAt ?? NEVER),
     };
     return page;
   }

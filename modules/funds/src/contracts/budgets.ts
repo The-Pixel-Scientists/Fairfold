@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { figuresSchema, fundRowSchema } from './funds.ts';
 import { fundsMessages } from './messages.ts';
 import { periodSchema } from './periods.ts';
-import { amount, paragraphs } from './schemas.ts';
+import { amount, paragraphs, timestampSchema } from './schemas.ts';
 
 export const budgetInputSchema = z.strictObject({
   amountMinor: amount(fundsMessages.budgetAmount, 0),
@@ -26,6 +26,8 @@ const position = {
   /** Approved moves in, less those out. */
   movedMinor: z.int(),
   note: z.string(),
+  /** When it was last set; the start of 1970 where it never was. */
+  updatedAt: timestampSchema,
   figures: figuresSchema,
 };
 

@@ -32,6 +32,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Action, Column, StepUp } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import {
@@ -185,9 +186,10 @@ function SettingsForm({
   const set = (values: Partial<AccountsLinkSettings>) => {
     setDraft((now) => ({ ...now, ...values }));
   };
+  const opened = useOpened({ updatedAt: link.settingsUpdatedAt });
   const form = useSubmit(FIELDS, async () => {
-    const saved = await stepUp.run(() => saveAccountsSettings(draft));
-    if (saved !== null) onSaved(saved);
+    const saved = await stepUp.run(() => opened((options) => saveAccountsSettings(draft, options)));
+    if (saved !== null) onSaved(saved.overview);
   });
   const category = (id: 'programmeCategoryId' | 'fundCategoryId', label: string, hint: string) => (
     <FormField id={id} label={label} hint={hint} error={form.errorFor(id)}>
@@ -404,10 +406,13 @@ function MappingDialog({
     ({ id }) => id === categoryFor(link.settings, mapping.subject),
   );
   const isFund = mapping.subject === 'fund';
+  const opened = useOpened(mapping);
   const form = useSubmit(['accountCode', 'incomeAccountCode', 'optionId'], async () => {
     const { subject, key } = mapping;
     const saved = await stepUp.run(() =>
-      saveMapping({ subject, key, accountCode, incomeAccountCode, optionId }),
+      opened((options) =>
+        saveMapping({ subject, key, accountCode, incomeAccountCode, optionId }, options),
+      ),
     );
     if (saved !== null) onSaved(saved);
   });
@@ -666,8 +671,11 @@ function CredentialsDialog({
   const [accountName, setAccountName] = useState(link.accountName ?? '');
   const [secret, setSecret] = useState('');
   const [signInAs, setSignInAs] = useState(link.signInAs);
+  const opened = useOpened({ updatedAt: link.credentialsUpdatedAt });
   const form = useSubmit(['accountName', 'secret', 'signInAs'], async () => {
-    const saved = await stepUp.run(() => saveCredentials({ accountName, secret, signInAs }));
+    const saved = await stepUp.run(() =>
+      opened((options) => saveCredentials({ accountName, secret, signInAs }, options)),
+    );
     if (saved !== null) onSaved(saved);
   });
   return (

@@ -24,6 +24,7 @@ import {
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused, sending } from './older-copy.ts';
 import {
   answer,
   programmeBody,
@@ -65,6 +66,7 @@ interface Event {
     organisationName: string | null;
     status: string;
     source: string;
+    updatedAt: string;
   }[];
 }
 
@@ -250,6 +252,33 @@ describe('events', () => {
       expect.objectContaining({ eventId: event.id, status: 'spoke' }) as unknown,
     ]);
     await answer<Problem>(send('GET', '/console/event-attendance'), 400);
+  });
+
+  it('changes nobody’s part from a copy somebody has changed since, and keeps who they came for (ADR 0089)', async () => {
+    const event = await anEvent();
+    const organisation = await anOrganisation();
+    const { attendees } = await answer<Event>(
+      record(event.id, await aPerson(), 'registered', organisation),
+    );
+    const id = attendees[0]?.id ?? '';
+    await expectOlderCopyRefused<Event>(sending(t, t.managerA), {
+      url: `${EVENTS}/${event.id}/attendees/${id}`,
+      read: `${EVENTS}/${event.id}`,
+      bodies: [
+        { organisationId: null, status: 'registered' },
+        { organisationId: organisation, status: 'spoke' },
+      ],
+      timeOf: (read) => read.attendees[0]?.updatedAt,
+    });
+    const recorded = await events(t.tenantA, 'engage.event_attendee.changed');
+    expect(
+      recorded
+        .filter((row) => row.entity_id === id)
+        .map(({ changes }) => changes['engage.event_attendee.organisation_id']),
+    ).toEqual([
+      { before: organisation, after: null },
+      { before: null, after: organisation },
+    ]);
   });
 
   it('takes in everyone who signed in and sent the registration form, once', async () => {

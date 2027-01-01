@@ -15,6 +15,7 @@ export interface SheetRow {
   readonly membershipId: string;
   readonly step: Step;
   readonly sentAt: Date | null;
+  readonly changedAt: Date;
   readonly comment: string;
   readonly scores: readonly {
     readonly criterionId: string;
@@ -37,7 +38,15 @@ export async function readSheets(
   const sheets = await db
     .selectFrom('people.sheet as s')
     .innerJoin('people.panel_member as p', 'p.id', 's.panel_member_id')
-    .select(['s.id', 's.candidate_id', 's.step', 's.submitted_at', 's.comment', 'p.membership_id'])
+    .select([
+      's.id',
+      's.candidate_id',
+      's.step',
+      's.submitted_at',
+      's.updated_at',
+      's.comment',
+      'p.membership_id',
+    ])
     .where('s.candidate_id', 'in', [...candidateIds])
     .orderBy('s.submitted_at')
     .orderBy('s.id')
@@ -57,6 +66,7 @@ export async function readSheets(
       membershipId: sheet.membership_id,
       step: sheet.step as Step,
       sentAt: sheet.submitted_at,
+      changedAt: sheet.updated_at,
       comment: sheet.comment,
       scores: (lines.get(sheet.id) ?? []).map((line) => ({
         criterionId: line.criterion_id,

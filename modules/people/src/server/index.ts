@@ -50,6 +50,7 @@ export {
   recruitmentMonitoringYears,
   recruitmentYearOf,
 } from './monitoring-counts.ts';
+export { offerCheckChange, questionsChange, sheetChange } from './last-changes.ts';
 export { sendCandidateNotice } from './notices.ts';
 export { refereeHandlers } from './references.ts';
 export type { RefereeLink } from './references.ts';

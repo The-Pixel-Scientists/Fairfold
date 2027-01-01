@@ -58,6 +58,7 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
   closedBy: null,
   createdAt: '2026-10-01T10:00:00.000Z',
   createdBy: 'Ann Example',
+  updatedAt: '2026-10-02T10:00:00.000Z',
   grant: { id: id(110), title: 'Warm Rooms', awardedOn: '2026-01-05', path: `/grants/${id(110)}` },
   plans: [
     {

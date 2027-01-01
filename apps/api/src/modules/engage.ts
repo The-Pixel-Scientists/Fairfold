@@ -28,6 +28,7 @@ import {
   engageSubjectRules,
   mailingSender,
   readTemplate,
+  serviceKeyChange,
   type Audiences,
   type SendChecked,
 } from '@pixel-scientists/engage/server';
@@ -63,7 +64,7 @@ import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { registrants, registrationForms } from './engage-events.ts';
 import { formInvitations } from './forms-invitations.ts';
-import { publicPageChange } from './last-changes.ts';
+import { partOf, publicPageChange } from './last-changes.ts';
 import { serviceJobs, serviceParts } from './engage-service.ts';
 import type { ModuleDependencies, ModuleFactory } from './types.ts';
 
@@ -296,7 +297,11 @@ export const engageComposition: ModuleFactory = (deps) => {
         },
       }),
       route(engageRoutes.addStoryPicture, handlers.addStoryPicture),
-      route(engageRoutes.updateStoryPicture, handlers.updateStoryPicture),
+      route(
+        engageRoutes.updateStoryPicture,
+        handlers.updateStoryPicture,
+        partOf(['engage.story', 'storyId'], ['engage.story_picture', 'pictureId']),
+      ),
       route(engageRoutes.removeStoryPicture, handlers.removeStoryPicture),
       route(engageRoutes.getStoryPicture, handlers.getStoryPicture),
       route(engageRoutes.getEngageOverview, handlers.getEngageOverview),
@@ -336,12 +341,15 @@ export const engageComposition: ModuleFactory = (deps) => {
       route(engageRoutes.removeEvent, handlers.removeEvent),
       route(engageRoutes.cancelEvent, handlers.cancelEvent),
       route(engageRoutes.addAttendee, handlers.addAttendee, { replay: handlers.getEvent }),
-      route(engageRoutes.changeAttendee, handlers.changeAttendee, { replay: handlers.getEvent }),
+      route(engageRoutes.changeAttendee, handlers.changeAttendee, {
+        replay: handlers.getEvent,
+        ...partOf(['engage.event', 'eventId'], ['engage.event_attendee', 'attendeeId']),
+      }),
       route(engageRoutes.removeAttendee, handlers.removeAttendee),
       route(engageRoutes.takeRegistrations, handlers.takeRegistrations),
       route(engageRoutes.getMailingService, handlers.getMailingService),
       route(engageRoutes.linkMailingService, handlers.linkMailingService),
-      route(engageRoutes.setMailingServiceKey, handlers.setMailingServiceKey),
+      route(engageRoutes.setMailingServiceKey, handlers.setMailingServiceKey, serviceKeyChange),
       route(engageRoutes.setMailingServiceAudience, handlers.setMailingServiceAudience),
       route(engageRoutes.estimateMailingServiceShare, handlers.estimateMailingServiceShare),
       route(engageRoutes.addMailingServiceShare, handlers.addMailingServiceShare),

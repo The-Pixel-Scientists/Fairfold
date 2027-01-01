@@ -37,6 +37,7 @@ import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused, sending } from './older-copy.ts';
 import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
 import { events, type Member } from './settings-api.ts';
 
@@ -618,6 +619,19 @@ describe('charges', () => {
     await refused(start(fund, dollars.id, '2026-01-01'), fundsMessages.chargeRule, 400);
     const own = await aRule({ toFundId: fund.id });
     await refused(start(fund, own.id, '2026-01-01'), fundsRefusals.chargeSelf);
+  });
+
+  it('are not renamed from a copy that somebody has changed since (ADR 0089)', async () => {
+    const rule = await aRule({ name: 'Synthetic rule before' });
+    await expectOlderCopyRefused<ChargeRuleList>(sending(t, manager), {
+      url: `/console/fund-charge-rules/${rule.id}`,
+      read: '/console/fund-charge-rules',
+      bodies: [
+        { name: 'Synthetic rule archived', archived: true },
+        { name: 'Synthetic rule after', archived: false },
+      ],
+      timeOf: ({ rules }) => rules.find(({ id }) => id === rule.id)?.updatedAt,
+    });
   });
 
   it('are counted in what needs doing', async () => {

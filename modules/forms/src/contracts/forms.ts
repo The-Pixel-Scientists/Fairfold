@@ -300,6 +300,7 @@ const formRetentionShape = {
   respondents: formShape.respondents,
   status: formShape.status,
   retentionMonths: formShape.retentionMonths,
+  updatedAt: formShape.updatedAt,
 };
 
 export const formRetentionSchema = classified(z.strictObject(formRetentionShape), {
@@ -308,6 +309,7 @@ export const formRetentionSchema = classified(z.strictObject(formRetentionShape)
   respondents: 'internal',
   status: 'internal',
   retentionMonths: 'internal',
+  updatedAt: 'internal',
 });
 
 export type FormRetention = z.infer<typeof formRetentionSchema>;
@@ -435,6 +437,7 @@ export const updateFormSettings = defineRoute({
   ...form,
   method: 'PUT',
   path: '/console/forms/:formId/settings',
+  refusesStale: true,
   summary: "Replace a form's settings, recording a configuration version",
   body: formSettingsInputSchema,
   responses: { 200: formSchema },
@@ -512,6 +515,7 @@ export const updateFormRetention = defineRoute({
   stepUp: true,
   method: 'PUT',
   path: '/console/forms/:formId/retention',
+  refusesStale: true,
   summary: "Change how many months a form's responses are kept",
   body: retentionInputSchema,
   responses: { 200: formSchema },

@@ -533,6 +533,8 @@ export const owedDetailSchema = owedSummarySchema.extend({
   closedBy: z.string().nullable(),
   createdAt: timestampSchema,
   createdBy: z.string().nullable(),
+  /** When its details were last changed, or it was closed or opened again. */
+  updatedAt: timestampSchema,
   grant: grantSchema.nullable(),
   /** The dates agreed now first, then those they replaced. */
   plans: z.array(planSchema),

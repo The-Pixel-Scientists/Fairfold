@@ -33,7 +33,7 @@ import {
   spamReasons,
   unmarkResponseSpam,
 } from '../../contracts/index.ts';
-import type { FormResponse, SpamReason } from '../../contracts/index.ts';
+import type { FormResponse, ResponseSummary, SpamReason } from '../../contracts/index.ts';
 import { formatMoment } from '../format.ts';
 import { FormsPage, orMissing, useParam } from '../Page.tsx';
 import { crmPersonPath, FORMS_PATH, formPath, responsesPath } from '../paths.ts';
@@ -55,7 +55,7 @@ function SpamDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onMarked: (reason: SpamReason) => void;
+  onMarked: (marked: ResponseSummary) => void;
   responseId: string;
 }) {
   const [reason, setReason] = useState<SpamReason | ''>('');
@@ -71,7 +71,7 @@ function SpamDialog({
         // An empty choice is sent as it is: the contract refuses it in its own words.
         body: { reason },
       });
-      if (marked.spamReason !== null) onMarked(marked.spamReason);
+      onMarked(marked);
     } catch (error) {
       const found = asProblem(error);
       setProblem(found?.errors[0]?.message ?? found?.detail ?? UNEXPECTED);
@@ -137,11 +137,16 @@ function Response({ loaded }: { loaded: FormResponse }) {
   const { definition, answers } = response;
   const visible = visibleFields(definition, answers).filter((field) => canSee(field, 'staff'));
 
+  /** Every change answers the whole summary, so what the page shows and the time it goes by move together. */
+  const changed = (summary: ResponseSummary) => {
+    setResponse((before) => ({ ...before, ...summary }));
+  };
+
   async function undo() {
     setProblem('');
     try {
       const unmarked = await call(unmarkResponseSpam, { params: { responseId: response.id } });
-      setResponse({ ...response, spamReason: unmarked.spamReason });
+      changed(unmarked);
       setAnnouncement('The response is marked as not spam.');
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? UNEXPECTED);
@@ -209,15 +214,21 @@ function Response({ loaded }: { loaded: FormResponse }) {
         noFiles="Files are not shown here"
         headingLevel="h2"
       />
-      <FollowUp response={response} />
+      <FollowUp
+        response={response}
+        onChanged={changed}
+        readAgain={async () => {
+          setResponse(await call(getResponse, { params: { responseId: response.id } }));
+        }}
+      />
       <SpamDialog
         open={asking}
         responseId={response.id}
         onClose={() => {
           setAsking(false);
         }}
-        onMarked={(reason) => {
-          setResponse({ ...response, spamReason: reason });
+        onMarked={(marked) => {
+          changed(marked);
           setAsking(false);
           setAnnouncement('The response is marked as spam and kept.');
         }}

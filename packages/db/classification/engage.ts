@@ -194,6 +194,7 @@ export const engage = {
     service: internal,
     sealed_secret: internal,
     key_version: internal,
+    key_changed_at: internal,
     account_name: internal,
     audiences: internal,
     audience_id: internal,

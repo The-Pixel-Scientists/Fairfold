@@ -433,6 +433,10 @@ export const accountsLinkSchema = z.object({
   refreshedAt: timestampSchema.nullable(),
   checkedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
+  /** When a member last changed each part. The worker, reading the package again, moves none of them. */
+  settingsUpdatedAt: timestampSchema,
+  credentialsUpdatedAt: timestampSchema,
+  layoutUpdatedAt: timestampSchema,
   settings: accountsLinkSettingsSchema,
   /** The columns of the file, for the package that is one. */
   layout: fileLayoutSchema.nullable(),
@@ -507,6 +511,8 @@ export const mappingSubjects = {
 export type MappingSubject = keyof typeof mappingSubjects;
 
 export const accountsChoicesSchema = z.object({
+  /** When the accounts and categories were last read or entered. */
+  updatedAt: timestampSchema,
   accounts: z.array(itemSchema),
   banks: z.array(itemSchema),
   /** The journals an entry may go in, where the package asks which. */
@@ -523,6 +529,8 @@ export const accountsChoicesSchema = z.object({
       /** Where a fund's income goes. Null for anything else. */
       incomeAccountCode: z.string().nullable(),
       optionId: z.string().nullable(),
+      /** When it was last matched; the start of 1970 where it is matched to nothing. */
+      updatedAt: timestampSchema,
     }),
   ),
 });

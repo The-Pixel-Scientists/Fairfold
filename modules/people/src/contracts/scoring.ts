@@ -85,6 +85,8 @@ export const scoringPageSchema = z.object({
   others: z.array(sheetSchema),
   /** The next candidate the caller has still to score at this step, or null. */
   nextId: idSchema.nullable(),
+  /** When the caller's own scores last changed. */
+  updatedAt: timestampSchema,
 });
 
 export type ScoringPage = z.infer<typeof scoringPageSchema>;

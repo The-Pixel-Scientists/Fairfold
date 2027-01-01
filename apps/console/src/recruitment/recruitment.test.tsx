@@ -3,6 +3,7 @@
 // The Recruitment screens, over answers captured from the demo funder
 // (test/fixtures/people), which apps/api checks against the contracts.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -251,6 +252,37 @@ describe('scoring', () => {
     expect(sent.at(-1)?.body).toMatchObject({
       send: true,
       scores: [42, 43, 44, 45].map((n) => ({ criterionId: uuid(n), score: 3, note: '' })),
+    });
+  });
+
+  it('keeps what was typed when the scores have changed since, and saves them when asked to again', async () => {
+    const user = userEvent.setup();
+    const copies = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));
+    const savedAt = '2026-12-22T11:30:00.000Z';
+    stub({
+      [`GET ${PAGE}`]: ok(page),
+      [`PUT ${PAGE}`]: () =>
+        copies().length === 1
+          ? { status: staleProblem.status, body: { ...staleProblem, requestId: 'test' } }
+          : ok({ ...page, updatedAt: savedAt }),
+    });
+    openConsole(`/northfield/recruitment/scoring/${HIDDEN}`);
+
+    const comment = await screen.findByLabelText<HTMLTextAreaElement>('Anything else (optional)');
+    await user.type(comment, 'Warm.');
+    const save = () => user.click(screen.getByRole('button', { name: 'Save for later' }));
+    await save();
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(comment.value).toBe('Warm.');
+    await save();
+    expect(await screen.findByText('Saved. Nobody else sees them yet.')).toBeTruthy();
+    await save();
+    await waitFor(() => {
+      expect(copies()).toEqual([(page as { updatedAt: string }).updatedAt, null, savedAt]);
     });
   });
 

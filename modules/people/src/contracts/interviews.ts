@@ -61,6 +61,7 @@ export const slotSchema = z.object({
   place: z.string(),
   candidate: z.object({ id: idSchema, number: z.int(), name: z.string().nullable() }).nullable(),
   outcome: z.enum(['came', 'missed']).nullable(),
+  updatedAt: timestampSchema,
 });
 
 export type Slot = z.infer<typeof slotSchema>;

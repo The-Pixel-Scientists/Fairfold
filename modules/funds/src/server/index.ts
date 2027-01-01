@@ -28,6 +28,7 @@ export type {
   UseSource,
 } from './context.ts';
 export { fundsErasure } from './erasure.ts';
+export { allocationChange, budgetChange } from './last-changes.ts';
 export { namedFunds, type FundName } from './names.ts';
 export { fundParts, type FundPart } from './parts.ts';
 export { fundsRepoint } from './repoint.ts';

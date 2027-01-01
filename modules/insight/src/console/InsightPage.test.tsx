@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { Router, SessionProvider } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 import {
@@ -541,6 +542,45 @@ describe('insight disclosure rule changes', () => {
   });
 });
 
+describe('a save when somebody else has saved since (ADR 0089)', () => {
+  it('says so, keeps what was typed, and goes through when saved again', async () => {
+    const rule = { version: 2, threshold: 10, minimumGroup: 20, updatedAt: now };
+    const openedAt: (string | null)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init: RequestInit) => {
+        const json = (status: number, body: object) =>
+          Promise.resolve(
+            new Response(JSON.stringify(body), {
+              status,
+              headers: { 'content-type': 'application/json' },
+            }),
+          );
+        if (init.method !== 'PUT') return json(200, rule);
+        openedAt.push(new Headers(init.headers).get(openedAtHeader));
+        return openedAt.length === 1
+          ? json(staleProblem.status, { ...staleProblem, requestId: 'req_test' })
+          : json(200, { ...rule, version: 4, threshold: 15 });
+      }),
+    );
+    openInsight('?view=disclosure');
+    await userEvent.click(await screen.findByRole('button', { name: 'Change threshold' }));
+    const field = await screen.findByLabelText<HTMLInputElement>(/^Threshold/);
+    await userEvent.clear(field);
+    await userEvent.type(field, '15');
+    const save = screen.getByRole('button', { name: 'Save threshold' });
+    await userEvent.click(save);
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(field.value).toBe('15');
+
+    await userEvent.click(save);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Save threshold' })).toBeNull();
+    });
+    expect(openedAt).toEqual([now, null]);
+  });
+});
+
 describe('insight data contracts', () => {
   it('lists each module with its version', async () => {
     stubApi({ 'GET /api/console/data-contracts': { status: 200, body: contracts } });
@@ -1008,6 +1048,7 @@ describe('emailing a report', () => {
       paused: false,
       nextSendAt: '2027-04-07T07:00:00.000Z',
       lastSentAt: null,
+      updatedAt: '2027-04-01T09:00:00.000Z',
     },
   };
 

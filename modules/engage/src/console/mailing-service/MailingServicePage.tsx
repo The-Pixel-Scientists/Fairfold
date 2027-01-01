@@ -31,6 +31,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Action, Column, StepUp } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useEffect, useState } from 'react';
 
 import { engageMessages, mailingServiceKeys, mailingServices } from '../../contracts/index.ts';
@@ -556,19 +557,22 @@ function Shares({
 }
 
 function KeyDialog({
+  link,
   stepUp,
   onClose,
   onSaved,
 }: {
+  link: ServiceLink;
   stepUp: StepUp;
   onClose: () => void;
   onSaved: (overview: ServiceOverview) => void;
 }) {
   const [apiKey, setApiKey] = useState('');
+  const opened = useOpened({ updatedAt: link.keyChangedAt });
   const form = useSubmit(
     ['apiKey'],
     naming(topField, async () => {
-      const next = await stepUp.run(() => setServiceKey({ apiKey }));
+      const next = await stepUp.run(() => opened((options) => setServiceKey({ apiKey }, options)));
       if (next !== null) onSaved(next);
     }),
   );
@@ -688,6 +692,7 @@ function Connection({
       </div>
       {keying && (
         <KeyDialog
+          link={link}
           stepUp={stepUp}
           onClose={() => {
             setKeying(false);

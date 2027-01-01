@@ -25,7 +25,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import { currencyName, currencyOf } from '@pixel-scientists/domain/platform';
-import { fileWords } from '@pixel-scientists/ui/tool';
+import { fileWords, useOpened } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 
 import { accountsCodesSchema, MAX_CODE_CATEGORIES, MAX_CODES } from '../contracts/index.ts';
@@ -218,9 +218,10 @@ function Codes({ overview, choices }: { overview: AccountsOverview; choices: Acc
       `categories.${String(at)}.options`,
     ]),
   ];
+  const opened = useOpened(choices);
   const form = useSubmit(fields, async () => {
     const body = check(draft);
-    const answer = await stepUp.run(() => saveAccountsCodes(body));
+    const answer = await stepUp.run(() => opened((options) => saveAccountsCodes(body, options)));
     if (answer === null) return;
     setDraft(draftOf(answer, body.currency));
     setDirty(false);

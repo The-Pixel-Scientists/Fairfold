@@ -14,6 +14,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { LAST_MONTH_DAY, scheduleFrequencies, scheduleRecipients } from '../../contracts/index.ts';
@@ -108,6 +109,7 @@ function ScheduleForm({
   const set = (change: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...change }));
   };
+  const opened = useOpened(state.schedule);
   const form = useSubmit(FIELDS, async () => {
     const body: ReportScheduleInput = {
       frequency: draft.frequency,
@@ -117,7 +119,7 @@ function ScheduleForm({
       teamId: draft.recipients === 'team' && draft.teamId !== '' ? draft.teamId : null,
       paused: draft.paused,
     };
-    onSaved(await setReportSchedule(reportId, body));
+    onSaved(await opened((options) => setReportSchedule(reportId, body, options)));
   });
   const days =
     draft.frequency === 'weekly'

@@ -36,6 +36,7 @@ import { approvalKinds, createWorkflowService } from '../src/platform/approvals/
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused } from './older-copy.ts';
 import { events } from './settings-api.ts';
 import { smtpTestSettings, testAuth, testSession } from './support.ts';
 
@@ -110,6 +111,7 @@ async function call(
   path: string,
   payload?: object,
   stale = false,
+  headers: Readonly<Record<string, string>> = {},
 ) {
   const session = testSession({
     userId: actor.userId,
@@ -120,6 +122,7 @@ async function call(
     method,
     url: `/api/console${path}`,
     headers: {
+      ...headers,
       ...auth.as({ app: 'console', session }, actor.token),
       ...(method === 'POST' ? { 'idempotency-key': randomUUID() } : {}),
     },
@@ -581,6 +584,30 @@ describe('writing it off', () => {
       by: 'Carys Clerk',
       reason: 'Recorded twice.',
     });
+  });
+});
+
+describe('its details, saved from a copy somebody has changed since (ADR 0089)', () => {
+  it('are refused, then saved from the new copy, and the history keeps what was written before', async () => {
+    const { id, reference } = await make();
+    const details = (reason: string) => ({
+      kindKey: 'unspent',
+      reference,
+      agreedOn: LAST,
+      reason,
+    });
+    await expectOlderCopyRefused(
+      (method, url, body, headers) => call(clerk, method, url, body, false, headers),
+      {
+        url: `${OWED}/${id}`,
+        bodies: [details('The hall cost much less.'), details('The hall was lent for nothing.')],
+      },
+    );
+    const { events: history } = await ok<{ events: { changes: object[] }[] }>(
+      call(clerk, 'GET', `${OWED}/${id}/history`),
+    );
+    expect(JSON.stringify(history)).toContain('The hall cost much less.');
+    expect(JSON.stringify(history)).toContain('The hall cost less than planned.');
   });
 });
 

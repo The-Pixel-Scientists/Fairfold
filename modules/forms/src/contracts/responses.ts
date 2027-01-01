@@ -82,6 +82,8 @@ const summaryShape = {
   assignedTo: memberNameSchema.nullable(),
   /** When its follow-up last changed; null for one nobody has touched. */
   followedUpAt: timestampSchema.nullable(),
+  /** When anything staff may change about it last changed, such as its place. */
+  updatedAt: timestampSchema,
 };
 
 const summarySchema = z.strictObject(summaryShape);
@@ -100,6 +102,7 @@ const summaryClasses = {
   followUp: 'internal',
   assignedTo: 'personal',
   followedUpAt: 'internal',
+  updatedAt: 'internal',
 } as const satisfies FieldClasses<typeof summarySchema>;
 
 export const responseSummarySchema = classified(summarySchema, summaryClasses);
@@ -435,9 +438,16 @@ export const watchInputSchema = z.strictObject({
   howOften: choice(watchChoices, m.howOften),
 });
 
-export const watchSchema = classified(z.strictObject({ howOften: z.enum(watchChoices) }), {
-  howOften: 'internal',
-});
+export const watchSchema = classified(
+  z.strictObject({
+    howOften: z.enum(watchChoices),
+    /** When they last chose. Long ago for somebody who is not emailed, so a first choice is checked too. */
+    updatedAt: timestampSchema,
+  }),
+  { howOften: 'internal', updatedAt: 'internal' },
+);
+
+export type FormWatch = z.infer<typeof watchSchema>;
 
 export const referenceInputSchema = z.strictObject({
   reference: z
@@ -527,6 +537,7 @@ export const setFormWatch = defineRoute({
   ...form,
   method: 'PUT',
   path: '/console/forms/:formId/watch',
+  refusesStale: true,
   summary: "Choose how often the caller is emailed about a form's new responses",
   body: watchInputSchema,
   responses: { 200: watchSchema },
@@ -586,6 +597,7 @@ export const followUpResponse = defineRoute({
   ...response,
   method: 'PUT',
   path: '/console/form-responses/:responseId/follow-up',
+  refusesStale: true,
   summary: 'Record how far staff have got with a response, and who has it',
   body: followUpInputSchema,
   responses: { 200: responseSummarySchema },
@@ -596,6 +608,7 @@ export const setResponsePlace = defineRoute({
   ...response,
   method: 'PUT',
   path: '/console/form-responses/:responseId/place',
+  refusesStale: true,
   summary: 'Give a response one of its form’s places, or record that it was given up',
   body: placeInputSchema,
   responses: { 200: responseSummarySchema },
