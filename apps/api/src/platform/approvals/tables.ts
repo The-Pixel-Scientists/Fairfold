@@ -21,6 +21,7 @@ export type ApprovalTables = {
     version: number;
     document: { __select__: unknown; __insert__: string; __update__: never };
     created_by: string;
+    created_at: Generated<Date>;
   };
   'app.workflow_definition': {
     tenant_id: string;
