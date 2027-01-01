@@ -41,15 +41,15 @@ Bash, on the server:
 
 ```bash
 cd /opt/fairfold
-git clone --depth 1 --branch v1.2.2 https://github.com/The-Pixel-Scientists/Fairfold.git release-v1.2.2
-old=release/infra/compose/selfhost new=release-v1.2.2/infra/compose/selfhost
+git clone --depth 1 --branch v1.2.3 https://github.com/The-Pixel-Scientists/Fairfold.git release-v1.2.3
+old=release/infra/compose/selfhost new=release-v1.2.3/infra/compose/selfhost
 cp -a "$old/fairfold.env" "$old/secrets" "$old/certs" "$old/acme" "$new/"
 for kept in letsencrypt backup-recipients.txt restore-drills.log; do
   if [ -e "$old/$kept" ]; then cp -a "$old/$kept" "$new/"; fi
 done
 cd "$new"
 ./fairfold install
-./fairfold upgrade --version v1.2.2
+./fairfold upgrade --version v1.2.3
 ```
 
 `install` makes only a secret the new release adds and the folder does not
@@ -94,7 +94,7 @@ jobs follow it.
 Bash, on the server:
 
 ```bash
-cd /opt/fairfold && mv release "release-previous-$(date +%Y%m%d)" && mv release-v1.2.2 release
+cd /opt/fairfold && mv release "release-previous-$(date +%Y%m%d)" && mv release-v1.2.3 release
 ```
 
 Then update the cron lines if they name a version folder.

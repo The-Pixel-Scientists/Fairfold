@@ -6,7 +6,7 @@ at it. Read what the module does in
 
 ## Personal data it holds
 
-From the records of processing, at v1.2.2: 10 `party` tables, 7 holding personal
+From the records of processing, at v1.2.3: 10 `party` tables, 7 holding personal
 data and 3 internal.
 
 - People: a name and a phone number, started from the person's account.

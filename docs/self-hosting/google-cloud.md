@@ -32,7 +32,7 @@ a client's cell can leave the workflow variables unset.
 Bash, on your machine:
 
 ```bash
-version=v1.2.2
+version=v1.2.3
 registry=<region>-docker.pkg.dev/<project>/<repository>
 identity="https://github.com/The-Pixel-Scientists/Fairfold/.github/workflows/release.yml@refs/tags/$version"
 gcloud auth configure-docker "${registry%%/*}"

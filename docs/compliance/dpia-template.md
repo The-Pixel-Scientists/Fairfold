@@ -50,7 +50,7 @@ children or vulnerable, and what they expect.
 
 The table below comes from the software's records of processing, built from
 the field classification map in `packages/db/src/records-of-processing.ts`.
-It describes v1.2.2 and every tool in it: 531 tables. Take out the rows for
+It describes v1.2.3 and every tool in it: 537 tables. Take out the rows for
 tools you do not switch on. If you run a later release, read this page at that
 release's tag, because it may add tables.
 
