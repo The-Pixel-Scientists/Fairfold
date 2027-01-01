@@ -172,25 +172,49 @@ describe('audit samples', () => {
     expect(JSON.stringify(events[0]?.changes)).not.toContain('invoices');
   });
 
-  it('draws from no offer withdrawn, and keeps one in a sample drawn before (#1207)', async () => {
+  it('draws from an offer withdrawn only where something was paid on it (#1207)', async () => {
     const { programmeId, made } = await grantsMade();
     const before = await drawn({ title: 'Before', rules: { programmeId }, size: 4 });
-    const [gone = ''] = made;
+    const [unpaid = '', paid = ''] = made;
+    const grant = (id: string, tail: string) => `/console/submissions/${id}${tail}`;
+    const instalment = (amountMinor: number, paidOn: string | null) => ({
+      payments: [{ dueOn: '2026-04-01', amountMinor, basis: 'liability', paidOn }],
+    });
+    await answer(t.send(t.managerA, 'PUT', grant(unpaid, '/payments'), instalment(500_000, null)));
     await answer(
-      t.send(t.managerA, 'POST', `/console/submissions/${gone}/lifecycle/status`, {
-        status: 'offer_withdrawn',
-        effectiveOn: '2026-12-01',
+      t.send(t.managerA, 'PUT', grant(paid, '/payments'), instalment(400_000, '2026-04-02')),
+    );
+    // All of it came back, and it had still left the funder.
+    await answer(
+      t.send(t.managerA, 'POST', grant(paid, '/repayments'), {
+        amountMinor: 400_000,
+        receivedOn: '2026-06-01',
       }),
     );
+    for (const id of [unpaid, paid]) {
+      await answer(
+        t.send(t.managerA, 'POST', grant(id, '/lifecycle/status'), {
+          status: 'offer_withdrawn',
+          effectiveOn: '2026-12-01',
+        }),
+      );
+    }
+
+    // The £5,000 award goes, and the £10,000 one stays at its whole amount.
     const now = await answer<Pool>(pool({ programmeId }));
     expect(now).toMatchObject({ population: 3, awardedMinor: 4_500_000 });
     expect(now.programmes.find(({ id }) => id === programmeId)?.grants).toBe(3);
     const after = await drawn({ title: 'After', rules: { programmeId }, size: 4 });
     expect(after.population).toBe(3);
-    expect(after.grants.map(({ submission }) => submission.id)).not.toContain(gone);
+    const picked = after.grants.map(({ submission }) => submission.id);
+    expect(picked).toContain(paid);
+    expect(picked).not.toContain(unpaid);
 
+    // A sample drawn before keeps both.
     const kept = await answer<Sample>(t.send(t.managerA, 'GET', `${SAMPLES}/${before.id}`));
-    expect(kept.grants.map(({ submission }) => submission.id)).toContain(gone);
+    expect(kept.grants.map(({ submission }) => submission.id)).toEqual(
+      expect.arrayContaining([unpaid, paid]),
+    );
   });
 
   it('refuses an outcome written over one recorded since, and keeps the note it replaced (ADR 0089)', async () => {

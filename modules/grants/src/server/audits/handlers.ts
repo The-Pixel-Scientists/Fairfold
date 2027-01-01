@@ -2,8 +2,8 @@
 //
 // Random audit samples (#210), matched with their contracts in
 // apps/api/src/modules.ts. The pool is every grant the funder has made (an
-// accepted decision with an amount, released to the applicant, and its offer not withdrawn) that the
-// rules keep; each is ranked by
+// accepted decision with an amount, released to the applicant) that the rules keep, less each whose
+// offer was withdrawn before anything was paid on it. Each is ranked by
 // the SHA-256 of `<seed>:<application id>` and the first `size` are taken.
 // The sample keeps the seed, the rules, the method and the size of the
 // pool, so the draw can be repeated and shown to be fair. Outcomes are
@@ -30,6 +30,7 @@ import type { MessageDependencies } from '../messages/context.ts';
 import { submittedApplication } from '../notes/application.ts';
 import { baseConverter, type BaseConverter } from '../currency.ts';
 import type { NoteArgs } from '../notes/context.ts';
+import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
 /** A column the database fills in, so an insert may leave it out (kysely's `Generated`). */
@@ -76,6 +77,13 @@ type AuditTables = {
     applicant_person_id: string;
     round_id: string;
   };
+  'grants.payment': {
+    id: string;
+    application_id: string;
+    paid_on: Date | null;
+    requested_at: Date | null;
+  };
+  'grants.history_payment': { application_id: string };
   'grants.round': { id: string; title: string; currency: string; programme_id: string };
   'grants.programme': { id: string; title: string };
 };
@@ -122,7 +130,9 @@ interface PoolRow {
 
 const isDone = (outcome: string) => outcome !== 'to_do' && outcome !== 'in_progress';
 
-export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refuse'>) {
+export function auditHandlers(
+  deps: Pick<MessageDependencies, 'notFound' | 'refuse'> & Pick<GrantsDependencies, 'payments'>,
+) {
   /** Every grant made, with what the rules and the picks need. */
   async function grantsMade(tx: Tx, ids?: readonly string[]): Promise<PoolRow[]> {
     let query = auditDb(tx)
@@ -152,10 +162,37 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     return query.execute();
   }
 
-  /** The grants a sample is drawn from. One drawn already keeps a grant whose offer is withdrawn later (#1207). */
-  async function grantsStanding(tx: Tx): Promise<PoolRow[]> {
+  /** Those of these grants that anything was ever paid on, whatever has come back since. */
+  async function paidOn(tx: Tx, ids: readonly string[]): Promise<ReadonlySet<string>> {
+    if (ids.length === 0) return new Set();
+    const db = auditDb(tx);
+    const instalments = await db
+      .selectFrom('grants.payment')
+      .select(['id', 'application_id', 'paid_on', 'requested_at'])
+      .where('application_id', 'in', [...ids])
+      .execute();
+    const earlier = await db
+      .selectFrom('grants.history_payment')
+      .select('application_id')
+      .where('application_id', 'in', [...ids])
+      .execute();
+    // One sent to Payments is paid once Payments says so.
+    const sent = instalments.filter((row) => row.requested_at !== null).map((row) => row.id);
+    const states = sent.length === 0 ? undefined : await deps.payments?.states(tx, sent);
+    const paid = instalments.filter(
+      (row) => row.paid_on !== null || states?.get(row.id)?.status === 'paid',
+    );
+    return new Set([...paid, ...earlier].map((row) => row.application_id));
+  }
+
+  /**
+   * The grants a sample is drawn from. An offer withdrawn with nothing paid on it is no grant, but
+   * money that was paid stays open to audit (#1207). A sample drawn before keeps every grant it has.
+   */
+  async function grantsToAudit(tx: Tx): Promise<PoolRow[]> {
     const takenBack = await withdrawnOffers(tx);
-    return (await grantsMade(tx)).filter((row) => !takenBack.has(row.id));
+    const paid = await paidOn(tx, [...takenBack]);
+    return (await grantsMade(tx)).filter((row) => !takenBack.has(row.id) || paid.has(row.id));
   }
 
   /** The award in the base currency, or null where its own has no rate recorded. */
@@ -325,7 +362,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     input,
   }: NoteArgs<{ body: AuditRules }>): Promise<AuditPool> {
     checkBand(input.body);
-    const made = await grantsStanding(tx);
+    const made = await grantsToAudit(tx);
     const converter = await baseConverter(tx);
     const pool = made.filter(keeps(input.body, converter));
     const programmes = new Map<string, { id: string; title: string; grants: number }>();
@@ -356,7 +393,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
   }: NoteArgs<{ body: DrawInput }>): Promise<AuditSample> {
     const rules = auditRulesSchema.parse(input.body.rules);
     checkBand(rules);
-    const pool = (await grantsStanding(tx)).filter(keeps(rules, await baseConverter(tx)));
+    const pool = (await grantsToAudit(tx)).filter(keeps(rules, await baseConverter(tx)));
     if (pool.length === 0) throw deps.refuse(409, auditMessages.emptyPool);
     const seed = input.body.seed ?? randomSeed();
     const picked = await drawSample(
