@@ -65,6 +65,7 @@ import {
   profileRequestSchema,
   receivedPersonSchema,
   receivedProfileSchema,
+  approveShareSchema,
   refuseShareSchema,
   requestCodeSchema,
   requestListSchema,
@@ -457,6 +458,7 @@ export const approveShare = defineRoute({
   stepUp: true,
   path: '/console/profile-shares/:shareId/approve',
   summary: 'Approve a share and give the funder its own copy',
+  body: approveShareSchema,
   responses: { 200: shareSchema },
 });
 

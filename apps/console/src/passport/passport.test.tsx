@@ -97,6 +97,7 @@ const share = {
   closesOn: '2026-12-31',
   openedAt: stamp,
   decidedAt: null,
+  reading: 'synthetic-reading',
   asked: ['details', 'people'],
   sections: ['details'],
   documents: [
@@ -429,6 +430,9 @@ describe('a share', () => {
 
     expect(await screen.findByText('Shared with Eastmere Trust.')).toBeTruthy();
     expect(sent.filter(({ key }) => key.endsWith('/approve'))).toHaveLength(2);
+    expect(bodyOf(sent, `POST /console/profile-shares/${SHARE}/approve`)).toEqual({
+      reading: 'synthetic-reading',
+    });
   });
 
   it('says why it was refused after they confirmed who they are', async () => {

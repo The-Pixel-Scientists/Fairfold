@@ -352,7 +352,10 @@ function OneShare({
           paused={stepUp.asking}
           action={async () => {
             const shared = await stepUp.run(() =>
-              call(approveShare, { params: { shareId: share.id } }),
+              call(approveShare, {
+                params: { shareId: share.id },
+                body: { reading: share.reading },
+              }),
             );
             if (shared !== null) done(`Shared with ${funder}.`);
           }}
