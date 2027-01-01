@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- Agents and API clients read a decision once it is released, and a person's name
+  where the connection covers personal details.
+
 ## v1.2.3
 
 ### Fixed

@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- Approving a share sends what was on the page. If a choice or a detail has
+  changed since, the page says so first.
+
 ## v1.2.3
 
 ### Fixed

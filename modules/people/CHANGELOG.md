@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- Somebody who has applied for a job leaves it to a colleague: they are not shown
+  its questions or guidance, and cannot change or close it.
+
 ## v1.2.3
 
 ### Fixed
