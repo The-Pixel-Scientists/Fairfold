@@ -254,6 +254,7 @@ describe('taking a visit out', () => {
     const packet = await ok<Packet>(send(officer, 'POST', '/console/field-packets', body, key));
     expect(packet.answers).toMatchObject({
       made: 'no',
+      madeOn: '',
       visitedOn: '2026-12-01',
       type: 'in_person',
       findings: 'Bring the map.',
@@ -261,6 +262,7 @@ describe('taking a visit out', () => {
     });
     expect(packet.fields.map(({ id }) => id)).toEqual([
       'made',
+      'madeOn',
       'visitedOn',
       'type',
       hall(),
@@ -332,6 +334,47 @@ describe('sending a visit back', () => {
     });
   });
 
+  it('takes the time a visit was taken out for a phone whose clock is behind (#1204)', async () => {
+    const visit = await plan();
+    const packet = await ok<Packet>(take(await phone(), visit.id));
+    const claimed = '1999-01-01T10:00:00.000Z';
+    const sent = await ok<{ id: string; capturedAt: string }>(
+      sendBack(packet.id, { findings: 'Busy.' }, { capturedAt: claimed }),
+    );
+    expect(sent.capturedAt).toBe(packet.takenOutAt);
+    const received = (await events(tenant, 'field.submission.received')).find(
+      ({ entity_id }) => entity_id === sent.id,
+    );
+    expect(received?.changes).toMatchObject({
+      'field.submission.captured_at': { before: claimed, after: packet.takenOutAt },
+    });
+  });
+
+  it('records the day a visit was made, and refuses one after today (#1204)', async () => {
+    const day = (from: number) =>
+      new Date(Date.now() + from * 86_400_000).toISOString().slice(0, 10);
+    const notYet =
+      "A visit that has taken place can't have a day after today. Change the date to the day it took place, then try again.";
+    const visit = await plan({ visitedOn: day(8) });
+    const packet = await ok<Packet>(take(await phone(), visit.id));
+    await refused(sendBack(packet.id, { made: 'yes', madeOn: day(2) }), 409, notYet);
+    // As a phone sends it that took the visit out before it asked for the day.
+    await refused(sendBack(packet.id, { made: 'yes' }), 409, notYet);
+    // Refused before anything waits, though a colleague changed the findings too.
+    await change(visit, { visitedOn: day(8), findings: 'Theirs' });
+    await refused(sendBack(packet.id, { made: 'yes', findings: 'Mine' }), 409, notYet);
+    expect(await read(visit)).toMatchObject({ planned: true, visitedOn: day(8) });
+
+    await ok(sendBack(packet.id, { made: 'yes', madeOn: day(-1) }));
+    expect(await read(visit)).toMatchObject({ planned: false, visitedOn: day(-1) });
+
+    // A visit still to come may move to another day ahead.
+    const moved = await plan({ visitedOn: day(8) });
+    const second = await ok<Packet>(take(await phone(), moved.id));
+    await ok(sendBack(second.id, { visitedOn: day(20) }));
+    expect(await read(moved)).toMatchObject({ planned: true, visitedOn: day(20) });
+  });
+
   it('applies answers nobody else touched, adds actions and links a photo to its question', async () => {
     const visit = await plan();
     const packet = await ok<Packet>(take(await phone(), visit.id));
@@ -372,6 +415,32 @@ describe('sending a visit back', () => {
       sent.id,
     );
     await refused(sendBack(packet.id, { findings: 'More' }), 409, fieldRefusals.sentBefore);
+  });
+
+  it('keeps every action a phone adds, and refuses a send the visit has no room for (#1202)', async () => {
+    const actions = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, nth) => `Action ${String(from + nth)}`);
+    const held = actions(1, 48).map((action) => ({ action, dueOn: null, done: false }));
+    const visit = await plan({ followUps: held });
+    const packet = await ok<Packet>(take(await phone(), visit.id));
+    await ok(sendBack(packet.id, { followUps: actions(49, 53) }));
+    const now = await read(visit);
+    expect(now.followUps.map(({ action }) => action)).toEqual(actions(1, 53));
+    // The console's own form still saves it.
+    await change(visit, { followUps: now.followUps });
+
+    const full = await plan({
+      followUps: actions(1, 199).map((action) => ({ action, dueOn: null, done: false })),
+    });
+    const second = await ok<Packet>(take(await phone(), full.id));
+    await refused(
+      sendBack(second.id, { followUps: ['One more', 'And another'] }),
+      409,
+      'This visit would have more than 200 follow-up actions, the most it can hold. Remove some in the console, then send again.',
+    );
+    // Nothing was taken in, so the phone can send it again.
+    expect((await read(full)).followUps).toHaveLength(199);
+    await ok(sendBack(second.id, { followUps: ['One more'] }));
   });
 
   it('holds every changed answer when one clashes, and settles them by a choice for each', async () => {

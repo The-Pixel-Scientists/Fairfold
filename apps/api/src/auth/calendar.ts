@@ -14,15 +14,17 @@ import { readCalendar } from '@pixel-scientists/domain/calendar';
 
 import { recordAudit } from '../audit/writer.ts';
 import type { RequestContext, RequestSession } from '../context.ts';
+import { openTo } from '../membership-status.ts';
 import { makeCredential } from '../modules/connect-secrets.ts';
 import { ApiError } from '../problems.ts';
 import { route, type Route } from '../routes/register.ts';
+import type { Auth } from './index.ts';
 import { sessionOf, type RouteDependencies } from './routes.ts';
 import type { TenantTables } from './tables.ts';
 
 export interface CalendarDependencies extends RouteDependencies {
   /** Whether the account lost its access after a time (./index.ts), which ends a link made before. */
-  readonly accessLostSince: (userId: string, tenantId: string, since: Date) => Promise<boolean>;
+  readonly accessLostSince: Auth['accessLostSince'];
 }
 
 const iso = (time: Date) => time.toISOString();
@@ -43,7 +45,7 @@ export function calendarRoutes(deps: CalendarDependencies): Route[] {
         .selectFrom('app.membership')
         .select('id')
         .where('user_id', '=', session.userId)
-        .where('status', '=', 'active')
+        .where(openTo(session.app))
         .forUpdate()
         .executeTakeFirst();
       if (member === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
@@ -97,7 +99,10 @@ export function calendarRoutes(deps: CalendarDependencies): Route[] {
           .executeTakeFirst(),
       );
       // One that no longer works is none, so the page offers to make another.
-      if (found === undefined || (await deps.accessLostSince(userId, tenant, found.created_at))) {
+      if (
+        found === undefined ||
+        (await deps.accessLostSince(userId, tenant, found.created_at, app))
+      ) {
         return { link: null };
       }
       const { created_at: madeAt, last_read_at: readAt } = found;

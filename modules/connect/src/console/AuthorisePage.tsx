@@ -179,8 +179,9 @@ function Choice({ asked, consent }: { asked: Asked; consent: Consent }) {
     return (
       <EmptyState title="There is nothing for an agent to use yet">
         <p>
-          Your organisation has not switched on any agent tools. Ask an administrator to choose them
-          under Integrations, then start again from {consent.client.name}.
+          Your organisation has not switched on any agent tools that your role can use. Ask an
+          administrator to choose them under Integrations, then start again from{' '}
+          {consent.client.name}.
         </p>
       </EmptyState>
     );

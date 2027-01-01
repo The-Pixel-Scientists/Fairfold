@@ -728,6 +728,29 @@ describe('the erasure', () => {
     expect(await answersOf(t.tenantA, application)).not.toEqual(ANSWERS);
   });
 
+  it('ends what somebody who left the team still does in the portal, and keeps that they were staff (#1199)', async () => {
+    const member = await addMember(t.tenantA, 'portal', 'applicant');
+    await rowsOf(
+      t.tenantA,
+      "UPDATE app.membership SET status = 'removed', roles = '{applicant,reviewer}' WHERE id = $1 RETURNING 1",
+      [member.membershipId],
+    );
+    const { person } = await addApplicant(t.tenantA, member.userId);
+    const here = await signedIn(member.userId, t.tenantA);
+    expect((await t.send(member, 'GET', '/portal/organisations')).statusCode).toBe(200);
+
+    const requestId = await requested(person);
+    expect(await signedOut(here)).toBe(true);
+    expect((await t.send(member, 'GET', '/portal/organisations')).statusCode).toBe(403);
+    expect(
+      await rowsOf(t.tenantA, 'SELECT status, roles FROM app.membership WHERE id = $1', [
+        member.membershipId,
+      ]),
+    ).toEqual([{ status: 'removed', roles: ['reviewer'] }]);
+    await runJob(t.tenantA, requestId);
+    expect(await statusOf(t.adminA, requestId)).toMatchObject({ status: 'done' });
+  });
+
   it('fails a person let back in after the request, without erasing, and erases them when asked again', async () => {
     const member = await addMember(t.tenantA, 'portal', 'applicant');
     const { person, application } = await addApplicant(t.tenantA, member.userId);

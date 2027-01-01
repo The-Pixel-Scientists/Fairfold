@@ -36,6 +36,7 @@ import {
 
 import type { MfaState, RequestContext, RequestSession } from '../context.ts';
 import type { Sender } from '../email/sender.ts';
+import { openTo } from '../membership-status.ts';
 import { STEP_UP_WINDOW_MS } from '../policy/index.ts';
 import { ApiError } from '../problems.ts';
 import { route, type Route } from '../routes/register.ts';
@@ -119,7 +120,7 @@ export function onModules(stored: ReadonlyMap<string, boolean>): ReadyModuleId[]
 }
 
 /**
- * The session's active membership in its app, with its roles for that app,
+ * The session's membership, open to its app, with its roles for that app,
  * the permissions they give in the modules on for the tenant by moduleOn(),
  * and those modules. None if it has no role in this app.
  */
@@ -147,7 +148,7 @@ async function activeMembership(
         't.navigation',
       ])
       .where('m.user_id', '=', userId)
-      .where('m.status', '=', 'active')
+      .where(openTo(app, 'm'))
       .where('t.status', '=', 'active')
       .executeTakeFirst();
     if (row === undefined) return null;

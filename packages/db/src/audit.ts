@@ -106,6 +106,7 @@ export function keptChanges(changes: AuditChanges): Record<string, FieldChange> 
  * is what an auditor reads a role change for; each must be in the catalogue.
  * An application's countries are kept as the codes taken off or added, each
  * named with its list (`work GB`, `benefit KE`), up to both lists' worth.
+ * The records an agent's call gave it are kept by id, a whole page of them.
  */
 const derivedValues: Readonly<Record<string, (value: unknown) => boolean>> = {
   'app.tenant_theme.logo': (value) => typeof value === 'string' && SHA256_HEX.test(value),
@@ -125,6 +126,10 @@ const derivedValues: Readonly<Record<string, (value: unknown) => boolean>> = {
     Array.isArray(value) &&
     value.length <= MAX_COUNTRY_CHANGES &&
     value.every((item) => typeof item === 'string' && COUNTRY_CHANGE.test(item)),
+  'connect.agent_call.record_ids': (value) =>
+    Array.isArray(value) &&
+    value.length <= MAX_CALL_RECORDS &&
+    value.every((item) => typeof item === 'string' && RECORD_ID.test(item)),
 };
 
 /** `role.reviewer: Assessor`: a wording key, then the word, of 60 characters at most. */
@@ -140,6 +145,9 @@ const CONSENT_PURPOSE_ENTRY = /^purpose [a-z][a-z0-9_]{1,39}: .{1,150}$/u;
 const COUNTRY_CHANGE = /^(?:work|benefit) [A-Z]{2}$/;
 /** Both lists' worth of countries: 60 each (grants contracts MAX_COUNTRIES). */
 const MAX_COUNTRY_CHANGES = 120;
+/** The most records connect.agent_call keeps of one call. */
+const MAX_CALL_RECORDS = 50;
+const RECORD_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** A list of at most MAX_LIST_ITEMS strings, each of the shape given. */
 function isShortList(value: unknown, shape: RegExp): boolean {

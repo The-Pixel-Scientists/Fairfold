@@ -1,14 +1,49 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { countBackupCodes, generateBackupCodes } from '@pixel-scientists/domain/auth';
-import { BackupCodeList, Button, WhenLoaded, useLoad } from '@pixel-scientists/ui';
+import {
+  BackupCodeList,
+  Button,
+  Link,
+  Notice,
+  WhenLoaded,
+  buttonClassName,
+  useLoad,
+} from '@pixel-scientists/ui';
 import { useRef, useState } from 'react';
 
 import { callApi } from '../../api.ts';
 import type { StepUp } from '../../platform/team/useStepUp.tsx';
 import { Section, useAction } from './parts.tsx';
+import { ACCOUNT_SECURITY_PATH } from './paths.ts';
 
 const loadCount = () => callApi(countBackupCodes, {}).then(({ remaining }) => remaining);
+
+/** Somebody with no authenticator app here signs in through their organisation: they have no codes to save. */
+const loadMissing = () =>
+  callApi(countBackupCodes, {}).then(
+    ({ remaining, noAuthenticator }) => remaining === 0 && noAuthenticator !== true,
+  );
+
+/** Asks for backup codes while there are none (#1203). Codes that could not be counted are not asked for. */
+export function AskForBackupCodes() {
+  const { state } = useLoad(loadMissing);
+  if (state.status !== 'ready' || !state.value) return null;
+  return (
+    <Notice
+      tone="warning"
+      title="You have no backup codes"
+      action={
+        <Link to={ACCOUNT_SECURITY_PATH} className={buttonClassName('secondary')}>
+          Get backup codes
+        </Link>
+      }
+    >
+      They let you sign in if you lose your phone. Without them, only whoever runs the server can
+      let you back in.
+    </Notice>
+  );
+}
 
 const left = (count: number) =>
   count === 0

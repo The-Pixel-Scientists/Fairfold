@@ -70,6 +70,30 @@ const noTasks = {
 };
 
 describe('the console home', () => {
+  it('asks for backup codes while there are none, and leaves alone anyone who has some or can make none (#1203)', async () => {
+    const CODES = 'GET /auth/backup-codes';
+    const asks = 'You have no backup codes';
+    const open = async (body: unknown) => {
+      const sent = stubApi({ [SESSION]: ok(consoleSession()), [CODES]: ok(body) });
+      const { unmount } = openConsole('/northfield/');
+      await expect.poll(() => sent.some(({ key }) => key === CODES)).toBe(true);
+      return unmount;
+    };
+
+    for (const body of [{ remaining: 4 }, { remaining: 0, noAuthenticator: true }]) {
+      const unmount = await open(body);
+      await screen.findByRole('heading', { level: 1, name: 'Home' });
+      expect(screen.queryByText(asks)).toBeNull();
+      unmount();
+    }
+
+    await open({ remaining: 0 });
+    expect(await screen.findByText(asks)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Get backup codes' }).getAttribute('href')).toBe(
+      '/northfield/account/security',
+    );
+  });
+
   it('puts what is waiting for the member first, most urgent first, each linked to its list', async () => {
     stubApi({
       [SESSION]: ok(consoleSession()),

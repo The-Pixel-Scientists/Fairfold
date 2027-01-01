@@ -50,6 +50,8 @@ const evidenceSchema = z.strictObject({
   itemId: idSchema.nullable(),
 });
 
+/** The most follow-up actions a visit holds, from the console and from phones together. */
+export const MAX_FOLLOW_UPS = 200;
 /** The most files a visit holds, and the most staff going on one. */
 export const MAX_VISIT_FILES = 20;
 export const MAX_VISIT_MEMBERS = 20;
@@ -65,7 +67,9 @@ const visitShape = {
     .max(50)
     .refine(...unique((id: string) => id)),
   findings: paragraphs(10_000),
-  followUps: z.array(followUpSchema.extend({ action: line(300, assureMessages.followUp) })).max(50),
+  followUps: z
+    .array(followUpSchema.extend({ action: line(300, assureMessages.followUp) }))
+    .max(MAX_FOLLOW_UPS),
   evidence: z
     .array(
       evidenceSchema.extend({

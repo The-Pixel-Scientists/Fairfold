@@ -2,7 +2,8 @@
 //
 // auth.session_memberships() (migration 0006, ADR 0019): for a live session that
 // has finished MFA, its user's active memberships in active tenants, and
-// nothing for any other session or another user's memberships.
+// nothing for any other session or another user's memberships. A portal session
+// also gets the portal roles of somebody who left the team (migration 0745).
 //
 // As in session-context.test.ts, sessions with times in the past and
 // inactive accounts are written by migrator in a transaction that is rolled
@@ -149,6 +150,38 @@ describe('auth.session_memberships()', { timeout: 30_000 }, () => {
     ['a session waiting for a code', { mfaState: 'verify' }],
   ])('returns nothing for %s', async (_, c) => {
     expect((await membershipsOf(c)).rows).toEqual([]);
+  });
+
+  it('gives a portal session the portal roles of somebody who left the team, and a console one nothing', async () => {
+    const given = (app: 'console' | 'portal') =>
+      asMigratorRolledBack(async (client) => {
+        const user = await addUser(client);
+        await addMembership(client, first, user, ['reviewer', 'applicant'], 'suspended');
+        await addMembership(client, second, user, ['trustee', 'tenant_admin'], 'removed');
+        // Removed by an erasure, and a colleague who never used the portal.
+        await addMembership(client, third, user, ['applicant'], 'removed');
+        await addMembership(client, suspended, user, ['reviewer'], 'suspended');
+        const hash = tokenHash();
+        await client.query(
+          `INSERT INTO auth.session (user_id, token_hash, app, mfa_state, expires_at)
+           VALUES ($1, $2, $3, 'complete', now() + interval '1 day')`,
+          [user, hash, app],
+        );
+        await client.query("SELECT pg_catalog.set_config('app.tenant_id', '', true)");
+        await client.query('SET LOCAL ROLE owner_auth_session_memberships');
+        const { rows } = await client.query<{ tenant_id: string; roles: string[] }>(
+          'SELECT * FROM auth.session_memberships($1)',
+          [hash],
+        );
+        return new Map(rows.map((row) => [row.tenant_id, row.roles]));
+      });
+    expect(await given('portal')).toEqual(
+      new Map([
+        [first.id, ['applicant']],
+        [second.id, ['trustee']],
+      ]),
+    );
+    expect(await given('console')).toEqual(new Map());
   });
 
   describe('through sessionMemberships()', () => {

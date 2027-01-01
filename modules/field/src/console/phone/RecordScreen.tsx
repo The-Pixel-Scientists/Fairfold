@@ -16,7 +16,16 @@ import { useState } from 'react';
 import type { Connection } from './connection.ts';
 import { controlId, FieldInput } from './Fields.tsx';
 import { ScreenHeading } from './Frame.tsx';
-import { answerOf, badDates, hasWork, missing, statusOf, withAnswer } from './held.ts';
+import {
+  answerOf,
+  askedFields,
+  badDates,
+  daysNotCome,
+  hasWork,
+  missing,
+  statusOf,
+  withAnswer,
+} from './held.ts';
 import type { Held } from './held.ts';
 import type { Phone, PhoneState } from './phone.ts';
 import { Photos } from './Photos.tsx';
@@ -68,15 +77,18 @@ export function RecordScreen({
     back();
   };
   const ask = () => {
-    const wrong = badDates(held);
-    setErrors({
-      items: wrong.map((field) => ({
-        fieldId: controlId(field.id),
-        message: `${field.label}: enter a real date, such as 27 3 2027.`,
-      })),
-      attempt: errors.attempt + 1,
-    });
-    if (wrong.length > 0) return;
+    const unreal = badDates(held);
+    const items = [
+      ...unreal.map((field) => ({ field, problem: 'enter a real date, such as 27 3 2027.' })),
+      ...daysNotCome(held, now)
+        .filter((field) => !unreal.includes(field))
+        .map((field) => ({ field, problem: 'enter a day no later than today.' })),
+    ].map(({ field, problem }) => ({
+      fieldId: controlId(field.id),
+      message: `${field.label}: ${problem}`,
+    }));
+    setErrors({ items, attempt: errors.attempt + 1 });
+    if (items.length > 0) return;
     if (unanswered.length > 0) setAsking('send');
     else send();
   };
@@ -123,7 +135,7 @@ export function RecordScreen({
       <Panel title="Fill in">
         <fieldset disabled={busy} className="flex flex-col gap-6">
           <legend className="sr-only">Fill in {packet.title}</legend>
-          {packet.fields.map((field) =>
+          {askedFields(held).map((field) =>
             field.kind === 'photos' ? (
               <Photos
                 key={field.id}
@@ -141,11 +153,7 @@ export function RecordScreen({
                 key={field.id}
                 field={field}
                 answer={answerOf(held, field.id)}
-                error={
-                  errors.items.some(({ fieldId }) => fieldId === controlId(field.id))
-                    ? 'Enter a real date, such as 27 3 2027.'
-                    : undefined
-                }
+                error={errors.items.find(({ fieldId }) => fieldId === controlId(field.id))?.message}
                 onChange={(answer) => {
                   phone.edit(packet.id, (before) => withAnswer(before, field, answer));
                 }}

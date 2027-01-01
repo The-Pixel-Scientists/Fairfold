@@ -25,7 +25,7 @@ import type { NavigationSession } from '../../shell/navigation.ts';
 import { loadTimeZone } from '../audit-log/loaders.ts';
 import { ConfirmDialog, EndingInvitations, InviteDialog, RolesDialog } from './ChangeDialogs.tsx';
 import type { DialogProps } from './ChangeDialogs.tsx';
-import { displayName, perform, sentBy } from './change.ts';
+import { displayName, perform, sentBy, works } from './change.ts';
 import type { Change } from './change.ts';
 import { InvitationsTable, MembersTable } from './MembersTable.tsx';
 import { EMERGENCY_ACCESS_PATH, ROLES_PATH } from './paths.ts';
@@ -43,6 +43,10 @@ const shortcuts: readonly ShortcutGroup[] = [
     ],
   },
 ];
+
+/** Leaving the team is about the console: what somebody does in the portal is theirs (#1199). */
+const KEEPS_PORTAL =
+  'If they also use your portal, as an applicant or a trustee, they can go on using it.';
 
 const loadTeam = () =>
   Promise.all([callApi(getTeam, {}), loadTimeZone()]).then(([team, zone]) => ({ team, zone }));
@@ -114,7 +118,7 @@ function TeamView() {
   const invite = () => {
     setOpen({ kind: 'invite' });
   };
-  const waiting = team?.invitations.filter(({ ended }) => ended !== true).length ?? 0;
+  const waiting = team?.invitations.filter(works).length ?? 0;
   const ending = (member: Member) => (
     <EndingInvitations invitations={sentBy(team?.invitations ?? [], member)} />
   );
@@ -249,7 +253,7 @@ function TeamView() {
                   title={`Suspend ${displayName(open.member)}?`}
                   description={
                     <>
-                      <p>{`They will be signed out of ${funder} now, and cannot sign in again until you reinstate them.`}</p>
+                      <p>{`They will be signed out of ${funder} now, and cannot sign in again until you reinstate them. ${KEEPS_PORTAL}`}</p>
                       {ending(open.member)}
                     </>
                   }
@@ -273,7 +277,7 @@ function TeamView() {
                   title={`Remove ${displayName(open.member)} from the team?`}
                   description={
                     <>
-                      <p>{`They will be signed out of ${funder} now and lose their access. To bring them back, invite them again.`}</p>
+                      <p>{`They will be signed out of ${funder} now and lose their access. To bring them back, invite them again. ${KEEPS_PORTAL}`}</p>
                       {ending(open.member)}
                     </>
                   }

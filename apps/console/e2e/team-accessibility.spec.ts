@@ -260,7 +260,10 @@ const invitationStates: State[] = [
     name: 'the invitation page, signed in',
     stub: (page) =>
       stubApi(page, {
-        'GET /auth/session': { status: 200, body: consoleSession({ active: null }) },
+        'GET /auth/session': {
+          status: 200,
+          body: consoleSession({ active: null, memberships: [] }),
+        },
       }),
     open: async (page) => {
       await page.goto(`/northfield/invitation#token=${TOKEN}`);
@@ -282,14 +285,17 @@ const invitationStates: State[] = [
     name: 'the invitation page after a refused token',
     stub: (page) =>
       stubApi(page, {
-        'GET /auth/session': { status: 200, body: consoleSession({ active: null }) },
+        'GET /auth/session': {
+          status: 200,
+          body: consoleSession({ active: null, memberships: [] }),
+        },
         'POST /auth/invitations/accept': problem(404, 'Not found.'),
       }),
     open: async (page) => {
       await page.goto(`/northfield/invitation#token=${TOKEN}`);
       await page.getByRole('button', { name: 'Accept invitation' }).click();
       await expect(
-        page.getByRole('heading', { level: 1, name: 'This invitation link is not valid' }),
+        page.getByRole('heading', { level: 1, name: 'You cannot accept this invitation' }),
       ).toBeVisible();
     },
   },
@@ -297,7 +303,10 @@ const invitationStates: State[] = [
     name: 'the invitation page when accepting failed',
     stub: (page) =>
       stubApi(page, {
-        'GET /auth/session': { status: 200, body: consoleSession({ active: null }) },
+        'GET /auth/session': {
+          status: 200,
+          body: consoleSession({ active: null, memberships: [] }),
+        },
         'POST /auth/invitations/accept': busy,
       }),
     open: async (page) => {

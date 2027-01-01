@@ -90,6 +90,7 @@ describe('team schemas', () => {
       'expiresAt',
       'invitedBy',
       'ended',
+      'expired',
     ]);
     const member = {
       id,

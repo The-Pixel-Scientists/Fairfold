@@ -68,6 +68,11 @@ export interface FieldSource<Tx = Transaction<unknown>, Context = never> {
     recordId: string,
     subjectPartyId: string | null,
   ) => Promise<void>;
+  /**
+   * Refuses what a phone sent that the record can never take, before any of it
+   * is held for somebody to settle: the phone still has it and can put it right.
+   */
+  readonly check: (tx: Tx, recordId: string, answers: FieldChange['answers']) => Promise<void>;
   /** Saves the changes as the member acting, with the tool's own checks and audit events. */
   readonly change: (
     tx: Tx,

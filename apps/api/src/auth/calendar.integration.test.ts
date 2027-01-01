@@ -3,7 +3,8 @@
 // A member's own calendar link against the test database (ADR 0093), in the
 // full API: made, replaced and stopped by its member alone, its address said
 // once and its secret kept as a hash, and gone once their sessions are ended
-// everywhere. What it holds is ../../test/calendar-link.integration.test.ts.
+// everywhere. It outlasts leaving the team, as the rest of somebody's own use
+// of the portal does (#1199). What it holds is ../../test/calendar-link.integration.test.ts.
 
 import { randomBytes, randomUUID } from 'node:crypto';
 
@@ -23,7 +24,7 @@ import { Secret } from '../config.ts';
 import { openDatabase, type ApiDatabase } from '../database.ts';
 import { createLogger } from '../logger.ts';
 import { composeModules } from '../modules.ts';
-import { newToken } from './cookies.ts';
+import { hashToken, newToken } from './cookies.ts';
 import { createAuth, loadAuthSettings, type Auth } from './index.ts';
 import { hashPassword } from './passwords.ts';
 
@@ -137,6 +138,7 @@ beforeAll(async () => {
   const modules = composeModules({
     publicTenants: database.publicTenants,
     database,
+    auth,
     mail: { portalOrigin: PORTAL } as never,
     agents: { consoleBase: CONSOLE, accessLostSince: (...args) => auth.accessLostSince(...args) },
   });
@@ -215,5 +217,132 @@ describe('a calendar link', { timeout: 60_000 }, () => {
     const { address } = await make(someone);
     await auth.revokeSessions({ userId: someone.userId, requestId: randomUUID() });
     expect(await readAt(address)).toBe(404);
+  });
+});
+
+/** A complete console session, signed in just now. */
+async function atTheConsole(userId: string): Promise<string> {
+  const token = newToken();
+  await withClient('app_auth', (client) =>
+    client.query(
+      `INSERT INTO auth.session (user_id, token_hash, app, active_tenant_id, mfa_state, expires_at,
+                                 reauthenticated_at)
+       VALUES ($1, $2, 'console', $3, 'complete', now() + interval '1 hour', now())`,
+      [userId, hashToken(token), tenant.id],
+    ),
+  );
+  return token;
+}
+
+const console_ = (method: 'GET' | 'POST' | 'DELETE', url: string, token: string) =>
+  app.inject({
+    method,
+    url,
+    headers: {
+      host: 'console.example.org',
+      ...(method === 'GET' ? {} : { origin: CONSOLE, 'idempotency-key': randomUUID() }),
+      cookie: `__Host-tps_console_session=${token}`,
+    },
+  });
+
+const setRoles = (who: Applicant, roles: string[]) =>
+  asMigratorIn(tenant.id, (client) =>
+    client.query('UPDATE app.membership SET roles = $2 WHERE id = $1', [who.membership, roles]),
+  );
+
+interface Seen {
+  readonly activeMembership: { readonly roles: string[] } | null;
+  readonly memberships: readonly { readonly id: string; readonly roles: string[] }[];
+  readonly permissions: readonly string[];
+}
+
+describe('leaving the team (#1199)', { timeout: 60_000 }, () => {
+  const ways = [
+    ['suspended', 'POST', '/suspend'],
+    ['removed', 'DELETE', ''],
+  ] as const;
+
+  it.each(ways)(
+    'keeps what a %s colleague does in the portal, and ends the console at once',
+    async (status, method, path) => {
+      const admin = await anApplicant();
+      await setRoles(admin, ['tenant_admin']);
+      const colleague = await anApplicant();
+      await setRoles(colleague, ['applicant', 'programme_manager', 'tenant_admin']);
+      const { address } = await make(colleague);
+      const atWork = await atTheConsole(colleague.userId);
+      const before = new Date(Date.now() - 1000);
+      expect((await console_('GET', '/api/console/team', atWork)).statusCode).toBe(200);
+
+      const left = await console_(
+        method,
+        `/api/console/team/members/${colleague.membership}${path}`,
+        await atTheConsole(admin.userId),
+      );
+      expect(left.statusCode, left.body).toBeLessThan(300);
+
+      // The console: the session they had is over, and one they open now holds nothing.
+      expect((await console_('GET', '/api/auth/session', atWork)).statusCode).toBe(401);
+      const later = await atTheConsole(colleague.userId);
+      expect((await console_('GET', '/api/auth/session', later)).json<Seen>()).toMatchObject({
+        activeMembership: null,
+        memberships: [],
+        permissions: [],
+      });
+      expect((await console_('GET', '/api/console/team', later)).statusCode).toBe(403);
+      // An agent's connection asks this, and ends.
+      expect(await auth.accessLostSince(colleague.userId, tenant.id, before)).toBe(true);
+
+      // The portal: the same session goes on, with the portal's role and no other.
+      const seen = ok(await call('GET', '/api/auth/session', colleague.token)).json<Seen>();
+      expect(seen).toMatchObject({
+        activeMembership: { roles: ['applicant'] },
+        memberships: [{ id: colleague.membership, roles: ['applicant'] }],
+      });
+      expect(seen.permissions).not.toContain('platform.members.manage');
+      ok(await call('GET', '/api/portal/organisations', colleague.token));
+      ok(await call('GET', '/api/auth/account/name', colleague.token));
+      expect(await readAt(address)).toBe(200);
+      expect(await linkOf(colleague)).not.toBeNull();
+      const row = await asMigratorIn(
+        tenant.id,
+        async (client) =>
+          (
+            await client.query<{ status: string }>(
+              'SELECT status FROM app.membership WHERE id = $1',
+              [colleague.membership],
+            )
+          ).rows[0],
+      );
+      expect(row?.status).toBe(status);
+    },
+  );
+
+  it('ends every session of a colleague with no part in the portal', async () => {
+    const admin = await anApplicant();
+    await setRoles(admin, ['tenant_admin']);
+    const colleague = await anApplicant();
+    await setRoles(colleague, ['reviewer']);
+    const suspended = await console_(
+      'POST',
+      `/api/console/team/members/${colleague.membership}/suspend`,
+      await atTheConsole(admin.userId),
+    );
+    expect(suspended.statusCode, suspended.body).toBe(200);
+    expect((await call('GET', '/api/auth/session', colleague.token)).statusCode).toBe(401);
+  });
+
+  it('lets nobody into the portal with a membership an erasure ended', async () => {
+    const someone = await anApplicant();
+    await asMigratorIn(tenant.id, (client) =>
+      client.query("UPDATE app.membership SET status = 'removed' WHERE id = $1", [
+        someone.membership,
+      ]),
+    );
+    expect(ok(await call('GET', '/api/auth/session', someone.token)).json<Seen>()).toMatchObject({
+      activeMembership: null,
+      memberships: [],
+    });
+    expect((await call('GET', '/api/portal/organisations', someone.token)).statusCode).toBe(403);
   });
 });

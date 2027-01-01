@@ -7,7 +7,9 @@
 // roles while they keep managing the team (so one person can run a small
 // funder alone), and any change that would leave the team with no active
 // member who can manage it; and ends the member's sessions in this tenant
-// when it takes access away, other than the admin's own. Each change writes
+// when it takes access away, other than the admin's own. Suspending or
+// removing somebody takes the console from them and leaves the portal
+// (membership-status.ts). Each change writes
 // its event, with role changes as values (D12).
 
 import { isRoleOf, permissionsFor } from '@pixel-scientists/domain/platform';
@@ -19,6 +21,7 @@ import type {
 } from '@pixel-scientists/domain/platform/team';
 
 import type { AuditEvent } from '../../audit/writer.ts';
+import type { RevokeReason } from '../../auth/index.ts';
 import type { MemberContext } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
@@ -64,7 +67,7 @@ interface Plan {
   readonly action: AuditEvent['action'];
   readonly changes: NonNullable<AuditEvent['changes']>;
   /** Set when the change takes access away, to end the member's sessions. */
-  readonly revoke?: 'membership_suspended' | 'membership_removed' | 'roles_changed';
+  readonly revoke?: RevokeReason;
 }
 
 interface Args {
@@ -119,6 +122,15 @@ async function change(
   return { ...target, ...next.change, updated_at };
 }
 
+/**
+ * Why somebody's sessions end when they leave the team. What they do in the
+ * portal, as an applicant or a trustee, is theirs and goes on (#1199).
+ */
+const leaving = (
+  { roles }: Pick<MembershipRow, 'roles'>,
+  reason: 'membership_suspended' | 'membership_removed',
+): RevokeReason => (roles.some((role) => isRoleOf(role, 'portal')) ? 'staff_access_ended' : reason);
+
 const statusChange = (before: MembershipRow['status'], after: MembershipRow['status']) => ({
   'app.membership.status': { before, after },
 });
@@ -161,7 +173,7 @@ export const suspendMemberHandler =
           change: { status: 'suspended' },
           action: 'platform.membership.suspended',
           changes: statusChange('active', 'suspended'),
-          revoke: 'membership_suspended',
+          revoke: leaving(target, 'membership_suspended'),
         };
       }),
     );
@@ -188,7 +200,7 @@ export const removeMemberHandler =
       change: { status: 'removed' },
       action: 'platform.membership.removed',
       changes: statusChange(target.status, 'removed'),
-      revoke: 'membership_removed',
+      revoke: leaving(target, 'membership_removed'),
     }));
     return undefined;
   };

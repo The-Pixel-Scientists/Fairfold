@@ -9,6 +9,7 @@ import { withTenant } from '@pixel-scientists/db';
 import { chooseFormats } from '@pixel-scientists/domain/auth';
 
 import { recordAudit } from '../audit/writer.ts';
+import { openTo } from '../membership-status.ts';
 import { ApiError } from '../problems.ts';
 import { route, type Route } from '../routes/register.ts';
 import { sessionBody, sessionOf, type RouteDependencies } from './routes.ts';
@@ -26,7 +27,7 @@ export function formatRoutes(deps: RouteDependencies): Route[] {
           .selectFrom('app.membership')
           .select(['id', 'formats'])
           .where('user_id', '=', session.userId)
-          .where('status', '=', 'active')
+          .where(openTo(session.app))
           .forUpdate()
           .executeTakeFirst();
         if (member === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });

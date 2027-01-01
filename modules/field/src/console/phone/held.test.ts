@@ -3,7 +3,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FieldDefinition, Packet } from '../../contracts/index.ts';
-import { badDates, hasWork, missing, newHeld, sendBody, withAnswer } from './held.ts';
+import {
+  askedFields,
+  badDates,
+  daysNotCome,
+  hasWork,
+  missing,
+  newHeld,
+  sendBody,
+  withAnswer,
+} from './held.ts';
 import { fitted } from './redraw.ts';
 import { passcodeProblem } from './vault.ts';
 
@@ -36,6 +45,43 @@ describe('a record on a phone', () => {
     expect(missing(withAnswer(held, visitedOn, ''))).toEqual([visitedOn]);
     expect(badDates(withAnswer(held, visitedOn, '2027-02-30'))).toEqual([visitedOn]);
     expect(badDates(withAnswer(held, visitedOn, '2027-02-28'))).toEqual([]);
+  });
+
+  it('asks for the day a visit was made once it has been, and takes none after today (#1204)', () => {
+    const made = field('made', { kind: 'choice' });
+    const madeOn = field('madeOn', {
+      kind: 'date',
+      askedWhen: { fieldId: 'made', value: 'yes' },
+      past: true,
+    });
+    const booked = field('visitedOn', {
+      kind: 'date',
+      required: true,
+      askedWhen: { fieldId: 'made', value: 'no' },
+    });
+    const taken = newHeld({
+      fields: [made, madeOn, booked],
+      answers: { made: 'no', madeOn: '', visitedOn: '2027-01-09' },
+      takenOutAt: '2027-01-01T09:00:00.000Z',
+    } as unknown as Packet);
+    const now = Date.parse('2027-01-01T12:00:00.000Z');
+    expect(askedFields(taken)).toEqual([made, booked]);
+    expect(daysNotCome(taken, now)).toEqual([]);
+
+    const yes = withAnswer(taken, made, 'yes');
+    expect(askedFields(yes)).toEqual([made, madeOn]);
+    expect(daysNotCome(yes, now)).toEqual([madeOn]);
+    expect(daysNotCome(withAnswer(yes, madeOn, '2027-01-09'), now)).toEqual([madeOn]);
+    const dated = withAnswer(yes, madeOn, '2027-01-01');
+    expect(daysNotCome(dated, now)).toEqual([]);
+    expect(sendBody(dated, 'id', 'then').answers).toEqual({ made: 'yes', madeOn: '2027-01-01' });
+    // A phone set to a year long gone still takes the day, and the server checks it.
+    expect(daysNotCome(dated, Date.parse('1999-01-01T12:00:00.000Z'))).toEqual([]);
+
+    // Answered by mistake: with the visit not made after all, its day is not sent.
+    const undone = withAnswer(dated, made, 'no');
+    expect(hasWork(undone)).toBe(false);
+    expect(sendBody(undone, 'id', 'then').answers).toEqual({});
   });
 
   it('leaves empty lines out of what it sends', () => {

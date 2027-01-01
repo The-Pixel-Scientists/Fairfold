@@ -86,7 +86,8 @@ phone too.
 
 1. While there is a signal, choose **Take out**.
 2. At the visit, open it, answer what you can, write findings and add photos.
-   Everything is saved on the phone as you go.
+   Everything is saved on the phone as you go. When you say the visit has taken
+   place, the phone asks for the day, which can be no later than today.
 3. Choose **Send**, or **Send when there is a signal**. It goes when the page
    is open, unlocked and connected. The page says at the top what has not been
    sent.
@@ -102,7 +103,9 @@ and the phone changed it too, Fairfold keeps the record as it is and asks.
 Open it to see both answers. Keep what is on the record, use what the phone
 sent, or write a new answer, then **Save to the record**. **Use none of the
 phone's answers** leaves the record as it was. Follow-up actions and photos
-never clash, so they are added at once.
+never clash, so they are added at once. A visit holds up to 200 follow-up
+actions. If a send would take it past that, the work stays on the phone, which
+says why.
 
 ## A lost or replaced phone
 
@@ -123,7 +126,8 @@ may be signed in as them.
 **Everything sent** lists each send: who, from which phone, when it was
 finished and when it arrived, which questions it changed, and how any clash
 was settled. If a phone's clock is ahead, the time it arrived is kept as the time
-it was finished, and the audit log says what the phone gave. The answers themselves are on the record and are not kept twice.
+it was finished. If the clock is behind, it is the time the visit was taken out.
+The audit log says what the phone gave. The answers themselves are on the record and are not kept twice.
 Sends are part of a person's
 [subject access export](retention-and-subject-access.md), and are erased with
 them. Setting up, taking out, sending, settling and stopping are all in the

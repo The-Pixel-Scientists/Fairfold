@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What the log's screen adds to events that would otherwise say only a
-// record's number: whose membership changed, which role, who was invited, and
-// the filters an export used (#1157). Each is read now, never kept in the
+// record's number: whose membership changed, which role, who was invited, the
+// filters an export used (#1157), and which agent made a call (#1201). Each is read now, never kept in the
 // event, so an erased person's name goes from the log with their record. Only
 // staff are named, as for who acted, and an invited address shows only to
 // somebody who may manage the team, where the same address is on show.
 
+import { agentCallsById } from '@pixel-scientists/connect/server';
 import {
   auditActionLabel,
   type AuditEvent,
@@ -16,6 +17,7 @@ import { modules, roles as shippedRoles, type Permission } from '@pixel-scientis
 import { peopleByUserIds } from '@pixel-scientists/party/server';
 
 import type { TenantTransaction } from '../../database.ts';
+import { readableChanges } from './changes.ts';
 import { isStaff } from './handler.ts';
 
 type Tables = {
@@ -88,6 +90,9 @@ export async function withAbout(
     }
   }
 
+  const calls = await agentCallsById(tx, idsOf('connect.agent_call'));
+  for (const [id, { agent }] of calls) names.set(id, agent);
+
   const exportIds = events.flatMap((event) => (event.action === EXPORTED ? [event.entityId] : []));
   const asked = new Map(
     exportIds.length === 0
@@ -131,10 +136,14 @@ export async function withAbout(
     const event: AuditEvent & Pick<Partial<AuditSearchEvent>, 'subjectPartyId'> = { ...found };
     delete event.subjectPartyId;
     const entityName = names.get(event.entityId);
+    const call = calls.get(event.entityId);
     const filters = event.action === EXPORTED ? asked.get(event.entityId) : undefined;
     return {
       ...event,
       ...(entityName === undefined ? {} : { entityName }),
+      ...(call === undefined || Object.keys(event.changes).length > 0
+        ? {}
+        : { changes: readableChanges(call.changes) }),
       ...(filters === undefined || !Object.hasOwn(event.changes, 'app.job_request.kind')
         ? {}
         : {

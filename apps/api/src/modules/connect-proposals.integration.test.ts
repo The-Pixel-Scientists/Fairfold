@@ -275,6 +275,26 @@ describe('the changes an agent may propose', () => {
     expect(kept).toEqual([]);
   });
 
+  it('are offered on the consent page only to a member whose role can use them (#1205)', async () => {
+    const offered = async (member: Member) =>
+      (
+        await answer<{ tools: { name: string }[] }>(
+          asMember(
+            member,
+            'GET',
+            `/console/agent-consent?clientId=${agent}&redirectUri=${encodeURIComponent(REDIRECT)}`,
+          ),
+        )
+      ).tools.map(({ name }) => name);
+    expect(await offered(manager)).toEqual([...ALL].sort());
+    // An officer records visits and may not change an organisation's details.
+    const officers = await offered(officer);
+    expect(officers).not.toContain(ORGANISATION);
+    expect(officers.length).toBeGreaterThan(0);
+    // An analyst reads and proposes nothing.
+    expect(await offered(await addMember(a, 'console', 'analyst'))).toEqual([]);
+  });
+
   it('need a member who could see and take back what was asked', async () => {
     const id = await newOrganisation();
     const role = await answer<{ key: string }>(

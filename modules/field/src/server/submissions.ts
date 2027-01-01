@@ -232,6 +232,7 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
     if (files.length > 0 && !(await deps.filesReady(tx, files, context.membership.id))) {
       throw deps.refuse(409, fieldRefusals.notReady);
     }
+    await source.check(tx, packet.record_id, body.answers);
 
     const { clean, additions, clashed } = merge({
       sha256: deps.sha256,
@@ -265,15 +266,19 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
         changed: [...Object.keys(held), ...Object.keys(additions)],
         clashed: [...clashed],
         photo_count: body.photos.length,
-        // A phone whose clock is ahead would put the visit in a month that has not come.
-        captured_at: eb.fn<Date>('least', [
-          eb.cast<Date>(eb.val(body.capturedAt), 'timestamptz'),
-          eb.fn<Date>('now', []),
+        // A phone's clock may be wrong either way (#1128, #1204): the work was finished
+        // after it was taken out and before it arrived.
+        captured_at: eb.fn<Date>('greatest', [
+          eb.cast<Date>(eb.val(packet.created_at), 'timestamptz'),
+          eb.fn<Date>('least', [
+            eb.cast<Date>(eb.val(body.capturedAt), 'timestamptz'),
+            eb.fn<Date>('now', []),
+          ]),
         ]),
       }))
       .returning(['id', 'captured_at'])
       .executeTakeFirstOrThrow();
-    const arrived = iso(capturedAt);
+    const captured = iso(capturedAt);
     // The digests stay while a clash waits, to be compared again when it is settled.
     await db
       .updateTable('field.packet')
@@ -291,9 +296,9 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
         'field.submission.record_id': { after: packet.record_id },
         'field.submission.status': { after: waits ? 'waiting' : 'applied' },
         'field.submission.photo_count': { after: body.photos.length },
-        ...(Date.parse(body.capturedAt) <= capturedAt.getTime()
+        ...(Date.parse(body.capturedAt) === capturedAt.getTime()
           ? {}
-          : { 'field.submission.captured_at': { before: body.capturedAt, after: arrived } }),
+          : { 'field.submission.captured_at': { before: body.capturedAt, after: captured } }),
       },
     });
     return detail(tx, context, await reachable(tx, context, id));

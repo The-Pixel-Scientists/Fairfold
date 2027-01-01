@@ -57,7 +57,7 @@ export interface GrantDependencies {
   readonly accessLostSince: (userId: string, tenantId: string, since: Date) => Promise<boolean>;
   /** Records that the server ended a connection, as the system. */
   readonly auditEnded: (tx: Tx, connectionId: string, reason: RevokeReason) => Promise<void>;
-  /** Records one tool call, as the member, with the connection named. */
+  /** Records one tool call, as the member, with the connection named and what it did. */
   readonly auditCall: (
     tx: Tx,
     caller: {
@@ -66,6 +66,7 @@ export interface GrantDependencies {
       readonly requestId: string;
     },
     callId: string,
+    changes: CallChanges,
   ) => Promise<void>;
   /** The address of a funder's MCP endpoint: the only `resource` its tokens are given for (RFC 8707). */
   readonly endpointOf: (funder: string) => string;
@@ -117,6 +118,53 @@ export interface CallRecord {
   readonly recordIds: readonly string[];
   /** The id of the agent's request, which the audit event carries. */
   readonly requestId: string;
+}
+
+/** What the audit log says of one tool call (control 5), by field id. */
+export type CallChanges = Readonly<
+  Record<string, { readonly after: string | number | readonly string[] }>
+>;
+
+const callChanges = (
+  connectionId: string,
+  { tool, status, recordIds }: Pick<CallRecord, 'tool' | 'status' | 'recordIds'>,
+): CallChanges => ({
+  'connect.agent_call.tool': { after: tool },
+  'connect.agent_call.connection_id': { after: connectionId },
+  'connect.agent_call.record_ids': { after: recordIds },
+  'connect.agent_call.status': { after: status },
+});
+
+/**
+ * The tool calls the audit log is about to show, each with the name its agent
+ * has now. The changes are for the events written before they held them (#1201).
+ */
+export async function agentCallsById(
+  tx: Tx,
+  callIds: readonly string[],
+): Promise<ReadonlyMap<string, { readonly agent: string; readonly changes: CallChanges }>> {
+  if (callIds.length === 0) return new Map();
+  const rows = await connectDb(tx)
+    .selectFrom('connect.agent_call as call')
+    .innerJoin('connect.agent_connection as connection', 'connection.id', 'call.connection_id')
+    .innerJoin('connect.agent_client as client', 'client.id', 'connection.agent_client_id')
+    .select(['call.id', 'call.connection_id', 'call.tool', 'call.status', 'call.record_ids'])
+    .select('client.name')
+    .where('call.id', 'in', [...callIds])
+    .execute();
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        agent: row.name,
+        changes: callChanges(row.connection_id, {
+          tool: row.tool,
+          status: row.status,
+          recordIds: row.record_ids,
+        }),
+      },
+    ]),
+  );
 }
 
 export function grantHandlers(deps: GrantDependencies) {
@@ -347,6 +395,7 @@ export function grantHandlers(deps: GrantDependencies) {
           requestId: call.requestId,
         },
         id,
+        callChanges(caller.connectionId, call),
       );
     });
   }

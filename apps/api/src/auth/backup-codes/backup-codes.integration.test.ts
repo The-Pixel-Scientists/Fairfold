@@ -260,6 +260,9 @@ describe('making backup codes', { timeout: 120_000 }, () => {
     const refused = await generate(portal, 'portal');
     expect(refused.statusCode).toBe(409);
     expect(refused.json<{ detail: string }>().detail).toMatch(/authenticator app/);
+    // Home asks nobody to save codes that they cannot make (#1203).
+    expect((await count(portal, 'portal')).json()).toEqual({ remaining: 0, noAuthenticator: true });
+    expect((await count((await signedIn()).token)).json()).toEqual({ remaining: 0 });
   });
 
   it('shows 10 codes once, keeps only their HMACs, and replaces every earlier code', async () => {

@@ -348,6 +348,7 @@ describe('changing a member', () => {
     await user.click(screen.getByRole('button', { name: 'Suspend for Marcus Bell' }));
     const confirm = await screen.findByRole('dialog', { name: 'Suspend Marcus Bell?' });
     expect(confirm.textContent).toContain('They will be signed out of Northfield Foundation now');
+    expect(confirm.textContent).toContain('also use your portal');
     expect(writes(sent)).toEqual([]);
     await user.click(within(confirm).getByRole('button', { name: 'Suspend Marcus Bell' }));
 
@@ -382,6 +383,7 @@ describe('changing a member', () => {
       name: 'Remove Marcus Bell from the team?',
     });
     expect(confirm.textContent).toContain('signed out of Northfield Foundation now');
+    expect(confirm.textContent).toContain('also use your portal');
     await user.click(within(confirm).getByRole('button', { name: 'Remove Marcus Bell' }));
 
     expect(
@@ -423,6 +425,16 @@ describe('changing a member', () => {
     await waitFor(() => {
       expect(within(row).getByText(/^Ended, because whoever sent it/)).toBeTruthy();
     });
+  });
+
+  it('says which invitation ran out before the person joined, and counts it as waiting no more (#1203)', async () => {
+    await openTeam({
+      [TEAM]: team(undefined, [{ ...invitation, expired: true }]),
+    });
+    const row = within(await screen.findByRole('row', { name: /fatima@example\.org/ }));
+    expect(row.getByText(/^Ran out on 4 November 2026, 5:00pm before they joined\./)).toBeTruthy();
+    expect(row.getByRole('button', { name: /^Revoke invitation/ })).toBeTruthy();
+    expect(screen.queryByText(/and 1 invitation is waiting/)).toBeNull();
   });
 
   it('revokes an invitation after confirming', async () => {

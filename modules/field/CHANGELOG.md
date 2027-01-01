@@ -10,6 +10,12 @@ release brought is on the
 
 - A phone that has been stopped wipes itself as soon as it reaches the server,
   whether or not its member is still signed in.
+- Follow-up actions past a visit's fiftieth are kept. They were dropped, and the
+  phone said that everything had gone in.
+- The phone asks for the day a visit was made, and takes none after today. The
+  day it was booked for was kept instead.
+- A visit whose phone clock is behind is recorded no earlier than when it was
+  taken out. The audit log keeps the time the phone gave.
 
 ## v1.2.3
 
