@@ -21,7 +21,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { keepingOthers } from '@pixel-scientists/ui/tool';
+import { keepingOthers, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -238,16 +238,20 @@ function StageDialog({
     closes: stage?.closes ?? false,
     archived: stage?.archived ?? false,
   });
+  const opened = useOpened(stage);
   const form = useSubmit(
     ['name'],
     naming(topField, async () => {
       const { name, closes, archived } = draft;
       await (stage === undefined
         ? call(addStage, { body: { name, closes } })
-        : call(updateStage, {
-            params: { stageId: stage.id },
-            body: { name, closes, archived },
-          }));
+        : opened((options) =>
+            call(
+              updateStage,
+              { params: { stageId: stage.id }, body: { name, closes, archived } },
+              options,
+            ),
+          ));
       onSaved(stage === undefined ? 'Stage added.' : 'Stage saved.');
     }),
   );

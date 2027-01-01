@@ -3,6 +3,7 @@
 // Who else funds an organisation (issue 877): on its page in CRM, and on the
 // page of its own. How they look is checked by e2e/atlas-accessibility.
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -123,6 +124,27 @@ describe('the same name', () => {
     });
     expect(region.textContent).toContain('Money from others£40kGrants6');
     expect(document.activeElement?.textContent).toBe('Published under the same name');
+  });
+
+  it('shows what a colleague has answered since, and changes nothing', async () => {
+    const user = userEvent.setup();
+    let answered = false;
+    stubApi({
+      ...session(),
+      ...inCrm,
+      [`GET ${API}`]: () => ok(answered ? { ...funding, suggestions: [] } : funding),
+      [`PUT ${API}/matches`]: () => {
+        answered = true;
+        return { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } };
+      },
+    });
+    openConsole(crmPage);
+    const about = 'Riverside Trust Ltd, GB-CHC-1000002';
+    await user.click(await screen.findByRole('button', { name: `No, somebody else for ${about}` }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: `Yes, the same as ${about}` })).toBeNull();
+    });
   });
 
   it('can be taken back', async () => {

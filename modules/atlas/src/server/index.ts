@@ -23,9 +23,11 @@ export {
   type RefreshDependencies,
   type RefreshOutcome,
 } from './refresh.ts';
+export { recipientAnswerChange } from './recipients.ts';
 export { atlasRepoint } from './repoint.ts';
 export { readSources, SOURCES, type GrantsSource } from './sources.ts';
 export { atlasWarehouse } from './warehouse.ts';
+export { placeChange } from './workspace.ts';
 
 export function atlasHandlers(deps: AtlasDependencies) {
   const workspace = workspaceHandlers(deps);

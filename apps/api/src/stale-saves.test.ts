@@ -69,11 +69,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/fund-charge-rules/:ruleId': 'TODO',
   'PUT /console/fund-periods/:periodId': 'TODO',
   'PUT /console/funds/:fundId/budgets/:periodId': 'TODO',
-  // Funding Map
-  'PUT /console/funding-map/organisations/:organisationId/matches': 'TODO',
-  'PUT /console/funding-map/stages/:stageId': 'TODO',
-  'PUT /console/funding-map/themes/:themeId': 'TODO',
-  'PUT /console/funding-map/unplaced': 'TODO',
   // Fundraising
   'PUT /console/gift-aid-claims/:claimId/small-donations': 'TODO',
   'PUT /console/gift-aid-declarations/:declarationId': 'TODO',

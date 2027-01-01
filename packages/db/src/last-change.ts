@@ -10,6 +10,8 @@ const TABLES = {
   'app.tenant_role': sql.table('app.tenant_role'),
   'assure.monitoring_visit': sql.table('assure.monitoring_visit'),
   'atlas.gap': sql.table('atlas.gap'),
+  'atlas.gap_stage': sql.table('atlas.gap_stage'),
+  'atlas.theme': sql.table('atlas.theme'),
   'cases.action': sql.table('cases.action'),
   'cases.appointment': sql.table('cases.appointment'),
   'cases.assessment': sql.table('cases.assessment'),
