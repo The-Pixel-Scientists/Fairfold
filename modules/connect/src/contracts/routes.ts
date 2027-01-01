@@ -121,6 +121,7 @@ export const updateClient = defineRoute({
   ...manage,
   ...client,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/api-clients/:clientId',
   summary: "Change an API client's name, what it may read and change, or its ceiling",
   body: clientInputSchema,
@@ -202,6 +203,7 @@ export const updateWebhook = defineRoute({
   ...manage,
   ...webhook,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/webhooks/:webhookId',
   summary: "Change a webhook's address or events, or pause it or switch it back on",
   body: webhookUpdateSchema,
@@ -269,6 +271,7 @@ export const getAgentAccess = defineRoute({
 export const setAgentAccess = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/agent-access',
   summary: 'Switch agent access on or off for the tenant; off refuses every connection at once',
   body: agentAccessInputSchema,
@@ -278,6 +281,7 @@ export const setAgentAccess = defineRoute({
 export const setAgentTool = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/agent-tools',
   summary: 'Switch a tool on or off for the tenant, and say whether it may carry personal data',
   body: agentToolInputSchema,
@@ -306,6 +310,7 @@ export const removeAgentClient = defineRoute({
 export const setAgentLimit = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/agent-clients/:agentClientId/limit',
   summary: 'Change how many tool calls an hour each connection of a registered agent may make',
   params: z.strictObject({ agentClientId: idSchema }),
@@ -444,6 +449,7 @@ export const getProposalSettings = defineRoute({
 export const setProposalSettings = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/agent-proposal-settings',
   summary: 'Change how long a proposed change waits and is kept, and who may make it',
   body: proposalSettingsInputSchema,

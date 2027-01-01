@@ -14,12 +14,14 @@ import { MIGRATIONS_FOLDER } from '../../scripts/migrations.ts';
 import { addMember, asMigratorIn, asRoleIn, createTestTenant, insertRow } from '../tenants.ts';
 import { addConnectParts, clientRow } from './fixtures.ts';
 
+const downOf = (folder: string) => readFile(join(MIGRATIONS_FOLDER, folder, 'down.sql'), 'utf8');
+
 describe('the connect migrations, down', { timeout: 30_000 }, () => {
   it.each([
     ['0184_connect_webhooks', 'Migration 0184 cannot be rolled back while connect holds webhooks'],
     ['0183_connect_clients', 'Migration 0183 cannot be rolled back while connect holds'],
   ])("%s refuses while connect holds a row, even another tenant's", async (folder, message) => {
-    const down = await readFile(join(MIGRATIONS_FOLDER, folder, 'down.sql'), 'utf8');
+    const down = await downOf(folder);
     const [tenant, other] = [await createTestTenant(), await createTestTenant()];
     await asMigratorIn(tenant.id, (client) => addConnectParts(client, tenant));
     await asRoleIn('migrator', other.id, async (client) => {
@@ -28,10 +30,11 @@ describe('the connect migrations, down', { timeout: 30_000 }, () => {
   });
 
   it('0453 takes away what a client may change, and revokes one left with nothing to read', async () => {
-    const down = await readFile(
-      join(MIGRATIONS_FOLDER, '0453_connect_client_changes', 'down.sql'),
-      'utf8',
-    );
+    // The newest goes first, as in any rollback: 0701's trigger names one of 0453's columns.
+    const downs = [
+      await downOf('0701_connect_changed_by_people'),
+      await downOf('0453_connect_client_changes'),
+    ];
     const tenant = await createTestTenant();
     await asRoleIn('migrator', tenant.id, async (client) => {
       const member = await addMember(client, tenant);
@@ -43,7 +46,7 @@ describe('the connect migrations, down', { timeout: 30_000 }, () => {
         );
       const both = await changing(['crm.records.read', 'crm.records.manage']);
       const only = await changing(['engage.mailings.read', 'engage.events.manage']);
-      await client.query(down);
+      for (const down of downs) await client.query(down);
       const { rows } = await client.query<{ id: string; permissions: string[]; live: boolean }>(
         `SELECT id, permissions, revoked_at IS NULL AS live
            FROM connect.api_client WHERE id = ANY ($1)`,

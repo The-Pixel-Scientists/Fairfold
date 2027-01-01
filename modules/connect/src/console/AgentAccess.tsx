@@ -23,6 +23,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { keepingOthers, type OpenedAt } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
@@ -30,13 +31,19 @@ import {
   DEFAULT_AGENT_CALLS_PER_HOUR,
   MAX_AGENT_CALLS_PER_HOUR,
   createAgentClient,
+  getAgentAccess,
   setAgentLimit,
   removeAgentClient,
   revokeAgentConnection,
   setAgentAccess,
   setAgentTool,
 } from '../contracts/index.ts';
-import type { AgentClient, AgentConnection, AgentTool } from '../contracts/index.ts';
+import type {
+  AgentAccessState,
+  AgentClient,
+  AgentConnection,
+  AgentTool,
+} from '../contracts/index.ts';
 import { loadAgentAccess, type AgentAccessData } from './loaders.ts';
 import { ActionDialog, text, useChanges, wholeNumber } from './parts.tsx';
 import { connectionWords, formatDay, moduleWords, toolTitles, workWords } from './words.ts';
@@ -57,6 +64,17 @@ const lines = (value: string): string[] =>
     .map((line) => line.trim())
     .filter((line) => line !== '');
 
+const copyOf = ({ updatedAt }: { readonly updatedAt?: string | undefined }) => ({
+  updatedAt: updatedAt ?? null,
+});
+
+/** The switch is kept with the rules for proposed changes, which a colleague may have saved since. */
+const saveAccess = keepingOthers<AgentAccessState, { enabled: boolean }>({
+  load: () => call(getAgentAccess, {}),
+  input: ({ enabled }) => ({ enabled }),
+  send: (body, options) => call(setAgentAccess, { body }, options),
+});
+
 /** Whether an agent can use the tool now: one that carries personal data needs it allowed as well. */
 const usable = (tool: AgentTool): boolean =>
   tool.enabled && (tool.carries === 'internal' || tool.personal);
@@ -71,8 +89,12 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
   const { act, send, failure, dialog } = useChanges(reload, close);
   const titles = toolTitles(access.tools);
 
-  const switchTool = (tool: AgentTool, enabled: boolean, personal: boolean) =>
-    call(setAgentTool, { body: { tool: tool.name, enabled, personal } });
+  const switchTool = (
+    tool: AgentTool,
+    enabled: boolean,
+    personal: boolean,
+    options: OpenedAt = tool.updatedAt === undefined ? {} : { openedAt: tool.updatedAt },
+  ) => call(setAgentTool, { body: { tool: tool.name, enabled, personal } }, options);
 
   const toolColumns: readonly Column<AgentTool>[] = [
     {
@@ -405,7 +427,7 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
         fields={[]}
         action={() =>
           open?.kind === 'switch'
-            ? send(() => call(setAgentAccess, { body: { enabled: open.on } }))
+            ? send(() => saveAccess(access, { enabled: open.on }))
             : Promise.resolve()
         }
       />
@@ -422,9 +444,10 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
         }
         submit="Switch on tool"
         fields={[]}
-        action={() =>
+        record={open?.kind === 'personal' ? copyOf(open.tool) : null}
+        action={(_form, opened) =>
           open?.kind === 'personal'
-            ? send(() => switchTool(open.tool, true, true))
+            ? send(() => opened((options) => switchTool(open.tool, true, true, options)))
             : Promise.resolve()
         }
       />
@@ -477,12 +500,19 @@ function Loaded({ data, reload }: { data: AgentAccessData; reload: () => void })
           description="Each connection's calls in the last hour count against the new limit at once."
           submit="Save limit"
           fields={['callsPerHour']}
-          action={(form) =>
+          record={copyOf(open.client)}
+          action={(form, opened) =>
             send(() =>
-              call(setAgentLimit, {
-                params: { agentClientId: open.client.id },
-                body: { callsPerHour: wholeNumber(form, 'callsPerHour') },
-              }),
+              opened((options) =>
+                call(
+                  setAgentLimit,
+                  {
+                    params: { agentClientId: open.client.id },
+                    body: { callsPerHour: wholeNumber(form, 'callsPerHour') },
+                  },
+                  options,
+                ),
+              ),
             )
           }
         >

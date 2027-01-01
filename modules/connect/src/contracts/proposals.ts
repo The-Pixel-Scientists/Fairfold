@@ -172,6 +172,8 @@ export const proposalSettingsSchema = z.object({
   secondPerson: z.boolean(),
   /** How many days a settled change is kept. The audit log keeps its own record. */
   keepDays: z.int(),
+  /** When the settings for agents last changed, or null while they are as shipped (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: timestampSchema.nullable().optional(),
 });
 
 export type ProposalSettings = z.infer<typeof proposalSettingsSchema>;

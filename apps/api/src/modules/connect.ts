@@ -24,6 +24,7 @@
 import { DELIVERY_TIMEOUT_MS, connectRoutes as routes } from '@pixel-scientists/connect/contracts';
 import {
   agentHandlers,
+  agentToolChange,
   draftHandlers,
   connectHandlers,
   connectErasure,
@@ -56,8 +57,10 @@ import { memberNames } from '../platform/members/names.ts';
 import { asMember, withTenantScope } from '../policy/index.ts';
 import { ApiError } from '../problems.ts';
 import { route, withoutServices } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { sendableEvents } from '../routes/webhook-events.ts';
 import { webhooksQueue } from '../worker/outbox/consumers.ts';
+import { settingsChange } from './last-changes.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { endpointFor, toolCatalogue, type CatalogueTool } from './connect-mcp.ts';
 import { postWebhook } from './connect-post.ts';
@@ -308,7 +311,7 @@ export const connectComposition: ModuleFactory = ({
       route(routes.listClients, handlers.listClients),
       route(routes.getClient, handlers.getClient),
       route(routes.createClient, handlers.createClient, { replay: handlers.replayClient }),
-      route(routes.updateClient, handlers.updateClient),
+      route(routes.updateClient, handlers.updateClient, changeOf('connect.api_client', 'clientId')),
       route(routes.approveClientChanges, handlers.approveClientChanges),
       route(routes.revokeClient, handlers.revokeClient),
       route(routes.createClientSecret, handlers.createClientSecret),
@@ -317,19 +320,26 @@ export const connectComposition: ModuleFactory = ({
       route(routes.listWebhooks, handlers.listWebhooks),
       route(routes.getWebhook, handlers.getWebhook),
       route(routes.createWebhook, handlers.createWebhook, { replay: handlers.replayWebhook }),
-      route(routes.updateWebhook, handlers.updateWebhook),
+      route(routes.updateWebhook, handlers.updateWebhook, changeOf('connect.webhook', 'webhookId')),
       route(routes.removeWebhook, handlers.removeWebhook),
       route(routes.rotateWebhookSecret, handlers.rotateWebhookSecret),
       route(routes.listDeliveries, handlers.listDeliveries),
       route(routes.resendDelivery, handlers.resendDelivery),
       route(routes.getAgentAccess, agent.getAgentAccess),
-      route(routes.setAgentAccess, agent.setAgentAccess),
-      route(routes.setAgentTool, agent.setAgentTool),
+      route(routes.setAgentAccess, agent.setAgentAccess, settingsChange('connect.agent_settings')),
+      route(routes.setAgentTool, agent.setAgentTool, {
+        lastChange: (tx, _params, body) =>
+          agentToolChange(tx, (body as { tool?: string }).tool ?? ''),
+      }),
       route(routes.createAgentClient, agent.createAgentClient, {
         replay: agent.replayAgentClient,
       }),
       route(routes.removeAgentClient, agent.removeAgentClient),
-      route(routes.setAgentLimit, agent.setAgentLimit),
+      route(
+        routes.setAgentLimit,
+        agent.setAgentLimit,
+        changeOf('connect.agent_client', 'agentClientId'),
+      ),
       route(routes.revokeAgentConnection, agent.revokeAgentConnection),
       route(routes.listMyAgentConnections, agent.listMyAgentConnections),
       route(routes.revokeMyAgentConnection, agent.revokeMyAgentConnection),
@@ -344,7 +354,11 @@ export const connectComposition: ModuleFactory = ({
       route(routes.decideProposal, proposals.decideProposal),
       route(routes.withdrawProposal, proposals.withdrawProposal),
       route(routes.getProposalSettings, proposals.getProposalSettings),
-      route(routes.setProposalSettings, proposals.setProposalSettings),
+      route(
+        routes.setProposalSettings,
+        proposals.setProposalSettings,
+        settingsChange('connect.agent_settings'),
+      ),
       route(routes.issueClientToken, tokens.issueClientToken),
     ],
     jobs: moduleJobs,

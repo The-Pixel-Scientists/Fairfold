@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { leaveFor } from '../../../../modules/connect/src/console/leave.ts';
 
 import { ok } from '../programme/fixtures.ts';
-import { consoleSession, problem, stubApi } from '../testing/api.ts';
+import { openedAts } from '../platform/settings/testing.ts';
+import { consoleSession, problem, stale, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 
 vi.mock('../../../../modules/connect/src/console/leave.ts', () => ({ leaveFor: vi.fn() }));
@@ -361,6 +363,34 @@ describe('the integrations page', () => {
       ceiling: 'personal',
       requestsPerMinute: 30,
     });
+  });
+
+  it('keeps what a colleague has changed about a client since until they save again', async () => {
+    const user = userEvent.setup();
+    let saves = 0;
+    stubApi({
+      ...session({ roles: ['tenant_admin'] }),
+      ...reads([changing], []),
+      [api.updateClient]: () => (saves++ === 0 ? stale : ok(changing)),
+    });
+    openConsole('/northfield/integrations');
+
+    await user.click(await screen.findByRole('button', { name: 'Change Synthetic events system' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change Synthetic events system' });
+    const limit = within(dialog).getByRole<HTMLInputElement>('textbox', {
+      name: /Requests a minute/,
+    });
+    await user.clear(limit);
+    await user.type(limit, '30');
+    await user.click(within(dialog).getByRole('button', { name: 'Save client' }));
+
+    expect(await within(dialog).findByText(staleProblem.detail)).toBeTruthy();
+    expect(limit.value).toBe('30');
+    await user.click(within(dialog).getByRole('button', { name: 'Save client' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(openedAts('PUT')).toEqual([stamp, null]);
   });
 
   it('says who approved what a client changes, and asks for it again once they have left', async () => {
