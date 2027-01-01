@@ -264,6 +264,8 @@ export const importSourceSchema = z.strictObject({
   name: z.string(),
   /** Whether a record or an import names it. One that is used is renamed, not removed. */
   used: z.boolean(),
+  /** When it was last renamed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type ImportSource = z.infer<typeof importSourceSchema>;
@@ -301,6 +303,7 @@ export const importMatchingSchema = z.strictObject({
   name: z.string(),
   source: z.strictObject({ id: idSchema, name: z.string() }).nullable(),
   ...matchingFields,
+  /** When it was last saved, which a save over it is checked against (ADR 0089). */
   savedAt: z.iso.datetime(),
   savedBy: z.string().nullable(),
 });
@@ -423,6 +426,7 @@ export const addImportSource = defineRoute({
 export const renameImportSource = defineRoute({
   ...imports,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/import-sources/:sourceId',
   summary: 'Rename a system the funder brings data from',
   params: z.strictObject({ sourceId: idSchema }),
@@ -442,6 +446,7 @@ export const removeImportSource = defineRoute({
 export const saveImportMatching = defineRoute({
   ...imports,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/import-matchings',
   summary: "Save how a file's columns match under a name, over any of that kind and name",
   body: importMatchingInputSchema,

@@ -356,10 +356,14 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
                     aria-label={`${stopped ? 'Start sending to' : 'Pause'} ${row.url}`}
                     onClick={() =>
                       void act(() =>
-                        call(updateWebhook, {
-                          params: { webhookId: row.id },
-                          body: { url: row.url, eventTypes: row.eventTypes, paused: !stopped },
-                        }),
+                        call(
+                          updateWebhook,
+                          {
+                            params: { webhookId: row.id },
+                            body: { url: row.url, eventTypes: row.eventTypes, paused: !stopped },
+                          },
+                          { openedAt: row.updatedAt },
+                        ),
                       )
                     }
                   >
@@ -471,9 +475,16 @@ function Loaded({ data, reload, setShown }: LoadedProps) {
           description="This counts from the client's next request. If you change what it may do, you approve its changes and the audit log names you beside them."
           submit="Save client"
           fields={clientFields}
-          action={(form) =>
+          record={open.client}
+          action={(form, opened) =>
             send(() =>
-              call(updateClient, { params: { clientId: open.client.id }, body: clientFrom(form) }),
+              opened((options) =>
+                call(
+                  updateClient,
+                  { params: { clientId: open.client.id }, body: clientFrom(form) },
+                  options,
+                ),
+              ),
             )
           }
         >

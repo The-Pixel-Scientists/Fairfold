@@ -37,7 +37,7 @@ import type { Generated } from '@pixel-scientists/db';
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
-import type { LastChange } from '../../routes/stale.ts';
+import { AS_SHIPPED, type LastChange } from '../../routes/stale.ts';
 
 interface RoleRow {
   id: string;
@@ -62,9 +62,6 @@ type RoleTables = {
 };
 
 const tables = (tx: TenantTransaction) => tx.$extendTables<RoleTables>();
-
-/** When a role nobody has changed last changed, so that the first change to one is checked too. */
-const AS_SHIPPED = new Date(0);
 
 /** A shipped role is named in the body, and has a row only once the funder changes it. */
 export const shippedRoleChange: { lastChange: LastChange } = {

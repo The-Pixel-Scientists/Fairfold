@@ -21,6 +21,7 @@ import {
 } from '@pixel-scientists/domain/workflow';
 
 import { route, type Route } from '../../routes/register.ts';
+import { approversChange } from './service.ts';
 
 export { approvalKinds, type ApprovalKind, type ApprovalSubjects, type Reader } from './kinds.ts';
 export { publishApprovalDecided } from './publish.ts';
@@ -60,5 +61,9 @@ export const inboxRoutes: readonly Route[] = [
   ),
   // How many approvers each step needs, under the settings permission.
   route(readApprovalSettings, ({ context }) => context.workflow.settings()),
-  route(setApprovers, ({ context, input }) => context.workflow.setApprovers(input.body)),
+  route(
+    setApprovers,
+    ({ context, input }) => context.workflow.setApprovers(input.body),
+    approversChange,
+  ),
 ];

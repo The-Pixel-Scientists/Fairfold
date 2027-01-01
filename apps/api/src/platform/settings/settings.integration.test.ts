@@ -7,7 +7,13 @@
 
 import { randomUUID } from 'node:crypto';
 
-import { checkTheme, defaultTokens, messages } from '@pixel-scientists/domain/platform';
+import {
+  checkTheme,
+  defaultLayout,
+  defaultTokens,
+  messages,
+  placedLayout,
+} from '@pixel-scientists/domain/platform';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createTestTenant, type TestTenant } from '../../../../../packages/db/test/tenants.ts';
@@ -22,6 +28,7 @@ import {
   type Method,
   type SettingsApi,
 } from '../../../test/settings-api.ts';
+import { expectOlderCopyRefused } from '../../../test/older-copy-steps.ts';
 import { tenantId } from '../../../test/support.ts';
 import { ApiError } from '../../problems.ts';
 import { recordConfigVersion } from '../config-versions.ts';
@@ -122,6 +129,21 @@ describe('a save made from an older copy (#1123)', () => {
     description: 'News about funding',
     archived: false,
   };
+  const field = {
+    key: 'region',
+    label: 'Region',
+    help: '',
+    type: 'text',
+    records: ['grant'],
+    classification: 'internal',
+    options: [],
+  };
+  const menu = (name: string) => ({
+    sections: defaultLayout.sections.map((section) =>
+      section.key === 'admin' ? { ...section, name } : section,
+    ),
+    pages: placedLayout(defaultLayout).pages,
+  });
   const general = { name: 'Fund', timeZone: 'Europe/London', fiscalYearStartMonth: 9 };
 
   it.each<[string, string, object, object]>([
@@ -139,6 +161,13 @@ describe('a save made from an older copy (#1123)', () => {
       { purposes: [purpose] },
       { purposes: [{ ...purpose, label: 'Funding news' }] },
     ],
+    ['the menu', '/navigation', menu('Office'), menu('Back office')],
+    [
+      'the fields of its own',
+      '/custom-fields',
+      { fields: [field] },
+      { fields: [{ ...field, label: 'Area' }] },
+    ],
   ])('is refused for %s, and changes nothing', async (_what, path, first, second) => {
     const tenant = await createTestTenant();
     const admin = await addMember(tenant, 'console', 'tenant_admin');
@@ -150,6 +179,53 @@ describe('a save made from an older copy (#1123)', () => {
     expect(stale.statusCode).toBe(409);
     expect(stale.json<{ type: string }>().type).toBe('/problems/record-changed');
     expect(await ok(call(admin, 'GET', path))).toEqual(saved);
+  });
+});
+
+describe('a look or a tool saved from an older copy', () => {
+  const look = { brandColour: '#0b5d3b', preset: 'standard' };
+  const tokens = (colorAccent: string) => ({
+    tokens: { ...defaultTokens, light: { ...defaultTokens.light, colorAccent } },
+  });
+  const logo = (width: number) => ({ data: png(width, 20).toString('base64') });
+
+  it.each<[string, string, object, object]>([
+    ['the colour', '/theme', { ...look, preset: 'square' }, { ...look, preset: 'rounded' }],
+    ['the stylesheet', '/theme/tokens', tokens('#0b5d3b'), tokens('#1f4bb8')],
+    ['the logo', '/theme/logo', logo(20), logo(40)],
+  ])('is refused for %s', async (_what, path, first, second) => {
+    const tenant = await createTestTenant();
+    const admin = await addMember(tenant, 'console', 'tenant_admin');
+    await ok(call(admin, 'PUT', '/theme', look));
+    await expectOlderCopyRefused({
+      read: () => ok(call(admin, 'GET', '/theme')),
+      save: (which, openedAt) =>
+        call(admin, 'PUT', path, which === 'first' ? first : second, openedAt),
+    });
+  });
+
+  it('is refused for a tool a colleague has switched, and for no other tool', async () => {
+    const tenant = await createTestTenant();
+    const admin = await addMember(tenant, 'console', 'tenant_admin');
+    const turn = (module: string, enabled: boolean, openedAt?: string) =>
+      call(admin, 'PATCH', '/modules', { module, enabled }, openedAt);
+    interface Tools {
+      modules: { module: string; updatedAt: string | null }[];
+    }
+    const timeOf = (tools: unknown) =>
+      (tools as Tools).modules.find(({ module }) => module === 'crm')?.updatedAt;
+    expect(timeOf(await ok<Tools>(call(admin, 'GET', '/modules')))).toBeNull();
+    await ok(turn('crm', true));
+    await expectOlderCopyRefused<Tools>({
+      read: () => ok(call(admin, 'GET', '/modules')),
+      save: (which, openedAt) => turn('crm', which === 'second', openedAt),
+      timeOf,
+      savedTime: timeOf,
+    });
+
+    const before = timeOf(await ok<Tools>(call(admin, 'GET', '/modules')));
+    await ok(turn('forms', true));
+    await ok(turn('crm', false, before ?? ''));
   });
 });
 
@@ -260,6 +336,7 @@ describe('the theme', () => {
       preset: 'standard',
       hasLogo: false,
       tokens: null,
+      updatedAt: null,
     });
   });
 
@@ -303,6 +380,7 @@ describe('the theme', () => {
       preset: 'rounded',
       hasLogo: false,
       tokens: null,
+      updatedAt: expect.any(String) as string,
     });
     expect(await ok(call(adminA, 'GET', '/theme'))).toMatchObject({ brandColour: '#0b5394' });
 
@@ -342,7 +420,7 @@ describe('the theme', () => {
 
 describe('the module switch', () => {
   it('lists every tool off, and answers 404 for grants, for a tenant with no rows', async () => {
-    expect(await ok(call(adminA, 'GET', '/modules'))).toEqual({ modules: off });
+    expect(await ok(call(adminA, 'GET', '/modules'))).toMatchObject({ modules: off });
     expect((await grants(adminA)).statusCode).toBe(404);
   });
 
@@ -356,13 +434,13 @@ describe('the module switch', () => {
   it('switches grants on, off and on, with a version and an audit event each time', async () => {
     expect(
       await ok(call(adminA, 'PATCH', '/modules', { module: 'grants', enabled: true })),
-    ).toEqual({ modules: grantsOn });
+    ).toMatchObject({ modules: grantsOn });
     expect((await grants(adminA)).statusCode).toBe(200);
 
     expect(
       await ok(call(adminA, 'PATCH', '/modules', { module: 'grants', enabled: false })),
-    ).toEqual({ modules: off });
-    expect(await ok(call(adminA, 'GET', '/modules'))).toEqual({ modules: off });
+    ).toMatchObject({ modules: off });
+    expect(await ok(call(adminA, 'GET', '/modules'))).toMatchObject({ modules: off });
     expect((await grants(adminA)).statusCode).toBe(404);
     // The settings stay reachable, so a tenant can switch it back on.
     expect((await call(adminA, 'GET', '')).statusCode).toBe(200);
@@ -414,7 +492,7 @@ describe('the module switch', () => {
 
     expect((await grants(adminB)).statusCode).toBe(404);
     expect((await grants(adminA)).statusCode).toBe(200);
-    expect(await ok(call(adminA, 'GET', '/modules'))).toEqual({ modules: grantsOn });
+    expect(await ok(call(adminA, 'GET', '/modules'))).toMatchObject({ modules: grantsOn });
   });
 });
 

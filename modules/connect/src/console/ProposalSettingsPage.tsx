@@ -14,10 +14,11 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { setProposalSettings } from '../contracts/index.ts';
-import type { ProposalSettings } from '../contracts/index.ts';
+import type { ProposalSettings, ProposalSettingsInput } from '../contracts/index.ts';
 import { loadProposalSettings } from './loaders.ts';
 import { INTEGRATIONS_PATH, PROPOSALS_PATH } from './paths.ts';
 import { useStepUp } from './parts.tsx';
@@ -41,26 +42,39 @@ const numbers = [
 /** The number typed. Anything else becomes one the contract refuses, in the same words as one out of range. */
 const wholeOf = (typed: string) => (/^\d{1,4}$/.test(typed.trim()) ? Number(typed) : -1);
 
+/** They are kept with the switch for agent access, which a colleague may have used since. */
+const saveSettings = keepingOthers<ProposalSettings, ProposalSettingsInput>({
+  load: loadProposalSettings,
+  input: ({ proposalDays, secondPerson, keepDays }) => ({ proposalDays, secondPerson, keepDays }),
+  send: (body, options) => call(setProposalSettings, { body }, options),
+});
+
+const typedOf = ({ proposalDays, keepDays }: ProposalSettings) => ({
+  proposalDays: String(proposalDays),
+  keepDays: String(keepDays),
+});
+
 function Form({ settings }: { settings: ProposalSettings }) {
   const stepUp = useStepUp();
-  const [values, setValues] = useState({
-    proposalDays: String(settings.proposalDays),
-    keepDays: String(settings.keepDays),
-  });
+  const [copy, setCopy] = useState(settings);
+  const [values, setValues] = useState(() => typedOf(settings));
   const [secondPerson, setSecondPerson] = useState(settings.secondPerson);
   const [saved, setSaved] = useState(false);
   const form = useSubmit(['proposalDays', 'keepDays'], async () => {
     setSaved(false);
     const done = await stepUp.run(() =>
-      call(setProposalSettings, {
-        body: {
-          proposalDays: wholeOf(values.proposalDays),
-          keepDays: wholeOf(values.keepDays),
-          secondPerson,
-        },
+      saveSettings(copy, {
+        proposalDays: wholeOf(values.proposalDays),
+        keepDays: wholeOf(values.keepDays),
+        secondPerson,
       }),
     );
-    setSaved(done !== null);
+    if (done === null) return;
+    // What a colleague saved in the meantime shows here too.
+    setCopy(done);
+    setValues(typedOf(done));
+    setSecondPerson(done.secondPerson);
+    setSaved(true);
   });
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-stack">

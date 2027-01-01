@@ -83,6 +83,7 @@ export const getNavigation = defineRoute({
 export const updateNavigation = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/navigation',
   summary: "Save the tenant's menu sections, their names and order, and the pages in each",
   body: navigationLayoutSchema,
@@ -100,6 +101,7 @@ export const getCustomFields = defineRoute({
 export const updateCustomFields = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/custom-fields',
   summary: "Save the tenant's own fields: their names, types, choices, records and classification",
   body: customFieldsSchema,
@@ -137,6 +139,7 @@ export const getTheme = defineRoute({
 export const updateTheme = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/theme',
   summary: "Save the tenant's brand colour and preset, clearing any tokens of its own",
   body: themeChangeSchema,
@@ -146,6 +149,7 @@ export const updateTheme = defineRoute({
 export const updateThemeTokens = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/theme/tokens',
   summary: "Save the tenant's own design tokens, used in place of its preset",
   body: themeTokensChangeSchema,
@@ -163,6 +167,7 @@ export const removeThemeTokens = defineRoute({
 export const uploadLogo = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/theme/logo',
   summary: "Upload the tenant's logo, a PNG or WebP image as base64",
   body: logoUploadSchema,
@@ -188,6 +193,7 @@ export const listModules = defineRoute({
 export const switchModule = defineRoute({
   ...manage,
   method: 'PATCH',
+  refusesStale: true,
   path: '/console/settings/modules',
   summary: 'Switch a module on or off',
   body: moduleStateSchema,

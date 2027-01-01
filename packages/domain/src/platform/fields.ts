@@ -209,6 +209,8 @@ export const customFieldsResponseSchema = z.strictObject({
   inUse: z
     .array(z.strictObject({ field: z.string(), option: z.string(), records: z.int().positive() }))
     .optional(),
+  /** When any of the organisation's own settings last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type CustomFieldsResponse = z.infer<typeof customFieldsResponseSchema>;

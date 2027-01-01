@@ -31,6 +31,7 @@ import {
   useCan,
   type Column,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
@@ -68,6 +69,34 @@ function problemsOf(error: unknown, shown: readonly string[]): Problems {
   };
 }
 
+const loadSettings = () => call(getCurrencySettings, {});
+
+/** Each currency is a line of its own, so that two people adding different ones keep both. */
+const linesOf = (codes: readonly string[]) => codes.map((key) => ({ key }));
+
+const saveCurrencies = keepingOthers<
+  CurrencySettings,
+  { base: string; awards: readonly { readonly key: string }[] }
+>({
+  load: loadSettings,
+  input: ({ base, awardCurrencies }) => ({ base, awards: linesOf(awardCurrencies) }),
+  send: ({ base, awards }, options) =>
+    call(
+      updateCurrencySettings,
+      {
+        body: {
+          base: base as Currency,
+          // The base is always one they award in, whoever chose it.
+          awardCurrencies: [
+            base,
+            ...awards.map(({ key }) => key).filter((code) => code !== base),
+          ] as Currency[],
+        },
+      },
+      options,
+    ),
+});
+
 function CurrencyChoices({ initial, onSaved }: { initial: CurrencySettings; onSaved: () => void }) {
   const [saved, setSaved] = useState(initial);
   const [base, setBase] = useState(initial.base);
@@ -86,12 +115,7 @@ function CurrencyChoices({ initial, onSaved }: { initial: CurrencySettings; onSa
     setProblem(null);
     setDone('');
     try {
-      const answer = await call(updateCurrencySettings, {
-        body: {
-          base: base as Currency,
-          awardCurrencies: [base, ...others] as Currency[],
-        },
-      });
+      const answer = await saveCurrencies(saved, { base, awards: linesOf([base, ...others]) });
       setSaved(answer);
       setBase(answer.base);
       setChosen(answer.awardCurrencies);
@@ -348,7 +372,6 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
   );
 }
 
-const loadSettings = () => call(getCurrencySettings, {});
 const loadRates = () => call(listExchangeRates, {});
 
 function Currencies({ onSaved }: { onSaved: () => void }) {

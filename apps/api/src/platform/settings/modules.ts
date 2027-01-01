@@ -10,23 +10,38 @@ import type { listModules, switchModule } from '@pixel-scientists/domain/platfor
 
 import type { TenantTransaction } from '../../database.ts';
 import type { Handler } from '../../routes/register.ts';
+import type { LastChange } from '../../routes/stale.ts';
 import { settingsTables } from './tables.ts';
 
 async function readModules(tx: TenantTransaction) {
   const rows = await settingsTables(tx)
     .selectFrom('app.tenant_module')
-    .select(['module', 'enabled'])
+    .select(['module', 'enabled', 'updated_at'])
     .execute();
-  const stored = new Map(rows.map((row) => [row.module, row.enabled]));
+  const stored = new Map(rows.map((row) => [row.module, row]));
   return {
     modules: readyModuleIds.map((module) => ({
       module,
-      enabled: stored.get(module) === true,
+      enabled: stored.get(module)?.enabled === true,
+      updatedAt: stored.get(module)?.updated_at.toISOString() ?? null,
     })),
   };
 }
 
 export const listModulesHandler: Handler<typeof listModules> = ({ tx }) => readModules(tx);
+
+/** The one module the body names: a colleague switching another is no reason to refuse. */
+export const moduleChange: { lastChange: LastChange } = {
+  lastChange: async (tx, _params, body) => {
+    const row = await settingsTables(tx)
+      .selectFrom('app.tenant_module')
+      .select('updated_at')
+      .where('module', '=', (body as { module?: string } | undefined)?.module ?? '')
+      .forUpdate()
+      .executeTakeFirst();
+    return row?.updated_at ?? null;
+  },
+};
 
 export const switchModuleHandler: Handler<typeof switchModule> = async ({ tx, context, input }) => {
   const { module, enabled } = input.body;

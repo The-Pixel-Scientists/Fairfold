@@ -16,10 +16,11 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { getFieldSettings, setFieldSettings } from '../contracts/index.ts';
-import type { FieldSettings } from '../contracts/index.ts';
+import type { FieldSettings, PhoneRules } from '../contracts/index.ts';
 import { FieldSections, Gate } from './Page.tsx';
 import { FIELD_PATH } from './paths.ts';
 
@@ -46,26 +47,60 @@ const numbers = [
 /** The number typed. Anything else becomes one the contract refuses, in the same words as one out of range. */
 const wholeOf = (typed: string) => (/^\d{1,3}$/.test(typed.trim()) ? Number(typed) : -1);
 
+/** Each kind is a line of its own, so that two people switching different ones off keep both. */
+const linesOf = (kinds: readonly string[]) => kinds.map((key) => ({ key }));
+
+const saveSettings = keepingOthers<
+  FieldSettings,
+  PhoneRules & { kindsOff: readonly { readonly key: string }[] }
+>({
+  load: loadSettings,
+  input: ({ holdDays, lockMinutes, passcodeTries, photos, kinds }) => ({
+    holdDays,
+    lockMinutes,
+    passcodeTries,
+    photos,
+    kindsOff: linesOf(kinds.filter((kind) => !kind.on).map(({ kind }) => kind)),
+  }),
+  send: ({ kindsOff, ...rules }, options) =>
+    call(
+      setFieldSettings,
+      { body: { ...rules, kindsOff: kindsOff.map(({ key }) => key) } },
+      options,
+    ),
+});
+
+const typedOf = ({ holdDays, lockMinutes, passcodeTries }: FieldSettings) => ({
+  holdDays: String(holdDays),
+  lockMinutes: String(lockMinutes),
+  passcodeTries: String(passcodeTries),
+});
+
+const kindsOn = ({ kinds }: FieldSettings) =>
+  kinds.filter((kind) => kind.on).map(({ kind }) => kind);
+
 function Form({ settings }: { settings: FieldSettings }) {
-  const [values, setValues] = useState({
-    holdDays: String(settings.holdDays),
-    lockMinutes: String(settings.lockMinutes),
-    passcodeTries: String(settings.passcodeTries),
-  });
+  const [copy, setCopy] = useState(settings);
+  const [values, setValues] = useState(() => typedOf(settings));
   const [photos, setPhotos] = useState(settings.photos);
-  const [on, setOn] = useState(settings.kinds.filter((kind) => kind.on).map(({ kind }) => kind));
+  const [on, setOn] = useState(() => kindsOn(settings));
   const [saved, setSaved] = useState(false);
   const form = useSubmit(['holdDays', 'lockMinutes', 'passcodeTries', 'kindsOff'], async () => {
     setSaved(false);
-    await call(setFieldSettings, {
-      body: {
-        holdDays: wholeOf(values.holdDays),
-        lockMinutes: wholeOf(values.lockMinutes),
-        passcodeTries: wholeOf(values.passcodeTries),
-        photos,
-        kindsOff: settings.kinds.map(({ kind }) => kind).filter((kind) => !on.includes(kind)),
-      },
+    const done = await saveSettings(copy, {
+      holdDays: wholeOf(values.holdDays),
+      lockMinutes: wholeOf(values.lockMinutes),
+      passcodeTries: wholeOf(values.passcodeTries),
+      photos,
+      kindsOff: linesOf(
+        settings.kinds.map(({ kind }) => kind).filter((kind) => !on.includes(kind)),
+      ),
     });
+    // What a colleague saved in the meantime shows here too.
+    setCopy(done);
+    setValues(typedOf(done));
+    setPhotos(done.photos);
+    setOn(kindsOn(done));
     setSaved(true);
   });
   return (

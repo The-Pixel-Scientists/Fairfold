@@ -71,11 +71,15 @@ export interface SsoChange<T> {
   readonly name: string;
   /** The columns whose values changed, by name. */
   readonly changed: readonly string[];
+  /** What each changed column said before and says now, save for those that hold a secret. */
+  readonly values?: Readonly<Record<string, { readonly before: unknown; readonly after: unknown }>>;
 }
 
 export interface SsoAdmin {
   list(tenant: SsoTenant): Promise<SsoProviderList>;
   read(tenant: SsoTenant, providerId: string): Promise<SsoProvider>;
+  /** When a provider last changed, or null where there is none (ADR 0089). */
+  lastChange(tenantId: TenantId, providerId: string): Promise<Date | null>;
   /** What a pasted SAML metadata document says, or a problem naming what is wrong with it. */
   readMetadata(document: string): SamlMetadata;
   add(tenant: SsoTenant, actor: string, body: AddProvider): Promise<SsoChange<SsoProvider>>;
@@ -101,6 +105,19 @@ export interface SsoAdmin {
   removeDomain(tenant: SsoTenant, providerId: string, domainId: string): Promise<SsoChange<null>>;
   /** A claim and the DNS record that proves it, as adding it answered. */
   domainRecord(tenant: SsoTenant, providerId: string, domainId: string): Promise<AddedDomain>;
+}
+
+/** The changed columns that `after` names, which are never ones that hold a secret. */
+function valuesOf(
+  changed: readonly string[],
+  before: Readonly<Record<string, unknown>>,
+  after: Readonly<Record<string, unknown>>,
+) {
+  return Object.fromEntries(
+    changed
+      .filter((column) => Object.hasOwn(after, column))
+      .map((column) => [column, { before: before[column], after: after[column] }] as const),
+  );
 }
 
 export interface SsoAdminDependencies {
@@ -300,7 +317,18 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
         })
         .where('id', '=', providerId)
         .execute();
-      return { value: await view(db, tenant, providerId), name: body.name, changed };
+      return {
+        value: await view(db, tenant, providerId),
+        name: body.name,
+        changed,
+        values: valuesOf(changed, before, {
+          name: body.name,
+          entity_id: body.entityId,
+          sso_url: body.ssoUrl,
+          certificates: [...body.certificates],
+          mfa_contexts: [...body.mfaContexts],
+        }),
+      };
     });
   }
 
@@ -368,6 +396,16 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
     },
 
     read: (tenant, providerId) => inTenant(tenant, (db) => view(db, tenant, providerId)),
+
+    lastChange: (tenantId, providerId) =>
+      withTenant(deps.auth, tenantId, async (trx) => {
+        const row = await asSso(trx)
+          .selectFrom('auth.sso_provider')
+          .select('updated_at')
+          .where('id', '=', providerId)
+          .executeTakeFirst();
+        return row?.updated_at ?? null;
+      }),
 
     async add(tenant, actor, body) {
       if (body.kind === 'saml') return addSaml(tenant, actor, body);
@@ -450,7 +488,18 @@ export function ssoAdmin(deps: SsoAdminDependencies): SsoAdmin {
           .where('kind', '=', 'oidc')
           .executeTakeFirst();
         if (updated.numUpdatedRows === 0n) throw notFound();
-        return { value: await view(db, tenant, providerId), name: body.name, changed };
+        return {
+          value: await view(db, tenant, providerId),
+          name: body.name,
+          changed,
+          values: valuesOf(changed, before, {
+            name: body.name,
+            issuer: endpoints?.issuer ?? before.issuer,
+            client_id: body.clientId,
+            mfa_amr: [...body.mfa.amr],
+            mfa_acr: [...body.mfa.acr],
+          }),
+        };
       });
     },
 

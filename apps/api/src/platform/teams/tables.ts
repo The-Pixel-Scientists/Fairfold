@@ -13,6 +13,7 @@ export interface TeamRow {
   readonly id: string;
   readonly name: string;
   readonly archived_at: Date | null;
+  readonly updated_at: Date;
 }
 
 type TeamTables = {
@@ -20,6 +21,7 @@ type TeamTables = {
     tenant_id: string;
     id: Generated<string>;
     name: string;
+    updated_at: Generated<Date>;
     archived_at: Date | null;
     archived_by: string | null;
     created_by: string;

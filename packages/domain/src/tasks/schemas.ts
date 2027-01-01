@@ -108,6 +108,8 @@ export const taskSchema = z.object({
   createdAt: z.iso.datetime(),
   doneAt: z.iso.datetime().nullable(),
   about: taskAboutSchema.nullable(),
+  /** When it last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Task = z.infer<typeof taskSchema>;

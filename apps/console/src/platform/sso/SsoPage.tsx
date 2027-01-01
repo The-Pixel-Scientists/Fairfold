@@ -25,6 +25,7 @@ import {
   useSession,
   SaidNotice,
 } from '@pixel-scientists/ui';
+import type { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -131,11 +132,14 @@ function Providers({ initial }: { initial: Loaded }) {
     setProviders((current) => current.map((p) => (p.id === updated.id ? updated : p)));
   };
 
-  async function save(target: Open, body: ProviderBody) {
+  async function save(target: Open, body: ProviderBody, opened: ReturnType<typeof useOpened>) {
+    const providerId = target.provider?.id ?? '';
     const saved = await stepUp.run(() =>
       target.provider === null
         ? callApi(addSsoProvider, { body: body as AddBody })
-        : callApi(changeSsoProvider, { params: { providerId: target.provider.id }, body }),
+        : opened((options) =>
+            callApi(changeSsoProvider, { params: { providerId }, body }, options),
+          ),
     );
     if (saved === null) return;
     setProviders((current) =>
@@ -261,7 +265,7 @@ function Providers({ initial }: { initial: Loaded }) {
             key={`${open.kind}-${open.provider?.id ?? 'new'}`}
             kind={open.kind}
             provider={open.provider}
-            save={(body) => save(open, body)}
+            save={(body, opened) => save(open, body, opened)}
             readMetadata={(metadata) =>
               stepUp.run(() => callApi(readSamlMetadata, { body: { metadata } }))
             }

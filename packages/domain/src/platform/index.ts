@@ -266,6 +266,7 @@ export {
   sectionKeySchema,
   type DefaultSection,
   type NavigationLayout,
+  type NavigationSettings,
   type NavigationPage,
   type NavigationSection,
 } from './navigation.ts';

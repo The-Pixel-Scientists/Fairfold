@@ -84,6 +84,8 @@ export function personalColumns(
 
 export const personalDataSchema = z.strictObject({
   allowed: z.boolean(),
+  /** When the choice was last made (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
   /** The latest choices, newest first; empty while nobody has made one. */
   choices: z.array(
     z.strictObject({
@@ -127,6 +129,7 @@ export const getWarehousePersonalData = defineRoute({
 export const chooseWarehousePersonalData = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   stepUp: true,
   path: '/console/warehouse/personal-data',
   summary: "Send personal data to the funder's warehouse, or stop and take it out",

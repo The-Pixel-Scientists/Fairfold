@@ -44,7 +44,7 @@ const isConsoleRole = (role: string): role is Member['roles'][number] =>
 export function teamMemberships(tx: TenantTransaction, options: { lock: boolean }) {
   const query = teamTables(tx)
     .selectFrom('app.membership')
-    .select(['id', 'user_id', 'roles', 'status'])
+    .select(['id', 'user_id', 'roles', 'status', 'updated_at'])
     .where('status', '<>', 'removed')
     .where(holdsConsoleRole)
     .orderBy('id');
@@ -68,6 +68,7 @@ async function describe(
     email: contact?.email ?? '',
     roles: row.roles.filter(isConsoleRole),
     status: row.status === 'suspended' ? 'suspended' : 'active',
+    updatedAt: row.updated_at.toISOString(),
   };
 }
 

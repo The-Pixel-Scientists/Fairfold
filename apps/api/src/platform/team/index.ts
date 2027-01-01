@@ -27,6 +27,7 @@ import { changeOf } from '../../routes/stale.ts';
 import { inviteMemberHandler, revokeInvitationHandler } from './invitations.ts';
 import {
   changeMemberRolesHandler,
+  memberChange,
   reinstateMemberHandler,
   removeMemberHandler,
   suspendMemberHandler,
@@ -60,7 +61,7 @@ export function teamRoutes(auth: TeamAuth): readonly Route[] {
         Promise.reject(new ApiError(404, undefined, { reason: 'not_found' })),
     }),
     route(revokeInvitation, revokeInvitationHandler),
-    route(changeMemberRoles, changeMemberRolesHandler(auth)),
+    route(changeMemberRoles, changeMemberRolesHandler(auth), memberChange),
     route(suspendMember, suspendMemberHandler(auth)),
     route(reinstateMember, reinstateMemberHandler(auth)),
     route(removeMember, removeMemberHandler(auth)),

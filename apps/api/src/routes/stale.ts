@@ -7,7 +7,12 @@
 
 import type { IncomingHttpHeaders } from 'node:http';
 
-import { lockLastChange, lockTenantChange, type CheckedTable } from '@pixel-scientists/db';
+import {
+  lockLastChange,
+  lockTenantChange,
+  type CheckedTable,
+  type TenantId,
+} from '@pixel-scientists/db';
 import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 
 import type { TenantTransaction } from '../database.ts';
@@ -31,6 +36,9 @@ export type LastChange = (
   by: AskedBy,
 ) => Promise<Date | null>;
 
+/** When something still as Fairfold ships it last changed, so that the first change to it is checked too. */
+export const AS_SHIPPED = new Date(0);
+
 /** The record whose id is the path parameter: `changeOf('funds.fund', 'fundId')`. */
 export const changeOf = (table: CheckedTable, param: string): { lastChange: LastChange } => ({
   lastChange: (tx, params) => {
@@ -44,6 +52,29 @@ export const changeOf = (table: CheckedTable, param: string): { lastChange: Last
 export const tenantChange: { lastChange: LastChange } = {
   lastChange: (tx) => lockTenantChange(tx),
 };
+
+/**
+ * Holds a name in the tenant until the transaction ends, so that saves of
+ * something with no row of its own to lock take turns. Answers the tenant.
+ */
+export async function takeTurns(tx: TenantTransaction, name: string): Promise<TenantId> {
+  const { tenant } = await tx
+    .selectNoFrom((eb) => eb.fn<TenantId>('app.current_tenant_id', []).as('tenant'))
+    .executeTakeFirstOrThrow();
+  await tx
+    .selectNoFrom((eb) =>
+      eb
+        .fn('pg_advisory_xact_lock', [
+          eb.fn('hashtextextended', [
+            eb.cast(eb.val(`${name}:${tenant}`), 'text'),
+            eb.cast(eb.val(0), 'bigint'),
+          ]),
+        ])
+        .as('locked'),
+    )
+    .execute();
+  return tenant;
+}
 
 /** The header, which the route's schema has checked is a date and time. */
 export function openedAt(headers: IncomingHttpHeaders): string | undefined {

@@ -12,6 +12,7 @@ import {
   formText,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
@@ -96,6 +97,7 @@ const WHAT_A_TEAM_DOES =
 
 /** Creates a team, or renames one when `team` is given. */
 export function NameDialog({ team, run, ...props }: TeamDialogProps & { team?: TeamSummary }) {
+  const opened = useOpened({ updatedAt: team?.updatedAt ?? null });
   return (
     <Frame
       {...props}
@@ -109,7 +111,9 @@ export function NameDialog({ team, run, ...props }: TeamDialogProps & { team?: T
       fields={['name']}
       action={(data) => {
         const name = formText(data, 'name').trim();
-        return run(team === undefined ? { kind: 'create', name } : { kind: 'rename', team, name });
+        return team === undefined
+          ? run({ kind: 'create', name })
+          : opened((options) => run({ kind: 'rename', team, name, opened: options }));
       }}
     >
       {(form) => (

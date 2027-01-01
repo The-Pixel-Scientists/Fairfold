@@ -15,12 +15,13 @@ import {
   suspendMember,
 } from '@pixel-scientists/domain/platform/team';
 import type { Invitation, Member, Team } from '@pixel-scientists/domain/platform/team';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import { callApi } from '../../api.ts';
 
 export type Change =
   | { kind: 'invite'; email: string; roles: readonly Role[] }
-  | { kind: 'roles'; member: Member; roles: readonly Role[] }
+  | { kind: 'roles'; member: Member; roles: readonly Role[]; opened: OpenedAt }
   | { kind: 'suspend' | 'reinstate' | 'remove'; member: Member }
   | { kind: 'revoke'; invitation: Invitation };
 
@@ -101,10 +102,14 @@ export async function perform(
       };
     }
     case 'roles': {
-      const updated = await callApi(changeMemberRoles, {
-        params: { membershipId: change.member.id },
-        body: { roles: [...change.roles] },
-      });
+      const updated = await callApi(
+        changeMemberRoles,
+        {
+          params: { membershipId: change.member.id },
+          body: { roles: [...change.roles] },
+        },
+        change.opened,
+      );
       return {
         message: `Roles changed for ${displayName(updated)}: ${updated.roles.map(roleLabel).join(', ')}.`,
         team: replaceMember(updated),

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { messages } from '@pixel-scientists/domain/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { consoleSession, problem, stubApi } from '../../testing/api.ts';
+import { consoleSession, problem, stale, stubApi } from '../../testing/api.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../../testing/render.tsx';
-import { SESSION, administrator, heading, ok } from './testing.ts';
+import { SESSION, administrator, heading, ok, openedAts } from './testing.ts';
 
 setUpConsoleTests();
 
@@ -53,6 +54,29 @@ describe('the modules page', () => {
       enabled: true,
     });
     expect(screen.getByRole('heading', { level: 3, name: 'Grants is on' })).toBeTruthy();
+  });
+
+  it('shows how a tool is now when a colleague has switched it since the page was opened', async () => {
+    const user = userEvent.setup();
+    const at = (time: string, enabled: boolean) => ({
+      modules: [{ module: 'grants', enabled, updatedAt: `2027-01-04T${time}:00.000Z` }],
+    });
+    let reads = 0;
+    let saves = 0;
+    const sent = await openModules({
+      [MODULES]: () => ok(reads++ === 0 ? at('09:00', false) : at('09:05', false)),
+      [SWITCH]: () => (saves++ === 0 ? stale : ok(at('09:06', true))),
+    });
+    const switchOn = { name: 'Switch on Grants' };
+    await user.click(await screen.findByRole('button', switchOn));
+
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(sent.filter(({ key }) => key === MODULES)).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', switchOn));
+    expect(await screen.findByText('Grants is now on.')).toBeTruthy();
+    expect(screen.queryByText(staleProblem.detail)).toBeNull();
+    expect(openedAts('PATCH')).toEqual(['2027-01-04T09:00:00.000Z', '2027-01-04T09:05:00.000Z']);
   });
 
   it('asks before switching Grants off, and says its data stays and returns', async () => {

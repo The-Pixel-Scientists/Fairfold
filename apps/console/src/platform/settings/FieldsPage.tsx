@@ -39,6 +39,7 @@ import {
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -331,16 +332,19 @@ function ChoicesEditor({
   );
 }
 
-function FieldsForm({
-  initial,
-  initialUse,
-}: {
-  initial: readonly CustomField[];
-  initialUse: InUse;
-}) {
-  const [inUse, setInUse] = useState(initialUse);
-  const [saved, setSaved] = useState(() => JSON.stringify(initial));
-  const [drafts, setDrafts] = useState<readonly Draft[]>(() => initial.map(draftOf));
+const loadFields = () => callApi(getCustomFields, {});
+
+const saveFields = keepingOthers<CustomFieldsResponse, { fields: CustomField[] }>({
+  load: loadFields,
+  input: ({ fields }) => ({ fields }),
+  send: (body, options) => callApi(updateCustomFields, { body }, options),
+});
+
+function FieldsForm({ initial }: { initial: CustomFieldsResponse }) {
+  const [opened, setOpened] = useState(initial);
+  const { inUse } = opened;
+  const saved = JSON.stringify(opened.fields);
+  const [drafts, setDrafts] = useState<readonly Draft[]>(() => initial.fields.map(draftOf));
   const [done, setDone] = useState(false);
   useLeaveGuard(JSON.stringify(fieldsOf(drafts, inUse)) !== saved);
 
@@ -366,13 +370,12 @@ function FieldsForm({
   const form = useSubmit(FIELDS, async () => {
     let result: CustomFieldsResponse;
     try {
-      result = await callApi(updateCustomFields, { body: { fields: fieldsOf(drafts, inUse) } });
+      result = await saveFields(opened, { fields: fieldsOf(drafts, inUse) });
     } catch (error) {
       throw remap(error);
     }
-    setInUse(result.inUse);
+    setOpened(result);
     setDrafts(result.fields.map(draftOf));
-    setSaved(JSON.stringify(result.fields));
     setDone(true);
   });
 
@@ -578,13 +581,11 @@ function FieldsForm({
   );
 }
 
-const loadFields = () => callApi(getCustomFields, {});
-
 function Fields() {
   const { state, retry } = useLoad(loadFields);
   return (
     <WhenLoaded state={state} label="Loading your fields" retry={retry}>
-      {({ fields, inUse }) => <FieldsForm initial={fields} initialUse={inUse} />}
+      {(settings) => <FieldsForm initial={settings} />}
     </WhenLoaded>
   );
 }

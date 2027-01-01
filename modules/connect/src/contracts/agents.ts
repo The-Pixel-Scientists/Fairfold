@@ -113,6 +113,8 @@ export const agentToolSchema = z.object({
   enabled: z.boolean(),
   /** Whether the administrator lets it carry personal data. Always false for a tool that carries none. */
   personal: z.boolean(),
+  /** When it was last switched (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: timestampSchema.optional(),
 });
 
 export type AgentTool = z.infer<typeof agentToolSchema>;
@@ -126,6 +128,8 @@ export const agentClientSchema = z.object({
   callsPerHour: z.int(),
   removedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
+  /** When it last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: timestampSchema.optional(),
 });
 
 export type AgentClient = z.infer<typeof agentClientSchema>;
@@ -168,9 +172,13 @@ export const agentConnectionSchema = z.object({
 
 export type AgentConnection = z.infer<typeof agentConnectionSchema>;
 
+/** When the settings for agents last changed, or null while they are as shipped (ADR 0089). Left out by a server that does not report it. */
+const settingsChanged = timestampSchema.nullable().optional();
+
 /** Everything on the administrator's agent access screen. */
 export const agentAccessSchema = z.object({
   enabled: z.boolean(),
+  updatedAt: settingsChanged,
   /** The address of this funder's MCP endpoint: what an administrator gives an agent to connect to. */
   endpoint: z.string(),
   tools: z.array(agentToolSchema),
@@ -184,7 +192,12 @@ export const agentAccessInputSchema = z.strictObject({ enabled: z.boolean() });
 
 export type AgentAccessInput = z.infer<typeof agentAccessInputSchema>;
 
-export const agentAccessStateSchema = z.object({ enabled: z.boolean() });
+export const agentAccessStateSchema = z.object({
+  enabled: z.boolean(),
+  updatedAt: settingsChanged,
+});
+
+export type AgentAccessState = z.infer<typeof agentAccessStateSchema>;
 
 /** Switching a tool on or off for the tenant, and whether it may carry personal data. */
 export const agentToolInputSchema = z.strictObject({

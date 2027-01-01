@@ -46,6 +46,8 @@ type SettingsTables = {
     /** Unchecked jsonb: parse it with tokenSetSchema before use. Written as JSON text. */
     tokens: { __select__: unknown; __insert__: string | null; __update__: string | null };
     updated_by: string;
+    /** The database sets it. */
+    updated_at: Generated<Date>;
   };
   'app.tenant_module': {
     tenant_id: string;
@@ -53,6 +55,8 @@ type SettingsTables = {
     module: string;
     enabled: boolean;
     updated_by: string;
+    /** The database sets it. */
+    updated_at: Generated<Date>;
   };
 };
 

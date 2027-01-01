@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { navigationPageKeys, placedLayout, defaultLayout } from '@pixel-scientists/domain/platform';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { stubApi } from '../../testing/api.ts';
+import { stale, stubApi } from '../../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../../testing/render.tsx';
 import { SESSION, administrator, heading, ok } from './testing.ts';
 
@@ -89,5 +90,34 @@ describe('the menu settings page', { timeout: 20_000 }, () => {
     expect(body.sections.at(-1)?.name).toBe('Money');
     expect(body.pages.find(({ page }) => page === 'commitments')?.section).toBe('section_1');
     expect(body.pages.find(({ page }) => page === 'impact')?.section).toBe('grant_making');
+  });
+
+  it('keeps a menu a colleague has changed since until the admin saves again', async () => {
+    const user = userEvent.setup();
+    const at = (time: string, name: string | null) =>
+      ok({
+        ...shipped,
+        sections: shipped.sections.map((section) =>
+          section.key === 'admin' ? { ...section, name } : section,
+        ),
+        updatedAt: `2027-01-04T${time}:00.000Z`,
+      });
+    let reads = 0;
+    let saves = 0;
+    const sent = await openMenu({
+      [MENU]: () => (reads++ === 0 ? at('09:00', null) : at('09:05', 'Office')),
+      [SAVE]: (body) => (saves++ === 0 ? stale : ok(body)),
+    });
+
+    await user.type(box('Section 5 name'), 'Ops');
+    await user.click(screen.getByRole('button', { name: 'Save menu' }));
+
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(box('Section 5 name').value).toBe('Ops');
+    expect(sent.filter(({ key }) => key === SAVE)).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Save menu' }));
+    expect(await screen.findByText('Menu saved.')).toBeTruthy();
+    expect(JSON.stringify(sent.at(-2))).toContain('"name":"Ops"');
   });
 });

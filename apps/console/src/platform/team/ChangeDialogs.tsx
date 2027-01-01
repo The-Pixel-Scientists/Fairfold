@@ -11,6 +11,8 @@ import {
   Input,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -33,8 +35,10 @@ interface FrameProps extends DialogProps {
   submit: string;
   danger?: boolean;
   fields: readonly string[];
+  /** The member the form was filled from, whose change is refused if a colleague has changed them since. */
+  record?: Member;
   /** The change the form makes. */
-  change: () => Change;
+  change: (opened: OpenedAt) => Change;
   children?: (form: ReturnType<typeof useSubmit>) => ReactNode;
 }
 
@@ -45,6 +49,7 @@ function Frame({
   submit,
   danger = false,
   fields,
+  record,
   change,
   children,
   run,
@@ -52,7 +57,8 @@ function Frame({
   hidden,
 }: FrameProps) {
   const id = useId();
-  const form = useSubmit(fields, () => run(change()));
+  const opened = useOpened(record && { updatedAt: record.updatedAt ?? null });
+  const form = useSubmit(fields, () => opened((options) => run(change(options))));
   return (
     <Dialog
       open={!hidden}
@@ -162,6 +168,7 @@ export function RolesDialog({
   return (
     <Frame
       {...props}
+      record={member}
       title={self ? 'Change your roles' : `Change roles for ${displayName(member)}`}
       description={
         self
@@ -170,7 +177,7 @@ export function RolesDialog({
       }
       submit="Save roles"
       fields={['roles']}
-      change={() => ({ kind: 'roles', member, roles: chosen as Role[] })}
+      change={(opened) => ({ kind: 'roles', member, roles: chosen as Role[], opened })}
     >
       {(form) => (
         <>

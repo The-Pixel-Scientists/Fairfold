@@ -275,7 +275,8 @@ export function clientHandlers(deps: ConnectDependencies) {
       action: 'connect.api_client.changed',
       entityId: clientId,
       changes: {
-        // A name is the member's own words, so the event says only that it changed.
+        // A name is the member's own words, so the event says only that it changed,
+        // and what it was is kept beside it (ADR 0141).
         ...(changed.includes('name') ? { [`${CLIENT}.name`]: {} } : {}),
         ...(changed.includes('permissions')
           ? {
@@ -297,6 +298,7 @@ export function clientHandlers(deps: ConnectDependencies) {
             }
           : {}),
       },
+      earlier: changed.includes('name') ? { [`${CLIENT}.name`]: before.name } : {},
     });
     return readClient(tx, clientId);
   }

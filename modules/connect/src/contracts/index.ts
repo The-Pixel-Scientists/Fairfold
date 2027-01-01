@@ -142,6 +142,7 @@ export {
   type ToolWork,
   type AgentAccess,
   type AgentAccessInput,
+  type AgentAccessState,
   type AgentClient,
   type AgentClientInput,
   type AgentConnection,

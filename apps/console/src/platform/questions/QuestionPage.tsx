@@ -32,6 +32,7 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import { kindOf, typeLabel } from '@pixel-scientists/ui/form-builder';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { asProblemText } from './problem.ts';
@@ -198,6 +199,7 @@ function Wording({
   question: BankQuestion;
   onSaved: (question: BankQuestion) => void;
 }) {
+  const opened = useOpened(question);
   const [label, setLabel] = useState(question.question.label);
   const [hint, setHint] = useState(question.question.hint ?? '');
   const [topic, setTopic] = useState(question.topic ?? '');
@@ -239,12 +241,12 @@ function Wording({
             }
             setBusy(true);
             setMessage(null);
-            changeQuestion(question.id, {
+            const body = {
               label: label.trim(),
               hint: hint.trim() === '' ? null : hint.trim(),
               topic: topic.trim() === '' ? null : topic.trim(),
-              version: question.version,
-            }).then(
+            };
+            opened((options) => changeQuestion(question.id, body, options)).then(
               (saved) => {
                 setBusy(false);
                 setMessage({ ok: true, text: `Saved as version ${String(saved.version)}.` });
@@ -391,7 +393,12 @@ function QuestionView({ loaded }: { loaded: BankQuestionDetail }) {
           the screen is wide enough to keep the wording beside it. */}
       <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Compared detail={loaded} />
-        <Wording question={question} onSaved={setQuestion} />
+        {/* A question that is restored is opened afresh, as it is now. */}
+        <Wording
+          key={question.retired ? 'retired' : 'asked'}
+          question={question}
+          onSaved={setQuestion}
+        />
       </div>
     </>
   );

@@ -60,9 +60,41 @@ import { membersWith } from '../members.ts';
 import { memberNames } from '../members/names.ts';
 import { listTeamNames } from '../teams/read.ts';
 import { ApiError } from '../../problems.ts';
+import { AS_SHIPPED, type LastChange } from '../../routes/stale.ts';
 import type { ApprovalKind, Reader } from './kinds.ts';
 import { databaseRefusal, refusal, type Refusal } from './problems.ts';
 import type { ApprovalTables } from './tables.ts';
+
+/**
+ * When an organisation last changed how many approvers a workflow needs, from
+ * its newest version. Version 1 is the workflow as shipped, which is stored
+ * when somebody first asks for an approval, not when anyone changes a number.
+ */
+const approversChangedAt = (
+  newest: { readonly version: number; readonly created_at: Date } | undefined,
+): Date => (newest === undefined || newest.version === 1 ? AS_SHIPPED : newest.created_at);
+
+/**
+ * The same for the workflow the body names. A version is never changed, so
+ * there is no row to hold: two saves at once both write the next version, and
+ * the database takes only one.
+ */
+export const approversChange: { lastChange: LastChange } = {
+  lastChange: async (tx, _params, body) =>
+    approversChangedAt(
+      await tx
+        .$extendTables<ApprovalTables>()
+        .selectFrom('app.workflow_definition_version as v')
+        .innerJoin('app.workflow_definition as d', (join) =>
+          join.onRef('d.id', '=', 'v.definition_id').onRef('d.tenant_id', '=', 'v.tenant_id'),
+        )
+        .select(['v.version', 'v.created_at'])
+        .where('d.key', '=', (body as { readonly key: string }).key)
+        .orderBy('v.version', 'desc')
+        .limit(1)
+        .executeTakeFirst(),
+    ),
+};
 
 /** Most requests on a page, and how many the inbox reads and filters at once. */
 const PAGE_SIZE = 50;
@@ -557,7 +589,7 @@ export function createWorkflowService(
         .innerJoin('app.workflow_definition as d', (join) =>
           join.onRef('d.id', '=', 'v.definition_id').onRef('d.tenant_id', '=', 'v.tenant_id'),
         )
-        .select(['v.id', 'v.document', 'v.definition_id'])
+        .select(['v.id', 'v.document', 'v.definition_id', 'v.version', 'v.created_at'])
         .where('d.key', '=', key)
         .orderBy('v.version', 'desc')
         .limit(1)
@@ -665,6 +697,7 @@ export function createWorkflowService(
         workflows.push({
           key,
           version: current.version,
+          updatedAt: approversChangedAt(stored).toISOString(),
           steps: shipped.approvalSteps.map((step) => ({
             id: step.id,
             label: step.label,

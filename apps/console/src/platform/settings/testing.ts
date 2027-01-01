@@ -3,10 +3,12 @@
 // Test helpers for the settings screens: an administrator's session and the
 // API's usual answers. Not part of the app.
 
+import { openedAtHeader } from '@pixel-scientists/domain/api';
 import { defaultTokens } from '@pixel-scientists/domain/platform';
 import type { TokenSet } from '@pixel-scientists/domain/platform';
 import type { PortalCssSettings } from '@pixel-scientists/domain/platform/settings';
 import { screen } from '@testing-library/react';
+import { vi } from 'vitest';
 
 import { consoleSession } from '../../testing/api.ts';
 import type { Reply } from '../../testing/api.ts';
@@ -16,6 +18,13 @@ export const administrator = () => consoleSession({ roles: ['tenant_admin'] });
 export const SESSION = 'GET /auth/session';
 
 export const ok = (body: unknown): Reply => ({ status: 200, body });
+
+/** When each request of one method says the copy it changes was last changed (ADR 0089), or null where it does not say. */
+export const openedAts = (method: 'PUT' | 'PATCH'): (string | null)[] =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(([, init]) => init?.method === method)
+    .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));
 
 export const theme = (
   change: Partial<{ brandColour: string; preset: string; hasLogo: boolean; tokens: TokenSet }> = {},

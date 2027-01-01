@@ -9,11 +9,15 @@ import {
 } from '@pixel-scientists/domain/platform/retention';
 
 import { route, type Route } from '../../routes/register.ts';
-import { changeRetentionPolicyHandler, listRetentionPoliciesHandler } from './settings.ts';
+import {
+  changeRetentionPolicyHandler,
+  listRetentionPoliciesHandler,
+  retentionPolicyChange,
+} from './settings.ts';
 
 export const retentionRoutes: readonly Route[] = [
   route(listRetentionPolicies, listRetentionPoliciesHandler),
-  route(changeRetentionPolicy, changeRetentionPolicyHandler),
+  route(changeRetentionPolicy, changeRetentionPolicyHandler, retentionPolicyChange),
 ];
 
 export { AUDIT_PURGE_CAP, purgeAudit, sweepTenant, type Applied, type Swept } from './sweep.ts';

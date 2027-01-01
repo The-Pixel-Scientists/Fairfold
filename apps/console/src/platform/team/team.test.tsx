@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { consoleSession, problem, stubApi } from '../../testing/api.ts';
+import { consoleSession, problem, stale, stubApi } from '../../testing/api.ts';
 import type { Reply } from '../../testing/api.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../../testing/render.tsx';
-import { SESSION, administrator, heading, ok } from '../settings/testing.ts';
+import { SESSION, administrator, heading, ok, openedAts } from '../settings/testing.ts';
 import { STEP_UP_NEEDED } from './change.ts';
 import { SETTINGS, STEP_UP, TEAM, ada, base, invitation, marcus, priya, team } from './testing.ts';
 
@@ -260,6 +261,33 @@ describe('changing a member', () => {
       roles: ['tenant_admin'],
     });
     expect(rowOf(/Marcus Bell/).getByText('Administrator')).toBeTruthy();
+  });
+
+  it('keeps the roles another administrator has given since until they save again', async () => {
+    const user = userEvent.setup();
+    const opened = '2027-01-04T09:00:00.000Z';
+    let saves = 0;
+    await openTeam(
+      {
+        [`PUT ${MARCUS}/roles`]: () =>
+          saves++ === 0 ? stale : ok({ ...marcus, roles: ['reviewer'] }),
+      },
+      [ada, { ...marcus, updatedAt: opened }],
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Change roles for Marcus Bell' }));
+    const form = within(await dialog());
+    await user.click(form.getByRole('checkbox', { name: /^Programme manager/ }));
+    await user.click(form.getByRole('button', { name: 'Save roles' }));
+
+    expect(await form.findByText(staleProblem.detail)).toBeTruthy();
+    expect(
+      form.getByRole<HTMLInputElement>('checkbox', { name: /^Programme manager/ }).checked,
+    ).toBe(false);
+
+    await user.click(form.getByRole('button', { name: 'Save roles' }));
+    expect(await screen.findByText('Roles changed for Marcus Bell: Reviewer.')).toBeTruthy();
+    expect(openedAts('PUT')).toEqual([opened, null]);
   });
 
   it('lets the administrator add a role to their own, and reads the session again', async () => {

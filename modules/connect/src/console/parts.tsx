@@ -17,6 +17,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { ButtonVariant } from '@pixel-scientists/ui';
+import { hasChanged, useOpened } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -91,14 +92,22 @@ interface FormProps {
   fields: readonly string[];
   submit: string;
   variant: ButtonVariant;
-  /** Sends the form. It closes the dialog itself once it has worked. */
-  action: (data: FormData) => Promise<void>;
+  /** What the form changes, as it was when the form opened. */
+  record?: Parameters<typeof useOpened>[0];
+  /**
+   * Sends the form. It closes the dialog itself once it has worked. `opened`
+   * runs a save of `record` from the copy the form holds (ADR 0089).
+   */
+  action: (data: FormData, opened: ReturnType<typeof useOpened>) => Promise<void>;
   onClose: () => void;
   children: (errorFor: (field: string) => string | undefined) => ReactNode;
 }
 
-function Form({ fields, submit, variant, action, onClose, children }: FormProps) {
-  const { onSubmit, pending, errors, errorFor, attempt } = useSubmit(fields, action);
+function Form({ fields, submit, variant, record, action, onClose, children }: FormProps) {
+  const opened = useOpened(record);
+  const { onSubmit, pending, errors, errorFor, attempt } = useSubmit(fields, (data) =>
+    action(data, opened),
+  );
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
       <ErrorSummary key={attempt} errors={errors} />
@@ -171,7 +180,10 @@ export const texts = (data: FormData, name: string): string[] =>
 export const problemWords = (error: unknown): string => asProblem(error)?.detail ?? UNEXPECTED;
 
 export interface Changes {
-  /** Runs a change from a button; says why if it fails, and reads the lists again if it works. */
+  /**
+   * Runs a change from a button; says why if it fails, and reads the lists
+   * again if it works, or if what they show has changed since.
+   */
   act: <T>(action: () => Promise<T>, then?: (value: T) => void) => Promise<void>;
   /** Runs a form's change; a refusal is thrown to the form, and a cancelled step-up leaves it open. */
   send: <T>(action: () => Promise<T>, then?: (value: T) => void) => Promise<void>;
@@ -195,6 +207,7 @@ export function useChanges(reload: () => void, close: () => void): Changes {
       reload();
     } catch (error) {
       setFailure(problemWords(error));
+      if (hasChanged(error)) reload();
     }
   }
 

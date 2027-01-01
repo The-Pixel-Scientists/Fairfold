@@ -26,6 +26,7 @@ import { peopleByUserIds } from '@pixel-scientists/party/server';
 import type { TenantTransaction } from '../database.ts';
 import { ApiError } from '../problems.ts';
 import { route, type Handler, type Route } from '../routes/register.ts';
+import { tenantChange } from '../routes/stale.ts';
 
 type Tables = Pick<AppDB, 'app.tenant' | 'app.exchange_rate' | 'app.membership'> &
   Pick<FinanceDB, 'finance.payment_request'> &
@@ -50,7 +51,7 @@ const day = (value: Date | string): string =>
 async function readSettings(tx: TenantTransaction, tenant: string, lock = false) {
   const query = db(tx)
     .selectFrom('app.tenant')
-    .select(['base_currency', 'award_currencies'])
+    .select(['base_currency', 'award_currencies', 'updated_at'])
     .where('id', '=', tenant);
   return (lock ? query.forUpdate() : query).executeTakeFirstOrThrow();
 }
@@ -67,6 +68,7 @@ async function settingsOf(tx: TenantTransaction, tenant: string): Promise<Curren
     base: row.base_currency,
     awardCurrencies: row.award_currencies,
     baseFixed: await baseFixed(tx),
+    updatedAt: row.updated_at.toISOString(),
   };
 }
 
@@ -274,7 +276,7 @@ export const recordExchangeRateHandler: Handler<typeof recordExchangeRate> = asy
 
 export const currencyRoutes: readonly Route[] = [
   route(getCurrencySettings, getCurrencySettingsHandler),
-  route(updateCurrencySettings, updateCurrencySettingsHandler),
+  route(updateCurrencySettings, updateCurrencySettingsHandler, tenantChange),
   route(listExchangeRates, listExchangeRatesHandler),
   route(recordExchangeRate, recordExchangeRateHandler, {
     // A repeated record answers the rate it made.
