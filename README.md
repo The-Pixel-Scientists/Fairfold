@@ -49,8 +49,8 @@ that applies for grants, choose Priya, who runs one: she has Volunteers,
 Membership, CRM, Bid Manager, Organisation Profile and Funding Map.
 
 The latest release is
-[v1.2.3](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.3),
-and it is what the demo runs. [What is new in it](docs/ROADMAP.md#new-in-v123)
+[v1.2.4](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.4),
+and it is what the demo runs. [What is new in it](docs/ROADMAP.md#new-in-v124)
 is in the roadmap. The releases from v0.4.0 to v0.12.3 added
 depth to the first eleven tools: dashboards and history over time for
 programmes, rounds and grants, a payments ledger with remittance advice, fields
