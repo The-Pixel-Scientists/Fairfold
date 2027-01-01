@@ -69,6 +69,7 @@ import { createFileService, loadFileSettings } from '../src/platform/files/index
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused, sending } from './older-copy.ts';
 import {
   answer,
   rowsOf,
@@ -514,6 +515,42 @@ describe('a vacancy', () => {
     expect((await send('GET', `/vacancies/${copy.id}`)).statusCode).toBe(404);
   });
 
+  it('takes no selection or questions from a copy somebody has changed since (ADR 0089)', async () => {
+    const { id } = await answer<Vacancy>(send('POST', '/vacancies', vacancyBody()), 201);
+    const url = `${BASE}/vacancies/${id}`;
+    const chosen = { criteria: [], panel: [] };
+    await expectOlderCopyRefused<Vacancy>(sending(t, recruiter), {
+      url: `${url}/selection`,
+      read: url,
+      bodies: [selection(chosen), selection({ ...chosen, scorersNeeded: 3 })],
+    });
+
+    const asks = (...questions: string[]) => ({
+      questions: questions.map((words) => ({ id: null, words, listenFor: '', criterionId: null })),
+    });
+    const saves = {
+      url: `${url}/questions`,
+      read: url,
+      timeOf: (read: Vacancy) => read.questionsUpdatedAt,
+    };
+    // The first questions of all, and the last one taken out, are changes like any other.
+    await expectOlderCopyRefused<Vacancy>(sending(t, recruiter), {
+      ...saves,
+      bodies: [asks('Why us?'), asks('Why now?', 'Why us?')],
+    });
+    await expectOlderCopyRefused<Vacancy>(sending(t, recruiter), {
+      ...saves,
+      bodies: [asks(), asks('Why you?')],
+    });
+    // Changing the questions is no reason to refuse the advert, nor the other way round.
+    const before = await get<Vacancy>(`/vacancies/${id}`);
+    await answer(send('PUT', `/vacancies/${id}`, vacancyBody({ place: 'Leeds' })));
+    const after = await get<Vacancy>(`/vacancies/${id}`);
+    expect(after.questionsUpdatedAt).toBe(before.questionsUpdatedAt);
+    await answer(send('PUT', `/vacancies/${id}/questions`, asks('Why not?')));
+    expect((await get<Vacancy>(`/vacancies/${id}`)).updatedAt).toBe(after.updatedAt);
+  });
+
   it('offers only what it can use, and refuses the rest by field', async () => {
     const choices = await get<VacancyChoices>('/vacancy-choices');
     expect(choices.scorers.map(({ name }) => name)).toEqual(
@@ -942,6 +979,18 @@ describe('shortlisting', () => {
     expect((await get<Candidate>(`/candidates/${candidate.id}`)).sheets).toHaveLength(1);
   });
 
+  it('takes no scores from an older copy of the scorer’s own, whatever the others do (ADR 0089)', async () => {
+    const candidate = await aCandidate(await anOpenJob());
+    const path = `/scoring/${candidate.id}?step=sift`;
+    const page = await get<ScoringPage>(path, ann);
+    await answer(send('PUT', path, scores(page, 1), ben));
+    expect((await get<ScoringPage>(path, ann)).updatedAt).toBe(page.updatedAt);
+    await expectOlderCopyRefused<ScoringPage>(sending(t, ann), {
+      url: `${BASE}${path}`,
+      bodies: [scores(page, 2, { send: false }), scores(page, 3)],
+    });
+  });
+
   it('asks nobody for more scores than the job wants, though they may still give them', async () => {
     const vacancy = await anOpenJob({}, { scorersNeeded: 1 });
     const [one, two] = [await aCandidate(vacancy), await aCandidate(vacancy)];
@@ -1019,6 +1068,21 @@ describe('interviews and offers', () => {
       at(5 + 1 / 24),
       at(5 + 2 / 24),
     ]);
+    const last = times.slots[2]?.id ?? '';
+    const lasts = { startsAt: at(5 + 2 / 24), minutes: 45, place: 'Room 2' };
+    await expectOlderCopyRefused<SlotList>(sending(t, recruiter), {
+      url: `${BASE}/interviews/${last}`,
+      read: `${BASE}/interviews?vacancy=${vacancy.id}`,
+      bodies: [{ startsAt: at(6), minutes: 30, place: 'Room 9' }, lasts],
+      timeOf: ({ slots }) => slots.find(({ id }) => id === last)?.updatedAt,
+    });
+    const retimed = (await events(t.tenantA, 'people.slot.changed')).filter(
+      (event) => event.entity_id === last,
+    );
+    expect(retimed.map(({ changes }) => changes['people.slot.place'])).toEqual([
+      { before: 'Room 2', after: 'Room 9' },
+      { before: 'Room 9', after: 'Room 2' },
+    ]);
     const choosing = await get<MyApplication>(`/applications/${mine.id}`, applicant);
     expect(choosing).toMatchObject({ toDo: ['interview'], interview: null });
     expect(choosing.slots).toHaveLength(3);
@@ -1070,6 +1134,15 @@ describe('interviews and offers', () => {
     await refused(send('POST', offerPath, yes, applicant), 'offerDone');
 
     const check = item('Criminal record check');
+    await expectOlderCopyRefused<Candidate>(sending(t, recruiter), {
+      url: `${BASE}/candidates/${mine.id}/checks/${check}`,
+      read: `${BASE}/candidates/${mine.id}`,
+      bodies: [
+        { seenOn: day(0), level: 'Basic' },
+        { seenOn: null, level: '' },
+      ],
+      timeOf: ({ checks }) => checks.find(({ itemId }) => itemId === check)?.updatedAt,
+    });
     await refused(
       send('PUT', `/candidates/${mine.id}/checks/${check}`, { seenOn: day(2), level: '' }),
       'futureDay',

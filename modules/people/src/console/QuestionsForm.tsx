@@ -15,6 +15,7 @@ import {
   pathField,
   send,
   TextField,
+  useOpened,
   without,
   wrongIn,
 } from '@pixel-scientists/ui/tool';
@@ -38,6 +39,7 @@ export function QuestionsForm({
   const [questions, setQuestions] = useState(initial);
   const [done, setDone] = useState(false);
   useLeaveGuard(!done && questions !== initial);
+  const opened = useOpened({ updatedAt: vacancy.questionsUpdatedAt });
   const form = useSubmit(
     [
       'questions',
@@ -46,10 +48,16 @@ export function QuestionsForm({
       ),
     ],
     naming(pathField, async () => {
-      const saved = await call(saveVacancyQuestions, {
-        params: { vacancyId: vacancy.id },
-        body: { questions: questions.map((question) => send(question, 'key')) },
-      });
+      const saved = await opened((options) =>
+        call(
+          saveVacancyQuestions,
+          {
+            params: { vacancyId: vacancy.id },
+            body: { questions: questions.map((question) => send(question, 'key')) },
+          },
+          options,
+        ),
+      );
       setDone(true);
       onSaved(saved);
     }),

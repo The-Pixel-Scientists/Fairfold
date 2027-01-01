@@ -45,6 +45,7 @@ import {
   type PeopleDependencies,
   type Tx,
 } from './context.ts';
+import { lastOf } from './last-changes.ts';
 import { moving } from './moves.ts';
 import { readCriteria, readPanels } from './scores.ts';
 import { inUse, readLists, readRules, readStages } from './settings.ts';
@@ -291,7 +292,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
   const questionsOf = (tx: Tx, vacancyId: string) =>
     peopleDb(tx)
       .selectFrom('people.question')
-      .select(['id', 'words', 'listen_for', 'criterion_id'])
+      .select(['id', 'words', 'listen_for', 'criterion_id', 'updated_at'])
       .where('vacancy_id', '=', vacancyId)
       .orderBy('position')
       .orderBy('id')
@@ -306,6 +307,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
     const { currency } = await tenantOf(tx);
     const lists = await readLists(tx);
     const criteria = (await readCriteria(tx, [row.id])).get(row.id) ?? [];
+    const questions = await questionsOf(tx, row.id);
     const scored = new Set(
       criteria.length === 0
         ? []
@@ -373,12 +375,13 @@ export function vacancyHandlers(deps: PeopleDependencies) {
         scored: scored.has(criterion.id),
       })),
       panel: await panelOf(tx, row),
-      questions: (await questionsOf(tx, row.id)).map((question) => ({
+      questions: questions.map((question) => ({
         id: question.id,
         words: question.words,
         listenFor: question.listen_for,
         criterionId: question.criterion_id,
       })),
+      questionsUpdatedAt: iso(lastOf(questions)),
       stages: (await readStages(tx))
         .filter((stage) => stage.archived_at === null || at.has(stage.id))
         .map((stage) => ({

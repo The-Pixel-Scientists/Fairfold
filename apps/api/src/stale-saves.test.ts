@@ -175,12 +175,8 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/warehouse/personal-data': 'TODO',
   'PUT /console/warehouse/sources/:sourceId': 'TODO',
   // Recruitment
-  'PUT /console/recruitment/candidates/:candidateId/checks/:itemId': 'TODO',
-  'PUT /console/recruitment/interviews/:slotId': 'TODO',
-  'PUT /console/recruitment/scoring/:candidateId': 'TODO',
-  'PUT /console/recruitment/vacancies/:vacancyId/questions': 'TODO',
-  'PUT /console/recruitment/vacancies/:vacancyId/selection': 'TODO',
-  'PUT /portal/recruitment/applications/:candidateId/equality': 'TODO',
+  'PUT /portal/recruitment/applications/:candidateId/equality':
+    'The questions are answered once: a second answer is refused until the first is withdrawn.',
   // Volunteers
   'PUT /console/volunteering/claims/:claimId': 'TODO',
   'PUT /console/volunteering/hours/:hoursId': 'TODO',

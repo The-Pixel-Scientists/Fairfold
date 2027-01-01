@@ -27,6 +27,7 @@ import {
   oneOf,
   Section,
   useFilters,
+  useOpened,
   useParam,
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
@@ -79,6 +80,7 @@ function ScoreForm({
   const [sending, setSending] = useState(true);
   const [done, setDone] = useState(false);
   useLeaveGuard(!done && draft !== initial);
+  const opened = useOpened(page);
   // The API names a score by its place in the request; the page, by its criterion.
   const places = inputOf(draft, true).scores.map(({ criterionId }) => criterionId);
   const form = useSubmit(
@@ -91,11 +93,17 @@ function ScoreForm({
         return field.replace(/^body\./, '');
       },
       async () => {
-        const saved = await call(saveScoring, {
-          params: { candidateId: page.id },
-          query: { step: page.step },
-          body: inputOf(draft, sending),
-        });
+        const saved = await opened((options) =>
+          call(
+            saveScoring,
+            {
+              params: { candidateId: page.id },
+              query: { step: page.step },
+              body: inputOf(draft, sending),
+            },
+            options,
+          ),
+        );
         setInitial(draft);
         if (sending) setDone(true);
         onSaved(saved, sending);

@@ -160,6 +160,7 @@ export const offerCheckSchema = z.object({
   level: z.string(),
   seenOn: daySchema.nullable(),
   seenBy: z.string().nullable(),
+  updatedAt: timestampSchema,
 });
 
 export type OfferCheck = z.infer<typeof offerCheckSchema>;

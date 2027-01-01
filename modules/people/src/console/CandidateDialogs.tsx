@@ -372,14 +372,21 @@ export function CheckDialog({
   const today = todayIn(useTenantTimeZone());
   const [seenOn, setSeenOn] = useState(check.seenOn ?? today);
   const [level, setLevel] = useState(check.level);
+  const opened = useOpened(check);
   const form = useSubmit(
     ['seenOn', 'level'],
     naming(topField, async () => {
       onSaved(
-        await call(recordOfferCheck, {
-          params: { candidateId: candidate.id, itemId: check.itemId },
-          body: { seenOn: seenOn === '' ? null : seenOn, level },
-        }),
+        await opened((options) =>
+          call(
+            recordOfferCheck,
+            {
+              params: { candidateId: candidate.id, itemId: check.itemId },
+              body: { seenOn: seenOn === '' ? null : seenOn, level },
+            },
+            options,
+          ),
+        ),
       );
     }),
   );
