@@ -38,6 +38,7 @@ export const getReminderSetting = defineRoute({
 export const saveReminderSetting = defineRoute({
   ...round,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rounds/:roundId/reminder-setting',
   summary: "Save a round's reminder setting as a new configuration version",
   body: reminderSettingInputSchema,

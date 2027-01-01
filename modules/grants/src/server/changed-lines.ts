@@ -8,6 +8,9 @@
 
 import type { AuditChanges } from '@pixel-scientists/db';
 
+/** Words as app.earlier_value takes them, which holds 256 KiB of each. */
+export const earlierWords = (text: string): string => text.slice(0, 80_000);
+
 /** The most values a list in the audit log holds. */
 export const AUDIT_LIST = 20;
 

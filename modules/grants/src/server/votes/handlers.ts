@@ -30,11 +30,13 @@ import type {
   VotersBody,
 } from '../../contracts/index.ts';
 import { applicantNames, applicantParty } from '../applicants.ts';
+import { earlierWords } from '../changed-lines.ts';
 import type { GrantsContext, GrantsDependencies } from '../programme/context.ts';
 import { instantAt, localAt } from '../programme/time.ts';
 import type { Tx } from '../programme/tables.ts';
 import { sha256 } from './keys.ts';
 import { databaseClock, optionsOf, registerOf, voteById, voteDetail, voteList } from './read.ts';
+import type { OptionRecord } from './read.ts';
 import { addCodes, addListed, listRegister, takeOff } from './register.ts';
 import { toFinish, votersMayJoin, voteState } from './state.ts';
 import { voteDb, type VoteRecord } from './tables.ts';
@@ -78,6 +80,70 @@ const BALLOTS = 'grants.vote_count.ballots';
 
 const DAY = 24 * 60 * 60 * 1000;
 
+/** Each of the columns that changes, with what it said before. */
+function changesOf<T extends Readonly<Record<string, string | number | boolean | null>>>(
+  table: 'grants.vote' | 'grants.vote_option',
+  before: T,
+  after: T,
+): AuditChanges {
+  return Object.fromEntries(
+    Object.keys(before)
+      .filter((column) => before[column] !== after[column])
+      .map((column) => [
+        `${table}.${column}`,
+        { before: before[column] ?? null, after: after[column] ?? null },
+      ]),
+  );
+}
+
+/** What staff set a vote up with, as its history says it. */
+const voteValues = (
+  vote: Omit<
+    VoteRecord,
+    | 'id'
+    | 'round_id'
+    | 'timezone'
+    | 'status'
+    | 'outcome_note'
+    | 'reminded_at'
+    | 'updated_by'
+    | 'updated_at'
+  >,
+  zone: string,
+) => ({
+  title: vote.title,
+  introduction: vote.introduction,
+  eligibility: vote.eligibility,
+  kind: vote.kind,
+  max_choices: vote.max_choices,
+  budget_minor: vote.budget_minor,
+  opens_at: localAt(zone, vote.opens_at),
+  closes_at: localAt(zone, vote.closes_at),
+  sign_up: vote.sign_up,
+  postcode_areas: vote.postcode_areas.join(', '),
+  keep_voters_days: vote.keep_voters_days,
+});
+
+/**
+ * What the outcome said of each submission whose answer changes, for the
+ * vote's own history (ADR 0141): there is a reason for each, and a list in
+ * the log holds twenty.
+ */
+const outcomeWords = (
+  options: readonly OptionRecord[],
+  answers: ReadonlyMap<string, { readonly goesForward: boolean; readonly reason: string }>,
+): string =>
+  options
+    .filter(({ id, goes_forward: forward, outcome_reason: reason }) => {
+      const answer = answers.get(id);
+      return forward !== null && (answer?.goesForward !== forward || answer.reason !== reason);
+    })
+    .map(
+      ({ title, goes_forward: forward, outcome_reason: reason }) =>
+        `${title}: ${forward === true ? 'goes forward' : 'does not go forward'}${reason === '' ? '' : `. ${reason}`}`,
+    )
+    .join('\n');
+
 /** SHA-256 over the vote and its ballots in one fixed order, so the same ballots always give the same digest. */
 export function ballotDigest(
   voteId: string,
@@ -113,7 +179,8 @@ export function voteHandlers(deps: VoteDependencies) {
     action: GrantsAuditAction,
     voteId: string,
     changes: AuditChanges = {},
-  ) => context.audit.record({ action, entityId: voteId, changes });
+    earlier: Readonly<Record<string, string>> = {},
+  ) => context.audit.record({ action, entityId: voteId, changes, earlier });
 
   /** The body as columns, with its times read on the clock voters use. */
   function columns(body: VoteBody, zone: string) {
@@ -190,23 +257,12 @@ export function voteHandlers(deps: VoteDependencies) {
       .set({ ...values, updated_by: context.membership.id })
       .where('id', '=', vote.id)
       .execute();
-    const { title, sign_up: signUp, postcode_areas: areas } = values;
-    await record(context, 'grants.vote.changed', vote.id, {
-      ...(title === vote.title
-        ? {}
-        : { 'grants.vote.title': { before: vote.title, after: title } }),
-      ...(signUp === vote.sign_up
-        ? {}
-        : { 'grants.vote.sign_up': { before: vote.sign_up, after: signUp } }),
-      ...(areas.join() === vote.postcode_areas.join()
-        ? {}
-        : {
-            'grants.vote.postcode_areas': {
-              before: vote.postcode_areas.join(', '),
-              after: areas.join(', '),
-            },
-          }),
-    });
+    await record(
+      context,
+      'grants.vote.changed',
+      vote.id,
+      changesOf('grants.vote', voteValues(vote, vote.timezone), voteValues(values, vote.timezone)),
+    );
     return show(tx, vote.id);
   }
 
@@ -433,9 +489,17 @@ export function voteHandlers(deps: VoteDependencies) {
         .where('id', '=', id)
         .execute();
     }
-    await record(context, 'grants.vote.options_ordered', vote.id, {
-      [OPTION]: { after: body.optionIds },
-    });
+    await record(
+      context,
+      'grants.vote.options_ordered',
+      vote.id,
+      { [OPTION]: { after: body.optionIds } },
+      {
+        'grants.vote_option.position': options
+          .map(({ title }, index) => `${String(index + 1)}. ${title}`)
+          .join('\n'),
+      },
+    );
     return show(tx, vote.id);
   }
 
@@ -452,14 +516,21 @@ export function voteHandlers(deps: VoteDependencies) {
   }: VoteArgs<OneOption & { body: VoteOptionBody }>): Promise<VoteDetail> {
     const vote = await draft(tx, params.voteId);
     const option = await optionOf(tx, vote, params.voteOptionId);
+    const values = optionColumns(vote, body);
     await voteDb(tx)
       .updateTable('grants.vote_option')
-      .set({ ...optionColumns(vote, body), updated_by: context.membership.id })
+      .set({ ...values, updated_by: context.membership.id })
       .where('id', '=', option.id)
       .execute();
+    const said = ({ title, summary, cost_minor }: Omit<typeof values, 'agreed'>) => ({
+      title,
+      summary,
+      cost_minor,
+    });
     await record(context, 'grants.vote.option_changed', vote.id, {
       [OPTION]: { after: option.id },
       [AGREED]: { before: option.agreed, after: body.agreed },
+      ...changesOf('grants.vote_option', said(option), said(values)),
     });
     return show(tx, vote.id);
   }
@@ -745,10 +816,24 @@ export function voteHandlers(deps: VoteDependencies) {
       .set({ status: 'confirmed', outcome_note: body.note, updated_by: context.membership.id })
       .where('id', '=', vote.id)
       .execute();
-    await record(context, 'grants.vote.confirmed', vote.id, {
-      [STATUS]: { before: vote.status, after: 'confirmed' },
-      [FORWARD]: { after: [...forward] },
-    });
+    await record(
+      context,
+      'grants.vote.confirmed',
+      vote.id,
+      {
+        [STATUS]: { before: vote.status, after: 'confirmed' },
+        [FORWARD]: {
+          before: options.filter((option) => option.goes_forward === true).map(({ id }) => id),
+          after: [...forward],
+        },
+        ...changesOf(
+          'grants.vote',
+          { outcome_note: vote.outcome_note },
+          { outcome_note: body.note },
+        ),
+      },
+      { 'grants.vote_option.outcome_reason': earlierWords(outcomeWords(options, answers)) },
+    );
     return show(tx, vote.id);
   }
 

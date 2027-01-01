@@ -477,6 +477,7 @@ export const getHistoryImport = defineRoute({
 export const setHistoryMapping = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/history-imports/:importId/mapping',
   summary: "Change an import's mapping, for a file to be checked again",
   params: importParams,

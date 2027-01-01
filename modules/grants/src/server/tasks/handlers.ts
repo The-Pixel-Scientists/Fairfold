@@ -21,6 +21,8 @@ import { taskTemplatesInputSchema } from '../../contracts/index.ts';
 import { changedLines } from '../changed-lines.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
+import { partChanged } from '../programme/changed.ts';
+import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
 import { tasksDb } from './tables.ts';
 
@@ -171,6 +173,7 @@ export function taskHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'refuse
       })),
       stages,
       assignable,
+      updatedAt: (await partChanged(tx, 'grants.task_template', roundId))?.toISOString(),
     };
   }
 
@@ -185,6 +188,8 @@ export function taskHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'refuse
     input,
   }: TaskArgs<Round & { body: TaskTemplatesInput }>): Promise<TaskTemplates> {
     const { roundId } = input.params;
+    // Its list changes one save at a time.
+    await readRound(tx, roundId, true);
     const before = await templatesOf(tx, roundId);
     const { templates } = taskTemplatesInputSchema.parse(input.body);
     const stages = new Set(before.stages.map((stage) => stage.id));

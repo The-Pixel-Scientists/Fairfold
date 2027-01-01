@@ -60,6 +60,8 @@ export const labelSchema = z.strictObject({
   name: z.string(),
   colour: labelColourSchema.nullable(),
   archived: z.boolean(),
+  /** When the label itself last changed (ADR 0089). Left out where it is read on an application. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Label = z.infer<typeof labelSchema>;

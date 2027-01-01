@@ -7,6 +7,7 @@
 import { currencyOf } from '@pixel-scientists/domain/platform';
 import {
   defaultEmailTemplates,
+  outcomeIds,
   type Criterion,
   type ReviewQuestion,
   type EmailTemplates,
@@ -249,18 +250,26 @@ export async function readCriteria(
 export async function readTemplates(tx: Tx, programmeId: string): Promise<EmailTemplates> {
   const rows = await grantsDb(tx)
     .selectFrom('grants.email_template_version')
-    .select(['id', 'outcome', 'subject', 'body', 'version'])
+    .select(['id', 'outcome', 'subject', 'body', 'version', 'created_at'])
     .distinctOn('outcome')
     .where('programme_id', '=', programmeId)
     .orderBy('outcome')
     .orderBy('version', 'desc')
     .execute();
-  const latest = new Map(rows.map(({ outcome, ...template }) => [outcome, template]));
+  const latest = new Map(
+    rows.map(({ outcome, created_at, ...template }) => [outcome, { template, at: created_at }]),
+  );
   const template = (outcome: Outcome) =>
-    latest.get(outcome) ?? { id: null, ...defaultEmailTemplates[outcome], version: 0 };
+    latest.get(outcome)?.template ?? { id: null, ...defaultEmailTemplates[outcome], version: 0 };
+  // The table holds the wording of a round's reminders too, which is saved apart from these.
+  const saved = outcomeIds.flatMap((outcome) => latest.get(outcome)?.at ?? []);
   return {
     accepted: template('accepted'),
     waitlisted: template('waitlisted'),
     declined: template('declined'),
+    updatedAt:
+      saved.length === 0
+        ? null
+        : new Date(Math.max(...saved.map((at) => at.getTime()))).toISOString(),
   };
 }

@@ -57,6 +57,7 @@ export type VoteTables = {
     outcome_reason: Generated<string>;
     created_by: string;
     updated_by: string;
+    updated_at: Generated<Date>;
   };
   'grants.vote_voter': {
     id: Generated<string>;

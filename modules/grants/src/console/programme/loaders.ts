@@ -6,6 +6,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
 import type { CustomValues } from '@pixel-scientists/domain/platform';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   approveProgrammeCase,
@@ -43,8 +44,8 @@ export const loadProgramme = (programmeId: string) =>
 export const loadProgrammeFields = (programmeId: string) =>
   call(getProgrammeFields, { params: { programmeId } });
 
-export const saveProgrammeFields = (programmeId: string, values: CustomValues) =>
-  call(updateProgrammeFields, { params: { programmeId }, body: { values } });
+export const saveProgrammeFields = (programmeId: string, values: CustomValues, options: OpenedAt) =>
+  call(updateProgrammeFields, { params: { programmeId }, body: { values } }, options);
 
 export const loadRounds = (programmeId: string) => call(listRounds, { params: { programmeId } });
 
@@ -58,14 +59,14 @@ export const loadRoundHistory = (roundId: string) => call(getRoundHistory, { par
 
 export const loadReminders = (roundId: string) => call(getReminderSetting, { params: { roundId } });
 
-/** A round with the programme it belongs to and its stages. */
+/** A round with the programme it belongs to and its stages, and when any of them last changed. */
 export async function loadRound(roundId: string) {
   const round = await call(getRound, { params: { roundId } });
-  const [programme, { stages }] = await Promise.all([
+  const [programme, { stages, updatedAt: stagesChangedAt }] = await Promise.all([
     call(getProgramme, { params: { programmeId: round.programmeId } }),
     call(listStages, { params: { roundId } }),
   ]);
-  return { round, programme, stages };
+  return { round, programme, stages, stagesChangedAt };
 }
 
 /** A programme with its outcome email templates. */

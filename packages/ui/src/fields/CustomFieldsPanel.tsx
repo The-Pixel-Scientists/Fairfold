@@ -33,6 +33,7 @@ import { DateInput } from '../forms/DateInput.tsx';
 import { FormField, Input, Select, Textarea } from '../FormField.tsx';
 import { Panel } from '../layout/Panel.tsx';
 import { RadioGroup } from '../RadioGroup.tsx';
+import { useOpened, type OpenedAt } from '../tool/useOpened.ts';
 import { SaidNotice } from '../working/SaidNotice.tsx';
 import { FiguresPanel } from './FiguresPanel.tsx';
 import { shownValue } from './shown.ts';
@@ -42,8 +43,12 @@ export interface CustomFieldsPanelProps {
   readonly id: string;
   /** Reads the fields and values. Define it once, outside any component. */
   readonly load: (id: string) => Promise<CustomFieldValues>;
-  /** Sends the values changed (null clears one) and answers the record's fields and values. */
-  readonly save: (id: string, values: CustomValues) => Promise<CustomFieldValues>;
+  /** Sends the values changed (null clears one) and answers the record's fields and values. `options` is for call(). */
+  readonly save: (
+    id: string,
+    values: CustomValues,
+    options: OpenedAt,
+  ) => Promise<CustomFieldValues>;
   /** Whether the member may change the values. */
   readonly canEdit: boolean;
   /** Runs once a change is saved. Saving moves the time the record last changed, so read it again. */
@@ -277,6 +282,7 @@ function FieldsView({
   title: string;
 }) {
   const [current, setCurrent] = useState(initial);
+  const opened = useOpened({ updatedAt: initial.updatedAt ?? null });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
@@ -317,7 +323,7 @@ function FieldsView({
             }
             setBusy(true);
             setProblem('');
-            save(id, change.values)
+            opened((options) => save(id, change.values, options))
               .then((next) => {
                 setCurrent(next);
                 setDraft(null);

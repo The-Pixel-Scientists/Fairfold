@@ -233,6 +233,8 @@ export type FlowInput = z.input<typeof flowSchema>;
 /** A round's flow as the designer reads it: the flow, or null for a round that moves freely. */
 export const roundFlowSchema = z.object({
   flow: flowSchema.nullable(),
+  /** When the round last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type RoundFlow = z.infer<typeof roundFlowSchema>;

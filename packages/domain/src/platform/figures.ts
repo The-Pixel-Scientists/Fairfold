@@ -227,6 +227,8 @@ export const customFieldValuesSchema = z.object({
   currency: currencySchema,
   /** Figures about the record from the funder's own warehouse, which nobody types. */
   figures: z.array(figureGroupSchema).default([]),
+  /** When the record last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type CustomFieldValues = z.infer<typeof customFieldValuesSchema>;

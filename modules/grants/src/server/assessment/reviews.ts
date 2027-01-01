@@ -45,6 +45,37 @@ export const reviewRefusals = {
 
 const column = (name: string) => `grants.assignment.${name}`;
 
+/**
+ * When a review's scores were last saved (ADR 0089). The round is held
+ * before the assignment, as the save holds them, and a rubric's change then
+ * waits for it.
+ */
+export async function reviewScoresChange(
+  tx: Tx,
+  { assignmentId = '' }: Readonly<Record<string, string>>,
+): Promise<Date | null> {
+  const db = assessmentDb(tx);
+  const found = await db
+    .selectFrom('grants.assignment')
+    .select('round_id')
+    .where('id', '=', assignmentId)
+    .executeTakeFirst();
+  if (found === undefined) return null;
+  await db
+    .selectFrom('grants.round')
+    .select('id')
+    .where('id', '=', found.round_id)
+    .forShare()
+    .execute();
+  const row = await db
+    .selectFrom('grants.assignment')
+    .select('updated_at')
+    .where('id', '=', assignmentId)
+    .forUpdate()
+    .executeTakeFirst();
+  return row?.updated_at ?? null;
+}
+
 type ReviewParams = { readonly params: { readonly assignmentId: string } };
 
 /** The caller's reviewable assignments with their programme, round and stage. */
@@ -65,6 +96,7 @@ function reviewRows(tx: Tx, membershipId: string) {
       'a.status',
       'a.created_at',
       'a.submitted_at',
+      'a.updated_at',
       'd.released_at as decided_at',
       'p.id as programme_id',
       'p.title as programme_title',
@@ -206,6 +238,7 @@ export function reviewHandlers(deps: AssessmentDependencies) {
         const reply = answered.find((a) => a.question_id === question.id);
         return reply === undefined ? [] : [{ questionId: question.id, text: reply.answer }];
       }),
+      updatedAt: row.updated_at.toISOString(),
     };
   }
 
@@ -355,12 +388,20 @@ export function reviewHandlers(deps: AssessmentDependencies) {
     if (input.body.replies !== undefined) {
       await writeReplies(tx, assignment, context.membership.id, input.body.replies);
     }
+    // A score taken away leaves no row with a time, so the assignment says when they were last saved.
+    const { updated_at: savedAt } = await assessmentDb(tx)
+      .updateTable('grants.assignment')
+      .set({ updated_by: context.membership.id })
+      .where('id', '=', row.id)
+      .returning('updated_at')
+      .executeTakeFirstOrThrow();
     return {
       scores: savedScores(criteria, input.body.scores),
       replies: questions.flatMap(({ id }) =>
         replies.filter((reply) => reply.questionId === id && reply.text.trim() !== ''),
       ),
       rubric: rubricMark(criteria, questions),
+      updatedAt: savedAt.toISOString(),
     };
   }
 

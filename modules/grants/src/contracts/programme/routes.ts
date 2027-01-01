@@ -140,6 +140,7 @@ export const listStages = defineRoute({
 export const setStages = defineRoute({
   ...round,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rounds/:roundId/stages',
   summary: "Add, rename, remove and reorder a round's stages in one change",
   body: stagesInputSchema,
@@ -170,14 +171,23 @@ export const adjustedScoresSchema = z.strictObject({ on: z.boolean() });
 
 export type AdjustedScores = z.infer<typeof adjustedScoresSchema>;
 
+/** The choice as saved, with when its stage last changed (ADR 0089). */
+export const savedAdjustedScoresSchema = z.object({
+  on: z.boolean(),
+  updatedAt: z.iso.datetime().optional(),
+});
+
+export type SavedAdjustedScores = z.infer<typeof savedAdjustedScoresSchema>;
+
 export const setAdjustedScores = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/stages/:stageId/adjusted-scores',
   summary: "Choose whether a stage's scores are adjusted for reviewers who mark high or low",
   params: z.strictObject({ stageId: idSchema }),
   body: adjustedScoresSchema,
-  responses: { 200: adjustedScoresSchema },
+  responses: { 200: savedAdjustedScoresSchema },
 });
 
 export const listReviewKindNames = defineRoute({
@@ -191,6 +201,7 @@ export const listReviewKindNames = defineRoute({
 export const nameReviewKind = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/review-kinds',
   summary: "Name, or rename, one of the funder's own kinds of review",
   body: reviewKindNameInputSchema,
@@ -208,6 +219,7 @@ export const getEmailTemplates = defineRoute({
 export const setEmailTemplates = defineRoute({
   ...programme,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/programmes/:programmeId/email-templates',
   summary: "Save a programme's outcome email templates, each changed one as a new version",
   body: emailTemplatesInputSchema,

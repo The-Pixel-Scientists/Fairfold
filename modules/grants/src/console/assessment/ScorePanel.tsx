@@ -85,12 +85,13 @@ export function ScorePanel({ review, onSubmitted, onStarted, onNavigate }: Score
   const root = useRef<HTMLElement>(null);
   const confirmation = useRef<HTMLParagraphElement>(null);
   const started = useRef(false);
-  const { entries, save, refused, outOfDate, unsaved, change, saveNow } = useReviewScores(
+  const { entries, save, refused, changed, outOfDate, unsaved, change, saveNow } = useReviewScores(
     review.id,
     criteria,
     startingEntries(criteria, review.scores, questions, review.replies),
     questions,
     review.rubric,
+    review.updatedAt,
   );
 
   useLeaveGuard(unsaved && phase === 'scoring' && !leaving);
@@ -140,7 +141,11 @@ export function ScorePanel({ review, onSubmitted, onStarted, onNavigate }: Score
     }
     setSubmitting(true);
     setFailure([]);
-    await saveNow();
+    // Submitting is for good, so a review saved somewhere else since is said first.
+    if ((await saveNow()) === 'changed') {
+      setSubmitting(false);
+      return;
+    }
     try {
       const summary = await submitScores(review.id, {
         ...toInput(criteria, entries, questions),
@@ -450,7 +455,7 @@ export function ScorePanel({ review, onSubmitted, onStarted, onNavigate }: Score
                 Not saved. {refused}
               </p>
             )}
-            {save.status === 'failed' && refused === null && (
+            {save.status === 'failed' && (refused === null || changed) && (
               <Button
                 variant="quiet"
                 onClick={() => {

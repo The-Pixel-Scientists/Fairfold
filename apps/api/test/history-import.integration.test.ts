@@ -21,6 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { startApplicationsApi, type ApplicationsApi } from './applications-api.ts';
+import { earlierWordsOf, expectOlderCopyRefused } from './grants-older-copy.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { addMember, events } from './settings-api.ts';
 
@@ -642,6 +643,46 @@ describe('grants history: applications', () => {
       }),
       409,
     );
+  });
+
+  it('refuses a mapping written over one changed since, and keeps what it said (ADR 0089)', async () => {
+    const h = await history();
+    const mapping = mappingFor(h.round.id);
+    const { id } = await answer<HistoryImport>(start(h.programmeId, mapping), 201);
+    await expectOlderCopyRefused(t, {
+      member: t.adminA,
+      url: `/console/history-imports/${id}/mapping`,
+      read: `/console/history-imports/${id}`,
+      bodies: [
+        { mapping: { ...mapping, outcomes: mapping.outcomes.slice(0, 1) }, rowCount: 10 },
+        { mapping: { ...mapping, dates: 'month_first', outcomes: [] }, rowCount: 10 },
+      ],
+    });
+    const said = (...outcomes: string[]) =>
+      [
+        'Reference: Application ID',
+        'Organisation name: Organisation',
+        'Date submitted: Received',
+        'Outcome: Status',
+        'Amount awarded: Amount awarded',
+        'Date decided: Decision date',
+        'Answers: Project summary',
+        `Every row in the round: ${h.round.id}`,
+        ...outcomes,
+        'Dates: day_first',
+      ].join('\n');
+    expect(await earlierWordsOf(t, id)).toEqual([
+      {
+        field_id: 'grants.history_import.mapping',
+        value: said(
+          '"Approved" means: Awarded',
+          '"Rejected" means: Declined',
+          '"Reserve" means: Waiting list',
+          '"Withdrawn" means: Withdrawn',
+        ),
+      },
+      { field_id: 'grants.history_import.mapping', value: said('"Approved" means: Awarded') },
+    ]);
   });
 
   it("is out of another tenant's, a programme manager's and an applicant's reach", async () => {

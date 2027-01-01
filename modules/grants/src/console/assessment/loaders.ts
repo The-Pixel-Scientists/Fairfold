@@ -4,6 +4,7 @@
 // reads again only when a page asks it to.
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   addReviewers,
@@ -108,8 +109,8 @@ export async function loadPatternsPage(roundId: string) {
   return { patterns, names };
 }
 
-export const chooseAdjusted = (stageId: string, on: boolean) =>
-  call(setAdjustedScores, { params: { stageId }, body: { on } });
+export const chooseAdjusted = (stageId: string, on: boolean, options: OpenedAt) =>
+  call(setAdjustedScores, { params: { stageId }, body: { on } }, options);
 
 export const loadScores = (submissionId: string) =>
   call(getSubmissionScores, { params: { submissionId } });
@@ -126,8 +127,8 @@ export async function loadReview(assignmentId: string) {
   }
 }
 
-export const saveScores = (assignmentId: string, body: ScoresInput) =>
-  call(saveReviewScores, { params: { assignmentId }, body });
+export const saveScores = (assignmentId: string, body: ScoresInput, options: OpenedAt) =>
+  call(saveReviewScores, { params: { assignmentId }, body }, options);
 
 export const submitScores = (assignmentId: string, body: ScoresInput) =>
   call(submitReview, { params: { assignmentId }, body });

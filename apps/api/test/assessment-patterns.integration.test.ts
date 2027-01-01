@@ -454,7 +454,7 @@ describe('score patterns and adjusted scores', () => {
     expect(off).not.toHaveProperty('adjustedScores');
     expect(off.submissions[0]).not.toHaveProperty('adjustedScore');
 
-    expect(await answer(t.send(t.managerA, 'PUT', adjustUrl(round), { on: true }))).toEqual({
+    expect(await answer(t.send(t.managerA, 'PUT', adjustUrl(round), { on: true }))).toMatchObject({
       on: true,
     });
     // Asked for twice, recorded once.

@@ -129,6 +129,13 @@ export const documentHostsSchema = z.strictObject({
 
 export type DocumentHosts = z.infer<typeof documentHostsSchema>;
 
+export const savedDocumentHostsSchema = documentHostsSchema.extend({
+  /** When the list last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
+});
+
+export type SavedDocumentHosts = z.infer<typeof savedDocumentHostsSchema>;
+
 export const historicMatches = ['application', 'organisation'] as const;
 export type HistoricMatch = (typeof historicMatches)[number];
 
@@ -282,16 +289,17 @@ export const getDocumentHosts = defineRoute({
   method: 'GET',
   path: '/console/document-hosts',
   summary: 'List the hosts document links must be on',
-  responses: { 200: documentHostsSchema },
+  responses: { 200: savedDocumentHostsSchema },
 });
 
 export const setDocumentHosts = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/document-hosts',
   summary: 'Set the hosts document links must be on; none takes any https address',
   body: documentHostsSchema,
-  responses: { 200: documentHostsSchema },
+  responses: { 200: savedDocumentHostsSchema },
 });
 
 export const listHistoricImports = defineRoute({

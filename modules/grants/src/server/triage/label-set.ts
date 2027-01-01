@@ -22,7 +22,7 @@ import { triageDb } from './tables.ts';
 
 type Details = Omit<Label, 'id'>;
 
-const columns = ['name', 'colour', 'archived'] as const;
+const columns = ['name', 'colour', 'archived', 'updated_at'] as const;
 
 /** The changed fields as audit paths: a name is never a value, a colour token or a flag is. */
 const changedFields = (diff: ConfigDiff): AuditChanges =>
@@ -38,7 +38,17 @@ export function labelSetHandlers(deps: TriageDependencies) {
 
   async function read(tx: Tx, id: string, lock = false): Promise<Details | undefined> {
     const query = triageDb(tx).selectFrom('grants.label').select(columns).where('id', '=', id);
-    return (lock ? query.forUpdate() : query).executeTakeFirst();
+    const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
+    if (row === undefined) return undefined;
+    const { updated_at, ...label } = row;
+    return { ...label, updatedAt: updated_at.toISOString() };
+  }
+
+  /** A label as it stands once it is written, with the time its next change is checked against. */
+  async function written(tx: Tx, id: string): Promise<Label> {
+    const found = await read(tx, id);
+    if (found === undefined) throw deps.notFound();
+    return { id, ...found };
   }
 
   async function nameInUse(tx: Tx, name: string, besides: string): Promise<boolean> {
@@ -63,11 +73,7 @@ export function labelSetHandlers(deps: TriageDependencies) {
   }
 
   /** A label as an idempotent create's replay answers it. */
-  async function replayLabel({ tx, id }: { tx: Tx; id: string }): Promise<Label> {
-    const found = await read(tx, id);
-    if (found === undefined) throw deps.notFound();
-    return { id, ...found };
-  }
+  const replayLabel = ({ tx, id }: { tx: Tx; id: string }): Promise<Label> => written(tx, id);
 
   async function createLabel({
     tx,
@@ -91,7 +97,7 @@ export function labelSetHandlers(deps: TriageDependencies) {
     if (row === undefined) throw taken();
     const details = { name, colour, archived: false };
     await changed({ tx, context }, 'grants.label.created', row.id, labelDiff(null, details));
-    return { id: row.id, ...details };
+    return written(tx, row.id);
   }
 
   async function updateLabel({
@@ -116,7 +122,7 @@ export function labelSetHandlers(deps: TriageDependencies) {
         .execute();
       await changed({ tx, context }, 'grants.label.updated', labelId, diff);
     }
-    return { id: labelId, ...next };
+    return written(tx, labelId);
   }
 
   async function archiveLabel({
@@ -140,7 +146,7 @@ export function labelSetHandlers(deps: TriageDependencies) {
         labelDiff(found, { ...found, archived: true }),
       );
     }
-    return { id: labelId, ...found, archived: true };
+    return written(tx, labelId);
   }
 
   return { createLabel, updateLabel, archiveLabel, replayLabel };

@@ -24,6 +24,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -195,6 +196,7 @@ function OutcomeForm({
   onSaved,
   onCancel,
 }: Pick<PartProps, 'vote' | 'onSaved'> & { count: VoteCount; onCancel: () => void }) {
+  const opened = useOpened(vote);
   const rows = rowsOf(vote, count);
   const before = new Map(vote.options.map(({ id, outcome }) => [id, outcome]));
   const [forward, setForward] = useState<ReadonlySet<string>>(
@@ -222,17 +224,17 @@ function OutcomeForm({
         return at === undefined ? NOTE : reasonBox(rows[Number(at)]?.id ?? '');
       },
       async () => {
-        const saved = await call(confirmVote, {
-          params: { voteId: vote.id },
-          body: {
-            options: rows.map(({ id }) => ({
-              optionId: id,
-              goesForward: forward.has(id),
-              reason: over.has(id) ? (reasons[id] ?? '') : '',
-            })),
-            note,
-          },
-        });
+        const body = {
+          options: rows.map(({ id }) => ({
+            optionId: id,
+            goesForward: forward.has(id),
+            reason: over.has(id) ? (reasons[id] ?? '') : '',
+          })),
+          note,
+        };
+        const saved = await opened((options) =>
+          call(confirmVote, { params: { voteId: vote.id }, body }, options),
+        );
         onSaved(saved, 'The outcome is confirmed. No decision has been recorded.');
       },
     ),

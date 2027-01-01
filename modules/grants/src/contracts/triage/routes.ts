@@ -125,6 +125,7 @@ export const createLabel = defineRoute({
 export const updateLabel = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/labels/:labelId',
   summary: 'Rename a label or change its colour, as a new configuration version',
   params: label,

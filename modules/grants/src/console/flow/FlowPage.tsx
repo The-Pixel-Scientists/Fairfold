@@ -16,6 +16,7 @@ import {
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useMemo, useState } from 'react';
 
 import { setRoundFlow, type Flow, type FlowOptions, type Stage } from '../../contracts/index.ts';
@@ -50,12 +51,15 @@ function Designer({
   stages,
   options,
   initial,
+  updatedAt = null,
 }: {
   roundId: string;
   stages: readonly Stage[];
   options: FlowOptions;
   initial: Flow | null;
+  updatedAt?: string | null | undefined;
 }) {
+  const opened = useOpened({ updatedAt });
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [selection, setSelection] = useState<Selection>(null);
@@ -87,7 +91,9 @@ function Designer({
     setProblems([]);
     setFailure(null);
     try {
-      const result = await call(setRoundFlow, { params: { roundId }, body: { flow } });
+      const result = await opened((given) =>
+        call(setRoundFlow, { params: { roundId }, body: { flow } }, given),
+      );
       setSaved(result.flow);
       setDraft(result.flow);
       setNote(result.flow === null ? 'The round no longer uses a flow.' : 'Flow saved.');
@@ -440,7 +446,7 @@ function FlowScreen({ roundId }: { roundId: string }) {
         description="How applications move through this round: where they start, which stages lead where, which moves need sign-off, and what happens when one arrives."
       />
       <WhenLoaded state={state} label="Loading the flow" retry={retry}>
-        {({ stages, flow, options }) =>
+        {({ stages, flow, options, updatedAt }) =>
           stages.length < 2 ? (
             <EmptyState title="Add stages first">
               <p>
@@ -449,7 +455,13 @@ function FlowScreen({ roundId }: { roundId: string }) {
               </p>
             </EmptyState>
           ) : (
-            <Designer roundId={roundId} stages={stages} options={options} initial={flow} />
+            <Designer
+              roundId={roundId}
+              stages={stages}
+              options={options}
+              initial={flow}
+              updatedAt={updatedAt}
+            />
           )
         }
       </WhenLoaded>

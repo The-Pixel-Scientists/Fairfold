@@ -4,12 +4,16 @@
 // its result, and what has been withdrawn since.
 
 import type { VoteDetail } from '@pixel-scientists/grants/contracts';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { staleProblem } from '@pixel-scientists/domain/api';
+
 import { manager, ok, uuid } from '../decisions/fixtures.ts';
-import { stubApi } from '../testing/api.ts';
+import { openedAts } from '../programme/fixtures.ts';
+import { stale, stubApi } from '../testing/api.ts';
+import { joined } from '../testing/names.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 
 setUpConsoleTests();
@@ -148,5 +152,81 @@ describe('publishing the results of a vote', () => {
     expect(screen.queryByRole('checkbox', { name: /Hot soup/ })).toBeNull();
     expect(screen.queryByRole('textbox', { name: /Why Hot soup/ })).toBeNull();
     expect(screen.getByRole('checkbox', { name: /Rowers/ })).toBeTruthy();
+  });
+});
+
+describe('the ballot of a vote somebody else is setting up too', () => {
+  const at = (hour: number) => `2026-10-13T${String(hour).padStart(2, '0')}:00:00.000Z`;
+  const draft = (titles: string[], hour: number): VoteDetail => ({
+    ...vote(
+      titles.map((title) =>
+        option(['Garden', 'Hall', 'Kitchen'].indexOf(title), title, false, {
+          outcome: null,
+          updatedAt: at(hour),
+        }),
+      ),
+    ),
+    state: 'draft',
+    counts: [],
+    optionsUpdatedAt: at(hour),
+  });
+  const READ = `GET /console/votes/${uuid(1)}`;
+  const listed = () =>
+    screen.getAllByRole('listitem').flatMap(({ textContent }) => {
+      const found = /^\d\. (Garden|Hall|Kitchen)/.exec(textContent);
+      return found === null ? [] : [found[1]];
+    });
+
+  it('says that the order changed first, shows the ballot as it is now, and moves from there', async () => {
+    const user = userEvent.setup();
+    let now = draft(['Garden', 'Hall', 'Kitchen'], 9);
+    const order = `PUT /console/votes/${uuid(1)}/options`;
+    stubApi({
+      ...manager(),
+      [READ]: () => ok(now),
+      [order]: () => {
+        if (now.optionsUpdatedAt === at(9)) {
+          now = draft(['Kitchen', 'Garden', 'Hall'], 10);
+          return stale;
+        }
+        return ok(draft(['Garden', 'Kitchen', 'Hall'], 11));
+      },
+    });
+    openConsole(PATH);
+
+    await user.click(await screen.findByRole('button', { name: joined('Move down', 'Garden') }));
+    expect((await screen.findByRole('alert')).textContent).toBe(staleProblem.detail);
+    await waitFor(() => {
+      expect(listed()).toEqual(['Kitchen', 'Garden', 'Hall']);
+    });
+
+    await user.click(screen.getByRole('button', { name: joined('Move up', 'Garden') }));
+    await screen.findByText('Garden is now number 1.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(openedAts(order)).toEqual([at(9), at(10)]);
+  });
+
+  it('keeps the words typed for voters, and replaces a colleague’s when saved again', async () => {
+    const user = userEvent.setup();
+    const change = `PUT /console/votes/${uuid(1)}/options/${uuid(20)}`;
+    let theirs = true;
+    stubApi({
+      ...manager(),
+      [READ]: ok(draft(['Garden', 'Hall'], 9)),
+      [change]: () => (theirs ? stale : ok(draft(['Garden', 'Hall'], 10))),
+    });
+    openConsole(PATH);
+    await user.click(await screen.findByRole('button', { name: joined('Change', 'Garden') }));
+    const title = screen.getByRole('textbox', { name: 'Title voters see' });
+    await user.type(title, '!');
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(staleProblem.detail);
+    expect(title).toHaveProperty('value', 'Garden!');
+
+    theirs = false;
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Garden! is saved.');
+    expect(openedAts(change)).toEqual([at(9), null]);
   });
 });

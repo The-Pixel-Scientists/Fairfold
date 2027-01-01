@@ -28,6 +28,7 @@ import {
   type AssessmentApi,
 } from './assessment-api.ts';
 import { question } from './forms-api.ts';
+import { expectOlderCopyRefused } from './grants-older-copy.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { events } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
@@ -321,6 +322,22 @@ describe('scoring a review', () => {
         )
       ).scores,
     ).toEqual([]);
+  });
+
+  it('refuses scores written over ones saved somewhere else since, one taken away too (ADR 0089)', async () => {
+    const { graces, round, scores } = await setUp();
+    const review = `/console/reviews/${graces}`;
+    for (const bodies of [
+      [scores([round.need.id, 3], [round.impact.id, 2]), scores([round.need.id, 5])],
+      [scores(), scores([round.need.id, 4])],
+    ] as const) {
+      await expectOlderCopyRefused(t, {
+        member: t.grace,
+        url: `${review}/scores`,
+        read: review,
+        bodies,
+      });
+    }
   });
 
   it('refuses a score outside the criterion’s scale, an unknown criterion and a bad body, saving nothing', async () => {

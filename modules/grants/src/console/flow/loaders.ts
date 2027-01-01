@@ -10,12 +10,12 @@ import { loadRound } from '../programme/loaders.ts';
 
 /** The round, its stages, its flow and what a flow can name. */
 export async function loadFlowPage(roundId: string) {
-  const [round, { flow }, options] = await Promise.all([
+  const [round, { flow, updatedAt }, options] = await Promise.all([
     loadRound(roundId),
     call(getRoundFlow, { params: { roundId } }),
     call(getFlowOptions, { params: { roundId } }),
   ]);
-  return { ...round, flow, options };
+  return { ...round, flow, options, updatedAt };
 }
 
 export const loadSubmissionFlow = (submissionId: string) =>

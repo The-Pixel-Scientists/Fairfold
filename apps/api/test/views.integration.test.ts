@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { trustedTenantId } from '../../../packages/db/src/tenant-context.ts';
 import { databaseSettings } from '../../../packages/db/test/connect.ts';
+import { earlierWordsOf, expectOlderCopyRefused } from './grants-older-copy.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { switchModule } from './modules-on.ts';
 import { answer } from './programme-api.ts';
@@ -253,6 +254,29 @@ describe('changing and deleting a view', () => {
       'grants.saved_view.sort',
     ]);
     expect(JSON.stringify(updates)).not.toContain('Synthetic');
+  });
+
+  it('refuses a change from an older copy, and keeps what each said before until the view goes (ADR 0089)', async () => {
+    const view = await created();
+    await expectOlderCopyRefused(t, {
+      member: t.managerA,
+      url: viewPath(view.id),
+      bodies: [
+        body({ name: 'Synthetic first', sort: { by: 'status', direction: 'asc' } }),
+        body({ name: 'Synthetic second', sort: { by: 'status', direction: 'asc' } }),
+      ],
+    });
+    expect(await earlierWordsOf(t, view.id)).toEqual([
+      { field_id: 'grants.saved_view.name', value: VIEW_NAME },
+      { field_id: 'grants.saved_view.name', value: 'Synthetic first' },
+      {
+        field_id: 'grants.saved_view.sort',
+        value: '{"by": "submittedAt", "direction": "desc"}',
+      },
+    ]);
+
+    await t.send(t.managerA, 'DELETE', viewPath(view.id));
+    expect(await earlierWordsOf(t, view.id)).toEqual([]);
   });
 
   it('compares what is stored in the database, so key order is no change and a new column is', async () => {

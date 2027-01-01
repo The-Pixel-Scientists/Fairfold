@@ -128,6 +128,19 @@ export const rubricChange: { lastChange: LastChange } = {
   },
 };
 
+/** A round's reminder setting, whose row is written the first time it is saved. The round is held as the save holds it. */
+export const reminderSettingChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { roundId = '' }) => {
+    await lockLastChange(tx, 'grants.round', roundId);
+    const row = await (tx as unknown as Transaction<GrantsTables>)
+      .selectFrom('grants.reminder_setting')
+      .select('updated_at')
+      .where('round_id', '=', roundId)
+      .executeTakeFirst();
+    return row?.updated_at ?? null;
+  },
+};
+
 /** A grant's dates, whose row is written the first time they are saved. The application is held as the save holds it. */
 export const grantDatesChange: { lastChange: LastChange } = {
   lastChange: async (tx, { submissionId = '' }) => {

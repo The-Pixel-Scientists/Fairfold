@@ -71,6 +71,7 @@ import { recordConfig } from '../programme/change.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
+import { earlierWords } from '../changed-lines.ts';
 import { addDays, coversOf, definitionOf, selectReports, type ReportRow as Row } from './rows.ts';
 import { dateChanges, refuseDueBeforeStart } from '../terms/changes.ts';
 import { reportDb } from './tables.ts';
@@ -98,6 +99,24 @@ function formSummary(definition: FormDefinition | null): string | null {
   const text = `${String(labels.length)} ${labels.length === 1 ? 'question' : 'questions'}: ${labels.join('; ')}`;
   return text.length > 300 ? `${text.slice(0, 299)}…` : text;
 }
+
+/** A report form written out in full, for what it said before to be kept beside its change (ADR 0141). */
+const formWords = (definition: FormDefinition): string =>
+  definition.sections
+    .map(({ title, introduction, fields }) =>
+      [
+        title,
+        ...(introduction === undefined ? [] : [introduction]),
+        ...fields.map((field) => {
+          if (field.type === 'content') return field.body;
+          const hint = field.hint === undefined ? '' : ` ${field.hint}`;
+          const options = 'options' in field ? field.options : [];
+          const choices = options.map(({ label }) => label).join('; ');
+          return `- ${field.label}${field.required ? '' : ' (optional)'}${hint}${choices === '' ? '' : ` [${choices}]`}`;
+        }),
+      ].join('\n'),
+    )
+    .join('\n\n');
 
 /** The ladder of the round a report's award came through. */
 const ladderOf = (row: { due_soon_days: number; escalate_after_days: number }) => ({
@@ -682,18 +701,19 @@ export function reportHandlers(
   }
 
   async function roundForm(tx: Tx, roundId: string, lock = false) {
-    if ((await readRound(tx, roundId, lock)) === undefined) throw deps.notFound();
+    const round = await readRound(tx, roundId, lock);
+    if (round === undefined) throw deps.notFound();
     const { report_form } = await reportDb(tx)
       .selectFrom('grants.round')
       .select('report_form')
       .where('id', '=', roundId)
       .executeTakeFirstOrThrow();
-    return storedReportForm(report_form);
+    return { definition: storedReportForm(report_form), updatedAt: round.updatedAt };
   }
 
   async function getReportForm({ tx, input }: NoteArgs<RoundParams>): Promise<ReportForm> {
     return {
-      definition: await roundForm(tx, input.params.roundId),
+      ...(await roundForm(tx, input.params.roundId)),
       defaultDefinition: defaultReportForm,
     };
   }
@@ -703,7 +723,7 @@ export function reportHandlers(
   ): Promise<ReportForm> {
     const { tx, context, input } = args;
     const { roundId } = input.params;
-    const before = await roundForm(tx, roundId, true);
+    const { definition: before, updatedAt } = await roundForm(tx, roundId, true);
     const parsed = reportFormInputSchema.parse(input.body).definition;
     const definition = parsed === null ? null : asReportForm(parsed);
     if (JSON.stringify(before) !== JSON.stringify(definition)) {
@@ -722,9 +742,13 @@ export function reportHandlers(
         changes: {
           'grants.round.report_form': { before: before !== null, after: definition !== null },
         },
+        earlier: {
+          'grants.round.report_form': before === null ? null : earlierWords(formWords(before)),
+        },
       });
+      return { ...(await roundForm(tx, roundId)), defaultDefinition: defaultReportForm };
     }
-    return { definition, defaultDefinition: defaultReportForm };
+    return { definition, defaultDefinition: defaultReportForm, updatedAt };
   }
 
   return {

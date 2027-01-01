@@ -25,6 +25,7 @@ import { entryMessages, invitationInputSchema } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import type { NoteArgs } from '../notes/context.ts';
+import { partChanged } from './changed.ts';
 import type { Tx } from './tables.ts';
 
 type EntryTables = Pick<
@@ -267,6 +268,7 @@ export function entryHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
           null);
     return {
       roundId: round.id,
+      updatedAt: (await partChanged(tx, 'grants.round_entry', round.id))?.toISOString(),
       access: entry.access,
       applicants: entry.applicants,
       host: entry.host,

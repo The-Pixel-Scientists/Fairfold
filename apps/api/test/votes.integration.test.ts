@@ -33,6 +33,7 @@ import {
   startDecisionsApi,
   type DecisionsApi,
 } from './decisions-api.ts';
+import { earlierWordsOf, expectOlderCopyRefused } from './grants-older-copy.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { expectLooksMissing } from './support.ts';
 
@@ -221,8 +222,60 @@ describe('setting a vote up', () => {
     expect((await read(id)).title).toBe('Changed');
     const [event] = await t.events('grants.vote.changed', [id]);
     expect(event).toMatchObject({
-      changes: { 'grants.vote.title': { before: vote().title, after: 'Changed' } },
+      changes: {
+        'grants.vote.title': { before: vote().title, after: 'Changed' },
+        'grants.vote.sign_up': { before: true, after: false },
+        'grants.vote.eligibility': { before: 'I live here.', after: '' },
+      },
     });
+  });
+
+  it('refuses each part written over one a colleague has changed since (ADR 0089)', async () => {
+    const { id, options } = await drafted();
+    const { garden, hall, kitchen } = options;
+    const member = t.managerA;
+    await expectOlderCopyRefused(t, {
+      member,
+      url: path(id),
+      bodies: [vote({ introduction: 'One of three.' }), vote({ introduction: 'Pick one.' })],
+    });
+    await expectOlderCopyRefused<VoteDetail>(t, {
+      member,
+      url: path(id, '/options'),
+      read: path(id),
+      bodies: [{ optionIds: [hall, garden, kitchen] }, { optionIds: [kitchen, hall, garden] }],
+      timeOf: (copy) => copy.optionsUpdatedAt,
+    });
+    await expectOlderCopyRefused<VoteDetail>(t, {
+      member,
+      url: path(id, `/options/${garden}`),
+      read: path(id),
+      bodies: [
+        { title: 'Garden', summary: 'Beds for all.', agreed: true },
+        { title: 'The garden', summary: '', agreed: true },
+      ],
+      timeOf: (copy) => copy.options.find((option) => option.id === garden)?.updatedAt,
+    });
+    expect(
+      (await t.events<{ changes: object }>('grants.vote.changed', [id])).map(
+        ({ changes }) => changes,
+      ),
+    ).toMatchObject([
+      { 'grants.vote.introduction': { before: vote().introduction, after: 'One of three.' } },
+      { 'grants.vote.introduction': { before: 'One of three.', after: 'Pick one.' } },
+    ]);
+    expect(
+      (await t.events<{ changes: object }>('grants.vote.option_changed', [id])).map(
+        ({ changes }) => changes,
+      ),
+    ).toMatchObject([
+      { 'grants.vote_option.summary': { before: '', after: 'Beds for all.' } },
+      { 'grants.vote_option.title': { before: 'Garden', after: 'The garden' } },
+    ]);
+    expect(await earlierWordsOf(t, id)).toEqual([
+      { field_id: 'grants.vote_option.position', value: '1. Garden\n2. Hall roof\n3. Kitchen' },
+      { field_id: 'grants.vote_option.position', value: '1. Hall roof\n2. Garden\n3. Kitchen' },
+    ]);
   });
 
   it('only moves a closing time later, and never opens a vote again', async () => {
@@ -482,6 +535,33 @@ describe('counting and after', () => {
       });
     await refused(outcome(''), 400, voteMessages.reasonNeeded);
     expect((await answer<VoteDetail>(outcome('The hall has been sold.'))).state).toBe('confirmed');
+    const forward = (ids: string[], note: string) => ({
+      note,
+      options: Object.values(options).map((optionId) => ({
+        optionId,
+        goesForward: ids.includes(optionId),
+        reason: ids.includes(options.hall) || optionId !== options.hall ? '' : 'It is sold.',
+      })),
+    });
+    await expectOlderCopyRefused(t, {
+      member: t.managerA,
+      url: path(id, '/outcome'),
+      read: path(id),
+      bodies: [
+        forward([options.hall], 'The hall won.'),
+        forward([options.garden], 'Thank you to everybody who voted.'),
+      ],
+    });
+    expect(await earlierWordsOf(t, id)).toEqual([
+      {
+        field_id: 'grants.vote_option.outcome_reason',
+        value: 'Garden: goes forward\nHall roof: does not go forward. The hall has been sold.',
+      },
+      {
+        field_id: 'grants.vote_option.outcome_reason',
+        value: 'Garden: does not go forward\nHall roof: goes forward',
+      },
+    ]);
     // Confirming recorded no decision and moved no application.
     expect(await t.decisions('d.application_id = ANY($1)', [submissions])).toEqual([]);
 
