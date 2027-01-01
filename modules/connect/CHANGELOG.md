@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: API clients, webhooks and agent access.
+
 ## v1.2.2
 
 ### Fixed

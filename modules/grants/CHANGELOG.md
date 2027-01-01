@@ -58,6 +58,9 @@ release brought is on the
   later.
 - Writing to applicants and sending them reminders has its own permission, which
   **Programme manager** gives. Tick it in a role you have made or changed.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: every part of setting up a round, each part of a
+  submission and its grant, reviewers' scores, votes, labels and saved views.
 
 ## v1.2.2
 

@@ -8,16 +8,18 @@ import type { Permission } from '@pixel-scientists/domain/platform';
 
 import { ApiError } from '../problems.ts';
 
-export interface Called {
+interface Called {
   readonly context: {
     readonly membership: { readonly permissions: ReadonlySet<Permission> };
   };
 }
 
 /** The handler, refused to a member who does not hold `permission` as well as the route's own. */
-export const alsoNeeds =
-  <A extends Called, T>(permission: Permission, handler: (args: A) => Promise<T>) =>
-  (args: A): Promise<T> =>
+export const alsoNeeds = <H extends (args: never) => Promise<unknown>>(
+  permission: Permission,
+  handler: H,
+): H =>
+  ((args: Called) =>
     args.context.membership.permissions.has(permission)
-      ? handler(args)
-      : Promise.reject(new ApiError(403, undefined, { reason: 'not_allowed' }));
+      ? handler(args as never)
+      : Promise.reject(new ApiError(403, undefined, { reason: 'not_allowed' }))) as unknown as H;

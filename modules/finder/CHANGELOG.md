@@ -10,6 +10,9 @@ release brought is on the
 
 - A bid's history keeps each answer and budget line as it was before a change.
 - An award above the amount bid for is pointed out.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: funds, contacts, stages, choices, fit questions, and a
+  bid's budget, question order and result.
 
 ## Up to v1.2.0
 

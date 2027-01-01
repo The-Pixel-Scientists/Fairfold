@@ -15,6 +15,9 @@ release brought is on the
 - An interest declared with an answer counts in the decision, one that ends today
   still counts today, and one that an answer relied on can't be removed.
 - Past months of the risk picture keep the levels then in force.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: a board member, a meeting's attendance and a trustee's
+  answer to a proposal. An earlier answer is kept in the history.
 
 ## v1.2.0
 

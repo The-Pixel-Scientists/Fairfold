@@ -104,7 +104,7 @@ async function dueDateChanged(tx: Tx, reportId: string): Promise<Date | null> {
 type Params = Readonly<Record<string, string>>;
 
 /** Who is saving. An applicant saves only an application they work on. */
-type Saver = { readonly userId: string };
+type Saver = { readonly session: { readonly userId: string } };
 
 /** A part staff save. */
 export const submissionChange =
@@ -144,7 +144,7 @@ export const reportDueDateChange = async (
 
 /** Holds an application the person who is saving works on, and answers whether there is one. */
 const holdOwn = async (tx: Tx, by: Saver | undefined, applicationId: string) =>
-  by !== undefined && (await ownRow(tx, by.userId, applicationId, true)) !== undefined;
+  by !== undefined && (await ownRow(tx, by.session.userId, applicationId, true)) !== undefined;
 
 /** A part an applicant saves. */
 export const ownApplicationChange =

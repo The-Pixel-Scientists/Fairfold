@@ -14,10 +14,10 @@ export async function sanctionsMatches(
   partyIds: readonly string[],
 ): Promise<ReadonlyMap<string, 'confirmed' | 'possible'>> {
   if (partyIds.length === 0 || !(await switchedOn(tx, 'assure'))) return new Map();
-  return new Map(
-    [...(await matchCountsOf(tx, partyIds))].flatMap(([partyId, matches]) => {
-      if (matches.confirmed > 0) return [[partyId, 'confirmed'] as const];
-      return matches.open + matches.needsInformation > 0 ? [[partyId, 'possible'] as const] : [];
-    }),
-  );
+  const stands = new Map<string, 'confirmed' | 'possible'>();
+  for (const [partyId, matches] of await matchCountsOf(tx, partyIds)) {
+    if (matches.confirmed > 0) stands.set(partyId, 'confirmed');
+    else if (matches.open + matches.needsInformation > 0) stands.set(partyId, 'possible');
+  }
+  return stands;
 }

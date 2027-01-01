@@ -286,7 +286,7 @@ import { queueCsvExport } from './csv-exports.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import type { ScopeResolvers } from './policy/index.ts';
 import { reachResolvers } from './policy/reach.ts';
-import { alsoNeeds, type Called } from './policy/also-needs.ts';
+import { alsoNeeds } from './policy/also-needs.ts';
 import { ApiError } from './problems.ts';
 import { publicRoutes } from './public/index.ts';
 import type { PublicLog } from './public/tenants.ts';
@@ -345,7 +345,7 @@ const created = (id: string | null): string => id ?? missing();
 const forbidden = (): Error => new ApiError(403, undefined, { reason: 'not_allowed' });
 
 /** Writing to an applicant shows the application they wrote about, so it takes reading it too. */
-const readsToo = <A extends Called, T>(handler: (args: A) => Promise<T>) =>
+const readsToo = <H extends (args: never) => Promise<unknown>>(handler: H): H =>
   alsoNeeds('grants.applications.read', handler);
 
 /** More test emails than a member may send in an hour. */

@@ -57,8 +57,13 @@ other route, stops the API from starting.
 - There is no comparison of the two versions on the screen. The words tell the
   person to open the record in another tab.
 - The four older guards stay as they are.
-- Lists such as reasons and stages, where they are saved apart from a tool's
-  settings, are not covered yet.
+- From v1.2.3 every `PUT` and `PATCH` in the console and the portal is checked.
+  The few that need no check, because they only add, are answered once or carry
+  a guard of their own, are named with the reason in
+  `apps/api/src/stale-saves.test.ts`. A new one that is neither fails that test.
+- A record saved a part at a time is checked a part at a time, so a colleague's
+  change to one part does not refuse a save of another.
+- A page that saves itself stops once a save is refused, until the person asks.
 
 ## Approving a record
 

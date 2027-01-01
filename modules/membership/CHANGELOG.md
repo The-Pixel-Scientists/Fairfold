@@ -16,6 +16,11 @@ release brought is on the
 - Everybody with a place is emailed when a coming event's day, time or place
   changes.
 - Two members can be merged when the one merged away has booked an event.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: charges, events, directory entries, and a member's
+  plan, goals and activities.
+- A member's history leaves out their development for somebody who may not read
+  it.
 
 ## v1.2.0
 

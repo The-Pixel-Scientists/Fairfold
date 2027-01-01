@@ -19,6 +19,9 @@ release brought is on the
   so.
 - The page before an erasure lists the person's open requests and grants, what the
   law keeps and any legal hold.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: a request's tasks and the settings for requests made in
+  the portal.
 
 ## Up to v1.2.0
 

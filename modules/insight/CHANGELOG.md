@@ -9,6 +9,11 @@ release brought is on the
 ### Fixed
 
 - The grants dashboard adds up awards as they stand after variations.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: dashboards, the rule on small numbers and when a report
+  is emailed.
+- Reports show due diligence checklists, ratings, incomes and visits to those
+  who may open them in Due Diligence.
 
 ## v1.2.2
 

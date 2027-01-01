@@ -10,6 +10,9 @@ release brought is on the
 
 - A mailing, event, story or template keeps what it said before a change, and a
   template has a history.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: an event's attendees, a story's pictures and the
+  mailing service's key.
 
 ## v1.2.2
 

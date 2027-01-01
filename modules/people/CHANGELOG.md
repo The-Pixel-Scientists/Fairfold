@@ -12,6 +12,9 @@ release brought is on the
   a vacancy.
 - A cleared offer check and a changed salary keep what they said, and a referee
   with the candidate's own name is pointed out.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: interview times, checks, scores, and an advert's
+  questions and selection.
 
 ## v1.2.0
 

@@ -30,6 +30,9 @@ release brought is on the
   may.
 - A payment run says when another payee has used the same account, however its
   number was written (migration 0670).
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: money owed, finance references, the ledger layout and
+  the link to the accounts.
 
 ## v1.2.2
 

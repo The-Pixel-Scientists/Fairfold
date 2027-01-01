@@ -10,6 +10,8 @@ release brought is on the
 
 - A gift whose donor or amount is corrected goes back on the list to be thanked.
 - A pledge's history says which instalment changed, and from what amount.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: Gift Aid declarations and a claim's small donations.
 
 ## v1.2.1
 

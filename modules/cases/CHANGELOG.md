@@ -13,6 +13,8 @@ release brought is on the
 - A start that was undone no longer sets the waiting time, a corrected note no
   longer counts as contact, and a case closed twice counts once. The migration
   corrects dates already recorded.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: services, and an assessment form and its draft.
 
 ## v1.2.2
 

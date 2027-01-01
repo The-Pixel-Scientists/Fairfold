@@ -10,6 +10,8 @@ release brought is on the
 
 - A visit whose phone gave a time in the future is recorded at the time it
   arrived. The audit log keeps the time the phone gave.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: its settings.
 
 ## Up to v1.2.0
 

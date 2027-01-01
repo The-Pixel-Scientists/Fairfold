@@ -14,6 +14,9 @@ release brought is on the
   against the buying limits, and a contract above what was approved shows under
   **What needs doing**.
 - A cost dated before its project starts is refused.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: budgets, milestones, shared costs, supplier payments
+  and help given to a grantee.
 
 ## Up to v1.2.0
 

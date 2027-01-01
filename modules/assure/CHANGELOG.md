@@ -13,6 +13,8 @@ release brought is on the
 - A complete checklist with a No, or a date that has passed, no longer looks
   finished.
 - Visits and checklists have a history of what they said.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: a grant's checklist.
 
 ## v1.2.2
 

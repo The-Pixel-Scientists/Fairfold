@@ -14,6 +14,9 @@ release brought is on the
   has to be confirmed.
 - A fund's history has each award and project put on it, changed or taken off.
 - An award's funds can't be changed so that spending in a closed period moves.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: periods, budgets, charge rules and the funds on an
+  award.
 
 ## v1.2.1
 

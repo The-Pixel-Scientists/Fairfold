@@ -13,6 +13,8 @@ release brought is on the
   claims more than 12 months old and amounts far above the usual.
 - Claims sent back, and changed or removed checks, thanks, hours and rates, keep
   what they said before.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: hours, expenses and evidence.
 
 ## v1.2.0
 

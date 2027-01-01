@@ -12,6 +12,8 @@ release brought is on the
   percentages will be lower than before.
 - A grantee's figure for dates already reported, or before the grant's agreed
   start, is refused.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: an outcome's target and the figures a grantee reports.
 
 ## Up to v1.2.0
 

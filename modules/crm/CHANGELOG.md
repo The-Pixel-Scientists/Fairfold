@@ -22,6 +22,9 @@ release brought is on the
 - Staff can correct the email address of somebody with no account.
 - An organisation's saved registration number stays until the funder removes it,
   and the portal says so.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: a contact list, the grants on a logged email, and email
+  logging.
 
 ## v1.2.2
 

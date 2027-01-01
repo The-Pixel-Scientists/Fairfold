@@ -1,1 +1,10 @@
 # Changelog
+
+## v1.2.3
+
+### Fixed
+
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: an organisation's or person's further details, a number
+  being verified, and what somebody changes in the portal. The name before a
+  change is kept.

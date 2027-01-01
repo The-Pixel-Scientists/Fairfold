@@ -156,20 +156,14 @@ export const formsComposition: ModuleFactory = ({
    * Keeps the answers to a job's form from a member who has applied for that
    * job: they are what the people they are up against wrote.
    */
-  const unlessApplied =
-    <
-      A extends {
-        readonly tx: TenantTransaction;
-        readonly context: MemberContext;
-        readonly input: {
-          readonly params: { readonly formId: string } | { readonly responseId: string };
-        };
-      },
-      T,
-    >(
-      read: (args: A) => Promise<T>,
-    ) =>
-    async (args: A): Promise<T> => {
+  const unlessApplied = <H extends (args: never) => Promise<unknown>>(read: H): H =>
+    (async (args: {
+      readonly tx: TenantTransaction;
+      readonly context: MemberContext;
+      readonly input: {
+        readonly params: { readonly formId: string } | { readonly responseId: string };
+      };
+    }) => {
       const { tx, context, input } = args;
       if (await switchedOn(tx, 'people')) {
         const { forms } = await appliedJobs(tx, await personIdForUser(tx, context.session.userId));
@@ -184,8 +178,8 @@ export const formsComposition: ModuleFactory = ({
           }
         }
       }
-      return read(args);
-    };
+      return read(args as never);
+    }) as unknown as H;
 
   const responseRoutes: Route[] = [
     route(consoleResponseRoutes.listResponses, unlessApplied(responses.listResponses)),
@@ -202,8 +196,16 @@ export const formsComposition: ModuleFactory = ({
     route(consoleResponseRoutes.getResponse, unlessApplied(responses.getResponse)),
     route(consoleResponseRoutes.markResponseSpam, unlessApplied(responses.markResponseSpam)),
     route(consoleResponseRoutes.unmarkResponseSpam, unlessApplied(responses.unmarkResponseSpam)),
-    route(consoleResponseRoutes.followUpResponse, unlessApplied(responses.followUpResponse), responseChange),
-    route(consoleResponseRoutes.setResponsePlace, unlessApplied(responses.setResponsePlace), responseChange),
+    route(
+      consoleResponseRoutes.followUpResponse,
+      unlessApplied(responses.followUpResponse),
+      responseChange,
+    ),
+    route(
+      consoleResponseRoutes.setResponsePlace,
+      unlessApplied(responses.setResponsePlace),
+      responseChange,
+    ),
     route(consoleResponseRoutes.listResponseNotes, unlessApplied(responses.listResponseNotes)),
     route(consoleResponseRoutes.addResponseNote, unlessApplied(responses.addResponseNote), {
       replay: ({ tx, context, input, id }) =>

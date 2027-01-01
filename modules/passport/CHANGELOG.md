@@ -10,6 +10,9 @@ release brought is on the
 
 - A second copy of an organisation's profile says what changed since the one
   before, and marks a date that moved on the same file.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: the profile and each part of it, question sets, shares
+  and received profiles.
 
 ## Up to v1.2.0
 
