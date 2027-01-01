@@ -2,14 +2,14 @@
 //
 // The hosts a funder's document links must be on. They are one list, saved as
 // a whole: each change writes every row again, so its newest row is when it
-// last changed (ADR 0089). An empty list has no row, and takes the time the
-// organisation was made, which no row can have.
+// last changed (ADR 0089). An empty list has no row, and says it never has, so
+// the first change to it is checked too.
 
 import type { DB } from '@pixel-scientists/db/generated/grants';
 
 import type { Tx } from '../programme/tables.ts';
 
-type Tables = Pick<DB, 'grants.document_host'> & { 'app.tenant': { id: string; created_at: Date } };
+type Tables = Pick<DB, 'grants.document_host'> & { 'app.tenant': { id: string } };
 
 const db = (tx: Tx) => tx.$extendTables<Tables>();
 
@@ -29,13 +29,7 @@ export async function hostsChanged(tx: Tx): Promise<Date> {
     .orderBy('created_at', 'desc')
     .limit(1)
     .executeTakeFirst();
-  if (newest !== undefined) return newest.created_at;
-  // The session's tenant is the one row the transaction sees.
-  const tenant = await db(tx)
-    .selectFrom('app.tenant')
-    .select('created_at')
-    .executeTakeFirstOrThrow();
-  return tenant.created_at;
+  return newest?.created_at ?? new Date(0);
 }
 
 /** Holds the list for a save. It may have no row to hold, so the organisation stands for it. */
