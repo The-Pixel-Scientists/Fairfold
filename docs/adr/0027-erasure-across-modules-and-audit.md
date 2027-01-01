@@ -641,7 +641,9 @@ holder's request:
     staff membership the restored data still gives that person was removed
     before the original erasure, so it is removed again with the standard
     event; if that would leave the tenant with no admin, re-apply stops for
-    the tenant and alerts the operator;
+    the tenant and alerts the operator. A removed membership of staff and
+    portal roles loses the portal ones, with the standard event, as they
+    would still open the portal;
   - every listed key that still exists is destroyed;
   - the cases of every listed person, and every listed client of Case
     Management, are erased again through `cases.erase()` (ADR 0081);

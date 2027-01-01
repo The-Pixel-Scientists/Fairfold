@@ -751,6 +751,29 @@ describe('the erasure', () => {
     expect(await statusOf(t.adminA, requestId)).toMatchObject({ status: 'done' });
   });
 
+  it('erases somebody who left the team with a role the funder has deleted since', async () => {
+    const member = await addMember(t.tenantA, 'portal', 'applicant');
+    const key = 'custom_gone_since';
+    await rowsOf(
+      t.tenantA,
+      `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+       VALUES ($1, $2, 'Gone since', '{platform.search.use}', $3, $3) RETURNING 1`,
+      [t.tenantA.id, key, member.membershipId],
+    );
+    await rowsOf(
+      t.tenantA,
+      "UPDATE app.membership SET status = 'removed', roles = ARRAY['applicant', $2] WHERE id = $1 RETURNING 1",
+      [member.membershipId, key],
+    );
+    await rowsOf(t.tenantA, 'DELETE FROM app.tenant_role WHERE key = $1 RETURNING 1', [key]);
+    const { person } = await addApplicant(t.tenantA, member.userId);
+
+    const requestId = await requested(person);
+    expect((await t.send(member, 'GET', '/portal/organisations')).statusCode).toBe(403);
+    await runJob(t.tenantA, requestId);
+    expect(await statusOf(t.adminA, requestId)).toMatchObject({ status: 'done' });
+  });
+
   it('fails a person let back in after the request, without erasing, and erases them when asked again', async () => {
     const member = await addMember(t.tenantA, 'portal', 'applicant');
     const { person, application } = await addApplicant(t.tenantA, member.userId);

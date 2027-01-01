@@ -12,6 +12,7 @@
 // legal hold is refused (ADR 0070). The status route names no one, and leaves out the
 // count of monitoring answers unless the reader holds grants.monitoring.disclose.
 
+import { tenantRoleRows } from '@pixel-scientists/db';
 import { sendJob, type JobSender } from '@pixel-scientists/db/jobs';
 import { isRoleOf, messages } from '@pixel-scientists/domain/platform';
 import type {
@@ -76,6 +77,20 @@ const isStaff = ({ roles, status }: Record<string, unknown>): boolean =>
   status !== 'removed' && (roles as string[]).some((name) => isRoleOf(name, 'console'));
 
 /**
+ * The roles that stay on the removed membership of somebody who was staff.
+ * A role of the funder's own that it has deleted since cannot be written
+ * again. Without another staff role the portal ones stay, since a membership
+ * needs one: a removed membership of those alone opens nothing.
+ */
+async function rolesKept(tx: TenantTransaction, held: readonly string[]): Promise<string[]> {
+  const own = new Set((await tenantRoleRows(tx)).map(({ key }) => key));
+  const staff = held.filter(
+    (name) => isRoleOf(name, 'console') && (!name.startsWith('custom_') || own.has(name)),
+  );
+  return staff.length > 0 ? staff : held.filter((name) => isRoleOf(name, 'portal'));
+}
+
+/**
  * Ends a membership that only the portal used, as any removal is made, or
  * what somebody who left the team still did there, by taking its portal roles
  * and keeping the record that they were staff: an
@@ -90,12 +105,12 @@ async function endMembership(
 ): Promise<void> {
   const membershipId = String(id);
   const left = status === 'removed';
-  const staffRoles = (roles as string[]).filter((name) => isRoleOf(name, 'console'));
+  const kept = left ? await rolesKept(tx, roles as string[]) : [];
   await tx
     .$extendTables<Tables>()
     .updateTable('app.membership')
     .set({
-      ...(left ? { roles: staffRoles } : { status: 'removed' }),
+      ...(left ? { roles: kept } : { status: 'removed' }),
       updated_by: context.membership.id,
     })
     .where('id', '=', membershipId)
@@ -110,7 +125,7 @@ async function endMembership(
     action: left ? 'platform.membership.roles_changed' : 'platform.membership.removed',
     entityId: membershipId,
     changes: left
-      ? { 'app.membership.roles': { before: roles, after: staffRoles } }
+      ? { 'app.membership.roles': { before: roles, after: kept } }
       : { 'app.membership.status': { before: status, after: 'removed' } },
   });
 }
