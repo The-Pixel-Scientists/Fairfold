@@ -109,6 +109,7 @@ describe('sending an application back for changes', () => {
     const list = await answer<RevisionList>(t.send(t.managerA, 'GET', revisions(application.id)));
     expect(list.open).toBeNull();
     expect(list.revisions[0]?.closing).toBe('resubmitted');
+    expect(resent.changesSentAt).toBe(list.revisions[0]?.closedAt);
     expect(list.revisions[0]?.changedFields.map(({ id }) => id)).toEqual(['f_title']);
 
     expect((await t.save(t.ann, resent, { f_title: 'Later' })).statusCode).toBe(409);

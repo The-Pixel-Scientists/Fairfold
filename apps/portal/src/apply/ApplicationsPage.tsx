@@ -33,7 +33,7 @@ import { GrantLink, hasGrant } from './grantLink.tsx';
 import { Invitations } from './invitations.tsx';
 import { MessagesLink } from './messagesLink.tsx';
 import { ApplyScreen, Block } from './parts.tsx';
-import { StatusTag } from './status.tsx';
+import { StatusTag, isWithdrawn } from './status.tsx';
 
 const TITLE = 'Your applications';
 const breadcrumbs = [homeCrumb, { label: TITLE }];
@@ -55,6 +55,9 @@ const notes: Partial<Record<ApplicantStatus, string>> = {
     'We could not offer you a grant this time. Read your outcome to see what you can do next.',
   withdrawn: 'You withdrew this application.',
 };
+
+const offerWithdrawn =
+  'We have withdrawn our offer of this grant, so nothing more is due to be paid. Send us a message if you did not expect this.';
 
 const readApplications = () => callApi(listApplications, {});
 
@@ -192,6 +195,7 @@ function factsOf(application: ApplicationSummary, status: ApplicantStatus): Fact
 function Card({ application, status, onWithdrawn }: CardProps) {
   const { round } = application;
   const facts = factsOf(application, status);
+  const note = isWithdrawn(application.outcome) ? offerWithdrawn : notes[status];
   const granted = hasGrant({ status, outcome: application.outcome });
   const action =
     status === 'in_progress' ? (
@@ -242,7 +246,7 @@ function Card({ application, status, onWithdrawn }: CardProps) {
         ))}
       </dl>
       <div className="flex flex-col gap-4 border-t border-divider pt-4">
-        {notes[status] && <p className="max-w-prose text-body text-muted">{notes[status]}</p>}
+        {note && <p className="max-w-prose text-body text-muted">{note}</p>}
         {application.yourPart?.part === 'colleague' && (
           <p className="max-w-prose text-body text-muted">
             You are working on this as a colleague

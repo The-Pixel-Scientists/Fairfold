@@ -160,6 +160,8 @@ export const applicationSchema = applicationSummarySchema.extend({
    * them. Absent from an older server, which sends none back.
    */
   revision: applicantRevisionSchema.nullable().optional(),
+  /** When the applicant last sent changes the funder had asked for. Absent when they never have. */
+  changesSentAt: z.iso.datetime().optional(),
   /**
    * Changes the applicant had made and not sent when staff last took a request for changes back
    * (migration 0740). They are no part of the application. Absent when there are none.

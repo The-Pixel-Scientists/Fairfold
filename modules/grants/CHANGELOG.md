@@ -19,6 +19,13 @@ release brought is on the
   Decisions says which offer was withdrawn.
 - A grant's whole page follows a change of its status, and a submission's whole page
   follows a request for changes sent or taken back. Neither needs reloading.
+- Withdrawing an offer whose payment is in a payment run says to have the run
+  cancelled or rejected, as a payment can be left out of a draft run only.
+- A grant's original terms say they were kept when the first payment was sent to
+  Payments or recorded as paid, as that payment may never have been paid.
+- An applicant whose offer was withdrawn reads that in Your applications, and no
+  longer that their grant page shows what is due.
+- An applicant who sends changes reads that the changes were sent, and when.
 - An applicant whose answers were saved, but whose connection dropped before the
   reply came, goes on writing. They are no longer told the answers were saved
   somewhere else.

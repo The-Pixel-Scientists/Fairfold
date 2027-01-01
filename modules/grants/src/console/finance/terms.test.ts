@@ -44,6 +44,11 @@ describe('what a grant says about its first terms', () => {
       `${kept} Nobody had recorded when the grant would start and end.`,
     );
     expect(originalNote(terms({ fixed: null }))).toMatch(/^Nothing is final yet/);
+    // Sending a payment keeps them, whether or not it is ever paid (#1210).
+    const sent = { at: '2026-12-03T10:00:00.000Z', because: 'payment' } as const;
+    expect(originalNote(terms({ fixed: sent }))).toBe(
+      'The original was kept on 3 December 2026, when the first payment was sent to Payments or recorded as paid.',
+    );
     const earlier = { at: '2024-12-03T10:00:00.000Z', because: 'earlier' } as const;
     expect(originalNote(terms({ fixed: earlier }))).toMatch(/some of it is not recorded\.$/);
   });
