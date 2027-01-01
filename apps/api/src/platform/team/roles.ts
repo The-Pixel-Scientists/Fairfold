@@ -20,9 +20,11 @@ import {
   messages,
   permissions as catalogue,
   roles as shipped,
+  wordFor,
   type FunderRoles,
   type Role,
 } from '@pixel-scientists/domain/platform';
+import { sameRoleName } from '@pixel-scientists/domain/platform/team';
 import type {
   changeShippedRole,
   createTeamRole,
@@ -38,6 +40,7 @@ import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
 import { AS_SHIPPED, type LastChange } from '../../routes/stale.ts';
+import { tenantWording } from '../settings/wording.ts';
 
 interface RoleRow {
   id: string;
@@ -214,11 +217,21 @@ function keyFor(name: string, taken: ReadonlySet<string>): string {
 }
 
 /** Refuses a name another role of the funder's own already has, or a shipped role's own label. */
-function checkName(all: readonly RoleRow[], name: string, except: string | null): void {
-  const same = (other: string) => other.localeCompare(name, 'en', { sensitivity: 'base' }) === 0;
+async function checkName(
+  tx: TenantTransaction,
+  tenant: string,
+  all: readonly RoleRow[],
+  name: string,
+  except: string | null,
+): Promise<void> {
+  const same = (other: string) => sameRoleName(other, name);
+  // A shipped role goes by the funder's own word for it as well.
+  const { wording } = await tenantWording(tx, tenant);
   const clash =
     all.some((row) => row.id !== except && row.name !== null && same(row.name)) ||
-    (Object.keys(shipped) as Role[]).some((key) => same(shipped[key].label));
+    (Object.keys(shipped) as Role[]).some(
+      (key) => same(shipped[key].label) || same(wordFor(wording, `role.${key}`)),
+    );
   if (clash) {
     throw new ApiError(400, undefined, {
       errors: [{ field: 'body.name', message: messages.roleNameTaken }],
@@ -233,7 +246,7 @@ export const createTeamRoleHandler: Handler<typeof createTeamRole> = async ({
 }) => {
   const { name, description, permissions } = input.body;
   const all = await rows(tx);
-  checkName(all, name, null);
+  await checkName(tx, context.session.tenant, all, name, null);
   const key = keyFor(name, new Set(all.map((row) => row.key)));
   const by = context.membership.id;
   const created = await tables(tx)
@@ -270,7 +283,8 @@ export const updateTeamRoleHandler: Handler<typeof updateTeamRole> = async ({
   const row = all.find((candidate) => candidate.id === input.params.roleId);
   if (row === undefined || !isCustomRole(row.key)) throw notFound();
   const { name, description, permissions } = input.body;
-  checkName(all, name, row.id);
+  // A role made before a word clashed with it can still have its permissions changed.
+  if (name !== row.name) await checkName(tx, context.session.tenant, all, name, row.id);
   await tables(tx)
     .updateTable('app.tenant_role')
     .set({ name, description, permissions, updated_by: context.membership.id })

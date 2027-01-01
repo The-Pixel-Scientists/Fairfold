@@ -32,5 +32,5 @@ export function useSections() {
  */
 export function InsightSections({ current }: { current: Section }) {
   const { shown } = useSections();
-  return <SectionTabs label="Insight" sections={shown} current={insightPath(current)} />;
+  return <SectionTabs label="Reporting" sections={shown} current={insightPath(current)} />;
 }

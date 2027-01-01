@@ -173,7 +173,9 @@ export function RolesDialog({
       description={
         self
           ? 'Add any role you need, such as one that sets up programmes. You keep a role that manages the team; another administrator can take it away. Your menu changes as soon as you save.'
-          : 'Choose every role they need. Their access changes as soon as you save.'
+          : member.status === 'active'
+            ? 'Choose every role they need. Saving a change signs them out, and they lose anything they have not saved, so tell them first. They can sign in again straight away.'
+            : 'Choose every role they need. Their access changes as soon as you save.'
       }
       submit="Save roles"
       fields={['roles']}

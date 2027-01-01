@@ -9,6 +9,8 @@ export interface CheckboxOption {
   value: string;
   /** What ticking it means, in a few words. */
   label: ReactNode;
+  /** Something to know about this choice, under it. It describes the checkbox and is not part of its name. */
+  note?: ReactNode;
 }
 
 export interface CheckboxGroupProps {
@@ -63,6 +65,7 @@ export function CheckboxGroup({
       {options.map((option, index) => (
         <div key={option.value} className="flex min-h-target items-start gap-2 text-body">
           <input
+            aria-describedby={option.note === undefined ? undefined : `${inputId(index)}-note`}
             id={inputId(index)}
             type="checkbox"
             name={name}
@@ -73,9 +76,16 @@ export function CheckboxGroup({
             }}
             className="size-6 shrink-0 accent-accent"
           />
-          <label htmlFor={inputId(index)} className="pt-0.5 text-ink">
-            {option.label}
-          </label>
+          <div className="min-w-0 pt-0.5 break-words">
+            <label htmlFor={inputId(index)} className="text-ink">
+              {option.label}
+            </label>
+            {option.note !== undefined && (
+              <p id={`${inputId(index)}-note`} className="text-sm text-muted">
+                {option.note}
+              </p>
+            )}
+          </div>
         </div>
       ))}
     </FieldGroup>

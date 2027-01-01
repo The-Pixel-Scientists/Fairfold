@@ -5,8 +5,9 @@ keep by hand. A segment is a saved filter that works out its members each time
 you open it.
 
 You need the right "Search and view contacts and their timelines" to read
-lists and segments. You need "Manage lists" to change lists and "Manage
-segments" to save segments. CRM must be switched on for your funder.
+lists and segments. You need "Make and change lists of contacts" to change
+lists and "Make and change segments of contacts" to save segments. CRM must be
+switched on for your funder.
 
 ## A list is not consent to contact
 
@@ -110,7 +111,7 @@ a sensitive-read audit event for each person shown.
 
 ### Change or archive a segment
 
-You need "Manage segments".
+You need "Make and change segments of contacts".
 
 - Choose **Change segment** to change its name, its description or its filters,
   then **Save segment**. The change is a new version, and applies wherever the

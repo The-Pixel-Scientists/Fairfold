@@ -26,6 +26,12 @@ export const roleNameSchema = z
   .refine((name) => !HIDDEN.test(name), { error: messages.tenantNameHidden })
   .refine((name) => /[\p{L}\p{N}]/u.test(name), { error: messages.tenantNameVisible });
 
+/** Whether two role names read as one: case, accents and the number of spaces make no difference (#1194). */
+export function sameRoleName(one: string, other: string): boolean {
+  const spaced = (name: string) => name.normalize('NFKC').trim().replace(/\s+/gu, ' ');
+  return spaced(one).localeCompare(spaced(other), 'en', { sensitivity: 'base' }) === 0;
+}
+
 export const roleDescriptionSchema = z
   .string()
   .trim()

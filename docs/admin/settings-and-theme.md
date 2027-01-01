@@ -75,7 +75,9 @@ one does not move. A funder keeps at most 400 days off, none before 2000.
 In **Settings**, **Approvals**, choose how many people must approve each
 thing, such as a payment run. A change applies to approvals asked for from
 then on. If fewer people than that have a role that lets them approve it, the
-page says so, because nothing could be approved.
+page says so, because nothing could be approved. Approving takes two
+permissions, and only people who have both count. See
+[What goes with what](team-and-roles.md#what-goes-with-what).
 
 If you keep **Delegated authority** in Governance, a rule there for the same
 kind of approval decides instead of the number here. The page says so beside
@@ -94,7 +96,7 @@ organisation names these differently, so you can replace any of them.
    do. Leave a box empty to keep the shipped word.
    - **Roles**: what you call the people who use Fairfold, such as "Grants
      officer" in place of "Programme manager". A role keeps its permissions
-     whatever you call it.
+     whatever you call it. It cannot take the name of a role you made yourself.
    - **Decisions**: what your team calls each outcome of an application.
    - **What applicants are told**: the status an applicant sees beside their
      application, such as "Funded" in place of "Awarded".

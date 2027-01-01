@@ -4,7 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { problem, stubApi } from '../../testing/api.ts';
+import { consoleSession, problem, stubApi } from '../../testing/api.ts';
 import type { Reply } from '../../testing/api.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../../testing/render.tsx';
 import { SESSION, administrator, heading, ok } from '../settings/testing.ts';
@@ -44,7 +44,11 @@ const finance = {
   holders: 2,
 };
 
-const answer = (own: object[] = [finance], reviewer: object = {}) =>
+const answer = (
+  own: object[] = [finance],
+  reviewer: object = {},
+  given: readonly string[] = grantable,
+) =>
   ok({
     roles: [
       shipped('tenant_admin', ['platform.members.manage'], { kind: 'fixed' }),
@@ -52,7 +56,7 @@ const answer = (own: object[] = [finance], reviewer: object = {}) =>
       shipped('data_protection_lead', ['grants.monitoring.disclose'], { kind: 'fixed' }),
       ...own,
     ],
-    grantable,
+    grantable: given,
   });
 
 type Handlers = Record<string, Reply | ((body: unknown) => Reply)>;
@@ -68,6 +72,89 @@ async function openRoles(more: Handlers = {}) {
 const writes = (sent: { key: string }[]) =>
   sent.map(({ key }) => key).filter((key) => !key.startsWith('GET '));
 const region = (name: string) => within(screen.getByRole('region', { name }));
+
+describe('the permissions of a role', () => {
+  const given = [
+    'platform.search.use',
+    'platform.approvals.decide',
+    'grants.decisions.record',
+    'grants.applications.read',
+    'crm.lists.manage',
+    'finance.payments.read',
+    'finance.payment_runs.approve',
+  ];
+  const clerk = { ...finance, permissions: ['crm.lists.manage', 'finance.payments.read'] };
+
+  async function openRole(name: string, button: string, own: object[] = [clerk]) {
+    const user = userEvent.setup();
+    const session = consoleSession({ roles: ['tenant_admin'], modules: ['grants', 'finance'] });
+    const sent = await openRoles({
+      [SESSION]: ok(session),
+      [ROLES]: answer(own, {}, given),
+      [CREATE]: { status: 201, body: { ...finance, key: 'custom_signatory', id: CHANGED_ID } },
+      [OWN]: ok(clerk),
+    });
+    await user.click(screen.getAllByRole('button', { name: button })[0] as HTMLElement);
+    return { user, sent, box: within(await screen.findByRole('dialog', { name })) };
+  }
+  const labels = (group: HTMLElement) =>
+    within(group)
+      .getAllByRole('checkbox')
+      .map((each) => (each as HTMLInputElement).labels?.[0]?.textContent);
+
+  it('are grouped by tool, with those that open the tool first (#1191)', async () => {
+    const { box } = await openRole('Make a role', 'Make a role');
+
+    expect(labels(box.getByRole('group', { name: 'Grants' }))).toEqual([
+      'View applications',
+      'Record decisions on applications',
+    ]);
+    expect(labels(box.getByRole('group', { name: 'Payments' }))).toEqual([
+      'View payment requests and payment runs',
+      'Approve payment runs',
+    ]);
+    expect(box.getByRole('heading', { level: 3, name: 'Across all tools' })).toBeTruthy();
+    // The link in the summary of problems goes to the first box.
+    expect(box.getAllByRole('checkbox')[0]?.id).toBe('permissions');
+  });
+
+  it('say what a ticked one still needs, and tick nothing themselves (#1190)', async () => {
+    const { box, user, sent } = await openRole('Make a role', 'Make a role');
+    const approve = box.getByRole('checkbox', { name: 'Approve payment runs' });
+    const note = () =>
+      document.getElementById(approve.getAttribute('aria-describedby') ?? '')?.textContent;
+    expect(note()).toBeUndefined();
+
+    await user.click(approve);
+    const both =
+      'To be of use, this also needs “View payment requests and payment runs” and “Approve or reject requests”.';
+    expect(note()).toBe(both);
+    expect(box.getByRole('status').textContent).toBe(`Approve payment runs. ${both}`);
+
+    await user.click(box.getByRole('checkbox', { name: 'View payment requests and payment runs' }));
+    expect(note()).toBe('To be of use, this also needs “Approve or reject requests”.');
+
+    // The other may come from a second role, so this one is made as it is.
+    await user.type(box.getByLabelText('Name'), 'Signatory');
+    await user.click(box.getByRole('button', { name: 'Make role' }));
+    await screen.findByText(/is ready to give to people/);
+    expect(sent.find(({ key }) => key === CREATE)?.body).toMatchObject({
+      permissions: ['finance.payments.read', 'finance.payment_runs.approve'],
+    });
+  });
+
+  it('keep those of a tool that is switched off, apart from the rest (#1191)', async () => {
+    const { box, user, sent } = await openRole('Change Finance officer', 'Change Finance officer');
+
+    const off = box.getByText('Tools that are switched off (1), 1 ticked').closest('details');
+    expect(labels(off as HTMLElement)).toEqual(['Make and change lists of contacts']);
+    await user.click(box.getByRole('button', { name: 'Save role' }));
+    await screen.findByText('Finance officer was saved.');
+    expect(sent.find(({ key }) => key === OWN)?.body).toMatchObject({
+      permissions: ['crm.lists.manage', 'finance.payments.read'],
+    });
+  });
+});
 
 describe('the roles page', () => {
   it('lists own, shipped and fixed roles, with who holds them', async () => {

@@ -84,7 +84,10 @@ counting invitations.
   role**, give it a **Name**, optionally say what it is for, tick the
   permissions it gives and choose **Make role**. It then appears in the role
   choices on **Team**. A finance officer who reads applications but never
-  scores them is a typical example.
+  scores them is a typical example. It cannot have the name of another role,
+  shipped or your own, or a name you gave a role under **Wording**.
+  [What goes with what](#what-goes-with-what) says which permissions to tick
+  together.
 - **Shipped roles** come with Fairfold. Choose **Change** to tick a different
   set of permissions. Everyone who holds the role gets the change at once. A
   changed role says so, and **Put back as shipped** undoes your change.
@@ -99,11 +102,41 @@ change those people's roles first. To rename a shipped role, use **Wording**
 under **Settings** as above. Every change asks you to confirm it is you, and
 writes "Role created", "Role changed" or "Role removed" in the audit log.
 
+### What goes with what
+
+The permissions are grouped by tool. In each group, the ones that open the tool
+come first. Tools you have switched off are together at the end, under **Tools
+that are switched off**. Their permissions do nothing until you switch the tool
+on, and a role keeps them meanwhile.
+
+Most permissions need another to be of use. When you tick one that needs
+something the role does not have, a line under it says what. Fairfold does not
+tick it for you, and you can save the role without it, because a person can
+have the other from a second role.
+
+- To work in a tool, a person needs the permission that opens it. For example,
+  **Record decisions on applications** needs **View applications**.
+- To approve anything, a person needs two: the one for that thing, such as
+  **Approve payment runs**, and **Approve or reject requests**. This is the
+  same for bank details, writing off money owed, moves between budgets,
+  purchases, expense claims, variations, stage moves, the case for a programme,
+  bids, membership applications and awards that need approval. They also need
+  the one that opens the tool.
+
+**Approvals** under **Settings** says when too few people can approve
+something. It counts only people who have both.
+
 ## Change someone's role
 
 1. Find the person in **Members** and choose **Change roles for** their name.
 2. Tick the roles they should have. They need at least one.
 3. Choose **Save roles**.
+
+Saving a change signs them out, whether you add a role or take one away, and
+they lose anything they have not saved. Tell them first. They can sign in again
+straight away, with the new roles. This is on purpose: a new role starts with a
+fresh sign-in, including the code from their authenticator app. Changing your
+own roles does not sign you out, and nor does changing what a role can do.
 
 The page says "Roles changed for" their name, followed by the new roles.
 

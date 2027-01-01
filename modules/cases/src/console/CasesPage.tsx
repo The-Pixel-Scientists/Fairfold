@@ -278,11 +278,18 @@ function Overview() {
   );
 }
 
-/** Where someone goes who can open no case. */
+/** Where someone goes who can open no case. It names only what their role does give (#1194). */
 function NoCases({ figures, settings }: { figures: boolean; settings: boolean }) {
+  const sees = [figures && 'totals', settings && 'settings'].filter(Boolean).join(' and ');
   return (
     <EmptyState
-      title="You can set cases up, but not open one"
+      title={
+        settings
+          ? 'You can set cases up, but not open one'
+          : figures
+            ? 'You can see totals, but not open a case'
+            : 'You cannot open a case'
+      }
       action={
         <span className="flex flex-wrap justify-center gap-3">
           {figures && <LinkButton to={FIGURES_PATH}>See the figures</LinkButton>}
@@ -291,8 +298,10 @@ function NoCases({ figures, settings }: { figures: boolean; settings: boolean })
       }
     >
       <p>
-        What is in a case is kept to the people working on it. Your role sees totals and settings,
-        and nothing about any one person.
+        What is in a case is kept to the people working on it.{' '}
+        {sees === ''
+          ? 'Ask an administrator at your organisation for a role that opens the cases you are on.'
+          : `Your role sees ${sees}, and nothing about any one person.`}
       </p>
     </EmptyState>
   );

@@ -27,6 +27,7 @@ export {
   type RestrictionReason,
   type ScopeRule,
 } from './access.ts';
+export { allNeedsOf, DECIDING, permissionNeeds, permissionsByTool } from './permission-needs.ts';
 export {
   auditActionPattern,
   auditEntityType,

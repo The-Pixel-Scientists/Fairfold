@@ -67,3 +67,20 @@ describe('the Field App settings', () => {
     expect(sent.at(-1)).toMatchObject({ key: SAVE, body: { holdDays: 3 } });
   });
 });
+
+describe('the Field App for a role that takes nothing out', () => {
+  it.each([
+    ['field.settings.manage', /^You set the rules phones keep/],
+    ['field.sends.oversee', /^Your role is for checking the work everyone sends/],
+  ])('says what %s gives and no more (#1194)', async (permission, words) => {
+    stubApi({
+      [SESSION]: ok({
+        ...consoleSession({ roles: ['tenant_admin'], modules: ['grants', 'field'] }),
+        permissions: [permission],
+      }),
+    });
+    openConsole('/northfield/field');
+
+    expect(await screen.findByText(words)).toBeTruthy();
+  });
+});

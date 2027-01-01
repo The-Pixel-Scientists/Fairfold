@@ -23,10 +23,10 @@ programme manager holds all of the rights below.
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Search and view contacts and their timelines                              | Search, open records, read lists and segments                                                                                                    |
 | Add organisations and people, record interactions and external references | Add an organisation or a person by hand; add relationships and external references to a record; add a note, call, meeting or email to a timeline |
-| Review and dismiss possible duplicates                                    | Open "Possible duplicates" and mark pairs as not duplicates                                                                                      |
+| Review and dismiss possible duplicate contacts                            | Open "Possible duplicates" and mark pairs as not duplicates                                                                                      |
 | Merge duplicate organisations and people                                  | Compare and merge records (asks you to confirm it is you)                                                                                        |
-| Manage lists                                                              | Create, rename and archive lists, and change their members                                                                                       |
-| Manage segments                                                           | Save and change segments                                                                                                                         |
+| Make and change lists of contacts                                         | Create, rename and archive lists, and change their members                                                                                       |
+| Make and change segments of contacts                                      | Save and change segments                                                                                                                         |
 | Import organisations and people                                           | Add and update records from a CSV file (asks you to confirm it is you)                                                                           |
 
 Editing a record, verifying an identifier and making a person a contact for an

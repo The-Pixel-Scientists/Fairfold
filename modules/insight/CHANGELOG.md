@@ -16,6 +16,7 @@ release brought is on the
   who may open them in Due Diligence.
 - A report emailed to a team stops while whoever set it up is suspended, and for
   good once they have left.
+- Reporting goes by its own name when it refuses somebody.
 
 ## v1.2.2
 

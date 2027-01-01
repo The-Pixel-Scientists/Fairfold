@@ -15,6 +15,8 @@ release brought is on the
   corrects dates already recorded.
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: services, and an assessment form and its draft.
+- Somebody whose role opens no case is told what their role does give, whether
+  settings, totals or neither.
 
 ## v1.2.2
 

@@ -444,6 +444,18 @@ describe('insight publication runs', () => {
   });
 });
 
+describe('Reporting by name', () => {
+  it('goes by its own name where it refuses somebody and over its pages (#1194)', async () => {
+    const { unmount } = openInsight('', []);
+    expect(await screen.findByText('You cannot open Reporting')).toBeTruthy();
+    unmount();
+
+    stubApi({ 'GET /api/console/data-contracts': { status: 500 } });
+    openInsight('?view=contracts');
+    expect(await screen.findByRole('navigation', { name: 'Reporting' })).toBeTruthy();
+  });
+});
+
 describe('insight disclosure rule', () => {
   it('opens on the first screen a member can use when they cannot read reports', async () => {
     stubApi({
@@ -457,7 +469,7 @@ describe('insight disclosure rule', () => {
     expect(await screen.findByRole('button', { name: 'Change threshold' })).toBeTruthy();
     expect(screen.queryByText('You cannot open this page')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Disclosure rule' })).toBeTruthy();
-    expect(screen.queryByRole('navigation', { name: 'Insight' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Reporting' })).toBeNull();
   });
 
   it('refuses a threshold below the platform floor before sending anything', async () => {
