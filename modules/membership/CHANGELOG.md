@@ -11,6 +11,8 @@ release brought is on the
 - A decision on a member's development record is refused if the record or its
   decision has changed since the page was opened.
 - A member's history shows an entry they removed from their development record.
+- Merging two members who both had a place at the same event to come leaves one
+  place, with whichever was paid for.
 
 ## v1.2.3
 

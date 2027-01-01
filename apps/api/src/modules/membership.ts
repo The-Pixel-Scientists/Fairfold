@@ -398,7 +398,7 @@ export const membershipCompositionAt =
       erasure: [membershipErasure({ events: sharedEvents })],
       warehouse: [membershipWarehouse],
       subjectData: [membershipSubjectData],
-      repoints: [membershipRepoint],
+      repoints: [membershipRepoint({ events: sharedEvents })],
       subjectRules: membershipSubjectRules,
       openToAll: [
         {
