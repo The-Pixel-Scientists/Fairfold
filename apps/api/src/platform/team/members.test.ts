@@ -10,6 +10,7 @@ const row = (id: string, roles: string[], status: MembershipRow['status'] = 'act
   user_id: `user-${id}`,
   roles,
   status,
+  updated_at: new Date(0),
 });
 
 const admin = row('a', ['tenant_admin']);

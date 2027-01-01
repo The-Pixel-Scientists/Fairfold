@@ -42,6 +42,8 @@ export const memberSchema = z.object({
   email: z.string(),
   roles: z.array(consoleRoleSchema),
   status: z.enum(memberStatuses),
+  /** When their roles or status last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Member = z.infer<typeof memberSchema>;

@@ -57,6 +57,7 @@ export const revokeInvitation = defineRoute({
 export const changeMemberRoles = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/team/members/:membershipId/roles',
   summary: "Change a team member's roles",
   params: memberParams,

@@ -221,7 +221,13 @@ describe('creating, renaming and archiving a team', { timeout: 60_000 }, () => {
     const first = await call(admin, 'POST', '', { name }, { key });
     expect(first.statusCode).toBe(201);
     const team = first.json<TeamSummary>();
-    expect(team).toEqual({ id: team.id, name, memberCount: 0, archivedAt: null });
+    expect(team).toEqual({
+      id: team.id,
+      name,
+      memberCount: 0,
+      archivedAt: null,
+      updatedAt: expect.any(String) as string,
+    });
 
     const replay = await call(admin, 'POST', '', { name }, { key });
     expect(replay.statusCode).toBe(201);
@@ -311,7 +317,12 @@ describe('creating, renaming and archiving a team', { timeout: 60_000 }, () => {
     await call(admin, 'PATCH', `/${other.id}`, { name: uniqueName('Other') });
     const restored = await call(admin, 'POST', `/${team.id}/restore`);
     expect(restored.statusCode).toBe(200);
-    expect(restored.json<TeamSummary>()).toEqual({ ...team, memberCount: 1, archivedAt: null });
+    expect(restored.json<TeamSummary>()).toEqual({
+      ...team,
+      memberCount: 1,
+      archivedAt: null,
+      updatedAt: expect.any(String) as string,
+    });
     await call(admin, 'POST', `/${team.id}/restore`);
     expect((await events(tenant, 'platform.team.restored', team.id)).length).toBe(1);
     expect(

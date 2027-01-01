@@ -18,6 +18,7 @@ import {
 
 import { ApiError } from '../../problems.ts';
 import { route, type Handler, type Route } from '../../routes/register.ts';
+import { changeOf } from '../../routes/stale.ts';
 import {
   addTeamMemberHandler,
   archiveTeamHandler,
@@ -44,7 +45,7 @@ export const teamsRoutes = (): readonly Route[] => [
     replay: async ({ tx, id }) =>
       (id === null ? undefined : await readTeamSummary(tx, id)) ?? Promise.reject(notFound()),
   }),
-  route(renameTeam, renameTeamHandler),
+  route(renameTeam, renameTeamHandler, changeOf('app.team', 'teamId')),
   route(archiveTeam, archiveTeamHandler),
   route(restoreTeam, restoreTeamHandler),
   route(addTeamMember, addTeamMemberHandler),
