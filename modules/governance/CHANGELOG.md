@@ -4,6 +4,15 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- A decision made between meetings cannot be dated before the day the group was
+  asked.
+- A version of a policy cannot be recorded as approved before the version it
+  replaces.
+
 ## v1.2.3
 
 ### Fixed
