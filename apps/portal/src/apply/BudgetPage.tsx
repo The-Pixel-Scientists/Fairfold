@@ -29,6 +29,7 @@ import {
   useParams,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -140,6 +141,7 @@ function Editor({ application, budget }: Loaded) {
   const [initial] = useState(() => JSON.stringify(lineDraftsOf(budget.lines, budget.currency)));
   const [drafts, setDrafts] = useState(() => lineDraftsOf(budget.lines, budget.currency));
   const [done, setDone] = useState(false);
+  const opened = useOpened({ updatedAt: budget.updatedAt ?? null });
   const nextKey = useRef(0);
   const focusAfter = useRef<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -162,7 +164,8 @@ function Editor({ application, budget }: Loaded) {
     async () => {
       try {
         const body = budgetBody(drafts);
-        await callApi(setApplicantBudget, { params: { applicationId: application.id }, body });
+        const params = { applicationId: application.id };
+        await opened((options) => callApi(setApplicantBudget, { params, body }, options));
       } catch (error) {
         if (!(error instanceof ProblemError) || error.errors.length === 0) throw error;
         // The API names a field by its path in the request, and the page by the id of its box.

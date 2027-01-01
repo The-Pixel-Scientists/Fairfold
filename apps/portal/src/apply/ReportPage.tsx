@@ -14,7 +14,9 @@
 //
 // Unless the report was saved from somewhere else in the meantime. Then nothing
 // is saved until the grantee has seen both and chosen, so older answers never
-// go over newer ones by themselves.
+// go over newer ones by themselves. If it is saved from somewhere else while
+// this page is open, the next save here is refused and says so, and nothing
+// more is saved until the grantee asks.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { asksForFigures, visibleFields } from '@pixel-scientists/domain/forms';
@@ -42,6 +44,7 @@ import {
   useSession,
 } from '@pixel-scientists/ui';
 import type { SaveState } from '@pixel-scientists/ui';
+import { hasChanged, useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -155,6 +158,11 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
       : { status: 'saved', at: new Date(report.savedAt) },
   );
   const [held, setHeld] = useState<readonly string[]>([]);
+  /** Why nothing is being saved, when the report was saved from somewhere else meanwhile. */
+  const [changed, setChanged] = useState<string | null>(null);
+  const opened = useOpened({ updatedAt: report.updatedAt ?? null });
+  const waiting = useRef(false);
+  const queue = useRef(Promise.resolve(true));
   const latest = useRef(kept.values);
   const saved = useRef<Answers>(report.answers as Answers);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -168,18 +176,21 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
     void refresh().catch(() => undefined);
   }, [refresh]);
 
-  const save = useCallback(async (): Promise<boolean> => {
-    clearTimeout(timer.current);
+  /** One save at a time, so each follows the one before. Never rejects. */
+  async function sendDraft(asked: boolean): Promise<boolean> {
+    if (waiting.current && !asked) return false;
     const seen = edits.current;
     if (seen === savedEdits.current) return true;
     const { body, held: notSaved } = savable(report.definition, latest.current, saved.current);
     setHeld(notSaved);
     setStatus({ status: 'saving' });
     try {
-      const result = await callApi(saveReportDraft, {
-        params: { applicationId: application.id, reportId: report.id },
-        body: { answers: body },
-      });
+      const params = { applicationId: application.id, reportId: report.id };
+      const result = await opened((options) =>
+        callApi(saveReportDraft, { params, body: { answers: body } }, options),
+      );
+      waiting.current = false;
+      setChanged(null);
       saved.current = body;
       savedEdits.current = Math.max(savedEdits.current, seen);
       follow(versionOf(report.state, result.savedAt));
@@ -188,11 +199,24 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
       setStatus({ status: 'saved', at: new Date(result.savedAt) });
       return true;
     } catch (error) {
+      if (hasChanged(error) && error instanceof ProblemError) {
+        waiting.current = true;
+        setChanged(error.detail);
+        setStatus({ status: 'idle' });
+        return false;
+      }
       setStatus({ status: 'failed' });
       if (sessionEnded(error)) signInAgain();
       return false;
     }
-  }, [application.id, report.definition, report.id, report.state, discard, follow, signInAgain]);
+  }
+
+  /** Saves what is not saved yet. `asked` is a press of the button, and not a save by itself. */
+  function save(asked = false): Promise<boolean> {
+    clearTimeout(timer.current);
+    queue.current = queue.current.then(() => sendDraft(asked));
+    return queue.current;
+  }
 
   // The latest of each, for the effect below, which runs once.
   const flush = useRef(save);
@@ -234,7 +258,17 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
     discard();
   }, [discard]);
 
-  return { answers: kept.values, change, status, held, save, restored, sent, signInAgain };
+  return {
+    answers: kept.values,
+    change,
+    status,
+    held,
+    changed,
+    save,
+    restored,
+    sent,
+    signInAgain,
+  };
 }
 
 /** What the funder asked to change in a section, when they sent the report back. */
@@ -293,7 +327,7 @@ function ReportForm({
   const [pending, setPending] = useState(false);
   const key = useRef<string | null>(null);
   useLeaveGuard(
-    draft.status.status === 'failed' || draft.held.length > 0,
+    draft.status.status === 'failed' || draft.held.length > 0 || draft.changed !== null,
     'Some of your report is not saved. If you leave this page, you may lose it.',
   );
 
@@ -402,6 +436,11 @@ function ReportForm({
       )}
       <div className="flex flex-col gap-3">
         <SaveStatus dated state={draft.status} />
+        {draft.changed !== null && (
+          <p role="alert" className="max-w-prose text-body font-medium text-danger">
+            {draft.changed}
+          </p>
+        )}
         <HeldAnswers answers={heldAnswers(definition, draft.answers, draft.held)} />
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Button
@@ -417,7 +456,7 @@ function ReportForm({
             variant="secondary"
             className="w-full sm:w-auto"
             onClick={() => {
-              void draft.save();
+              void draft.save(true);
             }}
           >
             Save and come back later
