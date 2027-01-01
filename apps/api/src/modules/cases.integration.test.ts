@@ -684,6 +684,7 @@ describe('the steps of a case', () => {
       const reasons = read.endReasons.reduce((total, { count }) => total + count, 0);
       const outcomes = read.outcomes.flatMap(({ results }) => Object.values(results));
       return {
+        opened: read.months.reduce((total, month) => total + month.opened, 0),
         closed: read.months.reduce((total, { closed }) => total + closed, 0),
         reasons,
         outcomes: outcomes.reduce((total, count) => total + count, 0),
@@ -691,6 +692,8 @@ describe('the steps of a case', () => {
     };
     const before = await figures();
     const made = await opened();
+    // Opened again below, and started once all the same (#1224).
+    before.opened += 1;
     const close = (reason: string, summary: string, result: string) =>
       ok<Case>(
         send(intake, 'POST', at(made, '/close'), {
@@ -714,6 +717,7 @@ describe('the steps of a case', () => {
     expect(ended).toMatchObject({ endReason: 'lost_touch', endSummary: 'They stopped answering.' });
     expect(ended.earlierClosings).toMatchObject([first]);
     expect(await figures()).toEqual({
+      opened: before.opened,
       closed: before.closed + 1,
       reasons: before.reasons + 1,
       outcomes: before.outcomes + 1,

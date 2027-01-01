@@ -454,6 +454,7 @@ export const cases: SchemaCatalogue = {
             'case_id',
             'service_id',
             'kind',
+            'from_state',
             'to_state',
             'happened_on',
             'step',

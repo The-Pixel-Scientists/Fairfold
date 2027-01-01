@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- A case that is closed and opened again counts as started once in **Figures**,
+  in the month it started.
+
 ## v1.2.3
 
 ### Fixed
