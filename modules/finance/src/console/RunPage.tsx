@@ -546,9 +546,11 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
           </>
         ) : (
           <p className="text-body text-muted">
-            {canApprove
-              ? 'This run is waiting for another approver: you made it, or you have already approved it.'
-              : 'This run is waiting for its approvers.'}
+            {!canApprove
+              ? 'This run is waiting for its approvers.'
+              : run.approval?.needsAuthority === true
+                ? 'This run needs the approval of someone who holds the delegated authority for its total, which you do not.'
+                : 'This run is waiting for another approver: you made it, or you have already approved it.'}
           </p>
         )}
         {cancel}

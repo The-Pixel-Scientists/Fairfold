@@ -276,6 +276,14 @@ export const approvalSummarySchema = z.object({
 
 export type ApprovalSummary = z.infer<typeof approvalSummarySchema>;
 
+/** A variation's amount may be governed by the organisation's delegated authority as well (#1187). */
+const variationApprovalSchema = approvalSummarySchema.extend({
+  /** Whether all that stops the member deciding is that authority, which they do not hold. */
+  needsAuthority: z.boolean(),
+});
+
+export type VariationApproval = z.infer<typeof variationApprovalSchema>;
+
 export const conditionSchema = z.object({
   id: idSchema,
   title: z.string(),
@@ -330,7 +338,7 @@ export const variationSchema = z.object({
   createdAt: z.iso.datetime(),
   /** Whether the caller asked for it, and so may withdraw or apply it. */
   mine: z.boolean(),
-  approval: approvalSummarySchema.nullable(),
+  approval: variationApprovalSchema.nullable(),
   /** The message it was asked for in, where one led to it. */
   askedIn: askedInSchema.nullable().default(null),
   /**

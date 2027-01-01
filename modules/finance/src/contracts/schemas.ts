@@ -183,6 +183,8 @@ const approvalSchema = z.object({
   requiredApprovals: z.int(),
   /** Whether the member reading may decide it now. */
   canDecide: z.boolean(),
+  /** Whether all that stops them is the organisation's delegated authority, which they do not hold. */
+  needsAuthority: z.boolean(),
 });
 
 export type ApprovalSummary = z.infer<typeof approvalSchema>;

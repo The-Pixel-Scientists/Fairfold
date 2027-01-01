@@ -6,27 +6,13 @@
 // organisation, so a member reaches every linked request.
 
 import type { ApprovalSummary } from '../contracts/index.ts';
-import {
-  BANK_DETAILS_STEP,
-  PAYMENT_RUN_STEP,
-  WRITE_OFF_STEP,
-  bankDetailsWorkflow,
-  paymentRunWorkflow,
-  writeOffWorkflow,
-} from '../contracts/index.ts';
+import { bankDetailsWorkflow, paymentRunWorkflow, writeOffWorkflow } from '../contracts/index.ts';
 import { financeDb, type FinanceContext, type Tx } from './context.ts';
 
-const STEP_PERMISSION = {
-  [BANK_DETAILS_STEP]: 'finance.bank_details.approve',
-  [PAYMENT_RUN_STEP]: 'finance.payment_runs.approve',
-  [WRITE_OFF_STEP]: 'finance.write_offs.approve',
-} as const;
-
-/** Where each of `requestIds` stands, and whether `member` may decide it now. */
+/** Where each of `requestIds` stands, and whether the caller may decide it now. */
 export async function approvalSummaries(
   tx: Tx,
-  member: FinanceContext['membership'],
-  step: keyof typeof STEP_PERMISSION,
+  context: Pick<FinanceContext, 'workflow'>,
   requestIds: readonly string[],
 ): Promise<Map<string, ApprovalSummary>> {
   const found = new Map<string, ApprovalSummary>();
@@ -42,14 +28,18 @@ export async function approvalSummaries(
     .select(['request_id', 'decided_by', 'outcome'])
     .where('request_id', 'in', [...requestIds])
     .execute();
-  const mayDecide =
-    member.permissions.has('platform.approvals.decide') &&
-    member.permissions.has(STEP_PERMISSION[step]);
+  const standing = await context.workflow.standing(
+    requests.filter(({ status }) => status === 'pending').map(({ id }) => id),
+  );
   for (const request of requests) {
-    const own = decisions.filter((decision) => decision.request_id === request.id);
     const approvers = new Set(
-      own
-        .filter((d) => d.outcome === 'approve' && d.decided_by !== request.requested_by)
+      decisions
+        .filter(
+          (d) =>
+            d.request_id === request.id &&
+            d.outcome === 'approve' &&
+            d.decided_by !== request.requested_by,
+        )
         .map((d) => d.decided_by),
     );
     found.set(request.id, {
@@ -57,11 +47,8 @@ export async function approvalSummaries(
       status: request.status,
       approvals: approvers.size,
       requiredApprovals: request.required_approvals,
-      canDecide:
-        mayDecide &&
-        request.status === 'pending' &&
-        request.requested_by !== member.id &&
-        !own.some((decision) => decision.decided_by === member.id),
+      canDecide: standing.get(request.id) === 'may_decide',
+      needsAuthority: standing.get(request.id) === 'not_holder',
     });
   }
   return found;

@@ -730,6 +730,19 @@ describe('a payment run', () => {
     expect(sent.map(({ key }) => key)).toEqual([`GET /runs/${RUN}`, `POST /runs/${RUN}/approve`]);
   });
 
+  it('says it needs somebody who holds the authority, with no button, where the approver does not (#1187)', async () => {
+    const waiting = approval({ canDecide: false, needsAuthority: true });
+    const submitted = run({ status: 'submitted', createdBy: id(901), approval: waiting });
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: submitted } });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(
+      await screen.findByText(
+        'This run needs the approval of someone who holds the delegated authority for its total, which you do not.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve this run' })).toBeNull();
+  });
+
   it('saves the payment file on release and is then recorded as paid', async () => {
     const approved = run({
       status: 'approved',

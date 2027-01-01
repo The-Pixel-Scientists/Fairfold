@@ -15,6 +15,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import {
   convert,
   currencyOf,
+  isCustomRole,
   moduleOn,
   roles,
   type Currency,
@@ -58,6 +59,7 @@ import { STEP_UP_WINDOW_MS } from '../../policy/index.ts';
 import { insertConfigVersion } from '../config-versions.ts';
 import { membersWith } from '../members.ts';
 import { memberNames } from '../members/names.ts';
+import { listOwnRoles } from '../team/own-roles.ts';
 import { listTeamNames } from '../teams/read.ts';
 import { ApiError } from '../../problems.ts';
 import { AS_SHIPPED, type LastChange } from '../../routes/stale.ts';
@@ -181,6 +183,12 @@ export interface RequestWorkflow {
   state(requestId: string): Promise<ApprovalRequestDetail>;
   /** state(), and a `platform.approval.viewed` event where the definition makes reading sensitive. */
   read(requestId: string): Promise<ApprovalRequestDetail>;
+  /**
+   * Whether the member may decide each pending request now, by id, and why
+   * not: the same answer `decide` and the inbox give, for a tool's own
+   * pages (#1187). One that is closed, or that they don't reach, is left out.
+   */
+  standing(requestIds: readonly string[]): Promise<ReadonlyMap<string, 'may_decide' | Refusal>>;
   /** The pending requests the member may decide, or made, oldest first. */
   list(view: 'to_decide' | 'mine', cursor?: string): Promise<ApprovalPage>;
   /** Each step of the workflows that are on, with the count the organisation has set. */
@@ -466,8 +474,13 @@ export function createWorkflowService(
         authority.boards.length === 0 || delegated === undefined
           ? new Map<string, string>()
           : await delegated.boardNames(tx, authority.boards);
+      const own = authority.roles.some(isCustomRole)
+        ? new Map((await listOwnRoles(tx)).map(({ id, name }) => [id, name]))
+        : new Map<string, string>();
       const roleName = (code: string) =>
-        code in roles ? roles[code as keyof typeof roles].label : code;
+        Object.hasOwn(roles, code)
+          ? roles[code as keyof typeof roles].label
+          : (own.get(code) ?? 'A role no longer on record');
       return {
         approvers: authority.approvers,
         roles: authority.roles.map(roleName),
@@ -923,6 +936,31 @@ export function createWorkflowService(
           });
         }
         return detail(loaded);
+      },
+
+      async standing(requestIds) {
+        const found = new Map<string, 'may_decide' | Refusal>();
+        const keys = await keysOn();
+        if (requestIds.length === 0 || keys.length === 0) return found;
+        const rows = await db
+          .selectFrom('app.approval_request')
+          .select(REQUEST_COLUMNS)
+          .where('id', 'in', [...new Set(requestIds)])
+          .where('status', '=', 'pending')
+          .where('definition_key', 'in', keys)
+          .execute();
+        const reached = await reachedBy(rows);
+        const decisions = await decisionsOf(rows.map(({ id }) => id));
+        for (const row of rows) {
+          const subjectId = reached.get(row.id);
+          const step = stepOf(row.definition_key, row.step_id);
+          const kind = byKey.get(row.definition_key);
+          if (subjectId === undefined || step === undefined || kind === undefined) continue;
+          const own = decisions.filter(({ request_id }) => request_id === row.id);
+          const answer = await mayDecide({ kind, step, row, subjectId, decisions: own });
+          found.set(row.id, answer.allowed ? 'may_decide' : answer.reason);
+        }
+        return found;
       },
 
       async list(view, cursor) {

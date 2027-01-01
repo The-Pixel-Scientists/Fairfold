@@ -34,7 +34,7 @@ import type {
   SpendInput,
   SpendReport,
   SpendReportLine,
-  ApprovalSummary,
+  VariationApproval,
   Award,
   CloseBlocker,
   CloseInput,
@@ -130,6 +130,8 @@ export interface AwardContext extends NoteContext {
       requestId: string,
       reasonCode: 'no_longer_needed' | 'made_in_error' | 'changes_needed',
     ): Promise<unknown>;
+    /** Whether the member may decide each pending request now, or why not (#1187). */
+    standing(requestIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
   } & Pick<AwardWorkflow, 'authority' | 'holds'>;
 }
 
@@ -199,10 +201,10 @@ export function awardHandlers(
 
   async function approvals(
     tx: Tx,
-    member: AwardContext['membership'],
+    context: Pick<AwardContext, 'workflow'>,
     requestIds: readonly string[],
-  ): Promise<Map<string, ApprovalSummary>> {
-    const found = new Map<string, ApprovalSummary>();
+  ): Promise<Map<string, VariationApproval>> {
+    const found = new Map<string, VariationApproval>();
     if (requestIds.length === 0) return found;
     const db = awardDb(tx);
     const requests = await db
@@ -215,9 +217,9 @@ export function awardHandlers(
       .select(['request_id', 'decided_by', 'outcome'])
       .where('request_id', 'in', [...requestIds])
       .execute();
-    const mayDecide =
-      member.permissions.has('platform.approvals.decide') &&
-      member.permissions.has('grants.variations.approve');
+    const standing = await context.workflow.standing(
+      requests.filter(({ status }) => status === 'pending').map(({ id }) => id),
+    );
     for (const request of requests) {
       const own = decisions.filter((decision) => decision.request_id === request.id);
       const approvers = new Set(
@@ -230,18 +232,15 @@ export function awardHandlers(
         status: request.status,
         approvals: approvers.size,
         requiredApprovals: request.required_approvals,
-        canDecide:
-          mayDecide &&
-          request.status === 'pending' &&
-          request.requested_by !== member.id &&
-          !own.some((decision) => decision.decided_by === member.id),
+        canDecide: standing.get(request.id) === 'may_decide',
+        needsAuthority: standing.get(request.id) === 'not_holder',
       });
     }
     return found;
   }
 
   /** Where a variation stands, from its own status and its request's. */
-  function statusOf(stored: string, approval: ApprovalSummary | undefined): VariationStatus {
+  function statusOf(stored: string, approval: VariationApproval | undefined): VariationStatus {
     if (stored === 'applied') return 'applied';
     if (approval?.status === 'withdrawn') return 'withdrawn';
     if (approval?.status === 'rejected') return 'rejected';
@@ -251,7 +250,7 @@ export function awardHandlers(
 
   async function variationsOf(
     tx: Tx,
-    member: AwardContext['membership'],
+    context: Pick<AwardContext, 'workflow' | 'membership'>,
     applicationId: string,
   ): Promise<Variation[]> {
     const rows = await awardDb(tx)
@@ -278,7 +277,7 @@ export function awardHandlers(
       .execute();
     const summaries = await approvals(
       tx,
-      member,
+      context,
       rows.map((row) => row.approval_request_id),
     );
     const asked = await askedInBy(
@@ -306,7 +305,7 @@ export function awardHandlers(
               },
         status: statusOf(row.status, approval),
         createdAt: row.created_at.toISOString(),
-        mine: row.created_by === member.id,
+        mine: row.created_by === context.membership.id,
         approval: approval ?? null,
         askedIn: asked.get(row.id) ?? null,
       };
@@ -375,7 +374,7 @@ export function awardHandlers(
       .executeTakeFirst();
     const schedule = await deps.schedule.readPayments(tx, applicationId);
     const variations = await Promise.all(
-      (await variationsOf(tx, context.membership, applicationId)).map(async (row) =>
+      (await variationsOf(tx, context, applicationId)).map(async (row) =>
         row.status === 'waiting' && row.awardAfterMinor > row.awardBeforeMinor
           ? { ...row, past: await limitsPassed(tx, context, applicationId, row.awardAfterMinor) }
           : row,
@@ -1132,9 +1131,7 @@ export function awardHandlers(
     if (row.created_by !== context.membership.id) {
       throw deps.refuse(409, awardMessages.variationNotYours);
     }
-    const [approval] = [
-      ...(await approvals(tx, context.membership, [row.approval_request_id])).values(),
-    ];
+    const [approval] = [...(await approvals(tx, context, [row.approval_request_id])).values()];
     if (approval?.status === 'pending') {
       await context.workflow.withdraw(row.approval_request_id, 'no_longer_needed');
     }
@@ -1161,9 +1158,7 @@ export function awardHandlers(
   }: AwardArgs<VariationParams>): Promise<Award> {
     const { application, award } = await openAward(tx, input.params.submissionId);
     const row = await waitingVariation(tx, application.id, input.params.variationId);
-    const [approval] = [
-      ...(await approvals(tx, context.membership, [row.approval_request_id])).values(),
-    ];
+    const [approval] = [...(await approvals(tx, context, [row.approval_request_id])).values()];
     if (approval?.status !== 'approved') {
       throw deps.refuse(409, awardMessages.variationNotApproved);
     }

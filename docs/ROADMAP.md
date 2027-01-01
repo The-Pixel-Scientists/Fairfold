@@ -180,7 +180,7 @@ What v1.0 adds to v0.12.3, beside the fixes:
 
 ## New in v1.2.3
 
-Fixes, and nothing new to learn. About 115 faults were found by working through
+Fixes, and nothing new to learn. About 125 faults were found by working through
 the demo as applicants, grantees, staff and trustees, and most are put right in
 full. Each tool's changelog lists its own.
 

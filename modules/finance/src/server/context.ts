@@ -101,6 +101,8 @@ export interface FinanceContext {
       requestId: string,
       reasonCode: 'no_longer_needed' | 'made_in_error' | 'changes_needed',
     ): Promise<ApprovalRequestDetail>;
+    /** Whether the member may decide each pending request now, or why not (#1187). */
+    standing(requestIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
   };
 }
 

@@ -514,6 +514,42 @@ describe('delegated authority', () => {
     await answer<Board>(send('POST', `${BOARDS}/${board.id}/archive`));
   });
 
+  it('is held by a role the organisation made itself, by name (#1186)', async () => {
+    const key = `custom_${randomUUID().slice(0, 8)}`;
+    const role = await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'app.tenant_role', {
+        tenant_id: t.tenantA.id,
+        key,
+        name: 'Payment signatory',
+        description: '',
+        permissions: ['finance.payment_runs.approve'],
+        created_by: t.adminA.membershipId,
+        updated_by: t.adminA.membershipId,
+      }),
+    );
+    const holders = await answer<{ roles: { id: string; name: string; approves: string[] }[] }>(
+      send('GET', '/console/delegation-holders'),
+    );
+    expect(holders.roles.find(({ id }) => id === key)).toEqual({
+      id: key,
+      name: 'Payment signatory',
+      approves: ['payment'],
+    });
+    const body = ruleBody({ action: null, holderKind: 'role', holder: key });
+    const made = await answer<Rule>(send('POST', RULES, body), 201);
+    expect(made).toMatchObject({ holder: key, holderName: 'Payment signatory' });
+    // Another organisation has no such role.
+    await answer<Problem>(t.send(t.managerB, 'POST', RULES, body), 403);
+
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query('DELETE FROM app.tenant_role WHERE id = $1', [role]),
+    );
+    const { rules } = await answer<{ rules: Rule[] }>(send('GET', RULES));
+    expect(rules.find(({ id }) => id === made.id)?.holderName).toBe('A role no longer on record');
+    await answer<Problem>(send('POST', RULES, body), 400);
+    expect((await send('DELETE', `${RULES}/${made.id}`)).statusCode).toBe(204);
+  });
+
   it('answers the rules whose ceiling covers the amount, and none above every ceiling', async () => {
     const board = await aBoard();
     const small = await answer<Rule>(

@@ -214,6 +214,7 @@ import { settingsTables } from './platform/settings/tables.ts';
 import { tenantWording } from './platform/settings/wording.ts';
 import { ssoAdminRoutes, type SsoAuth } from './platform/sso/index.ts';
 import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
+import { listOwnRoles } from './platform/team/own-roles.ts';
 import { funderRoles } from './platform/team/roles.ts';
 import { listTeamNames } from './platform/teams/read.ts';
 import { listRoutes } from './platform/lists/index.ts';
@@ -396,7 +397,7 @@ async function approvesByRole(tx: TenantTransaction, roles: readonly string[]) {
 export const delegatedAuthority: DelegatedAuthority = {
   async answer(tx, action, amountMinor) {
     const answer = await delegationFor(
-      { teams: listTeamNames, today: tenantToday },
+      { teams: listTeamNames, ownRoles: listOwnRoles, today: tenantToday },
       tx,
       action,
       amountMinor,
@@ -803,6 +804,7 @@ export function composeModules(
     notFound,
     refuse,
     teams: listTeamNames,
+    ownRoles: listOwnRoles,
     approvesByRole,
     people: peopleByIds,
     organisations: organisationNames,

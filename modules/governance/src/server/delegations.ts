@@ -64,8 +64,14 @@ const selectRules = (db: GovernanceDb) =>
 
 type RuleRow = Awaited<ReturnType<ReturnType<typeof selectRules>['executeTakeFirstOrThrow']>>;
 
-/** The roles a console member can hold, by code. */
-const consoleRoles = offeredConsoleRoles.map((id) => ({ id, name: roles[id].label }));
+/** The shipped roles a console member can hold, by code. */
+const shippedRoles = offeredConsoleRoles.map((id) => ({ id, name: roles[id].label }));
+
+/** Every role a console member can hold: the shipped ones, then the organisation's own (#1186). */
+const consoleRoles = async (deps: Pick<GovernanceDependencies, 'ownRoles'>, tx: Tx) => [
+  ...shippedRoles,
+  ...(await deps.ownRoles(tx)),
+];
 
 const isId = (value: string): boolean => idSchema.safeParse(value).success;
 
@@ -100,6 +106,9 @@ const stored = (row: RuleRow) => ({
   ends_on: row.ends_on,
 });
 
+/** A role of the organisation's own that it has since removed. */
+const GONE_ROLE = 'A role no longer on record';
+
 const DAY = 86_400_000;
 
 const daysBetween = (from: string, to: string) =>
@@ -108,7 +117,7 @@ const daysBetween = (from: string, to: string) =>
 const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 
-type Deps = Pick<GovernanceDependencies, 'teams' | 'today'>;
+type Deps = Pick<GovernanceDependencies, 'teams' | 'ownRoles' | 'today'>;
 
 /** The funder's today, which a rule's days left are counted from. */
 export const funderToday = (deps: Pick<GovernanceDependencies, 'today'>, tx: Tx) =>
@@ -120,6 +129,7 @@ export const funderToday = (deps: Pick<GovernanceDependencies, 'today'>, tx: Tx)
 async function namer(deps: Deps, tx: Tx, rows: readonly RuleRow[]) {
   const day = await funderToday(deps, tx);
   const teams = rows.some((row) => row.holder_kind === 'team') ? await deps.teams(tx) : [];
+  const held = rows.some((row) => row.holder_kind === 'role') ? await consoleRoles(deps, tx) : [];
   const boardIds = rows.flatMap((row) => row.holder_board_id ?? []);
   const boards =
     boardIds.length === 0
@@ -129,9 +139,7 @@ async function namer(deps: Deps, tx: Tx, rows: readonly RuleRow[]) {
           .select(['id', 'name'])
           .where('id', 'in', boardIds)
           .execute();
-  const names = new Map(
-    [...consoleRoles, ...teams, ...boards].map(({ id, name }) => [id, name] as const),
-  );
+  const names = new Map([...held, ...teams, ...boards].map(({ id, name }) => [id, name] as const));
   return (row: RuleRow): DelegationRule => {
     const holder = holderOf(row);
     return {
@@ -143,7 +151,7 @@ async function namer(deps: Deps, tx: Tx, rows: readonly RuleRow[]) {
       approvers: row.approvers,
       holderKind: row.holder_kind as HolderKind,
       holder,
-      holderName: names.get(holder) ?? holder,
+      holderName: names.get(holder) ?? (row.holder_kind === 'role' ? GONE_ROLE : holder),
       note: row.note,
       endsOn: row.ends_on,
       daysLeft: row.ends_on === null ? null : daysBetween(day, row.ends_on),
@@ -231,7 +239,7 @@ export function delegationHandlers(deps: GovernanceDependencies) {
   async function checkHolder(tx: Tx, { holderKind, holder }: DelegationRuleInput) {
     const problem = field('holder', governanceMessages.holder);
     if (holderKind === 'role') {
-      if (!consoleRoles.some((role) => role.id === holder)) throw problem;
+      if (!(await consoleRoles(deps, tx)).some((role) => role.id === holder)) throw problem;
       return;
     }
     if (!isId(holder)) throw problem;
@@ -263,12 +271,13 @@ export function delegationHandlers(deps: GovernanceDependencies) {
       .orderBy('id')
       .execute();
     const teams = (await deps.teams(tx)).filter((team) => !team.archived);
+    const held = await consoleRoles(deps, tx);
     const approves = await deps.approvesByRole(
       tx,
-      consoleRoles.map((role) => role.id),
+      held.map((role) => role.id),
     );
     return {
-      roles: consoleRoles.map((role) => ({
+      roles: held.map((role) => ({
         ...role,
         approves: [...(approves.get(role.id) ?? [])],
       })),

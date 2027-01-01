@@ -768,6 +768,7 @@ describe('an award after it is made', () => {
               approvals: 0,
               requiredApprovals: 1,
               canDecide: true,
+              needsAuthority: false,
             },
             past: {
               maximumMinor: 1_500_000,
@@ -833,6 +834,7 @@ describe('an award after it is made', () => {
               approvals: 0,
               requiredApprovals: 1,
               canDecide: false,
+              needsAuthority: false,
             },
           },
         ],

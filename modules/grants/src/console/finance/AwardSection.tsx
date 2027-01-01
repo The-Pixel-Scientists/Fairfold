@@ -801,6 +801,14 @@ function VariationRow({
           </ul>
         </Notice>
       )}
+      {canApprove &&
+        variation.status === 'waiting' &&
+        variation.approval?.needsAuthority === true && (
+          <p className="text-body text-muted">
+            This needs the approval of someone who holds the delegated authority for the amount,
+            which you do not.
+          </p>
+        )}
       {decidable && (
         <div className="flex flex-col gap-3">
           {variation.past?.authority === true && !canExceed ? (

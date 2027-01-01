@@ -188,7 +188,7 @@ export function owedHandlers(deps: FinanceDependencies) {
   const rows = owedRows(deps);
   const { refuse } = rows;
   const answer = (tx: Tx, context: FinanceContext, owedId: string): Promise<OwedDetail> =>
-    reads.detail(tx, context.membership, owedId);
+    reads.detail(tx, context, owedId);
 
   const getOwedOverview = ({ tx }: Args<unknown>): Promise<OwedOverview> => reads.overview(tx);
 

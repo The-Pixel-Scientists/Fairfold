@@ -152,6 +152,7 @@ export const approval = (overrides: Record<string, unknown> = {}) => ({
   approvals: 0,
   requiredApprovals: 2,
   canDecide: true,
+  needsAuthority: false,
   ...overrides,
 });
 

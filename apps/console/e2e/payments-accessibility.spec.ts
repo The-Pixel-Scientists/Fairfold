@@ -70,6 +70,7 @@ const approval = (requiredApprovals: number) => ({
   approvals: 0,
   requiredApprovals,
   canDecide: true,
+  needsAuthority: false,
 });
 
 const run = {

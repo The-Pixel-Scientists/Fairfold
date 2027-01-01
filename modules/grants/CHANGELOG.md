@@ -61,6 +61,8 @@ release brought is on the
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: every part of setting up a round, each part of a
   submission and its grant, reviewers' scores, votes, labels and saved views.
+- A variation is offered for approval only to somebody whose delegated authority
+  covers it.
 
 ## v1.2.2
 

@@ -265,6 +265,7 @@ const noWorkflow: WorkflowService = () => ({
   withdraw: withoutWorkflow,
   state: withoutWorkflow,
   read: withoutWorkflow,
+  standing: withoutWorkflow,
   list: withoutWorkflow,
   authority: withoutWorkflow,
   holds: withoutWorkflow,

@@ -550,8 +550,9 @@ function Version({
         )}
         {status === 'proposed' && canApprove && version.approval?.canDecide !== true && (
           <p className="text-body text-muted">
-            These details are waiting for another approver: you entered them, or you have already
-            approved them.
+            {version.approval?.needsAuthority === true
+              ? 'These details need the approval of someone who holds the delegated authority for bank details, which you do not.'
+              : 'These details are waiting for another approver: you entered them, or you have already approved them.'}
           </p>
         )}
         {status === 'proposed' && canPropose && version.proposedBy === me && (

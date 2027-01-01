@@ -369,11 +369,7 @@ export function owedReads(deps: FinanceDependencies) {
     };
   }
 
-  async function detail(
-    tx: Tx,
-    membership: FinanceContext['membership'],
-    owedId: string,
-  ): Promise<OwedDetail> {
+  async function detail(tx: Tx, context: FinanceContext, owedId: string): Promise<OwedDetail> {
     const [held] = await readHeld(tx, { id: owedId });
     if (held === undefined) throw deps.notFound();
     const { row, facts } = held;
@@ -445,8 +441,7 @@ export function owedReads(deps: FinanceDependencies) {
       .execute();
     const approvals = await approvalSummaries(
       tx,
-      membership,
-      'approve_write_off',
+      context,
       writeOffs.map((writeOff) => writeOff.approval_request_id),
     );
     const settings = await readOwedSettings(tx);
@@ -536,7 +531,7 @@ export function owedReads(deps: FinanceDependencies) {
           approvals: approval?.approvals ?? 0,
           requiredApprovals: approval?.requiredApprovals ?? 0,
           canDecide: waiting && approval?.canDecide === true,
-          canWithdraw: waiting && writeOff.created_by === membership.id,
+          canWithdraw: waiting && writeOff.created_by === context.membership.id,
           by: by(writeOff.created_by),
           askedAt: iso(writeOff.created_at),
           settledBy: by(writeOff.settled_by),

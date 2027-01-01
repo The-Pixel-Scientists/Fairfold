@@ -220,6 +220,45 @@ describe('a request under delegated authority', () => {
     expect(second).toMatchObject({ status: 'approved', approvals: 2 });
   });
 
+  it('may be held by a role the organisation made, and says who may decide each (#1186, #1187)', async () => {
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'app.tenant_role', {
+        tenant_id: tenant.id,
+        key: 'custom_signatory',
+        name: 'Signatory',
+        description: '',
+        permissions: ['grants.data.export'],
+        created_by: byRole.id,
+        updated_by: byRole.id,
+      }),
+    );
+    const signatory = await addActor(tenant, [...APPROVER_ROLES, 'custom_signatory']);
+    answer = {
+      source: 'rules',
+      rules: [
+        rule({ holderKind: 'role', holder: 'custom_signatory' }),
+        rule({ holderKind: 'role', holder: 'custom_removed' }),
+      ],
+    };
+    const id = await ask();
+    const standing = (actor: Actor) =>
+      asActor(service, actor, async (workflow) => (await workflow.standing([id])).get(id));
+    expect(await standing(signatory)).toBe('may_decide');
+    expect(await standing(outsider)).toBe('not_holder');
+    expect(await standing(requester)).not.toBe('may_decide');
+
+    const decided = await asActor(service, signatory, (workflow) =>
+      workflow.decide(id, { outcome: 'approve' }),
+    );
+    expect(decided).toMatchObject({
+      status: 'approved',
+      authority: {
+        roles: expect.arrayContaining(['Signatory', 'A role no longer on record']) as string[],
+      },
+    });
+    expect(await standing(signatory)).toBeUndefined();
+  });
+
   it('is held to its authority by the database, whatever the server does', async () => {
     answer = { source: 'rules', rules: [rule({ holderKind: 'team', holder: team })] };
     const id = await ask();

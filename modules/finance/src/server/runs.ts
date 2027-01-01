@@ -189,7 +189,7 @@ export function runHandlers(deps: FinanceDependencies) {
   /** The runs as a list answers them, in the order given, with each run's approval. */
   async function summaries(
     tx: Tx,
-    member: FinanceContext['membership'],
+    context: FinanceContext,
     rows: readonly RunRow[],
   ): Promise<{ summary: PaymentRunSummary; approval: ApprovalSummary | null }[]> {
     if (rows.length === 0) return [];
@@ -212,7 +212,7 @@ export function runHandlers(deps: FinanceDependencies) {
       )
     ).flat();
     const requests = await requestsOf(tx, ids);
-    const approvals = await approvalSummaries(tx, member, PAYMENT_RUN_STEP, [...requests.values()]);
+    const approvals = await approvalSummaries(tx, context, [...requests.values()]);
     return rows.map((row) => {
       const total = totals.find((found) => found.run_id === row.id);
       const approval = approvals.get(requests.get(row.id) ?? '');
@@ -373,7 +373,7 @@ export function runHandlers(deps: FinanceDependencies) {
   async function view(tx: Tx, context: FinanceContext, runId: string): Promise<PaymentRun> {
     const row = await selectRuns(tx).where('id', '=', runId).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
-    const [found] = await summaries(tx, context.membership, [row]);
+    const [found] = await summaries(tx, context, [row]);
     if (found === undefined) throw deps.notFound();
     const problem =
       row.status === 'submitted'
@@ -537,7 +537,7 @@ export function runHandlers(deps: FinanceDependencies) {
     const last = shown.at(-1);
     const totals = await counted.orderBy('r.currency').execute();
     return {
-      runs: (await summaries(tx, context.membership, shown)).map(({ summary }) => summary),
+      runs: (await summaries(tx, context, shown)).map(({ summary }) => summary),
       totals: {
         runs: totals.reduce((sum, row) => sum + Number(row.runs), 0),
         amounts: totals.map((row) => ({
@@ -866,11 +866,7 @@ export function runHandlers(deps: FinanceDependencies) {
     if (row.status === 'paid' || row.status === 'cancelled') throw refuse('runClosed');
     const requestId = (await requestsOf(tx, [row.id])).get(row.id);
     if (requestId !== undefined) {
-      const [approval] = [
-        ...(
-          await approvalSummaries(tx, context.membership, PAYMENT_RUN_STEP, [requestId])
-        ).values(),
-      ];
+      const [approval] = [...(await approvalSummaries(tx, context, [requestId])).values()];
       if (approval?.status === 'pending') {
         // Only whoever asked can withdraw the request. Cancelled by anyone else, the run
         // would go and leave its request waiting in the approvers' lists, where nobody

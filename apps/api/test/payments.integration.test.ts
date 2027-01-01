@@ -42,7 +42,7 @@ import { buildApp } from '../src/app.ts';
 import { loadConfig, Secret } from '../src/config.ts';
 import { openDatabase } from '../src/database.ts';
 import { createLogger } from '../src/logger.ts';
-import { composeModules } from '../src/modules.ts';
+import { composeModules, delegatedAuthority } from '../src/modules.ts';
 import { approvalKinds, createWorkflowService } from '../src/platform/approvals/index.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
@@ -77,7 +77,7 @@ const api = await buildApp({
   checkDatabase: () => database.check(),
   inTenant: database.inTenant,
   auth: auth.module,
-  workflow: createWorkflowService(approvalKinds, () => Promise.resolve()),
+  workflow: createWorkflowService(approvalKinds, () => Promise.resolve(), delegatedAuthority),
   ...composeModules({
     publicTenants: database.publicTenants,
     jobs,
@@ -149,7 +149,13 @@ interface Version {
   activeFrom: string | null;
   verifiedBy: string[];
   sameDetailsElsewhere: boolean;
-  approval: { approvals: number; requiredApprovals: number; status: string; canDecide: boolean };
+  approval: {
+    approvals: number;
+    requiredApprovals: number;
+    status: string;
+    canDecide: boolean;
+    needsAuthority: boolean;
+  };
 }
 
 interface Run {
@@ -2686,6 +2692,58 @@ describe('how many approvers a step needs', () => {
     );
     expect(heldUpBy).toEqual([expect.objectContaining({ payeePartyId: self })]);
     expect(heldUpBy[0]?.approvers).toHaveLength(1);
+  });
+
+  it('is offered only to whoever holds the delegated authority, a role of the organisation’s own among them (#1186, #1187)', async () => {
+    await switchModule(tenantB, 'governance');
+    const rule = await asMigratorIn(tenantB.id, async (client) => {
+      const by = { created_by: admin.id, updated_by: admin.id };
+      await insertRow(client, 'app.tenant_role', {
+        tenant_id: tenantB.id,
+        key: 'custom_signatory',
+        name: 'Signatory',
+        description: '',
+        permissions: [
+          'finance.payments.read',
+          'finance.payment_runs.approve',
+          'platform.approvals.decide',
+        ],
+        ...by,
+      });
+      return insertRow(client, 'governance.delegation_rule', {
+        tenant_id: tenantB.id,
+        duty: 'Approve payment runs',
+        action: 'payment',
+        approvers: 1,
+        holder_kind: 'role',
+        holder_role: 'custom_signatory',
+        ...by,
+      });
+    });
+    const holder = await addActor(tenantB, ['custom_signatory']);
+    await addRequest(tenantB, hall, { id: clerkB.id, token: clerkB.token });
+    const run = await ok<Run>(call(clerkB, 'POST', '/runs', {}), 201);
+    await ok(call(clerkB, 'POST', `/runs/${run.id}/submit`));
+    const seen = async (actor: Actor) => {
+      const { approval } = await ok<{ approval: Version['approval'] }>(
+        call(actor, 'GET', `/runs/${run.id}`),
+      );
+      return { canDecide: approval.canDecide, needsAuthority: approval.needsAuthority };
+    };
+    // Each page agrees with what pressing the button would do.
+    expect(await seen(signerB)).toEqual({ canDecide: false, needsAuthority: true });
+    expect((await call(signerB, 'POST', `/runs/${run.id}/approve`)).status).toBe(403);
+    expect(await seen(clerkB)).toEqual({ canDecide: false, needsAuthority: false });
+    expect(await seen(holder)).toEqual({ canDecide: true, needsAuthority: false });
+    expect(await ok<Run>(call(holder, 'POST', `/runs/${run.id}/approve`))).toMatchObject({
+      status: 'approved',
+    });
+
+    await asMigratorIn(tenantB.id, (client) =>
+      client.query('DELETE FROM governance.delegation_rule WHERE id = $1', [rule]),
+    );
+    await switchModule(tenantB, 'governance', false);
+    await ok(call(clerkB, 'POST', `/runs/${run.id}/cancel`));
   });
 });
 

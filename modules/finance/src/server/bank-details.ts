@@ -146,7 +146,7 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
   /** The versions as the routes answer them, in the order given. */
   async function views(
     tx: Tx,
-    member: FinanceContext['membership'],
+    context: FinanceContext,
     rows: readonly VersionRow[],
   ): Promise<BankDetailsVersion[]> {
     if (rows.length === 0) return [];
@@ -171,13 +171,12 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
     ]);
     const approvals = await approvalSummaries(
       tx,
-      member,
-      BANK_DETAILS_STEP,
+      context,
       links.map((link) => link.approval_request_id),
     );
     const elsewhere = await usedElsewhere(tx, rows);
     // A role says whether its holder sees the name, as well as whether they approve (ADR 0043).
-    const accountNames = member.permissions.has('finance.account_names.read')
+    const accountNames = context.membership.permissions.has('finance.account_names.read')
       ? await namesToCheck(tx, deps.vault, rows)
       : new Map<string, string>();
     const now = new Date();
@@ -219,7 +218,7 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
   async function view(tx: Tx, context: FinanceContext, versionId: string) {
     const row = await readRow(tx, versionId);
     if (row === undefined) throw deps.notFound();
-    const [found] = await views(tx, context.membership, [row]);
+    const [found] = await views(tx, context, [row]);
     if (found === undefined) throw deps.notFound();
     return found;
   }
@@ -349,7 +348,7 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
     return {
       payeePartyId: partyId,
       payeeName: name,
-      versions: await views(tx, context.membership, rows),
+      versions: await views(tx, context, rows),
     };
   }
 

@@ -217,6 +217,8 @@ export interface GovernanceDependencies {
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   /** The tenant's teams, archived ones included, through the platform (ADR 0016). */
   readonly teams: (tx: Tx) => Promise<readonly TeamName[]>;
+  /** The roles the organisation has made itself, which it may give authority to as it does a shipped one (#1186). */
+  readonly ownRoles: (tx: Tx) => Promise<readonly { readonly id: string; readonly name: string }[]>;
   /** What each of these roles may approve, with the organisation's own changes to its roles. */
   readonly approvesByRole: (
     tx: Tx,

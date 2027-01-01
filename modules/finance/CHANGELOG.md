@@ -33,6 +33,8 @@ release brought is on the
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: money owed, finance references, the ledger layout and
   the link to the accounts.
+- A payment run or new bank details are offered for approval only to somebody whose
+  delegated authority covers them. Anyone else is told who has to approve.
 
 ## v1.2.2
 
