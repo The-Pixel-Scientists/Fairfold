@@ -55,8 +55,12 @@ export function FieldSections() {
   const use = useCan('field.work.use');
   const manage = useCan('field.settings.manage');
   const sections = [
-    { to: FIELD_PATH, label: 'Overview' },
-    ...(use ? [{ to: SENDS_PATH, label: 'Everything sent' }] : []),
+    ...(use
+      ? [
+          { to: FIELD_PATH, label: 'Overview' },
+          { to: SENDS_PATH, label: 'Everything sent' },
+        ]
+      : []),
     ...(manage
       ? [
           { to: DEVICES_PATH, label: 'Phones' },

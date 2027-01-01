@@ -23,7 +23,8 @@ export function SectionNav() {
     <SectionTabs
       label="Recruitment sections"
       sections={[
-        { to: RECRUITMENT_PATH, label: 'Overview' },
+        // What waits for somebody is about the people who applied.
+        ...(see ? [{ to: RECRUITMENT_PATH, label: 'Overview' }] : []),
         { to: VACANCIES_PATH, label: 'Vacancies' },
         ...(see
           ? [

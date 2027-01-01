@@ -20,6 +20,7 @@ release brought is on the
   answer to a proposal. An earlier answer is kept in the history.
 - Correcting a decision's votes, or the organisations it is about, keeps what
   they were. Removing a decision keeps its wording and votes.
+- The tabs leave out the pages somebody may not read.
 
 ## v1.2.0
 

@@ -33,6 +33,7 @@ release brought is on the
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: money owed, finance references, the ledger layout and
   the link to the accounts.
+- The tabs leave out the pages somebody may not read.
 
 ## v1.2.2
 

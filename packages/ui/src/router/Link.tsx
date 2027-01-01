@@ -11,8 +11,10 @@ export interface LinkProps extends Omit<ComponentProps<'a'>, 'href'> {
   /**
    * For a section in navigation: while a page under `to` is open, such as
    * `/settings/look` under `/settings`, the link gets `aria-current="true"`.
+   * A path, for a link that leads to one page of a section, says where the
+   * section starts.
    */
-  section?: boolean;
+  section?: boolean | string;
 }
 
 /**
@@ -51,12 +53,16 @@ export function Link({ to, section = false, onClick, target, children, ...rest }
   const { location: destination, href } = resolveAppPath(basePath, to);
   const here = trimSlashes(location.pathname);
   const there = trimSlashes(destination.pathname);
+  const within =
+    typeof section === 'string'
+      ? trimSlashes(resolveAppPath(basePath, section).location.pathname)
+      : there;
   const current =
     here === there
       ? holdsSearch(location.search, destination.search)
         ? 'page'
         : undefined
-      : section && here.startsWith(`${there}/`)
+      : section !== false && (here === within || here.startsWith(`${within}/`))
         ? 'true'
         : undefined;
 

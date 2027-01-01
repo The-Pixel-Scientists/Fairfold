@@ -13,6 +13,7 @@ release brought is on the
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: an event's attendees, a story's pictures and the
   mailing service's key.
+- The tabs leave out the pages somebody may not read.
 
 ## v1.2.2
 

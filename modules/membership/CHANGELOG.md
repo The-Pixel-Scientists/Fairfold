@@ -21,6 +21,7 @@ release brought is on the
   plan, goals and activities.
 - A member's history leaves out their development for somebody who may not read
   it.
+- The tabs leave out the pages somebody may not read.
 
 ## v1.2.0
 

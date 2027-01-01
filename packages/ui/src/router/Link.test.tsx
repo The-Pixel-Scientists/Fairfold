@@ -188,6 +188,12 @@ describe('Router: links', () => {
           <Link to="/settings/look" section>
             Look section
           </Link>
+          <Link to="/settings/currencies" section="/settings">
+            First page of settings
+          </Link>
+          <Link to="/other/first" section="/other">
+            First page of another
+          </Link>
         </>
       );
     }
@@ -200,6 +206,8 @@ describe('Router: links', () => {
     expect(current('Settings page')).toBeNull();
     expect(current('Set section')).toBeNull();
     expect(current('Look section')).toBe('page');
+    expect(current('First page of settings')).toBe('true');
+    expect(current('First page of another')).toBeNull();
   });
 
   it('marks a link that filters a list only while that filter is on', () => {

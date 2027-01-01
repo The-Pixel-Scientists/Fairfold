@@ -47,6 +47,9 @@ role under **Settings**, then
 [**Wording**](settings-and-theme.md#use-your-own-words); a role keeps its
 permissions whatever it is called.
 
+The menu shows somebody a tool only when they can open a page in it, and its
+link leads to the first page they may read.
+
 | Role                  | What it lets someone do                                                                                                                                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Administrator         | Change settings, switch modules, manage the team, read the audit log, download the 360Giving file and the warehouse snapshot, and save publisher details. It does not let someone read applications, record decisions or release them |

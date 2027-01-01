@@ -86,11 +86,15 @@ const sections = [
 
 /** The way between Communications' own pages, under the title of each. */
 export function EngageSections() {
+  const read = useCan('engage.mailings.read');
   const page = useCan('engage.page.manage');
   return (
     <SectionTabs
       label="Communications sections"
-      sections={page ? [...sections, { to: PUBLIC_PAGE_PATH, label: 'Public page' }] : sections}
+      sections={[
+        ...(read ? sections : []),
+        ...(page ? [{ to: PUBLIC_PAGE_PATH, label: 'Public page' }] : []),
+      ]}
     />
   );
 }

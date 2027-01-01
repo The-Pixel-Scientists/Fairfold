@@ -39,7 +39,7 @@ function Navigation({ groups }: { groups: readonly NavigationGroup[] }) {
             <ul aria-labelledby={id} className="flex flex-col gap-1">
               {group.items.map((item) => (
                 <li key={item.to}>
-                  <Link to={item.to} section className={navLinkClassName}>
+                  <Link to={item.to} section={item.section} className={navLinkClassName}>
                     {item.label}
                   </Link>
                 </li>

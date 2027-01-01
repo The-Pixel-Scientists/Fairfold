@@ -15,6 +15,8 @@ release brought is on the
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: interview times, checks, scores, and an advert's
   questions and selection.
+- Recruitment opens on the first page somebody may read, so viewing vacancies and
+  figures is enough on its own.
 
 ## v1.2.0
 
