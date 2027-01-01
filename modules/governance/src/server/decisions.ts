@@ -213,6 +213,20 @@ const sameSubjects = (before: readonly SubjectRow[], after: readonly string[]) =
   before.length === after.length &&
   after.every((id) => before.some((row) => row.organisation_id === id));
 
+/**
+ * Who voted which way, and the organisations a decision was about, as they
+ * stood before a change: a line for each, by id. Somebody erased since is
+ * named by nothing here, as in the record's own votes.
+ */
+const votesBefore = (votes: readonly VoteRow[]) => ({
+  'governance.vote.choice': votes.map((vote) => `${vote.person_id} ${vote.choice}`).join('\n'),
+});
+const subjectsBefore = (subjects: readonly SubjectRow[]) => ({
+  'governance.decision_subject.organisation_id': subjects
+    .map((subject) => subject.organisation_id)
+    .join('\n'),
+});
+
 /** Each organisation is on the shared record. */
 export async function checkSubjects(
   deps: GovernanceDependencies,
@@ -526,8 +540,10 @@ export function decisionHandlers(deps: GovernanceDependencies) {
     const conflicts = await checkConflicts(tx, board, input.body);
     const values = written(input.body);
     const changes = changesBetween('governance.decision_record', { ...found }, values, ['body']);
-    const revoted = !sameVotes(await votesOf(tx, [decisionId]), namedVotes, conflicts);
-    const resubjected = !sameSubjects(await subjectsOf(tx, [decisionId]), subjectIds);
+    const votes = await votesOf(tx, [decisionId]);
+    const subjects = await subjectsOf(tx, [decisionId]);
+    const revoted = !sameVotes(votes, namedVotes, conflicts);
+    const resubjected = !sameSubjects(subjects, subjectIds);
     if (Object.keys(changes).length === 0 && !revoted && !resubjected) return one(tx, found);
     await governanceDb(tx)
       .updateTable('governance.decision_record')
@@ -540,7 +556,7 @@ export function decisionHandlers(deps: GovernanceDependencies) {
         .where('decision_id', '=', decisionId)
         .execute();
       await writeVotes(tx, decisionId, namedVotes, conflicts);
-      // Named without its values: who voted which way is in the record, not the log.
+      // Named without its values: who voted which way is not for the log. It is kept beside it.
       changes['governance.vote.choice'] = {};
       if (conflicts.size > 0) changes['governance.vote.conflict_interest_id'] = {};
     }
@@ -556,9 +572,13 @@ export function decisionHandlers(deps: GovernanceDependencies) {
       action: 'governance.decision_record.corrected',
       entityId: decisionId,
       changes,
-      ...(changes['governance.decision_record.body'] === undefined
-        ? {}
-        : { earlier: { 'governance.decision_record.body': found.body } }),
+      earlier: {
+        ...(changes['governance.decision_record.body'] !== undefined && {
+          'governance.decision_record.body': found.body,
+        }),
+        ...(revoted && votesBefore(votes)),
+        ...(resubjected && subjectsBefore(subjects)),
+      },
     });
     return one(tx, await readDecision(tx, decisionId));
   }
@@ -566,6 +586,8 @@ export function decisionHandlers(deps: GovernanceDependencies) {
   async function removeDecision({ tx, context, input }: Args<DecisionParams>): Promise<undefined> {
     const { decisionId } = input.params;
     const { row: found } = await openDecision(tx, decisionId);
+    const votes = await votesOf(tx, [decisionId]);
+    const subjects = await subjectsOf(tx, [decisionId]);
     await reopenProposal(tx, context, decisionId);
     await governanceDb(tx)
       .deleteFrom('governance.decision_record')
@@ -577,8 +599,15 @@ export function decisionHandlers(deps: GovernanceDependencies) {
       changes: {
         'governance.decision_record.board_id': { before: found.board_id },
         'governance.decision_record.meeting_id': { before: found.meeting_id },
+        'governance.decision_record.title': { before: found.title },
         'governance.decision_record.outcome': { before: found.outcome },
         'governance.decision_record.decided_on': { before: found.decided_on },
+      },
+      // Written after the row has gone, so what it said stays as long as the event does.
+      earlier: {
+        'governance.decision_record.body': found.body,
+        ...votesBefore(votes),
+        ...subjectsBefore(subjects),
       },
     });
     return undefined;

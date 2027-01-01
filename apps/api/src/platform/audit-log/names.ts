@@ -16,6 +16,10 @@ type Changes = AuditEvent['changes'];
 const PARTY = /\.(?:donor|supplier)_party_id$/;
 const FUND = /\.fund_id$/;
 
+/** Earlier values kept as a line for each person or organisation, by id. */
+const LISTS = new Set(['governance.vote.choice', 'governance.decision_subject.organisation_id']);
+const LINE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gm;
+
 const idsIn = (events: readonly { readonly changes: Changes }[], field: RegExp): string[] => [
   ...new Set(
     events.flatMap(({ changes }) =>
@@ -80,4 +84,33 @@ export async function withNames<Event extends { readonly changes: Changes }>(
       ]),
     ),
   }));
+}
+
+/**
+ * What lists said before, with names for the ids their lines start with.
+ * An erased person has no name to give, so their line keeps the id.
+ */
+export async function withNamesInLists(
+  tx: TenantTransaction,
+  said: ReadonlyMap<string, ReadonlyMap<string, string>>,
+): Promise<ReadonlyMap<string, ReadonlyMap<string, string>>> {
+  const ids = [...said.values()].flatMap((fields) =>
+    [...fields].flatMap(([field, value]) => (LISTS.has(field) ? (value.match(LINE_ID) ?? []) : [])),
+  );
+  if (ids.length === 0) return said;
+  const names = new Map(await organisationNames(tx, ids));
+  for (const [id, { name, current }] of await peopleByIds(tx, ids)) {
+    if (name !== null && current) names.set(id, name);
+  }
+  return new Map(
+    [...said].map(([event, fields]) => [
+      event,
+      new Map(
+        [...fields].map(([field, value]) => [
+          field,
+          LISTS.has(field) ? value.replace(LINE_ID, (id) => names.get(id) ?? id) : value,
+        ]),
+      ),
+    ]),
+  );
 }

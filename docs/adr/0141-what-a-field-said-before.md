@@ -27,7 +27,10 @@ field, tied to the audit event that records the change.
 - It goes with the event when the audit log's time is up, with the person when
   they are erased, and with the record: a module whose records can be deleted
   gives the table the trigger `app.forget_earlier_values()`. Nothing more is
-  kept about somebody once they are erased.
+  kept about somebody once they are erased. A removal staff make may keep what
+  the record said last beside its own event, as one of a decision does.
+- Who voted which way in a decision is kept by id, a line for each, and the
+  group's history puts the names in. With the person erased, the id names nobody.
 - No role can change a row.
 
 An applicant's own changes to their name, address and organisation stay in

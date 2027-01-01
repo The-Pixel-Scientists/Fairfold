@@ -21,7 +21,7 @@ import { ApiError } from '../../problems.ts';
 import type { TenantTransaction } from '../../database.ts';
 import type { MemberContext } from '../../context.ts';
 import { readAuditPage } from './handler.ts';
-import { withNames } from './names.ts';
+import { withNames, withNamesInLists } from './names.ts';
 
 type Event = AuditEventPage['events'][number];
 
@@ -143,9 +143,12 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
         ...(parts.length === 0 ? {} : { alsoEntityIds: parts.map((part) => part.id) }),
       },
     );
-    const said = await earlierValues(
+    const said = await withNamesInLists(
       tx,
-      page.events.map((event) => event.id),
+      await earlierValues(
+        tx,
+        page.events.map((event) => event.id),
+      ),
     );
     const events = await withNames(tx, page.events, context.membership.permissions, {
       people: true,

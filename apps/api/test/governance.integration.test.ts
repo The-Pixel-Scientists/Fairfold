@@ -422,7 +422,7 @@ describe('meetings and decisions', () => {
       'governance.decision_record.outcome': { before: 'Carried', after: 'Carried as amended' },
     });
 
-    // The group's history shows what the wording said (ADR 0141), until the decision goes.
+    // The group's history shows what the wording said (ADR 0141).
     await answer(send('PUT', url, wording({ ...carried, text: 'Other words.' })));
     const said = async () =>
       (
@@ -432,10 +432,15 @@ describe('meetings and decisions', () => {
       ).events.flatMap(({ changes }) => changes['governance.decision_record.body']?.before ?? []);
     expect(await said()).toEqual([body.text]);
 
+    // The words before a correction go with the decision. What it said last stays with its removal.
     expect((await send('DELETE', url)).statusCode).toBe(204);
     expect(
-      await rowsOf(t.tenantA, 'SELECT value FROM app.earlier_value WHERE value = $1', [body.text]),
-    ).toEqual([]);
+      await rowsOf(
+        t.tenantA,
+        'SELECT field_id, value FROM app.earlier_value WHERE entity_id = $1 ORDER BY field_id',
+        [made.id],
+      ),
+    ).toEqual([{ field_id: 'governance.decision_record.body', value: 'Other words.' }]);
     const listed = await answer<{ decisions: Decision[] }>(
       send('GET', `${BOARDS}/${board.id}/decisions`),
     );
@@ -815,6 +820,18 @@ describe('the people in governance', () => {
       (row) => row.entity_id === made.id,
     );
     expect(corrected?.changes['governance.vote.choice']).toEqual({});
+    // The log says that the votes changed. The group's history says what they were, by name.
+    const history = await answer<{
+      events: { action: string; changes: Record<string, { before?: string }> }[];
+    }>(send('GET', `${BOARDS}/${board.id}/history`));
+    const before = history.events.find(
+      ({ action }) => action === 'governance.decision_record.corrected',
+    )?.changes['governance.vote.choice']?.before;
+    expect(before?.split('\n').toSorted()).toEqual([
+      'Ada Byron for',
+      'Grace Hopper against',
+      'Hedy Lamarr recused',
+    ]);
 
     const listed = await answer<{ decisions: Decision[] }>(
       send('GET', `${BOARDS}/${board.id}/decisions`),
@@ -822,6 +839,13 @@ describe('the people in governance', () => {
     );
     expect(listed.decisions.find(({ id }) => id === made.id)?.namedVotes).toHaveLength(1);
     expect((await send('DELETE', `${DECISIONS}/${made.id}`)).statusCode).toBe(204);
+    expect(
+      await rowsOf(
+        t.tenantA,
+        "SELECT value FROM app.earlier_value WHERE entity_id = $1 AND field_id = 'governance.vote.choice'",
+        [made.id],
+      ),
+    ).toEqual([{ value: `${chair} abstained` }]);
   });
 
   it("checks named votes against interests in the organisations a decision is about, by the group's rule", async () => {

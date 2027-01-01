@@ -18,6 +18,8 @@ release brought is on the
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: a board member, a meeting's attendance and a trustee's
   answer to a proposal. An earlier answer is kept in the history.
+- Correcting a decision's votes, or the organisations it is about, keeps what
+  they were. Removing a decision keeps its wording and votes.
 
 ## v1.2.0
 
