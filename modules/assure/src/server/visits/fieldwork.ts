@@ -9,7 +9,7 @@
 // the visit's findings, its checklist and the names of whom to meet, and
 // never another visit, the organisation's record or a file already kept.
 
-import { funderFormats } from '@pixel-scientists/db';
+import { funderFormats, funderToday } from '@pixel-scientists/db';
 import { formatDay, type FormatCountry } from '@pixel-scientists/domain/platform';
 import {
   MAX_ADDITION,
@@ -39,6 +39,8 @@ export const VISIT_KIND = 'assure.visit';
 const MAX_OFFERED = 200;
 const NO_NAME = 'Organisation with no name on record';
 const ITEM = 'item.';
+const NOT_YET =
+  "A visit that has taken place can't have a day after today. Change the date to the day it took place, then try again.";
 const TOO_MANY_ACTIONS = `This visit would have more than ${String(MAX_FOLLOW_UPS)} follow-up actions, the most it can hold. Remove some in the console, then send again.`;
 
 const typeWords: Readonly<Record<(typeof visitTypes)[number], string>> = {
@@ -86,13 +88,24 @@ const fieldsOf = (visit: Visit): FieldDefinition[] => [
       { value: 'no', label: 'Not yet' },
     ],
   }),
+  // The two days are asked apart, so the planned one is never taken for the one it was made on (#1204).
+  field({
+    id: 'madeOn',
+    label: 'Day it took place',
+    help: 'No later than today.',
+    kind: 'date',
+    maxLength: 10,
+    askedWhen: { fieldId: 'made', value: 'yes' },
+    past: true,
+  }),
   field({
     id: 'visitedOn',
-    label: 'Date',
-    help: 'The day it took place, or the day it is booked for.',
+    label: 'Day it is booked for',
+    help: 'Change it if the visit has moved.',
     kind: 'date',
     required: true,
     maxLength: 10,
+    askedWhen: { fieldId: 'made', value: 'no' },
   }),
   field({
     id: 'type',
@@ -121,6 +134,7 @@ const fieldsOf = (visit: Visit): FieldDefinition[] => [
 function answersOf(visit: Visit): Record<string, FieldAnswer> {
   const answers: Record<string, FieldAnswer> = {
     made: visit.planned ? 'no' : 'yes',
+    madeOn: visit.planned ? '' : visit.visitedOn,
     visitedOn: visit.visitedOn,
     type: visit.type,
     findings: visit.findings,
@@ -180,9 +194,12 @@ export function changedVisit(visit: Visit, change: FieldChange): VisitUpdate {
     } else if (kind === 'date' || kind === 'short_text') answers.set(itemId, { kind, value });
   }
   const added = change.answers['followUps'];
+  const planned = text('made', visit.planned ? 'no' : 'yes') !== 'yes';
+  // A visit taken out before the phone asked for the day it was made has its one date in `visitedOn`.
+  const madeOn = planned ? '' : text('madeOn', '');
   return {
-    visitedOn: text('visitedOn', visit.visitedOn),
-    planned: text('made', visit.planned ? 'no' : 'yes') !== 'yes',
+    visitedOn: madeOn === '' ? text('visitedOn', visit.visitedOn) : madeOn,
+    planned,
     type: visitTypes.find((known) => known === text('type', visit.type)) ?? visit.type,
     attendeePersonIds: visit.attendeePersonIds,
     findings: text('findings', visit.findings),
@@ -230,6 +247,14 @@ export function visitFieldSource(
       on: row.visitedOn,
     }));
   };
+  /** The visit with the phone's changes made, or a refusal of what no visit can hold. */
+  const updated = async (tx: Tx, visit: Visit, change: FieldChange): Promise<VisitUpdate> => {
+    const update = changedVisit(visit, change);
+    const made = !update.planned && (visit.planned || update.visitedOn !== visit.visitedOn);
+    if (made && update.visitedOn > (await funderToday(tx))) throw deps.refuse(409, NOT_YET);
+    if (update.followUps.length > MAX_FOLLOW_UPS) throw deps.refuse(409, TOO_MANY_ACTIONS);
+    return update;
+  };
   return {
     kind: VISIT_KIND,
     label: 'Monitoring visit',
@@ -256,11 +281,13 @@ export function visitFieldSource(
         subjectPartyId,
       });
     },
+    async check(tx, recordId, answers) {
+      await updated(tx, await visits.readVisitRecord(tx, recordId), { answers, photos: [] });
+    },
     async change(tx, context, recordId, change) {
       // Held, so that another phone's actions are added to and never written over.
-      const update = changedVisit(await visits.holdVisitRecord(tx, recordId), change);
-      if (update.followUps.length > MAX_FOLLOW_UPS) throw deps.refuse(409, TOO_MANY_ACTIONS);
-      await visits.changeVisit(tx, context, recordId, update);
+      const visit = await visits.holdVisitRecord(tx, recordId);
+      await visits.changeVisit(tx, context, recordId, await updated(tx, visit, change));
     },
   };
 }

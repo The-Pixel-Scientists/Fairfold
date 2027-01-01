@@ -53,6 +53,10 @@ export const fieldDefinitionSchema = z.strictObject({
   /** The most characters an answer, or one added line, may have. */
   maxLength: z.int().min(1).max(MAX_ANSWER),
   options: z.array(z.strictObject({ value: z.string(), label: z.string() })),
+  /** Asked only while another question, a choice, has this answer. Left out, it is always asked. */
+  askedWhen: z.strictObject({ fieldId: fieldIdSchema, value: z.string() }).optional(),
+  /** A `date` that has come: when it is asked, the phone wants a day no later than today. */
+  past: z.literal(true).optional(),
 });
 
 export type FieldDefinition = z.infer<typeof fieldDefinitionSchema>;
