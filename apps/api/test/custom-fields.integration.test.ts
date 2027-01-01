@@ -6,12 +6,12 @@
 // away keeps its values for when it comes back, and audit events name the
 // column, never a value.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { earlierWordsOf, expectOlderCopyRefused } from './grants-older-copy.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
-import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -193,5 +193,54 @@ describe("a funder's own fields", () => {
       { field_id: 'grants.programme.custom', value: 'Area: Not recorded' },
       { field_id: 'grants.programme.custom', value: 'Area: North' },
     ]);
+  });
+
+  it('are not saved on an organisation or a person over what a colleague saved first', async () => {
+    const motto = { ...region, key: 'motto', label: 'Motto', type: 'text', options: [] };
+    await answer(
+      t.send(t.adminA, 'PUT', settings, {
+        fields: [
+          { ...motto, records: ['organisation'] },
+          {
+            ...motto,
+            key: 'saying',
+            label: 'Saying',
+            records: ['person'],
+            classification: 'personal',
+          },
+        ],
+      }),
+    );
+    const made = await t.submitted();
+    const [ids] = await t.rows<{ organisation: string; person: string }>(
+      `SELECT a.organisation_id AS organisation, r.subject_id AS person
+         FROM grants.application a
+         JOIN party.relationship r ON r.object_id = a.organisation_id
+        WHERE a.id = $1`,
+      [made.id],
+    );
+    for (const [url, key] of [
+      [`/console/organisations/${ids?.organisation ?? ''}/fields`, 'motto'],
+      [`/console/people/${ids?.person ?? ''}/fields`, 'saying'],
+    ] as const) {
+      type Dated = Values & { updatedAt: string };
+      const read = () => answer<Dated>(t.send(t.managerA, 'GET', url));
+      const save = (words: string, openedAt: string) =>
+        t.send(t.managerA, 'PUT', url, { values: { [key]: words } }, 'console', null, undefined, {
+          [openedAtHeader]: openedAt,
+        });
+      const { updatedAt: opened } = await read();
+      const first = await answer<Dated>(save('Onwards', opened));
+      expect(first.updatedAt).not.toBe(opened);
+
+      const refused = await save('Upwards', opened);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json()).toMatchObject({ type: staleProblem.type });
+      expect(await read()).toEqual(first);
+
+      expect((await answer<Dated>(save('Upwards', first.updatedAt))).values).toEqual({
+        [key]: 'Upwards',
+      });
+    }
   });
 });

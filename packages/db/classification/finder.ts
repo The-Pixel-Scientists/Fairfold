@@ -148,6 +148,7 @@ export const finder = {
     reason_list: internal,
     feedback: internal,
     learned: internal,
+    questions_changed_at: internal,
     ...changed,
   },
   'finder.bid_question': {

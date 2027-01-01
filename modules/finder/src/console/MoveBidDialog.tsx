@@ -6,6 +6,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { LoadingState, Notice, useLoad, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { moveBid, setBidResult } from '../contracts/index.ts';
@@ -32,7 +33,7 @@ type Movable = Pick<
   | 'askedMinor'
   | 'awardedMinor'
 > &
-  Partial<Pick<Bid, 'reason' | 'feedback' | 'learned' | 'gaps'>>;
+  Partial<Pick<Bid, 'reason' | 'feedback' | 'learned' | 'gaps' | 'updatedAt'>>;
 
 type Moves = Awaited<ReturnType<typeof loadMoves>>;
 
@@ -65,6 +66,7 @@ function Form({
   const kind = stages.find(({ id }) => id === draft.stageId)?.kind ?? bid.stage.kind;
   const over = OVER.includes(kind);
   const leaving = bid.stage.kind === 'preparing' && kind !== 'preparing' && kind !== 'dropped';
+  const opened = useOpened({ updatedAt: bid.updatedAt ?? null });
   const form = useSubmit(
     [
       'stageId',
@@ -87,7 +89,7 @@ function Form({
       const params = { bidId: bid.id };
       onSaved(
         await (resultOnly
-          ? call(setBidResult, { params, body: result })
+          ? opened((options) => call(setBidResult, { params, body: result }, options))
           : call(moveBid, {
               params,
               body: {

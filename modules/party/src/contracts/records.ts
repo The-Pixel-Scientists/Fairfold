@@ -33,6 +33,7 @@ export const consoleIdentifierSchema = z.strictObject({
   scheme: identifierSchemeSchema,
   identifier: z.string(),
   verification: verificationSchema.nullable(),
+  updatedAt: z.iso.datetime(),
 });
 
 export type ConsoleIdentifier = z.infer<typeof consoleIdentifierSchema>;

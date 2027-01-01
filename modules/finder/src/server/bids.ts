@@ -34,6 +34,7 @@ import {
   blank,
   changesBetween,
   containing,
+  earlierWords,
   fieldProblem,
   finderDb,
   moneyIn,
@@ -248,6 +249,14 @@ export function bidHandlers(deps: FinderDependencies) {
     return row;
   };
 
+  /** Says that the bid's list of questions is not the one somebody else may have open (ADR 0089). */
+  const questionsMoved = (tx: Tx, bidId: string) =>
+    finderDb(tx)
+      .updateTable('finder.bid')
+      .set((eb) => ({ questions_changed_at: eb.fn<Date>('now', []) }))
+      .where('id', '=', bidId)
+      .execute();
+
   const notInFuture = async (tx: Tx, day: string | null, message: string) => {
     if (day !== null && day > (await deps.today(tx))) {
       throw deps.refuse(400, message, [{ field: 'body.sentOn', message }]);
@@ -396,6 +405,7 @@ export function bidHandlers(deps: FinderDependencies) {
       if (asks) await refuseWaiting(tx, bidId);
       await checkLinks(tx, input.body, before);
       const changes = changesBetween('finder.bid', before, after, [
+        'title',
         'funder_id',
         'fund_id',
         'owner_id',
@@ -412,7 +422,12 @@ export function bidHandlers(deps: FinderDependencies) {
           .set({ ...after, updated_by: context.membership.id })
           .where('id', '=', bidId)
           .execute();
-        await context.audit.record({ action: 'finder.bid.changed', entityId: bidId, changes });
+        await context.audit.record({
+          action: 'finder.bid.changed',
+          entityId: bidId,
+          changes,
+          earlier: earlierWords('finder.bid', before, after, ['summary']),
+        });
       }
       return refresh(args, bidId);
     },
@@ -462,7 +477,12 @@ export function bidHandlers(deps: FinderDependencies) {
           .set({ ...after, updated_by: context.membership.id })
           .where('id', '=', bidId)
           .execute();
-        await context.audit.record({ action: 'finder.bid.moved', entityId: bidId, changes });
+        await context.audit.record({
+          action: 'finder.bid.moved',
+          entityId: bidId,
+          changes,
+          earlier: earlierWords('finder.bid', before, after, ['feedback', 'learned']),
+        });
       }
       return refresh(args, bidId);
     },
@@ -488,6 +508,7 @@ export function bidHandlers(deps: FinderDependencies) {
           action: 'finder.bid.result_changed',
           entityId: bidId,
           changes,
+          earlier: earlierWords('finder.bid', before, after, ['feedback', 'learned']),
         });
       }
       return refresh(args, bidId);
@@ -527,6 +548,7 @@ export function bidHandlers(deps: FinderDependencies) {
           })),
         )
         .execute();
+      await questionsMoved(tx, bidId);
       await partsChanged(args, 'finder.bid.questions_changed', bidId);
       return refresh(args, bidId);
     },
@@ -582,6 +604,7 @@ export function bidHandlers(deps: FinderDependencies) {
         .deleteFrom('finder.bid_question')
         .where('id', '=', questionId)
         .execute();
+      await questionsMoved(args.tx, bidId);
       await partsChanged(
         args,
         'finder.bid.questions_changed',
@@ -607,6 +630,7 @@ export function bidHandlers(deps: FinderDependencies) {
           .where('position', '<>', position)
           .execute();
       }
+      await questionsMoved(tx, bidId);
       await partsChanged(args, 'finder.bid.questions_changed', bidId);
       return refresh(args, bidId);
     },

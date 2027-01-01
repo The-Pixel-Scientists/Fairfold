@@ -23,7 +23,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { PersonField } from '@pixel-scientists/ui/tool';
+import { PersonField, useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
@@ -165,16 +165,23 @@ function MatchDialog({
 }) {
   const [found, setFound] = useState<FoundPerson | null>(null);
   const undo = person.personId !== null;
+  const opened = useOpened(person);
   const form = useSubmit(
     ['personId'],
     naming(topField, async () => {
       if (!undo && found === null) {
         refuse([{ field: 'personId', message: passportMessages.person }]);
       }
-      await call(linkReceivedPerson, {
-        params: { receivedId, entryId: person.id },
-        body: { personId: undo ? null : (found?.id ?? null) },
-      });
+      await opened((options) =>
+        call(
+          linkReceivedPerson,
+          {
+            params: { receivedId, entryId: person.id },
+            body: { personId: undo ? null : (found?.id ?? null) },
+          },
+          options,
+        ),
+      );
       onDone(undo ? 'Match undone.' : 'Matched.');
     }),
   );

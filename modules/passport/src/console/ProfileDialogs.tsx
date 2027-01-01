@@ -22,7 +22,7 @@ import {
   Textarea,
   useSubmit,
 } from '@pixel-scientists/ui';
-import { PersonField } from '@pixel-scientists/ui/tool';
+import { PersonField, useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 
@@ -77,11 +77,14 @@ export function PersonDialog({
     startedOn: person?.startedOn ?? null,
     endedOn: person?.endedOn ?? null,
   });
+  const opened = useOpened(person);
   const form = useSubmit(
     ['who', 'personId', 'givenName', 'familyName', 'email', 'role', 'startedOn', 'endedOn'],
     naming(newPersonField, async () => {
       if (person !== undefined) {
-        await call(updateProfilePerson, { params: { entryId: person.id }, body: seat });
+        await opened((options) =>
+          call(updateProfilePerson, { params: { entryId: person.id }, body: seat }, options),
+        );
         onSaved('Person saved.');
         return;
       }
@@ -315,6 +318,7 @@ export function YearDialog({
   const [volunteers, setVolunteers] = useState(String(year?.volunteers ?? ''));
   const [checked, setChecked] = useState<AccountsCheck>(year?.accountsChecked ?? 'not_checked');
   const [documentId, setDocumentId] = useState(year?.documentId ?? null);
+  const opened = useOpened(year);
   const form = useSubmit(
     [
       'endedOn',
@@ -339,7 +343,9 @@ export function YearDialog({
       };
       await (year === undefined
         ? call(addProfileYear, { body })
-        : call(updateProfileYear, { params: { yearId: year.id }, body }));
+        : opened((options) =>
+            call(updateProfileYear, { params: { yearId: year.id }, body }, options),
+          ));
       onSaved(year === undefined ? 'Year added.' : 'Year saved.');
     }),
   );
@@ -430,12 +436,15 @@ export function BankDialog({
     lastFour: account?.lastFour ?? '',
     documentId: account?.documentId ?? null,
   });
+  const opened = useOpened(account);
   const form = useSubmit(
     ['accountName', 'bankName', 'lastFour', 'documentId'],
     naming(topField, async () => {
       await (account === undefined
         ? call(addBankEvidence, { body: draft })
-        : call(updateBankEvidence, { params: { accountId: account.id }, body: draft }));
+        : opened((options) =>
+            call(updateBankEvidence, { params: { accountId: account.id }, body: draft }, options),
+          ));
       onSaved(account === undefined ? 'Account added.' : 'Account saved.');
     }),
   );
@@ -497,12 +506,15 @@ export function BankDialog({
 
 export function ExtraDialog({ detail, onClose, onSaved }: DialogProps & { detail?: ExtraDetail }) {
   const [draft, setDraft] = useState({ label: detail?.label ?? '', answer: detail?.answer ?? '' });
+  const opened = useOpened(detail);
   const form = useSubmit(
     ['label', 'answer'],
     naming(topField, async () => {
       await (detail === undefined
         ? call(addExtraDetail, { body: draft })
-        : call(updateExtraDetail, { params: { detailId: detail.id }, body: draft }));
+        : opened((options) =>
+            call(updateExtraDetail, { params: { detailId: detail.id }, body: draft }, options),
+          ));
       onSaved(detail === undefined ? 'Detail added.' : 'Detail saved.');
     }),
   );

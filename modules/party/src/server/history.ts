@@ -66,6 +66,21 @@ export async function writeHistory(
     .execute();
 }
 
+/** The same for a change of a person's name made by the platform for a member, on their account page. */
+export const recordPersonChange = (
+  tx: Tx,
+  personId: string,
+  changedBy: string,
+  current: Values,
+  next: Values,
+): Promise<void> =>
+  writeHistory(
+    partyDb(tx),
+    { id: personId, kind: 'person' },
+    changedBy,
+    fieldChanges('person', current, next),
+  );
+
 /** Says that the changes from here on are an import's, or no longer, which the column's default keeps (migration 0644). */
 export async function markImport(tx: Tx, on: boolean): Promise<void> {
   await tx

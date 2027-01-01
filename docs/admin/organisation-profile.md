@@ -33,6 +33,8 @@ says when somebody last did.
 
 - To replace a document, open it and add a new version. The old one stays in
   its history, and what you have already shared does not change.
+- **History**, at the foot of **Our profile**, says who changed what and when,
+  and what it said before.
 - The people who keep the profile get an email before a document runs out, and
   another on the day.
 - **Kinds of document** sets the names, how long each lasts, how early to

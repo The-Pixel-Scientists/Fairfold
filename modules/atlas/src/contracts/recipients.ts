@@ -128,6 +128,8 @@ export const recipientSuggestionSchema = z.strictObject({
   lastAwardedOn: dateSchema,
   /** Places, by code, that their grants are in. */
   places: z.array(z.string()),
+  /** 1970, as nobody has answered yet, so that an answer given since is noticed (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 export type RecipientSuggestion = z.infer<typeof recipientSuggestionSchema>;
 

@@ -3,9 +3,10 @@
 // Bid Manager's screens at work: what each sends, and what each refuses to
 // do. How they look is checked by e2e/finder-accessibility.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ok } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi as stub } from '../testing/api.ts';
@@ -516,5 +517,61 @@ describe('the settings', () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Save settings' })).toBeNull();
+  });
+});
+
+describe('a change somebody else made first', () => {
+  const stale = { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } };
+  /** The copy each save said it was made from. */
+  const openedAts = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([, init]) => init?.method === 'PUT')
+      .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));
+  /** Refused the first time, and saved the second. */
+  const once = (after: unknown) => {
+    let told = false;
+    return () => {
+      if (told) return ok(after);
+      told = true;
+      return stale;
+    };
+  };
+
+  it('is said in the budget, which keeps what was typed and saves the second time', async () => {
+    const user = userEvent.setup();
+    stubApi({ [`PUT ${API}/bids/${ids.bid}/budget`]: once(bid) });
+    openConsole(`${AT}/bids/${ids.bid}`);
+    await user.click(await screen.findByRole('tab', { name: 'Budget' }));
+    await user.click(screen.getByRole('button', { name: 'Change the budget' }));
+    const what = (await screen.findAllByLabelText<HTMLInputElement>('What for'))[2];
+    if (what === undefined) throw new Error('There is no third line.');
+    await user.clear(what);
+    await user.type(what, 'Village halls');
+    await user.click(screen.getByRole('button', { name: 'Save budget' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(what.value).toBe('Village halls');
+    await user.click(screen.getByRole('button', { name: 'Save budget' }));
+    expect(await screen.findByText('Budget saved.')).toBeTruthy();
+    expect(openedAts()).toEqual([bid.budgetUpdatedAt, null]);
+  });
+
+  it('is said when questions are moved, and the list is read again', async () => {
+    const user = userEvent.setup();
+    const after = { ...bid, questions: bid.questions.slice(0, 1) };
+    let changed = false;
+    stubApi({
+      [`GET ${API}/bids/${ids.bid}`]: () => ok(changed ? after : bid),
+      [`PUT ${API}/bids/${ids.bid}/question-order`]: () => {
+        changed = true;
+        return stale;
+      },
+    });
+    openConsole(`${AT}/bids/${ids.bid}`);
+    await user.click(await screen.findByRole('tab', { name: 'Questions (2)' }));
+    await user.click(screen.getByRole('button', { name: /^Move up/ }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Questions (1)' })).toBeTruthy();
+    expect(openedAts()).toEqual([bid.questionsUpdatedAt]);
   });
 });

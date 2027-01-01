@@ -17,6 +17,7 @@ export const choices = (state: 'given' | 'withdrawn' | null) => ({
         channel: 'email',
         state,
         recordedAt: state === null ? null : '2027-01-04T10:00:00.000Z',
+        updatedAt: state === null ? '1970-01-01T00:00:00.000Z' : '2027-01-04T10:00:00.000Z',
       },
     ],
   },

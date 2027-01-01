@@ -14,7 +14,6 @@ export {
   submissionChange,
   submissionFieldsChange,
 } from './last-change.ts';
-export { moneyChange } from './finance/handlers.ts';
 export { emailTemplatesChange, roundPartChange } from './programme/changed.ts';
 export { auditResultChange } from './audits/handlers.ts';
 export { documentHostsChange } from './documents/hosts.ts';

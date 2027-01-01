@@ -9,7 +9,8 @@
 // page can tell when somebody has saved since.
 
 import { useSession } from '@pixel-scientists/ui';
-import { useCallback, useRef, useState } from 'react';
+import { useOpened } from '@pixel-scientists/ui/tool';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface Kept {
   values: unknown;
@@ -75,4 +76,16 @@ export function useDraft<T>(form: string, saved: T, basis = ''): Draft<T> {
     discard,
     follow,
   };
+}
+
+/**
+ * useOpened() for a form whose `basis` is when its record last changed (ADR
+ * 0089). What was typed on an older copy still counts as typed on it, however
+ * often the person leaves the page and comes back.
+ */
+export function useOpenedDraft<T>({ openedOn, follow }: Draft<T>) {
+  useEffect(() => {
+    follow(openedOn);
+  }, [follow, openedOn]);
+  return useOpened({ updatedAt: openedOn === '' ? null : openedOn });
 }

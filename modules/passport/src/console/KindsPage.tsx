@@ -16,6 +16,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addDocumentKind, updateDocumentKind } from '../contracts/index.ts';
@@ -47,6 +48,7 @@ function KindDialog({
     remind: String(kind?.remindDays ?? 30),
     archived: kind?.archived ?? false,
   });
+  const opened = useOpened(kind);
   const form = useSubmit(
     ['name', 'guidance', 'lastsMonths', 'remindDays'],
     naming(topField, async () => {
@@ -59,10 +61,13 @@ function KindDialog({
       };
       await (kind === undefined
         ? call(addDocumentKind, { body })
-        : call(updateDocumentKind, {
-            params: { kindId: kind.id },
-            body: { ...body, archived: draft.archived },
-          }));
+        : opened((options) =>
+            call(
+              updateDocumentKind,
+              { params: { kindId: kind.id }, body: { ...body, archived: draft.archived } },
+              options,
+            ),
+          ));
       onSaved(kind === undefined ? 'Kind added.' : 'Kind saved.');
     }),
   );

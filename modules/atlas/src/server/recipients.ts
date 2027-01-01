@@ -23,6 +23,7 @@ import {
 import {
   atlasDb,
   iso,
+  NEVER,
   num,
   type Args,
   type AtlasContext,
@@ -118,6 +119,46 @@ const answerKey = (ref: string | null, key: string | null) => ({
   recipient_ref: ref,
   recipient_key: ref !== null && isSharedRef(ref) ? null : key,
 });
+
+/** Who a published grant went to, or null for a person or nobody, as there is nobody to say it is. */
+async function recipientOf(tx: Tx, grantId: string) {
+  const grant = await openGrants(tx)
+    .select([
+      'g.recipient_ref',
+      'g.recipient_charity',
+      'g.recipient_company',
+      'g.recipient_key',
+      'g.recipient_name',
+    ])
+    .where('g.id', '=', grantId)
+    .executeTakeFirst();
+  if (grant === undefined || grant.recipient_name === null) return null;
+  const named = answerKey(refOf(grant), grant.recipient_key ?? nameKey(grant.recipient_name));
+  if (named.recipient_ref === null && named.recipient_key === null) return null;
+  return { named, name: grant.recipient_name };
+}
+
+/** What a colleague has already said about a recipient and an organisation, held for the save. */
+const answerFor = (tx: Tx, organisationId: string, named: ReturnType<typeof answerKey>) =>
+  atlasDb(tx)
+    .selectFrom('atlas.recipient_match')
+    .select(['same', 'updated_at'])
+    .where('organisation_id', '=', organisationId)
+    .where('recipient_ref', 'is not distinct from', named.recipient_ref)
+    .where('recipient_key', 'is not distinct from', named.recipient_key)
+    .forUpdate()
+    .executeTakeFirst();
+
+/** When somebody last said whether the recipient the body names is the organisation (ADR 0089). */
+export async function recipientAnswerChange(
+  tx: Tx,
+  { organisationId = '' }: Readonly<Record<string, string>>,
+  body: unknown,
+): Promise<Date | null> {
+  const recipient = await recipientOf(tx, (body as RecipientAnswer).grantId);
+  if (recipient === null) return null;
+  return (await answerFor(tx, organisationId, recipient.named))?.updated_at ?? NEVER;
+}
 
 /** The grants published to an organisation, from everybody, each counted once. */
 function theirs(tx: Tx, known: Known, answers: readonly Answer[]) {
@@ -239,6 +280,7 @@ async function namesakes(
       places: [
         ...new Set([...(before?.places ?? []), ...row.places.filter((place) => place !== null)]),
       ].sort(),
+      updatedAt: iso(NEVER),
     });
   }
   const sorted = [...found.values()].sort(
@@ -505,28 +547,17 @@ export function recipientHandlers(deps: AtlasDependencies) {
       const { organisationId } = input.params;
       const { grantId, same } = input.body;
       await organisation(tx, context, organisationId);
-      const grant = await openGrants(tx)
-        .select([
-          'g.recipient_ref',
-          'g.recipient_charity',
-          'g.recipient_company',
-          'g.recipient_key',
-          'g.recipient_name',
-        ])
-        .where('g.id', '=', grantId)
-        .executeTakeFirst();
-      // A grant to a person names nobody, so there is nobody to say it is.
-      if (grant === undefined || grant.recipient_name === null) throw deps.notFound();
-      const named = answerKey(refOf(grant), grant.recipient_key ?? nameKey(grant.recipient_name));
-      if (named.recipient_ref === null && named.recipient_key === null) throw deps.notFound();
+      const recipient = await recipientOf(tx, grantId);
+      if (recipient === null) throw deps.notFound();
+      const before = await answerFor(tx, organisationId, recipient.named);
       const { id: by } = context.membership;
       const { id } = await atlasDb(tx)
         .insertInto('atlas.recipient_match')
         .values((eb) => ({
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           organisation_id: organisationId,
-          ...named,
-          recipient_name: grant.recipient_name ?? '',
+          ...recipient.named,
+          recipient_name: recipient.name,
           same,
           created_by: by,
           updated_by: by,
@@ -541,7 +572,10 @@ export function recipientHandlers(deps: AtlasDependencies) {
         entityId: id,
         changes: {
           'atlas.recipient_match.organisation_id': { after: organisationId },
-          'atlas.recipient_match.same': { after: same },
+          'atlas.recipient_match.same': {
+            ...(before === undefined ? {} : { before: before.same }),
+            after: same,
+          },
         },
       });
       return funding(tx, context, organisationId);

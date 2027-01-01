@@ -97,11 +97,16 @@ const send = (
   path: string,
   body?: object,
   key: string = randomUUID(),
+  openedAt?: string,
 ) =>
   api.inject({
     method,
     url: `/api${path}`,
-    headers: { ...headersOf(member), ...(method === 'POST' ? { 'idempotency-key': key } : {}) },
+    headers: {
+      ...headersOf(member),
+      ...(method === 'POST' ? { 'idempotency-key': key } : {}),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
+    },
     ...(body === undefined ? {} : { payload: body }),
   });
 
@@ -300,7 +305,7 @@ describe("an organisation's profile", () => {
     });
     expect(same.statusCode).toBe(409);
     await ok('PUT', `${AT}/extra-details/${kept.id}`, { ...extra, answer: '' });
-    expect((await profile()).extraDetails).toEqual([
+    expect((await profile()).extraDetails).toMatchObject([
       { id: kept.id, label: 'Social media', answer: null },
     ]);
     await ok('DELETE', `${AT}/extra-details/${kept.id}`);
@@ -418,6 +423,161 @@ describe("a profile's documents", () => {
     });
     expect(refused.json<{ detail: string }>().detail).toBe(
       'This kind of document is no longer in use. Choose another.',
+    );
+  });
+});
+
+describe('a save made from an old copy', () => {
+  type Copy = { at: string; says: unknown };
+
+  /** Two saves from one copy: the second is refused and changes nothing, then goes through from the new one. */
+  const refusesStale = async (
+    path: string,
+    [first, second]: readonly [object, object],
+    now: () => Promise<Copy>,
+  ) => {
+    const save = (body: object, openedAt: string) =>
+      send(admin, 'PUT', `${AT}${path}`, body, undefined, openedAt);
+    const opened = (await now()).at;
+    const saved = await save(first, opened);
+    expect(saved.statusCode, `${path}: ${saved.body}`).toBe(200);
+    const held = await now();
+    expect(held.at, path).not.toBe(opened);
+    const late = await save(second, opened);
+    expect(late.statusCode, `${path}: ${late.body}`).toBe(409);
+    expect(late.json<{ type: string }>().type).toBe('/problems/record-changed');
+    expect(await now()).toEqual(held);
+    const again = await save(second, held.at);
+    expect(again.statusCode, `${path}: ${again.body}`).toBe(200);
+  };
+  const copyOf = (record: { updatedAt: string } | null | undefined): Copy => ({
+    at: record?.updatedAt ?? '',
+    says: record,
+  });
+  const rowOf = (rows: readonly { id: string; updatedAt: string }[], id: string): Copy =>
+    copyOf(rows.find((row) => row.id === id));
+
+  it('is refused for the details and each part of the profile, whose history keeps what it said', async () => {
+    await refusesStale(
+      '',
+      [
+        { ...details, town: 'Millbrook', worksIn: 'The north' },
+        { ...details, purpose: 'To keep two halls open.', worksIn: 'The south' },
+      ],
+      async () => copyOf((await profile()).details),
+    );
+
+    const extra = await ok<{ id: string }>('POST', `${AT}/extra-details`, {
+      label: 'Newsletter',
+      answer: 'Once a month.',
+    });
+    await refusesStale(
+      `/extra-details/${extra.id}`,
+      [
+        { label: 'Our newsletter', answer: 'Once a week.' },
+        { label: 'Our newsletter', answer: 'Every day.' },
+      ],
+      async () => rowOf((await profile()).extraDetails, extra.id),
+    );
+
+    const entry = (await profile()).people[0]?.id ?? '';
+    const as = (role: string) => ({
+      role,
+      isTrustee: true,
+      isMainContact: true,
+      isSignatory: true,
+      startedOn: '2020-01-01',
+      endedOn: null,
+    });
+    await refusesStale(`/people/${entry}`, [as('Co-chair'), as('President')], async () =>
+      rowOf((await profile()).people, entry),
+    );
+
+    const year = (await profile()).years[0]?.id ?? '';
+    const figures = (volunteers: number) => ({
+      endedOn: '2026-03-31',
+      incomeMinor: 4_210_000,
+      spendingMinor: 4_000_000,
+      reservesMinor: null,
+      employees: 2,
+      volunteers,
+      accountsChecked: 'examined',
+      documentId: null,
+    });
+    await refusesStale(`/years/${year}`, [figures(11), figures(12)], async () =>
+      rowOf((await profile()).years, year),
+    );
+
+    const account = (await profile()).bankAccounts[0]?.id ?? '';
+    const bank = (bankName: string, lastFour: string) => ({
+      accountName: 'Quillfeather Community Trust',
+      bankName,
+      lastFour,
+      documentId: null,
+    });
+    await refusesStale(
+      `/bank-evidence/${account}`,
+      [bank('Example Mutual', '0043'), bank('Example Society', '0044')],
+      async () => rowOf((await profile()).bankAccounts, account),
+    );
+
+    type Seen = { changes: Record<string, { before?: unknown }> };
+    const at = `${AT}/${(await profile()).details?.id ?? ''}/history`;
+    const { events: seen } = await ok<{ events: Seen[] }>('GET', at);
+    const said = (field: string) => seen.flatMap(({ changes }) => changes[field]?.before ?? []);
+    expect(said('passport.profile.purpose')).toEqual([details.purpose]);
+    expect(said('passport.profile.works_in')).toEqual(['The north']);
+    expect(said('passport.extra_detail.answer')).toEqual(['Once a week.', 'Once a month.']);
+    expect(said('passport.profile_person.role')).toEqual(['Co-chair', 'Chair']);
+    expect(said('passport.bank_evidence.bank_name')).toEqual(['Example Mutual', 'Example Bank']);
+    expect(said('passport.bank_evidence.last_four')).toEqual(['0043', '0042']);
+    // The audit log itself is not told the digits, nor what an answer said.
+    const logged = JSON.stringify([
+      ...(await events(tenant, 'passport.bank_evidence.changed')).map(({ changes }) => changes),
+      ...(await events(tenant, 'passport.extra_detail.changed')).map(({ changes }) => changes),
+    ]);
+    expect(logged).not.toContain('"0043"');
+    expect(logged).not.toContain('Once a week.');
+    // An answer that is removed takes what it used to say with it.
+    await ok('DELETE', `${AT}/extra-details/${extra.id}`);
+    expect(JSON.stringify(await ok('GET', at))).not.toContain('Once a week.');
+  });
+
+  it('is refused for a document, the day it runs out, and its kind', async () => {
+    const kind = {
+      name: 'Travel policy',
+      guidance: '',
+      needed: false,
+      lastsMonths: null,
+      remindDays: 30,
+    };
+    type Kind = { id: string; updatedAt: string };
+    const added = await ok<Kind>('POST', `${AT}/document-kinds`, kind);
+    await refusesStale(
+      `/document-kinds/${added.id}`,
+      [
+        { ...kind, remindDays: 14, archived: false },
+        { ...kind, remindDays: 60, archived: false },
+      ],
+      async () =>
+        rowOf((await ok<{ kinds: Kind[] }>('GET', `${AT}/document-kinds`)).kinds, added.id),
+    );
+
+    const document = await ok<ProfileDocument>('POST', `${AT}/documents`, {
+      kindId: added.id,
+      title: 'Travel policy',
+      ...version(await upload()),
+    });
+    const at = `/documents/${document.id}`;
+    const read = () => ok<ProfileDocument>('GET', `${AT}${at}`);
+    const called = (title: string) => ({ kindId: added.id, title, archived: false });
+    await refusesStale(at, [called('Travel'), called('Getting about')], async () =>
+      copyOf(await read()),
+    );
+    await refusesStale(
+      `${at}/versions/${document.versionId}/expiry`,
+      [{ expiresOn: day(300) }, { expiresOn: day(400) }],
+      async () => rowOf((await read()).versions, document.versionId),
     );
   });
 });

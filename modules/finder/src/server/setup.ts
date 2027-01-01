@@ -100,6 +100,7 @@ export async function readStages(tx: Tx): Promise<Stage[]> {
       's.name',
       's.kind',
       's.archived_at',
+      's.updated_at',
       eb
         .selectFrom('finder.bid as b')
         .select((of) => of.fn.countAll<string>().as('bids'))
@@ -115,6 +116,7 @@ export async function readStages(tx: Tx): Promise<Stage[]> {
     kind: row.kind as Stage['kind'],
     archived: row.archived_at !== null,
     bids: num(row.bids),
+    updatedAt: iso(row.updated_at),
   }));
 }
 
@@ -122,16 +124,26 @@ export async function readStages(tx: Tx): Promise<Stage[]> {
 export async function readFitQuestions(tx: Tx): Promise<FitQuestion[]> {
   const rows = await finderDb(tx)
     .selectFrom('finder.fit_question')
-    .select(['id', 'question', 'guidance', 'weight', 'must', 'archived_at'])
+    .select(['id', 'question', 'guidance', 'weight', 'must', 'archived_at', 'updated_at'])
     .orderBy('position')
     .orderBy('created_at')
     .orderBy('id')
     .execute();
-  return rows.map(({ archived_at: archivedAt, ...row }) => ({
+  return rows.map(({ archived_at: archivedAt, updated_at: updatedAt, ...row }) => ({
     ...row,
     archived: archivedAt !== null,
+    updatedAt: iso(updatedAt),
   }));
 }
+
+/** When the newest change to any row of a list was, as listChange() finds it. */
+const newestOf = (rows: readonly { readonly updatedAt: string }[]): string | null =>
+  rows
+    .map(({ updatedAt }) => updatedAt)
+    .sort()
+    .at(-1) ?? null;
+const stagesIn = (stages: Stage[]) => ({ stages, updatedAt: newestOf(stages) });
+const questionsIn = (questions: FitQuestion[]) => ({ questions, updatedAt: newestOf(questions) });
 
 export function setupHandlers(deps: FinderDependencies) {
   const naming = async <T>(work: () => Promise<T>): Promise<T> => {
@@ -281,7 +293,7 @@ export function setupHandlers(deps: FinderDependencies) {
   const choices = async (tx: Tx): Promise<Choice[]> => {
     const rows = await finderDb(tx)
       .selectFrom('finder.choice')
-      .select(['id', 'list', 'name', 'archived_at'])
+      .select(['id', 'list', 'name', 'archived_at', 'updated_at'])
       .orderBy('list')
       .orderBy('name')
       .execute();
@@ -290,6 +302,7 @@ export function setupHandlers(deps: FinderDependencies) {
       list: row.list as Choice['list'],
       name: row.name,
       archived: row.archived_at !== null,
+      updatedAt: iso(row.updated_at),
     }));
   };
   const readChoice = async (tx: Tx, choiceId: string): Promise<Choice> => {
@@ -365,7 +378,7 @@ export function setupHandlers(deps: FinderDependencies) {
       return settingsOf(tx);
     },
 
-    listStages: async ({ tx }: Reading) => ({ stages: await readStages(tx) }),
+    listStages: async ({ tx }: Reading) => stagesIn(await readStages(tx)),
     addStage: async ({ tx, context, input }: Args<{ body: StageInput }>): Promise<Stage> => {
       const { id } = await naming(async () =>
         insertStage(tx, context.membership.id, input.body, await nextPosition(tx, 'finder.stage')),
@@ -407,7 +420,7 @@ export function setupHandlers(deps: FinderDependencies) {
         'finder.stage',
         { name: before.name, kind: before.kind, archived_at: before.archived },
         { name, kind, archived_at: archived },
-        ['kind'],
+        ['name', 'kind'],
       );
       if (Object.keys(changes).length > 0) {
         await context.audit.record({ action: 'finder.stage.changed', entityId: stageId, changes });
@@ -416,10 +429,10 @@ export function setupHandlers(deps: FinderDependencies) {
     },
     orderStages: async (args: Args<{ body: Order }>) => {
       await reorder(args, 'finder.stage', 'finder.stage.changed');
-      return { stages: await readStages(args.tx) };
+      return stagesIn(await readStages(args.tx));
     },
 
-    listFitQuestions: async ({ tx }: Reading) => ({ questions: await readFitQuestions(tx) }),
+    listFitQuestions: async ({ tx }: Reading) => questionsIn(await readFitQuestions(tx)),
     addFitQuestion: async ({
       tx,
       context,
@@ -463,7 +476,7 @@ export function setupHandlers(deps: FinderDependencies) {
         'finder.fit_question',
         { ...before, archived_at: before.archived },
         { question, guidance: blank(guidance), weight, must, archived_at: archived },
-        ['weight', 'must'],
+        ['question', 'guidance', 'weight', 'must'],
       );
       if (Object.keys(changes).length > 0) {
         await context.audit.record({
@@ -476,7 +489,7 @@ export function setupHandlers(deps: FinderDependencies) {
     },
     orderFitQuestions: async (args: Args<{ body: Order }>) => {
       await reorder(args, 'finder.fit_question', 'finder.fit_question.changed');
-      return { questions: await readFitQuestions(args.tx) };
+      return questionsIn(await readFitQuestions(args.tx));
     },
 
     listChoices: async ({ tx }: Reading) => ({ choices: await choices(tx) }),
@@ -508,6 +521,7 @@ export function setupHandlers(deps: FinderDependencies) {
         'finder.choice',
         { name: before.name, archived_at: before.archived },
         { name, archived_at: archived },
+        ['name'],
       );
       if (Object.keys(changes).length > 0) {
         await context.audit.record({

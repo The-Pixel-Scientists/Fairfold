@@ -65,6 +65,7 @@ export interface FinderBid {
   id: Generated<string>;
   learned: string | null;
   owner_id: string;
+  questions_changed_at: Generated<Timestamp>;
   reason_id: string | null;
   reason_list: Generated<string>;
   sent_on: Timestamp | null;

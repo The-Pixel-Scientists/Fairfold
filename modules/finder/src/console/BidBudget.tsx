@@ -17,6 +17,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { MAX_BUDGET_LINES, payers, setBudget } from '../contracts/index.ts';
@@ -72,6 +73,7 @@ function Editor({
           amountMinor: line.amountMinor,
         })),
   );
+  const opened = useOpened({ updatedAt: bid.budgetUpdatedAt });
   const form = useSubmit(
     [...lines.keys()].flatMap((index) =>
       ['headingId', 'what', 'year', 'paidBy', 'amountMinor'].map(
@@ -88,20 +90,19 @@ function Editor({
           ]),
         ),
       );
-      onSaved(
-        await call(setBudget, {
-          params: { bidId: bid.id },
-          body: {
-            lines: lines.map((line, index) => ({
-              headingId: line.headingId === '' ? null : line.headingId,
-              what: line.what,
-              year: whole(line.year),
-              paidBy: line.paidBy,
-              amountMinor: typed[`lines.${String(index)}.amountMinor`] ?? 0,
-            })),
-          },
-        }),
-      );
+      const input = {
+        params: { bidId: bid.id },
+        body: {
+          lines: lines.map((line, index) => ({
+            headingId: line.headingId === '' ? null : line.headingId,
+            what: line.what,
+            year: whole(line.year),
+            paidBy: line.paidBy,
+            amountMinor: typed[`lines.${String(index)}.amountMinor`] ?? 0,
+          })),
+        },
+      };
+      onSaved(await opened((options) => call(setBudget, input, options)));
     }),
   );
   if (state.status === 'loading') return <LoadingState label="Loading budget headings" />;

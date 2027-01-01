@@ -173,6 +173,26 @@ export function changesBetween(
   return changes;
 }
 
+/**
+ * What personal or long text said before, for the record's own history (ADR
+ * 0141): only what changed, and had words.
+ */
+export function earlierWords(
+  table: string,
+  before: Readonly<Record<string, unknown>>,
+  after: Readonly<Record<string, unknown>>,
+  columns: readonly string[],
+): Record<string, string> {
+  return Object.fromEntries(
+    columns.flatMap((column) => {
+      const said = before[column];
+      return typeof said === 'string' && said !== after[column]
+        ? [[`${table}.${column}`, said]]
+        : [];
+    }),
+  );
+}
+
 /** `date` moved by whole months, to the last day of the month where it has no such day. */
 export function addMonths(date: string, months: number): string {
   const [year = 0, month = 1, day = 1] = date.split('-').map(Number);

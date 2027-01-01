@@ -15,6 +15,7 @@ import {
   useCan,
   useLoad,
 } from '@pixel-scientists/ui';
+import { hasChanged } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -229,6 +230,8 @@ export function SameName({
       heading.current?.focus();
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+      // Somebody else has answered. What they said is in the list to read, and to take back.
+      if (hasChanged(error)) await loadOrganisationFunding(organisationId).then(onChange, () => {});
     } finally {
       setPending(false);
     }
@@ -236,10 +239,11 @@ export function SameName({
   const answer = (row: RecipientSuggestion, same: boolean) =>
     change(
       () =>
-        call(answerRecipient, {
-          params: { organisationId },
-          body: { grantId: row.grantId, same },
-        }),
+        call(
+          answerRecipient,
+          { params: { organisationId }, body: { grantId: row.grantId, same } },
+          { openedAt: row.updatedAt },
+        ),
       same
         ? `Their ${count(row.grants, 'grant')} ${row.grants === 1 ? 'is' : 'are'} now counted.`
         : 'Kept apart. You will not be asked about them again.',

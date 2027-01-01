@@ -67,6 +67,7 @@ const stage = (id: string, name: string, kind: Stage['kind'], bids: number): Sta
   kind,
   bids,
   archived: false,
+  updatedAt: STAMP,
 });
 export const stages: Stage[] = [
   stage(ids.planning, 'Planning', 'preparing', 0),
@@ -154,6 +155,8 @@ export const bid: Bid = {
       from: null,
     },
   ],
+  questionsUpdatedAt: '2026-06-02T09:00:00.000Z',
+  budgetUpdatedAt: '2026-06-03T09:00:00.000Z',
   budget: [
     { heading: pay, what: 'Tutor', year: 1, paidBy: 'funder', amountMinor: 1_100_000 },
     { heading: pay, what: 'Tutor', year: 2, paidBy: 'funder', amountMinor: 1_200_000 },
@@ -257,6 +260,7 @@ export const fitQuestions: FitQuestion[] = [
     weight: 3,
     must: true,
     archived: false,
+    updatedAt: STAMP,
   },
   {
     id: uuid(101),
@@ -265,10 +269,12 @@ export const fitQuestions: FitQuestion[] = [
     weight: 1,
     must: false,
     archived: false,
+    updatedAt: STAMP,
   },
 ];
 export const fund: Fund = {
   ...fundSummary,
+  updatedAt: STAMP,
   about: 'Pays for people, not things.',
   link: 'https://merrowdale.example/people-first',
   checks: [
@@ -319,6 +325,7 @@ export const funder: Funder = {
       name: 'Grace Example',
       role: 'Grants officer',
       isMain: true,
+      updatedAt: STAMP,
     },
   ],
   funds: [fundSummary],
@@ -456,9 +463,9 @@ export const figures: Figures = {
 };
 
 export const choices: Choice[] = [
-  { ...need, list: 'answer_topic', archived: false },
-  { ...fit, list: 'result_reason', archived: false },
-  { ...pay, list: 'budget_heading', archived: false },
+  { ...need, list: 'answer_topic', archived: false, updatedAt: STAMP },
+  { ...fit, list: 'result_reason', archived: false, updatedAt: STAMP },
+  { ...pay, list: 'budget_heading', archived: false, updatedAt: STAMP },
 ];
 export const settings: FinderSettings = {
   updatedAt: '2026-12-01T09:00:00.000Z',
@@ -531,7 +538,7 @@ export const reads: Readonly<Record<string, { status: number; body: unknown }>> 
   [`GET ${AT}/material`]: ok(material),
   [`GET ${AT}/figures`]: ok(figures),
   [`GET ${AT}/settings`]: ok(settings),
-  [`GET ${AT}/stages`]: ok({ stages }),
-  [`GET ${AT}/fit-questions`]: ok({ questions: fitQuestions }),
+  [`GET ${AT}/stages`]: ok({ stages, updatedAt: STAMP }),
+  [`GET ${AT}/fit-questions`]: ok({ questions: fitQuestions, updatedAt: STAMP }),
   [`GET ${AT}/choices`]: ok({ choices }),
 };

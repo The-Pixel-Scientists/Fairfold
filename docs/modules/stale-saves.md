@@ -64,7 +64,8 @@ Approving a policy's draft or a meeting's minutes, and signing off an impact
 assessment, are refused in the same way. There the page shows what is there now
 and the person approves again, so nobody puts their name to words they have not
 read. The form sends `openedAt` and uses `hasChanged()` to tell this refusal
-from others.
+from others. Verifying an organisation's number works the same way: if the number
+has changed, the page shows the new one to check.
 
 ## How a module uses it
 
@@ -101,6 +102,11 @@ that it reads as missing.
 `apps/api/src/modules/cases.ts` does this for a case's client, and
 `apps/api/src/modules/last-changes.ts` for a policy's draft, a form's draft and a
 programme's business case.
+
+If one row is changed through several forms, give each form the time of its own
+part, so that work on one part refuses nothing on another. An organisation's and
+a person's further details, and the details they change themselves in the portal,
+take theirs from the value history (`modules/party/src/server/last-changes.ts`).
 
 ### 3. Send it from the form
 

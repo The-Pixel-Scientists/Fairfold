@@ -3,6 +3,7 @@
 // The Funding Map's screens at work: what each sends, and what each refuses
 // to do. How they look is checked by e2e/atlas-accessibility.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -17,6 +18,16 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 const AT = '/northfield/funding-map';
 const API = '/console/funding-map';
 const STAMP = '2026-11-03T09:00:00.000Z';
+
+/** When something nobody has saved yet last changed. */
+const NEVER = '1970-01-01T00:00:00.000Z';
+const stale = { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } };
+/** The copy each save said it was made from. */
+const openedAts = () =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(([, init]) => init?.method === 'PUT')
+    .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));
 
 const THEME = uuid(1);
 const GAP = uuid(2);
@@ -74,6 +85,7 @@ const themes = {
       description: null,
       words: ['digital', 'internet'],
       archived: false,
+      updatedAt: STAMP,
       grants: 4,
     },
   ],
@@ -113,8 +125,15 @@ const gap = {
 };
 const stages = {
   stages: [
-    { id: LOOKING, name: 'Looking into it', closes: false, archived: false, gaps: 1 },
-    { id: ACTED, name: 'Acted on', closes: true, archived: false, gaps: 0 },
+    {
+      id: LOOKING,
+      name: 'Looking into it',
+      closes: false,
+      archived: false,
+      updatedAt: STAMP,
+      gaps: 1,
+    },
+    { id: ACTED, name: 'Acted on', closes: true, archived: false, updatedAt: STAMP, gaps: 0 },
   ],
 };
 const mapReads = {
@@ -455,8 +474,21 @@ describe('gaps', () => {
 describe('what an administrator sets', () => {
   it('puts a place on the map, for open data and for our own grants', async () => {
     const user = userEvent.setup();
-    const nowhere = { key: 'nowhereshire', name: 'Nowhereshire', grants: 2, place: null };
-    const ours = { key: 'postcode zz1', name: 'Postcodes in ZZ1', grants: 1, place: null };
+    const nowhere = {
+      key: 'nowhereshire',
+      name: 'Nowhereshire',
+      grants: 2,
+      place: null,
+      updatedAt: NEVER,
+    };
+    const ours = {
+      key: 'postcode zz1',
+      name: 'Postcodes in ZZ1',
+      grants: 1,
+      place: null,
+      updatedAt: NEVER,
+    };
+    let taken = false;
     const sent = stubApi({
       ...session(),
       [`GET ${API}/sources`]: ok({
@@ -484,13 +516,51 @@ describe('what an administrator sets', () => {
         silent: 0,
         own: { places: [ours], silent: 0 },
       }),
-      [`PUT ${API}/unplaced`]: ok({ ...ours, place: 'E12000009' }),
+      [`PUT ${API}/unplaced`]: () =>
+        taken ? stale : ok({ ...ours, place: 'E12000009', updatedAt: STAMP }),
     });
     openConsole(`${AT}/sources`);
     expect(await screen.findByLabelText('Where Nowhereshire belongs')).toBeTruthy();
     await user.selectOptions(screen.getByLabelText('Where Postcodes in ZZ1 belongs'), 'South West');
     expect(await screen.findByText('Postcodes in ZZ1 is now in South West.')).toBeTruthy();
     expect(bodyOf(sent, `PUT ${API}/unplaced`)).toEqual({ key: ours.key, place: 'E12000009' });
+
+    // A colleague has since said otherwise, so the list is read again.
+    taken = true;
+    await user.selectOptions(screen.getByLabelText('Where Postcodes in ZZ1 belongs'), 'London');
+    expect((await screen.findByRole('alert')).textContent).toContain(staleProblem.detail);
+    expect(openedAts()).toEqual([NEVER, STAMP]);
+    await waitFor(() => {
+      expect(sent.filter(({ key }) => key === `GET ${API}/unplaced`)).toHaveLength(2);
+    });
+  });
+
+  it('says when a colleague has changed a theme since, and saves it the second time', async () => {
+    const user = userEvent.setup();
+    const [theme] = themes.themes;
+    let told = false;
+    const sent = stubApi({
+      ...session(),
+      [`GET ${API}/themes`]: ok(themes),
+      [`PUT ${API}/themes/${THEME}`]: () => {
+        if (told) return ok({ ...theme, name: 'Getting online' });
+        told = true;
+        return stale;
+      },
+    });
+    openConsole(`${AT}/themes`);
+    await user.click(await screen.findByRole('button', { name: 'Edit Digital inclusion' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit Digital inclusion' }));
+    const name = dialog.getByLabelText<HTMLInputElement>('Name');
+    await user.clear(name);
+    await user.type(name, 'Getting online');
+    await user.click(dialog.getByRole('button', { name: 'Save theme' }));
+    expect(await dialog.findByText(staleProblem.detail)).toBeTruthy();
+    expect(name.value).toBe('Getting online');
+    await user.click(dialog.getByRole('button', { name: 'Save theme' }));
+    expect(await screen.findByText('Theme saved.')).toBeTruthy();
+    expect(openedAts()).toEqual([STAMP, null]);
+    expect(sent.filter(({ key }) => key.startsWith('PUT'))).toHaveLength(2);
   });
 
   it('adds a theme with one word to a line', async () => {

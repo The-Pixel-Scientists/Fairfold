@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { identifierSchemeIds, partyMessages } from '@pixel-scientists/party/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { problem, stubApi } from '../testing/api.ts';
+import { changedSince, openedAts, problem, stubApi } from '../testing/api.ts';
 import {
   ORGANISATION_ID,
   OTHER_ORGANISATION_ID,
+  SAVED_AT,
   created,
   ok,
   organisation,
@@ -420,6 +422,33 @@ describe('changing an organisation', () => {
       identifiers: [{ scheme: 'GB-CHC', identifier: '1187654' }],
     });
     expect(await screen.findByText('Your organisation details are saved.')).toBeTruthy();
+  });
+
+  it('says so when the funder changed it first, keeps what was typed, and saves on a second press', async () => {
+    const user = userEvent.setup();
+    let tries = 0;
+    stubApi({
+      ...signedIn,
+      ...free,
+      [`GET ${ONE}`]: ok(organisation()),
+      [`PUT ${ONE}`]: () => {
+        tries += 1;
+        return tries === 1 ? changedSince : ok(organisation());
+      },
+      [LIST]: organisationList(organisation()),
+    });
+    openPortal(`/northfield/organisations/${ORGANISATION_ID}`);
+
+    await user.type(await screen.findByRole('textbox', { name: 'Organisation name' }), ' Trust');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect((box('Organisation name') as HTMLInputElement).value).toBe(
+      'Eastmere Community Garden Trust',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await heading('Your organisations');
+    expect(openedAts(`PUT ${ONE}`)).toEqual([SAVED_AT, null]);
   });
 
   it('says it cannot find an organisation that is not the person’s, and offers the list', async () => {

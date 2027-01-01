@@ -80,7 +80,6 @@ import {
   voteRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
-  moneyChange,
   auditResultChange,
   documentHostsChange,
   emailTemplatesChange,
@@ -146,6 +145,7 @@ import {
   organisationNames,
   partyErasure,
   partyHandlers,
+  partyLastChanges,
   partyProposals,
   partyRecordHandlers,
   changeRequestHandlers,
@@ -890,7 +890,9 @@ export function composeModules(
         inputs.demo,
       ),
       route(partyRoutes.getProfile, party.getProfile),
-      route(partyRoutes.updateProfile, party.updateProfile),
+      route(partyRoutes.updateProfile, party.updateProfile, {
+        lastChange: partyLastChanges.profile,
+      }),
       route(partyRoutes.recordConsent, party.recordConsent, {
         // A consent has no id: replay answers the person's current consent for the same purpose and channel.
         replay: async ({ tx, context, input }) => {
@@ -914,7 +916,9 @@ export function composeModules(
         },
       }),
       route(partyRoutes.getMyOrganisation, party.getMyOrganisation),
-      route(partyRoutes.updateMyOrganisation, party.updateMyOrganisation),
+      route(partyRoutes.updateMyOrganisation, party.updateMyOrganisation, {
+        lastChange: partyLastChanges.myOrganisation,
+      }),
       route(partyRoutes.listOrganisations, party.listOrganisations),
       route(partyRoutes.getOrganisation, party.getOrganisation),
       route(partyRoutes.getPerson, party.getPerson),
@@ -936,7 +940,9 @@ export function composeModules(
           records.replayIdentifier({ tx, context, input, id: created(id) }),
       }),
       route(partyRecordRoutes.removeIdentifier, records.removeIdentifier),
-      route(partyRecordRoutes.verifyIdentifier, records.verifyIdentifier),
+      route(partyRecordRoutes.verifyIdentifier, records.verifyIdentifier, {
+        lastChange: partyLastChanges.identifier,
+      }),
       route(partyRecordRoutes.addRelationship, records.addRelationship, {
         replay: ({ tx, id }) => records.replayRelationship({ tx, id: created(id) }),
       }),
@@ -948,9 +954,11 @@ export function composeModules(
       route(partyRecordRoutes.getPersonHistory, records.getPersonHistory),
       route(partyRecordRoutes.updateOrganisationFields, records.updateOrganisationFields, {
         replay: records.getOrganisationFields,
+        lastChange: partyLastChanges.organisationFields,
       }),
       route(partyRecordRoutes.updatePersonFields, records.updatePersonFields, {
         replay: records.getPersonFields,
+        lastChange: partyLastChanges.personFields,
       }),
       route(partyContactStopRoutes.getContactStops, records.getContactStops),
       route(partyContactStopRoutes.recordContactStop, records.recordContactStop, {

@@ -113,6 +113,15 @@ interface OpenedRequest {
   closes_on: string;
 }
 
+/** Which document answers each one asked for, as the audit log says it. */
+const inWords = (answers: readonly ShareDocument[]): string =>
+  answers
+    .map(
+      ({ asked, title, notHeld }) =>
+        `${asked.name}: ${title ?? (notHeld ? 'We do not have this' : 'No answer')}`,
+    )
+    .join('; ');
+
 export function shareHandlers(deps: PassportDependencies) {
   const field = fieldProblem(deps);
 
@@ -208,6 +217,7 @@ export function shareHandlers(deps: PassportDependencies) {
         's.shared_content',
         's.decided_by',
         's.reason',
+        's.updated_at',
       ])
       .where('s.id', '=', shareId)
       .executeTakeFirst();
@@ -269,6 +279,7 @@ export function shareHandlers(deps: PassportDependencies) {
       people,
       decidedBy,
       reason: row.reason,
+      updatedAt: iso(row.updated_at),
     };
   }
 
@@ -453,6 +464,7 @@ export function shareHandlers(deps: PassportDependencies) {
         .map(({ id }) => id),
     );
     if (wanted.some((id) => !open.has(id))) throw field('documents', passportMessages.document);
+    const before = await currentAnswers(tx, shareId, found.asked_documents);
     await saveAnswers(
       tx,
       shareId,
@@ -466,10 +478,26 @@ export function shareHandlers(deps: PassportDependencies) {
       .set({ sections: knownSections(sections), updated_by: context.membership.id })
       .where('id', '=', shareId)
       .execute();
+    const now = await currentAnswers(tx, shareId, found.asked_documents);
+    const moved = before.filter(
+      ({ position, documentId, notHeld }) =>
+        documentId !== now[position]?.documentId || notHeld !== now[position].notHeld,
+    );
+    const moves = new Set(moved.map(({ position }) => position));
     await context.audit.record({
       action: 'passport.share.changed',
       entityId: shareId,
-      changes: { 'passport.share.sections': { before: found.sections, after: sections } },
+      changes: {
+        'passport.share.sections': { before: found.sections, after: sections },
+        ...(moved.length === 0
+          ? {}
+          : {
+              'passport.share_document.title': {
+                before: inWords(moved),
+                after: inWords(now.filter(({ position }) => moves.has(position))),
+              },
+            }),
+      },
     });
     return readShare(tx, shareId);
   }

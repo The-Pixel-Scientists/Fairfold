@@ -15,6 +15,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { hasChanged } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { choosePlace, regionCodes, regionName } from '../contracts/index.ts';
@@ -109,16 +110,16 @@ const licenceColumns: readonly Column<SourceList['licences'][number]>[] = [
 function UnplacedPlaces() {
   const settle = useCan('atlas.settings.manage');
   const { state, items, more, retry } = usePages(loadUnplaced, null);
-  const [chosen, setChosen] = useState<Readonly<Record<string, string | null>>>({});
+  const [chosen, setChosen] = useState<Readonly<Record<string, Unplaced>>>({});
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
 
-  async function choose({ key, name }: Unplaced, place: PlaceChoice['place']) {
+  async function choose({ key, name, updatedAt }: Unplaced, place: PlaceChoice['place']) {
     setNotice('');
     setProblem('');
     try {
-      await call(choosePlace, { body: { key, place } });
-      setChosen((before) => ({ ...before, [key]: place }));
+      const saved = await call(choosePlace, { body: { key, place } }, { openedAt: updatedAt });
+      setChosen((before) => ({ ...before, [key]: saved }));
       setNotice(
         place === null
           ? `${name} is off the map again.`
@@ -126,10 +127,14 @@ function UnplacedPlaces() {
       );
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+      if (hasChanged(error)) {
+        setChosen({});
+        retry();
+      }
     }
   }
 
-  const placeOf = (row: Unplaced) => (row.key in chosen ? (chosen[row.key] ?? null) : row.place);
+  const nowOf = (row: Unplaced) => chosen[row.key] ?? row;
   const columnsFor = (header: string): readonly Column<Unplaced>[] => [
     {
       key: 'name',
@@ -144,7 +149,8 @@ function UnplacedPlaces() {
       key: 'place',
       header: 'Where it belongs',
       cell: (row) => {
-        const place = placeOf(row);
+        const now = nowOf(row);
+        const { place } = now;
         return settle ? (
           <Select
             aria-label={`Where ${row.name} belongs`}
@@ -152,7 +158,7 @@ function UnplacedPlaces() {
             value={place ?? ''}
             onChange={(event) => {
               const { value } = event.currentTarget;
-              void choose(row, regionCodes.find((code) => code === value) ?? null);
+              void choose(now, regionCodes.find((code) => code === value) ?? null);
             }}
           >
             <option value="">Not on the map</option>

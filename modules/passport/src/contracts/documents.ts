@@ -100,6 +100,7 @@ export const documentKindSchema = z.strictObject({
   lastsMonths: z.number().nullable(),
   remindDays: z.number(),
   archived: z.boolean(),
+  updatedAt: timestampSchema,
 });
 
 export type DocumentKind = z.infer<typeof documentKindSchema>;
@@ -172,12 +173,15 @@ export const documentVersionSchema = z.strictObject({
   note: z.string().nullable(),
   addedBy: z.string().nullable(),
   addedAt: timestampSchema,
+  updatedAt: timestampSchema,
 });
 
 export type DocumentVersion = z.infer<typeof documentVersionSchema>;
 
 export const profileDocumentSchema = z.strictObject({
   ...documentSummarySchema.shape,
+  /** Its title, kind and use. A version has its own. */
+  updatedAt: timestampSchema,
   /** Newest first. */
   versions: z.array(documentVersionSchema),
   /** The funders each version has gone to. */

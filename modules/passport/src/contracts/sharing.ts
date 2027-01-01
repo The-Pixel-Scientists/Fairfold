@@ -167,6 +167,7 @@ export const requestTemplateSchema = z.strictObject({
   sections: z.array(z.enum(profileSections)),
   documents: z.array(askedDocumentSchema),
   forApplicants: z.boolean(),
+  updatedAt: timestampSchema,
 });
 
 export type RequestTemplate = z.infer<typeof requestTemplateSchema>;
@@ -326,6 +327,8 @@ export const shareSchema = z.strictObject({
   people: z.array(sharedPersonSchema),
   decidedBy: text,
   reason: text,
+  /** When somebody last chose what goes, or answered. */
+  updatedAt: timestampSchema,
 });
 
 export type Share = z.infer<typeof shareSchema>;
@@ -399,6 +402,7 @@ export const receivedPersonSchema = z.strictObject({
   ...sharedPersonSchema.shape,
   /** The person on record here a member has matched them to. */
   personId: idSchema.nullable(),
+  updatedAt: timestampSchema,
 });
 
 export type ReceivedPerson = z.infer<typeof receivedPersonSchema>;

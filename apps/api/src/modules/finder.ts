@@ -18,12 +18,15 @@ import {
   bidCalendar,
   bidFile,
   bidTasks,
+  budgetChange,
   finderErasure,
   finderHandlers,
   finderRepoint,
   finderSubjectData,
   finderSubjectRules,
   finderWarehouse,
+  listChange,
+  questionOrderChange,
   scanBidReminders,
   sendBidReminder,
   uploadedBidFile,
@@ -254,14 +257,18 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       route(routes.addContact, handlers.addContact, {
         replay: ({ tx, input }) => handlers.readFunder(tx, input.params.funderId),
       }),
-      route(routes.updateContact, handlers.updateContact),
+      route(
+        routes.updateContact,
+        handlers.updateContact,
+        changeOf('finder.funder_contact', 'contactId'),
+      ),
       route(routes.removeContact, handlers.removeContact),
       route(routes.listFunds, handlers.listFunds),
       route(routes.addFund, handlers.addFund, {
         replay: ({ tx, id }) => handlers.readFund(tx, created(id)),
       }),
       route(routes.getFund, handlers.getFund),
-      route(routes.updateFund, handlers.updateFund),
+      route(routes.updateFund, handlers.updateFund, changeOf('finder.fund', 'fundId')),
       route(routes.getFundHistory, recordHistory('finder.fund', 'fundId')),
       route(routes.checkFit, handlers.checkFit, {
         replay: ({ tx, input }) => handlers.readFund(tx, input.params.fundId),
@@ -282,7 +289,7 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       route(routes.getBid, handlers.getBid),
       route(routes.updateBid, handlers.updateBid, changeOf('finder.bid', 'bidId')),
       route(routes.moveBid, handlers.moveBid),
-      route(routes.setBidResult, handlers.setBidResult),
+      route(routes.setBidResult, handlers.setBidResult, changeOf('finder.bid', 'bidId')),
       route(routes.getBidHistory, recordHistory('finder.bid', 'bidId')),
       route(routes.addBidQuestions, handlers.addBidQuestions, {
         replay: ({ tx, context, input }) => handlers.readBid({ tx, context }, input.params.bidId),
@@ -293,8 +300,12 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
         changeOf('finder.bid_question', 'questionId'),
       ),
       route(routes.removeBidQuestion, handlers.removeBidQuestion),
-      route(routes.orderBidQuestions, handlers.orderBidQuestions),
-      route(routes.setBudget, handlers.setBudget),
+      route(routes.orderBidQuestions, handlers.orderBidQuestions, {
+        lastChange: (tx, { bidId = '' }) => questionOrderChange(tx, bidId),
+      }),
+      route(routes.setBudget, handlers.setBudget, {
+        lastChange: (tx, { bidId = '' }) => budgetChange(tx, bidId),
+      }),
       route(routes.askSignOff, handlers.askSignOff),
       route(routes.decideSignOff, handlers.decideSignOff),
       route(routes.withdrawSignOff, handlers.withdrawSignOff),
@@ -332,19 +343,27 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       route(routes.addStage, handlers.addStage, {
         replay: ({ tx, id }) => handlers.readStage(tx, created(id)),
       }),
-      route(routes.orderStages, handlers.orderStages),
-      route(routes.updateStage, handlers.updateStage),
+      route(routes.orderStages, handlers.orderStages, {
+        lastChange: (tx) => listChange(tx, 'finder.stage'),
+      }),
+      route(routes.updateStage, handlers.updateStage, changeOf('finder.stage', 'stageId')),
       route(routes.listFitQuestions, handlers.listFitQuestions),
       route(routes.addFitQuestion, handlers.addFitQuestion, {
         replay: ({ tx, id }) => handlers.readFitQuestion(tx, created(id)),
       }),
-      route(routes.orderFitQuestions, handlers.orderFitQuestions),
-      route(routes.updateFitQuestion, handlers.updateFitQuestion),
+      route(routes.orderFitQuestions, handlers.orderFitQuestions, {
+        lastChange: (tx) => listChange(tx, 'finder.fit_question'),
+      }),
+      route(
+        routes.updateFitQuestion,
+        handlers.updateFitQuestion,
+        changeOf('finder.fit_question', 'fitQuestionId'),
+      ),
       route(routes.listChoices, handlers.listChoices),
       route(routes.addChoice, handlers.addChoice, {
         replay: ({ tx, id }) => handlers.readChoice(tx, created(id)),
       }),
-      route(routes.updateChoice, handlers.updateChoice),
+      route(routes.updateChoice, handlers.updateChoice, changeOf('finder.choice', 'choiceId')),
       ...recordTaskRouteList(
         { list: routes.listBidTasks, add: routes.addBidTask },
         'bidId',

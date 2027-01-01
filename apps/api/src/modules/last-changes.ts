@@ -297,3 +297,11 @@ export const programmeTermsChange = ofProgramme('grants.programme_terms');
 
 /** A programme's case. */
 export const programmeCaseChange = ofProgramme('grants.programme_case');
+
+/** An answer an organisation added to its own profile. The profile is locked first, as every save of its answers does. */
+export const extraDetailChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { detailId = '' }) => {
+    await lockSettingsChange(tx, 'passport.profile');
+    return lockLastChange(tx, 'passport.extra_detail', detailId);
+  },
+};

@@ -67,6 +67,7 @@ type PartyTables = {
     verified_by: string | null;
     created_by: string | null;
     updated_by: string | null;
+    updated_at: OnWrite;
   };
   'party.person': {
     id: string;

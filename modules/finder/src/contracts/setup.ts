@@ -93,9 +93,15 @@ export const stageSchema = z.strictObject({
   archived: z.boolean(),
   /** How many bids are in it, which decides whether its kind can still change. */
   bids: z.int().min(0),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 export type Stage = z.infer<typeof stageSchema>;
-export const stageListSchema = z.strictObject({ stages: z.array(stageSchema) });
+export const stageListSchema = z.strictObject({
+  stages: z.array(stageSchema),
+  /** When the newest change to any of them was, which a new order sends back (ADR 0089). */
+  updatedAt: timestampSchema.nullable(),
+});
 
 export const stageInputSchema = z.strictObject({
   name: line(60, finderMessages.name),
@@ -121,6 +127,8 @@ export const choiceSchema = z.strictObject({
   list: z.enum(choiceLists),
   name: z.string(),
   archived: z.boolean(),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 export type Choice = z.infer<typeof choiceSchema>;
 export const choiceListSchema = z.strictObject({ choices: z.array(choiceSchema) });
@@ -159,6 +167,12 @@ export const fitQuestionSchema = z.strictObject({
   weight: z.int().min(1).max(3),
   must: z.boolean(),
   archived: z.boolean(),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 export type FitQuestion = z.infer<typeof fitQuestionSchema>;
-export const fitQuestionListSchema = z.strictObject({ questions: z.array(fitQuestionSchema) });
+export const fitQuestionListSchema = z.strictObject({
+  questions: z.array(fitQuestionSchema),
+  /** When the newest change to any of them was, which a new order sends back (ADR 0089). */
+  updatedAt: timestampSchema.nullable(),
+});

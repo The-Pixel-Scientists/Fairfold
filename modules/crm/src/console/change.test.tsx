@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { partyMessages } from '@pixel-scientists/party/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -138,7 +139,13 @@ describe('changing an organisation', () => {
       ...organisationApi(),
       [`POST /console/organisations/${ORG}/identifiers`]: {
         status: 201,
-        body: { id: id(50), scheme: 'GB-CHC', identifier: '1000003', verification: null },
+        body: {
+          id: id(50),
+          scheme: 'GB-CHC',
+          identifier: '1000003',
+          verification: null,
+          updatedAt: '2026-12-06T10:00:00.000Z',
+        },
       },
     });
     const user = userEvent.setup();
@@ -163,8 +170,20 @@ describe("an organisation's identifiers", () => {
       organisation: {
         ...record.organisation,
         identifiers: [
-          { id: id(60), scheme: 'GB-CHC', identifier: '1234567', verified: true },
-          { id: id(61), scheme: 'GB-COH', identifier: '01234567', verified: false },
+          {
+            id: id(60),
+            scheme: 'GB-CHC',
+            identifier: '1234567',
+            verified: true,
+            updatedAt: '2026-10-01T09:00:00.000Z',
+          },
+          {
+            id: id(61),
+            scheme: 'GB-COH',
+            identifier: '01234567',
+            verified: false,
+            updatedAt: '2026-10-01T09:00:00.000Z',
+          },
         ],
       },
     };
@@ -240,10 +259,48 @@ describe("an organisation's identifiers", () => {
           verifiedBy: id(900),
           verifiedByName: null,
         },
+        updatedAt: '2026-12-06T10:00:00.000Z',
       },
     };
     await user.click(within(dialog).getByRole('button', { name: 'Yes, I checked it' }));
     expect(await screen.findByText('Identifier verified.')).toBeTruthy();
+  });
+
+  it('verifies nothing when the number has changed, and shows the new one to check', async () => {
+    let number = '01234567';
+    const sent = stubFetch({
+      ...api,
+      [`GET /console/crm/organisations/${ORG}`]: () => {
+        const record = withIdentifiers();
+        const identifiers = record.organisation.identifiers.map((one) =>
+          one.verified ? one : { ...one, identifier: number },
+        );
+        return {
+          status: 200,
+          body: { ...record, organisation: { ...record.organisation, identifiers } },
+        };
+      },
+      [`PUT /console/organisations/${ORG}/identifiers/${id(61)}/verification`]: () => {
+        number = '07654321';
+        return {
+          status: staleProblem.status,
+          body: { ...staleProblem, requestId: 'req_test' },
+        };
+      },
+    });
+    const user = userEvent.setup();
+    open(`/crm/organisations/${ORG}`, manager);
+
+    await user.click(await screen.findByRole('button', { name: 'Verify 01234567' }));
+    const dialog = screen.getByRole('dialog', { name: 'Verify this number' });
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, I checked it' }));
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('is not verified');
+    expect(within(dialog).queryByRole('button', { name: 'Yes, I checked it' })).toBeNull();
+    const put = sent.find(({ key }) => key.startsWith('PUT'));
+    expect(new Headers(put?.headers).get(openedAtHeader)).toBe('2026-10-01T09:00:00.000Z');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Show the new number' }));
+    expect(await screen.findByRole('button', { name: 'Verify 07654321' })).toBeTruthy();
   });
 });
 

@@ -42,13 +42,14 @@ export interface AboutParty {
  * versions, say, whose drafts and publishing are events on the version.
  */
 export interface WithParts {
-  /** Each table that holds parts, and its column naming the record. */
+  /** Each table that holds parts. */
   readonly parts: Part | readonly Part[];
 }
 
 interface Part {
   readonly table: string;
-  readonly column: string;
+  /** Its column naming the record, or null where a tenant has one such record and every row is part of it. */
+  readonly column: string | null;
   /** What opens the part, when reading the record is not enough to. */
   readonly permission?: Permission;
   /**
@@ -121,8 +122,8 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
       let rows = tx
         .$extendTables<Record<string, { id: string } & Record<string, string>>>()
         .selectFrom(from)
-        .select('id')
-        .where(column, '=', id);
+        .select('id');
+      if (column !== null) rows = rows.where(column, '=', id);
       if (until !== undefined && !context.membership.permissions.has(until.permission)) {
         rows = rows.where(until.column, 'is not', null);
       }

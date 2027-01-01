@@ -8,7 +8,11 @@
 // beside these routes.
 
 import { partyPreferenceRoutes } from '@pixel-scientists/party/contracts';
-import { preferenceHandlers, type HashAddress } from '@pixel-scientists/party/server';
+import {
+  partyLastChanges,
+  preferenceHandlers,
+  type HashAddress,
+} from '@pixel-scientists/party/server';
 
 import { addressHash } from '../email/suppression-hash.ts';
 import { unsubscribeKeys } from '../email/unsubscribe-token.ts';
@@ -27,7 +31,9 @@ export const consentComposition: ModuleFactory = ({ database, settings, platform
   const preferences = preferenceHandlers({ refuse: platform.refuse });
   const routes: Route[] = [
     route(partyPreferenceRoutes.getPreferences, preferences.getPreferences),
-    route(partyPreferenceRoutes.changePreference, preferences.changePreference),
+    route(partyPreferenceRoutes.changePreference, preferences.changePreference, {
+      lastChange: partyLastChanges.preference,
+    }),
   ];
 
   if (settings.marketing !== undefined) {

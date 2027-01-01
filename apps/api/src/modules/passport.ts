@@ -45,7 +45,9 @@ import { membersWith } from '../platform/members.ts';
 import { consoleLink, memberContact } from '../platform/members/contact.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { extraDetailChange, settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** Migration 0420's queues: the morning scan holds a slot, the send one reminder row's id. */
@@ -262,28 +264,51 @@ export const passportComposition: ModuleFactory = ({
       route(routes.startProfile, handlers.startProfile, {
         replay: ({ tx }) => replays.readStarted(tx),
       }),
-      route(routes.updateProfile, handlers.updateProfile),
+      route(routes.updateProfile, handlers.updateProfile, settingsChange('passport.profile')),
       route(routes.confirmProfile, handlers.confirmProfile),
-      route(routes.getProfileHistory, recordHistory('passport.profile', 'profileId')),
+      route(
+        routes.getProfileHistory,
+        // A workspace has one profile, so every row of these is part of it.
+        recordHistory('passport.profile', 'profileId', {
+          parts: [
+            { table: 'passport.extra_detail', column: null },
+            { table: 'passport.profile_person', column: null },
+            { table: 'passport.profile_year', column: null },
+            { table: 'passport.bank_evidence', column: null },
+          ],
+        }),
+      ),
       route(routes.addExtraDetail, handlers.addExtraDetail, {
         replay: ({ tx, id }) => replays.readExtraDetail(tx, created(id)),
       }),
-      route(routes.updateExtraDetail, handlers.updateExtraDetail),
+      route(routes.updateExtraDetail, handlers.updateExtraDetail, extraDetailChange),
       route(routes.removeExtraDetail, handlers.removeExtraDetail),
       route(routes.addProfilePerson, handlers.addProfilePerson, {
         replay: ({ tx, id }) => replays.readPerson(tx, created(id)),
       }),
-      route(routes.updateProfilePerson, handlers.updateProfilePerson),
+      route(
+        routes.updateProfilePerson,
+        handlers.updateProfilePerson,
+        changeOf('passport.profile_person', 'entryId'),
+      ),
       route(routes.removeProfilePerson, handlers.removeProfilePerson),
       route(routes.addProfileYear, handlers.addProfileYear, {
         replay: ({ tx, id }) => replays.readYear(tx, created(id)),
       }),
-      route(routes.updateProfileYear, handlers.updateProfileYear),
+      route(
+        routes.updateProfileYear,
+        handlers.updateProfileYear,
+        changeOf('passport.profile_year', 'yearId'),
+      ),
       route(routes.removeProfileYear, handlers.removeProfileYear),
       route(routes.addBankEvidence, handlers.addBankEvidence, {
         replay: ({ tx, id }) => replays.readAccount(tx, created(id)),
       }),
-      route(routes.updateBankEvidence, handlers.updateBankEvidence),
+      route(
+        routes.updateBankEvidence,
+        handlers.updateBankEvidence,
+        changeOf('passport.bank_evidence', 'accountId'),
+      ),
       route(routes.removeBankEvidence, handlers.removeBankEvidence),
       route(routes.uploadProfileFile, storeFile, {
         replay: async ({ tx, context, id }) => {
@@ -296,11 +321,19 @@ export const passportComposition: ModuleFactory = ({
         replay: ({ tx, id }) => handlers.readDocument(tx, created(id)),
       }),
       route(routes.getDocument, handlers.getDocument),
-      route(routes.updateDocument, handlers.updateDocument),
+      route(
+        routes.updateDocument,
+        handlers.updateDocument,
+        changeOf('passport.document', 'documentId'),
+      ),
       route(routes.addDocumentVersion, handlers.addDocumentVersion, {
         replay: ({ tx, input }) => handlers.readDocument(tx, input.params.documentId),
       }),
-      route(routes.setVersionExpiry, handlers.setVersionExpiry),
+      route(
+        routes.setVersionExpiry,
+        handlers.setVersionExpiry,
+        changeOf('passport.document_version', 'versionId'),
+      ),
       route(routes.downloadDocumentVersion, async ({ tx, context, input }) => {
         const fileId = await versionFile(tx, input.params.documentId, input.params.versionId);
         if (fileId === null) throw platform.notFound();
@@ -311,13 +344,17 @@ export const passportComposition: ModuleFactory = ({
       route(routes.addDocumentKind, handlers.addDocumentKind, {
         replay: ({ tx, id }) => handlers.readKind(tx, created(id)),
       }),
-      route(routes.updateDocumentKind, handlers.updateDocumentKind),
+      route(
+        routes.updateDocumentKind,
+        handlers.updateDocumentKind,
+        changeOf('passport.document_kind', 'kindId'),
+      ),
       route(routes.openShare, handlers.openShare, {
         replay: ({ tx, id }) => handlers.readShare(tx, created(id)),
       }),
       route(routes.listShares, handlers.listShares),
       route(routes.getShare, handlers.getShare),
-      route(routes.chooseShare, handlers.chooseShare),
+      route(routes.chooseShare, handlers.chooseShare, changeOf('passport.share', 'shareId')),
       route(routes.approveShare, handlers.approveShare),
       route(routes.refuseShare, handlers.refuseShare),
       route(routes.listConnections, handlers.listConnections),
@@ -339,12 +376,20 @@ export const passportComposition: ModuleFactory = ({
       route(routes.askAgain, handlers.askAgain, {
         replay: ({ tx, id }) => handlers.readRequest(tx, created(id)),
       }),
-      route(routes.linkReceivedPerson, handlers.linkReceivedPerson),
+      route(
+        routes.linkReceivedPerson,
+        handlers.linkReceivedPerson,
+        changeOf('passport.received_person', 'entryId'),
+      ),
       route(routes.listRequestTemplates, handlers.listRequestTemplates),
       route(routes.addRequestTemplate, handlers.addRequestTemplate, {
         replay: ({ tx, id }) => handlers.readTemplate(tx, created(id)),
       }),
-      route(routes.updateRequestTemplate, handlers.updateRequestTemplate),
+      route(
+        routes.updateRequestTemplate,
+        handlers.updateRequestTemplate,
+        changeOf('passport.request_template', 'templateId'),
+      ),
       route(routes.removeRequestTemplate, handlers.removeRequestTemplate),
       route(routes.getApplicantShare, handlers.getApplicantShare),
       route(routes.makeApplicantCode, handlers.makeApplicantCode),

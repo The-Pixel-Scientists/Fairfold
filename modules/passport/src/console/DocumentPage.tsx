@@ -17,6 +17,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import { getDocumentHistory, updateDocument } from '../contracts/index.ts';
@@ -94,6 +95,41 @@ function History({ documentId }: { documentId: string }) {
     [documentId],
   );
   return <RecordHistory load={load} what="this document" />;
+}
+
+function ArchiveDialog({
+  document,
+  onClose,
+  onSaved,
+}: {
+  document: ProfileDocument;
+  onClose: () => void;
+  onSaved: (words: string) => void;
+}) {
+  const { id, kindId, title, archived } = document;
+  const opened = useOpened(document);
+  return (
+    <ConfirmDialog
+      title={archived ? `Bring back ${title}?` : `Stop using ${title}?`}
+      description={
+        archived
+          ? 'It can go in a share again, and you are reminded before it runs out.'
+          : 'It can no longer go in a share, and nobody is reminded about it. Funders who have it keep it, and you can bring it back.'
+      }
+      submit={archived ? 'Bring back' : 'Stop using it'}
+      action={async () => {
+        await opened((options) =>
+          call(
+            updateDocument,
+            { params: { documentId: id }, body: { kindId, title, archived: !archived } },
+            options,
+          ),
+        );
+        onSaved(archived ? 'Back in use.' : 'No longer in use.');
+      }}
+      onClose={onClose}
+    />
+  );
 }
 
 function Document({
@@ -207,25 +243,7 @@ function Document({
       {open === 'edit' && (
         <EditDocumentDialog document={document} kinds={kinds} onClose={close} onSaved={saved} />
       )}
-      {open === 'archive' && (
-        <ConfirmDialog
-          title={archived ? `Bring back ${document.title}?` : `Stop using ${document.title}?`}
-          description={
-            archived
-              ? 'It can go in a share again, and you are reminded before it runs out.'
-              : 'It can no longer go in a share, and nobody is reminded about it. Funders who have it keep it, and you can bring it back.'
-          }
-          submit={archived ? 'Bring back' : 'Stop using it'}
-          action={async () => {
-            await call(updateDocument, {
-              params: { documentId: document.id },
-              body: { kindId: document.kindId, title: document.title, archived: !archived },
-            });
-            saved(archived ? 'Back in use.' : 'No longer in use.');
-          }}
-          onClose={close}
-        />
-      )}
+      {open === 'archive' && <ArchiveDialog document={document} onClose={close} onSaved={saved} />}
     </>
   );
 }

@@ -61,6 +61,7 @@ const themes: Theme[] = [
     description: 'Getting online, devices, and confidence with technology.',
     words: ['digital', 'internet', 'laptops'],
     archived: false,
+    updatedAt: STAMP,
     grants: 41,
   },
   {
@@ -69,14 +70,22 @@ const themes: Theme[] = [
     description: null,
     words: ['sport', 'football'],
     archived: true,
+    updatedAt: STAMP,
     grants: 60,
   },
 ];
 const digital = { id: uuid(10), name: 'Digital inclusion' };
 
 const stages: Stage[] = [
-  { id: uuid(20), name: 'Looking into it', closes: false, archived: false, gaps: 1 },
-  { id: uuid(21), name: 'Acted on', closes: true, archived: false, gaps: 0 },
+  {
+    id: uuid(20),
+    name: 'Looking into it',
+    closes: false,
+    archived: false,
+    updatedAt: STAMP,
+    gaps: 1,
+  },
+  { id: uuid(21), name: 'Acted on', closes: true, archived: false, updatedAt: STAMP, gaps: 0 },
 ];
 
 /** Money in each place on the map, in pounds, so that every shade shows. */
@@ -310,15 +319,25 @@ const sources: SourceList = {
   ],
 };
 
+/** Nobody has said where it belongs. */
+const NEVER = '1970-01-01T00:00:00.000Z';
 const unplaced: UnplacedList = {
   places: [
-    { key: 'marlow end and district', name: 'Marlow End and district', grants: 4, place: null },
-    { key: 'larchmere', name: 'Larchmere', grants: 1, place: 'E12000003' },
+    {
+      key: 'marlow end and district',
+      name: 'Marlow End and district',
+      grants: 4,
+      place: null,
+      updatedAt: NEVER,
+    },
+    { key: 'larchmere', name: 'Larchmere', grants: 1, place: 'E12000003', updatedAt: STAMP },
   ],
   nextCursor: null,
   silent: 7,
   own: {
-    places: [{ key: 'postcode zz1', name: 'Postcodes in ZZ1', grants: 2, place: null }],
+    places: [
+      { key: 'postcode zz1', name: 'Postcodes in ZZ1', grants: 2, place: null, updatedAt: NEVER },
+    ],
     silent: 1,
   },
 };
