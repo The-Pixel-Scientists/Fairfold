@@ -32,6 +32,19 @@ of Activities, Bid Manager, Case Management, Due Diligence, Fund Accounting,
 Fundraising, Funding Map, Governance, Membership, Payments (money owed),
 Recruitment and Volunteers.
 
+The pages an administrator sets Fairfold up on have it too: the menu,
+currencies, own fields, look, tools and approvals in Settings; a member's roles
+and a team's name; how long data is kept; single sign-on; the question bank;
+systems and matchings for imports; warehouse feeds, sources and the choice to
+send personal data; API clients, webhooks and agents in Integrations; and the
+Field App's settings. So do tasks. A switch or a tick sends the time its list
+was read with. When it is refused the page says so and reads the list again, so
+the next press is made from what is there now.
+
+Something still as Fairfold ships it has no row, so its time is given as
+`AS_SHIPPED`, from `apps/api/src/routes/stale.ts`. That way the first change to
+it is checked too.
+
 Publishing a form's draft saves it first, changed or not, so that nobody
 publishes what a colleague saved without having seen it.
 

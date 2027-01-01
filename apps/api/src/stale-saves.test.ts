@@ -54,8 +54,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/rights-requests/:requestId/tasks/:taskId': 'TODO',
   // Due Diligence
   'PUT /console/applications/:applicationId/checklists/:checklistId': 'TODO',
-  // Field App
-  'PUT /console/field-settings': 'TODO',
   // Forms
   'PUT /console/form-responses/:responseId/follow-up': 'TODO',
   'PUT /console/form-responses/:responseId/place': 'TODO',
@@ -129,13 +127,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   // Impact
   'PUT /console/indicator-targets/:targetId': 'TODO',
   'PUT /portal/applications/:applicationId/figures/:figureId': 'TODO',
-  // Integrations
-  'PUT /console/agent-access': 'TODO',
-  'PUT /console/agent-clients/:agentClientId/limit': 'TODO',
-  'PUT /console/agent-proposal-settings': 'TODO',
-  'PUT /console/agent-tools': 'TODO',
-  'PUT /console/api-clients/:clientId': 'TODO',
-  'PUT /console/webhooks/:webhookId': 'TODO',
   // Membership
   'PUT /console/membership/charges/:chargeId': 'TODO',
   'PUT /console/membership/events/:eventId': 'TODO',
@@ -174,28 +165,10 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/payments/payees/:partyId/reference': 'TODO',
   'PUT /console/payments/requests/:requestId/reference': 'TODO',
   // Platform
-  'PATCH /console/settings/modules': 'TODO',
-  'PATCH /console/teams/:teamId': 'TODO',
-  'PUT /console/import-matchings': 'TODO',
-  'PUT /console/import-sources/:sourceId': 'TODO',
-  'PUT /console/question-bank/:questionId': 'TODO',
-  'PUT /console/retention-policies': 'TODO',
-  'PUT /console/settings/approvals': 'TODO',
-  'PUT /console/settings/currencies': 'TODO',
-  'PUT /console/settings/custom-fields': 'TODO',
-  'PUT /console/settings/navigation': 'TODO',
-  'PUT /console/settings/portal-css': 'TODO',
-  'PUT /console/settings/portal-css/draft': 'TODO',
-  'PUT /console/settings/theme': 'TODO',
-  'PUT /console/settings/theme/logo': 'TODO',
-  'PUT /console/settings/theme/tokens': 'TODO',
-  'PUT /console/sso/providers/:providerId': 'TODO',
-  'PUT /console/tasks/:taskId': 'TODO',
-  'PUT /console/team/members/:membershipId/roles': 'TODO',
-  'PUT /console/teams/:teamId/members/:membershipId': 'TODO',
-  'PUT /console/warehouse/feeds/:feedId': 'TODO',
-  'PUT /console/warehouse/personal-data': 'TODO',
-  'PUT /console/warehouse/sources/:sourceId': 'TODO',
+  'PUT /console/settings/portal-css':
+    'It names the draft it publishes, and is refused if that draft is no longer the newest.',
+  'PUT /console/teams/:teamId/members/:membershipId':
+    'It only ever adds one person to a team, and does nothing if they are already in it.',
   // Recruitment
   'PUT /console/recruitment/candidates/:candidateId/checks/:itemId': 'TODO',
   'PUT /console/recruitment/interviews/:slotId': 'TODO',
