@@ -304,6 +304,14 @@ describe('answering in the portal', () => {
     await answer(reply(group.mary, id, 'against'));
     const changed = await answer<TrusteeProposal>(reply(group.mary, id, 'for'));
     expect(changed).toMatchObject({ choice: 'for', answered: 1, asked: 3, votes: null });
+    const kept = await rowsOf(
+      t.tenantA,
+      `SELECT v.value FROM app.earlier_value v
+         JOIN governance.proposal_answer a ON a.id = v.entity_id
+        WHERE a.proposal_id = $1`,
+      [id],
+    );
+    expect(kept).toEqual([{ value: 'against' }]);
 
     const others = await see(group.noor, id);
     expect(others).toMatchObject({ choice: null, answered: 1, open: true });

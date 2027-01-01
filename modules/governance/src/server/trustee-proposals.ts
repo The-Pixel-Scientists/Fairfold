@@ -180,6 +180,13 @@ export function trusteeProposalHandlers(deps: GovernanceDependencies) {
       if (rule === 'stop') throw field('choice', governanceMessages.answerStop);
       if (!conflictConfirmed) throw field('conflictConfirmed', governanceMessages.answerWarn);
     }
+    const before = await governanceDb(tx)
+      .selectFrom('governance.proposal_answer')
+      .select('choice')
+      .where('proposal_id', '=', proposal.id)
+      .where('person_id', '=', trustee.personId)
+      .forUpdate()
+      .executeTakeFirst();
     const { id } = await governanceDb(tx)
       .insertInto('governance.proposal_answer')
       .values((eb) => ({
@@ -196,11 +203,14 @@ export function trusteeProposalHandlers(deps: GovernanceDependencies) {
       )
       .returning('id')
       .executeTakeFirstOrThrow();
-    // That they answered, never which way.
+    // That they answered, never which way. What a changed answer said is kept beside the event (ADR 0141).
     await context.audit.record({
       action: 'governance.proposal_answer.given',
       entityId: id,
       changes: { 'governance.proposal_answer.choice': {} },
+      ...(before === undefined || before.choice === choice
+        ? {}
+        : { earlier: { 'governance.proposal_answer.choice': before.choice } }),
     });
     return read(tx, trustee, proposal.id);
   }

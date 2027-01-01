@@ -49,6 +49,8 @@ Option 3 (migration 0471).
 - A declared interest counts as it does at a meeting, and one a member had when
   they answered stays with their vote: the group's own rule warns
   the member or leaves them only the choice to take no part.
+- A member can change their answer until it closes. The one before is kept
+  (ADR 0141), and no page shows it.
 - An email goes to each member who can answer, and a reminder to those who have
   not, once a day at most. Neither says what the question is, because an inbox
   may be shared.
