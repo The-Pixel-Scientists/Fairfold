@@ -273,7 +273,8 @@ describe('the scorecard', () => {
         [`GET /console/grants?status=live&sort=rating&programme=${ids.programme}`]: ok(register),
       });
       openConsole(`/northfield/programmes/${ids.programme}/scorecard`);
-      await screen.findByRole('navigation', { name: 'Breadcrumb' });
+      // Once it has loaded, the way up names the programme.
+      await screen.findByRole('heading', { level: 1, name: `${fund.title}: scorecard` });
       const links = (name: string) =>
         screen
           .queryAllByRole('navigation', { name })
@@ -289,7 +290,7 @@ describe('the scorecard', () => {
     expect(await as([read, progress])).toEqual([['Dashboard', 'Scorecard'], []]);
     expect(await as([read, manage, progress])).toEqual([
       ['Overview', 'Dashboard', 'Scorecard'],
-      ['Programmes', 'Programme'],
+      ['Programmes', fund.title],
     ]);
   });
 
