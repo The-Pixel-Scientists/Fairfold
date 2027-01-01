@@ -3,11 +3,13 @@
 // The Volunteers screens, over answers captured from the demo funder
 // (test/fixtures/volunteers), which apps/api checks against the contracts.
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import answers from '../../../../test/fixtures/volunteers/console.json' with { type: 'json' };
+import { openedAts } from '../platform/settings/testing.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import type { Reply } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
@@ -456,6 +458,29 @@ describe('a shift that has been', () => {
         status: 'attended',
         minutes: 120,
       })),
+    });
+  });
+});
+
+describe('attendance saved by two people (#1213)', () => {
+  it('says which copy it was made from, and is told once when that has changed', async () => {
+    const user = userEvent.setup();
+    const shift = answers[`GET ${BASE}/shifts/${PAST_SHIFT}` as never] as {
+      attendanceUpdatedAt: string;
+    };
+    stub({
+      [`POST ${BASE}/shifts/${PAST_SHIFT}/attendance`]: {
+        status: staleProblem.status,
+        body: { ...staleProblem, requestId: 'req_test' },
+      },
+    });
+    openConsole(`/northfield/volunteers/shifts/${PAST_SHIFT}`);
+    await user.click(await screen.findByRole('button', { name: 'Mark everyone else as came' }));
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }));
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }));
+    await waitFor(() => {
+      expect(openedAts('POST')).toEqual([shift.attendanceUpdatedAt, null]);
     });
   });
 });

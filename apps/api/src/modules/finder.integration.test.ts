@@ -7,6 +7,7 @@
 
 import { randomUUID } from 'node:crypto';
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { encodeFileNameHeader } from '@pixel-scientists/domain/files';
 import type {
   Answer,
@@ -903,6 +904,24 @@ describe('a bid', () => {
     expect(bid.reports[0]).toMatchObject({ daysLeft: null, sentOn: day(0) });
     expect((await overview()).todo.items).toEqual([]);
     expect((await send(writer, 'DELETE', one)).statusCode).toBe(204);
+  });
+
+  it('keeps how it went when it is moved from a page opened before that was said (#1213)', async () => {
+    const opened = bid.updatedAt;
+    const waiting = { ...nothingYet, stageId: await stageOf('sent'), sentOn: day(-30) };
+    const from = (openedAt: string) =>
+      send(writer, 'POST', `/bids/${bid.id}/move`, waiting, randomUUID(), openedAt);
+    bid = await ok<Bid>('PUT', at('/result'), {
+      decidedOn: bid.decidedOn,
+      awardedMinor: bid.awardedMinor,
+      reasonId: bid.reason?.id ?? null,
+      feedback: 'Clear, local and ready to start.',
+      learned: bid.learned,
+    });
+    const refused = await from(opened);
+    expect(refused.statusCode, refused.body).toBe(409);
+    expect(refused.json()).toMatchObject({ type: staleProblem.type });
+    expect(await ok<Bid>('GET', at())).toEqual(bid);
   });
 
   it('is found by its words, its stage, its funder and its owner', async () => {

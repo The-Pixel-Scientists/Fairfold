@@ -201,6 +201,7 @@ export const reviewMemberSchema = z.object({
     .nullable(),
   /** What in the record is worth a second look, in words. */
   pointedOut: z.array(z.string()),
+  updatedAt: timestampSchema,
 });
 
 export type ReviewMember = z.infer<typeof reviewMemberSchema>;

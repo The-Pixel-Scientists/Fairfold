@@ -44,6 +44,7 @@ import {
   refuseFields,
   topField,
   useParam,
+  hasChanged,
   useOpened,
 } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
@@ -271,6 +272,9 @@ function PeopleOn({
   const open = manage && shift.status === 'planned';
   const usual = Math.round((Date.parse(shift.endsAt) - Date.parse(shift.startsAt)) / 60_000);
   const [marks, setMarks] = useState<ReadonlyMap<string, Mark>>(new Map());
+  // The list grows while this page is open, so the copy is the one shown now. Once somebody has
+  // been told it is out of date, the next save is theirs to make.
+  const [told, setTold] = useState(false);
   const markOf = (booking: Booking): Mark =>
     marks.get(booking.id) ?? {
       status: booking.status,
@@ -297,10 +301,19 @@ function PeopleOn({
             ],
       ),
     );
-    onSaved(words)(
-      await call(recordAttendance, { params: { shiftId: shift.id }, body: { people } }),
-    );
-    setMarks(new Map());
+    try {
+      const saved = await call(
+        recordAttendance,
+        { params: { shiftId: shift.id }, body: { people } },
+        told ? {} : { openedAt: shift.attendanceUpdatedAt },
+      );
+      setTold(false);
+      setMarks(new Map());
+      onSaved(words)(saved);
+    } catch (error) {
+      if (hasChanged(error)) setTold(true);
+      throw error;
+    }
   };
   const placed = shift.bookings.filter(({ status }) => status !== 'cancelled');
   const form = useSubmit(

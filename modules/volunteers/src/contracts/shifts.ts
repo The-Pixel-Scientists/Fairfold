@@ -131,6 +131,8 @@ export const shiftSchema = z.object({
     z.object({ volunteerId: idSchema, name: z.string().nullable(), clash: z.boolean() }),
   ),
   updatedAt: timestampSchema,
+  /** When anybody's place, or the hours they gave, last changed. */
+  attendanceUpdatedAt: timestampSchema,
 });
 
 export type Shift = z.infer<typeof shiftSchema>;

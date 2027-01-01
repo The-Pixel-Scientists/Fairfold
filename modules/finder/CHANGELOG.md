@@ -4,6 +4,17 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- Moving a bid from a page opened before a colleague changed it is refused, as
+  other saves are, instead of wiping the win they recorded.
+- Moving a bid back from Won, Lost or Dropped says first that how it went will
+  be cleared.
+- The board's Move button warns about what is left to do, as the bid's own page
+  does.
+
 ## v1.2.3
 
 ### Fixed

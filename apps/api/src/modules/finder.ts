@@ -288,7 +288,7 @@ export const finderComposition: ModuleFactory = ({ mail, platform }) => {
       }),
       route(routes.getBid, handlers.getBid),
       route(routes.updateBid, handlers.updateBid, changeOf('finder.bid', 'bidId')),
-      route(routes.moveBid, handlers.moveBid),
+      route(routes.moveBid, handlers.moveBid, changeOf('finder.bid', 'bidId')),
       route(routes.setBidResult, handlers.setBidResult, changeOf('finder.bid', 'bidId')),
       route(routes.getBidHistory, recordHistory('finder.bid', 'bidId')),
       route(routes.addBidQuestions, handlers.addBidQuestions, {

@@ -34,6 +34,7 @@ import {
   None,
   Section,
   topField,
+  useOpened,
   useParam,
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
@@ -87,19 +88,17 @@ function DecideDialog({
   const [outcome, setOutcome] = useState('');
   const [answer, setAnswer] = useState(row.answer);
   const [note, setNote] = useState(row.note);
+  const opened = useOpened(row);
   const form = useSubmit(
     ['outcome', 'answer', 'note'],
     naming(topField, async () => {
-      onSaved(
-        await call(decideDevelopmentReview, {
-          params: { reviewId: review.id, memberId: row.member.id },
-          body: {
-            outcome: chosen('outcome', outcome, 'Choose what you decided.'),
-            answer,
-            note,
-          },
-        }),
-      );
+      const body = {
+        outcome: chosen('outcome', outcome, 'Choose what you decided.'),
+        answer,
+        note,
+      };
+      const params = { reviewId: review.id, memberId: row.member.id };
+      onSaved(await opened((options) => call(decideDevelopmentReview, { params, body }, options)));
     }),
   );
   return (

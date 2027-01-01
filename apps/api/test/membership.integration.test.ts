@@ -2426,9 +2426,25 @@ describe('professional development', () => {
     await refused(send('POST', mine, undefined, account), 'sent');
     // Sent, the record stays as it was read until it is sent back.
     await refused(send('POST', '/development/activities', activity(), account), 'underReview');
+    const opened = (await get<Review>(`/reviews/${review.id}`)).members.find(
+      ({ member }) => member.id === memberId,
+    );
     await answer(send('POST', path, decision('returned')));
     await answer(send('POST', '/development/activities', activity(), account));
     await answer(send('POST', mine, undefined, account));
+    // Decided from a page that shows the record as it was first sent (#1213).
+    await expectRecordChanged(
+      t.send(
+        manager,
+        'POST',
+        `${BASE}${path}`,
+        decision('met'),
+        manager.app,
+        new Date(),
+        randomUUID(),
+        { 'opened-at': opened?.updatedAt ?? '' },
+      ),
+    );
     const decided = await answer<Review>(send('POST', path, decision('met')));
     expect(decided.members.find(({ id }) => id === picked?.id)).toMatchObject({
       status: 'met',

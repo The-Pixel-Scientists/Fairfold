@@ -706,6 +706,7 @@ const moveAsk = defineRoute({
   ...plan,
   ...ask,
   method: 'POST',
+  refusesStale: true,
   path: '/console/fundraising-asks/:askId/move',
   summary: 'Move an ask to another stage',
   body: moveAskSchema,

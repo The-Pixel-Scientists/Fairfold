@@ -36,6 +36,7 @@ import {
   type PublicVolunteerRoleList,
 } from '@pixel-scientists/volunteers/contracts';
 import {
+  attendanceChange,
   scanVolunteerReminders,
   sendVolunteerNotice,
   sendVolunteerReminder,
@@ -391,7 +392,9 @@ export const volunteersCompositionAt =
         ),
         route(routes.cancelVolunteerShift, handlers.cancelVolunteerShift),
         route(routes.bookVolunteer, handlers.bookVolunteer),
-        route(routes.recordAttendance, handlers.recordAttendance),
+        route(routes.recordAttendance, handlers.recordAttendance, {
+          lastChange: (tx, { shiftId = '' }) => attendanceChange(tx, shiftId),
+        }),
         route(
           routes.getVolunteerShiftHistory,
           recordHistory('volunteers.shift', 'shiftId', {

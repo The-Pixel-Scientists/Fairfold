@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import answers from '../../../../test/fixtures/membership/console.json' with { type: 'json' };
+import { openedAts } from '../platform/settings/testing.ts';
 import { consoleSession, problem, stubApi } from '../testing/api.ts';
 import type { Reply } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
@@ -717,6 +718,8 @@ describe('a review of development records', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     expect(sent.find(({ key }) => key === decide)?.body).toMatchObject({ outcome: 'met' });
+    // With the copy it was decided from, so a colleague's decision is not written over (#1213).
+    expect(openedAts('POST')).toEqual(['2026-12-18T09:30:00.000Z']);
 
     await user.click(screen.getByRole('button', { name: /^Decide.*Jordan Heslop/ }));
     dialog = await screen.findByRole('dialog', { name: 'Decide: Jordan Heslop' });

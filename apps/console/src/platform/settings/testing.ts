@@ -20,7 +20,7 @@ export const SESSION = 'GET /auth/session';
 export const ok = (body: unknown): Reply => ({ status: 200, body });
 
 /** When each request of one method says the copy it changes was last changed (ADR 0089), or null where it does not say. */
-export const openedAts = (method: 'PUT' | 'PATCH'): (string | null)[] =>
+export const openedAts = (method: 'PUT' | 'PATCH' | 'POST'): (string | null)[] =>
   vi
     .mocked(fetch)
     .mock.calls.filter(([, init]) => init?.method === method)

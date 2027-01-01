@@ -8,6 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { openedAts } from '../platform/settings/testing.ts';
 import { ok } from '../programme/fixtures.ts';
 import { consoleSession, problem, stubApi as stub } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
@@ -115,6 +116,19 @@ describe('the lists', () => {
     const writing = (await screen.findByRole('heading', { name: 'Writing' })).closest('section');
     expect(writing?.textContent).toContain('1 bid, £24k');
     expect(writing?.textContent).toContain(board.columns[1]?.bids[0]?.title);
+  });
+
+  it('move a bid from the board with what is left to do on it, as its own page does (#1216)', async () => {
+    const user = userEvent.setup();
+    const card = board.columns[1]?.bids[0];
+    stubApi({ [`GET ${API}/bids/${card?.id ?? ''}`]: ok({ ...bid, ...card }) });
+    openConsole(`${AT}/board`);
+    await user.click(
+      await screen.findByRole('button', { name: new RegExp(`^Move.*${card?.title ?? ''}`) }),
+    );
+    const move = await dialogNamed(`Move ${card?.title ?? ''}`);
+    await user.selectOptions(await move.findByLabelText('Stage'), 'Sent');
+    expect(move.getByText('Shorten the answers that are over the limit.')).toBeTruthy();
   });
 });
 
@@ -339,6 +353,27 @@ describe('a bid', () => {
     await user.clear(awarded);
     await user.type(awarded, '999999.99');
     expect(await move.findByText('This is more than you asked for')).toBeTruthy();
+  });
+});
+
+describe('moving a bid that is over (#1213)', () => {
+  const moving = `POST ${API}/bids/${ids.won}/move`;
+
+  it('says what will be cleared, and is told when the bid has changed since', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      [moving]: { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } },
+    });
+    openConsole(`${AT}/bids/${ids.won}`);
+    await user.click(await screen.findByRole('button', { name: 'Move to another stage' }));
+    const move = await dialogNamed(`Move ${wonBid.title}`);
+    expect(move.queryByText('How it went will be cleared')).toBeNull();
+    await user.selectOptions(await move.findByLabelText('Stage'), 'Sent');
+    expect(move.getByText('How it went will be cleared')).toBeTruthy();
+    expect(move.getByText(/^The award of £8,000 comes off this bid\./)).toBeTruthy();
+    await user.click(move.getByRole('button', { name: 'Move bid' }));
+    expect((await move.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(openedAts('POST')).toEqual([wonBid.updatedAt]);
   });
 });
 

@@ -29,6 +29,7 @@ export { publicDirectory, publicMembership } from './directory.ts';
 export { membershipErasure } from './erasure.ts';
 export { memberNoticeEmail, sendMemberNotice } from './notices.ts';
 export { membershipRepoint } from './repoint.ts';
+export { reviewDecisionChange } from './reviews.ts';
 export { membershipSubjectData } from './subject-data.ts';
 export { membershipWarehouse } from './warehouse.ts';
 

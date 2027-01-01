@@ -3,6 +3,8 @@
 // Every save that changes a record is refused when it comes from a copy that
 // is out of date (ADR 0089). A route that changes one without that check is
 // named here with the reason it is safe, so a new one cannot be forgotten.
+// A POST mostly adds something, so the ones that write over what a record
+// already says are named instead.
 
 import { expect, it } from 'vitest';
 
@@ -48,6 +50,21 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /portal/recruitment/applications/:candidateId/equality':
     'answered once, and a second answer is refused until the first is withdrawn',
 };
+
+/** Every POST that writes over what a record already says, where nothing else stops a second one. */
+const CHECKED_POSTS: readonly string[] = [
+  'POST /console/bid-manager/bids/:bidId/move',
+  'POST /console/fundraising-asks/:askId/move',
+  'POST /console/membership/reviews/:reviewId/members/:memberId',
+  'POST /console/volunteering/shifts/:shiftId/attendance',
+];
+
+it('a POST that writes over what a record says is checked in the same way', () => {
+  const checked = composeModules({ publicTenants })
+    .routes.filter(({ contract }) => contract.method === 'POST' && contract.refusesStale === true)
+    .map(({ contract }) => `POST ${contract.path}`);
+  expect(checked).toEqual(expect.arrayContaining([...CHECKED_POSTS]));
+});
 
 it('every save is checked against the copy it was made from, or says why not', () => {
   const unchecked = composeModules({ publicTenants })
