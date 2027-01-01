@@ -190,6 +190,32 @@ describe('autosave', () => {
     expect(window.location.pathname).toBe(about);
   });
 
+  it('goes on from its own save when that went in and the reply was lost (#1225)', async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    const { server } = open(about, (_body, accept) => {
+      calls += 1;
+      const reply = accept();
+      return calls === 1 ? problem(502, 'We could not save your answers.') : reply;
+    });
+    await user.type(await screen.findByRole('textbox', { name: /^Organisation name/ }), 'East');
+    await waitFor(() => {
+      expect(calls).toBe(1);
+    }, enough);
+
+    await user.type(name(), 'mere');
+    await waitFor(() => {
+      expect(server.saved.at(-1)).toEqual({
+        basedOn: 2,
+        answers: { f_charity: true, f_name: 'Eastmere' },
+      });
+    }, enough);
+    await waitFor(() => {
+      expect(status()?.textContent).toMatch(/^Saved at/);
+    });
+    expect(name()).toHaveProperty('value', 'Eastmere');
+  });
+
   it('offers the latest saved answers when they have changed somewhere else', async () => {
     const user = userEvent.setup();
     const { server } = open(about);

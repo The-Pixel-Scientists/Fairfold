@@ -79,11 +79,34 @@ export const idempotencyHeadersSchema = z.object({
  */
 export const openedAtHeader = 'Opened-At';
 
-/** The header as a route that refuses a stale save takes it. Left out, the last save wins. */
+/**
+ * A save's own id, new each time, and the ids of earlier saves from the same
+ * copy that had no answer. An answer can be lost after the save went in. If
+ * the record was last changed by one of those, nobody else has changed it, and
+ * the save is not refused (#1225).
+ */
+export const saveIdHeader = 'Save-Id';
+export const unansweredSavesHeader = 'Unanswered-Saves';
+
+/** The most unanswered saves one request names: the latest. */
+export const MAX_UNANSWERED_SAVES = 10;
+
+const unansweredSaves = new RegExp(
+  `^[0-9a-f-]{36}(,[0-9a-f-]{36}){0,${String(MAX_UNANSWERED_SAVES - 1)}}$`,
+);
+
+/** The headers as a route that refuses a stale save takes them. Left out, the last save wins. */
 export const openedAtHeadersSchema = z.object({
   [openedAtHeader.toLowerCase()]: z.iso.datetime().optional().meta({
     description:
       'The updatedAt of the copy being changed. If the record has changed since, the answer is 409 and nothing is saved.',
+  }),
+  [saveIdHeader.toLowerCase()]: idempotencyKeySchema.optional().meta({
+    description: 'A new uuid for this save, to name it by if its answer never arrives.',
+  }),
+  [unansweredSavesHeader.toLowerCase()]: z.string().regex(unansweredSaves).optional().meta({
+    description:
+      'The Save-Id of each earlier save from this copy that had no answer, with commas between. If the last change was one of them, this save is not refused.',
   }),
 });
 

@@ -110,7 +110,7 @@ describe("a client's idempotency key", { timeout: 30_000 }, () => {
     expect(await insert('app.idempotency_key', keyRow(post))).toBe('23514');
   });
 
-  it("covers a change by PUT or PATCH, which a member's does not, and never a DELETE or the portal", async () => {
+  it("covers a change by PUT or PATCH, as a member's does, and never a DELETE or the portal", async () => {
     const client = { client_id: parts.client };
     const route = (route_id: string, owner: Row = client) =>
       insert('app.idempotency_key', keyRow({ ...owner, route_id }));
@@ -118,7 +118,7 @@ describe("a client's idempotency key", { timeout: 30_000 }, () => {
     expect(await route('DELETE /console/crm/lists/:listId')).toBe('23514');
     expect(await route('POST /portal/applications')).toBe('23514');
     expect(await route('PUT /console/people/:personId', { membership_id: parts.member })).toBe(
-      '23514',
+      'ok',
     );
   });
 

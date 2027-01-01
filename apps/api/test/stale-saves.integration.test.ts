@@ -111,6 +111,45 @@ describe('a save from a copy that is out of date', () => {
     expect(twice.description).toBe('Twice.');
   });
 
+  it("goes through after the person's own save that had no answer, and never after anybody else's (#1225)", async () => {
+    const { id, updatedAt } = await aFund();
+    const saving = (
+      member: Member,
+      description: string,
+      { saveId = randomUUID(), unanswered = [] }: { saveId?: string; unanswered?: string[] } = {},
+    ) =>
+      t.send(
+        member,
+        'PUT',
+        `/console/funds/${id}`,
+        body(description),
+        'console',
+        null,
+        randomUUID(),
+        {
+          'opened-at': updatedAt,
+          'save-id': saveId,
+          ...(unanswered.length === 0 ? {} : { 'unanswered-saves': unanswered.join(',') }),
+        },
+      );
+    // It went in, and its answer never arrived. Another never went in at all.
+    const [lost, neverSent] = [randomUUID(), randomUUID()];
+    await answer(saving(first, 'Once.', { saveId: lost }));
+    await isRefused(saving(first, 'From their other window.'));
+    await isRefused(saving(first, 'Twice.', { unanswered: [neverSent] }));
+    // Somebody else cannot name it as theirs.
+    await isRefused(saving(second, 'Not theirs.', { unanswered: [lost] }));
+    const again = randomUUID();
+    await answer(saving(first, 'Twice.', { saveId: again, unanswered: [neverSent, lost] }));
+    expect((await read(id)).description).toBe('Twice.');
+
+    // A change by somebody else since is still caught, whatever had no answer before it.
+    await answer(save(second, id, 'What the second person wrote.'));
+    await isRefused(saving(first, 'Three times.', { unanswered: [neverSent, lost, again] }));
+    expect((await read(id)).description).toBe('What the second person wrote.');
+    expect((await saving(first, 'x', { unanswered: ['not-an-id'] })).statusCode).toBe(400);
+  });
+
   it('is refused to one of two people who press save together', async () => {
     const { id, updatedAt } = await aFund();
     const both = await Promise.all([

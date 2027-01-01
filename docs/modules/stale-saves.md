@@ -80,6 +80,11 @@ read. The form sends `openedAt` and uses `hasChanged()` to tell this refusal
 from others. Verifying an organisation's number works the same way: if the number
 has changed, the page shows the new one to check.
 
+Where a save went in and its answer was lost, the person's next save from the
+same copy goes through. `call()` gives each save an id, and sends the ids that
+had no answer with the next one, so a module does nothing. The API then checks
+that the last change was that save and nobody else's.
+
 ## How a module uses it
 
 ### 1. Mark the route

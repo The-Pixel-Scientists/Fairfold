@@ -117,6 +117,39 @@ describe('call', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('names each save that had no answer with the next one from the same copy (#1225)', async () => {
+    const openedAt = '2026-12-24T09:00:00.000Z';
+    const guarded = { ...updateProgramme, refusesStale: true } as const;
+    const offline = answering(200);
+    offline.mockRejectedValue(new TypeError('Failed to fetch'));
+    const sent: { id: string | undefined; before: string | undefined }[] = [];
+    const save = async (fetch: ReturnType<typeof answering>, from: string | undefined) => {
+      await call(guarded, input, { fetch, openedAt: from }).catch(() => undefined);
+      const headers = fetch.mock.lastCall?.[1].headers ?? {};
+      sent.push({ id: headers['Save-Id'], before: headers['Unanswered-Saves'] });
+    };
+    await save(offline, openedAt);
+    await save(answering(502), openedAt);
+    // The API's own refusal is an answer.
+    await save(answering(409), openedAt);
+    await save(answering(409), openedAt);
+    // Neither another copy nor a save that replaces what is there names any.
+    await save(answering(409), '2026-12-24T10:00:00.000Z');
+    await save(answering(409), undefined);
+    const [first, second] = sent.map(({ id }) => id);
+    expect(new Set([first, second, sent[2]?.id]).size).toBe(3);
+    const both = `${String(first)},${String(second)}`;
+    expect(sent.map(({ before }) => before)).toEqual([
+      undefined,
+      first,
+      both,
+      both,
+      undefined,
+      undefined,
+    ]);
+    expect(sent[5]?.id).toBeUndefined();
+  });
+
   it('takes a base path, and refuses one that is not a plain path', async () => {
     const fetch = answering(204);
     await call(signOut, {}, { fetch, basePath: '' });

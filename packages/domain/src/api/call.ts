@@ -27,7 +27,10 @@ import { idempotencyProblems, ProblemError, problemSchema } from './problem.ts';
 import {
   idempotencyKeyHeader,
   idempotencyKeySchema,
+  MAX_UNANSWERED_SAVES,
   openedAtHeader,
+  saveIdHeader,
+  unansweredSavesHeader,
   type JsonRouteContract,
   type RouteContract,
   type UploadRouteContract,
@@ -128,6 +131,13 @@ function keyFor(route: RouteContract, given: string | undefined): string | null 
   if (!parsed.success) throw new TypeError('idempotencyKey must be a version 4 or 7 uuid.');
   return parsed.data;
 }
+
+/**
+ * The ids of the saves that had no answer, by the address and the copy each was
+ * made from. Any of them may have gone in, so the next save from that copy names
+ * them, and is not refused for the person's own change (ADR 0089, #1225).
+ */
+const unanswered = new Map<string, readonly string[]>();
 
 /** A response, or undefined when the API could not be reached. */
 async function attempt(
@@ -268,8 +278,21 @@ export async function call<const C extends JsonRouteContract>(
     init.body = JSON.stringify(body);
   }
   if (key !== null) init.headers[idempotencyKeyHeader] = key;
-  if (options.openedAt !== undefined) init.headers[openedAtHeader] = options.openedAt;
   const url = `${basePath}${fillPath(route.path, params)}${queryString(query)}`;
+  const { openedAt } = options;
+  const copy = `${route.method} ${url} ${openedAt ?? ''}`;
+  const saveId = openedAt === undefined ? null : randomUUID();
+  if (openedAt !== undefined && saveId !== null) {
+    init.headers[openedAtHeader] = openedAt;
+    init.headers[saveIdHeader] = saveId;
+    const before = unanswered.get(copy);
+    if (before !== undefined) init.headers[unansweredSavesHeader] = before.join(',');
+  }
+  const noAnswer = () => {
+    if (saveId === null) return;
+    const ids = [...(unanswered.get(copy) ?? []), saveId];
+    unanswered.set(copy, ids.slice(-MAX_UNANSWERED_SAVES));
+  };
 
   const send = options.fetch ?? globalFetch;
   let response = await attempt(send, url, init);
@@ -280,13 +303,19 @@ export async function call<const C extends JsonRouteContract>(
     response = await attempt(send, url, init);
   }
   if (response === undefined) {
+    noAnswer();
     throw new ProblemError(0, messages.noConnection, { idempotencyKey: key });
   }
 
   const { status } = response;
   const schema = route.responses[status];
   // No body to read for a declared empty success.
-  return settle(route, status, schema === null ? undefined : await readJson(response), key);
+  const json = schema === null ? undefined : await readJson(response);
+  // A gateway's answer, or one that was cut short, does not say whether it went in.
+  if (RETRY_STATUSES.has(status) || (status < 300 && schema !== null && json === undefined)) {
+    noAnswer();
+  }
+  return settle(route, status, json, key);
 }
 
 /** A file to send. A browser `File` is one. */

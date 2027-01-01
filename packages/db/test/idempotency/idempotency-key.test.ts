@@ -58,7 +58,9 @@ describe('app.idempotency_key', { timeout: 30_000 }, () => {
       { route_id: 'POST /portal/applications/:id/submit' },
       'ok',
     ],
-    ['refuses another method', { route_id: 'PUT /console/programmes' }, '23514'],
+    // A member's save keeps one too, for an answer that is lost (#1225).
+    ['accepts a save', { route_id: 'PUT /portal/you' }, 'ok'],
+    ['refuses another method', { route_id: 'DELETE /console/programmes' }, '23514'],
     ['refuses a public route', { route_id: 'POST /public/applications' }, '23514'],
     ['refuses an auth route', { route_id: 'POST /auth/sign-in' }, '23514'],
     ['refuses a route in capitals', { route_id: 'POST /console/Programmes' }, '23514'],

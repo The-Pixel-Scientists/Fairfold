@@ -13,10 +13,16 @@ import {
   lockTenantChange,
   type CheckedTable,
 } from '@pixel-scientists/db';
-import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
+import {
+  openedAtHeader,
+  saveIdHeader,
+  staleProblem,
+  unansweredSavesHeader,
+} from '@pixel-scientists/domain/api';
 
 import type { TenantTransaction } from '../database.ts';
 import { ApiError } from '../problems.ts';
+import { keysUsedAt } from './idempotency.ts';
 
 /** Who is saving, and the rest of the address, for a record only those two name, such as their own plan for a year. */
 export interface AskedBy {
@@ -74,10 +80,26 @@ export async function takeTurns(tx: TenantTransaction, name: string) {
   return tenant;
 }
 
-/** The header, which the route's schema has checked is a date and time. */
-export function openedAt(headers: IncomingHttpHeaders): string | undefined {
-  const value = headers[openedAtHeader.toLowerCase()];
-  return typeof value === 'string' ? value : undefined;
+/** The copy a save was made from, as its headers give it. The route's schema has checked each. */
+export interface OpenedCopy {
+  /** When it was last changed. */
+  readonly openedAt: string | undefined;
+  /** This save's own id. */
+  readonly saveId: string | undefined;
+  /** The ids of the saves made from it before, that had no answer. */
+  readonly unanswered: readonly string[];
+}
+
+export function openedCopy(headers: IncomingHttpHeaders): OpenedCopy {
+  const read = (name: string) => {
+    const value = headers[name.toLowerCase()];
+    return typeof value === 'string' ? value : undefined;
+  };
+  return {
+    openedAt: read(openedAtHeader),
+    saveId: read(saveIdHeader),
+    unanswered: read(unansweredSavesHeader)?.split(',') ?? [],
+  };
 }
 
 export async function refuseStale(
@@ -89,7 +111,8 @@ export async function refuseStale(
     body,
   }: { readonly params?: unknown; readonly query?: unknown; readonly body?: unknown },
   by: Omit<AskedBy, 'query'>,
-  opened: string | undefined,
+  routeId: string,
+  { openedAt: opened, unanswered }: OpenedCopy,
 ): Promise<void> {
   if (opened === undefined) return;
   const changed = await lastChange(tx, params as Readonly<Record<string, string>>, body, {
@@ -98,6 +121,12 @@ export async function refuseStale(
   });
   // A record that is not there is the handler's to answer.
   if (changed === null || changed.getTime() === Date.parse(opened)) return;
+  // Nobody has changed it since this person's own save went in, though its answer was lost (#1225).
+  // That save was made from this copy too, so it was refused if anybody had changed it before.
+  if (unanswered.length > 0) {
+    const at = await keysUsedAt(tx, { membershipId: by.membershipId, routeId, keys: unanswered });
+    if (at.some((time) => time.getTime() === changed.getTime())) return;
+  }
   throw new ApiError(staleProblem.status, staleProblem.detail, {
     reason: 'record_changed',
     kind: { type: staleProblem.type, title: staleProblem.title },

@@ -19,6 +19,9 @@ release brought is on the
   Decisions says which offer was withdrawn.
 - A grant's whole page follows a change of its status, and a submission's whole page
   follows a request for changes sent or taken back. Neither needs reloading.
+- An applicant whose answers were saved, but whose connection dropped before the
+  reply came, goes on writing. They are no longer told the answers were saved
+  somewhere else.
 - "What changed" has a button that closes it, as does every dialog that is still
   loading or could not load.
 

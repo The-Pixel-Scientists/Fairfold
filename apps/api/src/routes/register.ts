@@ -65,7 +65,7 @@ import {
   type SessionProof,
 } from '../policy/index.ts';
 import { requestHash, withIdempotencyKey } from './idempotency.ts';
-import { openedAt, refuseStale, type LastChange } from './stale.ts';
+import { openedCopy, refuseStale, type LastChange } from './stale.ts';
 
 type MemberAudience = 'console' | 'portal';
 
@@ -685,19 +685,32 @@ export function registerRoutes(
                 requestId: caller.requestId,
               });
               const member = { ...caller, files, workflow };
+              const routeId = `${contract.method} ${contract.path}`;
               const act = async (): Promise<unknown> => {
-                if (lastChange !== undefined) {
-                  const by = {
-                    session: caller.session,
-                    membershipId: caller.membership.id,
-                  };
-                  await refuseStale(tx, lastChange, input, by, openedAt(request.headers));
-                }
-                return handler({ tx, context: member, input });
+                if (lastChange === undefined) return handler({ tx, context: member, input });
+                const membershipId = caller.membership.id;
+                const by = { session: caller.session, membershipId };
+                const copy = openedCopy(request.headers);
+                await refuseStale(tx, lastChange, input, by, routeId, copy);
+                const save = () => handler({ tx, context: member, input });
+                const { saveId } = copy;
+                if (saveId === undefined || caller.session.client !== undefined) return save();
+                // Kept so that the person's next save is not refused for this one, if its answer is lost.
+                return withIdempotencyKey(
+                  tx,
+                  {
+                    owner: { membershipId },
+                    routeId,
+                    key: saveId,
+                    hash: requestHash(routeId, input),
+                    status,
+                  },
+                  save,
+                  save,
+                );
               };
               const key = keys.get(request);
               if (key === undefined || replay === undefined) return act();
-              const routeId = `${contract.method} ${contract.path}`;
               return withIdempotencyKey(
                 tx,
                 {
