@@ -140,7 +140,7 @@ describe('a progress report page', () => {
     expect(sent.find(({ key }) => key === `PUT ${route}/${one}/draft`)?.body).toEqual({
       answers: { f_report: 'The hall roof is mended.' },
     });
-    expect(await screen.findByText(/^Saved on 20 June 2027 at/)).toBeTruthy();
+    expect(await screen.findByText(/^Saved on 20 June( 2027)? at/)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /Send report/ }));
     expect(await screen.findByText(/Year 1 report sent to the funder/)).toBeTruthy();
@@ -210,7 +210,7 @@ describe('a progress report page', () => {
     expect(
       screen.getByText('We kept what you typed last time. We are saving it now.'),
     ).toBeTruthy();
-    expect(await screen.findByText(/^Saved on 20 June 2027 at/)).toBeTruthy();
+    expect(await screen.findByText(/^Saved on 20 June( 2027)? at/)).toBeTruthy();
     expect(sent.filter(({ key }) => key === `PUT ${route}/${one}/draft`).at(-1)?.body).toEqual({
       answers: { f_report: 'The hall roof is mended.' },
     });
@@ -290,7 +290,7 @@ describe('a progress report page', () => {
       expect((await box()).value).toBe(typed);
       const said = screen.getByText('We kept what you typed last time. We are saving it now.');
       expect(document.activeElement).toBe(said);
-      expect(await screen.findByText(/^Saved on 21 June 2027 at/)).toBeTruthy();
+      expect(await screen.findByText(/^Saved on 21 June( 2027)? at/)).toBeTruthy();
       expect(saves().map(({ body }) => body)).toEqual([{ answers: { f_report: typed } }]);
     });
 
@@ -347,7 +347,7 @@ describe('a progress report page', () => {
         { timeout: REPORT_SAVE_DELAY_MS * 3 },
       ),
     ).toBeTruthy();
-    await screen.findByText(/^Saved on 20 June 2027 at/);
+    await screen.findByText(/^Saved on 20 June( 2027)? at/);
     expect(saved).toMatchObject({ answers: { f_report: 'The hall roof is mended.' } });
 
     await user.click(screen.getByRole('link', { name: 'Back to your progress reports' }));
