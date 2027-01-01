@@ -2,7 +2,8 @@
 //
 // Random audit samples (#210), matched with their contracts in
 // apps/api/src/modules.ts. The pool is every grant the funder has made (an
-// accepted decision with an amount, released to the applicant) that the rules keep; each is ranked by
+// accepted decision with an amount, released to the applicant, and its offer not withdrawn) that the
+// rules keep; each is ranked by
 // the SHA-256 of `<seed>:<application id>` and the first `size` are taken.
 // The sample keeps the seed, the rules, the method and the size of the
 // pool, so the draw can be repeated and shown to be fair. Outcomes are
@@ -24,6 +25,7 @@ import type {
   GrantAudits,
 } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
+import { withdrawnOffers } from '../award/status.ts';
 import type { MessageDependencies } from '../messages/context.ts';
 import { submittedApplication } from '../notes/application.ts';
 import { baseConverter, type BaseConverter } from '../currency.ts';
@@ -148,6 +150,12 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
       query = query.where('a.id', 'in', [...ids]);
     }
     return query.execute();
+  }
+
+  /** The grants a sample is drawn from. One drawn already keeps a grant whose offer is withdrawn later (#1207). */
+  async function grantsStanding(tx: Tx): Promise<PoolRow[]> {
+    const takenBack = await withdrawnOffers(tx);
+    return (await grantsMade(tx)).filter((row) => !takenBack.has(row.id));
   }
 
   /** The award in the base currency, or null where its own has no rate recorded. */
@@ -317,7 +325,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     input,
   }: NoteArgs<{ body: AuditRules }>): Promise<AuditPool> {
     checkBand(input.body);
-    const made = await grantsMade(tx);
+    const made = await grantsStanding(tx);
     const converter = await baseConverter(tx);
     const pool = made.filter(keeps(input.body, converter));
     const programmes = new Map<string, { id: string; title: string; grants: number }>();
@@ -348,7 +356,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
   }: NoteArgs<{ body: DrawInput }>): Promise<AuditSample> {
     const rules = auditRulesSchema.parse(input.body.rules);
     checkBand(rules);
-    const pool = (await grantsMade(tx)).filter(keeps(rules, await baseConverter(tx)));
+    const pool = (await grantsStanding(tx)).filter(keeps(rules, await baseConverter(tx)));
     if (pool.length === 0) throw deps.refuse(409, auditMessages.emptyPool);
     const seed = input.body.seed ?? randomSeed();
     const picked = await drawSample(

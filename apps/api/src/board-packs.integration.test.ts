@@ -584,6 +584,23 @@ describe('the job', () => {
     const words = JSON.stringify(stored[0]?.model);
     expect(words).toContain('£17,500');
     expect(words).not.toContain('£15,000');
+    expect(words).not.toContain('Withdrawn');
+
+    // Once the offer is withdrawn, the pack says so beside the award (#1207).
+    await asMigratorIn(funder.tenant.id, (client) =>
+      insertRow(client, 'grants.grant_status', {
+        tenant_id: funder.tenant.id,
+        application_id: application,
+        status: 'offer_withdrawn',
+        effective_on: '2026-12-01',
+        recorded_by: funder.member,
+      }),
+    );
+    stored.length = 0;
+    const later = await request(funder, [application]);
+    expect(await runJob(funder, later.requestId)).toBe('done');
+    expect(await status(funder, later.requestId)).toMatchObject({ status: 'ready' });
+    expect(JSON.stringify(stored[0]?.model)).toContain('["Offer","Withdrawn"]');
   });
 
   it('ends failed with a code only, and no file, when the renderer or writer fails', async () => {

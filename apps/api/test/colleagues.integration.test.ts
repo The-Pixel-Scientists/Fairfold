@@ -295,6 +295,29 @@ describe('handing an application over', () => {
 });
 
 describe('a contact who is to be erased (#1127)', () => {
+  it('has no grant to hand over once its offer is withdrawn (#1207)', async () => {
+    const made = await t.submitted();
+    await t.recorded(made.id, accepted(25_000));
+    await answer(t.release(made.round.open.round.id));
+    const { contact } = await answer<Submission>(
+      t.send(t.managerA, 'GET', `/console/submissions/${made.id}`),
+    );
+    const listed = async () =>
+      (
+        await answer<ContactGrants>(
+          t.send(t.adminA, 'GET', `/console/people/${contact.personId}/live-grants`),
+        )
+      ).grants.some(({ id }) => id === made.id);
+    expect(await listed()).toBe(true);
+    await answer(
+      t.send(t.managerA, 'POST', `/console/submissions/${made.id}/lifecycle/status`, {
+        status: 'offer_withdrawn',
+        effectiveOn: '2026-12-01',
+      }),
+    );
+    expect(await listed()).toBe(false);
+  });
+
   it('has their open grants listed first, and leaves one that says it needs a new contact', async () => {
     const made = await t.submitted();
     await t.recorded(made.id, accepted(25_000));

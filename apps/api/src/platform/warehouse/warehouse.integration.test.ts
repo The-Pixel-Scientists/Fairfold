@@ -9,6 +9,8 @@
 // fresh PostgreSQL 16 container where commitments join to organisations and
 // dates. Docker must be running.
 
+import { readFile } from 'node:fs/promises';
+
 import { classification } from '@pixel-scientists/db/classification';
 import type { ClassificationLookup } from '@pixel-scientists/domain/warehouse';
 import { keepsHistory, starName, warehouseTableNames } from '@pixel-scientists/domain/warehouse';
@@ -731,6 +733,58 @@ describe('an award that changed', () => {
       commitment_id: seeded.decisionId,
       amount_minor: '1500000',
       current_amount_minor: '1750050',
+    });
+  });
+
+  it('is worth nothing once its offer is withdrawn, here and on the starter dashboards (#1207)', async () => {
+    const figures = async () => {
+      const loaded = await postgres.load(await script());
+      expect(loaded.code, loaded.stderr).toBe(0);
+      const read = async (name: string) => {
+        const file = new URL(
+          `../../../../../infra/bi/dashboards/datasets/warehouse/${name}.yaml`,
+          import.meta.url,
+        );
+        const sql = /^sql: \|-\n((?: {2}.*\n)+)/m.exec(await readFile(file, 'utf8'))?.[1] ?? '';
+        return postgres.json<Record<string, unknown>[]>(
+          loaded.database,
+          `SELECT coalesce(json_agg(j), '[]') FROM (${sql.replaceAll('warehouse.', '')}) AS j`,
+        );
+      };
+      return {
+        awards: await read('awards'),
+        funding: await read('funding'),
+        payments: await read('payments'),
+      };
+    };
+    const standing = await figures();
+    expect(standing.awards).toHaveLength(1);
+    expect(standing.funding).toHaveLength(1);
+    expect(standing.payments).toMatchObject([{ committed: 17_500.5 }]);
+    const { paid } = standing.payments[0] as { paid: number };
+    expect(paid).toBeGreaterThan(0);
+
+    await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'grants.grant_status', {
+        tenant_id: t.tenantA.id,
+        application_id: seeded.a,
+        status: 'offer_withdrawn',
+        effective_on: '2026-12-01',
+        recorded_by: t.adminA.membershipId,
+      }),
+    );
+    const text = await script();
+    expect(table(text, 'fct_commitment').find((row) => row['is_current'] === 't')).toMatchObject({
+      commitment_id: seeded.decisionId,
+      amount_minor: '1500000',
+      current_amount_minor: '0',
+    });
+    expect(table(text, 'agg_commitment_month')).toEqual([]);
+    // What was paid on it was still paid, and nothing more is to pay.
+    expect(await figures()).toEqual({
+      awards: [],
+      funding: [],
+      payments: [expect.objectContaining({ committed: paid, paid, to_pay: 0 }) as unknown],
     });
   });
 });

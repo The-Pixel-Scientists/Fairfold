@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Every released award, with its programme and the tenant's fiscal year and
-# quarter of the day it was released. Amounts are in major units.
+# quarter of the day it was released, without those whose offer was withdrawn.
+# Amounts are in major units.
 table_name: awards
 schema: warehouse
 description: Released awards by programme and fiscal period.
@@ -14,6 +15,7 @@ sql: |-
     FROM warehouse.fct_commitment_current AS c
     JOIN warehouse.dim_programme_current AS p ON p.programme_id = c.programme_id
     JOIN warehouse.dim_date AS d ON d."date" = c.committed_on
+   WHERE c.current_amount_minor IS DISTINCT FROM 0
 main_dttm_col: null
 filter_select_enabled: true
 uuid: 6bb9a888-347b-4db9-a544-1f981e297c3e

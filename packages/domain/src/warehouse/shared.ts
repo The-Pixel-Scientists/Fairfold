@@ -155,11 +155,13 @@ export const sharedTables = {
       // The award as it was released.
       amount_minor: column('bigint', 'grants.decision.amount_minor'),
       // The award as it stands: after the last variation applied to it, or as released (#737).
+      // 0 once the funder has withdrawn the offer (#1207).
       // Empty only in a version of the row kept before this column was.
       current_amount_minor: nullable(
         'bigint',
         'grants.decision.amount_minor',
         'grants.variation.award_after_minor',
+        'grants.grant_status.status',
       ),
       currency: column('text', 'grants.decision.currency'),
       // The day it was released, in the tenant's time zone.
@@ -182,7 +184,7 @@ export const sharedTables = {
   },
   commitment_month: {
     module: 'platform',
-    rows: 'Released awards added up by programme, month of release and currency, from current commitments.',
+    rows: 'Released awards added up by programme, month of release and currency, from current commitments, without those whose offer was withdrawn.',
     key: 'id',
     columns: {
       // The programme's id, the month's first day and the currency, joined by colons.

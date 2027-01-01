@@ -17,6 +17,10 @@ release brought is on the
 - A withdrawn offer no longer counts as awarded on a round's or a programme's
   dashboard, in Decisions or in the figures a board reads about an organisation.
   Decisions says which offer was withdrawn.
+- A withdrawn offer is worth nothing in reports and the warehouse, is not drawn for
+  an audit sample, and is not a grant to hand over before its contact is erased. A
+  board pack and an organisation's or a person's **Partner on** list say that it was
+  withdrawn.
 - A grant's whole page follows a change of its status, and a submission's whole page
   follows a request for changes sent or taken back. Neither needs reloading.
 - Withdrawing an offer whose payment is in a payment run says to have the run

@@ -245,16 +245,23 @@ describe('buildSnapshot', () => {
   });
 
   it("builds the date table from the commitments' days, with the tenant's fiscal year", async () => {
-    const commitment = (committed_on: string) => ({
+    const commitment = (committed_on: string, current_amount_minor = 1_000) => ({
       id: randomUUID(),
       programme_id: randomUUID(),
       organisation_id: randomUUID(),
       amount_minor: 1_000,
-      current_amount_minor: 1_000,
+      current_amount_minor,
       currency: 'GBP',
       committed_on,
     });
-    const read = vi.fn(() => Promise.resolve([commitment('2026-03-31'), commitment('2026-04-02')]));
+    // The last one's offer was withdrawn.
+    const read = vi.fn(() =>
+      Promise.resolve([
+        commitment('2026-03-31'),
+        commitment('2026-04-02'),
+        commitment('2026-04-01', 0),
+      ]),
+    );
 
     const { script, counts } = await build(contributions({ commitment: read }));
 
@@ -263,7 +270,7 @@ describe('buildSnapshot', () => {
     expect(script).toContain('2026-03-31\t2026\t1\t3\t2025\t4\n');
     expect(script).toContain('2026-04-01\t2026\t2\t4\t2026\t1\n');
     expect(script).toContain('2026-04-02\t2026\t2\t4\t2026\t1\n');
-    // And the rollup: one programme a commitment, each in its month.
+    // And the rollup: one programme a commitment, each in its month, and no offer withdrawn (#1207).
     expect(counts['commitment_month']).toBe(2);
     expect(script).toMatch(/\t2026-03-01\t[0-9a-f-]{36}\tGBP\t1\t1000\n/);
   });

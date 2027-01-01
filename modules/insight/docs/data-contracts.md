@@ -88,7 +88,8 @@ What the less obvious columns mean:
 - `amount_minor` on `commitment` is the award as it was released, and
   `current_amount_minor` is the award as it stands after any approved change
   to it, which is the figure Home and the grants register show for each
-  grant; `grants_variation` holds each change. A total of it can still differ
+  grant; `grants_variation` holds each change. It is 0 once the offer was
+  withdrawn, so leave out the rows where it is 0 to count awards. A total of it can still differ
   from "Awarded" on Home in two ways: Home also counts an award that is
   recorded but not yet released, which has no `commitment` row until it is,
   and Home adds awards in other currencies at your rates, where this column
@@ -111,8 +112,7 @@ What the less obvious columns mean:
   instalment depends on. `paid_on` is the day staff recorded it as paid. An
   instalment sent to Payments has a time in `sent_at` and an empty
   `paid_on`: the day the bank paid is on its row in `finance_payment`.
-- An award's amount now is the `award_after_minor` of its last `applied`
-  variation, or the commitment's `amount_minor`. An agreement shows once
+- An award's amount now is the commitment's `current_amount_minor`. An agreement shows once
   offered: `state` is `offered` or `accepted`. A condition with an empty
   `payment_id` holds back every instalment.
 - A fellowship's `first_ends_on` is the last day it was set up with, and

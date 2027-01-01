@@ -158,7 +158,8 @@ export function publishDerived(
   );
   const months = new Map<string, WarehouseRow<'commitment_month'>>();
   for (const { values, validTo } of commitments) {
-    if (validTo !== null) continue;
+    // An offer withdrawn is no award now (#1207).
+    if (validTo !== null || values['current_amount_minor'] === 0) continue;
     const day = values['committed_on'];
     const programme = values['programme_id'];
     const currency = values['currency'];

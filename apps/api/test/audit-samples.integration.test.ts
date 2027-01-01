@@ -172,6 +172,27 @@ describe('audit samples', () => {
     expect(JSON.stringify(events[0]?.changes)).not.toContain('invoices');
   });
 
+  it('draws from no offer withdrawn, and keeps one in a sample drawn before (#1207)', async () => {
+    const { programmeId, made } = await grantsMade();
+    const before = await drawn({ title: 'Before', rules: { programmeId }, size: 4 });
+    const [gone = ''] = made;
+    await answer(
+      t.send(t.managerA, 'POST', `/console/submissions/${gone}/lifecycle/status`, {
+        status: 'offer_withdrawn',
+        effectiveOn: '2026-12-01',
+      }),
+    );
+    const now = await answer<Pool>(pool({ programmeId }));
+    expect(now).toMatchObject({ population: 3, awardedMinor: 4_500_000 });
+    expect(now.programmes.find(({ id }) => id === programmeId)?.grants).toBe(3);
+    const after = await drawn({ title: 'After', rules: { programmeId }, size: 4 });
+    expect(after.population).toBe(3);
+    expect(after.grants.map(({ submission }) => submission.id)).not.toContain(gone);
+
+    const kept = await answer<Sample>(t.send(t.managerA, 'GET', `${SAMPLES}/${before.id}`));
+    expect(kept.grants.map(({ submission }) => submission.id)).toContain(gone);
+  });
+
   it('refuses an outcome written over one recorded since, and keeps the note it replaced (ADR 0089)', async () => {
     const { programmeId } = await grantsMade();
     const sample = await drawn({ title: 'Two people', rules: { programmeId }, size: 1 });
