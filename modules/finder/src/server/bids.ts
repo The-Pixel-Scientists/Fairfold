@@ -181,6 +181,10 @@ export function bidHandlers(deps: FinderDependencies) {
     if (kind === 'won' && result.awardedMinor === null) {
       throw problem('awardedMinor', finderMessages.awarded);
     }
+    // It would count as won in every figure, beside no money.
+    if (kind === 'won' && result.awardedMinor === 0) {
+      throw problem('awardedMinor', finderMessages.awardedNothing);
+    }
     await checkReason(tx, result.reasonId, reasonNow);
     return {
       decided_on: decidedOn,

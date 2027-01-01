@@ -56,7 +56,7 @@ const EMPTY: Omit<MyVolunteering, 'timeZone' | 'takesExpenses' | 'hoursNeedConfi
 export function portalHandlers(deps: VolunteersDependencies) {
   const { refuse, now } = helpers(deps);
   const takePlace = placeTaker(deps);
-  const hours = hoursRules(deps);
+  const hours = hoursRules(deps, { own: true });
   const claims = claimRules(deps);
   const receipts = receiptRules(deps);
 

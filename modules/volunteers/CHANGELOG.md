@@ -10,6 +10,8 @@ release brought is on the
 
 - Attendance saved from a page opened before a colleague recorded theirs is
   refused, instead of removing the hours they entered.
+- A volunteer who logs hours from before they started is told "before the day
+  you started", not "they".
 
 ## v1.2.3
 

@@ -877,6 +877,10 @@ describe('a bid', () => {
     ).toEqual([409, expect.stringContaining('still open')]);
     const won = { ...nothingYet, stageId: await stageOf('won'), decidedOn: day(-2) };
     expect(await refused('POST', at('/move'), won)).toEqual([400, 'Enter how much was awarded.']);
+    expect(await refused('POST', at('/move'), { ...won, awardedMinor: 0 })).toEqual([
+      400,
+      expect.stringMatching(/^Enter more than nothing\./),
+    ]);
     const { choices } = await ok<{ choices: Choice[] }>('GET', '/choices');
     const reason = choices.find(({ list }) => list === 'result_reason');
     bid = await ok<Bid>('POST', at('/move'), {

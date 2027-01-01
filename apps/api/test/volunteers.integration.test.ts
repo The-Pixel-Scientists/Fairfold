@@ -1499,7 +1499,7 @@ describe('hours', () => {
     });
     await refused(
       send('PUT', `/hours/${entry}`, { ...body, workedOn: '2026-11-17' }, account),
-      'beforeStart',
+      'beforeYourStart',
       400,
     );
     await answer(send('PUT', `/hours/${entry}`, body, account));

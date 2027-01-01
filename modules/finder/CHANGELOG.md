@@ -14,6 +14,8 @@ release brought is on the
   be cleared.
 - The board's Move button warns about what is left to do, as the bid's own page
   does.
+- A bid cannot be recorded as won with an award of nothing, so a funder no
+  longer reads as a 100% win rate and £0.
 
 ## v1.2.3
 

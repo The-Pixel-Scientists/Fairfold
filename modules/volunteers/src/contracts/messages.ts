@@ -120,6 +120,7 @@ export const volunteersRefusals = {
   amountNeeded: 'Enter what each thing cost.',
   hoursSettled: 'These hours have been confirmed, so they cannot be changed.',
   beforeStart: 'This is before the day they started in this role. Enter a later day.',
+  beforeYourStart: 'This is before the day you started in this role. Enter a later day.',
   dayFull:
     'That comes to more than 24 hours on one day, with the hours already there. Check the day and the time.',
   dayTooLong:
