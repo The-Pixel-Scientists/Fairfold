@@ -239,6 +239,7 @@ export async function stubGovernance(
           role: member.role,
           status: null,
         })),
+        updatedAt: STAMP,
       }),
     [`PUT /console/board-meetings/${meetingId}`]: (body) => {
       const { agenda, ...rest } = body as Row & { agenda: Row[] };

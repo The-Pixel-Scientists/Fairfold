@@ -22,6 +22,7 @@ import {
   useRecordTitle,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -48,17 +49,25 @@ function Answer({ proposal, onSaved }: Props) {
   const { conflict } = proposal;
   const [choice, setChoice] = useState<string>(proposal.choice ?? '');
   const [confirmed, setConfirmed] = useState(false);
+  const opened = useOpened({ updatedAt: proposal.answeredAt });
   const voting = choice !== '' && choice !== 'recused';
   useLeaveGuard(choice !== (proposal.choice ?? ''));
   const form = useSubmit(['choice', 'conflictConfirmed'], async () => {
-    const next = await callApi(answerProposal, {
-      params: { proposalId: proposal.id },
-      // An empty choice is refused by the contract, in its own words.
-      body: {
-        choice: choice,
-        conflictConfirmed: voting && confirmed,
-        reading: proposal.reading,
-      },
+    const next = await opened(async (options) => {
+      const answered = await callApi(
+        answerProposal,
+        {
+          params: { proposalId: proposal.id },
+          // An empty choice is refused by the contract, in its own words.
+          body: {
+            choice: choice,
+            conflictConfirmed: voting && confirmed,
+            reading: proposal.reading,
+          },
+        },
+        options,
+      );
+      return { ...answered, updatedAt: answered.answeredAt };
     });
     setConfirmed(false);
     onSaved(next, `Your answer is in. ${answerWords[next.choice ?? 'recused']}`);

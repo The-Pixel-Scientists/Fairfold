@@ -158,6 +158,34 @@ export function trusteeProposalHandlers(deps: GovernanceDependencies) {
     return { trustee, proposal: await lockOpen(deps, args.tx, proposalId, 'share') };
   }
 
+  /**
+   * When the caller last answered, held for the answer that follows (ADR
+   * 0089), or null for somebody who has not.
+   */
+  async function answerChanged(
+    tx: Tx,
+    membershipId: string,
+    proposalId: string,
+  ): Promise<Date | null> {
+    const db = governanceDb(tx);
+    await db
+      .selectFrom('governance.proposal')
+      .select('id')
+      .where('id', '=', proposalId)
+      .forShare()
+      .execute();
+    const row = await db
+      .selectFrom('governance.proposal_answer as a')
+      .innerJoin('governance.trustee_access as t', 't.person_id', 'a.person_id')
+      .select('a.updated_at')
+      .where('a.proposal_id', '=', proposalId)
+      .where('t.membership_id', '=', membershipId)
+      .where('t.status', '=', 'active')
+      .forUpdate('a')
+      .executeTakeFirst();
+    return row?.updated_at ?? null;
+  }
+
   async function answerProposal(
     args: Args<ProposalParams & { body: ProposalAnswer }>,
   ): Promise<TrusteeProposal> {
@@ -230,5 +258,11 @@ export function trusteeProposalHandlers(deps: GovernanceDependencies) {
     return read(tx, trustee, proposal.id);
   }
 
-  return { listTrusteeProposals, getTrusteeProposal, answerProposal, commentAsTrustee };
+  return {
+    listTrusteeProposals,
+    getTrusteeProposal,
+    answerChanged,
+    answerProposal,
+    commentAsTrustee,
+  };
 }

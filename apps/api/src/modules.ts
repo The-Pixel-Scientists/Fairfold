@@ -1658,7 +1658,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getMember({ tx, context, input: { params: { memberId: created(id) } } }),
       }),
-      route(governanceRoutes.updateMember, governance.updateMember),
+      route(
+        governanceRoutes.updateMember,
+        governance.updateMember,
+        changeOf('governance.board_member', 'memberId'),
+      ),
       route(governanceRoutes.removeMember, governance.removeMember),
       route(governanceRoutes.listInterests, governance.listInterests),
       route(governanceRoutes.createInterest, governance.createInterest, {
@@ -1673,7 +1677,9 @@ export function composeModules(
       route(governanceRoutes.removeInterest, governance.removeInterest),
       route(governanceRoutes.getDecisionRegister, governance.getDecisionRegister),
       route(governanceRoutes.getMeetingAttendance, governance.getMeetingAttendance),
-      route(governanceRoutes.setMeetingAttendance, governance.setMeetingAttendance),
+      route(governanceRoutes.setMeetingAttendance, governance.setMeetingAttendance, {
+        lastChange: (tx, { meetingId = '' }) => governance.attendanceChanged(tx, meetingId),
+      }),
       route(governanceRoutes.getBoardAttendance, governance.getBoardAttendance),
       route(governanceRoutes.listTermsEnding, governance.listTermsEnding),
       route(governanceRoutes.getGovernanceOverview, governance.getGovernanceOverview),
@@ -1786,7 +1792,10 @@ export function composeModules(
       route(governanceRoutes.decideProposal, governance.decideProposal),
       route(governanceRoutes.listTrusteeProposals, governance.listTrusteeProposals),
       route(governanceRoutes.getTrusteeProposal, governance.getTrusteeProposal),
-      route(governanceRoutes.answerProposal, governance.answerProposal),
+      route(governanceRoutes.answerProposal, governance.answerProposal, {
+        lastChange: (tx, { proposalId = '' }, _, { membershipId }) =>
+          governance.answerChanged(tx, membershipId, proposalId),
+      }),
       route(governanceRoutes.commentAsTrustee, governance.commentAsTrustee),
       route(governanceRoutes.joinBoard, governance.joinBoard),
       route(governanceRoutes.getTrusteeHome, governance.getTrusteeHome),

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ok } from '../programme/fixtures.ts';
 import { consoleSession, stale, stubApi } from '../testing/api.ts';
@@ -181,7 +182,10 @@ const session = (roles: readonly string[] = ['tenant_admin']) => ({
   'GET /console/governance-overview': ok(quietOverview),
   [`GET /console/boards/${BOARD}/attendance`]: ok(noAttendance),
   [`GET /console/boards/${BOARD}/proposals`]: ok({ today: '2026-12-03', proposals: [] }),
-  [`GET /console/board-meetings/${MEETING}/attendance`]: ok({ people: [] }),
+  [`GET /console/board-meetings/${MEETING}/attendance`]: ok({
+    people: [],
+    updatedAt: '2026-12-01T10:00:00.000Z',
+  }),
   [api.comments]: ok({ comments: [], open: true }),
 });
 
@@ -918,17 +922,28 @@ describe('governance across every group', () => {
       { personId: PERSON, personName: 'Mary Somerville', role: 'Chair', status: null },
       { personId: OTHER, personName: null, role: 'Member', status: null },
     ];
+    const put = `PUT /console/board-meetings/${MEETING}/attendance`;
+    let tries = 0;
     const sent = stubApi({
       ...session(),
       ...boardReads(),
       [api.meeting]: ok(meeting),
-      [`GET /console/board-meetings/${MEETING}/attendance`]: ok({ people }),
-      [`PUT /console/board-meetings/${MEETING}/attendance`]: ok({
-        people: [
-          { ...people[0], status: 'present' },
-          { ...people[1], status: 'apologies' },
-        ],
+      [`GET /console/board-meetings/${MEETING}/attendance`]: ok({
+        people,
+        updatedAt: '2026-12-01T10:00:00.000Z',
       }),
+      [put]: () => {
+        tries += 1;
+        return tries === 1
+          ? stale
+          : ok({
+              people: [
+                { ...people[0], status: 'present' },
+                { ...people[1], status: 'apologies' },
+              ],
+              updatedAt: '2026-12-02T10:00:00.000Z',
+            });
+      },
     });
     openConsole(`/northfield/governance/meetings/${MEETING}`);
 
@@ -940,13 +955,24 @@ describe('governance across every group', () => {
       screen.getByRole('combobox', { name: 'Attendance of Name not on record' }),
       'apologies',
     );
+    // Somebody else saved it while this was open. What was chosen stays, and a second press saves it.
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Attendance of Mary Somerville' })).toHaveProperty(
+      'value',
+      'present',
+    );
     await user.click(screen.getByRole('button', { name: 'Save attendance' }));
 
     expect(await screen.findByText('Attendance saved.')).toBeTruthy();
-    expect(screen.getByText('1 present of 2, 1 sent apologies, quorum of 5 not met')).toBeTruthy();
     expect(
-      sent.find(({ key }) => key === `PUT /console/board-meetings/${MEETING}/attendance`)?.body,
-    ).toEqual({
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader)),
+    ).toEqual(['2026-12-01T10:00:00.000Z', null]);
+    expect(screen.getByText('1 present of 2, 1 sent apologies, quorum of 5 not met')).toBeTruthy();
+    expect(sent.find(({ key }) => key === put)?.body).toEqual({
       attendance: [
         { personId: PERSON, status: 'present' },
         { personId: OTHER, status: 'apologies' },

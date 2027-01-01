@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, expectRecordChanged, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -1069,6 +1070,54 @@ describe('governance across every group', () => {
       (row) => row.entity_id === meeting.id,
     );
     expect(event).toBeDefined();
+
+    // Saved from a copy that is out of date, it is refused, and the history says who was what.
+    const statuses = ['absent', 'apologies', 'present'];
+    await expectChecksItsCopy<{ updatedAt: string }>({
+      read: () => answer(send('GET', url)),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          t.managerA,
+          url,
+        )(
+          { attendance: [body.attendance[0], { personId: member, status: statuses[turn - 1] }] },
+          openedAt,
+        ),
+    });
+    const recorded = (await events(t.tenantA, 'governance.meeting.attendance_recorded')).filter(
+      (row) => row.entity_id === meeting.id,
+    );
+    expect(recorded.map(({ changes }) => changes)).toContainEqual({
+      'governance.meeting_attendance.status': {
+        before: [`${member}: absent`],
+        after: [`${member}: present`],
+      },
+    });
+    expect(JSON.stringify(recorded)).not.toContain('Elizabeth Garrett');
+    // Taking everybody out counts as a change as well.
+    const full = await answer<{ updatedAt: string }>(send('GET', url));
+    await answer(send('PUT', url, { attendance: [] }));
+    await expectRecordChanged(savingFrom(t, t.managerA, url)(body, full.updatedAt));
+    await answer(send('PUT', url, body, t.managerA));
+
+    const [first] = (
+      await answer<{ members: { id: string }[] }>(send('GET', `${BOARDS}/${board.id}/members`))
+    ).members;
+    await expectChecksItsCopy<{ members: { updatedAt: string }[] }>({
+      read: () => answer(send('GET', `${BOARDS}/${board.id}/members`)),
+      at: ({ members }) => members[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          t.adminA,
+          `${SEATS}/${first?.id ?? ''}`,
+        )(
+          { role: `Chair ${String(turn)}`, startedOn: null, endedOn: null, termEndsOn: null },
+          openedAt,
+        ),
+    });
 
     const twice = await answer<Problem>(
       send('PUT', url, { attendance: [body.attendance[0], body.attendance[0]] }),
