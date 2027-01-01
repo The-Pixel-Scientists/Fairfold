@@ -405,8 +405,8 @@ export const removeClaimLine = (claimId: string, claimLineId: string) =>
   call(routes.removeClaimLine, { params: { claimId, claimLineId } });
 export const loadSmallDonations = () => call(routes.getSmallDonations, {});
 /** Puts the small donations of these tax years on a claim, and takes off any others. */
-export const chooseSmallDonations = (claimId: string, taxYears: number[]) =>
-  call(routes.setClaimSmallDonations, { params: { claimId }, body: { taxYears } });
+export const chooseSmallDonations = (claimId: string, taxYears: number[], options: OpenedAt) =>
+  call(routes.setClaimSmallDonations, { params: { claimId }, body: { taxYears } }, options);
 export const loadSchedule = (claimId: string, layout: ScheduleLayout) =>
   call(routes.downloadClaimSchedule, { params: { claimId }, query: { layout } });
 export const sendClaim = (claimId: string, body: SentClaim) =>
@@ -427,7 +427,10 @@ export async function loadDeclarationForm(donor: string) {
   return { settings, donor: supporter };
 }
 export const saveDeclaration = (body: DeclarationInput) => call(routes.recordDeclaration, { body });
-export const changeDeclaration = (declarationId: string, body: DeclarationChange) =>
-  call(routes.updateDeclaration, { params: { declarationId }, body });
+export const changeDeclaration = (
+  declarationId: string,
+  body: DeclarationChange,
+  options: OpenedAt,
+) => call(routes.updateDeclaration, { params: { declarationId }, body }, options);
 export const endDeclaration = (declarationId: string, endedOn: string) =>
   call(routes.endDeclaration, { params: { declarationId }, body: { endedOn } });

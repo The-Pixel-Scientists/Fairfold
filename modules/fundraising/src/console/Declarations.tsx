@@ -14,6 +14,7 @@ import {
   useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { declarationWayLabels } from '../contracts/index.ts';
@@ -45,8 +46,11 @@ function ChangeDialog({
 }: DialogProps & { person: Identity }) {
   const [identity, setIdentity] = useState(person);
   const [confirmedOn, setConfirmedOn] = useState(declaration.confirmedOn);
+  const opened = useOpened(declaration);
   const form = useSubmit([...IDENTITY_FIELDS, 'confirmedOn'], async () => {
-    await changeDeclaration(declaration.id, { ...identityOf(identity), confirmedOn });
+    await opened((options) =>
+      changeDeclaration(declaration.id, { ...identityOf(identity), confirmedOn }, options),
+    );
     onSaved();
   });
   return (

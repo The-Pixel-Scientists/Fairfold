@@ -17,7 +17,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import { z } from 'zod';
 
 import { fundraisingMessages, says } from './messages.ts';
-import { dateSchema } from './schemas.ts';
+import { dateSchema, timestampSchema } from './schemas.ts';
 import { monthsAfter } from './years.ts';
 
 /** The most one donation can be, in pence. */
@@ -100,8 +100,8 @@ export type SmallYear = z.infer<typeof smallYearSchema>;
 export const smallDonationsSchema = z.object({
   /** Whether the organisation claims on them. */
   on: z.boolean(),
-  /** The claim being made up, which they can go on. */
-  draft: z.object({ id: idSchema, number: z.int() }).nullable(),
+  /** The claim being made up, which they can go on, and when what is on it was last chosen (ADR 0089). */
+  draft: z.object({ id: idSchema, number: z.int(), updatedAt: timestampSchema }).nullable(),
   /** Every tax year that can still be claimed on, latest first. */
   years: z.array(smallYearSchema),
 });

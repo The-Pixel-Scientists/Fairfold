@@ -55,9 +55,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/funding-map/stages/:stageId': 'TODO',
   'PUT /console/funding-map/themes/:themeId': 'TODO',
   'PUT /console/funding-map/unplaced': 'TODO',
-  // Fundraising
-  'PUT /console/gift-aid-claims/:claimId/small-donations': 'TODO',
-  'PUT /console/gift-aid-declarations/:declarationId': 'TODO',
   // Grants
   'PATCH /console/submissions/:submissionId/labels': 'TODO',
   'PUT /console/assisted-applications/:applicationId/answers': 'TODO',

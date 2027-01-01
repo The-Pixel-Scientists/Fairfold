@@ -245,6 +245,8 @@ export const declarationSchema = z.object({
   /** Kept until this day whatever else is removed, because Gift Aid was claimed on it. */
   keepUntil: dateSchema.nullable(),
   recordedAt: timestampSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type Declaration = z.infer<typeof declarationSchema>;
@@ -314,6 +316,8 @@ export const claimSchema = claimRowSchema.extend({
   linesTotal: z.int(),
   page: z.int(),
   pageSize: z.int(),
+  /** When its small donations were last chosen, or it last went a step on or back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type Claim = z.infer<typeof claimSchema>;

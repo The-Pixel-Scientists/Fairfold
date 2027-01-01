@@ -32,6 +32,7 @@ import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, savingFrom } from './opened-at.ts';
 import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
 import type { Member } from './settings-api.ts';
 
@@ -289,7 +290,10 @@ describe('small donations in cash', () => {
     expect(chosen).toMatchObject({ smallMinor: 10_000, taxMinor: 2_500, gifts: 0 });
     expect(chosen.small).toMatchObject([{ taxYear, donationsMinor: 10_000, givenBackMinor: 0 }]);
     // Chosen again it comes to the same, and none of it is a gift that may change.
-    expect(await answer<Claim>(choose(claim, [taxYear]))).toEqual(chosen);
+    expect(await answer<Claim>(choose(claim, [taxYear]))).toEqual({
+      ...chosen,
+      updatedAt: expect.any(String) as string,
+    });
     expect(await thisYear()).toMatchObject({ draftMinor: 10_000, canClaimMinor: 10_000 });
     const on = (await Promise.all(counted.map(({ id }) => gift(id)))).filter(
       ({ smallClaims }) => smallClaims.length > 0,
@@ -308,6 +312,17 @@ describe('small donations in cash', () => {
     // Taken off again, and put back: nothing was sent.
     expect(await answer<Claim>(choose(claim, []))).toMatchObject({ smallMinor: 0, small: [] });
     await answer(choose(claim, [taxYear]));
+    // A choice made from a page that is out of date is refused.
+    await expectChecksItsCopy<SmallDonations>({
+      read: small,
+      at: ({ draft }) => draft?.updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          claimer,
+          `/console/gift-aid-claims/${claim.id}/small-donations`,
+        )({ taxYears: turn === 1 ? [] : [taxYear] }, openedAt),
+    });
     expect((await answer<Claim>(send(claim))).status).toBe('sent');
     await refused(choose(claim, []), fundraisingRefusals.claimSent);
     expect(await thisYear()).toMatchObject({ claimedMinor: 10_000, canClaimMinor: 0 });

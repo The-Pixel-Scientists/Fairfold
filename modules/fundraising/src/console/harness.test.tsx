@@ -276,6 +276,7 @@ export const claim = (change: Partial<Claim> = {}): Claim => ({
   settledOn: null,
   receivedMinor: null,
   ratePercent: 20,
+  updatedAt: stamp,
   charityName: 'Northfield Foundation',
   firstGiftOn: '2026-12-10',
   overseas: 0,
