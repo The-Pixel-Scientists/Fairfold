@@ -46,6 +46,7 @@ test.describe('erasure', () => {
 
     await expect(page.getByText('What happens when you erase Amara Okafor')).toBeVisible();
     await expect(page.getByText('It cannot be undone.')).toBeVisible();
+    await expect(page.getByText(/£2,040 still to pay/)).toBeVisible();
     await expect(button(page)).toBeDisabled();
     await page.getByRole('radio', { name: /The person asked/ }).check();
     await expect(button(page)).toBeDisabled();

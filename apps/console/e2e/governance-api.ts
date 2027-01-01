@@ -116,6 +116,19 @@ export async function stubGovernance(
         updatedAt: '2026-10-01T09:00:00.000Z',
         consents: [],
       }),
+      [`GET /console/people/${PARTY}/live-grants`]: ok({
+        grants: [
+          {
+            id: REQUEST,
+            grantee: 'Oakhanger Vale Community Kitchen',
+            individual: false,
+            round: 'Autumn 2026',
+            currency: 'GBP',
+            unpaidMinor: 204_000,
+            hasColleague: false,
+          },
+        ],
+      }),
       [`GET /console/people/${PARTY}/erasure-preview`]: ok({
         onHold: false,
         kept: [],
