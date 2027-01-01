@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { todayIn } from '@pixel-scientists/domain/platform';
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -415,7 +415,7 @@ describe('the console home', () => {
     };
     stubApi({
       ...noTasks,
-      [SESSION]: ok(consoleSession({ roles: ['payments_releaser'], modules: ['finance'] })),
+      [SESSION]: ok(consoleSession({ roles: ['payments_preparer'], modules: ['finance'] })),
       'GET /console/payments/requests?status=waiting': ok({
         currency: 'GBP',
         requests: [
@@ -439,7 +439,7 @@ describe('the console home', () => {
   it('says every payee has bank details in use only when a run could take every payment', async () => {
     stubApi({
       ...noTasks,
-      [SESSION]: ok(consoleSession({ roles: ['payments_releaser'], modules: ['finance'] })),
+      [SESSION]: ok(consoleSession({ roles: ['payments_preparer'], modules: ['finance'] })),
       'GET /console/payments/requests?status=waiting': ok({
         currency: 'GBP',
         requests: [
@@ -468,6 +468,22 @@ describe('the console home', () => {
     expect(line).toContain('1 payment waiting to be paid');
     expect(line).toContain('Every payee has bank details in use.');
     expect(line).not.toContain('came back');
+  });
+
+  it('offers a payment run only to somebody who may make one (#1193)', async () => {
+    for (const role of ['payments_approver', 'payments_releaser'] as const) {
+      cleanup();
+      const sent = stubApi({
+        ...noTasks,
+        [SESSION]: ok(consoleSession({ roles: [role], modules: ['finance'] })),
+        'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
+      });
+      openConsole('/northfield/');
+      expect(await screen.findByText('Nothing is waiting for you')).toBeTruthy();
+      expect(sent.map(({ key }) => key)).not.toContain(
+        'GET /console/payments/requests?status=waiting',
+      );
+    }
   });
 
   it('tells whoever runs projects what is over budget, late or waiting for a contract', async () => {

@@ -13,6 +13,7 @@ import {
   Link,
   LoadingState,
   Select,
+  useCan,
   useLoad,
 } from '@pixel-scientists/ui';
 import { useOpened } from '@pixel-scientists/ui/tool';
@@ -166,6 +167,7 @@ export function AwardAuthority({
   onChanged: (notice: string) => void;
 }) {
   const words = authorityWords(standing);
+  const opensRequest = useCan('platform.approvals.read');
   const [naming, setNaming] = useState(false);
   const [failure, setFailure] = useState<readonly string[]>([]);
   const [pending, setPending] = useState(false);
@@ -198,7 +200,7 @@ export function AwardAuthority({
       <p className="text-sm text-muted">{words.detail}</p>
       <Failure lines={failure} />
       <div className="flex flex-wrap items-center gap-2">
-        {standing.requestId !== null && standing.state !== 'own' && !board && (
+        {standing.requestId !== null && standing.state !== 'own' && !board && opensRequest && (
           <Link to={`/approvals/${standing.requestId}`}>Open the approval request</Link>
         )}
         {canAsk && (

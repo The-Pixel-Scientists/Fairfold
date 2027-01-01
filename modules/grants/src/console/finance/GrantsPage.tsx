@@ -673,6 +673,7 @@ function Grants() {
         : `${formatNumber(found.totals.grants)} ${found.totals.grants === 1 ? 'grant' : 'grants'}`),
   );
   const navigate = useNavigate();
+  const seesProgress = useCan('grants.progress.read');
   const [sortedTo, setSortedTo] = useState<string | null>(null);
   const settled = useCallback(() => {
     setSortedTo(null);
@@ -684,9 +685,11 @@ function Grants() {
         description="Every grant you have made: what it is worth, what has been paid, what is due next and what is late. Open a grant to see it whole."
         actions={
           <>
-            <Link to={GRANT_PROGRESS_PATH} className={buttonClassName()}>
-              How grants are doing
-            </Link>
+            {seesProgress && (
+              <Link to={GRANT_PROGRESS_PATH} className={buttonClassName()}>
+                How grants are doing
+              </Link>
+            )}
             <WaitingLink />
             <AsksLink />
           </>

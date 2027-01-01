@@ -49,6 +49,16 @@ beforeEach(() => {
 });
 
 describe('the overview', () => {
+  it('leads from a review only to the pages its reader may open (#1193)', async () => {
+    const member = consoleSession({ modules: ['grants', 'membership'] });
+    stub({
+      'GET /auth/session': ok({ ...member, permissions: ['membership.development.read'] }),
+    });
+    openConsole('/northfield/membership/reviews');
+    await heading('Reviews of professional development');
+    expect(screen.queryByRole('link', { name: 'What members logged' })).toBeNull();
+  });
+
   it('counts what is waiting, each with a way to the list of them', async () => {
     stub();
     openConsole('/northfield/membership');

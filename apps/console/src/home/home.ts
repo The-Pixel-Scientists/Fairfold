@@ -277,7 +277,8 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
     readsGrants ? settle('ladder', callApi(getLadder, { query: {} })) : null,
     // One read of the register for every grant figure on the page (#294).
     readsGrants ? settle('overview', callApi(getGrantOverview, {})) : null,
-    on('finance') && can('finance.payments.read')
+    // Payments wait for whoever makes the runs. A run to approve is among the approvals above.
+    on('finance') && can('finance.payments.read') && can('finance.payment_runs.prepare')
       ? settle(
           'payments',
           callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }),

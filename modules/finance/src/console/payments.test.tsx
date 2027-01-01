@@ -27,6 +27,8 @@ const preparer = session(['finance.payment_runs.prepare']);
 const approver = session(['finance.payment_runs.approve']);
 const releaser = session(['finance.payment_runs.release']);
 const reader = session([]);
+/** Somebody who reads payments and not payees. */
+const paymentsOnly = { ...reader, permissions: ['finance.payments.read'] };
 
 /** A run as the list answers it: without its payments, approval and file. */
 const summary = (whole: ReturnType<typeof run>) =>
@@ -91,6 +93,20 @@ describe('the payments page', () => {
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Cancel/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Make a payment run' })).toBeNull();
+  });
+
+  it('shows a payee as plain text to somebody who may not open payees (#1193)', async () => {
+    stubFetch(listApi([request(10)]));
+    open('/payments', paymentsOnly);
+    const waiting = await screen.findByRole('table', { name: 'Payments waiting to be paid' });
+    expect(within(waiting).getByText('Riverside Trust')).toBeTruthy();
+    expect(within(waiting).queryByRole('link', { name: 'Riverside Trust' })).toBeNull();
+
+    cleanup();
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: run() } });
+    open(`/payments/runs/${RUN}`, paymentsOnly);
+    expect(await screen.findByText('Riverside Trust')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Riverside Trust' })).toBeNull();
   });
 
   it('heads the page with figures and the steps waiting on the reader', async () => {

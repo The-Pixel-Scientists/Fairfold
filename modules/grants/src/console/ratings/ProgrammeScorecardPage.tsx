@@ -11,6 +11,7 @@ import {
   Link,
   PageHeader,
   Panel,
+  useCan,
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
@@ -124,12 +125,13 @@ function Loaded({ scorecard, rules }: LoadedScorecard) {
 function ProgrammeScorecard({ programmeId }: { programmeId: string }) {
   const { state, retry } = useLoad(loadScorecard, programmeId);
   const title = state.status === 'ready' ? state.value.scorecard.programmes[0]?.title : undefined;
+  const manages = useCan('grants.programmes.manage');
   return (
     <>
       <PageHeader
         breadcrumbs={[
-          { label: 'Programmes', to: PROGRAMMES_PATH },
-          { label: title ?? 'Programme', to: programmePath(programmeId) },
+          { label: 'Programmes', ...(manages && { to: PROGRAMMES_PATH }) },
+          { label: title ?? 'Programme', ...(manages && { to: programmePath(programmeId) }) },
           { label: 'Scorecard' },
         ]}
         title={title === undefined ? 'Programme scorecard' : `${title}: scorecard`}

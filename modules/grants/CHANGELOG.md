@@ -61,6 +61,8 @@ release brought is on the
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: every part of setting up a round, each part of a
   submission and its grant, reviewers' scores, votes, labels and saved views.
+- Tabs, buttons and the link to an organisation's current record show only to
+  somebody who can open what they lead to.
 
 ## v1.2.2
 

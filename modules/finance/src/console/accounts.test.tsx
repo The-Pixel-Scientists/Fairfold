@@ -220,6 +220,39 @@ describe('the accounts package', () => {
     expect(screen.queryByRole('button', { name: 'Read them again now' })).toBeNull();
   });
 
+  it('leads to what a record came from only for somebody who may open it (#1193)', async () => {
+    const records = [
+      ready(410, { detail: 'Warm Rooms', path: `/grants/${id(110)}` }),
+      ready(411, { detail: 'Spring appeal', path: `/fundraising/gifts/${id(111)}` }),
+      ready(412, { detail: 'Paid into the bank', path: `/fundraising/bank/${id(112)}` }),
+      ready(413, { detail: 'Hall repairs', path: `/activities/projects/${id(113)}` }),
+      ready(414, { detail: 'Overpaid grant', path: `/payments/owed/${id(114)}` }),
+    ];
+    const links = async (permissions: string[]) => {
+      cleanup();
+      stubFetch({
+        'GET /accounts-link': ok(overview()),
+        'GET /accounts-link/ready?show=all&q=&page=1': readyList(records),
+      });
+      open('/payments/accounts', session(permissions));
+      for (const { detail } of records) expect(await screen.findByText(detail)).toBeTruthy();
+      return screen
+        .getAllByRole('link', { name: /, Riverside Trust$/ })
+        .map((link) => link.textContent.replace(', Riverside Trust', ''));
+    };
+    expect(await links([])).toEqual(['Overpaid grant']);
+    expect(await links(['fundraising.records.read'])).toEqual([
+      'Spring appeal',
+      'Paid into the bank',
+      'Overpaid grant',
+    ]);
+    expect(await links(['grants.applications.read', 'dca.records.read'])).toEqual([
+      'Warm Rooms',
+      'Hall repairs',
+      'Overpaid grant',
+    ]);
+  });
+
   it('shows what takes away from a sum as below nothing', async () => {
     const parts = [
       line({ accountName: 'Donations', amountMinor: 10_000, options: [] }),

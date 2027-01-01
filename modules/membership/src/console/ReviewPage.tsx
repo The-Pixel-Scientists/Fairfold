@@ -47,7 +47,7 @@ import {
   formatInstantDay,
 } from '../contracts/index.ts';
 import type { DecideReview, Review, ReviewMember } from '../contracts/index.ts';
-import { ReviewTag } from './development.tsx';
+import { ReviewTag, useReadsDevelopment } from './development.tsx';
 import { loadReview } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { DEVELOPMENT_PATH, memberDevelopmentPath, MEMBERSHIP_PATH, REVIEWS_PATH } from './paths.ts';
@@ -170,6 +170,7 @@ function ReviewView({ initial }: { initial: Review }) {
   const [closing, setClosing] = useState(false);
   const [said, setSaid] = useState('');
   const manage = useCan('membership.development.manage') && !review.closed;
+  const reads = useReadsDevelopment();
   useRecordTitle(review.title);
   const saved = (next: Review, words: string) => {
     setReview(next);
@@ -244,7 +245,7 @@ function ReviewView({ initial }: { initial: Review }) {
         title={review.title}
         breadcrumbs={[
           { label: 'Membership', to: MEMBERSHIP_PATH },
-          { label: 'Development', to: DEVELOPMENT_PATH },
+          { label: 'Development', ...(reads && { to: DEVELOPMENT_PATH }) },
           { label: 'Reviews', to: REVIEWS_PATH },
           { label: review.title },
         ]}

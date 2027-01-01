@@ -47,6 +47,17 @@ const rowFor = (name: string) =>
   screen.getByRole('rowheader', { name: containing(name) }).closest('tr') as HTMLElement;
 
 describe('the programmes page', () => {
+  it('leads only to the pages its reader may open (#1193)', async () => {
+    stubApi({
+      [SESSION]: ok({ ...consoleSession(), permissions: ['grants.programmes.manage'] }),
+      [api.programmes]: ok(list),
+    });
+    openConsole('/northfield/programmes');
+    expect(await screen.findByRole('link', { name: 'Reasons for decisions' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Signing agreements' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Kinds of change' })).toBeNull();
+  });
+
   it('lists each programme with its status and the round it opened last', async () => {
     stubApi({ ...manager(), [api.programmes]: ok(list) });
     openConsole('/northfield/programmes');

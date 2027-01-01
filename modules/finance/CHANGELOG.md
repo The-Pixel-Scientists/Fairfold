@@ -34,6 +34,8 @@ release brought is on the
   own save goes through: money owed, finance references, the ledger layout and
   the link to the accounts.
 - The tabs leave out the pages somebody may not read.
+- A payee's name, and what a record in the accounts package came from, are plain
+  text for somebody who can't open them.
 
 ## v1.2.2
 

@@ -26,7 +26,7 @@ the list stays open until you close the browser tab.
 | Progress reports that are late                                                                         | Anyone who reads applications                                 | Those progress reports             |
 | Progress reports to review                                                                             | Anyone who reads applications                                 | The reports sent in                |
 | Award decisions not sent                                                                               | Anyone who reads applications                                 | The grants still to release        |
-| Payments waiting to be paid, and payees with no bank details in use                                    | Anyone who reads payments                                     | **Payments**                       |
+| Payments waiting to be paid, and payees with no bank details in use                                    | Anyone who makes payment runs                                 | **Payments**                       |
 | Due diligence checks expired, expiring or under way                                                    | Anyone who completes checklists                               | The check queue                    |
 | Possible sanctions matches to review                                                                   | Anyone who reads screening                                    | **Possible matches**               |
 | Rights requests overdue, or due this week                                                              | Anyone who manages rights requests                            | The requests                       |

@@ -50,7 +50,7 @@ export function submissionHandlers(deps: SubmissionDependencies) {
     input,
   }: SubmissionArgs<{ params: { submissionId: string } }>): Promise<Submission> {
     const { submissionId } = input.params;
-    const submission = await readSubmission(tx, submissionId);
+    const submission = await readSubmission(tx, context.membership, submissionId);
     if (submission === undefined) throw deps.notFound();
     await context.audit.read({ action: 'grants.application.viewed', entityId: submissionId });
     return submission;
