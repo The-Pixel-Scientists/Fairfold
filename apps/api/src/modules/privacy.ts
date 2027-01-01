@@ -69,6 +69,7 @@ import { changeOf } from '../routes/stale.ts';
 import { startSubjectExport, subjectExportStatus } from './privacy-subject-export.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { stopHasher } from './consent.ts';
+import { settingsChange } from './last-changes.ts';
 import { ownPerson } from './own-person.ts';
 import type { ModuleFactory } from './types.ts';
 
@@ -412,7 +413,11 @@ export const privacyCompositionAt =
         route(routes.createRequestTask, handlers.createRequestTask, {
           replay: handlers.replayRequestTask,
         }),
-        route(routes.updateRequestTask, handlers.updateRequestTask),
+        route(
+          routes.updateRequestTask,
+          handlers.updateRequestTask,
+          changeOf('privacy.request_task', 'taskId'),
+        ),
         route(routes.completeRequestTask, handlers.completeRequestTask, {
           replay: handlers.replayRequestTask,
         }),
@@ -473,7 +478,11 @@ export const privacyCompositionAt =
         }),
         route(routes.downloadPortalRequestFile, handlers.downloadPortalRequestFile),
         route(routes.getPortalSetting, handlers.getPortalSetting),
-        route(routes.updatePortalSetting, handlers.updatePortalSetting),
+        route(
+          routes.updatePortalSetting,
+          handlers.updatePortalSetting,
+          settingsChange('privacy.portal_setting'),
+        ),
         route(routes.listLegalHolds, handlers.listLegalHolds),
         route(routes.placeLegalHold, handlers.placeLegalHold, { replay: handlers.replayHold }),
         route(routes.getLegalHold, handlers.getLegalHold),

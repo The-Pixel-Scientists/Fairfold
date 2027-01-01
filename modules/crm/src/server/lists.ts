@@ -116,7 +116,7 @@ export function listHandlers(deps: CrmDependencies) {
     const db = crmDb(tx);
     const current = await db
       .selectFrom('crm.list')
-      .select('archived_at')
+      .select(['name', 'description', 'archived_at'])
       .where('id', '=', listId)
       .forUpdate()
       .executeTakeFirst();
@@ -140,8 +140,12 @@ export function listHandlers(deps: CrmDependencies) {
       action: 'crm.list.updated',
       entityId: listId,
       changes: {
-        ...(name === undefined ? {} : { 'crm.list.name': {} }),
-        ...(description === undefined ? {} : { 'crm.list.description': {} }),
+        ...(name === undefined ? {} : { 'crm.list.name': { before: current.name, after: name } }),
+        ...(description === undefined
+          ? {}
+          : {
+              'crm.list.description': { before: current.description, after: description || null },
+            }),
       },
     });
     return readList(db, listId);

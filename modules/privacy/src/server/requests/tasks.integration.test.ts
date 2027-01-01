@@ -187,6 +187,7 @@ describe('request tasks', () => {
           'privacy.request_task.assigned_to': { before: null, after: a.member },
           'privacy.request_task.title': {},
         },
+        earlier: { 'privacy.request_task.title': task.title },
       },
     ]);
     expect(JSON.stringify(changes)).not.toContain('Synthetic new title');

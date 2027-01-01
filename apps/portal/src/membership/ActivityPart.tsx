@@ -32,6 +32,7 @@ import {
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -89,6 +90,7 @@ export function ActivityForm({
       ? kinds
       : [...kinds, activity.kind];
   const goals = plan?.goals ?? [];
+  const opened = useOpened(activity);
   const form = useSubmit(
     ['title', 'doneOn', 'kindId', 'amount', 'learned', 'goalId'],
     naming(lastPart, async () => {
@@ -111,7 +113,9 @@ export function ActivityForm({
       const next =
         activity === null
           ? await callApi(logMyActivity, { body })
-          : await callApi(saveMyActivity, { params: { activityId: activity.id }, body });
+          : await opened((options) =>
+              callApi(saveMyActivity, { params: { activityId: activity.id }, body }, options),
+            );
       onSaved(
         next,
         activity === null

@@ -99,17 +99,18 @@ export const reopenProject = (projectId: string) =>
   call(routes.reopenProject, { params: { projectId } });
 export const loadProjectHistory = (projectId: string, query: RecordHistoryQuery) =>
   call(routes.getProjectHistory, { params: { projectId }, query });
-export const setBudget = (projectId: string, body: BudgetInput) =>
-  call(routes.setProjectBudget, { params: { projectId }, body });
+export const setBudget = (projectId: string, body: BudgetInput, options: OpenedAt) =>
+  call(routes.setProjectBudget, { params: { projectId }, body }, options);
 
 export const saveMilestone = (
   projectId: string,
   milestoneId: string | null,
   body: MilestoneInput,
+  options: OpenedAt,
 ) =>
   milestoneId === null
     ? call(routes.addMilestone, { params: { projectId }, body })
-    : call(routes.updateMilestone, { params: { projectId, milestoneId }, body });
+    : call(routes.updateMilestone, { params: { projectId, milestoneId }, body }, options);
 export const removeMilestone = (projectId: string, milestoneId: string) =>
   call(routes.removeMilestone, { params: { projectId, milestoneId } });
 export const addTeamMember = (projectId: string, body: TeamInput) =>
@@ -221,13 +222,15 @@ export const savePayment = (
   supplierContractId: string,
   contractPaymentId: string | null,
   body: ContractPaymentInput,
+  options: OpenedAt,
 ) =>
   contractPaymentId === null
     ? call(routes.addContractPayment, { params: { supplierContractId }, body })
-    : call(routes.updateContractPayment, {
-        params: { supplierContractId, contractPaymentId },
-        body,
-      });
+    : call(
+        routes.updateContractPayment,
+        { params: { supplierContractId, contractPaymentId }, body },
+        options,
+      );
 export const removePayment = (supplierContractId: string, contractPaymentId: string) =>
   call(routes.removeContractPayment, { params: { supplierContractId, contractPaymentId } });
 export const askPayment = (supplierContractId: string, contractPaymentId: string) =>
@@ -261,17 +264,17 @@ export const loadGranteeGrants = (granteeId: string) =>
   granteeId === ''
     ? Promise.resolve({ grants: [] })
     : call(routes.listGranteeGrants, { params: { granteeId } });
-export const saveSupport = (supportId: string | null, body: SupportInput) =>
+export const saveSupport = (supportId: string | null, body: SupportInput, options: OpenedAt) =>
   supportId === null
     ? call(routes.recordSupport, { body })
-    : call(routes.updateSupport, { params: { supportId }, body });
+    : call(routes.updateSupport, { params: { supportId }, body }, options);
 export const removeSupport = (supportId: string) =>
   call(routes.removeSupport, { params: { supportId } });
 
 export const loadReport = (year: string) =>
   call(routes.getActivityReport, { query: /^\d{4}-\d{2}-\d{2}$/.test(year) ? { year } : {} });
 export const addSharedCost = (body: SharedCostInput) => call(routes.addSharedCost, { body });
-export const changeSharedCost = (sharedCostId: string, body: SharedCostChange) =>
-  call(routes.updateSharedCost, { params: { sharedCostId }, body });
+export const changeSharedCost = (sharedCostId: string, body: SharedCostChange, options: OpenedAt) =>
+  call(routes.updateSharedCost, { params: { sharedCostId }, body }, options);
 export const removeSharedCost = (sharedCostId: string) =>
   call(routes.removeSharedCost, { params: { sharedCostId } });

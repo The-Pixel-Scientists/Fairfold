@@ -32,7 +32,15 @@ export interface DeclarationParams {
 }
 
 /** Who the donor is and where they live: named in an audit event and never repeated. */
-const UNKEPT = ['wording', 'title', 'first_name', 'last_name', 'house', 'address', 'postcode'];
+const UNKEPT = [
+  'wording',
+  'title',
+  'first_name',
+  'last_name',
+  'house',
+  'address',
+  'postcode',
+] as const;
 
 /** A declaration's name and address, emptied. */
 export const NO_NAME = {
@@ -67,6 +75,7 @@ const declarations = (tx: Tx) =>
       eb.cast<string | null>('keep_until', 'text').as('keep_until'),
       'emptied_at',
       'created_at',
+      'updated_at',
     ]);
 
 type Row = Awaited<ReturnType<ReturnType<typeof declarations>['execute']>>[number];
@@ -95,6 +104,7 @@ const described = (row: Row): Declaration => ({
   endedOn: row.ended_on,
   keepUntil: row.keep_until,
   recordedAt: iso(row.created_at),
+  updatedAt: iso(row.updated_at),
 });
 
 /** A donor's declarations, latest first. */
@@ -221,7 +231,17 @@ export function declarationHandlers(deps: FundraisingDependencies) {
       .set({ ...after, updated_by: context.membership.id })
       .where('id', '=', before.id)
       .execute();
-    await context.audit.record({ action, entityId: before.id, changes });
+    const was = UNKEPT.flatMap((column) =>
+      `fundraising.declaration.${column}` in changes
+        ? [[`fundraising.declaration.${column}`, before[column]] as const]
+        : [],
+    );
+    await context.audit.record({
+      action,
+      entityId: before.id,
+      changes,
+      ...(was.length === 0 ? {} : { earlier: Object.fromEntries(was) }),
+    });
   }
 
   async function updateDeclaration({

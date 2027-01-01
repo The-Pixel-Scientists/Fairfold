@@ -18,7 +18,7 @@ import {
   useSubmit,
   useTenantDay,
 } from '@pixel-scientists/ui';
-import { AddFile } from '@pixel-scientists/ui/tool';
+import { AddFile, useOpened } from '@pixel-scientists/ui/tool';
 import { MAX_FILES_PER_FIELD, type FileView } from '@pixel-scientists/domain/files';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -42,6 +42,7 @@ const fieldOf = (id: string, kind: 'value' | 'fileIds') => `answers.${id}.${kind
 
 function Answers({ applicationId, first }: { applicationId: string; first: ChecklistResponse }) {
   const [response, setResponse] = useState(first);
+  const opened = useOpened(first);
   const [values, setValues] = useState<Values>(() => initial(first));
   const [saved, setSaved] = useState(false);
   const [known, setKnown] = useState<ReadonlyMap<string, FileView>>(
@@ -60,9 +61,12 @@ function Answers({ applicationId, first }: { applicationId: string; first: Check
   );
   const form = useSubmit(fields, async () => {
     setSaved(false);
-    const next = await saveResponse(
-      { applicationId, checklistId: response.checklistId },
-      toBody(response, values),
+    const next = await opened((options) =>
+      saveResponse(
+        { applicationId, checklistId: response.checklistId },
+        toBody(response, values),
+        options,
+      ),
     );
     setResponse(next);
     setKnown(new Map([...known, ...next.files.map((file) => [file.id, file] as const)]));

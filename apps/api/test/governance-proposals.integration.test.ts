@@ -29,6 +29,7 @@ import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixt
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -312,6 +313,19 @@ describe('answering in the portal', () => {
       [id],
     );
     expect(kept).toEqual([{ value: 'against' }]);
+
+    // An answer changed in another window is not written over by an older page.
+    const { reading } = changed;
+    await expectChecksItsCopy<TrusteeProposal>({
+      read: () => see(group.mary, id),
+      at: ({ answeredAt }) => answeredAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          group.mary.account,
+          `${PORTAL}/${id}/answer`,
+        )({ choice: turn === 1 ? 'abstained' : 'for', reading }, openedAt),
+    });
 
     const others = await see(group.noor, id);
     expect(others).toMatchObject({ choice: null, answered: 1, open: true });

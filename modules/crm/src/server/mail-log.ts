@@ -46,6 +46,7 @@ type Tables = {
     enabled: Generated<boolean>;
     created_by: string;
     updated_by: string;
+    updated_at: Generated<Date>;
   };
   'crm.mail_inbox': {
     tenant_id: string;
@@ -71,6 +72,7 @@ type Tables = {
     body_cut: boolean;
     erased_at: Date | null;
     created_at: Date;
+    grants_changed_at: Date | null;
   };
   'crm.logged_email_party': {
     tenant_id: string;
@@ -150,7 +152,7 @@ export function mailLogHandlers(deps: CrmDependencies, mail: MailLogDependencies
     const db = mailDb(tx);
     const row = await db
       .selectFrom('crm.mail_log_address')
-      .select(['token', 'enabled'])
+      .select(['token', 'enabled', 'updated_at'])
       .executeTakeFirst();
     const since = new Date(Date.now() - DAYS * 24 * 60 * 60 * 1000);
     const counts = await db
@@ -177,6 +179,7 @@ export function mailLogHandlers(deps: CrmDependencies, mail: MailLogDependencies
           ? null
           : mailLogAddress(mail.address, row.token),
       enabled: row?.enabled ?? false,
+      updatedAt: row === undefined ? null : iso(row.updated_at),
       lastDays: {
         logged: count('logged'),
         repeated: count('repeated'),
@@ -426,6 +429,7 @@ export function mailLogHandlers(deps: CrmDependencies, mail: MailLogDependencies
         label: labels.get(record.entity_id) ?? null,
         matchedBy: record.matched_by as LoggedEmail['grants'][number]['matchedBy'],
       })),
+      grantsUpdatedAt: iso(row.grants_changed_at ?? row.created_at),
     };
   }
 
@@ -503,6 +507,12 @@ export function mailLogHandlers(deps: CrmDependencies, mail: MailLogDependencies
         .execute();
     }
     if (removed.length > 0 || added.length > 0) {
+      // On the email, since taking a grant off leaves nothing behind to say when.
+      await db
+        .updateTable('crm.logged_email')
+        .set((eb) => ({ grants_changed_at: eb.fn<Date>('now') }))
+        .where('id', '=', emailId)
+        .execute();
       await context.audit.record({
         action: 'crm.logged_email.grants_changed',
         entityId: emailId,

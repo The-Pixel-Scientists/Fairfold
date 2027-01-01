@@ -13,14 +13,22 @@ import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import type { TenantTransaction } from '../database.ts';
 import { ApiError } from '../problems.ts';
 
+/** Who is saving, and the rest of the address, for a record only those two name, such as their own plan for a year. */
+export interface AskedBy {
+  readonly session: { readonly userId: string; readonly email: () => Promise<string> };
+  readonly membershipId: string;
+  readonly query: Readonly<Record<string, unknown>>;
+}
+
 /**
  * When a route's record last changed, holding it still for the save, or null
- * where there is none. `body` is for a record the path does not name.
+ * where there is none. `body` and `by` are for a record the path does not name.
  */
 export type LastChange = (
   tx: TenantTransaction,
   params: Readonly<Record<string, string>>,
   body: unknown,
+  by: AskedBy,
 ) => Promise<Date | null>;
 
 /** The record whose id is the path parameter: `changeOf('funds.fund', 'fundId')`. */
@@ -46,11 +54,19 @@ export function openedAt(headers: IncomingHttpHeaders): string | undefined {
 export async function refuseStale(
   tx: TenantTransaction,
   lastChange: LastChange,
-  { params, body }: { readonly params?: unknown; readonly body?: unknown },
+  {
+    params,
+    query,
+    body,
+  }: { readonly params?: unknown; readonly query?: unknown; readonly body?: unknown },
+  by: Omit<AskedBy, 'query'>,
   opened: string | undefined,
 ): Promise<void> {
   if (opened === undefined) return;
-  const changed = await lastChange(tx, params as Readonly<Record<string, string>>, body);
+  const changed = await lastChange(tx, params as Readonly<Record<string, string>>, body, {
+    ...by,
+    query: (query ?? {}) as AskedBy['query'],
+  });
   // A record that is not there is the handler's to answer.
   if (changed === null || changed.getTime() === Date.parse(opened)) return;
   throw new ApiError(staleProblem.status, staleProblem.detail, {

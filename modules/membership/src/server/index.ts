@@ -7,7 +7,7 @@
 // platform's audit writer.
 
 import { applicationHandlers } from './applications.ts';
-import type { MembershipDependencies } from './context.ts';
+import { helpers, type MembershipDependencies } from './context.ts';
 import { developmentHandlers } from './development.ts';
 import { memberEventHandlers } from './events.ts';
 import { figuresHandlers } from './figures.ts';
@@ -15,6 +15,7 @@ import { importHandlers } from './imports.ts';
 import { memberHandlers } from './members.ts';
 import { moneyHandlers } from './money.ts';
 import { overviewHandlers } from './overview.ts';
+import { ownChanges } from './own-changes.ts';
 import { portalDevelopmentHandlers } from './portal-development.ts';
 import { portalHandlers } from './portal.ts';
 import { reviewHandlers } from './reviews.ts';
@@ -48,5 +49,7 @@ export function membershipHandlers(deps: MembershipDependencies) {
     ...development.handlers,
     /** One file the caller added, for an upload sent again with the same key. */
     readMyEvidence: development.evidenceAgain,
+    /** When what the caller keeps on the portal last changed. */
+    changed: ownChanges(deps, helpers(deps).today),
   };
 }

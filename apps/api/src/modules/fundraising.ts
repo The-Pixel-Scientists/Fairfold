@@ -153,7 +153,11 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
       route(fundraisingRoutes.recordDeclaration, handlers.recordDeclaration, {
         replay: ({ tx, id }) => handlers.readDeclaration(tx, platform.created(id)),
       }),
-      route(fundraisingRoutes.updateDeclaration, handlers.updateDeclaration),
+      route(
+        fundraisingRoutes.updateDeclaration,
+        handlers.updateDeclaration,
+        changeOf('fundraising.declaration', 'declarationId'),
+      ),
       route(fundraisingRoutes.endDeclaration, handlers.endDeclaration),
       route(fundraisingRoutes.getGiftAid, handlers.getGiftAid),
       route(fundraisingRoutes.startClaim, handlers.startClaim, {
@@ -163,7 +167,11 @@ export const fundraisingComposition: ModuleFactory = (dependencies) => {
       route(fundraisingRoutes.deleteClaim, handlers.deleteClaim),
       route(fundraisingRoutes.removeClaimLine, handlers.removeClaimLine),
       route(fundraisingRoutes.getSmallDonations, handlers.getSmallDonations),
-      route(fundraisingRoutes.setClaimSmallDonations, handlers.setClaimSmallDonations),
+      route(
+        fundraisingRoutes.setClaimSmallDonations,
+        handlers.setClaimSmallDonations,
+        changeOf('fundraising.claim', 'claimId'),
+      ),
       route(fundraisingRoutes.downloadClaimSchedule, handlers.downloadClaimSchedule),
       route(fundraisingRoutes.sendClaim, handlers.sendClaim),
       route(fundraisingRoutes.settleClaim, handlers.settleClaim),

@@ -14,6 +14,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -42,6 +43,7 @@ function AssessmentDialog({
   const [name, setName] = useState(assessment?.name ?? '');
   const [purpose, setPurpose] = useState(assessment?.purpose ?? '');
   const [inUse, setInUse] = useState(assessment?.inUse ?? true);
+  const opened = useOpened(assessment);
   const form = useSubmit(
     ['name', 'purpose'],
     naming(lastField, async () => {
@@ -51,7 +53,9 @@ function AssessmentDialog({
         navigate(assessmentFormPath(made.id));
         return;
       }
-      await call(updateAssessmentForm, { params: { formId: assessment.id }, body });
+      await opened((options) =>
+        call(updateAssessmentForm, { params: { formId: assessment.id }, body }, options),
+      );
       onSaved();
     }),
   );

@@ -76,6 +76,7 @@ const response = {
   files: [],
   complete: false,
   savedAt: null,
+  updatedAt: null,
 };
 
 const summary = {

@@ -2,9 +2,10 @@
 //
 // Claims on small cash donations, and the receipts donors are emailed.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   fundraisingMessages,
@@ -55,7 +56,7 @@ const year = (change: Partial<SmallYear> = {}): SmallYear => ({
 
 const small = (change: Partial<SmallDonations> = {}): SmallDonations => ({
   on: true,
-  draft: { id: CLAIM, number: 7 },
+  draft: { id: CLAIM, number: 7, updatedAt: '2026-12-01T09:00:00.000Z' },
   years: [
     year(),
     year({ taxYear: 2025, claimBy: '2028-04-05', canClaimMinor: 0, taxMinor: 0, eligibleMinor: 0 }),
@@ -98,6 +99,36 @@ describe('small cash donations', () => {
     expect(screen.getByRole('link', { name: 'Choose the tax years' }).getAttribute('href')).toBe(
       PAGE,
     );
+  });
+
+  it('stay chosen when somebody else has chosen since, and go on at a second press', async () => {
+    let tries = 0;
+    const sent = stubFetch({
+      'GET /small-donations': ok(small()),
+      [put]: () => {
+        tries += 1;
+        return tries === 1
+          ? { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } }
+          : ok(claim());
+      },
+      [`GET /gift-aid-claims/${CLAIM}`]: ok(claim()),
+      [`GET /gift-aid-claims/${CLAIM}/history`]: ok(history),
+    });
+    open(PAGE, claimer);
+    const choice = await screen.findByLabelText<HTMLInputElement>('Choose 2026 to 2027');
+    await userEvent.click(choice);
+    await userEvent.click(screen.getByRole('button', { name: 'Put them on claim 7' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(choice.checked).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Put them on claim 7' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Claim 7' })).toBeTruthy();
+    expect(sent.to(put)).toEqual([{ taxYears: [2026] }, { taxYears: [2026] }]);
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader)),
+    ).toEqual(['2026-12-01T09:00:00.000Z', null]);
   });
 
   it('come off the claim again when no year is chosen', async () => {

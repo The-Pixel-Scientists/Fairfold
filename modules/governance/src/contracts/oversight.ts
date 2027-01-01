@@ -19,7 +19,7 @@ import { delegationRuleSchema } from './delegations.ts';
 import { memberSchema } from './members.ts';
 import { meetingStatuses } from './meetings.ts';
 import { governanceMessages, says } from './messages.ts';
-import { dateSchema } from './schemas.ts';
+import { dateSchema, timestampSchema } from './schemas.ts';
 
 /** The most decisions one read of the register returns. */
 export const MAX_REGISTER = 500;
@@ -105,6 +105,8 @@ export const meetingAttendanceSchema = z.object({
       status: z.enum(attendanceStatuses).nullable(),
     }),
   ),
+  /** When it was last recorded, or the meeting was made where nobody is, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type MeetingAttendance = z.infer<typeof meetingAttendanceSchema>;

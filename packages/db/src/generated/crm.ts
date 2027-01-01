@@ -138,6 +138,7 @@ export interface CrmLoggedEmail {
   erased_at: Timestamp | null;
   from_address: string;
   from_name: string | null;
+  grants_changed_at: Timestamp | null;
   id: Generated<string>;
   logged_by: string;
   message_id: string | null;

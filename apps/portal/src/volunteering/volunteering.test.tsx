@@ -3,6 +3,7 @@
 // Volunteering on the portal, over answers captured from the demo funder
 // (test/fixtures/volunteers), which apps/api checks against the contracts.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -255,6 +256,40 @@ describe('hours', () => {
       minutes: 90,
       note: '',
     });
+  });
+
+  it('keeps a change when somebody else has changed the hours, and saves it on a second press', async () => {
+    const user = userEvent.setup();
+    const entry = hours.entries.find(({ status }) => status !== 'confirmed');
+    if (entry === undefined) throw new Error('The fixture has no open hours.');
+    const change = `PUT /portal/volunteering/hours/${entry.id}`;
+    let tries = 0;
+    stub({
+      [change]: () => {
+        tries += 1;
+        return tries === 1
+          ? { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } }
+          : ok(hours);
+      },
+    });
+    openPortal('/northfield/volunteering/hours');
+    const [first] = await screen.findAllByRole('button', { name: /^Change / });
+    if (first === undefined) throw new Error('No hours to change.');
+    await user.click(first);
+    const typed = await screen.findByLabelText('Hours');
+    await user.clear(typed);
+    await user.type(typed, '3');
+    await user.click(screen.getByRole('button', { name: 'Save and send again' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(typed).toHaveProperty('value', '3');
+    await user.click(screen.getByRole('button', { name: 'Save and send again' }));
+    expect(await screen.findByText(/saved/)).toBeTruthy();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader)),
+    ).toEqual([entry.updatedAt, null]);
   });
 
   it('offers changes only to hours that are not confirmed', async () => {

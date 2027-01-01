@@ -8,7 +8,7 @@
 
 import { randomUUID } from 'node:crypto';
 
-import type { EmailPreview, LoggedEmail } from '@pixel-scientists/crm/contracts';
+import type { EmailPreview, LoggedEmail, MailLogSettings } from '@pixel-scientists/crm/contracts';
 import { crmErasure, crmSubjectData } from '@pixel-scientists/crm/server';
 import { withTenant, type Transaction } from '@pixel-scientists/db';
 import type {
@@ -29,6 +29,7 @@ import { linkSubjects, runErasure } from '../src/platform/erasure/registry.ts';
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, savingFrom } from './opened-at.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { addMember, type Member } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
@@ -242,6 +243,34 @@ describe('reading an email dropped on a record', () => {
       expect(response.statusCode, response.body).toBe(400);
       expect(response.json<Problem>().detail).toContain(words);
     }
+  });
+});
+
+describe('a change from a copy that is out of date', () => {
+  it('is refused for the grants an email is on, though one was only taken off', async () => {
+    const [{ id: first }, { id: second }] = [await t.submitted(), await t.submitted()];
+    const { id } = await filed(eml({ from: 'else@example.org' }), { applicationIds: [first] });
+    const path = `/console/crm/emails/${id}`;
+    const read = () => answer<LoggedEmail>(t.send(t.managerA, 'GET', path));
+    const save = savingFrom(t, t.managerA, `${path}/grants`);
+    await expectChecksItsCopy<LoggedEmail>({
+      read,
+      at: ({ grantsUpdatedAt }) => grantsUpdatedAt,
+      save: (openedAt, turn) => save({ applicationIds: turn === 1 ? [] : [second] }, openedAt),
+    });
+  });
+
+  it('is refused for the logging address, so switching it off twice never switches it on', async () => {
+    const path = '/console/crm/mail-log';
+    const read = () => answer<MailLogSettings>(t.send(t.adminA, 'GET', path));
+    expect((await read()).updatedAt).toBeNull();
+    const save = savingFrom(t, t.adminA, path);
+    await answer(save({ enabled: true, newAddress: true }, undefined));
+    await expectChecksItsCopy<MailLogSettings>({
+      read,
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) => save({ enabled: turn !== 1, newAddress: false }, openedAt),
+    });
   });
 });
 

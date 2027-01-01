@@ -39,6 +39,7 @@ import {
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectChecksItsCopy } from '../../test/opened-at.ts';
 import { rowsOf } from '../../test/programme-api.ts';
 import { addMember, events, versions, type Member } from '../../test/settings-api.ts';
 import { expectLooksMissing, smtpTestSettings, testAuth, testSession } from '../../test/support.ts';
@@ -191,13 +192,18 @@ const send = (
   method: Method,
   url: string,
   payload?: unknown,
-  { key = randomUUID(), recent = false } = {},
+  {
+    key = randomUUID(),
+    recent = false,
+    openedAt,
+  }: { key?: string; recent?: boolean; openedAt?: string | undefined } = {},
 ) =>
   api.inject({
     method,
     url: `/api${url}`,
     headers: {
       ...(method === 'POST' ? { 'idempotency-key': key } : {}),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
       ...auth.as({
         app: member.app,
         session: testSession({
@@ -1036,6 +1042,30 @@ describe('checklist answers', () => {
     expect(finished?.after).toMatch(/^\d{4}-/);
     expect((await send(reviewerA, 'GET', `${url}/history`)).statusCode).toBe(403);
     expect((await send(b.officer, 'GET', `${url}/history`)).statusCode).toBe(404);
+  });
+
+  it('refuses answers made from a copy that has been saved over since', async () => {
+    const { answers: held } = await answer<{ answers: Record<string, unknown> }>(
+      send(a.officer, 'GET', url),
+    );
+    await expectChecksItsCopy<{ updatedAt: string | null }>({
+      read: () => answer(send(a.officer, 'GET', url)),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        send(
+          a.officer,
+          'PUT',
+          url,
+          {
+            versionId: checklist.version.id,
+            answers: {
+              ...held,
+              [itemOf('short_text')]: { kind: 'short_text', value: `Note ${String(turn)}` },
+            },
+          },
+          { openedAt },
+        ),
+    });
   });
 
   it('keeps answers on the version they were saved against, and answers 409 for another', async () => {

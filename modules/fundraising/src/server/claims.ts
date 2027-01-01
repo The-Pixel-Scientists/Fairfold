@@ -32,6 +32,7 @@ import {
 import {
   fieldProblem,
   fundraisingDb,
+  iso,
   readTenant,
   refusing,
   shownPage,
@@ -192,6 +193,7 @@ const claims = (tx: Tx) =>
       eb.cast<string | null>('settled_on', 'text').as('settled_on'),
       'received_minor',
       'note',
+      'updated_at',
     ]);
 
 type Row = Awaited<ReturnType<ReturnType<typeof claims>['execute']>>[number];
@@ -324,6 +326,7 @@ export function claimHandlers(deps: FundraisingDependencies) {
       linesTotal,
       page: shown,
       pageSize: CLAIM_LINES_PAGE_SIZE,
+      updatedAt: iso(row.updated_at),
     };
   }
 
@@ -588,7 +591,7 @@ export function claimHandlers(deps: FundraisingDependencies) {
   async function getSmallDonations({ tx }: Args<unknown>): Promise<SmallDonations> {
     const draftClaim = await fundraisingDb(tx)
       .selectFrom('fundraising.claim')
-      .select((eb) => ['id', 'number', eb.cast<string>('to_on', 'text').as('to_on')])
+      .select((eb) => ['id', 'number', eb.cast<string>('to_on', 'text').as('to_on'), 'updated_at'])
       .where('status', '=', 'draft')
       .executeTakeFirst();
     const rate = basicRateOn(await deps.today(tx));
@@ -599,7 +602,14 @@ export function claimHandlers(deps: FundraisingDependencies) {
         draftClaim === undefined ? null : { id: draftClaim.id, toOn: draftClaim.to_on },
         rate,
       )),
-      draft: draftClaim === undefined ? null : { id: draftClaim.id, number: draftClaim.number },
+      draft:
+        draftClaim === undefined
+          ? null
+          : {
+              id: draftClaim.id,
+              number: draftClaim.number,
+              updatedAt: iso(draftClaim.updated_at),
+            },
     };
   }
 
@@ -616,6 +626,12 @@ export function claimHandlers(deps: FundraisingDependencies) {
     const put = await refused(() =>
       putSmallOn(deps, tx, { id: claimId, toOn: row.to_on }, body.taxYears, context.membership.id),
     );
+    // The claim is where the time they were last chosen is kept: a year taken off leaves no row.
+    await fundraisingDb(tx)
+      .updateTable('fundraising.claim')
+      .set({ updated_by: context.membership.id })
+      .where('id', '=', claimId)
+      .execute();
     const said = (years: readonly { taxYear: number; amount: number }[]): string | null =>
       years.length === 0
         ? null

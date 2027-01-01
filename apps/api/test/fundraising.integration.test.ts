@@ -64,7 +64,14 @@ import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
-import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
+import { expectChecksItsCopy, savingFrom } from './opened-at.ts';
+import {
+  answer,
+  rowsOf,
+  startProgrammeApi,
+  type Problem,
+  type ProgrammeApi,
+} from './programme-api.ts';
 import type { Member } from './settings-api.ts';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
@@ -1324,6 +1331,51 @@ describe('saying thank you', () => {
     });
     expect((await get<ThanksList>(`/supporter-thanks?donor=${trust}`)).total).toBe(0);
   });
+});
+
+it('refuses a declaration put right from an old copy, and keeps what it said until it is emptied', async () => {
+  const donor = await aPerson();
+  const made = await aDeclaration(donor.id);
+  const person = {
+    title: 'Mx',
+    firstName: 'Robin',
+    lastName: 'Synthetic',
+    address: 'Example Street, Exampleton',
+    postcode: 'ZZ1 1ZZ',
+    overseas: false,
+    confirmedOn: null,
+  };
+  const url = `/console/gift-aid-declarations/${made.id}`;
+  await answer(savingFrom(t, fundraiser, url)({ ...person, house: '1' }, undefined));
+  await expectChecksItsCopy<Supporter>({
+    read: () => get(`/supporters/${donor.id}`),
+    at: ({ declarations }) => declarations[0]?.updatedAt,
+    save: (openedAt, turn) =>
+      savingFrom(t, fundraiser, url)({ ...person, house: `${String(turn)}0` }, openedAt),
+  });
+  const kept = () =>
+    rowsOf<{ value: string; subject_party_id: string }>(
+      t.tenantA,
+      `SELECT value, subject_party_id FROM app.earlier_value
+          WHERE entity_id = $1 AND field_id = 'fundraising.declaration.house' ORDER BY value`,
+      [made.id],
+    );
+  expect(await kept()).toEqual(
+    expect.arrayContaining([
+      { value: '1', subject_party_id: donor.id },
+      { value: '10', subject_party_id: donor.id },
+    ]),
+  );
+  await asMigratorIn(t.tenantA.id, (client) =>
+    client.query(
+      `UPDATE fundraising.declaration
+            SET title = NULL, first_name = NULL, last_name = NULL, house = NULL, address = NULL,
+                postcode = NULL, emptied_at = now()
+          WHERE id = $1`,
+      [made.id],
+    ),
+  );
+  expect(await kept()).toEqual([]);
 });
 
 describe('Gift Aid', () => {

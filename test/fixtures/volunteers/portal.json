@@ -193,7 +193,8 @@
             "quantity": null,
             "amountMinor": 820
           }
-        ]
+        ],
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000045",
@@ -218,7 +219,8 @@
             "quantity": null,
             "amountMinor": 1800
           }
-        ]
+        ],
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000173",
@@ -243,7 +245,8 @@
             "quantity": 87,
             "amountMinor": 3915
           }
-        ]
+        ],
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       }
     ]
   },
@@ -270,7 +273,8 @@
         "note": "Took a laptop round to someone who could not get to the session.",
         "status": "logged",
         "returnNote": "",
-        "fromShift": false
+        "fromShift": false,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000175",
@@ -283,7 +287,8 @@
         "note": "Session and set-up.",
         "status": "returned",
         "returnNote": "Ten hours looks like a slip. Was it one hour?",
-        "fromShift": false
+        "fromShift": false,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000176",
@@ -296,7 +301,8 @@
         "note": "",
         "status": "confirmed",
         "returnNote": "",
-        "fromShift": true
+        "fromShift": true,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000177",
@@ -309,7 +315,8 @@
         "note": "",
         "status": "confirmed",
         "returnNote": "",
-        "fromShift": true
+        "fromShift": true,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000178",
@@ -322,7 +329,8 @@
         "note": "",
         "status": "confirmed",
         "returnNote": "",
-        "fromShift": true
+        "fromShift": true,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000179",
@@ -335,7 +343,8 @@
         "note": "",
         "status": "confirmed",
         "returnNote": "",
-        "fromShift": true
+        "fromShift": true,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000180",
@@ -348,7 +357,8 @@
         "note": "",
         "status": "confirmed",
         "returnNote": "",
-        "fromShift": true
+        "fromShift": true,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000181",
@@ -361,7 +371,8 @@
         "note": "",
         "status": "confirmed",
         "returnNote": "",
-        "fromShift": true
+        "fromShift": true,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000182",
@@ -374,7 +385,8 @@
         "note": "",
         "status": "confirmed",
         "returnNote": "",
-        "fromShift": true
+        "fromShift": true,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000183",
@@ -387,7 +399,8 @@
         "note": "",
         "status": "confirmed",
         "returnNote": "",
-        "fromShift": true
+        "fromShift": true,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000184",
@@ -400,7 +413,8 @@
         "note": "",
         "status": "confirmed",
         "returnNote": "",
-        "fromShift": true
+        "fromShift": true,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000185",
@@ -413,7 +427,8 @@
         "note": "",
         "status": "confirmed",
         "returnNote": "",
-        "fromShift": true
+        "fromShift": true,
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       }
     ],
     "minutes": 2760,

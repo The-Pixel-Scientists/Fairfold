@@ -18,6 +18,7 @@ import {
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import {
   firstSelection,
   FormEditor,
@@ -75,9 +76,16 @@ async function readFile(file: File): Promise<FormDefinition | string[]> {
   return result.success ? result.data : problemsOf(result.error.issues, 1).map(inWords);
 }
 
+/** An assessment by when its questions last changed, which is what saving a draft checks. */
+const questionsOf = (design: AssessmentDesign) => ({
+  design,
+  updatedAt: design.definitionUpdatedAt,
+});
+
 function Editor({ first }: { first: AssessmentDesign }) {
   const questionBank = useCan('platform.questions.manage');
   const [design, setDesign] = useState(first);
+  const opened = useOpened(questionsOf(first));
   const [definition, setDefinition] = useState<FormDefinition>(first.definition);
   const [saved, setSaved] = useState(() => JSON.stringify(first.definition));
   const [selection, setSelection] = useState<Selection>(() => firstSelection(first.definition));
@@ -105,17 +113,20 @@ function Editor({ first }: { first: AssessmentDesign }) {
   /** Saves the draft if it changed. Says whether the server has it now. */
   async function save(): Promise<boolean> {
     if (busy) return false;
-    if (checked.definition === null || problems.length > 0) {
+    // What the server refused is for it to say again.
+    if (checked.definition === null || checked.problems.length > 0) {
       setAttempt((count) => count + 1);
       return false;
     }
     if (!dirty) return true;
     setBusy(true);
     try {
-      const result = await call(saveAssessmentDraft, {
-        params: { formId: design.id },
-        body: { definition: checked.definition },
-      });
+      const body = { definition: checked.definition };
+      const { design: result } = await opened(async (options) =>
+        questionsOf(
+          await call(saveAssessmentDraft, { params: { formId: design.id }, body }, options),
+        ),
+      );
       setDesign(result);
       setDefinition(result.definition);
       setSaved(JSON.stringify(result.definition));
@@ -240,7 +251,10 @@ function Editor({ first }: { first: AssessmentDesign }) {
           submit="Publish"
           tone="primary"
           action={async () => {
-            const result = await call(publishAssessmentForm, { params: { formId: design.id } });
+            // Publishing changes the questions' time, so the next draft goes by the new one.
+            const { design: result } = await opened(async () =>
+              questionsOf(await call(publishAssessmentForm, { params: { formId: design.id } })),
+            );
             setDesign(result);
             setNotice(`Version ${String(result.version)} is published.`);
             setPublishing(false);

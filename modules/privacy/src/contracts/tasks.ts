@@ -38,6 +38,8 @@ export const requestTaskSchema = z.strictObject({
   dueOn: dateSchema.nullable(),
   completedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type RequestTask = z.infer<typeof requestTaskSchema>;
@@ -85,6 +87,7 @@ export const updateRequestTask = defineRoute({
   ...manage,
   ...task,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rights-requests/:requestId/tasks/:taskId',
   summary: 'Change a task on a rights request',
   body: requestTaskInputSchema,

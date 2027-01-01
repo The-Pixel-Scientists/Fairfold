@@ -82,6 +82,8 @@ export const chargeSchema = z.object({
   askedAt: timestampSchema,
   /** Null where Fairfold asked for it when a renewal came round. */
   askedBy: z.string().nullable(),
+  /** When it last changed, for a save made from an older copy (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type Charge = z.infer<typeof chargeSchema>;

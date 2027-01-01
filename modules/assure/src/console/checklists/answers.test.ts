@@ -27,6 +27,7 @@ const response: ChecklistResponse = {
   files: [],
   complete: false,
   savedAt: null,
+  updatedAt: null,
 };
 
 describe('checklist answers', () => {

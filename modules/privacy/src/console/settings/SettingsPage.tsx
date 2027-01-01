@@ -13,19 +13,28 @@ import {
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { getPortalSetting, updatePortalSetting } from '../../contracts/index.ts';
-import type { PortalSetting } from '../../contracts/index.ts';
+import type { PortalSetting, SavedPortalSetting } from '../../contracts/index.ts';
 import { useRead } from '../hooks.ts';
 import { Reading } from '../parts.tsx';
 import { PrivacySections } from '../PrivacySections.tsx';
 
 const loadSetting = () => call(getPortalSetting, {});
 
-function Setting({ initial }: { initial: PortalSetting }) {
-  const [saved, setSaved] = useState(initial);
-  const [draft, setDraft] = useState(initial);
+/** What the form holds, without when it was last saved. */
+const wordsOf = ({ takesRequests, staffCheck, introduction }: PortalSetting): PortalSetting => ({
+  takesRequests,
+  staffCheck,
+  introduction,
+});
+
+function Setting({ initial }: { initial: SavedPortalSetting }) {
+  const [saved, setSaved] = useState(() => wordsOf(initial));
+  const [draft, setDraft] = useState(saved);
+  const opened = useOpened(initial);
   const [done, setDone] = useState(false);
   const dirty =
     draft.takesRequests !== saved.takesRequests ||
@@ -37,9 +46,9 @@ function Setting({ initial }: { initial: PortalSetting }) {
     setDraft({ ...draft, ...next });
   };
   const form = useSubmit(['takesRequests', 'staffCheck', 'introduction'], async () => {
-    const next = await call(updatePortalSetting, { body: draft });
-    setSaved(next);
-    setDraft(next);
+    const next = await opened((options) => call(updatePortalSetting, { body: draft }, options));
+    setSaved(wordsOf(next));
+    setDraft(wordsOf(next));
     setDone(true);
   });
 

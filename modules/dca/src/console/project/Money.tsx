@@ -26,6 +26,7 @@ import {
   useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { dcaMessages, MAX_BUDGET_LINES } from '../../contracts/index.ts';
@@ -76,20 +77,27 @@ function BudgetDialog({
     setLines((now) => now.map((line) => (line.key === key ? { ...line, ...part } : line)));
   };
   const field = (index: number, name: string) => `lines.${String(index)}.${name}`;
+  const opened = useOpened({ updatedAt: project.budgetSetAt });
   const form = useSubmit(
     lines.flatMap((_, index) =>
       ['categoryKey', 'amountMinor', 'description'].map((name) => field(index, name)),
     ),
     async () => {
       onSaved(
-        await setBudget(project.id, {
-          lines: lines.map((line, index) => ({
-            categoryKey: line.categoryKey,
-            description: line.description,
-            amountMinor:
-              minorOf(line.amount) ?? refuse(field(index, 'amountMinor'), dcaMessages.amount),
-          })),
-        }),
+        await opened((options) =>
+          setBudget(
+            project.id,
+            {
+              lines: lines.map((line, index) => ({
+                categoryKey: line.categoryKey,
+                description: line.description,
+                amountMinor:
+                  minorOf(line.amount) ?? refuse(field(index, 'amountMinor'), dcaMessages.amount),
+              })),
+            },
+            options,
+          ),
+        ),
       );
     },
   );

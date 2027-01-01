@@ -24,6 +24,15 @@ dates of a grant; a bid's reports; a funding gap; the breaches, processing activ
 requests in Data Protection; a stage's rubric; a programme's application form and a form in
 Forms, while each is a draft; and saved reports. Small lists do not have it.
 
+Lines and lists inside a tool are checked by themselves too: a membership charge, a
+member's directory entry and development plan; a volunteer's hours, expenses and
+evidence; a project's budget, milestones, shared costs and supplier payments, and help
+given to a grantee; an assessment's questions; a contact list, the grants on a logged
+email and email logging; a board seat, a meeting's attendance and a trustee's answer
+to a proposal; an outcome's target and the figures a grantee reports; the settings for
+requests made in the portal; a grant's checklist; and a Gift Aid declaration and a
+claim's small donations.
+
 A tool's settings are read and saved as one, so they do more. The page keeps
 what a colleague has changed since it was opened, down to one line of a list,
 and adds this person's own changes. It tells them only where both changed the
@@ -69,7 +78,10 @@ does:
 route(caseRoutes.updateCaseGoal, handlers.updateCaseGoal, partOf(['cases.case', 'caseId'], ['cases.goal', 'goalId'])),
 ```
 
-If the row's id is not in the path, give `lastChange` a function of your own.
+If the row's id is not in the path, give `lastChange` a function of your own. It
+is passed the path's parameters, the body, and who is saving, for a record only
+that person has, such as their own hours. Answer null for somebody else's, so
+that it reads as missing.
 `apps/api/src/modules/cases.ts` does this for a case's client, and
 `apps/api/src/modules/last-changes.ts` for a policy's draft, a form's draft and a
 programme's business case.

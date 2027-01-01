@@ -140,6 +140,7 @@ const project = {
       doneOn: '2026-05-03',
       note: 'Two days late, for the electrician.',
       late: false,
+      updatedAt: '2026-06-01T09:00:00.000Z',
     },
     {
       id: uuid(3),
@@ -148,6 +149,7 @@ const project = {
       doneOn: null,
       note: '',
       late: true,
+      updatedAt: '2026-06-01T09:00:00.000Z',
     },
   ],
   team: [
@@ -169,6 +171,7 @@ const project = {
       toOn: null,
     },
   ],
+  budgetSetAt: '2026-06-01T09:00:00.000Z',
   budget: [
     { id: uuid(6), category: staff, description: 'Two part-time staff', amountMinor: 1_000_000 },
   ],
@@ -289,6 +292,7 @@ const payment = {
   late: false,
   cameBackOn: null,
   byHand: true,
+  updatedAt: '2026-06-01T09:00:00.000Z',
 };
 const contract = {
   ...contractRow,
@@ -312,6 +316,7 @@ const contract = {
       reference: null,
       late: true,
       byHand: false,
+      updatedAt: '2026-06-01T09:00:00.000Z',
     },
   ],
   unplannedMinor: 100_000,
@@ -328,6 +333,7 @@ const support = {
   project: { id: PROJECT, name: 'Harbour hub' },
   kind: word('advice', 'Advice'),
   givenOn: '2026-12-10',
+  updatedAt: '2026-06-01T09:00:00.000Z',
   minutes: 90,
   givenBy: ada,
   note: 'Went through their budget.',
@@ -367,7 +373,15 @@ const report = {
     },
   ],
   totals: { now: reportFigures, before: reportFigures },
-  shared: [{ id: uuid(90), name: 'Audit fee', amountMinor: 900_000, basis: 'all' }],
+  shared: [
+    {
+      id: uuid(90),
+      name: 'Audit fee',
+      amountMinor: 900_000,
+      basis: 'all',
+      updatedAt: '2026-06-01T09:00:00.000Z',
+    },
+  ],
   unsharedMinor: 0,
   leftOut: [{ currency: 'EUR', directMinor: 120_000, grantsMinor: 0 }],
   support: { times: 9, grantees: 4, minutes: 540 },

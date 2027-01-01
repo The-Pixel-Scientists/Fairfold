@@ -87,7 +87,7 @@ import { memberNames } from '../platform/members/names.ts';
 import { route, type Route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
-import { settingsChange } from './last-changes.ts';
+import { checklistResponseChange, settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 /**
@@ -287,7 +287,11 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
         input: { params: { responseId }, query: input.query },
       });
     }),
-    route(assureRoutes.saveChecklistResponse, responses.saveChecklistResponse),
+    route(
+      assureRoutes.saveChecklistResponse,
+      responses.saveChecklistResponse,
+      checklistResponseChange,
+    ),
     route(assureRoutes.uploadChecklistFile, storeFile, { replay: replayUpload }),
     route(assureRoutes.downloadChecklistFile, async ({ tx, context, input }) => {
       const { fileId, ...key } = input.params;

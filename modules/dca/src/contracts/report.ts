@@ -18,7 +18,7 @@ import { currencySchema, splitMinor } from '@pixel-scientists/domain/platform';
 import { z } from 'zod';
 
 import { dcaMessages } from './messages.ts';
-import { amount, choice, dateSchema, day, line } from './schemas.ts';
+import { amount, choice, dateSchema, day, line, timestampSchema } from './schemas.ts';
 
 export const sharedBases = ['all', 'direct', 'grants', 'even'] as const;
 
@@ -168,6 +168,8 @@ export const sharedCostSchema = z.object({
   name: z.string(),
   amountMinor: z.int(),
   basis: z.enum(sharedBases),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type SharedCost = z.infer<typeof sharedCostSchema>;

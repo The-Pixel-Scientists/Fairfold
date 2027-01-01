@@ -20,6 +20,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { hasChanged } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import type { LoggedEmail } from '../../contracts/index.ts';
@@ -87,7 +88,7 @@ function Grants({
   onChanged,
 }: {
   email: LoggedEmail;
-  onChanged: (next: LoggedEmail) => void;
+  onChanged: (next: LoggedEmail, said: string) => void;
 }) {
   const may = useCan('crm.records.manage');
   const [pending, setPending] = useState(false);
@@ -100,10 +101,20 @@ function Grants({
     setPending(true);
     setProblem(null);
     try {
-      onChanged(await saveEmailGrants(email.id, [...grantIds]));
+      onChanged(await saveEmailGrants(email, grantIds), 'Grants saved.');
       setTaken(next);
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+      // There is no form here to keep, so what is there now is shown and the next press goes by that.
+      if (hasChanged(error)) {
+        setTaken(null);
+        await loadEmail(email.id).then(
+          (now) => {
+            onChanged(now, '');
+          },
+          () => undefined,
+        );
+      }
     } finally {
       setPending(false);
     }
@@ -281,9 +292,9 @@ function Email({ email: first }: { email: LoggedEmail }) {
       </Panel>
       <Grants
         email={email}
-        onChanged={(next) => {
+        onChanged={(next, words) => {
           setEmail(next);
-          setSaid('Grants saved.');
+          setSaid(words);
         }}
       />
     </>

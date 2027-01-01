@@ -370,7 +370,11 @@ export const volunteersCompositionAt =
         route(routes.moveVolunteer, handlers.moveVolunteer),
         route(routes.listVolunteerEvidence, handlers.listVolunteerEvidence),
         route(routes.recordEvidence, handlers.recordEvidence),
-        route(routes.changeEvidence, handlers.changeEvidence),
+        route(
+          routes.changeEvidence,
+          handlers.changeEvidence,
+          changeOf('volunteers.evidence', 'evidenceId'),
+        ),
         route(routes.removeEvidence, handlers.removeEvidence),
         route(routes.giveThanks, handlers.giveThanks),
         route(routes.removeThanks, handlers.removeThanks),
@@ -399,7 +403,11 @@ export const volunteersCompositionAt =
         route(routes.logVolunteerHours, handlers.logVolunteerHours, {
           replay: ({ tx, context, id }) => handlers.replayHours(tx, context, created(id)),
         }),
-        route(routes.changeVolunteerHours, handlers.changeVolunteerHours),
+        route(
+          routes.changeVolunteerHours,
+          handlers.changeVolunteerHours,
+          changeOf('volunteers.hours', 'hoursId'),
+        ),
         route(routes.removeVolunteerHours, handlers.removeVolunteerHours),
         route(routes.settleVolunteerHours, handlers.settleVolunteerHours),
 
@@ -409,7 +417,11 @@ export const volunteersCompositionAt =
             handlers.getExpenseClaim({ tx, context, input: { params: { claimId: created(id) } } }),
         }),
         route(routes.getExpenseClaim, handlers.getExpenseClaim),
-        route(routes.changeExpenseClaim, handlers.changeExpenseClaim),
+        route(
+          routes.changeExpenseClaim,
+          handlers.changeExpenseClaim,
+          changeOf('volunteers.expense_claim', 'claimId'),
+        ),
         route(routes.addClaimReceipt, handlers.addClaimReceipt, {
           replay: ({ tx, input, id }) =>
             handlers.readReceiptAgain(tx, { ...input.params, fileId: created(id) }),
@@ -432,11 +444,17 @@ export const volunteersCompositionAt =
         route(portal.giveUpShift, handlers.giveUpShift),
         route(portal.listMyHours, handlers.listMyHours),
         route(portal.logMyHours, handlers.logMyHours),
-        route(portal.changeMyHours, handlers.changeMyHours),
+        route(portal.changeMyHours, handlers.changeMyHours, {
+          lastChange: (tx, { hoursId = '' }, _, { session }) =>
+            handlers.changed.hours(tx, session, hoursId),
+        }),
         route(portal.removeMyHours, handlers.removeMyHours),
         route(portal.listMyClaims, handlers.listMyClaims),
         route(portal.makeMyClaim, handlers.makeMyClaim),
-        route(portal.changeMyClaim, handlers.changeMyClaim),
+        route(portal.changeMyClaim, handlers.changeMyClaim, {
+          lastChange: (tx, { claimId = '' }, _, { session }) =>
+            handlers.changed.claim(tx, session, claimId),
+        }),
         route(portal.withdrawMyClaim, handlers.withdrawMyClaim),
         route(portal.addMyReceipt, handlers.addMyReceipt, {
           replay: ({ tx, context, input, id }) =>

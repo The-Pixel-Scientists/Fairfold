@@ -110,6 +110,7 @@ export function responseHandlers(deps: ChecklistDependencies) {
         }),
         complete: isComplete(version.items, new Set(Object.keys(answers))),
         savedAt: stored === undefined ? null : iso(stored.updated_at),
+        updatedAt: stored === undefined ? null : iso(stored.updated_at),
       },
     };
   }

@@ -881,7 +881,14 @@ test.describe('requests from the portal', () => {
     const stub = await stubPrivacy(
       page,
       {},
-      { [`GET ${path}`]: ok(setting), [`PUT ${path}`]: ok({ ...setting, staffCheck: true }) },
+      {
+        [`GET ${path}`]: ok({ ...setting, updatedAt: null }),
+        [`PUT ${path}`]: ok({
+          ...setting,
+          staffCheck: true,
+          updatedAt: '2026-12-01T09:00:00.000Z',
+        }),
+      },
     );
     await page.goto(`${HOME}?view=settings`);
     await page.getByLabel('Check who they are ourselves as well').check(slow);
@@ -1012,6 +1019,7 @@ test.describe('accessibility', () => {
           takesRequests: true,
           staffCheck: false,
           introduction: '',
+          updatedAt: null,
         }),
       },
     );

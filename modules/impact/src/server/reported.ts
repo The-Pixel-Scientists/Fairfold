@@ -402,6 +402,28 @@ export function reportedHandlers(deps: ImpactDependencies) {
     return readFigure(tx, id);
   }
 
+  /**
+   * When a figure on the caller's own grant last changed, held for the save
+   * (ADR 0089). Anybody else's reads as missing, as it does to the save.
+   */
+  async function figureChanged(
+    tx: Tx,
+    userId: string,
+    applicationId: string,
+    figureId: string,
+  ): Promise<Date | null> {
+    const grant = await deps.ownGrant(tx, userId, applicationId, true);
+    if (grant === null) return null;
+    const row = await impactDb(tx)
+      .selectFrom('impact.reported_figure')
+      .select('updated_at')
+      .where('id', '=', figureId)
+      .where('application_id', '=', grant.id)
+      .forUpdate()
+      .executeTakeFirst();
+    return row?.updated_at ?? null;
+  }
+
   async function changeFigure({
     tx,
     context,
@@ -431,6 +453,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
           ? {}
           : { 'impact.reported_figure.state': { before: row.state, after: 'submitted' } }),
       },
+      ...(row.note === note ? {} : { earlier: { 'impact.reported_figure.note': row.note } }),
     });
     return readFigure(tx, figureId);
   }
@@ -792,6 +815,7 @@ export function reportedHandlers(deps: ImpactDependencies) {
     getApplicantFigures,
     reportFigure,
     changeFigure,
+    figureChanged,
     withdrawFigure,
     addFigureEvidence,
     removeFigureEvidence,

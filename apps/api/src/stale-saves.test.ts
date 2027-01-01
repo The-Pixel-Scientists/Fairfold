@@ -19,12 +19,6 @@ const publicTenants = {
 
 /** Saves that are not checked this way, and why. */
 const UNCHECKED: Readonly<Record<string, string>> = {
-  // Activities
-  'PUT /console/activity-shared-costs/:sharedCostId': 'TODO',
-  'PUT /console/grantee-support/:supportId': 'TODO',
-  'PUT /console/projects/:projectId/budget': 'TODO',
-  'PUT /console/projects/:projectId/milestones/:milestoneId': 'TODO',
-  'PUT /console/supplier-contracts/:supplierContractId/payments/:contractPaymentId': 'TODO',
   // Bid Manager
   'PUT /console/bid-manager/bids/:bidId/budget': 'TODO',
   'PUT /console/bid-manager/bids/:bidId/question-order': 'TODO',
@@ -36,24 +30,11 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/bid-manager/funds/:fundId': 'TODO',
   'PUT /console/bid-manager/stage-order': 'TODO',
   'PUT /console/bid-manager/stages/:stageId': 'TODO',
-  // CRM
-  'PATCH /console/crm/lists/:listId': 'TODO',
-  'PUT /console/crm/emails/:emailId/grants': 'TODO',
-  'PUT /console/crm/mail-log': 'TODO',
-  // Case Management
-  'PUT /console/case-assessment-forms/:formId': 'TODO',
-  'PUT /console/case-assessment-forms/:formId/draft': 'TODO',
-  'PUT /console/case-services/:serviceId': 'TODO',
   // Communications
   'PUT /console/events/:eventId/attendees/:attendeeId': 'TODO',
   'PUT /console/mailing-service/audience': 'TODO',
   'PUT /console/mailing-service/key': 'TODO',
   'PUT /console/stories/:storyId/pictures/:pictureId': 'TODO',
-  // Data Protection
-  'PUT /console/rights-request-settings': 'TODO',
-  'PUT /console/rights-requests/:requestId/tasks/:taskId': 'TODO',
-  // Due Diligence
-  'PUT /console/applications/:applicationId/checklists/:checklistId': 'TODO',
   // Field App
   'PUT /console/field-settings': 'TODO',
   // Forms
@@ -74,13 +55,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/funding-map/stages/:stageId': 'TODO',
   'PUT /console/funding-map/themes/:themeId': 'TODO',
   'PUT /console/funding-map/unplaced': 'TODO',
-  // Fundraising
-  'PUT /console/gift-aid-claims/:claimId/small-donations': 'TODO',
-  'PUT /console/gift-aid-declarations/:declarationId': 'TODO',
-  // Governance
-  'PUT /console/board-meetings/:meetingId/attendance': 'TODO',
-  'PUT /console/board-members/:memberId': 'TODO',
-  'PUT /portal/board/proposals/:proposalId/answer': 'TODO',
   // Grants
   'PATCH /console/submissions/:submissionId/labels': 'TODO',
   'PUT /console/assisted-applications/:applicationId/answers': 'TODO',
@@ -126,9 +100,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /portal/applications/:applicationId/monitoring': 'TODO',
   'PUT /portal/applications/:applicationId/progress-reports/:reportId/draft': 'TODO',
   'PUT /portal/applications/:applicationId/spend': 'TODO',
-  // Impact
-  'PUT /console/indicator-targets/:targetId': 'TODO',
-  'PUT /portal/applications/:applicationId/figures/:figureId': 'TODO',
   // Integrations
   'PUT /console/agent-access': 'TODO',
   'PUT /console/agent-clients/:agentClientId/limit': 'TODO',
@@ -136,13 +107,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/agent-tools': 'TODO',
   'PUT /console/api-clients/:clientId': 'TODO',
   'PUT /console/webhooks/:webhookId': 'TODO',
-  // Membership
-  'PUT /console/membership/charges/:chargeId': 'TODO',
-  'PUT /console/membership/events/:eventId': 'TODO',
-  'PUT /portal/membership/:memberId/directory': 'TODO',
-  'PUT /portal/membership/development/activities/:activityId': 'TODO',
-  'PUT /portal/membership/development/goals/:goalId': 'TODO',
-  'PUT /portal/membership/development/plan': 'TODO',
   // Organisation Profile
   'PUT /console/organisation-profile': 'TODO',
   'PUT /console/organisation-profile/bank-evidence/:accountId': 'TODO',
@@ -207,12 +171,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/dashboards/:dashboardId': 'TODO',
   'PUT /console/disclosure-rule': 'TODO',
   'PUT /console/reports/:reportId/schedule': 'TODO',
-  // Volunteers
-  'PUT /console/volunteering/claims/:claimId': 'TODO',
-  'PUT /console/volunteering/hours/:hoursId': 'TODO',
-  'PUT /console/volunteering/volunteers/:volunteerId/evidence/:evidenceId': 'TODO',
-  'PUT /portal/volunteering/claims/:claimId': 'TODO',
-  'PUT /portal/volunteering/hours/:hoursId': 'TODO',
 };
 
 it('every save is checked against the copy it was made from, or says why not', () => {

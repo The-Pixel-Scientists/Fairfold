@@ -268,6 +268,7 @@ const service = {
     referrer: null,
   },
   inUse: true,
+  updatedAt: STAMP,
 };
 
 const design = {
@@ -278,6 +279,7 @@ const design = {
   version: 1,
   publishedAt: STAMP,
   hasDraft: false,
+  updatedAt: STAMP,
 };
 
 const months = Array.from({ length: 12 }, (_, nth) => ({
@@ -478,7 +480,11 @@ export async function stubCases(
         forms: [],
       }),
       'GET /console/case-assessment-forms': ok({ forms: [design] }),
-      [`GET /console/case-assessment-forms/${formId}`]: ok({ ...design, definition }),
+      [`GET /console/case-assessment-forms/${formId}`]: ok({
+        ...design,
+        definition,
+        definitionUpdatedAt: STAMP,
+      }),
       [`GET ${one}`]: now,
       [`PUT ${one}/client`]: (body) => {
         const { email, emailReminders } = body as { email: string; emailReminders: boolean };

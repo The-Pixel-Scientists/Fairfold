@@ -16407,6 +16407,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "personal",
       },
       {
+        "column": "grants_changed_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "id",
         "perField": false,
         "retention": {
@@ -18349,6 +18357,14 @@ exports[`the shipped map > matches the committed register 1`] = `
     "columns": [
       {
         "column": "activity_key",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "budget_set_at",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",

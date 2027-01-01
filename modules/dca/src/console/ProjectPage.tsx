@@ -129,6 +129,7 @@ function ProjectRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadProje
       setProject(saved);
       action.say(said);
     },
+    onRead: setProject,
   };
   return (
     <>
