@@ -4,7 +4,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { stale, stubApi } from '../../testing/api.ts';
+import { consoleSession, stale, stubApi } from '../../testing/api.ts';
 import type { Reply } from '../../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../../testing/render.tsx';
 import { SESSION, administrator, heading, ok } from './testing.ts';
@@ -71,6 +71,42 @@ describe('the currencies page', () => {
     expect(rates.getByText('Enter a valid date.')).toBeTruthy();
     expect(rates.getByLabelText('GBP for one EUR').getAttribute('aria-invalid')).toBe('true');
     expect(screen.queryByText(/Fix the fields listed/)).toBeNull();
+  });
+
+  it('gives somebody who only records rates the rates, and nothing else to change (#1189)', async () => {
+    const user = userEvent.setup();
+    const sent = stubApi({
+      [SESSION]: ok(consoleSession({ roles: ['payments_preparer'] })),
+      [`GET ${RATES}`]: ok({
+        base: 'GBP',
+        current: [{ currency: 'EUR', rate: null }],
+        history: [],
+      }),
+    });
+    openConsole('/northfield/settings/currencies');
+    await heading('Currencies');
+
+    expect(await screen.findByRole('button', { name: 'Record rate' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Currencies you award in' })).toBeNull();
+    expect(sent.map(({ key }) => key)).not.toContain(`GET ${CURRENCIES}`);
+    const settings = screen.getByRole('navigation', { name: 'Settings' });
+    expect(
+      within(settings)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Currencies']);
+
+    const link = within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', {
+      name: 'Settings',
+    });
+    await user.click(link);
+    await heading('Currencies');
+  });
+
+  it('offers the other settings pages to nobody who only records rates', async () => {
+    stubApi({ [SESSION]: ok(consoleSession({ roles: ['payments_preparer'] })) });
+    openConsole('/northfield/settings/wording');
+    expect(await screen.findByText('You cannot change these settings')).toBeTruthy();
   });
 
   it('keeps a currency a colleague has added since the page was opened', async () => {

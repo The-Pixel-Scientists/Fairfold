@@ -8,6 +8,11 @@ settings** above the page to see the list. Modules have their
 [own page](modules.md). [Single sign-on](single-sign-on.md) joins the list
 once this version serves it.
 
+Somebody who may record exchange rates, such as a person who prepares or
+approves payments, finds **Settings** in their menu too. It opens
+**Currencies**, where they can record a rate. Only an administrator can choose
+the currencies you award in.
+
 ## Change your funder's details
 
 1. Choose **Settings**, then **General**.
