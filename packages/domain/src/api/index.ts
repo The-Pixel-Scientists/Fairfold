@@ -24,6 +24,7 @@ export {
   type UploadRequest,
   type UploadSignal,
 } from './call.ts';
+export { isOutside, NAME_WITHHELD, withholdsNames, type OutsideCaller } from './outside-caller.ts';
 export type { Proposable, ProposedRecord, ProposedValues } from './proposal.ts';
 export { uploadInParts, type SliceableFile, type UploadInPartsOptions } from './upload-parts.ts';
 export { rawUploadRequestBody } from './json-schema.ts';

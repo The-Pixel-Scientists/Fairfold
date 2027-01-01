@@ -8,6 +8,8 @@
 // round has a flow (flow/), each move must follow one of its paths, one that
 // needs sign-off waits for it, and arriving takes the stage's actions.
 
+import { isOutside } from '@pixel-scientists/domain/api';
+
 import type {
   StageMoveInput,
   StageMoveResult,
@@ -20,7 +22,7 @@ import { readFlow } from '../flow/store.ts';
 import { adjustmentHandlers } from './adjustments.ts';
 import { assistedHandlers } from './assisted.ts';
 import type { SubmissionArgs, SubmissionDependencies } from './context.ts';
-import { readSubmission, readSubmissions } from './read.ts';
+import { readSubmission, readSubmissions, untilReleased } from './read.ts';
 import { mayMove, stageWorkflow } from './stage-workflow.ts';
 import { submissionsDb } from './tables.ts';
 import { makeTemplateTasks } from '../tasks/make.ts';
@@ -37,10 +39,12 @@ const refusals = {
 export function submissionHandlers(deps: SubmissionDependencies) {
   async function listSubmissions({
     tx,
+    context,
     input,
   }: SubmissionArgs<{ query: SubmissionQuery }>): Promise<SubmissionPage> {
     return (
-      (await readSubmissions(tx, input.query)) ?? Promise.reject(deps.refuse(400, refusals.page))
+      (await readSubmissions(tx, context.session, input.query)) ??
+      Promise.reject(deps.refuse(400, refusals.page))
     );
   }
 
@@ -53,7 +57,9 @@ export function submissionHandlers(deps: SubmissionDependencies) {
     const submission = await readSubmission(tx, context.membership, submissionId);
     if (submission === undefined) throw deps.notFound();
     await context.audit.read({ action: 'grants.application.viewed', entityId: submissionId });
-    return submission;
+    return isOutside(context.session)
+      ? { ...submission, decision: untilReleased(submission) }
+      : submission;
   }
 
   async function moveSubmissionsToStage({

@@ -11,7 +11,13 @@
 import { canSee, questionsOf, type FormDefinition } from '@pixel-scientists/domain/forms';
 import { searchPattern } from '@pixel-scientists/domain/platform';
 import type { ExpressionBuilder } from '@pixel-scientists/db';
-import { projectedAnswers } from '@pixel-scientists/domain/api';
+import {
+  isOutside,
+  NAME_WITHHELD,
+  projectedAnswers,
+  withholdsNames,
+  type OutsideCaller,
+} from '@pixel-scientists/domain/api';
 import type { PersonName } from '@pixel-scientists/party/contracts';
 import {
   applicantNameRows,
@@ -66,7 +72,11 @@ const STATUSES = Object.keys(submissionStatuses) as [
 
 type Filters = Omit<SubmissionQuery, 'cursor' | 'q' | 'sort' | 'dir'> & {
   /** A search: its words, and the applicants whose names or identifiers match them. */
-  readonly named?: { readonly words: string; readonly applicants: readonly string[] };
+  readonly named?: {
+    readonly words: string;
+    readonly applicants: readonly string[];
+    readonly organisationsOnly: boolean;
+  };
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -74,11 +84,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The filters with a search's words looked up: in applicants' names, identifiers and import references. */
 async function lookedUp(
   tx: Tx,
+  caller: OutsideCaller,
   { q, ...filters }: Omit<SubmissionQuery, 'cursor' | 'sort' | 'dir'>,
 ): Promise<Filters> {
   const words = q?.trim() ?? '';
   if (words === '') return filters;
-  return { ...filters, named: { words, applicants: await applicantsMatching(tx, words) } };
+  return {
+    ...filters,
+    named: {
+      words,
+      applicants: await applicantsMatching(tx, words),
+      // Finding a person by name would say the name that the list leaves out.
+      organisationsOnly: withholdsNames(caller),
+    },
+  };
 }
 
 /** The tables `matching` joins, by the names its queries use. */
@@ -141,7 +160,9 @@ function matching(tx: Tx, filters: Filters) {
         ...(named.applicants.length > 0
           ? [
               eb(
-                eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id'),
+                named.organisationsOnly
+                  ? eb.ref('a.organisation_id')
+                  : eb.fn.coalesce('a.organisation_id', 'a.applicant_person_id'),
                 'in',
                 named.applicants,
               ),
@@ -244,6 +265,12 @@ async function askingEligibility(tx: Tx, ids: readonly string[]): Promise<Readon
   );
 }
 
+/** A submission's decision as an API client or an agent is told it: nothing until it is released (rule 8). */
+export const untilReleased = ({
+  decision,
+}: Pick<SubmissionSummary, 'decision'>): SubmissionSummary['decision'] =>
+  decision?.released === true ? decision : null;
+
 function toSummary(
   row: SummaryRow,
   organisationName: string,
@@ -315,9 +342,10 @@ function sortValue(
  */
 export async function readSubmissions(
   tx: Tx,
+  caller: OutsideCaller,
   { cursor, sort: given, dir, ...asked }: SubmissionQuery,
 ): Promise<SubmissionPage | null> {
-  const filters = await lookedUp(tx, asked);
+  const filters = await lookedUp(tx, caller, asked);
   const sort = given ?? 'submitted';
   const direction = dir ?? (given === undefined ? 'desc' : 'asc');
   let query = matching(tx, filters)
@@ -371,9 +399,14 @@ export async function readSubmissions(
     page.map((row) => row.form_version_id),
   );
   return {
-    submissions: page.map((row) =>
-      toSummary(row, names.get(applicantParty(row)) ?? '', asking.has(row.form_version_id), open),
-    ),
+    submissions: page.map((row) => {
+      const name =
+        row.organisation_id === null && withholdsNames(caller)
+          ? NAME_WITHHELD
+          : (names.get(applicantParty(row)) ?? '');
+      const summary = toSummary(row, name, asking.has(row.form_version_id), open);
+      return isOutside(caller) ? { ...summary, decision: untilReleased(summary) } : summary;
+    }),
     total: Number(total),
     nextCursor: rows.length > PAGE_SIZE && last !== undefined ? encodeCursor(last.id) : null,
   };

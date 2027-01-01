@@ -4,6 +4,7 @@
 // contract, the session, the permission and that Activities is on. Every
 // change answers with the whole project, so a page shows what it now is.
 
+import { withholdsNames, type OutsideCaller } from '@pixel-scientists/domain/api';
 import type { AuditChanges } from '@pixel-scientists/db';
 import {
   currencyOf,
@@ -330,7 +331,9 @@ export function projectHandlers(deps: DcaDependencies) {
     tx,
     context,
     input,
-  }: Args<{ query: ListQuery }>): Promise<ProjectList> {
+  }: Args<{ query: ListQuery }> & {
+    readonly context: { readonly session: OutsideCaller };
+  }): Promise<ProjectList> {
     const { q, show, stage, kind, activity, page } = input.query;
     const work = await readWork(deps, tx);
     const me = context.membership.id;
@@ -362,10 +365,12 @@ export function projectHandlers(deps: DcaDependencies) {
         return show === 'open' || project.activityKey === null;
       });
     const shown = pageOf(found, page, PROJECTS_PAGE_SIZE);
-    const names = await deps.memberNames(
-      tx,
-      shown.rows.flatMap((project) => (project.leadId === null ? [] : [project.leadId])),
-    );
+    const names = withholdsNames(context.session)
+      ? new Map<string, string>()
+      : await deps.memberNames(
+          tx,
+          shown.rows.flatMap((project) => (project.leadId === null ? [] : [project.leadId])),
+        );
     return {
       projects: shown.rows.map((project) => toRow(work, project, names)),
       total: found.length,

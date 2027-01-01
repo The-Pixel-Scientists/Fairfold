@@ -7,6 +7,7 @@
 import type { AuditChanges } from '@pixel-scientists/db';
 import type { Permission } from '@pixel-scientists/domain/platform';
 
+import type { OutsideCaller } from '@pixel-scientists/domain/api';
 import type { GrantsAuditAction } from '../../contracts/index.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -31,6 +32,7 @@ export interface SubmissionContext {
     read(event: { readonly action: GrantsAuditAction; readonly entityId: string }): Promise<void>;
   };
   readonly membership: { readonly id: string; readonly permissions: ReadonlySet<Permission> };
+  readonly session: OutsideCaller;
 }
 
 export interface SubmissionArgs<I> {

@@ -4,6 +4,7 @@
 // from its gifts by the database each time it is read, and a campaign
 // counts its appeals' gifts with its own.
 
+import { withholdsNames, type OutsideCaller } from '@pixel-scientists/domain/api';
 import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import {
@@ -149,7 +150,9 @@ export function campaignHandlers(deps: FundraisingDependencies) {
     tx,
     context,
     input,
-  }: Args<{ query: CampaignFilter }>): Promise<CampaignList> {
+  }: Args<{ query: CampaignFilter }> & {
+    readonly context: { readonly session: OutsideCaller };
+  }): Promise<CampaignList> {
     const { q, show, kind, page } = input.query;
     const all = await readCampaigns(deps, tx);
     const found = all.filter(({ row, leadId }) => {
@@ -169,8 +172,11 @@ export function campaignHandlers(deps: FundraisingDependencies) {
         ...found.flatMap((child) => (child.row.parent?.id === row.id ? [child.row] : [])),
       ]);
     const { rows, page: shown } = pageOf(ordered, page, CAMPAIGNS_PAGE_SIZE);
+    const nameless = withholdsNames(context.session);
     return {
-      campaigns: rows,
+      campaigns: rows.map((row) =>
+        nameless && row.lead !== null ? { ...row, lead: { ...row.lead, name: null } } : row,
+      ),
       total: ordered.length,
       page: shown,
       pageSize: CAMPAIGNS_PAGE_SIZE,

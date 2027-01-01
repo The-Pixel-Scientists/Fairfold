@@ -6,6 +6,7 @@
 // and the levels as they stood. Audit events name the wording that changed, never the
 // wording.
 
+import { NAME_WITHHELD, withholdsNames, type OutsideCaller } from '@pixel-scientists/domain/api';
 import { LANGUAGE, todayIn } from '@pixel-scientists/domain/platform';
 import {
   addMonths,
@@ -340,7 +341,13 @@ export function riskHandlers(deps: GovernanceDependencies) {
   const getRisk = ({ tx, input }: Args<RiskParams>): Promise<Risk> =>
     readRisk(tx, input.params.riskId);
 
-  async function listRisks({ tx, input }: Args<{ query: RiskQuery }>): Promise<RiskList> {
+  async function listRisks({
+    tx,
+    context,
+    input,
+  }: Args<{ query: RiskQuery }> & {
+    readonly context: { readonly session: OutsideCaller };
+  }): Promise<RiskList> {
     const { query } = input;
     const [settings, today, risks, allRatings, links] = await Promise.all([
       readSettings(tx),
@@ -364,12 +371,19 @@ export function riskHandlers(deps: GovernanceDependencies) {
       ),
       openTaskCounts(deps, tx, links),
     ]);
+    const ownerOf = (id: string | null) => {
+      const owner = owners(id);
+      // Still told apart from a risk that nobody owns.
+      return owner !== null && withholdsNames(context.session)
+        ? { ...owner, name: NAME_WITHHELD }
+        : owner;
+    };
     const all = risks.map((risk) =>
       toRow(risk, {
         settings,
         today,
         ratings: ratings.get(risk.id) ?? [],
-        owner: owners(risk.owner_id),
+        owner: ownerOf(risk.owner_id),
         board: boards(risk.board_id),
         openTasks: openTasks(risk.id),
       }),

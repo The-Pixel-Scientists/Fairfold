@@ -10,8 +10,13 @@ import { randomBytes, randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import {
+  addParts,
+  applicationRow,
+  submit,
+} from '../../../../packages/db/test/grants/application-fixtures.ts';
 import { addSubmission } from '../../../../packages/db/test/grants/decision-fixtures.ts';
-import { asMigratorIn } from '../../../../packages/db/test/tenants.ts';
+import { asMigratorIn, insertRow } from '../../../../packages/db/test/tenants.ts';
 import {
   complete,
   startApplicationsApi,
@@ -674,6 +679,52 @@ describe('calling tools', () => {
     });
     expect(refused.statusCode).toBe(400);
     expect(refused.json()).toMatchObject({ error: { code: -32602 } });
+  });
+
+  it('tells an agent no decision before it is released, and no name it may not have', async () => {
+    const { access_token: full } = await connect(managerA, agentA);
+    const { access_token: narrow } = await connect(managerA, agentA, [LIST], false);
+    const person = await asMigratorIn(a.id, async (client) => {
+      // On the round and form of the other submission, whose form is a whole one.
+      const { rows } = await client.query<{
+        round_id: string;
+        form_version_id: string;
+        stage_id: string;
+      }>('SELECT round_id, form_version_id, stage_id FROM grants.application WHERE id = $1', [
+        submissionA,
+      ]);
+      const [like] = rows;
+      if (like === undefined) throw new Error('The first submission is not there.');
+      const application = await insertRow(client, 'grants.application', {
+        ...applicationRow(a, await addParts(client, a)),
+        round_id: like.round_id,
+        form_version_id: like.form_version_id,
+        organisation_id: null,
+        applicant_kind: 'individual',
+      });
+      await submit(client, application, like.stage_id);
+      const manager = managerA.membershipId;
+      await insertRow(client, 'grants.decision', {
+        tenant_id: a.id,
+        application_id: application,
+        outcome: 'declined',
+        recorded_by: manager,
+        created_by: manager,
+        updated_by: manager,
+      });
+      return { application };
+    });
+    const listed = async (token: string, args: object = {}) =>
+      (await callTool(token, LIST, args)).structuredContent?.submissions ?? [];
+    const find = async (token: string) =>
+      (await listed(token)).find(({ id }) => id === person.application);
+    expect(await find(full)).toMatchObject({ decision: null });
+    expect(await find(narrow)).toMatchObject({
+      decision: null,
+      organisation: { name: 'Name withheld' },
+    });
+    const read = await callTool(full, READ, { submissionId: person.application });
+    expect(read.structuredContent).toMatchObject({ decision: null });
   });
 
   it('gives a tool only to a connection that was granted it, while an administrator keeps it on', async () => {
