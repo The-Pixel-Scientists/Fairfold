@@ -216,6 +216,8 @@ export const serviceSchema = z.strictObject({
   form: personSchema.nullable(),
   formFields: formFieldsSchema,
   inUse: z.boolean(),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type CaseService = z.infer<typeof serviceSchema>;
@@ -269,6 +271,8 @@ export const assessmentFormSchema = z.strictObject({
   version: z.int().nullable(),
   publishedAt: timestampSchema.nullable(),
   hasDraft: z.boolean(),
+  /** When its name, purpose or whether it is in use last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type AssessmentForm = z.infer<typeof assessmentFormSchema>;
@@ -286,6 +290,8 @@ export type AssessmentFormInput = z.infer<typeof assessmentFormInputSchema>;
 export const assessmentDesignSchema = assessmentFormSchema.extend({
   /** The draft where there is one, otherwise the published version. */
   definition: formDefinitionSchema,
+  /** When those questions last changed, which saving a draft sends back (ADR 0089). */
+  definitionUpdatedAt: timestampSchema,
 });
 
 export type AssessmentDesign = z.infer<typeof assessmentDesignSchema>;

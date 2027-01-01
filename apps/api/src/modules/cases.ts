@@ -58,7 +58,7 @@ import { route, type Route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import type { ModuleJob } from '../worker/registry.ts';
-import { partOf, settingsChange } from './last-changes.ts';
+import { assessmentDraftChange, partOf, settingsChange } from './last-changes.ts';
 import { TRANSIENT } from './person-email.ts';
 import { switchedOn } from './switched-on.ts';
 import type { Mail, ModuleFactory } from './types.ts';
@@ -584,14 +584,22 @@ export const casesComposition: ModuleFactory = ({ platform, mail }) => {
     route(caseRoutes.createCaseService, handlers.createCaseService, {
       replay: ({ tx, id }) => handlers.replayService({ tx, id: platform.created(id) }),
     }),
-    route(caseRoutes.updateCaseService, handlers.updateCaseService),
+    route(
+      caseRoutes.updateCaseService,
+      handlers.updateCaseService,
+      changeOf('cases.service', 'serviceId'),
+    ),
     route(caseRoutes.listAssessmentForms, handlers.listAssessmentForms),
     route(caseRoutes.getAssessmentForm, handlers.getAssessmentForm),
     route(caseRoutes.createAssessmentForm, handlers.createAssessmentForm, {
       replay: ({ tx, id }) => handlers.replayAssessmentForm({ tx, id: platform.created(id) }),
     }),
-    route(caseRoutes.updateAssessmentForm, handlers.updateAssessmentForm),
-    route(caseRoutes.saveAssessmentDraft, handlers.saveAssessmentDraft),
+    route(
+      caseRoutes.updateAssessmentForm,
+      handlers.updateAssessmentForm,
+      changeOf('cases.assessment_form', 'formId'),
+    ),
+    route(caseRoutes.saveAssessmentDraft, handlers.saveAssessmentDraft, assessmentDraftChange),
     route(caseRoutes.publishAssessmentForm, handlers.publishAssessmentForm),
   ];
 

@@ -47,6 +47,7 @@ import {
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectChecksItsCopy } from '../../test/opened-at.ts';
 import { addMember, events, png, type Member } from '../../test/settings-api.ts';
 import { smtpTestSettings, testAuth, testSession } from '../../test/support.ts';
 import { buildApp } from '../app.ts';
@@ -1014,6 +1015,65 @@ describe('work on a case', () => {
     await ok(send(manager, 'POST', at(made, '/erase'), { confirm: true }));
     const [flag] = (await read(made, manager)).flags;
     expect(flag).toMatchObject({ detail: 'erased', earlier: [{ detail: 'erased' }] });
+  });
+
+  it('refuses a change to a service or an assessment made from a copy that is out of date', async () => {
+    const save = (path: string, body: object, openedAt?: string) =>
+      send(admin, 'PUT', path, body, undefined, openedAt);
+    const services = '/console/case-services';
+    const body = { ...serviceInput, opensTo: 'everyone', intakeTeamId: null };
+    const name = `Checked ${randomUUID().slice(0, 8)}`;
+    const service = await ok<CaseService>(send(admin, 'POST', services, { ...body, name }));
+    await expectChecksItsCopy<CaseService | undefined>({
+      read: async () =>
+        (await ok<{ services: CaseService[] }>(send(admin, 'GET', services))).services.find(
+          ({ id }) => id === service.id,
+        ),
+      at: (read) => read?.updatedAt,
+      save: (openedAt, turn) =>
+        save(`${services}/${service.id}`, { ...body, name, waitDays: turn }, openedAt),
+    });
+
+    const named = { name, purpose: '', inUse: true };
+    const form = await ok<AssessmentDesign>(
+      send(admin, 'POST', '/console/case-assessment-forms', named),
+    );
+    const path = `/console/case-assessment-forms/${form.id}`;
+    const read = () => ok<AssessmentDesign>(send(admin, 'GET', path));
+    await expectChecksItsCopy<AssessmentDesign>({
+      read,
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) => save(path, { ...named, purpose: String(turn) }, openedAt),
+    });
+    const definition = (label: string) => ({
+      sections: [
+        { id: 's_now', title: 'Now', fields: [{ id: 'f_now', type: 'long_text', label }] },
+      ],
+    });
+    const before = await read();
+    await expectChecksItsCopy<AssessmentDesign>({
+      read,
+      at: ({ definitionUpdatedAt }) => definitionUpdatedAt,
+      save: (openedAt, turn) =>
+        save(`${path}/draft`, { definition: definition(`Question ${String(turn)}`) }, openedAt),
+    });
+    // Its name was not touched, and publishing is a change to the questions.
+    expect((await read()).updatedAt).toBe(before.updatedAt);
+    const { definitionUpdatedAt } = await read();
+    await ok(send(admin, 'POST', `${path}/publish`));
+    await refused(
+      save(`${path}/draft`, { definition: definition('Late') }, definitionUpdatedAt),
+      409,
+    );
+    // What each draft said before it was saved over can still be found.
+    const { rows } = await asMigratorIn(tenant.id, (client) =>
+      client.query<{ label: string }>(
+        `SELECT diff #>> '{changes,0,from,sections,0,fields,0,label}' AS label
+           FROM app.config_version WHERE entity_id = $1 ORDER BY version`,
+        [form.id],
+      ),
+    );
+    expect(rows.map(({ label }) => label)).toEqual(['What did you find?', 'Question 1']);
   });
 
   it('asks the questions the organisation designed, and keeps a finished assessment as it is', async () => {

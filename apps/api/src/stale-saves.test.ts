@@ -34,10 +34,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PATCH /console/crm/lists/:listId': 'TODO',
   'PUT /console/crm/emails/:emailId/grants': 'TODO',
   'PUT /console/crm/mail-log': 'TODO',
-  // Case Management
-  'PUT /console/case-assessment-forms/:formId': 'TODO',
-  'PUT /console/case-assessment-forms/:formId/draft': 'TODO',
-  'PUT /console/case-services/:serviceId': 'TODO',
   // Communications
   'PUT /console/events/:eventId/attendees/:attendeeId': 'TODO',
   'PUT /console/mailing-service/audience': 'TODO',

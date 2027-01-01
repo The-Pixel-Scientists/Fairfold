@@ -147,7 +147,7 @@ export interface CaseDependencies<Context extends CaseContext> {
   readonly recordConfig: (
     tx: Tx,
     authorId: string,
-    entityType: 'cases.setting' | 'cases.service',
+    entityType: 'cases.setting' | 'cases.service' | 'cases.assessment_form',
     entityId: string,
     changes: unknown,
   ) => Promise<void>;
