@@ -116,6 +116,8 @@ export const decisionRowSchema = z.object({
    * have come in since. Absent where none has, or its scores are left out.
    */
   whenDecided: z.object({ meanScore: z.number().nullable(), reviews: z.int() }).optional(),
+  /** The offer was withdrawn, so its award is not in the round's total. Absent where it stands. */
+  offerWithdrawn: z.literal(true).optional(),
   /** The amount they asked for, or their budget where the form asks for no amount. Null with neither, absent from an older server. */
   amountAsked: moneySchema.nullable().optional(),
   /** What the budget they sent adds up to. Null with no budget, absent from an older server. */

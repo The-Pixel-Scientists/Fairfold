@@ -9,6 +9,7 @@ import { currencyOf, type Money } from '@pixel-scientists/domain/platform';
 import { applicantNames } from '../applicants.ts';
 import type { Decision, DecisionList, DecisionRow } from '../../contracts/index.ts';
 import { answersChangedAt } from '../applications/kept.ts';
+import { withdrawnOffers } from '../award/status.ts';
 import { adjustedMeans } from '../assessment/patterns.ts';
 import { meanOf, shown, weightedTotal } from '../assessment/totals.ts';
 import { withheldFrom } from '../assessment/withheld.ts';
@@ -284,10 +285,9 @@ export async function readDecisionList(
   }
 
   // Each award as it stands now, so that the total agrees with every other page (#1080).
-  const varied = await variedAwards(
-    tx,
-    rows.filter((row) => row.outcome === 'accepted').map((row) => row.id),
-  );
+  const acceptedIds = rows.filter((row) => row.outcome === 'accepted').map((row) => row.id);
+  const varied = await variedAwards(tx, acceptedIds);
+  const takenBack = await withdrawnOffers(tx, acceptedIds);
   let awarded = 0;
   let unsentEmails = 0;
   /** What the list is ordered by: the mean in use before it is rounded, so that a hair's difference counts. */
@@ -322,7 +322,9 @@ export async function readDecisionList(
                   correctedAt: row.corrected_at ?? undefined,
                 },
           );
-    awarded += Number(varied.get(row.id)?.amountMinor ?? row.amount_minor ?? 0);
+    if (!takenBack.has(row.id)) {
+      awarded += Number(varied.get(row.id)?.amountMinor ?? row.amount_minor ?? 0);
+    }
     if (row.email_status === 'pending' || row.email_status === 'failed') unsentEmails++;
     const asked = asks.get(row.id);
     const scored = reviews.get(row.id);
@@ -359,6 +361,7 @@ export async function readDecisionList(
         budget: moneyOf(asked?.budget ?? null),
         ...(shared.has(row.organisation_id) ? { sameNumber: shared.get(row.organisation_id) } : {}),
         decision,
+        ...(takenBack.has(row.id) ? { offerWithdrawn: true as const } : {}),
         email: row.email_status,
         authority: standings.get(row.id) ?? null,
       },

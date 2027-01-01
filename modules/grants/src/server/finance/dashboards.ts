@@ -14,6 +14,7 @@ import { currencyOf } from '@pixel-scientists/domain/platform';
 
 import { asksEligibility } from '../../contracts/index.ts';
 import type { ProgrammeDashboard, RoundDashboard } from '../../contracts/index.ts';
+import { withdrawnOffers } from '../award/status.ts';
 import { baseConverter } from '../currency.ts';
 import { publishedDefinitions } from '../forms/read.ts';
 import { amountsAsked, askedFor, budgetDiffers } from './asked.ts';
@@ -136,14 +137,14 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
       : deps.payments.states(tx, ids);
   }
 
-  /** Each accepted decision of these applications, with its award as varied. */
+  /** Each accepted decision of these applications, with its award as varied, less each offer withdrawn. */
   async function awardsOf(
     tx: Tx,
     applicationIds: readonly string[],
   ): Promise<{ applicationId: string; minor: number; decidedAt: Date }[]> {
     if (applicationIds.length === 0) return [];
     const db = dashboardDb(tx);
-    const [decisions, variations] = await Promise.all([
+    const [decisions, variations, takenBack] = await Promise.all([
       db
         .selectFrom('grants.decision as d')
         .innerJoin('grants.application as a', 'a.id', 'd.application_id')
@@ -161,16 +162,20 @@ export function dashboardHandlers(deps: Pick<GrantsDependencies, 'payments' | 'n
         .where('application_id', 'in', applicationIds)
         .orderBy('settled_at', 'asc')
         .execute(),
+      // The round has that money back, as the register says (#1207).
+      withdrawnOffers(tx, applicationIds),
     ]);
     // The last variation applied wins, as currentAward() reads it.
     const varied = new Map(
       variations.map((row) => [row.application_id, Number(row.award_after_minor)]),
     );
-    return decisions.map((row) => ({
-      applicationId: row.application_id,
-      minor: varied.get(row.application_id) ?? Number(row.amount_minor),
-      decidedAt: row.recorded_at,
-    }));
+    return decisions
+      .filter((row) => !takenBack.has(row.application_id))
+      .map((row) => ({
+        applicationId: row.application_id,
+        minor: varied.get(row.application_id) ?? Number(row.amount_minor),
+        decidedAt: row.recorded_at,
+      }));
   }
 
   /** When each of these applications was sent, decided and told, less those withdrawn. */

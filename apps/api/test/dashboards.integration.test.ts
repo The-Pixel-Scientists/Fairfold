@@ -113,6 +113,34 @@ describe('the dashboards', () => {
     });
     expect(programme.years.reduce((sum, year) => sum + year.awarded, 0)).toBe(1);
 
+    // Once the offer is withdrawn the round has that money back, here and in Decisions (#1207).
+    await answer(
+      t.send(t.managerA, 'POST', `/console/submissions/${first}/lifecycle/status`, {
+        status: 'offer_withdrawn',
+        effectiveOn: '2026-12-01',
+      }),
+    );
+    const after = await answer<RoundDashboard>(
+      t.send(t.managerA, 'GET', `/console/rounds/${roundId}/dashboard`),
+    );
+    expect(after.figures).toMatchObject({ decided: 1, awarded: 0, awardedMinor: 0 });
+    const decisions = await answer<{
+      awarded: { amountMinor: number };
+      submissions: { submissionId: string; offerWithdrawn?: true }[];
+    }>(t.send(t.managerA, 'GET', `/console/rounds/${roundId}/decisions`));
+    expect(decisions.awarded.amountMinor).toBe(0);
+    expect(
+      decisions.submissions.map(({ submissionId, offerWithdrawn }) => [
+        submissionId === first,
+        offerWithdrawn,
+      ]),
+    ).toEqual(
+      expect.arrayContaining([
+        [true, true],
+        [false, undefined],
+      ]),
+    );
+
     const other = await t.send(t.managerB, 'GET', `/console/rounds/${roundId}/dashboard`);
     expect(other.statusCode).toBe(404);
     const otherProgramme = await t.send(

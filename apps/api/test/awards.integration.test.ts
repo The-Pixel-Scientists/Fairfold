@@ -556,6 +556,19 @@ describe('an award after it is made', () => {
     // Awarded and paid today; the other instalment is with Payments, which says nothing here.
     expect(line).toMatchObject({ awarded: 1, awardedMinor: 2_500_000 });
     expect(line?.paidMinor).toBeGreaterThanOrEqual(1_500_000);
+
+    // An offer withdrawn is no grant any more, though what was paid on it was paid (#1207).
+    await t.rows(
+      `INSERT INTO grants.grant_status (tenant_id, application_id, status, effective_on, recorded_by)
+       VALUES ($1, $2, 'offer_withdrawn', '2026-12-01', $3)`,
+      [t.tenantA.id, id, t.managerA.membershipId],
+    );
+    const [withdrawn] = await figures();
+    expect(withdrawn).toMatchObject({
+      funded: (without?.funded ?? 0) - 1,
+      awardedMinor: (without?.awardedMinor ?? 0) - 2_500_000,
+      paidMinor: without?.paidMinor,
+    });
   });
 
   it('counts in what the funder awarded and paid each year (#281)', async () => {

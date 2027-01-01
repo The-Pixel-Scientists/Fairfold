@@ -143,6 +143,9 @@ export function DecisionsTable({
               First awarded {formatMoney(row.decision.amount)}
             </span>
           )}
+          {row.offerWithdrawn && (
+            <span className="block text-sm text-muted">Offer withdrawn, so not counted</span>
+          )}
           {row.decision?.overScheduled && (
             <span className="block text-sm text-danger">
               {formatMoney(row.decision.overScheduled)} scheduled

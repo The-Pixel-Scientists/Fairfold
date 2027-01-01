@@ -100,6 +100,21 @@ describe('the decisions of a round', () => {
     expect(within(breadcrumbs).getByText('Community Spaces Fund')).toBeTruthy();
   });
 
+  it('says that an offer was withdrawn, and leaves it out of the total (#1207)', async () => {
+    stubApi(
+      pageReads(
+        list([row(1, { decision: decision('accepted'), offerWithdrawn: true }), row(2)], {
+          awarded: { amountMinor: 0, currency: 'GBP' },
+        }),
+      ),
+    );
+    openConsole(PATH);
+
+    await screen.findByRole('table', { name: TABLE });
+    expect(bodyRows()[0]?.textContent).toContain('Offer withdrawn, so not counted');
+    expect(screen.getByText('to 0 submissions')).toBeTruthy();
+  });
+
   it('says how many reviews came before the applicant changed their answers (#1115)', async () => {
     stubApi(
       pageReads(

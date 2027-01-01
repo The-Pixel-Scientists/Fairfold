@@ -14,6 +14,9 @@ release brought is on the
 - A repayment recorded on a grant pays off what Payments has as owed on it, the
   first agreed first. One that covers more than one amount owed, or more than is
   owed, is recorded in parts.
+- A withdrawn offer no longer counts as awarded on a round's or a programme's
+  dashboard, in Decisions or in the figures a board reads about an organisation.
+  Decisions says which offer was withdrawn.
 
 ## v1.2.3
 
