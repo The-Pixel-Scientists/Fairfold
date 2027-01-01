@@ -89,6 +89,17 @@ describe('CheckboxGroup', () => {
     ]);
   });
 
+  it('describes a choice by its note, and keeps the note out of its name', () => {
+    const noted = options.map((option) =>
+      option.value === 'south' ? { ...option, note: 'Needs North too.' } : option,
+    );
+    render(<Example options={noted} />);
+
+    const described = (name: string) => box(name).getAttribute('aria-describedby');
+    expect(document.getElementById(described('South') ?? '')?.textContent).toBe('Needs North too.');
+    expect(described('North')).toBeNull();
+  });
+
   it('gives its id to the first checkbox, so an error summary can link to it', () => {
     render(<Example id="f_regions" />);
 

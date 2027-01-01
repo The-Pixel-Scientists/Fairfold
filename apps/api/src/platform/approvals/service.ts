@@ -15,6 +15,7 @@ import { idSchema } from '@pixel-scientists/domain';
 import {
   convert,
   currencyOf,
+  DECIDING,
   moduleOn,
   roles,
   type Currency,
@@ -684,6 +685,8 @@ export function createWorkflowService(
 
     async function settings(): Promise<ApprovalSettings> {
       const workflows: ApprovalSettings['workflows'] = [];
+      // The step's own permission decides nothing without this one (#1190).
+      const deciders = new Set(await membersWith(tx, DECIDING));
       for (const key of await keysOn()) {
         const shipped = workflowDefinitionSchema.parse(byKey.get(key)?.definition);
         const stored = await latestVersion(key);
@@ -692,7 +695,8 @@ export function createWorkflowService(
         const authority = await governedBy(byKey.get(key)?.governs);
         const holders = new Map<string, number>();
         for (const { id, permission } of shipped.approvalSteps) {
-          holders.set(id, (await membersWith(tx, permission)).length);
+          const members = await membersWith(tx, permission);
+          holders.set(id, members.filter((member) => deciders.has(member)).length);
         }
         workflows.push({
           key,

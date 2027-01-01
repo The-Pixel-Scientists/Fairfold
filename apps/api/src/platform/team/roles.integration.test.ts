@@ -9,6 +9,8 @@ import { randomUUID } from 'node:crypto';
 
 import { roles as shipped } from '@pixel-scientists/domain/platform';
 import type { TeamRole, TeamRolesAnswer } from '@pixel-scientists/domain/platform/team';
+import type { ApprovalSettings } from '@pixel-scientists/domain/workflow';
+import { variationWorkflow } from '@pixel-scientists/grants/contracts';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -26,6 +28,8 @@ import { Secret } from '../../config.ts';
 import { openDatabase, type ApiDatabase } from '../../database.ts';
 import { createLogger } from '../../logger.ts';
 import { composeModules } from '../../modules.ts';
+import { approvalKinds } from '../approvals/kinds.ts';
+import { createWorkflowService } from '../approvals/service.ts';
 
 interface Person {
   readonly userId: string;
@@ -122,6 +126,7 @@ beforeAll(async () => {
     checkDatabase: () => Promise.resolve(),
     inTenant: database.inTenant,
     auth: stand.module,
+    workflow: createWorkflowService(approvalKinds, () => Promise.resolve()),
     ...composeModules({
       publicTenants: database.publicTenants,
       // Sessions are stand-ins here, so there are none to revoke and no invitations to send.
@@ -196,6 +201,30 @@ describe("a funder's own roles", { timeout: 60_000 }, () => {
     expect(await lastChanges(tenant, role.id ?? '')).toEqual({
       'app.tenant_role.description': { before: '', after: 'Scores budgets.' },
     });
+  });
+
+  it('counts nobody as able to approve whose role cannot decide requests (#1190)', async () => {
+    const holders = async () =>
+      (await call(admin, 'GET', '/console/settings/approvals'))
+        .json<ApprovalSettings>()
+        .workflows.flatMap(({ steps }) => steps)
+        .find(({ id }) => id === variationWorkflow.approvalSteps[0].id)?.holders;
+    const save = async (permissions: string[], role?: TeamRole) => {
+      const answered = await call(
+        admin,
+        role === undefined ? 'POST' : 'PUT',
+        `/console/team/roles${role === undefined ? '' : `/${role.id ?? ''}`}`,
+        { name: 'Variations signatory', permissions },
+      );
+      expect(answered.statusCode, answered.body).toBeLessThan(300);
+      return answered.json<TeamRole>();
+    };
+    const role = await save(['grants.variations.approve']);
+    await add(tenant, [role.key]);
+    expect(await holders()).toBe(0);
+
+    await save(['grants.variations.approve', 'platform.approvals.decide'], role);
+    expect(await holders()).toBe(1);
   });
 
   it('refuses a change made from an older copy, of a shipped role nobody had changed too (#1123)', async () => {
