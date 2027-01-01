@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+--
 -- Replaced as its owner, so it keeps its owner and grants (ADR 0023).
 GRANT CREATE ON SCHEMA grants TO owner_grants_public_vote;
 SET LOCAL ROLE owner_grants_public_vote;

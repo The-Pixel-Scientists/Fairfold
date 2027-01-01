@@ -68,7 +68,12 @@ auditConfig:
 #   fixed in 7.1.1 (MIT, released 28 November 2026). Reached through eslint
 #   and its plugins, which ask for ^7.0.6. Approved by Aaron Gardner on
 #   2 December 2026 and 5 December 2026.
+# - GHSA-2xrw-5p2q-h55j, js-yaml, high (uncontrolled resource consumption),
+#   fixed in 4.3.3 (MIT, released 6 December 2026). Development only, through
+#   kysely-codegen and cosmiconfig. Raised on 1 January 2027 to keep the audit
+#   job green; approval to be recorded here.
 overrides:
   cross-spawn@>=7.0.0 <7.1.1: 7.1.1
+  js-yaml@>=4.0.0 <4.3.3: 4.3.3
   source-map-js@<1.2.2: 1.2.2
   vite@<8.3.7: 8.3.8

@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+--
 -- The voting page says which submissions on the ballot have been withdrawn
 -- since the vote was set (ADR 0068). grants.public_vote is otherwise as
 -- migration 0416 wrote it. Its owner may see which applications are
