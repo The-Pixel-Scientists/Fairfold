@@ -219,6 +219,8 @@ export type ReportFormInput = z.input<typeof reportFormInputSchema>;
 export const reportFormSchema = z.object({
   definition: formDefinitionSchema.nullable(),
   defaultDefinition: formDefinitionSchema,
+  /** When the round last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type ReportForm = z.infer<typeof reportFormSchema>;
@@ -513,6 +515,7 @@ export const getReportForm = defineRoute({
 export const saveReportForm = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rounds/:roundId/report-form',
   summary: "Set the form a round's progress reports ask, or go back to the default",
   params: round,

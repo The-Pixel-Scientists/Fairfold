@@ -16,6 +16,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import { ConfirmDialog } from '@pixel-scientists/ui/form-builder';
+import { hasChanged } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -139,6 +140,7 @@ function Choice({ stage, onChanged }: { stage: StagePatterns; onChanged: () => P
   const [pending, setPending] = useState(false);
   const [problems, setProblems] = useState<readonly string[]>([]);
   const [done, setDone] = useState('');
+  const [refused, setRefused] = useState('');
   const on = stage.adjusting;
   const started = stage.applications.some(({ submitted }) => submitted > 0);
 
@@ -146,9 +148,21 @@ function Choice({ stage, onChanged }: { stage: StagePatterns; onChanged: () => P
     setPending(true);
     setProblems([]);
     setDone('');
+    setRefused('');
     try {
-      await chooseAdjusted(stage.stage.id, !on);
+      await chooseAdjusted(
+        stage.stage.id,
+        !on,
+        stage.updatedAt === undefined ? {} : { openedAt: stage.updatedAt },
+      );
     } catch (error) {
+      if (hasChanged(error)) {
+        // What the question asked may no longer be so, so it is closed and the page read again.
+        setAsking(false);
+        setRefused(problemLines(error).join(' '));
+        await onChanged().catch(() => undefined);
+        return;
+      }
       setProblems(problemLines(error));
       return;
     } finally {
@@ -171,6 +185,11 @@ function Choice({ stage, onChanged }: { stage: StagePatterns; onChanged: () => P
       <div role="status" className="empty:hidden">
         {done !== '' && <Notice tone="success" title={done} />}
       </div>
+      {refused !== '' && (
+        <p role="alert" className="text-body text-danger">
+          {refused}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-md border border-divider p-4">
         <div className="flex max-w-prose flex-col gap-1">
           <p className="text-body font-semibold text-ink">

@@ -8,6 +8,7 @@
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { earlierWordsOf, expectOlderCopyRefused } from './grants-older-copy.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { expectOlderCopyRefused } from './submission-copies.ts';
@@ -177,5 +178,20 @@ describe("a funder's own fields", () => {
 
     expect((await t.send(t.managerB, 'GET', submission)).statusCode).toBe(404);
     expect((await t.send(t.managerB, 'GET', organisation)).statusCode).toBe(404);
+  });
+
+  it("refuse a programme's values from an older copy, and keep what each said before (ADR 0089)", async () => {
+    const onProgrammes = { ...region, key: 'area', label: 'Area', records: ['programme'] };
+    await answer(t.send(t.adminA, 'PUT', settings, { fields: [onProgrammes] }));
+    const { open } = await t.reviewRound();
+    await expectOlderCopyRefused(t, {
+      member: t.managerA,
+      url: `/console/programmes/${open.programmeId}/fields`,
+      bodies: [{ values: { area: 'north' } }, { values: { area: 'south' } }],
+    });
+    expect(await earlierWordsOf(t, open.programmeId)).toEqual([
+      { field_id: 'grants.programme.custom', value: 'Area: Not recorded' },
+      { field_id: 'grants.programme.custom', value: 'Area: North' },
+    ]);
   });
 });

@@ -22,6 +22,7 @@ import {
   useSession,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import { submissionSorts } from '../../../contracts/index.ts';
@@ -165,17 +166,17 @@ interface ChangeFormProps extends SaveFormProps {
 
 function ChangeForm({ query, view, onSaved, onCancel }: ChangeFormProps) {
   const [relist, setRelist] = useState(false);
+  const opened = useOpened(view);
   const form = useSubmit(['name'], async (data) => {
     const name = data.get('name');
-    onSaved(
-      await changeView(view.id, {
-        name: typeof name === 'string' ? name : '',
-        // An owner or label filter came through the API, and the list cannot show it, so it stays.
-        filter: relist ? { ...without(view.filter), ...filterOf(query) } : view.filter,
-        sort: relist ? viewSortOf(query) : view.sort,
-        columns: view.columns,
-      }),
-    );
+    const next = {
+      name: typeof name === 'string' ? name : '',
+      // An owner or label filter came through the API, and the list cannot show it, so it stays.
+      filter: relist ? { ...without(view.filter), ...filterOf(query) } : view.filter,
+      sort: relist ? viewSortOf(query) : view.sort,
+      columns: view.columns,
+    };
+    onSaved(await opened((options) => changeView(view.id, next, options)));
   });
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">

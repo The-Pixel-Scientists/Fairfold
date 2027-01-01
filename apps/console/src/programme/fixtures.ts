@@ -6,7 +6,9 @@
 
 import { defaultEmailTemplates } from '@pixel-scientists/grants/contracts';
 import type { ConfigHistory, Programme, Round, Stage } from '@pixel-scientists/grants/contracts';
+import { openedAtHeader } from '@pixel-scientists/domain/api';
 import { screen } from '@testing-library/react';
+import { vi } from 'vitest';
 
 import { consoleSession } from '../testing/api.ts';
 import type { Reply, stubApi } from '../testing/api.ts';
@@ -206,3 +208,12 @@ export function nth<T>(items: readonly T[], index: number): T {
   if (item === undefined) throw new Error(`There is no item ${String(index)}.`);
   return item;
 }
+
+/** When the copy behind each save of `key` was last changed, as it was sent: null where it said nothing. */
+export const openedAts = (key: string) =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(
+      ([url, init]) => `${init?.method ?? 'GET'} ${(url as string).replace(/^\/api/, '')}` === key,
+    )
+    .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));

@@ -49,6 +49,7 @@ type MonitoringTables = {
     timezone: string;
     monitoring_form_version_id: string | null;
     updated_by: string;
+    updated_at: { __select__: Date; __insert__: never; __update__: never };
   };
   'grants.adjustment': {
     round_id: string;

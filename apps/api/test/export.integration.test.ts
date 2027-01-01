@@ -20,6 +20,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { accepted, declined, startDecisionsApi, waitlisted } from './decisions-api.ts';
 import type { DecisionsApi } from './decisions-api.ts';
+import { expectOlderCopyRefused } from './grants-older-copy.ts';
 import { answer, programmeBody, roundBody, storedVersions, type Problem } from './programme-api.ts';
 import { addMember, type Member } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
@@ -137,6 +138,15 @@ describe('the funder details', () => {
       publisher: renamed,
     });
     await answer(t.send(t.adminA, 'PUT', PUBLISHER_PATH, PUBLISHER));
+  });
+
+  it('refuse a change from an older copy of them (ADR 0089)', async () => {
+    await expectOlderCopyRefused<PublisherAnswer>(t, {
+      member: t.adminA,
+      url: PUBLISHER_PATH,
+      bodies: [{ ...PUBLISHER, funderName: 'Northfield Trust' }, PUBLISHER],
+      timeOf: ({ publisher }) => publisher?.updatedAt,
+    });
   });
 
   it('refuse a value the standard would not take, and a field the server owns', async () => {

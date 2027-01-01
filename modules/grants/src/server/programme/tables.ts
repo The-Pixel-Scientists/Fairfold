@@ -131,6 +131,7 @@ type GrantsTables = {
     subject: string;
     body: string;
     created_by: string | null;
+    created_at: Generated<Date>;
   };
 };
 

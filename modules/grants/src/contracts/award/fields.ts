@@ -61,6 +61,7 @@ export const getProgrammeFields = defineRoute({
 export const updateProgrammeFields = defineRoute({
   ...manageProgrammes,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/programmes/:programmeId/fields',
   summary: "Change a programme's values for the funder's own fields",
   params: programme,

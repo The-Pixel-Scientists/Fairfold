@@ -6,7 +6,8 @@
 // the SHA-256 of `<seed>:<application id>` and the first `size` are taken.
 // The sample keeps the seed, the rules, the method and the size of the
 // pool, so the draw can be repeated and shown to be fair. Outcomes are
-// audited with keys only, never the note.
+// audited with keys only, never the note: what it said before is kept for
+// the grant's own history (ADR 0141).
 
 import { drawSample, funderDays, randomSeed } from '@pixel-scientists/db';
 import { currencyOf, LANGUAGE } from '@pixel-scientists/domain/platform';
@@ -79,8 +80,31 @@ type AuditTables = {
 
 const auditDb = (tx: Tx) => tx.$extendTables<AuditTables>();
 
+/** When the audit of a grant in a sample was last recorded, or the sample drawn (ADR 0089). */
+export async function auditResultChange(
+  tx: Tx,
+  { sampleId = '', submissionId = '' }: Readonly<Record<string, string>>,
+): Promise<Date | null> {
+  const db = auditDb(tx);
+  const pick = await db
+    .selectFrom('grants.audit_sample_grant')
+    .select('recorded_at')
+    .where('sample_id', '=', sampleId)
+    .where('application_id', '=', submissionId)
+    .forUpdate()
+    .executeTakeFirst();
+  if (pick === undefined || pick.recorded_at !== null) return pick?.recorded_at ?? null;
+  const sample = await db
+    .selectFrom('grants.audit_sample')
+    .select('created_at')
+    .where('id', '=', sampleId)
+    .executeTakeFirstOrThrow();
+  return sample.created_at;
+}
+
 const OUTCOME = 'grants.audit_sample_grant.outcome';
 const SAMPLE = 'grants.audit_sample_grant.sample_id';
+const NOTE = 'grants.audit_sample_grant.note';
 
 interface PoolRow {
   id: string;
@@ -260,6 +284,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
             position: pick.position,
             outcome: pick.outcome as AuditOutcome,
             note: pick.note,
+            updatedAt: pick.recorded_at?.toISOString() ?? summary.drawnAt,
             recordedBy:
               pick.recorded_by === null
                 ? null
@@ -390,7 +415,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
     const db = auditDb(tx);
     const pick = await db
       .selectFrom('grants.audit_sample_grant')
-      .select(['id', 'outcome'])
+      .select(['id', 'outcome', 'note'])
       .where('sample_id', '=', sampleId)
       .where('application_id', '=', submissionId)
       .forUpdate()
@@ -413,6 +438,7 @@ export function auditHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refu
         [SAMPLE]: { before: sampleId, after: sampleId },
         [OUTCOME]: { before: pick.outcome, after: input.body.outcome },
       },
+      ...(pick.note !== (input.body.note ?? '') && { earlier: { [NOTE]: pick.note } }),
     });
     return view(tx, sampleId);
   }

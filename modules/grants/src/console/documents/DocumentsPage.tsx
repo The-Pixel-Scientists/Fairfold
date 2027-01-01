@@ -27,6 +27,7 @@ import {
   useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
@@ -36,7 +37,7 @@ import {
   setDocumentHosts,
   startHistoricImport,
 } from '../../contracts/index.ts';
-import type { HistoricImport, HistoricMatch } from '../../contracts/index.ts';
+import type { HistoricImport, HistoricMatch, SavedDocumentHosts } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
 import { DocumentsGuard } from './Guard.tsx';
 import { historicImportPath, loadHistoricImports, loadHosts } from './words.ts';
@@ -191,7 +192,8 @@ function ImportsTable({ imports }: { imports: readonly HistoricImport[] }) {
   );
 }
 
-function HostsForm({ hosts }: { hosts: readonly string[] }) {
+function HostsForm({ hosts, updatedAt }: SavedDocumentHosts) {
+  const opened = useOpened({ updatedAt: updatedAt ?? null });
   const [text, setText] = useState(hosts.join('\n'));
   const [saved, setSaved] = useState<readonly string[]>(hosts);
   const [problem, setProblem] = useState('');
@@ -207,7 +209,7 @@ function HostsForm({ hosts }: { hosts: readonly string[] }) {
           .filter((host) => host !== '');
         setProblem('');
         setStatus('');
-        call(setDocumentHosts, { body: { hosts: list } })
+        opened((options) => call(setDocumentHosts, { body: { hosts: list } }, options))
           .then((next) => {
             setSaved(next.hosts);
             setText(next.hosts.join('\n'));
@@ -320,7 +322,7 @@ function Documents() {
         </Panel>
         <Panel title="Document stores">
           <WhenLoaded state={hosts.state} label="Loading the hosts" retry={hosts.retry}>
-            {({ hosts: list }) => <HostsForm hosts={list} />}
+            {(list) => <HostsForm {...list} />}
           </WhenLoaded>
         </Panel>
       </div>

@@ -100,6 +100,7 @@ export const getRoundMonitoringForm = defineRoute({
 export const setRoundMonitoringForm = defineRoute({
   ...setUp,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rounds/:roundId/monitoring-form',
   summary: "Choose the round's equality monitoring form from its published versions, or none",
   body: roundMonitoringFormInputSchema,

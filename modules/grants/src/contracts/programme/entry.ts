@@ -155,6 +155,8 @@ export const interestInvitationSchema = z.object({
 
 export const roundEntrySchema = z.object({
   roundId: idSchema,
+  /** When the rules last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
   access: z.enum(roundAccesses),
   applicants: z.enum(roundApplicants).optional(),
   host: z.enum(roundHosts).optional(),
@@ -213,6 +215,7 @@ export const getRoundEntry = defineRoute({
 export const setRoundEntry = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rounds/:roundId/entry',
   summary: 'Set who may enter a round, the round that feeds it and when others may apply again',
   params: round,

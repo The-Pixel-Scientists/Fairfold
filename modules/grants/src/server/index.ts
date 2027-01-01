@@ -14,6 +14,13 @@ export {
   submissionChange,
   submissionFieldsChange,
 } from './last-change.ts';
+export { moneyChange } from './finance/handlers.ts';
+export { emailTemplatesChange, roundPartChange } from './programme/changed.ts';
+export { auditResultChange } from './audits/handlers.ts';
+export { documentHostsChange } from './documents/hosts.ts';
+export { reviewScoresChange } from './assessment/reviews.ts';
+export { voteOrderChange } from './votes/read.ts';
+export { reviewKindChange } from './programme/stages.ts';
 export {
   grantsHandlers,
   grantsResolvers,

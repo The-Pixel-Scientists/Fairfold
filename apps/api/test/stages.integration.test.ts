@@ -10,6 +10,7 @@ import { programmeMessages, reviewKinds } from '@pixel-scientists/grants/contrac
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
+import { expectOlderCopyRefused, type OlderCopy } from './grants-older-copy.ts';
 import {
   answer,
   criterionBody,
@@ -413,7 +414,7 @@ describe('rubrics', () => {
     const named = await answer<{ key: string; name: string }>(
       t.send(t.managerA, 'PUT', '/console/review-kinds', { key: kind, name: `Site ${kind}` }),
     );
-    expect(named).toEqual({ key: kind, name: `Site ${kind}` });
+    expect(named).toMatchObject({ key: kind, name: `Site ${kind}` });
     const set = await answer<Stage>(
       t.send(t.managerA, 'PUT', rubricUrl(review), { reviewKind: kind, criteria: [] }),
     );
@@ -426,7 +427,9 @@ describe('rubrics', () => {
     const list = await answer<{ kinds: { key: string; name: string }[] }>(
       t.send(t.managerA, 'GET', '/console/review-kinds'),
     );
-    expect(list.kinds).toContainEqual({ key: kind, name: `Visit ${kind}` });
+    expect(list.kinds).toContainEqual(
+      expect.objectContaining({ key: kind, name: `Visit ${kind}` }),
+    );
     const audit = await events(t.tenantA, 'grants.review_kind.named');
     expect(audit.some((row) => JSON.stringify(row.changes).includes(`Visit ${kind}`))).toBe(true);
 
@@ -574,5 +577,118 @@ describe('rubrics', () => {
       if (message !== undefined) expect(found?.message).toBe(message);
     }
     expect(await storedVersions(t.tenantA, 'grants.round', round.id)).toHaveLength(1);
+  });
+});
+
+describe('a round set up by two people at once (ADR 0089)', () => {
+  const flow = (open: boolean) => ({ flow: { open, arrival: [], paths: [], actions: [] } });
+  const reportForm = (title: string) => ({
+    definition: {
+      sections: [
+        {
+          id: 's_one',
+          title,
+          fields: [{ id: 'f_one', type: 'short_text', label: 'How did it go?' }],
+        },
+      ],
+    },
+  });
+  const task = (title: string) => ({
+    templates: [{ trigger: 'award_released', title, dueDays: 3, assignTo: 'owner' }],
+  });
+  const entry = (reapplyAfterMonths: number) => ({
+    access: 'open',
+    interestRoundId: null,
+    reapplyAfterMonths,
+  });
+  const review = { enabled: false, overdueAfterDays: 14, repeatEveryDays: 7, templateId: null };
+  const reminders = (overdueAfterDays: number) => ({
+    draft: { enabled: false, daysBefore: [7], templateId: null },
+    review: { ...review, overdueAfterDays },
+  });
+  type Listed = { updatedAt: string; stages: (Stage & { updatedAt: string })[] };
+
+  it('refuses the second save of each part, and keeps the first', async () => {
+    const round = await t.aRound((await t.aProgramme()).id);
+    const at = `/console/rounds/${round.id}`;
+    const [intake, second] = await t.stagesOf(round.id);
+    if (intake === undefined || second === undefined) throw new Error('The round has no stages.');
+    await answer(
+      t.send(t.managerA, 'PUT', `/console/stages/${second.id}/rubric`, {
+        criteria: [criterionBody('Need')],
+      }),
+    );
+    await answer(t.send(t.managerA, 'PUT', `${at}/reminder-setting`, reminders(10)));
+    const key = `own_${randomUUID().slice(0, 8)}`;
+    const named = (name: string) => ({ key, name: `${name} ${key}` });
+    await answer(t.send(t.managerA, 'PUT', '/console/review-kinds', named('Synthetic')));
+
+    const saves: Omit<OlderCopy<never>, 'member'>[] = [
+      {
+        url: `${at}/stages`,
+        bodies: [
+          { stages: [{ id: second.id, name: 'Kept' }] },
+          { stages: [{ id: second.id, name: 'Renamed' }] },
+        ],
+      },
+      { url: `${at}/flow`, bodies: [flow(true), flow(false)] },
+      { url: `${at}/report-form`, bodies: [reportForm('Reach'), reportForm('Money')] },
+      { url: `${at}/task-templates`, bodies: [task('Synthetic check'), task('Another check')] },
+      { url: `${at}/entry`, bodies: [entry(6), entry(12)] },
+      {
+        url: `${at}/reminder-setting`,
+        bodies: [reminders(20), reminders(30)],
+        timeOf: ({ setting }: { setting: { updatedAt: string } }) => setting.updatedAt,
+      },
+      {
+        url: `/console/stages/${second.id}/adjusted-scores`,
+        read: `${at}/stages`,
+        bodies: [{ on: true }, { on: false }],
+        timeOf: ({ stages }: Listed) => stages.find(({ id }) => id === second.id)?.updatedAt,
+      },
+      {
+        url: '/console/review-kinds',
+        bodies: [named('Expert'), named('Lay')],
+        timeOf: ({ kinds }: { kinds: { key: string; updatedAt: string }[] }) =>
+          kinds.find((kind) => kind.key === key)?.updatedAt,
+      },
+    ];
+    for (const save of saves) await expectOlderCopyRefused(t, { member: t.managerA, ...save });
+  });
+
+  it('keeps in words what a flow and a report form said before', async () => {
+    const round = await t.aRound((await t.aProgramme()).id);
+    const at = `/console/rounds/${round.id}`;
+    const [from, to] = await t.stagesOf(round.id);
+    const path = {
+      id: 'path_one',
+      from: from?.id,
+      to: to?.id,
+      when: [{ source: 'amount', ref: '', test: 'at_least', value: 100_000 }],
+      signOff: 'always',
+    };
+    await answer(
+      t.send(t.managerA, 'PUT', `${at}/flow`, { flow: { ...flow(false).flow, paths: [path] } }),
+    );
+    await answer(t.send(t.managerA, 'PUT', `${at}/flow`, { flow: null }));
+    await answer(t.send(t.managerA, 'PUT', `${at}/report-form`, reportForm('Reach')));
+    await answer(t.send(t.managerA, 'PUT', `${at}/report-form`, { definition: null }));
+
+    expect(
+      await rowsOf(
+        t.tenantA,
+        'SELECT field_id, value FROM app.earlier_value WHERE entity_id = $1 ORDER BY field_id',
+        [round.id],
+      ),
+    ).toEqual([
+      {
+        field_id: 'grants.round.flow',
+        value: [
+          'Staff may make only these moves.',
+          `From ${from?.name ?? ''} to ${to?.name ?? ''} when the amount asked for is at least £1,000, with sign-off.`,
+        ].join('\n'),
+      },
+      { field_id: 'grants.round.report_form', value: 'Reach\n- How did it go? (optional)' },
+    ]);
   });
 });

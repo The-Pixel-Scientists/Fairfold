@@ -2,12 +2,13 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { describe, expect, it } from 'vitest';
 
-import { problem, stubApi } from '../testing/api.ts';
+import { problem, stale, stubApi } from '../testing/api.ts';
 import { joined } from '../testing/names.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
-import { api, heading, ids, manager, ok, reads, round } from './fixtures.ts';
+import { api, heading, ids, manager, ok, openedAts, reads, round, stages } from './fixtures.ts';
 import type { Handlers } from './fixtures.ts';
 
 setUpConsoleTests();
@@ -196,6 +197,27 @@ describe('the stages of a round', () => {
     expect(
       screen.getByRole('textbox', { name: /Stage name\s*2/ }).getAttribute('aria-invalid'),
     ).toBe('true');
+  });
+
+  it('says that a colleague changed the stages first, keeps the work, and replaces theirs when saved again', async () => {
+    const user = userEvent.setup();
+    const read = '2026-10-13T09:00:00.000Z';
+    let theirs = true;
+    await open({
+      [api.stages]: ok({ stages, updatedAt: read }),
+      [api.setStages]: () => (theirs ? stale : ok({ stages })),
+    });
+    await user.type(screen.getByDisplayValue('Intake'), '!');
+
+    await user.click(screen.getByRole('button', { name: 'Save stages' }));
+
+    const summary = await screen.findByRole('alert', { name: 'There is a problem' });
+    expect(summary.textContent).toContain(staleProblem.detail);
+    expect(names()[0]).toBe('Intake!');
+    theirs = false;
+    await user.click(screen.getByRole('button', { name: 'Save stages' }));
+    await screen.findByText('Stages saved.');
+    expect(openedAts(api.setStages)).toEqual([read, null]);
   });
 
   it('asks before leaving with changes that are not saved, including a change of order', async () => {

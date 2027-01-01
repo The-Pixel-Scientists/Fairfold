@@ -30,6 +30,7 @@ import {
   useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -112,6 +113,7 @@ function Rules({
   const [referees, setReferees] = useState(String(entry.refereesWanted ?? 0));
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
+  const opened = useOpened({ updatedAt: entry.updatedAt ?? null });
 
   async function save() {
     setProblem('');
@@ -122,18 +124,18 @@ function Rules({
       return;
     }
     try {
-      const next = await call(setRoundEntry, {
-        params: { roundId },
-        body: {
-          // A round for individuals is open to everyone.
-          access: individuals ? 'open' : access,
-          interestRoundId: individuals || interest === '' ? null : interest,
-          reapplyAfterMonths: typed === '' ? null : Number(typed),
-          applicants,
-          host: individuals ? host : 'none',
-          refereesWanted: Number(referees),
-        },
-      });
+      const body = {
+        // A round for individuals is open to everyone.
+        access: individuals ? ('open' as const) : access,
+        interestRoundId: individuals || interest === '' ? null : interest,
+        reapplyAfterMonths: typed === '' ? null : Number(typed),
+        applicants,
+        host: individuals ? host : ('none' as const),
+        refereesWanted: Number(referees),
+      };
+      const next = await opened((options) =>
+        call(setRoundEntry, { params: { roundId }, body }, options),
+      );
       onSaved(next);
       setNotice('Saved. Applicants see the change straight away.');
     } catch (error) {

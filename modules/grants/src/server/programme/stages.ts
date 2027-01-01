@@ -12,15 +12,18 @@ import {
   reviewKinds,
   type AdjustedScores,
   type Criterion,
+  type ReviewKindName,
   type ReviewKindNameInput,
   type ReviewKindNameList,
   type ReviewQuestion,
   type RubricInput,
+  type SavedAdjustedScores,
   type Stage,
   type StageList,
   type StagesInput,
   type UsedRubricList,
 } from '../../contracts/index.ts';
+import { partChanged } from './changed.ts';
 import { recordConfig } from './change.ts';
 import type { Args, GrantsDependencies, RoundParams } from './context.ts';
 import { readCriteria, readQuestions, readRound, readStages, reviewKindNames } from './read.ts';
@@ -106,11 +109,31 @@ const heldBy = <T extends { id: string }>(
 ): ReadonlyMap<string, string> =>
   new Map(items.map((item, index) => [item.id, JSON.stringify(columnsOf(item, index + 1))]));
 
+/** When one of the funder's own kinds of review was last named, or null before it has a name. */
+async function kindChanged(tx: Tx, key: string, lock = false): Promise<Date | null> {
+  const query = grantsDb(tx)
+    .selectFrom('grants.review_kind')
+    .select('updated_at')
+    .where('key', '=', key);
+  const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
+  return row?.updated_at ?? null;
+}
+
+/** The same, for the save about to be made, whose body names the kind. */
+export const reviewKindChange = (tx: Tx, _params: unknown, body: unknown): Promise<Date | null> =>
+  kindChanged(tx, (body as ReviewKindNameInput).key, true);
+
 export function stageHandlers(deps: GrantsDependencies) {
+  /** The list, with when any stage in it last changed (ADR 0089). */
+  const listOf = async (tx: Tx, roundId: string): Promise<StageList> => ({
+    stages: await readStages(tx, roundId),
+    updatedAt: (await partChanged(tx, 'grants.stage', roundId))?.toISOString(),
+  });
+
   async function listStages({ tx, input }: Args<RoundParams>): Promise<StageList> {
     const { roundId } = input.params;
     if ((await readRound(tx, roundId)) === undefined) throw deps.notFound();
-    return { stages: await readStages(tx, roundId) };
+    return listOf(tx, roundId);
   }
 
   /** Runs `removal`, answering 409 with `message` if anything still refers to what it removes. */
@@ -157,6 +180,7 @@ export function stageHandlers(deps: GrantsDependencies) {
     }
 
     const current = new Map(before.map((stage) => [stage.id, stage]));
+    const first = stages.find(({ id }) => id !== undefined)?.id;
     for (const [index, { id, name }] of stages.entries()) {
       const position = index + 1;
       const stage = id === undefined ? undefined : current.get(id);
@@ -172,7 +196,12 @@ export function stageHandlers(deps: GrantsDependencies) {
             updated_by: actor,
           }))
           .execute();
-      } else if (stage.name !== name || stage.position !== position) {
+      } else if (
+        stage.name !== name ||
+        stage.position !== position ||
+        // A stage taken off leaves no time behind, so one that stays says the list changed.
+        (removed.length > 0 && stage.id === first)
+      ) {
         await db
           .updateTable('grants.stage')
           .set({ name, position, updated_by: actor })
@@ -181,8 +210,8 @@ export function stageHandlers(deps: GrantsDependencies) {
       }
     }
 
-    const after = await readStages(tx, roundId);
-    const diff = configDiff(stageValues(before), stageValues(after));
+    const list = await listOf(tx, roundId);
+    const diff = configDiff(stageValues(before), stageValues(list.stages));
     if (diff.length > 0) {
       await recordConfig(deps, tx, context, 'grants.round', roundId, diff);
       await context.audit.record({
@@ -191,7 +220,7 @@ export function stageHandlers(deps: GrantsDependencies) {
         changes: stageFields(diff),
       });
     }
-    return { stages: after };
+    return list;
   }
 
   async function setRubric({
@@ -408,7 +437,10 @@ export function stageHandlers(deps: GrantsDependencies) {
     tx,
     context,
     input,
-  }: Args<{ params: { stageId: string }; body: AdjustedScores }>): Promise<AdjustedScores> {
+  }: Args<{
+    params: { stageId: string };
+    body: AdjustedScores;
+  }>): Promise<SavedAdjustedScores> {
     const { stageId } = input.params;
     const { on } = input.body;
     const db = grantsDb(tx);
@@ -422,13 +454,14 @@ export function stageHandlers(deps: GrantsDependencies) {
     const before = (await readStages(tx, stage.round_id)).find(({ id }) => id === stageId);
     if (before === undefined) throw deps.notFound();
     const was = before.adjustScores ?? false;
-    if (was === on) return { on };
+    if (was === on) return { on, updatedAt: before.updatedAt };
     if (on && before.criteria.length === 0) throw deps.refuse(409, NO_RUBRIC);
-    await db
+    const { updated_at } = await db
       .updateTable('grants.stage')
       .set({ adjust_scores: on, updated_by: context.membership.id })
       .where('id', '=', stageId)
-      .execute();
+      .returning('updated_at')
+      .executeTakeFirstOrThrow();
     await recordConfig(
       deps,
       tx,
@@ -442,14 +475,17 @@ export function stageHandlers(deps: GrantsDependencies) {
       entityId: stageId,
       changes: { 'grants.stage.adjust_scores': { before: was, after: on } },
     });
-    return { on };
+    return { on, updatedAt: updated_at.toISOString() };
   }
 
   async function listReviewKindNames({ tx }: Args<unknown>): Promise<ReviewKindNameList> {
-    const names = await reviewKindNames(tx);
+    const kinds = await grantsDb(tx)
+      .selectFrom('grants.review_kind')
+      .select(['key', 'name', 'updated_at'])
+      .execute();
     return {
-      kinds: [...names]
-        .map(([key, name]) => ({ key, name }))
+      kinds: kinds
+        .map(({ key, name, updated_at }) => ({ key, name, updatedAt: updated_at.toISOString() }))
         .sort((a, b) => a.name.localeCompare(b.name, LANGUAGE)),
     };
   }
@@ -464,13 +500,14 @@ export function stageHandlers(deps: GrantsDependencies) {
     tx,
     context,
     input,
-  }: Args<{ body: ReviewKindNameInput }>): Promise<{ key: string; name: string }> {
+  }: Args<{ body: ReviewKindNameInput }>): Promise<ReviewKindName> {
     const { key, name } = input.body;
     if (Object.hasOwn(reviewKinds, key)) throw deps.refuse(409, DEFAULT_KIND);
     const db = grantsDb(tx);
     const actor = context.membership.id;
     const before = (await reviewKindNames(tx)).get(key) ?? null;
-    if (before === name) return { key, name };
+    if (before === name)
+      return { key, name, updatedAt: (await kindChanged(tx, key))?.toISOString() };
     const lower = name.toLocaleLowerCase(LANGUAGE);
     // A shipped kind's name counts as taken too, so no two kinds read alike.
     const taken =
@@ -504,7 +541,7 @@ export function stageHandlers(deps: GrantsDependencies) {
       entityId: context.session.tenant,
       changes: { 'grants.review_kind.name': { before, after: name } },
     });
-    return { key, name };
+    return { key, name, updatedAt: (await kindChanged(tx, key))?.toISOString() };
   }
 
   return {

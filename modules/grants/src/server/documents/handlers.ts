@@ -38,12 +38,15 @@ import {
   type HistoricRows,
   type HistoricState,
   type ManifestRow,
+  type SavedDocumentHosts,
 } from '../../contracts/index.ts';
 import type { GrantsAuditAction } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
 import type { AttachmentContext } from '../attachments/context.ts';
+import { AUDIT_LIST } from '../changed-lines.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
+import { hostsChanged, hostsOf, lockHosts } from './hosts.ts';
 
 type Tables = Pick<
   DB,
@@ -97,15 +100,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type RecordColumn = { programme_id?: string; application_id?: string; organisation_id?: string };
 
 export function documentHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'refuse'>) {
-  async function hostsOf(tx: Tx): Promise<string[]> {
-    const rows = await db(tx)
-      .selectFrom('grants.document_host')
-      .select('host')
-      .orderBy('host')
-      .execute();
-    return rows.map((row) => row.host);
-  }
-
   /** The record a query or input names, checked to exist in the caller's tenant. */
   async function recordOf(tx: Tx, record: DocumentRecord): Promise<RecordColumn> {
     if (record.programme !== undefined) {
@@ -265,42 +259,55 @@ export function documentHandlers(deps: Pick<GrantsDependencies, 'notFound' | 're
     return context.files.send(row.file_id, { audit: true });
   }
 
-  async function getDocumentHosts({ tx }: DocumentArgs<unknown>): Promise<DocumentHosts> {
-    return { hosts: await hostsOf(tx) };
-  }
+  const savedHosts = async (tx: Tx): Promise<SavedDocumentHosts> => ({
+    hosts: await hostsOf(tx),
+    updatedAt: (await hostsChanged(tx)).toISOString(),
+  });
+
+  const getDocumentHosts = ({ tx }: DocumentArgs<unknown>) => savedHosts(tx);
 
   async function setDocumentHosts({
     tx,
     context,
     input,
-  }: DocumentArgs<{ body: DocumentHosts }>): Promise<DocumentHosts> {
+  }: DocumentArgs<{ body: DocumentHosts }>): Promise<SavedDocumentHosts> {
+    await lockHosts(tx);
     const before = await hostsOf(tx);
     const after = [...new Set(input.body.hosts)].sort();
     const gone = before.filter((host) => !after.includes(host));
     const added = after.filter((host) => !before.includes(host));
-    if (gone.length > 0) {
-      await db(tx).deleteFrom('grants.document_host').where('host', 'in', gone).execute();
-    }
-    if (added.length > 0) {
-      await db(tx)
-        .insertInto('grants.document_host')
-        .values((eb) =>
-          added.map((host) => ({
-            tenant_id: eb.fn<string>('app.current_tenant_id', []),
-            host,
-            created_by: context.membership.id,
-          })),
-        )
-        .execute();
-    }
     if (gone.length > 0 || added.length > 0) {
-      await context.audit.record({
-        action: 'grants.document.hosts_set',
-        entityId: context.membership.id,
-        changes: { 'grants.document_host.host': { before, after } },
-      });
+      // The whole list is written again, so that its newest row is when it last changed.
+      await db(tx).deleteFrom('grants.document_host').execute();
+      if (after.length > 0) {
+        await db(tx)
+          .insertInto('grants.document_host')
+          .values((eb) =>
+            after.map((host) => ({
+              tenant_id: eb.fn<string>('app.current_tenant_id', []),
+              host,
+              created_by: context.membership.id,
+            })),
+          )
+          .execute();
+      }
+      // A list in the log holds so many values, so of a longer one it says what came off and went on.
+      const whole = before.length <= AUDIT_LIST && after.length <= AUDIT_LIST;
+      const [was, is] = whole ? [before, after] : [gone, added];
+      for (let from = 0; from < Math.max(was.length, is.length); from += AUDIT_LIST) {
+        await context.audit.record({
+          action: 'grants.document.hosts_set',
+          entityId: context.membership.id,
+          changes: {
+            'grants.document_host.host': {
+              before: was.slice(from, from + AUDIT_LIST),
+              after: is.slice(from, from + AUDIT_LIST),
+            },
+          },
+        });
+      }
     }
-    return { hosts: after };
+    return savedHosts(tx);
   }
 
   async function summaries(tx: Tx, ids?: readonly string[]): Promise<HistoricImport[]> {

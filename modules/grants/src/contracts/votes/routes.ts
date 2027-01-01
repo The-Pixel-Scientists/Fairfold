@@ -133,6 +133,8 @@ export const voteOptionSchema = z.object({
   decision: outcomeSchema.optional(),
   /** Its applicant withdrew it, so it gets no decision and cannot go forward. Absent when they have not. */
   withdrawn: z.boolean().optional(),
+  /** When what is kept about it here last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 export type VoteOption = z.infer<typeof voteOptionSchema>;
 
@@ -180,6 +182,8 @@ export const voteDetailSchema = z.object({
   /** The public page, which works once the vote is set. */
   publicUrl: z.url(),
   options: z.array(voteOptionSchema),
+  /** When any of them last changed, its place included (ADR 0089). Null for none, and left out by a server that does not report it. */
+  optionsUpdatedAt: z.iso.datetime().nullable().optional(),
   register: z.object({
     voters: count,
     listed: count,
@@ -472,6 +476,7 @@ export const getVote = defineRoute({
 export const updateVote = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: base,
   summary: 'Change a vote that is still being set up',
   params: vote,
@@ -522,6 +527,7 @@ export const addVoteOption = defineRoute({
 export const orderVoteOptions = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: `${base}/options`,
   summary: 'Set the order of the ballot',
   params: vote,
@@ -532,6 +538,7 @@ export const orderVoteOptions = defineRoute({
 export const changeVoteOption = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: `${base}/options/:voteOptionId`,
   summary: 'Change what voters read about a submission',
   params: option,
@@ -609,6 +616,7 @@ export const countVote = defineRoute({
 export const confirmVote = defineRoute({
   ...decide,
   method: 'PUT',
+  refusesStale: true,
   path: `${base}/outcome`,
   summary: 'Confirm which submissions go forward, which records no decision',
   params: vote,

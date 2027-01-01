@@ -12,6 +12,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import { MAX_STAGES, setStages } from '../../contracts/index.ts';
@@ -45,7 +46,17 @@ function boxFor(field: string): string {
   return index === undefined ? 'add-stage' : nameId(Number(index));
 }
 
-function StageEditor({ roundId, stages }: { roundId: string; stages: readonly Stage[] }) {
+function StageEditor({
+  roundId,
+  stages,
+  changedAt = null,
+}: {
+  roundId: string;
+  stages: readonly Stage[];
+  /** When any of them last changed. */
+  changedAt?: string | null | undefined;
+}) {
+  const opened = useOpened({ updatedAt: changedAt });
   const [saved, setSaved] = useState(() => itemsOf(stages));
   const [items, setItems] = useState(saved);
   const [done, setDone] = useState(false);
@@ -64,10 +75,12 @@ function StageEditor({ roundId, stages }: { roundId: string; stages: readonly St
   const form = useSubmit(
     [...items.map((_, index) => nameId(index)), 'add-stage'],
     naming(boxFor, async () => {
-      const result = await call(setStages, {
-        params: { roundId },
-        body: { stages: items.map(({ id, name }) => (id === undefined ? { name } : { id, name })) },
-      });
+      const body = {
+        stages: items.map(({ id, name }) => (id === undefined ? { name } : { id, name })),
+      };
+      const result = await opened((options) =>
+        call(setStages, { params: { roundId }, body }, options),
+      );
       setSaved(itemsOf(result.stages));
       setItems(itemsOf(result.stages));
       setDone(true);
@@ -228,7 +241,9 @@ function Stages({ roundId }: { roundId: string }) {
         description="Every application moves through these stages in order. A person moves it on; nothing is decided automatically."
       />
       <WhenLoaded state={state} label="Loading the stages" retry={retry}>
-        {({ stages }) => <StageEditor roundId={roundId} stages={stages} />}
+        {({ stages, stagesChangedAt }) => (
+          <StageEditor roundId={roundId} stages={stages} changedAt={stagesChangedAt} />
+        )}
       </WhenLoaded>
     </>
   );

@@ -38,6 +38,8 @@ import {
   REFERENCE,
   rowsOfPage,
   HISTORY_ROWS_PAGE,
+  historyFieldLabels,
+  historyOutcomeLabels,
   type ApplicationMapping,
   type HistoryImport,
   type HistoryImportInput,
@@ -54,6 +56,7 @@ import {
 } from '../../contracts/index.ts';
 import { applicantNames } from '../applicants.ts';
 import { namesOf } from '../assessment/names.ts';
+import { earlierWords } from '../changed-lines.ts';
 import type { GrantsContext, GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 
@@ -72,6 +75,29 @@ type Tables = Pick<
 >;
 
 const db = (tx: Tx) => tx.$extendTables<Tables>();
+
+/** What a mapping said, as lines for the import's own history (ADR 0141): the next one is written over it. */
+function mappingWords(mapping: HistoryMapping): string {
+  const labels: Readonly<Record<string, string>> = {
+    ...historyFieldLabels,
+    organisationName: 'Organisation name',
+  };
+  const columns = Object.entries(mapping.columns).flatMap(([field, heading]) =>
+    heading === null || heading.length === 0
+      ? []
+      : [`${labels[field] ?? field}: ${[heading].flat().join(', ')}`],
+  );
+  const applications =
+    mapping.kind === 'payments'
+      ? []
+      : [
+          ...(mapping.roundId === null ? [] : [`Every row in the round: ${mapping.roundId}`]),
+          ...mapping.outcomes.map(
+            ({ value, outcome }) => `"${value}" means: ${historyOutcomeLabels[outcome]}`,
+          ),
+        ];
+  return [...columns, ...applications, `Dates: ${mapping.dates}`].join('\n');
+}
 
 export interface Args<I> {
   readonly tx: Tx;
@@ -390,6 +416,9 @@ export function historyHandlers(deps: Pick<GrantsDependencies, 'notFound' | 'ref
       action: 'grants.history_import.mapping_changed',
       entityId: found.id,
       changes: { 'grants.history_import.row_count': { before: found.row_count, after: rowCount } },
+      ...(JSON.stringify(found.mapping) !== JSON.stringify(mapping) && {
+        earlier: { 'grants.history_import.mapping': earlierWords(mappingWords(found.mapping)) },
+      }),
     });
     return summaryOf(tx, found.id);
   }

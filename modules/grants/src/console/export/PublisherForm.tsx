@@ -9,6 +9,7 @@ import {
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import type { PublisherSetting } from '../../contracts/index.ts';
@@ -33,11 +34,12 @@ export interface PublisherFormProps {
 export function PublisherForm({ saved, onSaved }: PublisherFormProps) {
   const [draft, setDraft] = useState(() => draftOf(saved));
   const [done, setDone] = useState(false);
+  const opened = useOpened(saved);
   const was = draftOf(saved);
   useLeaveGuard(FIELDS.some((field) => draft[field] !== was[field]));
 
   const form = useSubmit(FIELDS, async () => {
-    const result = await savePublisher(draft);
+    const result = await opened((options) => savePublisher(draft, options));
     setDraft(draftOf(result));
     setDone(true);
     onSaved(result);

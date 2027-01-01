@@ -22,6 +22,7 @@ import {
   SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened, type OpenedAt } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
@@ -39,7 +40,7 @@ const byName = (a: Label, b: Label) => a.name.localeCompare(b.name, LANGUAGE);
 interface LabelFormProps {
   initial?: Label;
   save: string;
-  onSave: (name: string, colour: LabelColour) => Promise<void>;
+  onSave: (name: string, colour: LabelColour, options: OpenedAt) => Promise<Label>;
   /** In a dialog, which has something to go back to. */
   onCancel?: () => void;
 }
@@ -47,9 +48,16 @@ interface LabelFormProps {
 function LabelForm({ initial, save, onSave, onCancel }: LabelFormProps) {
   const [name, setName] = useState(initial?.name ?? '');
   const [colour, setColour] = useState<LabelColour>(initial?.colour ?? 'neutral');
+  const opened = useOpened({ updatedAt: initial?.updatedAt ?? null });
   const form = useSubmit(FIELDS, async (data) => {
     const name = data.get('name');
-    await onSave(typeof name === 'string' ? name : '', labelColourSchema.parse(data.get('colour')));
+    await opened((options) =>
+      onSave(
+        typeof name === 'string' ? name : '',
+        labelColourSchema.parse(data.get('colour')),
+        options,
+      ),
+    );
   });
   return (
     <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
@@ -177,8 +185,10 @@ function Manager({ initial }: { initial: readonly Label[] }) {
           key={labels.length}
           save="Create label"
           onSave={async (name, colour) => {
-            put(await addLabel(name, colour));
+            const label = await addLabel(name, colour);
+            put(label);
             announce('Label created.');
+            return label;
           }}
         />
       </section>
@@ -207,10 +217,12 @@ function Manager({ initial }: { initial: readonly Label[] }) {
             initial={action.label}
             save="Save label"
             onCancel={close}
-            onSave={async (name, colour) => {
-              put(await editLabel(action.label.id, name, colour));
+            onSave={async (name, colour, options) => {
+              const label = await editLabel(action.label.id, name, colour, options);
+              put(label);
               announce('Label saved.');
               close();
+              return label;
             }}
           />
         )}

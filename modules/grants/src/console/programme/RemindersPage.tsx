@@ -22,6 +22,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
@@ -376,16 +377,17 @@ function ReminderEditor({ round, answer }: { round: Round; answer: ReminderSetti
   const [values, setValues] = useState(saved);
   const [done, setDone] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const opened = useOpened(answer.setting);
 
   useLeaveGuard(!same(values, saved));
 
   const form = useSubmit(
     FIELDS,
     naming(boxFor, async () => {
-      const setting: ReminderSetting = await call(saveReminderSetting, {
-        params: { roundId: round.id },
-        body: bodyOf(values, saved),
-      });
+      const body = bodyOf(values, saved);
+      const setting: ReminderSetting = await opened((options) =>
+        call(saveReminderSetting, { params: { roundId: round.id }, body }, options),
+      );
       const next = valuesOf({ setting, defaults: answer.defaults });
       setSaved(next);
       setValues(next);

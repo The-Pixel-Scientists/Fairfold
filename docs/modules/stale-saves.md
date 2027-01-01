@@ -48,6 +48,15 @@ of Activities, Bid Manager, Case Management, Due Diligence, Fund Accounting,
 Fundraising, Funding Map, Governance, Membership, Payments (money owed),
 Recruitment and Volunteers.
 
+In setting up a round, its stages, its flow, the tasks it makes, who may enter it,
+its reminders, its report and monitoring forms and whether adjusted scores are used
+are each checked by themselves. So are a programme's emails to applicants and the
+funder's own fields on it, a label, a saved view, the hosts documents may be on, the
+360Giving details, an audit result, the mapping of a history import, and a vote: its
+details, its ballot, the words for one project, and its outcome. A reviewer's scores
+save themselves. Once one save is refused, nothing more is saved until the reviewer
+asks.
+
 Publishing a form's draft saves it first, changed or not, so that nobody
 publishes what a colleague saved without having seen it.
 

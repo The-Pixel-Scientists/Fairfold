@@ -27,6 +27,7 @@ import {
   useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
@@ -57,6 +58,7 @@ function RecordForm({
 }) {
   const [outcome, setOutcome] = useState<AuditOutcome>(pick.outcome);
   const [note, setNote] = useState(pick.note);
+  const opened = useOpened({ updatedAt: pick.updatedAt ?? null });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const id = `audit-${pick.id}`;
@@ -73,10 +75,16 @@ function RecordForm({
         event.preventDefault();
         setBusy(true);
         setProblem('');
-        call(recordAuditResult, {
-          params: { sampleId, submissionId: pick.submission.id },
-          body: { outcome, note },
-        })
+        opened((options) =>
+          call(
+            recordAuditResult,
+            {
+              params: { sampleId, submissionId: pick.submission.id },
+              body: { outcome, note },
+            },
+            options,
+          ),
+        )
           .then(onSaved)
           .catch((error: unknown) => {
             setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');

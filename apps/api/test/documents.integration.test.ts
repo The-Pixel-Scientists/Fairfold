@@ -19,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
 import { complete, startApplicationsApi, type ApplicationsApi } from './applications-api.ts';
+import { expectOlderCopyRefused } from './grants-older-copy.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { events } from './settings-api.ts';
 
@@ -96,6 +97,32 @@ describe('linked documents', () => {
     expect(await events(t.tenantA, 'grants.document.unlinked')).toHaveLength(1);
 
     await answer(t.send(t.adminA, 'PUT', '/console/document-hosts', { hosts: [] }));
+  });
+
+  it('refuses a list of hosts written over one changed since, an empty one too (ADR 0089)', async () => {
+    const hosts = (...names: string[]) => ({
+      hosts: names.map((name) => `${name}.example.org`),
+    });
+    const url = '/console/document-hosts';
+    const changes = [
+      [hosts('a', 'b', 'c'), hosts('a')],
+      // Taking off the one added first leaves the newest as it was.
+      [hosts('b', 'c'), hosts('c')],
+      [hosts(), hosts('d')],
+      [hosts('e'), hosts()],
+    ] as const;
+    for (const bodies of changes) {
+      await expectOlderCopyRefused(t, { member: t.adminA, url, bodies });
+    }
+
+    const many = Array.from({ length: 30 }, (_, index) => `h${String(index)}`);
+    await answer(t.send(t.adminA, 'PUT', url, hosts(...many)));
+    await answer(t.send(t.adminA, 'PUT', url, hosts(...many.slice(1))));
+    const said = await events(t.tenantA, 'grants.document.hosts_set');
+    expect(said.at(-1)?.changes).toEqual({
+      'grants.document_host.host': { before: hosts('h0').hosts, after: [] },
+    });
+    await answer(t.send(t.adminA, 'PUT', url, hosts()));
   });
 
   it("is out of another tenant's reach and refused to a reviewer", async () => {

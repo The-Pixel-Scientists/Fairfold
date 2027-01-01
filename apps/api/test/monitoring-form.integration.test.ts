@@ -13,6 +13,7 @@ import { monitoringTemplate } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
+import { expectOlderCopyRefused } from './grants-older-copy.ts';
 import { startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { formsApi, type FormsApi } from './forms-api.ts';
 import { answer } from './programme-api.ts';
@@ -76,10 +77,12 @@ describe('choosing the round’s monitoring form', () => {
   it('sets it, reads it back, records a configuration version and an audit event, and clears it', async () => {
     const { roundId, versionId } = await prepared();
     const url = `/console/rounds/${roundId}/monitoring-form`;
-    expect(await answer(t.send(t.managerA, 'GET', url))).toEqual({ formVersionId: null });
+    expect(await answer(t.send(t.managerA, 'GET', url))).toMatchObject({ formVersionId: null });
 
-    expect(await answer(choose(roundId, versionId))).toEqual({ formVersionId: versionId });
-    expect(await answer(t.send(t.managerA, 'GET', url))).toEqual({ formVersionId: versionId });
+    expect(await answer(choose(roundId, versionId))).toMatchObject({ formVersionId: versionId });
+    expect(await answer(t.send(t.managerA, 'GET', url))).toMatchObject({
+      formVersionId: versionId,
+    });
     const versions = () =>
       t.rows<{ diff: { changes: object[] } }>(
         `SELECT diff FROM app.config_version
@@ -104,8 +107,17 @@ describe('choosing the round’s monitoring form', () => {
     await answer(choose(roundId, versionId));
     expect(await versions()).toHaveLength(count);
 
-    expect(await answer(choose(roundId, null))).toEqual({ formVersionId: null });
+    expect(await answer(choose(roundId, null))).toMatchObject({ formVersionId: null });
     expect((await versions()).length).toBe(count + 1);
+  });
+
+  it('refuses a choice made from an older copy of the round', async () => {
+    const { roundId, versionId } = await prepared();
+    await expectOlderCopyRefused(t, {
+      member: t.managerA,
+      url: `/console/rounds/${roundId}/monitoring-form`,
+      bodies: [{ formVersionId: versionId }, { formVersionId: null }],
+    });
   });
 
   it('is for members who manage programmes only', async () => {
@@ -119,7 +131,7 @@ describe('choosing the round’s monitoring form', () => {
     expect(
       (await t.send(undefined, 'PUT', url, { formVersionId: versionId }, 'console')).statusCode,
     ).toBe(401);
-    expect(await answer(t.send(t.managerA, 'GET', url))).toEqual({ formVersionId: null });
+    expect(await answer(t.send(t.managerA, 'GET', url))).toMatchObject({ formVersionId: null });
   });
 
   it('looks missing to another tenant, and refuses a version from another tenant', async () => {

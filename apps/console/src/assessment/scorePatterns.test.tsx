@@ -4,11 +4,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import type { StagePatterns } from '@pixel-scientists/grants/contracts';
 
 import { keptBack, onLittle, stagePatterns, tooFew } from './patternsFixture.ts';
 import { programme, round } from '../programme/fixtures.ts';
-import { consoleSession, problem, stubApi } from '../testing/api.ts';
+import { consoleSession, problem, stale, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { api, heading, ids, manager, ok, reviewer } from './fixtures.ts';
 
@@ -184,6 +185,30 @@ describe('the score patterns of a round', () => {
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Use adjusted scores' }));
     expect((await within(dialog).findByRole('alert')).textContent).toContain('busy');
+  });
+
+  it('closes the question and reads the scores again when a colleague chose first', async () => {
+    const user = userEvent.setup();
+    let on = false;
+    stubApi({
+      ...reads(),
+      [READ]: () => ok({ stages: [stagePatterns(review, { adjusting: on })] }),
+      [CHOOSE]: () => {
+        on = true;
+        return stale;
+      },
+    });
+    openConsole(PATH);
+    await user.click(await screen.findByRole('button', { name: /^Use adjusted scores/ }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Use adjusted scores',
+      }),
+    );
+
+    expect((await screen.findByRole('alert')).textContent).toBe(staleProblem.detail);
+    expect(await screen.findByRole('button', { name: /^Use scores as given/ })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('says when there are too few scores, and offers nothing adjusted', async () => {

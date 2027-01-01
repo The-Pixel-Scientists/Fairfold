@@ -8,6 +8,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  asProblem,
   Button,
   DataTable,
   ErrorSummary,
@@ -24,6 +25,7 @@ import {
   SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { hasChanged } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -103,7 +105,19 @@ function Templates({ roundId, initial }: { roundId: string; initial: TaskTemplat
   const stageName = new Map(loaded.stages.map((stage) => [stage.id, stage.name]));
 
   const save = async (templates: ReturnType<typeof asInput>[] | object[], words: string) => {
-    setLoaded(await call(setTaskTemplates, { params: { roundId }, body: { templates } as never }));
+    try {
+      setLoaded(
+        await call(
+          setTaskTemplates,
+          { params: { roundId }, body: { templates } as never },
+          { openedAt: loaded.updatedAt },
+        ),
+      );
+    } catch (error) {
+      // The list is sent whole, so the next save starts from the one there is now.
+      if (hasChanged(error)) setLoaded(await loadTemplates(roundId));
+      throw error;
+    }
     setSaid(words);
   };
 
@@ -139,8 +153,12 @@ function Templates({ roundId, initial }: { roundId: string; initial: TaskTemplat
         loaded.templates.filter((one) => one.id !== template.id).map(asInput),
         'Task removed. Tasks it made already stay where they are.',
       );
-    } catch {
-      setProblem('The task was not removed. Reload the page and try again.');
+    } catch (error) {
+      setProblem(
+        hasChanged(error)
+          ? (asProblem(error)?.detail ?? '')
+          : 'The task was not removed. Reload the page and try again.',
+      );
     }
   }
 

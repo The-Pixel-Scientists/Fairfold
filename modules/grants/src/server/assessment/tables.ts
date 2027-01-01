@@ -27,6 +27,7 @@ type AssessmentTables = {
     review_kind: ReviewKind;
     reviews_due_on: string | null;
     adjust_scores: boolean;
+    updated_at: Date;
   };
   'grants.rubric_criterion': {
     id: string;
@@ -72,6 +73,7 @@ type AssessmentTables = {
     created_at: Generated<Date>;
     created_by: string | null;
     updated_by: string | null;
+    updated_at: Generated<Date>;
   };
   'grants.conflict_declaration': {
     tenant_id: string;

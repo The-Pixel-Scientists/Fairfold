@@ -66,6 +66,8 @@ export const auditPickSchema = z.object({
   note: z.string(),
   recordedBy: member.nullable(),
   recordedAt: z.iso.datetime().nullable(),
+  /** When this was last recorded, or the sample drawn (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
   submission: z.object({
     id: idSchema,
     organisation: z.object({ id: idSchema, name: z.string() }),
@@ -195,6 +197,7 @@ export const getAuditSample = defineRoute({
 export const recordAuditResult = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/audit-samples/:sampleId/grants/:submissionId',
   summary: 'Record where the audit of one grant in a sample stands',
   params: z.strictObject({ sampleId: idSchema, submissionId: idSchema }),

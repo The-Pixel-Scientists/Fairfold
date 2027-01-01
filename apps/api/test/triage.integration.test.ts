@@ -8,10 +8,16 @@
 import { randomUUID } from 'node:crypto';
 
 import { staleProblem } from '@pixel-scientists/domain/api';
-import { triageMessages, type AppliedLabels, type Label } from '@pixel-scientists/grants/contracts';
+import {
+  triageMessages,
+  type AppliedLabels,
+  type Label,
+  type LabelList,
+} from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
+import { expectOlderCopyRefused } from './grants-older-copy.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { switchModule } from './modules-on.ts';
 import { answer, storedVersions, type Problem } from './programme-api.ts';
@@ -359,6 +365,7 @@ describe('the label set', () => {
       name: renamed,
       colour: 'danger',
       archived: false,
+      updatedAt: expect.any(String) as string,
     });
     expect(await answer<Label>(archive(made.id))).toMatchObject({ name: renamed, archived: true });
 
@@ -378,6 +385,17 @@ describe('the label set', () => {
       expect(JSON.stringify(event?.changes), action).not.toContain(name);
     }
     expect(await eventsOf('grants.label.updated', made.id)).toHaveLength(1);
+  });
+
+  it('refuses a rename from an older copy of the label (ADR 0089)', async () => {
+    const { id } = await answer<Label>(create({ name: unique() }), 201);
+    await expectOlderCopyRefused<LabelList>(t, {
+      member: t.managerA,
+      url: `/console/labels/${id}`,
+      read: '/console/labels',
+      bodies: [{ name: unique() }, { name: unique() }],
+      timeOf: ({ labels }) => labels.find((label) => label.id === id)?.updatedAt,
+    });
   });
 
   it('writes nothing for a rename that changes nothing, and for archiving twice', async () => {

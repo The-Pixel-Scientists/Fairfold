@@ -4,6 +4,7 @@
 // and a label's name and colour; the acting member comes from the session.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   archiveLabel,
@@ -34,8 +35,8 @@ export const changeLabelsOf = (
 export const addLabel = (name: string, colour: LabelColour) =>
   call(createLabel, { body: { name, colour } });
 
-export const editLabel = (labelId: string, name: string, colour: LabelColour) =>
-  call(updateLabel, { params: { labelId }, body: { name, colour } });
+export const editLabel = (labelId: string, name: string, colour: LabelColour, options: OpenedAt) =>
+  call(updateLabel, { params: { labelId }, body: { name, colour } }, options);
 
 export const archiveOne = (labelId: string) => call(archiveLabel, { params: { labelId } });
 
@@ -53,7 +54,7 @@ export const loadViews = () => call(listSavedViews, {});
 export const addView = (view: ViewInput) => call(createSavedView, { body: view });
 
 /** Only the member who saved a view may change it. */
-export const changeView = (viewId: string, view: ViewInput) =>
-  call(updateSavedView, { params: { viewId }, body: view });
+export const changeView = (viewId: string, view: ViewInput, options: OpenedAt) =>
+  call(updateSavedView, { params: { viewId }, body: view }, options);
 
 export const removeView = (viewId: string) => call(deleteSavedView, { params: { viewId } });
