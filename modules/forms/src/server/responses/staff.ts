@@ -395,21 +395,20 @@ export function staffResponseHandlers<Tx>(deps: ResponseDependencies<Tx>) {
 
   async function getFollowUpsWaiting({ tx, context }: Args<Tx, unknown>) {
     const rows = await deps.store(tx).waiting(context.membership.id);
-    const counted = (whose: 'mine' | 'nobodys') => {
-      const forms = rows.filter((row) => row[whose] > 0);
+    const free = await deps.store(tx).freePlaces();
+    const counted = (all: readonly { readonly formId: string; readonly count: number }[]) => {
+      const forms = all.filter(({ count }) => count > 0).sort((a, b) => b.count - a.count);
+      const most = forms[0]?.formId ?? null;
       return {
-        count: forms.reduce((sum, row) => sum + row[whose], 0),
-        formId: forms.length === 1 ? (forms[0]?.formId ?? null) : null,
+        count: forms.reduce((sum, { count }) => sum + count, 0),
+        formId: forms.length === 1 ? most : null,
+        mostFormId: most,
       };
     };
-    const free = await deps.store(tx).freePlaces();
     return {
-      mine: counted('mine'),
-      nobodys: counted('nobodys'),
-      places: {
-        count: free.reduce((sum, { places }) => sum + places, 0),
-        formId: free.length === 1 ? (free[0]?.formId ?? null) : null,
-      },
+      mine: counted(rows.map(({ formId, mine }) => ({ formId, count: mine }))),
+      nobodys: counted(rows.map(({ formId, nobodys }) => ({ formId, count: nobodys }))),
+      places: counted(free.map(({ formId, places }) => ({ formId, count: places }))),
     };
   }
 

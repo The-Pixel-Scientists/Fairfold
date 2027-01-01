@@ -1114,7 +1114,7 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
       action: 'Review them',
     });
   }
-  if (overview !== null) {
+  if (overview !== null && can('grants.decisions.release')) {
     add({
       key: 'to_release',
       tone: 'info',
@@ -1128,6 +1128,12 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
   }
   if (followUps !== null) {
     const { mine, nobodys, places } = followUps;
+    // The responses of the one form they are all to, else the list of forms, which only somebody
+    // who builds forms can open. Anyone else goes to the form with the most to do (#1193).
+    const responsesOf = ({ formId, mostFormId }: typeof mine) => {
+      const to = formId ?? (can('forms.forms.manage') ? null : mostFormId);
+      return to === null ? '/forms' : `/forms/${to}/responses`;
+    };
     add({
       key: 'form_responses',
       tone: 'warning',
@@ -1135,7 +1141,7 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
       one: 'form response for you to follow up',
       other: 'form responses for you to follow up',
       detail: 'Given to you, and not yet marked as done.',
-      to: responsesOf(mine.formId),
+      to: responsesOf(mine),
       action: 'Follow them up',
     });
     // Only a member who may hand responses out is told of the ones nobody has.
@@ -1147,7 +1153,7 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
         one: 'form response nobody has picked up',
         other: 'form responses nobody has picked up',
         detail: 'Sent to a form you follow up. Take them, or give them to someone.',
-        to: responsesOf(nobodys.formId),
+        to: responsesOf(nobodys),
         action: 'Hand them out',
       });
       add({
@@ -1157,7 +1163,7 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
         one: 'place free for somebody on a waiting list',
         other: 'places free for people on a waiting list',
         detail: 'Someone gave up a place on a form, or you added more places.',
-        to: responsesOf(places.formId),
+        to: responsesOf(places),
         action: 'Give them out',
       });
     }
@@ -1473,10 +1479,6 @@ const viewOf = (view: 'breach', id: string, count: number) =>
 
 /** The day of a moment, where the member is, as "3 January 2027". */
 const day = (moment: string) => momentWords(new Date(moment)).day;
-
-/** The responses of the one form they are all to, else every form. */
-const responsesOf = (formId: string | null) =>
-  formId === null ? '/forms' : `/forms/${formId}/responses`;
 
 /** A date as "3 January 2027". */
 const words = (date: string): string => formatDay(date);

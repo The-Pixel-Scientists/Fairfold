@@ -149,8 +149,11 @@ function ProgrammeScorecard({ programmeId }: { programmeId: string }) {
 export default function ProgrammeScorecardPage() {
   const programmeId = useParam('programmeId');
   return (
+    // It reads the programme's grants as well as its scorecard.
     <ReadPage title="Programme scorecard">
-      <ProgrammeScorecard programmeId={programmeId} />
+      <ReadPage title="Programme scorecard" permission="grants.progress.read">
+        <ProgrammeScorecard programmeId={programmeId} />
+      </ReadPage>
     </ReadPage>
   );
 }

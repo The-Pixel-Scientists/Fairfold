@@ -218,9 +218,9 @@ describe('the console home', () => {
       [SESSION]: ok(consoleSession({ modules: ['forms'] })),
       'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
       'GET /console/form-follow-ups': ok({
-        mine: { count: 1, formId },
-        nobodys: { count: 4, formId: null },
-        places: { count: 2, formId },
+        mine: { count: 1, formId, mostFormId: formId },
+        nobodys: { count: 4, formId: null, mostFormId: formId },
+        places: { count: 2, formId, mostFormId: formId },
       }),
     });
     openConsole('/northfield/');
@@ -234,6 +234,24 @@ describe('the console home', () => {
     expect(waiting.getByText('4 form responses nobody has picked up')).toBeTruthy();
     expect(waiting.getByRole('link', { name: /^Hand them out: / }).getAttribute('href')).toBe(
       '/northfield/forms',
+    );
+  });
+
+  it('sends somebody who can’t open the list of forms to the one with the most to follow up (#1193)', async () => {
+    const formId = '8c1f3a52-6f0e-4d2b-9a77-2f6f0c9d1e01';
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession({ modules: ['forms'], roles: ['volunteer_coordinator'] })),
+      'GET /console/form-follow-ups': ok({
+        mine: { count: 5, formId: null, mostFormId: formId },
+        nobodys: { count: 0, formId: null, mostFormId: null },
+        places: { count: 0, formId: null, mostFormId: null },
+      }),
+    });
+    openConsole('/northfield/');
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    expect(waiting.getByRole('link', { name: /^Follow them up: / }).getAttribute('href')).toBe(
+      `/northfield/forms/${formId}/responses`,
     );
   });
 

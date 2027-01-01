@@ -286,12 +286,20 @@ describe('the scorecard', () => {
       'grants.programmes.manage',
       'grants.progress.read',
     ];
-    expect(await as([read, manage])).toEqual([
-      ['Overview', 'Dashboard'],
+    expect(await as([read, progress])).toEqual([['Dashboard', 'Scorecard'], []]);
+    expect(await as([read, manage, progress])).toEqual([
+      ['Overview', 'Dashboard', 'Scorecard'],
       ['Programmes', 'Programme'],
     ]);
-    expect(await as([read, progress])).toEqual([['Dashboard', 'Scorecard'], []]);
-    expect((await as([read, manage, progress]))[0]).toEqual(['Overview', 'Dashboard', 'Scorecard']);
+  });
+
+  it('says it is not theirs to somebody who may not see how grants are doing, not to try again (#1193)', async () => {
+    stubApi({
+      ...reads,
+      [SESSION]: ok({ ...consoleSession(), permissions: ['grants.applications.read'] }),
+    });
+    openConsole(`/northfield/programmes/${ids.programme}/scorecard`);
+    expect(await screen.findByText('You cannot view this page')).toBeTruthy();
   });
 });
 

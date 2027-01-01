@@ -34,6 +34,7 @@ const plural = (count: number, one: string, many: string) =>
 
 function TeamsView() {
   const { state, retry } = useLoad(loadTeams);
+  const managesMembers = useCan('platform.members.manage');
   const [changes, setChanges] = useState<readonly TeamSummary[] | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [open, setOpen] = useState<Open | null>(null);
@@ -199,8 +200,9 @@ function TeamsView() {
         )}
       </WhenLoaded>
       <p className="text-body text-muted">
-        To change what someone can do, change their roles on the{' '}
-        <Link to={TEAM_PATH}>Team page</Link>.
+        To change what someone can do,{' '}
+        {managesMembers ? 'change' : 'ask an administrator to change'} their roles on the{' '}
+        {managesMembers ? <Link to={TEAM_PATH}>Team page</Link> : 'Team page'}.
       </p>
     </>
   );

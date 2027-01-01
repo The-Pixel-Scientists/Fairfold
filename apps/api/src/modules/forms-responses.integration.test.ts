@@ -762,9 +762,12 @@ describe('following responses up', () => {
 
   it('tells each member what waits for them and for anyone, across the forms followed up', async () => {
     const waiting = (who: Member) =>
-      answer<Record<'mine' | 'nobodys', { count: number; formId: string | null }>>(
-        send(who, 'GET', '/console/form-follow-ups'),
-      );
+      answer<
+        Record<
+          'mine' | 'nobodys',
+          { count: number; formId: string | null; mostFormId: string | null }
+        >
+      >(send(who, 'GET', '/console/form-follow-ups'));
     const before = await waiting(t.ada);
     const { form, version } = await aForm({ followUp: true });
     const quiet = await aForm();
@@ -786,9 +789,13 @@ describe('following responses up', () => {
     await give(1, { followUp: 'done', assignedTo: t.ada.membershipId });
 
     const after = await waiting(t.ada);
-    expect(after.mine).toEqual({ count: before.mine.count + 1, formId: form.id });
+    expect(after.mine).toEqual({
+      count: before.mine.count + 1,
+      formId: form.id,
+      mostFormId: form.id,
+    });
     expect(after.nobodys.count).toBe(before.nobodys.count + 1);
-    expect((await waiting(t.managerA)).mine).toEqual({ count: 0, formId: null });
+    expect((await waiting(t.managerA)).mine).toEqual({ count: 0, formId: null, mostFormId: null });
     await answer(send(t.managerA, 'POST', `${FORMS}/${form.id}/archive`));
     expect((await waiting(t.ada)).mine).toEqual(before.mine);
   });

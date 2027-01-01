@@ -639,8 +639,10 @@ const waitingSchema = classified(
     count: z.int(),
     /** The form they are all to, or null where there are none or several. */
     formId: idSchema.nullable(),
+    /** The form with the most of them, for somebody who can't open the list of forms; null for none. */
+    mostFormId: idSchema.nullable(),
   }),
-  { count: 'internal', formId: 'internal' },
+  { count: 'internal', formId: 'internal', mostFormId: 'internal' },
 );
 
 /** What is still to follow up, across every form that is followed up and not archived, and the forms with a place free that somebody is waiting for. */
