@@ -204,6 +204,7 @@ export const getFieldSettings = defineRoute({
 export const setFieldSettings = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/field-settings',
   summary: 'Change what phones may hold and for how long',
   body: fieldSettingsInputSchema,
