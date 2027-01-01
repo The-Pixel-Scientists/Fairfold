@@ -3,6 +3,7 @@
 // Test helpers: sessions built from the contracts, and a stand-in for the
 // API that answers `fetch` with canned replies. Not part of the app.
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { sessionSchema } from '@pixel-scientists/domain/auth';
 import type { Session } from '@pixel-scientists/domain/auth';
 import { DEFAULT_FORMATS, permissionsFor } from '@pixel-scientists/domain/platform';
@@ -176,3 +177,18 @@ export function stubApi(handlers: Record<string, Handler>): SentRequest[] {
   );
   return sent;
 }
+
+/** A save refused because its record has changed since it was opened (ADR 0089). */
+export const changedSince: Reply = {
+  status: staleProblem.status,
+  body: { ...staleProblem, requestId: 'req_test' },
+};
+
+/** The `Opened-At` each request for `key` named, oldest first, or null where it named none. */
+export const openedAts = (key: string): (string | null)[] =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(
+      ([url, init]) => `${init?.method ?? 'GET'} ${(url as string).replace(/^\/api/, '')}` === key,
+    )
+    .map(([, init]) => new Headers(init?.headers).get('opened-at'));

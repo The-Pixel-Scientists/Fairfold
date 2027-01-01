@@ -55,6 +55,8 @@ export {
   type PartyContext,
   type PartyDependencies,
 } from './handlers.ts';
+export { recordPersonChange } from './history.ts';
+export { partyLastChanges } from './last-changes.ts';
 export { partyProposals } from './proposals.ts';
 export { partyRecordHandlers, type PartyRecordDependencies } from './record-handlers.ts';
 export {

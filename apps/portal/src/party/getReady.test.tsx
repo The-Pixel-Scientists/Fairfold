@@ -31,6 +31,7 @@ const preferences = (...states: ('given' | 'withdrawn' | null)[]) =>
       channel: 'email',
       state,
       recordedAt: state === null ? null : '2026-10-05T09:00:00.000Z',
+      updatedAt: '2026-10-05T09:00:00.000Z',
     })),
   });
 

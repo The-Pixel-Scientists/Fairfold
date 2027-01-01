@@ -66,6 +66,7 @@ const TABLES = {
   'insight.report_definition': sql.table('insight.report_definition'),
   'membership.member': sql.table('membership.member'),
   'party.organisation': sql.table('party.organisation'),
+  'party.organisation_identifier': sql.table('party.organisation_identifier'),
   'party.person': sql.table('party.person'),
   'passport.bank_evidence': sql.table('passport.bank_evidence'),
   'passport.document': sql.table('passport.document'),

@@ -297,7 +297,7 @@ async function consoleIdentifiers(
     .leftJoin('app.membership as m', 'm.id', 'i.verified_by')
     .leftJoin('party.person as p', 'p.user_id', 'm.user_id')
     .select(['i.id', 'i.scheme', 'i.identifier', 'i.verified_at', 'i.verified_by'])
-    .select(['p.given_name', 'p.family_name'])
+    .select(['i.updated_at', 'p.given_name', 'p.family_name'])
     .where('i.organisation_id', '=', organisationId)
     .orderBy('i.scheme');
   if (identifierId !== undefined) select = select.where('i.id', '=', identifierId);
@@ -313,6 +313,7 @@ async function consoleIdentifiers(
             verifiedBy: row.verified_by,
             verifiedByName: fullName(row.given_name, row.family_name),
           },
+    updatedAt: row.updated_at.toISOString(),
   }));
 }
 
@@ -432,10 +433,12 @@ export async function endRelationship(
     endsOn,
   })[0];
   if (refused !== undefined) return { refused };
-  await db
+  // Two people may end it at the same moment: the second is told, and the first date stays.
+  const ended = await db
     .updateTable('party.relationship')
     .set({ ends_on: endsOn, updated_by: memberId })
     .where('id', '=', relationshipId)
-    .execute();
-  return 'ended';
+    .where('ends_on', 'is', null)
+    .executeTakeFirst();
+  return ended.numUpdatedRows === 0n ? 'over' : 'ended';
 }

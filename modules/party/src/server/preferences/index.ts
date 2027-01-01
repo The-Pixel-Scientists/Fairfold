@@ -18,6 +18,7 @@ import {
   type Preferences,
 } from '../../contracts/index.ts';
 import type { PartyContext } from '../handlers.ts';
+import { choiceChanged } from '../last-changes.ts';
 import { ensurePersonForUser, personIdForUser } from '../people.ts';
 import { consentPurposesIn, purposeAllows } from '../purposes.ts';
 import { partyDb, type Tx } from '../tables.ts';
@@ -45,6 +46,7 @@ async function readPreferences(tx: Tx, personId: Id | null): Promise<Preferences
           .select(['purpose', 'channel', 'state', 'suppressed', 'recorded_at'])
           .where('person_id', '=', personId)
           .execute();
+  const changedAt = await choiceChanged(tx, personId);
   return {
     preferences: purposes.flatMap(({ key: purpose, description, archived }) =>
       portalConsentChannels.flatMap((channel) => {
@@ -60,6 +62,7 @@ async function readPreferences(tx: Tx, personId: Id | null): Promise<Preferences
             channel,
             state,
             recordedAt: row?.recorded_at?.toISOString() ?? null,
+            updatedAt: changedAt({ purpose, channel }).toISOString(),
           },
         ];
       }),

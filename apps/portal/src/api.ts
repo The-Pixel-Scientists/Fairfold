@@ -45,7 +45,7 @@ export async function callApi<const C extends JsonRouteContract>(
   {
     anonymous = false,
     ...options
-  }: Pick<CallOptions, 'idempotencyKey'> & { anonymous?: boolean } = {},
+  }: Pick<CallOptions, 'idempotencyKey' | 'openedAt'> & { anonymous?: boolean } = {},
 ): Promise<CallResult<C>> {
   let wait: number | null = null;
   try {

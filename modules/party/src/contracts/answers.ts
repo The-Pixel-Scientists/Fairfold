@@ -47,6 +47,8 @@ export const profileSchema = z.object({
   email: z.string(),
   phone: z.string().nullable(),
   consents: z.array(consentSchema),
+  /** When their name or phone number last changed, which a save sends back (ADR 0089). */
+  updatedAt: z.iso.datetime(),
 });
 
 export type Profile = z.infer<typeof profileSchema>;
@@ -59,6 +61,8 @@ export const portalOrganisationSchema = z.object({
   identifiers: z.array(identifierSchema),
   registeredAddress: addressSchema,
   website: z.string().nullable(),
+  /** When any of these details last changed, which a save sends back (ADR 0089). */
+  updatedAt: z.iso.datetime(),
 });
 
 export type PortalOrganisation = z.infer<typeof portalOrganisationSchema>;
@@ -102,7 +106,13 @@ const contactSchema = z.object({
 
 /** One organisation on its staff page: its identifiers carry their ids, to verify or remove one. */
 export const consoleOrganisationSchema = organisationSummarySchema.extend({
-  identifiers: z.array(verifiedIdentifierSchema.extend({ id: idSchema })),
+  identifiers: z.array(
+    verifiedIdentifierSchema.extend({
+      id: idSchema,
+      /** When the number or its check last changed. */
+      updatedAt: z.iso.datetime(),
+    }),
+  ),
   registeredAddress: addressSchema,
   website: z.string().nullable(),
   contacts: z.array(contactSchema),

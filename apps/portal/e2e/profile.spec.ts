@@ -307,6 +307,7 @@ test.describe('an applicant getting ready to apply', () => {
           email: 'ada@example.org',
           phone: null,
           consents: [],
+          updatedAt: '1970-01-01T00:00:00.000Z',
         },
       },
     });

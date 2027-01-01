@@ -12,6 +12,7 @@ import type { Funder, Handler, SentRequest, SessionOptions } from './auth-api.ts
 
 export const ORGANISATION_ID = '3c1b8d52-6f0a-4e0e-9f0b-7a6f2d1c4b55';
 const NEW_ORGANISATION_ID = '7d2e9a64-1b3c-4d5e-8f6a-0b1c2d3e4f5a';
+const NEVER_CHANGED = '1970-01-01T00:00:00.000Z';
 const SIGN_IN_EMAIL = 'ada@example.org';
 
 export interface Organisation {
@@ -27,6 +28,7 @@ export interface Organisation {
     countryCode: string;
   };
   website: string | null;
+  updatedAt: string;
 }
 
 export interface Consent {
@@ -67,6 +69,7 @@ export const garden: Organisation = {
     countryCode: 'GB',
   },
   website: null,
+  updatedAt: NEVER_CHANGED,
 };
 
 /** An applicant who has done everything. */
@@ -118,6 +121,7 @@ export async function stubApplicant(
     email: session.email ?? SIGN_IN_EMAIL,
     phone: applicant.phone,
     consents: applicant.consents,
+    updatedAt: NEVER_CHANGED,
   });
 
   /** How we contact you: the funder's one purpose, future funding, by email. */
@@ -132,6 +136,7 @@ export async function stubApplicant(
           channel: 'email',
           state: latest?.state ?? null,
           recordedAt: latest?.recordedAt ?? null,
+          updatedAt: latest?.recordedAt ?? NEVER_CHANGED,
         },
       ],
     });
@@ -217,7 +222,7 @@ export async function stubApplicant(
 
 /** What the API keeps of an organisation the portal sent: the same, with the address as stored. */
 function fromInput(body: unknown): Omit<Organisation, 'id'> {
-  const input = body as Omit<Organisation, 'id' | 'website' | 'registeredAddress'> & {
+  const input = body as Omit<Organisation, 'id' | 'website' | 'updatedAt' | 'registeredAddress'> & {
     website?: string;
     registeredAddress: Omit<Organisation['registeredAddress'], 'line2'> & { line2?: string };
   };
@@ -228,5 +233,6 @@ function fromInput(body: unknown): Omit<Organisation, 'id'> {
     identifiers: input.identifiers,
     registeredAddress: { ...address, line2: line2 === undefined || line2 === '' ? null : line2 },
     website: input.website === undefined || input.website === '' ? null : input.website,
+    updatedAt: NEVER_CHANGED,
   };
 }

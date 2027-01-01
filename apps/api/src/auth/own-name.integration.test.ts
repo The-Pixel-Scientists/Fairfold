@@ -171,6 +171,21 @@ describe('a member’s own name', { timeout: 60_000 }, () => {
     expect(recorded).toHaveLength(1);
     expect(recorded[0]?.all).toContain('party.person.given_name');
     expect(recorded[0]?.all).not.toContain('Somerville');
+
+    // What it said before is kept for staff, as for a change made anywhere else.
+    ok(await change(someone, { ...given, familyName: 'Greig' }));
+    const kept = await asMigratorIn(tenant.id, async (client) => {
+      const { rows } = await client.query<{ old_value: string | null; new_value: string }>(
+        `SELECT old_value, new_value FROM party.value_history
+          WHERE changed_by = $1 AND field_id = 'person.family_name' ORDER BY changed_at`,
+        [someone.membership],
+      );
+      return rows;
+    });
+    expect(kept).toEqual([
+      { old_value: null, new_value: 'Somerville' },
+      { old_value: 'Somerville', new_value: 'Greig' },
+    ]);
   });
 
   it('needs both parts, and somebody signed in', async () => {

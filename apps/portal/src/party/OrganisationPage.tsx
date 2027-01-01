@@ -44,7 +44,7 @@ import { SubmitButton } from '../auth/fields.tsx';
 import { Screen } from '../auth/Screen.tsx';
 import { PageColumn, PageIntro } from '../PageColumn.tsx';
 import { ORGANISATIONS_PATH, startApplicationPath } from '../paths.ts';
-import { useDraft } from './drafts.ts';
+import { useDraft, useOpenedDraft } from './drafts.ts';
 import { KeptNote, ReadPage, RestoredNotice, homeCrumb } from './parts.tsx';
 import { savedPath } from './Saved.tsx';
 import { useRead } from './useRead.ts';
@@ -312,18 +312,26 @@ function useForRound(): string | null {
 function OrganisationForm({
   organisationId,
   saved,
+  updatedAt,
   asking = false,
 }: {
   /** Set to change an organisation; left out to add one. */
   organisationId?: string;
   saved: Values;
+  /** When the organisation last changed; left out to add one. */
+  updatedAt?: string;
   /** The organisation has applied, so a change is asked for, not made. */
   asking?: boolean;
 }) {
   const navigate = useNavigate();
   const adding = organisationId === undefined;
   const forRound = useForRound();
-  const draft = useDraft(adding ? 'organisation' : `organisation:${organisationId}`, saved);
+  const draft = useDraft(
+    adding ? 'organisation' : `organisation:${organisationId}`,
+    saved,
+    updatedAt,
+  );
+  const opened = useOpenedDraft(draft);
   const { values } = draft;
 
   const form = useSubmit(fieldsFor(asking ? [] : values.identifiers), async () => {
@@ -337,7 +345,11 @@ function OrganisationForm({
     if (adding) await callApi(createOrganisation, { body });
     else if (asking) {
       await callApi(askForOrganisationChange, { params: { organisationId }, body: details });
-    } else await callApi(updateMyOrganisation, { params: { organisationId }, body });
+    } else {
+      await opened((options) =>
+        callApi(updateMyOrganisation, { params: { organisationId }, body }, options),
+      );
+    }
     draft.discard();
     navigate(
       savedPath(
@@ -594,6 +606,7 @@ function ChangeOrganisation({ organisationId }: { organisationId: string }) {
           <OrganisationForm
             organisationId={organisationId}
             saved={startFrom(organisation, status)}
+            updatedAt={organisation.updatedAt}
             asking={status.needsApproval}
           />
         </div>

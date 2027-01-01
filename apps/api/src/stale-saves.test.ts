@@ -128,13 +128,8 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /portal/membership/development/goals/:goalId': 'TODO',
   'PUT /portal/membership/development/plan': 'TODO',
   // Organisations and people
-  'PATCH /console/relationships/:relationshipId': 'TODO',
-  'PUT /console/organisations/:organisationId/fields': 'TODO',
-  'PUT /console/organisations/:organisationId/identifiers/:identifierId/verification': 'TODO',
-  'PUT /console/people/:personId/fields': 'TODO',
-  'PUT /portal/organisations/:organisationId': 'TODO',
-  'PUT /portal/profile': 'TODO',
-  'PUT /portal/profile/preferences': 'TODO',
+  'PATCH /console/relationships/:relationshipId':
+    'it only ends one, and one that has ended already is refused',
   // Payments
   'PUT /console/payments/accounts-link/codes': 'TODO',
   'PUT /console/payments/accounts-link/credentials': 'TODO',

@@ -16,6 +16,9 @@ import type { Reply } from './api.ts';
 export const ORGANISATION_ID = '3c1b8d52-6f0a-4e0e-9f0b-7a6f2d1c4b55';
 export const OTHER_ORGANISATION_ID = '7d2e9a64-1b3c-4d5e-8f6a-0b1c2d3e4f5a';
 
+/** When the details in these answers were last changed. */
+export const SAVED_AT = '2026-10-05T12:00:00.000Z';
+
 export const signedIn = { 'GET /auth/session': { status: 200, body: applicantSession() } };
 
 export function profile(overrides: Partial<Profile> = {}): Profile {
@@ -25,6 +28,7 @@ export function profile(overrides: Partial<Profile> = {}): Profile {
     email: 'ada@example.org',
     phone: null,
     consents: [],
+    updatedAt: SAVED_AT,
     ...overrides,
   });
 }
@@ -56,6 +60,7 @@ export function organisation(overrides: Partial<PortalOrganisation> = {}): Porta
       countryCode: 'GB',
     },
     website: null,
+    updatedAt: SAVED_AT,
     ...overrides,
   });
 }

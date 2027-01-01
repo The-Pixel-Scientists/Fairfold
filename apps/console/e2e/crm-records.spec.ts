@@ -51,8 +51,20 @@ const organisation = {
     name: 'Riverside Trust',
     legalForm: 'registered_charity',
     identifiers: [
-      { id: uuid(70), scheme: 'GB-CHC', identifier: '1234567', verified: true },
-      { id: uuid(71), scheme: 'GB-COH', identifier: '01234567', verified: false },
+      {
+        id: uuid(70),
+        scheme: 'GB-CHC',
+        identifier: '1234567',
+        verified: true,
+        updatedAt: '2026-10-01T09:00:00.000Z',
+      },
+      {
+        id: uuid(71),
+        scheme: 'GB-COH',
+        identifier: '01234567',
+        verified: false,
+        updatedAt: '2026-10-01T09:00:00.000Z',
+      },
     ],
     registeredAddress: {
       line1: '1 Mill Lane',

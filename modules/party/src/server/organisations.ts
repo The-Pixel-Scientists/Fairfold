@@ -21,6 +21,7 @@ import {
   type OrganisationSummary,
   type PortalOrganisation,
 } from '../contracts/index.ts';
+import { partChanged } from './last-changes.ts';
 import { nameKeyOf, namesFound, namesWanted } from './name-key.ts';
 import { partyDb, type PartyDb, type Tx } from './tables.ts';
 
@@ -396,6 +397,9 @@ export async function portalOrganisation(
     })),
     registeredAddress: address(row),
     website: row.website,
+    updatedAt: (
+      await partChanged(tx, { id: organisationId, kind: 'organisation' }, 'details')
+    ).toISOString(),
   };
 }
 
@@ -414,7 +418,7 @@ export async function consoleOrganisation(
   const mergedInto = await survivorOf(db, organisationId);
   const identifiers = await db
     .selectFrom('party.organisation_identifier')
-    .select(['id', 'scheme', 'identifier', 'verified_at'])
+    .select(['id', 'scheme', 'identifier', 'verified_at', 'updated_at'])
     .where('organisation_id', '=', organisationId)
     .orderBy('scheme')
     .execute();
@@ -446,6 +450,7 @@ export async function consoleOrganisation(
       scheme: item.scheme,
       identifier: item.identifier,
       verified: item.verified_at !== null,
+      updatedAt: item.updated_at.toISOString(),
     })),
     registeredAddress: address(row),
     website: row.website,

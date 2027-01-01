@@ -32,6 +32,8 @@ export const preferencesSchema = z.strictObject({
       channel: z.enum(portalConsentChannels),
       state: consentStateSchema.nullable(),
       recordedAt: z.iso.datetime().nullable(),
+      /** When the choice last changed, whoever changed it, which a save sends back (ADR 0089). */
+      updatedAt: z.iso.datetime(),
     }),
   ),
 });
@@ -57,6 +59,7 @@ export const getPreferences = defineRoute({
 export const changePreference = defineRoute({
   ...ownPerson,
   method: 'PUT',
+  refusesStale: true,
   path: '/portal/profile/preferences',
   summary: 'Change whether you agree to be contacted, for one purpose and channel',
   body: consentChangeSchema,

@@ -3,11 +3,12 @@
 // The "How we contact you" page, opened through the portal so the sign-in
 // check and the router are the real ones.
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { problem, stubApi } from '../testing/api.ts';
+import { changedSince, openedAts, problem, stubApi } from '../testing/api.ts';
 import { signedIn } from '../testing/party.ts';
 import { expectTitle, openPortal, setUpPortalTests } from '../testing/render.tsx';
 
@@ -26,6 +27,7 @@ const choices = (state: 'given' | 'withdrawn' | null) => ({
         channel: 'email',
         state,
         recordedAt: state === null ? null : '2027-01-04T10:00:00.000Z',
+        updatedAt: state === null ? '1970-01-01T00:00:00.000Z' : '2027-01-04T10:00:00.000Z',
       },
     ],
   },
@@ -89,6 +91,29 @@ describe('How we contact you', () => {
 
     expect(within(await screen.findByRole('alert')).getByText('Choose yes or no.')).toBeTruthy();
     expect(sent.some(({ key }) => key.startsWith('PUT'))).toBe(false);
+  });
+
+  it('says so when the choice was changed somewhere else, and saves on a second press', async () => {
+    const user = userEvent.setup();
+    let tries = 0;
+    stubApi({
+      ...signedIn,
+      [`GET ${KEY}`]: choices('given'),
+      [`PUT ${KEY}`]: () => {
+        tries += 1;
+        return tries === 1 ? changedSince : choices('withdrawn');
+      },
+    });
+    openPortal('/northfield/preferences');
+
+    await user.click(await no());
+    await user.click(save());
+    expect(within(await screen.findByRole('alert')).getByText(staleProblem.detail)).toBeTruthy();
+    expect((await no()).checked).toBe(true);
+
+    await user.click(save());
+    expect(await screen.findByText(`Saved. ${LABEL}: no.`)).toBeTruthy();
+    expect(openedAts(`PUT ${KEY}`)).toEqual(['2027-01-04T10:00:00.000Z', null]);
   });
 
   it("shows the server's refusal in an error summary", async () => {

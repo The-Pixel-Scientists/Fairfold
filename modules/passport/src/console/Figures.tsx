@@ -12,7 +12,7 @@ import type { ProfileYear } from '../contracts/index.ts';
 import { None } from './Page.tsx';
 import { accountsWords, formatDay, money } from './words.ts';
 
-export type Figures = Omit<ProfileYear, 'id' | 'documentId'>;
+export type Figures = Omit<ProfileYear, 'id' | 'documentId' | 'updatedAt'>;
 
 const whole = (value: number | null) =>
   value === null ? <None words="Not given" /> : formatNumber(value);

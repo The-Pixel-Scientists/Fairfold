@@ -18,6 +18,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { BreadcrumbItem } from '@pixel-scientists/ui';
+import { hasChanged, useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import { preferenceLabel } from './wording.ts';
@@ -32,13 +33,17 @@ const options = [
 
 type Preference = Preferences['preferences'][number];
 
+const fieldOf = ({ purpose, channel }: Pick<Preference, 'purpose' | 'channel'>) =>
+  `preference-${purpose}-${channel}`;
+
 function Row({ preference }: { preference: Preference }) {
   const { purpose, channel, description } = preference;
-  const field = `preference-${purpose}-${channel}`;
+  const field = fieldOf(preference);
   const label = preferenceLabel(description, channel);
   const [saved, setSaved] = useState(preference.state);
   const [choice, setChoice] = useState<string>(preference.state ?? '');
   const [status, setStatus] = useState('');
+  const opened = useOpened(preference);
   useLeaveGuard(choice !== (saved ?? ''));
 
   const form = useSubmit([field], async () => {
@@ -47,9 +52,22 @@ function Row({ preference }: { preference: Preference }) {
       throw new ProblemError(400, CHOOSE, { errors: [{ field, message: CHOOSE }] });
     }
     if (choice !== saved) {
-      await call(changePreference, {
-        body: { purpose, channel, state: choice, privacyNoticeVersion: PRIVACY_NOTICE_VERSION },
-      });
+      try {
+        await opened(async (options) => {
+          const body = {
+            purpose,
+            channel,
+            state: choice,
+            privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
+          } as const;
+          const now = await call(changePreference, { body }, options);
+          return now.preferences.find((one) => fieldOf(one) === field);
+        });
+      } catch (error) {
+        // What is saved is not what this page read, so either answer is now one to send.
+        if (hasChanged(error)) setSaved(null);
+        throw error;
+      }
       setSaved(choice);
     }
     setStatus(`Saved. ${label}: ${choice === 'given' ? 'yes' : 'no'}.`);

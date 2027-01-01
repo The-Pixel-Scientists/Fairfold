@@ -26,6 +26,7 @@ import {
   partyMessages,
 } from '../contracts/index.ts';
 import { fieldChanges, writeHistory } from './history.ts';
+import { partChanged } from './last-changes.ts';
 import {
   consoleOrganisation,
   createOrganisation as insertOrganisation,
@@ -135,6 +136,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
       email: person.email ?? '',
       phone: person.phone,
       consents: await currentConsents(db, personId),
+      updatedAt: (await partChanged(tx, { id: personId, kind: 'person' }, 'details')).toISOString(),
     };
   }
 

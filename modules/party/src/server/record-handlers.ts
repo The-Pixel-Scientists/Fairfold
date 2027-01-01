@@ -33,6 +33,7 @@ import { contactStops, recordStop, type HashAddress } from './contact/stops.ts';
 import { changePartyFields, partyFields } from './fields.ts';
 import type { PartyContext } from './handlers.ts';
 import { readHistory } from './history.ts';
+import { partChanged } from './last-changes.ts';
 import { consentPurposesIn, purposeAllows } from './purposes.ts';
 import {
   addIdentifier,
@@ -112,14 +113,18 @@ export function partyRecordHandlers({
     return found(await managedOrganisation(tx, organisationId));
   }
 
-  async function getOrganisationFields({
+  /** The fields and values of a party that is here, with when a value last changed. */
+  async function fieldsOf(tx: Tx, kind: PartyKind, id: string): Promise<CustomFieldValues> {
+    const { fields, values, currency, figures } = found(await partyFields(tx, kind, id));
+    const updatedAt = (await partChanged(tx, { id, kind }, 'own')).toISOString();
+    return { fields, values, currency, figures, updatedAt };
+  }
+
+  function getOrganisationFields({
     tx,
     input,
   }: Args<{ params: { organisationId: string } }>): Promise<CustomFieldValues> {
-    const { fields, values, currency, figures } = found(
-      await partyFields(tx, 'organisation', input.params.organisationId),
-    );
-    return { fields, values, currency, figures };
+    return fieldsOf(tx, 'organisation', input.params.organisationId);
   }
 
   async function getPersonFields({
@@ -128,12 +133,12 @@ export function partyRecordHandlers({
     input,
   }: Args<{ params: { personId: string } }>): Promise<CustomFieldValues> {
     const { personId } = input.params;
-    const { fields, values, currency, figures } = found(await partyFields(tx, 'person', personId));
+    const read = await fieldsOf(tx, 'person', personId);
     // The values are the person's personal data, so reading them is a read of the person.
-    if (fields.length > 0) {
+    if (read.fields.length > 0) {
       await context.audit.read({ action: 'party.person.viewed', entityId: personId });
     }
-    return { fields, values, currency, figures };
+    return read;
   }
 
   async function updatePersonFields({
@@ -166,8 +171,7 @@ export function partyRecordHandlers({
         changes: { 'party.person.custom': {} },
       });
     }
-    const { fields, values, currency, figures } = found(await partyFields(tx, 'person', personId));
-    return { fields, values, currency, figures };
+    return fieldsOf(tx, 'person', personId);
   }
 
   async function updateOrganisationFields({
