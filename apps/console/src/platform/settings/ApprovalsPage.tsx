@@ -9,9 +9,14 @@
 
 import { formatMoney, formatNumber, messages } from '@pixel-scientists/domain/platform';
 import { readApprovalSettings, setApprovers } from '@pixel-scientists/domain/workflow';
-import type { ApprovalSettings, ApprovalStepSetting } from '@pixel-scientists/domain/workflow';
+import type {
+  ApprovalSettings,
+  ApprovalStepSetting,
+  WorkflowSetting,
+} from '@pixel-scientists/domain/workflow';
 import { PAYMENT_RUN_STEP, PAYMENT_RUN_WORKFLOW } from '@pixel-scientists/finance/contracts';
 import { Button, FormField, Link, Select, asProblem, SaidNotice } from '@pixel-scientists/ui';
+import { hasChanged } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -93,16 +98,19 @@ function TooFewNote({ step, chosen }: { step: ApprovalStepSetting; chosen: numbe
 function StepRow({
   workflow,
   step,
+  asked,
   pending,
   save,
 }: {
   workflow: string;
   step: ApprovalStepSetting;
+  /** What they chose for it just before hearing that a colleague had changed it. */
+  asked: number | undefined;
   pending: boolean;
   save: (approvers: number) => void;
 }) {
   const id = `${workflow}.${step.id}`;
-  const [chosen, setChosen] = useState(step.approvers);
+  const [chosen, setChosen] = useState(asked ?? step.approvers);
   return (
     <li className="py-3">
       <form
@@ -148,21 +156,30 @@ function StepRow({
   );
 }
 
+const loadSettings = () => callApi(readApprovalSettings, {});
+
 function Steps({ initial }: { initial: ApprovalSettings }) {
   const [settings, setSettings] = useState(initial);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState('');
+  const [refused, setRefused] = useState<{ row: string; approvers: number } | null>(null);
   const stepUp = useStepUp();
 
-  async function save(key: string, step: ApprovalStepSetting, approvers: number) {
+  async function save(workflow: WorkflowSetting, step: ApprovalStepSetting, approvers: number) {
+    const { key, updatedAt } = workflow;
     if (pending) return;
     setPending(true);
     setProblem(null);
     setDone('');
+    setRefused(null);
     try {
       const answer = await stepUp.run(() =>
-        callApi(setApprovers, { body: { key, stepId: step.id, approvers } }),
+        callApi(
+          setApprovers,
+          { body: { key, stepId: step.id, approvers } },
+          updatedAt === undefined ? {} : { openedAt: updatedAt },
+        ),
       );
       if (answer !== null) {
         setSettings(answer);
@@ -174,6 +191,14 @@ function Steps({ initial }: { initial: ApprovalSettings }) {
       }
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? messages.serviceFailed);
+      // Show the number as it is now beside the one they chose, which they can still save.
+      if (hasChanged(error)) {
+        const now = await loadSettings().catch(() => null);
+        if (now !== null) {
+          setRefused({ row: `${key}.${step.id}`, approvers });
+          setSettings(now);
+        }
+      }
     } finally {
       setPending(false);
     }
@@ -201,9 +226,10 @@ function Steps({ initial }: { initial: ApprovalSettings }) {
               key={`${workflow.key}.${step.id}.${String(step.approvers)}`}
               workflow={workflow.key}
               step={step}
+              asked={refused?.row === `${workflow.key}.${step.id}` ? refused.approvers : undefined}
               pending={pending}
               save={(approvers) => {
-                void save(workflow.key, step, approvers);
+                void save(workflow, step, approvers);
               }}
             />
           ))}
@@ -219,8 +245,6 @@ function Steps({ initial }: { initial: ApprovalSettings }) {
     </SettingsCard>
   );
 }
-
-const loadSettings = () => callApi(readApprovalSettings, {});
 
 function Approvals() {
   const { state, retry } = useLoad(loadSettings);

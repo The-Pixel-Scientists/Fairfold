@@ -49,6 +49,8 @@ export const workflowSettingSchema = z.strictObject({
   /** The organisation's latest version; 1 is the workflow as shipped. */
   version: z.int().min(1),
   steps: z.array(approvalStepSettingSchema),
+  /** When anyone last changed one of its numbers (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type WorkflowSetting = z.infer<typeof workflowSettingSchema>;
@@ -86,6 +88,7 @@ export const readApprovalSettings = defineRoute({
 export const setApprovers = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   stepUp: true,
   summary: 'Change how many approvers an approval step needs',
   body: approverCountSchema,

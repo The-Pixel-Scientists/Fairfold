@@ -32,6 +32,7 @@ export const listRetentionPolicies = defineRoute({
 export const changeRetentionPolicy = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   stepUp: true,
   summary: 'Change how many days one kind of data is kept, never below its platform minimum',
   query: retentionPolicyQuerySchema,
