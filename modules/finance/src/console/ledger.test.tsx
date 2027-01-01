@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bankReferenceOf } from '../contracts/index.ts';
-import { id, open, PAYEE, request, session, stubFetch } from './harness.test.tsx';
+import { id, open, PAYEE, refusedOnce, request, session, stubFetch } from './harness.test.tsx';
 import { rowKeys, totalWords } from './LedgerExportPage.tsx';
 import { spans } from './LedgerPage.tsx';
 
@@ -172,6 +173,7 @@ describe('the payments ledger', () => {
       instalmentId: null,
       paymentId: null,
       paymentReference: null,
+      paymentReferenceUpdatedAt: null,
       basis: null,
       status: 'received' as const,
     });
@@ -219,6 +221,39 @@ describe('the payments ledger', () => {
         .getAttribute('href'),
     ).toBe(`/payments/ledger?from=2000-01-01&payee=${PAYEE}`);
   });
+
+  it('says when somebody else has changed a reference, keeps what was typed, and saves it again', async () => {
+    const openedAt: (string | null)[] = [];
+    const at = '2026-12-01T10:00:00.000Z';
+    stubFetch({
+      [`GET /payees/${PAYEE}/bank-details`]: {
+        status: 200,
+        body: { payeePartyId: PAYEE, payeeName: 'Riverside Trust', versions: [] },
+      },
+      [`GET /ledger?from=2000-01-01&payee=${PAYEE}`]: { status: 200, body: ledger([]) },
+      [`GET /payees/${PAYEE}/reference`]: {
+        status: 200,
+        body: { reference: 'SUP-1', updatedAt: at },
+      },
+      [`PUT /payees/${PAYEE}/reference`]: refusedOnce(openedAt, {
+        reference: 'SUP-2',
+        updatedAt: '2026-12-03T10:00:00.000Z',
+      }),
+    });
+    open(`/payments/payees/${PAYEE}`, session(['finance.payment_runs.prepare']));
+    const panel = await screen.findByRole('region', { name: 'Finance system reference' });
+    await userEvent.click(await within(panel).findByRole('button', { name: /^Change/ }));
+    const field = within(panel).getByLabelText<HTMLInputElement>(/^Reference for/);
+    await userEvent.clear(field);
+    await userEvent.type(field, 'SUP-2');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save' }));
+    expect(await within(panel).findByText(staleProblem.detail)).toBeTruthy();
+    expect(field.value).toBe('SUP-2');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save' }));
+    expect(await within(panel).findByText('SUP-2')).toBeTruthy();
+    expect(openedAt).toEqual([at, null]);
+  });
+
   it("leaves a payment the payee's bank sent back out of what they were paid (#285)", async () => {
     stubFetch({
       [`GET /payees/${PAYEE}/bank-details`]: {

@@ -21953,6 +21953,14 @@ exports[`the shipped map > matches the committed register 1`] = `
         "sensitivity": "internal",
       },
       {
+        "column": "credentials_changed_at",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
         "column": "donors_name",
         "perField": false,
         "retention": {
@@ -22010,6 +22018,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "key_version",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "layout_changed_at",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",
@@ -22090,6 +22106,14 @@ exports[`the shipped map > matches the committed register 1`] = `
       },
       {
         "column": "sends",
+        "perField": false,
+        "retention": {
+          "kind": "tenant_lifetime",
+        },
+        "sensitivity": "internal",
+      },
+      {
+        "column": "settings_changed_at",
         "perField": false,
         "retention": {
           "kind": "tenant_lifetime",

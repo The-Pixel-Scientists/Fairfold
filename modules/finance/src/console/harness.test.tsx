@@ -3,6 +3,7 @@
 // Test helpers: the funder's session, the Payments pages and a stand-in for
 // the API that records every request, so nothing unexpected is sent.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { Router, SessionProvider } from '@pixel-scientists/ui';
 import type { RouteDefinition, SessionData } from '@pixel-scientists/ui';
 import { configure, render } from '@testing-library/react';
@@ -38,7 +39,11 @@ const routes: readonly RouteDefinition[] = [
   ...financeConsoleRoutes,
 ];
 
-export type Handler = (body: unknown) => { status: number; body?: unknown };
+/** `openedAt` is when the copy that a save was made from was last changed, as the save says. */
+export type Handler = (
+  body: unknown,
+  openedAt: string | null,
+) => { status: number; body?: unknown };
 export interface Sent {
   key: string;
   body: unknown;
@@ -55,7 +60,10 @@ export function stubFetch(handlers: Record<string, Handler | { status: number; b
       sent.push({ key, body });
       const handler = handlers[key];
       if (handler === undefined) return Promise.reject(new Error(`Unexpected request: ${key}`));
-      const reply = typeof handler === 'function' ? handler(body) : handler;
+      const reply =
+        typeof handler === 'function'
+          ? handler(body, new Headers(init.headers).get(openedAtHeader))
+          : handler;
       return Promise.resolve(
         new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
           status: reply.status,
@@ -65,6 +73,16 @@ export function stubFetch(handlers: Record<string, Handler | { status: number; b
     }),
   );
   return sent;
+}
+
+/** Refuses the first save because somebody has saved since (ADR 0089), and gives each the time it was sent. */
+export function refusedOnce(openedAt: (string | null)[], answer: unknown): Handler {
+  return (_body, at) => {
+    openedAt.push(at);
+    return openedAt.length === 1
+      ? { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } }
+      : { status: 200, body: answer };
+  };
 }
 
 export function open(path: string, signedIn: SessionData): void {

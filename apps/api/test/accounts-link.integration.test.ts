@@ -73,6 +73,8 @@ import { approvalKinds, createWorkflowService } from '../src/platform/approvals/
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused } from './older-copy.ts';
+import { events } from './settings-api.ts';
 import { smtpTestSettings, testAuth, testSession } from './support.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -136,6 +138,7 @@ async function call(
   path: string,
   payload?: object,
   stale = false,
+  headers: Readonly<Record<string, string>> = {},
 ) {
   const session = testSession({
     userId: actor.userId,
@@ -146,6 +149,7 @@ async function call(
     method,
     url: `/api/console${path}`,
     headers: {
+      ...headers,
       ...auth.as({ app: 'console', session }, actor.token),
       ...(method === 'POST' ? { 'idempotency-key': randomUUID() } : {}),
     },
@@ -1019,8 +1023,20 @@ describe('Sage Intacct', () => {
     for (const other of ['Another-Company|HQ', 'Synthetic-Giving|Other', 'Synthetic-Giving']) {
       await refused(as(`fairfold@${other}`), financeRefusals.accountsOtherCompany);
     }
-    await ok(as(`someone.else@${company}`));
-    await ok(as(intacctApp.signInAs));
+    // The worker reading the package is no change to the credentials, and a member's is (ADR 0089).
+    const credentialsAt = async () => (await overview()).link?.credentialsUpdatedAt;
+    const opened = await credentialsAt();
+    await work('refresh');
+    expect(await credentialsAt()).toBe(opened);
+    await expectOlderCopyRefused<AccountsOverview>(
+      (method, url, body, headers) => call(manager, method, url, body, false, headers),
+      {
+        url: `${LINK}/credentials`,
+        read: LINK,
+        bodies: [{ ...intacctApp, signInAs: `someone.else@${company}` }, intacctApp],
+        timeOf: ({ link }) => link?.credentialsUpdatedAt,
+      },
+    );
     await work('refresh');
   });
 
@@ -1182,6 +1198,93 @@ describe('a file to import', () => {
       }),
     );
     expect(again.categories[0]?.options[0]?.id).toBe(department?.options[0]?.id);
+  });
+
+  it('refuses a save of any part from a copy that somebody has changed since (ADR 0089)', async () => {
+    const sendIt: Parameters<typeof expectOlderCopyRefused>[0] = (...request) => {
+      const [method, url, body, headers] = request;
+      return call(manager, method, url, body, false, headers);
+    };
+    const lastChange = async () =>
+      (await events(tenantA, 'finance.accounts_link.changed')).at(-1)?.changes;
+    const { link } = await overview();
+    const before = await ok<AccountsChoices>(call(manager, 'GET', `${LINK}/choices`));
+    const linkTime =
+      (part: 'settingsUpdatedAt' | 'layoutUpdatedAt') =>
+      ({ link: now }: AccountsOverview) =>
+        now?.[part];
+
+    const settings = (returned: string | null) => ({
+      ...link?.settings,
+      accounts: { ...chosen, returned },
+    });
+    await expectOlderCopyRefused<AccountsOverview>(sendIt, {
+      url: `${LINK}/settings`,
+      read: LINK,
+      bodies: [settings('4100'), settings(null)],
+      timeOf: linkTime('settingsUpdatedAt'),
+    });
+    const accounts = ['grants: 4000', 'work: 4100', 'payable: 2200', 'bank: 1200'];
+    expect(await lastChange()).toEqual({
+      'finance.accounts_link.accounts': {
+        before: expect.arrayContaining([...accounts, 'returned: 4100']) as string[],
+        after: expect.not.arrayContaining(['returned: 4100']) as string[],
+      },
+    });
+
+    const layout = (debitWord: string) => ({ ...link?.layout, debitWord });
+    await expectOlderCopyRefused<AccountsOverview>(sendIt, {
+      url: `${LINK}/layout`,
+      read: LINK,
+      bodies: [layout('DEBIT'), layout(link?.layout?.debitWord ?? '')],
+      timeOf: linkTime('layoutUpdatedAt'),
+    });
+    expect(await lastChange()).toEqual({
+      'finance.accounts_link.file_layout': {
+        before: expect.arrayContaining(['debit DEBIT, credit JC']) as string[],
+        after: expect.arrayContaining(['debit JD, credit JC']) as string[],
+      },
+    });
+
+    // Neither of those moved the other's time, nor that of the codes.
+    const listed = (name: string) => ({
+      currency: 'GBP',
+      accounts: [...codes.accounts, { code: '9000', name }],
+      banks: codes.banks,
+      categories: before.categories.map(({ id, name: category, options }) => ({
+        id,
+        name: category,
+        options: options.map(({ code, name: option }) => ({ code, name: option })),
+      })),
+    });
+    await expectOlderCopyRefused<AccountsChoices>(sendIt, {
+      url: `${LINK}/codes`,
+      read: `${LINK}/choices`,
+      bodies: [listed('Suspense'), listed('To sort out')],
+    });
+    expect((await events(tenantA, 'finance.accounts_link.codes_changed')).at(-1)?.changes).toEqual({
+      'finance.accounts_item.external_id': {
+        before: ['account 9000 Suspense'],
+        after: ['account 9000 To sort out'],
+      },
+    });
+
+    const mapped = ({ mappings }: AccountsChoices) =>
+      mappings.find(({ key }) => key === grant.programme);
+    const was = mapped(before);
+    const mapping = (accountCode: string | null, optionId: string | null) => ({
+      subject: 'programme',
+      key: grant.programme,
+      accountCode,
+      incomeAccountCode: null,
+      optionId,
+    });
+    await expectOlderCopyRefused<AccountsChoices>(sendIt, {
+      url: `${LINK}/mappings`,
+      read: `${LINK}/choices`,
+      bodies: [mapping(null, null), mapping(null, was?.optionId ?? null)],
+      timeOf: (choices) => mapped(choices)?.updatedAt,
+    });
   });
 
   it('holds everything ready up to a day, in journals that balance, and says it is on nothing twice', async () => {

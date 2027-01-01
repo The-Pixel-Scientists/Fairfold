@@ -86,6 +86,7 @@ function rowsOf(tx: Tx, filter: OwedFilter) {
       'o.closed_by',
       'o.created_at',
       'o.created_by',
+      'o.updated_at',
     ]);
   const { id, payer, grant, kind, status } = filter;
   if (id !== undefined) query = query.where('o.id', '=', id);
@@ -487,6 +488,7 @@ export function owedReads(deps: FinanceDependencies) {
       closedBy: by(row.closed_by),
       createdAt: iso(row.created_at),
       createdBy: by(row.created_by),
+      updatedAt: iso(row.updated_at),
       grant,
       plans: plans.map((plan, index) => ({
         version: plan.version,

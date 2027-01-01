@@ -28,6 +28,7 @@ import {
   useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -44,6 +45,7 @@ import type {
   LedgerLayout,
   LedgerLayoutAnswer,
   LedgerRow,
+  ReferenceAnswer,
 } from '../contracts/index.ts';
 import { saveText } from './download.ts';
 import { exportTheLedger, loadLedgerLayout, saveLedgerLayout } from './loaders.ts';
@@ -128,14 +130,16 @@ function ExportPanel() {
   const shown = made?.rows.slice(0, SHOWN) ?? [];
   const keys = rowKeys(shown);
 
-  const setReference = (paymentId: string, reference: string | null) => {
+  const setReference = (paymentId: string, { reference, updatedAt }: ReferenceAnswer) => {
     setMade((now) =>
       now === null
         ? now
         : {
             ...now,
             rows: now.rows.map((row) =>
-              row.paymentId === paymentId ? { ...row, paymentReference: reference } : row,
+              row.paymentId === paymentId
+                ? { ...row, paymentReference: reference, paymentReferenceUpdatedAt: updatedAt }
+                : row,
             ),
           },
     );
@@ -169,10 +173,13 @@ function ExportPanel() {
           <ReferenceEditor
             subject="payment"
             subjectId={row.paymentId}
-            reference={row.paymentReference}
+            saved={{
+              reference: row.paymentReference,
+              updatedAt: row.paymentReferenceUpdatedAt,
+            }}
             label={`the payment to ${row.payeeName} of ${pounds(row.amountMinor, row.currency)}`}
-            onSaved={(reference) => {
-              if (row.paymentId !== null) setReference(row.paymentId, reference);
+            onSaved={(saved) => {
+              if (row.paymentId !== null) setReference(row.paymentId, saved);
             }}
           />
         ),
@@ -268,6 +275,7 @@ function LayoutPanel({ loaded }: { loaded: LedgerLayoutAnswer }) {
   const [adding, setAdding] = useState('');
   const [said, setSaid] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const opened = useOpened(loaded);
   const unused = ledgerColumnKeys.filter((key) => !layout.columns.includes(key));
 
   const change = (next: Partial<LedgerLayout>) => {
@@ -289,7 +297,8 @@ function LayoutPanel({ loaded }: { loaded: LedgerLayoutAnswer }) {
       return;
     }
     try {
-      setLayout((await saveLedgerLayout(checked.data)).layout);
+      const saved = await opened((options) => saveLedgerLayout(checked.data, options));
+      setLayout(saved.layout);
       setProblem(null);
       setSaid('Layout saved. Every export uses it from now on.');
     } catch (error) {

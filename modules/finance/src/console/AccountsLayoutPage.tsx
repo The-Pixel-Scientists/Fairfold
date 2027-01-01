@@ -28,6 +28,7 @@ import {
   WhenLoaded,
   wholeOf,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -291,10 +292,13 @@ function StartAgain({
 
 function Layout({
   saved,
+  updatedAt,
   choices,
   currency,
 }: {
   saved: FileLayout;
+  /** When it was last changed. */
+  updatedAt: string | null;
   choices: AccountsChoices;
   currency: string;
 }) {
@@ -323,13 +327,17 @@ function Layout({
     change({ columns: next });
     setNote(`Moved to ${String(from + by + 1)} of ${String(columns.length)}.`);
   };
+  const opened = useOpened({ updatedAt });
   const form = useSubmit(['columns', 'debitWord', 'creditWord'], async () => {
     const checked = fileLayoutSchema.safeParse(layout);
     if (!checked.success) {
       const [issue] = checked.error.issues;
       return refuse(String(issue?.path[0] ?? 'columns'), issue?.message ?? 'Check the layout.');
     }
-    if ((await stepUp.run(() => saveAccountsLayout(checked.data))) === null) return;
+    const answer = await stepUp.run(() =>
+      opened((options) => saveAccountsLayout(checked.data, options)),
+    );
+    if (answer === null) return;
     setLayout(checked.data);
     setDirty(false);
     setNote('');
@@ -579,6 +587,7 @@ export default function AccountsLayoutPage() {
           ) : (
             <Layout
               saved={layout}
+              updatedAt={overview.link?.layoutUpdatedAt ?? null}
               choices={choices}
               currency={overview.link?.organisationCurrency ?? 'GBP'}
             />

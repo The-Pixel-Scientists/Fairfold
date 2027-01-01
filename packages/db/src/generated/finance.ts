@@ -74,6 +74,7 @@ export interface FinanceAccountsLink {
   company_id: string | null;
   created_at: Generated<Timestamp>;
   created_by: string;
+  credentials_changed_at: Generated<Timestamp>;
   donors_name: Generated<string>;
   ended_at: Timestamp | null;
   ended_by: string | null;
@@ -82,6 +83,7 @@ export interface FinanceAccountsLink {
   id: Generated<string>;
   journal_id: string | null;
   key_version: number | null;
+  layout_changed_at: Generated<Timestamp>;
   organisation_currency: string | null;
   organisation_name: string | null;
   package: string;
@@ -92,6 +94,7 @@ export interface FinanceAccountsLink {
   sealed_secret: Buffer | null;
   sealed_sign_in: Buffer | null;
   sends: string[];
+  settings_changed_at: Generated<Timestamp>;
   sign_in_as: string | null;
   sign_in_key_version: number | null;
   sign_in_until: Timestamp | null;

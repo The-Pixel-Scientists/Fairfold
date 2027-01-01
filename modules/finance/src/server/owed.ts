@@ -369,7 +369,12 @@ export function owedHandlers(deps: FinanceDependencies) {
         ? field('reference', financeMessages.owedReferenceTaken)
         : error;
     }
-    await context.audit.record({ action: 'finance.owed.changed', entityId: owedId, changes });
+    await context.audit.record({
+      action: 'finance.owed.changed',
+      entityId: owedId,
+      changes,
+      ...(row.reason === body.reason ? {} : { earlier: { 'finance.owed.reason': row.reason } }),
+    });
     return answer(tx, context, owedId);
   }
 

@@ -163,16 +163,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /portal/organisations/:organisationId': 'TODO',
   'PUT /portal/profile': 'TODO',
   'PUT /portal/profile/preferences': 'TODO',
-  // Payments
-  'PUT /console/payments/accounts-link/codes': 'TODO',
-  'PUT /console/payments/accounts-link/credentials': 'TODO',
-  'PUT /console/payments/accounts-link/layout': 'TODO',
-  'PUT /console/payments/accounts-link/mappings': 'TODO',
-  'PUT /console/payments/accounts-link/settings': 'TODO',
-  'PUT /console/payments/ledger-layout': 'TODO',
-  'PUT /console/payments/owed/:owedId': 'TODO',
-  'PUT /console/payments/payees/:partyId/reference': 'TODO',
-  'PUT /console/payments/requests/:requestId/reference': 'TODO',
   // Platform
   'PATCH /console/settings/modules': 'TODO',
   'PATCH /console/teams/:teamId': 'TODO',

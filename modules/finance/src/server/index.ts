@@ -24,6 +24,12 @@ import { runHandlers } from './runs.ts';
 export { financeApprovalKinds } from './approvals.ts';
 export { financeSubjectRules } from './audit.ts';
 export { financeErasure } from './erasure.ts';
+export {
+  accountsCodesChange,
+  accountsLinkChange,
+  accountsMappingChange,
+  referenceChange,
+} from './last-changes.ts';
 export { financeSubjectData } from './subject-data.ts';
 export { financeWarehouse } from './warehouse.ts';
 export { openPackages, openSignIns } from './accounts/packages.ts';
