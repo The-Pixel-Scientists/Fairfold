@@ -44,6 +44,14 @@ describe('useOpened', () => {
     expect(send.mock.calls).toEqual([[{ openedAt: NINE }], [{ openedAt: TEN }]]);
   });
 
+  it('sends when a later copy last changed, once the form is filled from it', async () => {
+    const { result } = renderHook(() => useOpened({ updatedAt: NINE }));
+    const send = vi.fn<(options: OpenedAt) => Promise<void>>().mockResolvedValue(undefined);
+    result.current.again({ updatedAt: TEN });
+    await result.current(send);
+    expect(send).toHaveBeenCalledWith({ openedAt: TEN });
+  });
+
   it('sends nothing for a new record', async () => {
     const { result } = renderHook(() => useOpened(undefined));
     const send = vi.fn<(options: OpenedAt) => Promise<void>>().mockResolvedValue(undefined);

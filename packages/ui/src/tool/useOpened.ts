@@ -29,7 +29,7 @@ const optionsFor = (updatedAt: unknown): OpenedAt =>
 export function useOpened(record: { readonly updatedAt: string | null } | null | undefined) {
   // useRef() keeps its first value: the copy the form holds, not what is read later.
   const copy = useRef(optionsFor(record?.updatedAt));
-  return async function save<T>(send: (options: OpenedAt) => Promise<T>): Promise<T> {
+  async function save<T>(send: (options: OpenedAt) => Promise<T>): Promise<T> {
     try {
       const saved = await send(copy.current);
       // A form that stays open goes on from what it has just saved.
@@ -40,5 +40,10 @@ export function useOpened(record: { readonly updatedAt: string | null } | null |
       if (hasChanged(error)) copy.current = {};
       throw error;
     }
+  }
+  /** For a page that stays while its form opens and closes: the form is filled from this copy now. */
+  save.again = (from: { readonly updatedAt: string | null }) => {
+    copy.current = optionsFor(from.updatedAt);
   };
+  return save;
 }
