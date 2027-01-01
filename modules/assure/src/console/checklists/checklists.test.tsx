@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -167,6 +168,7 @@ describe('checklist answers', () => {
     files: [],
     complete: false,
     savedAt: null,
+    updatedAt: null,
   };
 
   it('shows the pinned version, saves keyed by item id and sends nothing blank', async () => {
@@ -195,6 +197,7 @@ describe('checklist answers', () => {
           answers: { [id(10)]: { kind: 'yes_no', value: 'yes' } },
           complete: true,
           savedAt: published,
+          updatedAt: published,
         },
       },
     });
@@ -219,6 +222,69 @@ describe('checklist answers', () => {
     });
   });
 
+  it('keeps the answers typed when somebody else has saved them, and saves on a second press', async () => {
+    const user = userEvent.setup();
+    const answers = { [id(12)]: { kind: 'short_text', value: 'Seen in June' } };
+    let tries = 0;
+    const sent = stubFetch({
+      [`GET /console/applications/${APPLICATION}/checklists`]: {
+        status: 200,
+        body: {
+          checklists: [
+            {
+              checklistId: CHECKLIST,
+              name: 'Governance checks',
+              versionId: id(3),
+              complete: false,
+              concerns: { no: 0, ranOut: 0 },
+              savedAt: published,
+            },
+          ],
+        },
+      },
+      [`GET ${RESPONSE}`]: {
+        status: 200,
+        body: { ...pinned, answers, savedAt: published, updatedAt: published },
+      },
+      [`PUT ${RESPONSE}`]: (body) => {
+        tries += 1;
+        if (tries === 1) {
+          return {
+            status: staleProblem.status,
+            body: { ...staleProblem, requestId: 'req_test' },
+          };
+        }
+        const later = '2026-12-02T10:00:00.000Z';
+        return {
+          status: 200,
+          body: {
+            ...pinned,
+            answers: (body as { answers: object }).answers,
+            savedAt: later,
+            updatedAt: later,
+          },
+        };
+      },
+    });
+    open(`/assure/applications/${APPLICATION}`, session(['assure.checklists.complete']));
+    await user.type(await screen.findByLabelText('Notes'), ' by post');
+    await user.click(screen.getByRole('button', { name: 'Save answers' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(screen.getByLabelText('Notes')).toHaveProperty('value', 'Seen in June by post');
+    await user.click(screen.getByRole('button', { name: 'Save answers' }));
+    expect(await screen.findByText('Answers saved.')).toBeTruthy();
+    const typed = { kind: 'short_text', value: 'Seen in June by post' };
+    expect(sent.filter(({ key }) => key.startsWith('PUT')).map(({ body }) => body)).toEqual(
+      Array.from({ length: 2 }, () => ({ versionId: id(3), answers: { [id(12)]: typed } })),
+    );
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader)),
+    ).toEqual([published, null]);
+  });
+
   it('takes a file for a file question, lists it by name and saves its id', async () => {
     const user = userEvent.setup();
     const held = id(20);
@@ -238,6 +304,7 @@ describe('checklist answers', () => {
       files: [view(held, 'Policy 2025.pdf')],
       complete: true,
       savedAt: published,
+      updatedAt: published,
     };
     const sent = stubFetch({
       [`GET /console/applications/${APPLICATION}/checklists`]: {

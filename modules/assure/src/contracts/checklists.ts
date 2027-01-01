@@ -179,6 +179,8 @@ export const checklistResponseSchema = z.strictObject({
   files: z.array(fileViewSchema),
   complete: z.boolean(),
   savedAt: timestampSchema.nullable(),
+  /** The same time under the name every save sends back (ADR 0089). */
+  updatedAt: timestampSchema.nullable(),
 });
 
 export type ChecklistResponse = z.infer<typeof checklistResponseSchema>;
@@ -316,6 +318,7 @@ export const saveChecklistResponse = defineRoute({
   ...complete,
   ...response,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/applications/:applicationId/checklists/:checklistId',
   summary: "Save an application's answers to a checklist",
   body: checklistResponseInputSchema,

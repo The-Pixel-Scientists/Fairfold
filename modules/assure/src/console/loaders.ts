@@ -133,7 +133,8 @@ export const loadResponse = (key: { applicationId: string; checklistId: string }
 export const saveResponse = (
   params: { applicationId: string; checklistId: string },
   body: ChecklistResponseInput,
-) => call(saveChecklistResponse, { params, body });
+  options: OpenedAt,
+) => call(saveChecklistResponse, { params, body }, options);
 
 export const loadVisits = (query: {
   cursor?: string;

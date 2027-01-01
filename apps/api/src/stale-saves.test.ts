@@ -35,8 +35,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/mailing-service/audience': 'TODO',
   'PUT /console/mailing-service/key': 'TODO',
   'PUT /console/stories/:storyId/pictures/:pictureId': 'TODO',
-  // Due Diligence
-  'PUT /console/applications/:applicationId/checklists/:checklistId': 'TODO',
   // Field App
   'PUT /console/field-settings': 'TODO',
   // Forms
