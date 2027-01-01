@@ -21,6 +21,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Action, Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -419,14 +420,10 @@ function PeriodDialog({
   const [name, setName] = useState(period?.name ?? '');
   const [startsOn, setStartsOn] = useState(period?.startsOn ?? follows?.startsOn ?? null);
   const [endsOn, setEndsOn] = useState(period?.endsOn ?? follows?.endsOn ?? null);
+  const opened = useOpened(period);
   const form = useSubmit(['name', 'startsOn', 'endsOn'], async () => {
-    onSaved(
-      await savePeriod(period?.id ?? null, {
-        name,
-        startsOn: startsOn ?? '',
-        endsOn: endsOn ?? '',
-      }),
-    );
+    const body = { name, startsOn: startsOn ?? '', endsOn: endsOn ?? '' };
+    onSaved(await opened((options) => savePeriod(period?.id ?? null, body, options)));
   });
   return (
     <FormDialog

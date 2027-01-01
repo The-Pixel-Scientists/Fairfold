@@ -123,6 +123,7 @@ export const chargeRuleSchema = z.object({
   fromCapital: z.boolean(),
   toFund: named.nullable(),
   archived: z.boolean(),
+  updatedAt: timestampSchema,
   /** How many open funds are charged under it now. */
   funds: z.int(),
 });

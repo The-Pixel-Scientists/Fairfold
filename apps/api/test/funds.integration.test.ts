@@ -38,6 +38,7 @@ import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { decisionRow } from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused, sending } from './older-copy.ts';
 import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
 import { events, type Member } from './settings-api.ts';
 
@@ -668,6 +669,84 @@ describe("the landing page and the year's budgets", () => {
     expect(next.budgets.some(({ previousFigures }) => previousFigures?.spentMinor !== 0)).toBe(
       true,
     );
+  });
+});
+
+describe('a save from a copy somebody has changed since (ADR 0089)', () => {
+  const sendIt = () => sending(t, manager);
+  const url = (path: string) => `/console${path}`;
+
+  it('is refused for a period', async () => {
+    const dates = { startsOn: '2040-04-01', endsOn: '2041-03-31' };
+    const made = await post<Period>('/fund-periods', { name: '2040 to 2041', ...dates });
+    await expectOlderCopyRefused<{ periods: Period[] }, Period>(sendIt(), {
+      url: url(`/fund-periods/${made.id}`),
+      read: url('/fund-periods'),
+      bodies: [
+        { name: 'Forty', ...dates },
+        { name: 'Forty-one', ...dates },
+      ],
+      timeOf: ({ periods }) => periods.find(({ id }) => id === made.id)?.updatedAt,
+      savedAt: ({ updatedAt }) => updatedAt,
+    });
+  });
+
+  it('is refused for a budget, the first one too, and its history keeps the note it had', async () => {
+    const fund = await aFund();
+    const bodies = [
+      { amountMinor: 100, note: 'Agreed by trustees.' },
+      { amountMinor: 200, note: 'Agreed by nobody.' },
+    ] as const;
+    await expectOlderCopyRefused<FundBudgets>(sendIt(), {
+      url: url(`/funds/${fund.id}/budgets/${year.id}`),
+      read: url(`/funds/${fund.id}/budgets`),
+      bodies,
+      timeOf: ({ budgets }) => budgets.find(({ period }) => period.id === year.id)?.updatedAt,
+    });
+    const history = await get<object>(`/funds/${fund.id}/history`);
+    expect(JSON.stringify(history)).toContain('Agreed by trustees.');
+  });
+
+  it('is refused for the funds of an award and of one payment, also where one was only taken off', async () => {
+    const award = await anAward('2026-10-01');
+    const [kept, other] = [await aFund(), await aFund()];
+    const path = `/award-funds/${award.id}`;
+    await expectOlderCopyRefused<UseDetail>(sendIt(), {
+      url: url(path),
+      bodies: [
+        split(
+          [
+            [kept, 100],
+            [other, 200],
+          ],
+          'Synthetic reason.',
+        ),
+        split([[kept, 100]], 'Synthetic reason.'),
+      ],
+    });
+    const both = split(
+      [
+        [kept, 100],
+        [other, 200],
+      ],
+      'Synthetic reason.',
+    );
+    await put(path, both);
+    // A closed fund keeps its part as it was, so only the other's going says that anything changed.
+    await post(`/funds/${kept.id}/close`, undefined, 200);
+    await expectOlderCopyRefused<UseDetail>(sendIt(), {
+      url: url(path),
+      bodies: [split([[kept, 100]], 'Synthetic reason.'), split([])],
+    });
+
+    const { payments } = await get<UseDetail>(path);
+    const payment = payments[0];
+    await expectOlderCopyRefused<UseDetail>(sendIt(), {
+      url: url(`${path}/payments/${payment?.id ?? ''}`),
+      read: url(path),
+      bodies: [split([[other, 500_000]], 'Synthetic reason.'), split([])],
+      timeOf: (detail) => detail.payments[0]?.updatedAt,
+    });
   });
 });
 

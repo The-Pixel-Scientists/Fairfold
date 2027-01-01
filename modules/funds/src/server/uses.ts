@@ -33,7 +33,8 @@ import {
   type Book,
   type FundedUse,
 } from './book.ts';
-import { fundsDb, pageOf, type Args, type FundsDependencies, type Tx } from './context.ts';
+import { fundsDb, iso, pageOf, type Args, type FundsDependencies, type Tx } from './context.ts';
+import { chosenAt } from './last-changes.ts';
 
 export interface AwardParams {
   readonly params: { readonly awardId: string };
@@ -66,6 +67,7 @@ const allocated = (share: Share, sourceKind: string, sourceId: string): Allocati
   reason: '',
   sourceKind,
   sourceId,
+  chosenAt: new Date(),
 });
 
 /**
@@ -145,6 +147,7 @@ export function useHandlers(deps: FundsDependencies) {
     return {
       ...toUse(found),
       undatedMinor: use.undatedMinor,
+      updatedAt: iso(chosenAt(shares)),
       payments: use.flows
         .toSorted((a, b) => a.on.localeCompare(b.on) || a.id.localeCompare(b.id))
         .map((payment) => {
@@ -155,6 +158,7 @@ export function useHandlers(deps: FundsDependencies) {
             amountMinor: payment.amountMinor,
             state: payment.state,
             own: given !== undefined,
+            updatedAt: iso(chosenAt(given ?? [])),
             funds:
               given?.map(plainShare) ??
               flows.flatMap((flow) => {

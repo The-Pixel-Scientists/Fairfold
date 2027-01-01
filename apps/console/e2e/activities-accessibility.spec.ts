@@ -482,6 +482,7 @@ const oneProject = {
     closed: false,
     funds: [],
     undatedMinor: 0,
+    updatedAt: '1970-01-01T00:00:00.000Z',
     payments: [],
   }),
   'GET /console/project-outcomes': ok({

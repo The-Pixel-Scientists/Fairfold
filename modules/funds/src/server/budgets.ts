@@ -15,10 +15,12 @@ import {
   changesBetween,
   constraintOf,
   fundsDb,
+  iso,
   type Args,
   type FundsDependencies,
   type Tx,
 } from './context.ts';
+import { NEVER } from './last-changes.ts';
 import { choosePeriod } from './periods.ts';
 
 export function budgetHandlers(deps: FundsDependencies) {
@@ -28,6 +30,7 @@ export function budgetHandlers(deps: FundsDependencies) {
       setMinor: budget?.setMinor ?? null,
       movedMinor: budget?.movedMinor ?? 0,
       note: budget?.note ?? '',
+      updatedAt: iso(budget?.updatedAt ?? NEVER),
       figures: periodFigures(book, fundId, period),
     };
   };
@@ -143,6 +146,9 @@ export function budgetHandlers(deps: FundsDependencies) {
       action: 'funds.fund.budget_set',
       entityId: fundId,
       changes: { 'funds.budget.period_id': { after: periodId }, ...changes },
+      ...(before === undefined || before.note === note
+        ? {}
+        : { earlier: { 'funds.budget.note': before.note } }),
     });
     return readFundBudgets(tx, fundId);
   }

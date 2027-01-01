@@ -56,6 +56,7 @@ const budgets = {
       setMinor: 200_000,
       movedMinor: 0,
       note: 'Agreed in March.',
+      updatedAt: '2026-04-01T09:00:00.000Z',
       figures: figures(200_000, 150_000, 80_000),
     },
     {
@@ -63,6 +64,7 @@ const budgets = {
       setMinor: 150_000,
       movedMinor: 0,
       note: '',
+      updatedAt: '2026-04-01T09:00:00.000Z',
       figures: figures(150_000, 150_000),
     },
   ],
@@ -435,6 +437,7 @@ describe('the budgets of a period', () => {
         closedAt: null,
       },
       note: '',
+      updatedAt: '2026-04-01T09:00:00.000Z',
       previousFigures: null,
       ...change,
     });

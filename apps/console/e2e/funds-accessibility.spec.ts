@@ -42,6 +42,7 @@ const year = {
   startsOn: '2026-04-01',
   endsOn: '2027-03-31',
   closedAt: null,
+  updatedAt: '2026-04-01T09:00:00.000Z',
   current: true,
 };
 const lastYear = {
@@ -193,11 +194,13 @@ const payment = {
   amountMinor: 425_000,
   state: 'spent',
   own: false,
+  updatedAt: '1970-01-01T00:00:00.000Z',
   funds: [share(coast, 300_000), share(general, 125_000)],
 };
 const awardPage = {
   ...award,
   undatedMinor: 0,
+  updatedAt: '2026-11-01T09:00:00.000Z',
   payments: [payment, { ...payment, id: uuid(22), on: '2027-06-20', state: 'promised', own: true }],
 };
 
@@ -247,6 +250,7 @@ const rule = {
   fromCapital: false,
   toFund: named(general),
   archived: false,
+  updatedAt: '2026-04-01T09:00:00.000Z',
 };
 const setRule = {
   ...rule,
@@ -473,6 +477,7 @@ async function openCoast(page: Page, under = ''): Promise<void> {
         setMinor: 5_000_000,
         movedMinor: 200_000,
         note: '',
+        updatedAt: '2026-04-01T09:00:00.000Z',
         figures: coast.figures,
       })),
     }),
@@ -681,6 +686,7 @@ const states = [
             setMinor: 5_000_000,
             movedMinor: 200_000,
             note: '',
+            updatedAt: '2026-04-01T09:00:00.000Z',
             figures: fund.figures,
             previousFigures: figures(4_000_000, 4_000_000),
           })),

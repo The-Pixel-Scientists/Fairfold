@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +26,7 @@ import {
   PAYMENT,
   period,
   refused,
+  refusedOnce,
   session,
   settings,
   stubFetch,
@@ -131,6 +133,29 @@ describe('the funds an award draws on', () => {
     expect(screen.queryByLabelText('Why you are going ahead')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Save funds' }));
     expect(await screen.findByLabelText('Why you are going ahead')).toBeTruthy();
+  });
+
+  it('says when somebody else has chosen since, keeps the split, and saves it when told to again', async () => {
+    const openedAt: (string | null)[] = [];
+    const savedAt = '2026-12-02T09:00:00.000Z';
+    stubFetch({
+      ...page,
+      [check]: ok({ funds: [] }),
+      [save]: refusedOnce(openedAt, award({ updatedAt: savedAt })),
+    });
+    open(`/funds/awards/${AWARD}`, manager);
+    await userEvent.selectOptions(await screen.findByLabelText('Fund'), COAST);
+    const button = screen.getByRole('button', { name: 'Save funds' });
+    await userEvent.click(button);
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText<HTMLSelectElement>('Fund').value).toBe(COAST);
+    await userEvent.click(button);
+    expect(await screen.findByText('The funds for this award are saved.')).toBeTruthy();
+    // The form stays open, so its next save is from the copy it has just saved.
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(openedAt).toEqual([award().updatedAt, null, savedAt]);
+    });
   });
 
   it('gives a payment funds of its own, with its problems beside its own fields', async () => {

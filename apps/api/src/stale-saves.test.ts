@@ -63,12 +63,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/forms/:formId/settings': 'TODO',
   'PUT /console/forms/:formId/watch': 'TODO',
   'PUT /portal/forms/:formId/draft': 'TODO',
-  // Fund Accounting
-  'PUT /console/award-funds/:awardId': 'TODO',
-  'PUT /console/award-funds/:awardId/payments/:paymentId': 'TODO',
-  'PUT /console/fund-charge-rules/:ruleId': 'TODO',
-  'PUT /console/fund-periods/:periodId': 'TODO',
-  'PUT /console/funds/:fundId/budgets/:periodId': 'TODO',
   // Funding Map
   'PUT /console/funding-map/organisations/:organisationId/matches': 'TODO',
   'PUT /console/funding-map/stages/:stageId': 'TODO',

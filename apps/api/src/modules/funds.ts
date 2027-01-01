@@ -16,6 +16,8 @@ import { funderToday } from '@pixel-scientists/db';
 import { projectUses } from '@pixel-scientists/dca/server';
 import { fundsRoutes } from '@pixel-scientists/funds/contracts';
 import {
+  allocationChange,
+  budgetChange,
   fundsErasure,
   fundsHandlers,
   fundsRepoint,
@@ -115,7 +117,7 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
             input: { params: { periodId: platform.created(id) } },
           }),
       }),
-      route(fundsRoutes.updatePeriod, handlers.updatePeriod),
+      route(fundsRoutes.updatePeriod, handlers.updatePeriod, changeOf('funds.period', 'periodId')),
       route(fundsRoutes.closePeriod, handlers.closePeriod),
       route(fundsRoutes.reopenPeriod, handlers.reopenPeriod),
       route(fundsRoutes.getPeriodBudgets, handlers.getPeriodBudgets),
@@ -135,7 +137,7 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
       }),
       route(fundsRoutes.getFundMonths, handlers.getFundMonths),
       route(fundsRoutes.getFundBudgets, handlers.getFundBudgets),
-      route(fundsRoutes.setFundBudget, handlers.setFundBudget),
+      route(fundsRoutes.setFundBudget, handlers.setFundBudget, budgetChange),
       route(fundsRoutes.listAccountsFigures, handlers.listAccountsFigures),
       route(fundsRoutes.addAccountsFigure, handlers.addAccountsFigure),
       route(fundsRoutes.removeAccountsFigure, handlers.removeAccountsFigure),
@@ -148,7 +150,11 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
       route(fundsRoutes.endFundCharge, handlers.endFundCharge),
       route(fundsRoutes.listChargeRules, handlers.listChargeRules),
       route(fundsRoutes.createChargeRule, handlers.createChargeRule),
-      route(fundsRoutes.changeChargeRule, handlers.changeChargeRule),
+      route(
+        fundsRoutes.changeChargeRule,
+        handlers.changeChargeRule,
+        changeOf('funds.charge_rule', 'ruleId'),
+      ),
       route(fundsRoutes.listDueCharges, handlers.listDueCharges),
       route(fundsRoutes.takeDueCharges, handlers.takeDueCharges),
       route(fundsRoutes.listDonorViews, handlers.listDonorViews),
@@ -158,8 +164,8 @@ export const fundsComposition: ModuleFactory = ({ platform }) => {
       route(fundsRoutes.listAwardFunds, handlers.listAwardFunds),
       route(fundsRoutes.getAwardFunds, handlers.getAwardFunds),
       route(fundsRoutes.checkAwardFunds, handlers.checkAwardFunds),
-      route(fundsRoutes.setAwardFunds, handlers.setAwardFunds),
-      route(fundsRoutes.setPaymentFunds, handlers.setPaymentFunds),
+      route(fundsRoutes.setAwardFunds, handlers.setAwardFunds, allocationChange('awardId')),
+      route(fundsRoutes.setPaymentFunds, handlers.setPaymentFunds, allocationChange('paymentId')),
       route(fundsRoutes.listMoves, handlers.listMoves),
       route(fundsRoutes.getMove, handlers.getMove),
       route(fundsRoutes.requestMove, handlers.requestMove, {
