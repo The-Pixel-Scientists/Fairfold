@@ -10,6 +10,8 @@ release brought is on the
 
 - The profile's history keeps what was added and later removed: a person, a
   year, a bank account or a detail of your own.
+- A document an organisation gave no answer about no longer reaches the funder
+  as one it said it does not have. Copies already received are put right.
 
 ## v1.2.3
 
