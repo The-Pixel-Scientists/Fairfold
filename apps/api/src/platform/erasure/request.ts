@@ -31,7 +31,7 @@ import type { MemberContext } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler, Replay } from '../../routes/register.ts';
-import { erasureQueue } from './job.ts';
+import { erasureQueue, stillOpen } from './job.ts';
 import type { Contribution } from './registry.ts';
 import { countsFromChanges, withoutMonitoringCount } from './status.ts';
 
@@ -62,18 +62,23 @@ async function openMemberships(tx: TenantTransaction, accountIds: readonly strin
     .selectFrom('app.membership')
     .select(['id', 'roles', 'status'])
     .where('user_id', 'in', accountIds)
-    .where('status', '<>', 'removed')
+    .where(stillOpen)
     .orderBy('id')
     .forNoKeyUpdate()
     .execute();
 }
 
-/** Staff leave through the membership flow first. Every console role makes a member staff, a funder's own included (issue 90). */
-const isStaff = ({ roles }: { readonly roles?: unknown }): boolean =>
-  (roles as string[]).some((name) => isRoleOf(name, 'console'));
+/**
+ * Staff leave through the membership flow first. Every console role makes a member staff, a
+ * funder's own included (issue 90), until they have left.
+ */
+const isStaff = ({ roles, status }: Record<string, unknown>): boolean =>
+  status !== 'removed' && (roles as string[]).some((name) => isRoleOf(name, 'console'));
 
 /**
- * Ends a membership that only the portal used, as any removal is made: an
+ * Ends a membership that only the portal used, as any removal is made, or
+ * what somebody who left the team still did there, by taking its portal roles
+ * and keeping the record that they were staff: an
  * erasure refuses while the account may still sign in here. Only this
  * tenant's sessions end, and signing in again later starts them afresh.
  */
@@ -81,13 +86,18 @@ async function endMembership(
   auth: ErasureAuth,
   tx: TenantTransaction,
   context: MemberContext,
-  { id, status }: Record<string, unknown>,
+  { id, status, roles }: Record<string, unknown>,
 ): Promise<void> {
   const membershipId = String(id);
+  const left = status === 'removed';
+  const staffRoles = (roles as string[]).filter((name) => isRoleOf(name, 'console'));
   await tx
     .$extendTables<Tables>()
     .updateTable('app.membership')
-    .set({ status: 'removed', updated_by: context.membership.id })
+    .set({
+      ...(left ? { roles: staffRoles } : { status: 'removed' }),
+      updated_by: context.membership.id,
+    })
     .where('id', '=', membershipId)
     .execute();
   await auth.revokeSessionsForMembership(tx, {
@@ -97,9 +107,11 @@ async function endMembership(
     reason: 'membership_removed',
   });
   await context.audit.record({
-    action: 'platform.membership.removed',
+    action: left ? 'platform.membership.roles_changed' : 'platform.membership.removed',
     entityId: membershipId,
-    changes: { 'app.membership.status': { before: status, after: 'removed' } },
+    changes: left
+      ? { 'app.membership.roles': { before: roles, after: staffRoles } }
+      : { 'app.membership.status': { before: status, after: 'removed' } },
   });
 }
 

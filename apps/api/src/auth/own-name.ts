@@ -13,6 +13,7 @@ import { recordPersonChange } from '@pixel-scientists/party/server';
 import { recordAudit } from '../audit/writer.ts';
 import type { RequestContext } from '../context.ts';
 import { ownPerson } from '../modules/own-person.ts';
+import { openTo } from '../membership-status.ts';
 import { ApiError } from '../problems.ts';
 import { route, type Route } from '../routes/register.ts';
 import { sessionOf, type RouteDependencies } from './routes.ts';
@@ -43,7 +44,7 @@ export function ownNameRoutes(deps: RouteDependencies): Route[] {
         .selectFrom('app.membership')
         .select('id')
         .where('user_id', '=', session.userId)
-        .where('status', '=', 'active')
+        .where(openTo(session.app))
         .executeTakeFirst();
       if (member === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
       const personId = await ownPerson(tx, {

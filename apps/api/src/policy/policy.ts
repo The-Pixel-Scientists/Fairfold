@@ -63,6 +63,7 @@ import {
   type RequestSession,
 } from '../context.ts';
 import type { InTenant, TenantTransaction } from '../database.ts';
+import { openTo } from '../membership-status.ts';
 import { recordConfigVersion } from '../platform/config-versions.ts';
 import { ApiError } from '../problems.ts';
 import type { ScopeInput, ScopeResolvers } from './scopes.ts';
@@ -231,7 +232,7 @@ async function nameSession(
   await nameSessionToken(tx, proof.toString('hex'));
 }
 
-/** The caller's active membership and permissions, once the module is on and the permission held; otherwise throws. */
+/** The caller's membership, open to this app, and its permissions, once the module is on and the permission held; otherwise throws. */
 async function admit(
   tx: TenantTransaction,
   session: RequestSession,
@@ -267,7 +268,7 @@ async function admit(
     .selectFrom('app.membership')
     .select(['id', 'roles'])
     .where('user_id', '=', session.userId)
-    .where('status', '=', 'active')
+    .where(openTo(session.app))
     .executeTakeFirst();
   if (membership === undefined) throw refuse(403, 'no_membership');
   await moduleOn();

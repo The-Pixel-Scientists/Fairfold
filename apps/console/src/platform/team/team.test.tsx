@@ -348,6 +348,7 @@ describe('changing a member', () => {
     await user.click(screen.getByRole('button', { name: 'Suspend for Marcus Bell' }));
     const confirm = await screen.findByRole('dialog', { name: 'Suspend Marcus Bell?' });
     expect(confirm.textContent).toContain('They will be signed out of Northfield Foundation now');
+    expect(confirm.textContent).toContain('also use your portal');
     expect(writes(sent)).toEqual([]);
     await user.click(within(confirm).getByRole('button', { name: 'Suspend Marcus Bell' }));
 
@@ -382,6 +383,7 @@ describe('changing a member', () => {
       name: 'Remove Marcus Bell from the team?',
     });
     expect(confirm.textContent).toContain('signed out of Northfield Foundation now');
+    expect(confirm.textContent).toContain('also use your portal');
     await user.click(within(confirm).getByRole('button', { name: 'Remove Marcus Bell' }));
 
     expect(

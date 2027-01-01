@@ -154,13 +154,18 @@ Suspending stops a person signing in without removing them.
 They are signed out now and cannot sign in again until you reinstate them. To
 let them back, choose **Reinstate for** their name.
 
+This is about the staff console. Somebody who also uses your portal, as an
+applicant or a trustee, keeps that and can go on using it. The same is true
+when you remove someone.
+
 ## Remove someone
 
 1. Choose **Remove for** their name.
 2. Confirm. They are signed out now and lose their access.
 
 Events they caused stay in the [audit log](audit-log.md). To bring them back,
-invite them again.
+invite them again. They get the roles you tick then, not the staff roles they
+had before.
 
 ## What the software will not let you do
 

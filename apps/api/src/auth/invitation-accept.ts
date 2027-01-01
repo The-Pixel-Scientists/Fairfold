@@ -8,7 +8,8 @@
 //
 // One tenant transaction, as app_api, locks the invitation, then makes the
 // membership with the invited roles, or reinstates a removed one, or adds
-// them to the active one of an applicant or a trustee; any other active or
+// them to the active one of an applicant or a trustee, who keep their portal
+// roles either way; any other active or
 // suspended membership is refused. It marks the invitation accepted,
 // finds or makes the person through party, and records the events. Inside
 // it, as app_auth, the session is replaced by one with a new id and the auth
@@ -18,6 +19,7 @@
 
 import { withTenant, type Transaction } from '@pixel-scientists/db';
 import { acceptInvitation } from '@pixel-scientists/domain/auth';
+import { isRoleOf } from '@pixel-scientists/domain/platform';
 import { ensurePersonForUser } from '@pixel-scientists/party/server';
 
 import { recordAudit } from '../audit/writer.ts';
@@ -99,12 +101,18 @@ async function joinTeam(
     };
   }
   if (current.status !== 'removed') return undefined;
+  // The staff roles they had are gone for good; what they do in the portal is not.
+  const roles = [...current.roles.filter((role) => isRoleOf(role, 'portal')), ...invitation.roles];
   await db
     .updateTable('app.membership')
-    .set({ ...by, status: 'active' })
+    .set({ ...by, roles, status: 'active' })
     .where('id', '=', current.id)
     .execute();
-  return { id: current.id, action: 'reinstated', roles: { after: invitation.roles } };
+  return {
+    id: current.id,
+    action: 'reinstated',
+    roles: { before: current.roles, after: roles },
+  };
 }
 
 export function invitationRoutes(deps: RouteDependencies): Route[] {

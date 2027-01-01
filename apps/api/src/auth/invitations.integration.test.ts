@@ -391,15 +391,35 @@ describe('acceptInvitation', { timeout: 60_000 }, () => {
     await expect(invite(tenant, admin, person.email)).rejects.toMatchObject({ status: 409 });
   });
 
-  it('reinstates a removed membership with the invited roles', async () => {
+  it('reinstates a removed membership with the invited roles and its portal ones (#1199)', async () => {
     const person = await addAccount();
-    const membership = await addMembership(tenant, person.userId, ['applicant'], 'removed');
+    const membership = await addMembership(
+      tenant,
+      person.userId,
+      ['applicant', 'reviewer'],
+      'removed',
+    );
     const { token } = await invite(tenant, admin, person.email, ['programme_manager']);
     expect((await accept(token, await sessionFor(person.userId, tenant))).statusCode).toBe(200);
     const rows = await rowsIn(tenant, 'SELECT status, roles FROM app.membership WHERE id = $1', [
       membership,
     ]);
-    expect(rows).toEqual([{ status: 'active', roles: ['programme_manager'] }]);
+    const roles = ['applicant', 'programme_manager'];
+    expect(rows).toEqual([{ status: 'active', roles }]);
+    // The log says what they had before as well (#1203).
+    expect(
+      await rowsIn(
+        tenant,
+        `SELECT action, changes FROM app.audit_event
+          WHERE entity_id = $1 AND action LIKE 'platform.membership.%'`,
+        [membership],
+      ),
+    ).toEqual([
+      {
+        action: 'platform.membership.reinstated',
+        changes: { 'app.membership.roles': { before: ['applicant', 'reviewer'], after: roles } },
+      },
+    ]);
   });
 
   it('answers every refusal with the same 404 and changes nothing', async () => {

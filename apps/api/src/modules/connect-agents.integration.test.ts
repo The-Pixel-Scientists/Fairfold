@@ -990,6 +990,25 @@ describe('ending access', () => {
     expect(event?.actor_kind).toBe('system');
   });
 
+  it('ends when the member leaves the team, though they still apply in the portal (#1199)', async () => {
+    for (const status of ['suspended', 'removed']) {
+      const member = await addMember(a, 'console', 'programme_manager');
+      const setTo = (value: string) =>
+        rowsOf(
+          a,
+          "UPDATE app.membership SET status = $2, roles = '{applicant,programme_manager}' WHERE id = $1 RETURNING 1",
+          [member.membershipId, value],
+        );
+      const tokens = await connect(member, agentA);
+      await setTo(status);
+      expect((await mcp(tokens.access_token, 'tools/list')).statusCode, status).toBe(401);
+      expect((await refresh(agentA, tokens.refresh_token)).statusCode, status).toBe(401);
+      // Being let back in does not bring it back.
+      await setTo('active');
+      expect((await mcp(tokens.access_token, 'tools/list')).statusCode, status).toBe(401);
+    }
+  });
+
   it('stops for everyone while agent access is off for the tenant, and for a removed agent', async () => {
     const agent = await setUp(adminA);
     const removed = await connect(managerA, agent);

@@ -596,7 +596,7 @@ describe("a trustee's own pages", () => {
 
   it('open by invitation to the address it was sent to, once, and close when access ends', async () => {
     const email = `mary-${randomUUID()}@example.org`;
-    const { person, account } = await setUp(email);
+    const { person, account, own } = await setUp(email);
     expect(await standing(person)).toMatchObject({ status: 'none', confirmationDue: true });
     const invite = { personId: person, email };
     // Letting someone in asks for a fresh sign-in, and only administrators may.
@@ -630,6 +630,19 @@ describe("a trustee's own pages", () => {
     expect(
       await answer<TrusteeHome>(send('GET', '/portal/board', undefined, account)),
     ).toMatchObject({ boards: [{ role: 'Trustee' }], upcoming: [{ title: 'Quarterly meeting' }] });
+    // Leaving the team, which they were in as well, leaves their board pages (#1199).
+    const setTo = (status: string, roles: string[]) =>
+      rowsOf(
+        t.tenantA,
+        'UPDATE app.membership SET status = $2, roles = $3 WHERE id = $1 RETURNING 1',
+        [account.membershipId, status, roles],
+      );
+    for (const status of ['suspended', 'removed']) {
+      await setTo(status, ['applicant', 'trustee', 'reviewer']);
+      await answer(send('GET', '/portal/board', undefined, account));
+      await answer(send('GET', `/portal/board/meetings/${own.id}`, undefined, account));
+    }
+    await setTo('active', ['applicant', 'trustee']);
     const access = await standing(person);
     expect(access).toMatchObject({ status: 'active' });
     await answer(stepped('POST', `${ACCESS}/${access?.accessId ?? ''}/end`));
