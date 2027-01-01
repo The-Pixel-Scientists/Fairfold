@@ -321,7 +321,11 @@ export function storyHandlers(deps: EngageDependencies) {
       .where('consent_id', '=', consent.id)
       .executeTakeFirst();
     if (shown !== undefined) throw deps.refuse(409, engageRefusals.consentShown);
-    await context.audit.record({ action: 'engage.story_consent.removed', entityId: consent.id });
+    await context.audit.record({
+      action: 'engage.story_consent.removed',
+      entityId: consent.id,
+      changes: { 'engage.story_consent.story_id': { before: story.id } },
+    });
     await engageDb(tx).deleteFrom('engage.story_consent').where('id', '=', consent.id).execute();
     return toStory(tx, story);
   }

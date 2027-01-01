@@ -10,6 +10,7 @@ release brought is on the
 
 - A decision on a member's development record is refused if the record or its
   decision has changed since the page was opened.
+- A member's history shows an entry they removed from their development record.
 
 ## v1.2.3
 

@@ -664,6 +664,19 @@ describe('naming referees on the portal', () => {
     const { references } = await get<References>(list);
     const emptied = await answer<References>(send('DELETE', `${list}/${references[0]?.id ?? ''}`));
     expect(emptied).toMatchObject({ references: [], named: [] });
+    // The history still says that each was there and was taken out, and never who (#1211).
+    const { events: seen } = await get<{ events: { action: string; entityId: string }[] }>(
+      `/candidates/${mine.id}/history`,
+    );
+    expect(seen.map(({ action, entityId }) => [action, entityId])).toEqual(
+      expect.arrayContaining([
+        ['people.named_referee.added', second?.id],
+        ['people.named_referee.removed', second?.id],
+        ['people.named_referee.removed', first?.id],
+        ['people.reference.removed', references[0]?.id],
+      ]),
+    );
+    expect(JSON.stringify(seen)).not.toMatch(/Referee"|example\.org/);
     for (const action of ['people.named_referee.added', 'people.named_referee.removed']) {
       const logged = await events(t.tenantA, action);
       expect(logged.map((event) => event.entity_id)).toContain(second?.id);

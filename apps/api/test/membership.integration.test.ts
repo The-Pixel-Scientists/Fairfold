@@ -2303,6 +2303,9 @@ describe('professional development', () => {
     expect((await send('DELETE', `${files}/${file.id}`, undefined, account)).statusCode).toBe(204);
     await answer(send('DELETE', `/development/activities/${activityId}`, undefined, account));
     expect((await get<MyDevelopment>('/development', account)).year.done).toBe(0);
+    // Removed, it is still in their history, for the same readers (#1211).
+    expect(await told()).toContain(activityId);
+    expect(await told(clerk)).not.toContain(activityId);
   });
 
   it('adds an event they came to once', async () => {

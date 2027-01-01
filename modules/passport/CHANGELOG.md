@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- The profile's history keeps what was added and later removed: a person, a
+  year, a bank account or a detail of your own.
+
 ## v1.2.3
 
 ### Fixed

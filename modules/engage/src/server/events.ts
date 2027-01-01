@@ -665,7 +665,14 @@ export function eventHandlers(deps: EngageDependencies) {
   async function removeAttendee({ tx, context, input }: Args<AttendeeParams>): Promise<Event> {
     const event = await open(tx, input.params.eventId);
     const attendee = await readAttendee(tx, input.params);
-    await context.audit.record({ action: 'engage.event_attendee.removed', entityId: attendee.id });
+    await context.audit.record({
+      action: 'engage.event_attendee.removed',
+      entityId: attendee.id,
+      changes: {
+        'engage.event_attendee.event_id': { before: event.id },
+        'engage.event_attendee.status': { before: attendee.status },
+      },
+    });
     await engageDb(tx).deleteFrom('engage.event_attendee').where('id', '=', attendee.id).execute();
     return toEvent(tx, event);
   }

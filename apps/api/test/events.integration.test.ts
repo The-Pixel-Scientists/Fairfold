@@ -322,6 +322,25 @@ describe('events', () => {
     expect(change.detail).toBe(engageRefusals.eventCancelled);
   });
 
+  it('keeps in its history somebody who was taken off it (#1211)', async () => {
+    const event = await anEvent();
+    const { attendees } = await answer<Event>(record(event.id, await aPerson()));
+    const place = attendees[0]?.id ?? '';
+    await answer<Event>(send('DELETE', `${EVENTS}/${event.id}/attendees/${place}`));
+    const { events } = await answer<{ events: { action: string; changes: object }[] }>(
+      send('GET', `${EVENTS}/${event.id}/history`),
+    );
+    // The event's own id is left out: this is its page.
+    expect(events.slice(0, 2)).toMatchObject([
+      {
+        action: 'engage.event_attendee.removed',
+        changes: { 'engage.event_attendee.status': { before: 'registered' } },
+      },
+      { action: 'engage.event_attendee.added' },
+    ]);
+    expect(Object.keys(events[0]?.changes ?? {})).toEqual(['engage.event_attendee.status']);
+  });
+
   it('keeps in its history what each part was, and drops the words with it (#1111)', async () => {
     const event = await anEvent({ description: 'Meet the partners.' });
     await answer<Event>(

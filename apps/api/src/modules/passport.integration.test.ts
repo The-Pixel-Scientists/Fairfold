@@ -528,7 +528,8 @@ describe('a save made from an old copy', () => {
     expect(said('passport.profile.purpose')).toEqual([details.purpose]);
     expect(said('passport.profile.works_in')).toEqual(['The north']);
     expect(said('passport.extra_detail.answer')).toEqual(['Once a week.', 'Once a month.']);
-    expect(said('passport.profile_person.role')).toEqual(['Co-chair', 'Chair']);
+    // The treasurer taken out of the profile earlier is still in its history (#1211).
+    expect(said('passport.profile_person.role')).toEqual(['Co-chair', 'Chair', 'Treasurer']);
     expect(said('passport.bank_evidence.bank_name')).toEqual(['Example Mutual', 'Example Bank']);
     expect(said('passport.bank_evidence.last_four')).toEqual(['0043', '0042']);
     // The audit log itself is not told the digits, nor what an answer said.
@@ -541,6 +542,57 @@ describe('a save made from an old copy', () => {
     // An answer that is removed takes what it used to say with it.
     await ok('DELETE', `${AT}/extra-details/${extra.id}`);
     expect(JSON.stringify(await ok('GET', at))).not.toContain('Once a week.');
+  });
+
+  it('keeps what was removed in its history, with a name only while there is one (#1211)', async () => {
+    type Seen = { action: string; entityId: string; changes: Record<string, object> };
+    const at = `${AT}/${(await profile()).details?.id ?? ''}/history`;
+    const about = async (id: string) =>
+      (await ok<{ events: Seen[] }>('GET', at)).events
+        .filter(({ entityId }) => entityId === id)
+        .map(({ action, changes }) => ({ action: action.split('.').slice(1).join('.'), changes }));
+    const extra = await ok<{ id: string }>('POST', `${AT}/extra-details`, {
+      label: 'Opening hours',
+      answer: 'Ten to four.',
+    });
+    await ok('PUT', `${AT}/extra-details/${extra.id}`, {
+      label: 'Opening hours',
+      answer: 'Ten to six.',
+    });
+    await ok('DELETE', `${AT}/extra-details/${extra.id}`);
+    // What an answer said goes with it, and the history still says that it was changed.
+    expect(await about(extra.id)).toEqual([
+      {
+        action: 'extra_detail.removed',
+        changes: { 'passport.extra_detail.label': { before: 'Opening hours', after: null } },
+      },
+      { action: 'extra_detail.changed', changes: { 'passport.extra_detail.answer': {} } },
+      { action: 'extra_detail.added', changes: {} },
+    ]);
+
+    const person = await asMigratorIn(tenant.id, (client) =>
+      addPerson(client, tenant, { given_name: 'Perpetua', family_name: 'Lindqvist-Oake' }),
+    );
+    const trustee = await ok<{ id: string }>('POST', `${AT}/people`, {
+      ...seat,
+      personId: person,
+      isMainContact: false,
+    });
+    await ok('DELETE', `${AT}/people/${trustee.id}`);
+    const [gone] = await about(trustee.id);
+    expect(gone).toMatchObject({
+      action: 'profile_person.removed',
+      changes: { 'passport.profile_person.person_id': { before: 'Perpetua Lindqvist-Oake' } },
+    });
+    await asMigratorIn(tenant.id, async (client) => {
+      await client.query(
+        `UPDATE party.person SET given_name = NULL, family_name = NULL, phone = NULL,
+                user_id = NULL, email = id::text || '@erased.invalid' WHERE id = $1`,
+        [person],
+      );
+      await client.query("UPDATE party.party SET status = 'erased' WHERE id = $1", [person]);
+    });
+    expect(JSON.stringify(await about(trustee.id))).not.toContain('Perpetua');
   });
 
   it('is refused for a document, the day it runs out, and its kind', async () => {

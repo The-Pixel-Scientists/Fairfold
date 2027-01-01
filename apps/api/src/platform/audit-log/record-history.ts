@@ -39,7 +39,9 @@ export interface AboutParty {
 
 /**
  * Read the events on the record and on the rows that make it up: a form's
- * versions, say, whose drafts and publishing are events on the version.
+ * versions, say, whose drafts and publishing are events on the version. A
+ * part that can be deleted stays in the history as long as the event of its
+ * removal says whose it was: `{ [column]: { before: id } }` in its changes.
  */
 export interface WithParts {
   /** Each table that holds parts. */
@@ -85,6 +87,66 @@ async function earlierValues(
   return byEvent;
 }
 
+/**
+ * The parts the record had that are gone, from the events that removed them.
+ * Where a tenant has one such record, every event on the table is about it.
+ */
+async function removedParts(
+  tx: TenantTransaction,
+  id: string,
+  parts: readonly Part[],
+): Promise<string[]> {
+  if (parts.length === 0) return [];
+  const rows = await tx
+    .$extendTables<{
+      'app.audit_event': {
+        tenant_id: string;
+        entity_type: string;
+        entity_id: string;
+        changes: unknown;
+      };
+    }>()
+    .selectFrom('app.audit_event')
+    .select('entity_id')
+    .distinct()
+    .where('tenant_id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
+    .where((eb) =>
+      eb.or(
+        parts.map(({ table, column }) =>
+          eb.and([
+            eb('entity_type', '=', table),
+            ...(column === null
+              ? []
+              : [
+                  eb(
+                    eb.fn<string>('jsonb_extract_path_text', [
+                      'changes',
+                      eb.val(`${table}.${column}`),
+                      eb.val('before'),
+                    ]),
+                    '=',
+                    id,
+                  ),
+                ]),
+          ]),
+        ),
+      ),
+    )
+    .execute();
+  return rows.map((row) => row.entity_id);
+}
+
+/** Without the change that only says a part is this record's own, which its page says already. */
+const withoutOwn = (changes: Event['changes'], own: ReadonlySet<string>, id: string) =>
+  Object.fromEntries(
+    Object.entries(changes).filter(
+      ([field, { before, after }]) =>
+        !own.has(field) ||
+        [before, after].some((value) => value !== undefined && value !== null && value !== id) ||
+        (before === undefined && after === undefined),
+    ),
+  );
+
 const withEarlier = (
   changes: Event['changes'],
   said: ReadonlyMap<string, string> | undefined,
@@ -115,10 +177,16 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
       .executeTakeFirst();
     if (found === undefined) throw new ApiError(404, undefined, { reason: 'not_found' });
     const parts: { id: string }[] = [];
-    for (const { table: from, column, permission, until } of scope !== undefined && 'parts' in scope
-      ? [scope.parts].flat()
-      : []) {
+    const whole: Part[] = [];
+    const own = new Set<string>();
+    for (const part of scope !== undefined && 'parts' in scope ? [scope.parts].flat() : []) {
+      const { table: from, column, permission, until } = part;
       if (permission !== undefined && !context.membership.permissions.has(permission)) continue;
+      if (column !== null) own.add(`${from}.${column}`);
+      // A row that is gone cannot say whether everyone may see it yet.
+      if (until === undefined || context.membership.permissions.has(until.permission)) {
+        whole.push(part);
+      }
       let rows = tx
         .$extendTables<Record<string, { id: string } & Record<string, string>>>()
         .selectFrom(from)
@@ -129,6 +197,8 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
       }
       parts.push(...(await rows.execute()));
     }
+    const here = new Set([id, ...parts.map((part) => part.id)]);
+    const gone = (await removedParts(tx, id, whole)).filter((part) => !here.has(part));
     const about = scope !== undefined && 'module' in scope ? scope : undefined;
     const page = await readAuditPage(
       tx,
@@ -140,14 +210,17 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
       context.membership.permissions,
       {
         ...(input.query.field === undefined ? {} : { field: input.query.field }),
-        ...(parts.length === 0 ? {} : { alsoEntityIds: parts.map((part) => part.id) }),
+        ...(parts.length + gone.length === 0
+          ? {}
+          : { alsoEntityIds: [...parts.map((part) => part.id), ...gone] }),
       },
     );
     const said = await withNamesInLists(
       tx,
       await earlierValues(
         tx,
-        page.events.map((event) => event.id),
+        // What a part's personal and free text said goes with it: only the event's own words stay.
+        page.events.filter((event) => !gone.includes(event.entityId)).map((event) => event.id),
       ),
     );
     const events = await withNames(tx, page.events, context.membership.permissions, {
@@ -161,7 +234,7 @@ export function recordHistory(table: string, param: string, scope?: AboutParty |
         entityType: event.entityType,
         entityId: event.entityId,
         actor: event.actor,
-        changes: withEarlier(event.changes, said.get(event.id)),
+        changes: withEarlier(withoutOwn(event.changes, own, id), said.get(event.id)),
       })),
       nextCursor: page.nextCursor,
     };

@@ -1338,6 +1338,12 @@ describe('a story', () => {
       send('DELETE', `${STORIES}/${off.id}/consents/${String(taken.consents[0]?.id)}`),
     );
     expect(await earlierRows(off.id)).toBe(0);
+    // Its history says that somebody was taken off it, and not who (#1211).
+    const { events: seen } = await answer<{ events: { action: string; changes: object }[] }>(
+      send('GET', `${STORIES}/${off.id}/history`),
+    );
+    expect(seen[0]).toMatchObject({ action: 'engage.story_consent.removed', changes: {} });
+    expect(JSON.stringify(seen)).not.toContain(kept.id);
     await answer<Story>(send('POST', `${STORIES}/${live.id}/publish`));
     const request = await asMigratorIn(t.tenantA.id, (client) =>
       addErasureRequest(client, t.tenantA, t.adminA.membershipId, erased.id),
