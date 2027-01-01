@@ -62,7 +62,7 @@ services:
     restart: unless-stopped
 
   mailpit:
-    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 'false'
       MP_SMTP_AUTH_ALLOW_INSECURE: 'true'
@@ -106,7 +106,7 @@ services:
     # ClamAV 1.5.4, built 2026-09-21 with the signatures of 2026-09-20. Those
     # seed the empty clamav-data volume on the first start, and freshclam
     # updates them each time the container starts.
-    image: clamav/clamav:1.5.4@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e
+    image: clamav/clamav:1.5.5@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
     environment:
       # Anything clamd cannot fully scan counts as not clean (ADR 0005).
       # StreamMaxLength stays at or above the upload limit.
