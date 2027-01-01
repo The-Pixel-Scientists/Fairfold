@@ -34,6 +34,7 @@ export const roles = {
       'platform.approvals.decide',
       'grants.documents.manage',
       'grants.history.load',
+      'grants.variations.exceed',
       'platform.imports.use',
       'platform.rates.manage',
       'platform.retention.manage',

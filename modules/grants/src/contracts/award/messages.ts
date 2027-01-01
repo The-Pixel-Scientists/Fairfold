@@ -61,6 +61,8 @@ export const awardMessages = {
     'The grantee has accepted the agreement, so its payments change through a variation. Ask for one below.',
   variationWaiting:
     'A variation of this award is waiting already. Settle it before you ask for another.',
+  raisePastAuthority:
+    'This raises the award past what you may approve. Ask an administrator who can approve variations, or someone whose authority covers it.',
   variationNotWaiting: 'This variation is not waiting any more.',
   variationNotApproved:
     'This variation has not been approved yet. It is applied once it has its approvals.',

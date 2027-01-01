@@ -7,7 +7,12 @@
 // approves, one a board decides that names the board's decision, one no
 // rule covers, and a change that sends an award back for approval.
 
-import type { Award, DecisionList, ReleaseResult } from '@pixel-scientists/grants/contracts';
+import {
+  awardMessages,
+  type Award,
+  type DecisionList,
+  type ReleaseResult,
+} from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addOrganisation } from '../../../packages/db/test/party/fixtures.ts';
@@ -33,8 +38,8 @@ let trustees: string;
 type Authority = NonNullable<DecisionList['submissions'][number]['authority']>;
 
 /** A programme manager of tenant A with a session the database knows. */
-async function signedIn(): Promise<Member> {
-  const actor = await addActor(t.tenantA, ['programme_manager']);
+async function signedIn(roles: readonly string[] = ['programme_manager']): Promise<Member> {
+  const actor = await addActor(t.tenantA, roles);
   return {
     userId: actor.userId,
     membershipId: actor.id,
@@ -480,6 +485,44 @@ describe('an award under delegated authority', () => {
     // The panel holds the authority for £8,000.
     const seen = await answer<Award>(t.send(panel, 'GET', `/console/submissions/${a}/award`));
     expect(seen.variations[0]?.past?.authority ?? false).toBe(false);
+  });
+
+  it('stops a raise being approved past the authority of whoever approves, but for an administrator', async () => {
+    const raised = async () => {
+      const { a } = await aRound();
+      await answer(t.record(a, accepted(4_000), recorder));
+      const { variations } = await answer<Award>(
+        t.send(recorder, 'POST', `/console/submissions/${a}/variations`, {
+          reason: 'Synthetic: a raise.',
+          awardMinor: 8_000_00,
+          payments: [],
+        }),
+      );
+      return (member: Member, action = 'approve') =>
+        t.send(
+          member,
+          'POST',
+          `/console/submissions/${a}/variations/${variations[0]?.id ?? ''}/${action}`,
+          action === 'approve' ? undefined : { reasonCode: 'outside_policy' },
+          'console',
+          new Date(),
+        );
+    };
+    const settle = await raised();
+    // Programme managers hold the authority for £5,000, and no more.
+    const beyond = await signedIn();
+    const refused = await settle(beyond);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<{ detail: string }>().detail).toBe(awardMessages.raisePastAuthority);
+    // The panel holds the authority for £8,000.
+    expect((await answer<Award>(settle(panel))).awardMinor).toBe(8_000_00);
+
+    const administrator = await signedIn(['tenant_admin', 'programme_manager']);
+    const again = await raised();
+    expect((await answer<Award>(again(administrator))).awardMinor).toBe(8_000_00);
+    // Turning one down is anybody's who approves variations.
+    const third = await raised();
+    expect((await answer<Award>(third(beyond, 'reject'))).awardMinor).toBe(4_000_00);
   });
 
   it('the database refuses to release an award whose request is not approved', async () => {

@@ -689,7 +689,7 @@ const reasonOptions = rejectionReasons.map((code) => ({
   label: rejectionReasonLabels[code],
 }));
 
-/** Each limit a variation goes past, for whoever approves it (#1074). It can still be approved. */
+/** Each limit a variation goes past, for whoever approves it (#1074). Only the last stops anybody. */
 const pastWords = (
   { maximumMinor, budget, authority }: NonNullable<Variation['past']>,
   awardMinor: number,
@@ -705,7 +705,7 @@ const pastWords = (
       ]),
   ...(authority
     ? [
-        `Your delegated authority would not let you approve an award of ${pounds(awardMinor, currency)} alone. It has no rule for changes to an award, so it does not stop you here.`,
+        `Your delegated authority does not let you approve an award of ${pounds(awardMinor, currency)} alone.`,
       ]
     : []),
 ];
@@ -726,6 +726,7 @@ function VariationRow({
 }) {
   const words = useWording();
   const canApprove = useCan('grants.variations.approve');
+  const canExceed = useCan('grants.variations.exceed');
   const canChange = useCan('grants.decisions.record');
   const stepUp = useStepUp();
   const [reason, setReason] = useState<RejectionReason | ''>('');
@@ -797,16 +798,23 @@ function VariationRow({
       )}
       {decidable && (
         <div className="flex flex-col gap-3">
-          <div>
-            <Button
-              variant="primary"
-              onClick={() => {
-                act('approve', 'Your approval is recorded.');
-              }}
-            >
-              Approve this variation
-            </Button>
-          </div>
+          {variation.past?.authority === true && !canExceed ? (
+            <p className="text-body text-ink">
+              You cannot approve this. Ask an administrator who can approve variations, or someone
+              whose authority covers it.
+            </p>
+          ) : (
+            <div>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  act('approve', 'Your approval is recorded.');
+                }}
+              >
+                Approve this variation
+              </Button>
+            </div>
+          )}
           <div className="flex flex-wrap items-end gap-2">
             <FormField id={`reject-${variation.id}`} label="Or reject it, with a reason">
               <Select

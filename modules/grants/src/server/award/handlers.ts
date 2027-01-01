@@ -94,7 +94,7 @@ import {
   whoMaySign,
 } from './signatures.ts';
 import { tellingSigners, tellWhoOffered, writeAboutAgreement } from './signers.ts';
-import { limitsPassed } from './limits.ts';
+import { limitsPassed, raiseNeedsAdministrator } from './limits.ts';
 import { withdrawnOffers } from './status.ts';
 import { awardDb, currentAward, isClosed, type StoredPayment } from './tables.ts';
 import { funderToday } from '@pixel-scientists/db';
@@ -1067,6 +1067,17 @@ export function awardHandlers(
   }: AwardArgs<VariationParams>): Promise<Award> {
     const { application, award } = await openAward(tx, input.params.submissionId);
     const row = await waitingVariation(tx, application.id, input.params.variationId);
+    const raisedTo = row.kind === 'dates' ? 0 : Number(row.award_after_minor);
+    if (
+      raisedTo > award.awardMinor &&
+      (await raiseNeedsAdministrator(
+        context,
+        raisedTo,
+        await applicationCurrency(tx, application.id),
+      ))
+    ) {
+      throw deps.refuse(409, awardMessages.raisePastAuthority);
+    }
     const decided = await context.workflow.decide(row.approval_request_id, { outcome: 'approve' });
     if (decided.status === 'approved') {
       await tellingSigners(tx, deps, context, application.id, () =>

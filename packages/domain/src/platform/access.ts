@@ -275,6 +275,12 @@ export const permissions = {
     label: 'Approve variations of agreed awards',
     scopes: ['tenant'],
   },
+  'grants.variations.exceed': {
+    app: 'console',
+    label:
+      'Approve a raise to an award beyond your own delegated authority, where you may approve variations',
+    scopes: ['tenant'],
+  },
   'grants.documents.manage': {
     app: 'console',
     label: 'Link documents and load historic files',
@@ -1092,6 +1098,7 @@ export const decidingPermissions = [
   'grants.decisions.record',
   'grants.decisions.release',
   'grants.variations.approve',
+  'grants.variations.exceed',
   'grants.programmes.approve',
   'grants.stage_moves.approve',
   'platform.approvals.decide',

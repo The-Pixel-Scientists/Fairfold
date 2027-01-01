@@ -3,8 +3,9 @@
 // What a raise to an award would go past (#1074): its round's largest award,
 // the round's budget, and the reader's own authority to approve an award of
 // that size, where the delegated authority has rules for awards and none for
-// variations. A funder may mean to go over, so nothing here refuses: whoever
-// approves the variation is told.
+// variations. A funder may mean to go over the first two, so whoever approves
+// the variation is told of them and no more. Only an administrator approves
+// past their own authority (raiseNeedsAdministrator).
 
 import type { Variation } from '../../contracts/index.ts';
 import type { AwardWorkflow } from '../decisions/context.ts';
@@ -72,6 +73,22 @@ export async function limitsPassed(
   };
   return past.maximumMinor === null && past.budget === null && !past.authority ? undefined : past;
 }
+
+/**
+ * Whether a raise to `awardMinor` is more than the member may approve: past
+ * their own authority, and they are not an administrator, whose role lets them
+ * go beyond it.
+ */
+export const raiseNeedsAdministrator = async (
+  context: {
+    readonly membership: { readonly id: string; readonly permissions: ReadonlySet<string> };
+    readonly workflow: Pick<AwardWorkflow, 'authority' | 'holds'>;
+  },
+  awardMinor: number,
+  currency: string,
+): Promise<boolean> =>
+  !context.membership.permissions.has('grants.variations.exceed') &&
+  (await isPastAuthority(context, awardMinor, currency));
 
 /** Whether awards have rules, variations none, and the reader could not approve an award this size alone. */
 async function isPastAuthority(

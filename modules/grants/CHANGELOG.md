@@ -40,8 +40,9 @@ release brought is on the
   the first payment.
 - A grant's status applies from its own day, here, in 360Giving and on the public
   funding page.
-- An approver is told when a raise passes the round's largest award, its budget or
-  their own authority.
+- An approver is told when a raise passes the round's largest award or its budget.
+  One past their own authority needs an administrator, or somebody whose
+  authority covers it.
 - The history keeps what each budget line and instalment said before, and the
   terms of every offer of an agreement (migration 0601).
 - A budget or payment schedule can't be saved from an older copy.
