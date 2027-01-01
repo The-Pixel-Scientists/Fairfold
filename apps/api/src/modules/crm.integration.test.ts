@@ -13,6 +13,7 @@ import { addReleased } from '../../../../packages/db/test/grants/decision-fixtur
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectChecksItsCopy } from '../../test/opened-at.ts';
 import { rowsOf } from '../../test/programme-api.ts';
 import { addMember, events, type Member } from '../../test/settings-api.ts';
 import { expectLooksMissing, smtpTestSettings, testAuth, testSession } from '../../test/support.ts';
@@ -81,7 +82,7 @@ afterAll(async () => {
   await database.close();
 });
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** A request as `member`, with an idempotency key on a POST and a recent sign-in when asked. */
 const send = (
@@ -89,13 +90,18 @@ const send = (
   method: Method,
   url: string,
   payload?: unknown,
-  { key = randomUUID(), recent = false } = {},
+  {
+    key = randomUUID(),
+    recent = false,
+    openedAt,
+  }: { key?: string; recent?: boolean; openedAt?: string | undefined } = {},
 ) =>
   api.inject({
     method,
     url: `/api${url}`,
     headers: {
       ...(method === 'POST' ? { 'idempotency-key': key } : {}),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
       ...auth.as({
         app: member.app,
         session: testSession({
@@ -362,6 +368,29 @@ describe('lists', () => {
       changed: 1,
       unchanged: 0,
     });
+  });
+
+  it('refuses a rename from a copy that is out of date, and its event says what it was called', async () => {
+    const name = `Partners ${randomUUID()}`;
+    const { id } = await answer<{ id: string }>(
+      send(managerA, 'POST', '/console/crm/lists', { name }),
+      201,
+    );
+    const path = `/console/crm/lists/${id}`;
+    await expectChecksItsCopy<{ updatedAt: string }>({
+      read: () => answer(send(managerA, 'GET', path)),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        send(managerA, 'PATCH', path, { name: `${name} ${String(turn)}` }, { openedAt }),
+    });
+    const { rows } = await asMigratorIn(tenantA.id, (client) =>
+      client.query<{ was: string }>(
+        `SELECT changes #>> '{crm.list.name,before}' AS was FROM app.audit_event
+          WHERE action = 'crm.list.updated' AND entity_id = $1 ORDER BY occurred_at`,
+        [id],
+      ),
+    );
+    expect(rows.map(({ was }) => was)).toEqual([name, `${name} 1`]);
   });
 
   it('keeps a list, and a party, inside the tenant', async () => {

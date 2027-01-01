@@ -212,6 +212,7 @@ export const crm = {
     cc_addresses: personal,
     body: personal,
     body_cut: internal,
+    grants_changed_at: internal,
     erased_at: internal,
     created_at: internal,
   },

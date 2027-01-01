@@ -30,10 +30,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/bid-manager/funds/:fundId': 'TODO',
   'PUT /console/bid-manager/stage-order': 'TODO',
   'PUT /console/bid-manager/stages/:stageId': 'TODO',
-  // CRM
-  'PATCH /console/crm/lists/:listId': 'TODO',
-  'PUT /console/crm/emails/:emailId/grants': 'TODO',
-  'PUT /console/crm/mail-log': 'TODO',
   // Communications
   'PUT /console/events/:eventId/attendees/:attendeeId': 'TODO',
   'PUT /console/mailing-service/audience': 'TODO',
