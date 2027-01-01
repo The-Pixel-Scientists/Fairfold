@@ -65,6 +65,7 @@ import {
   variationInputSchema,
 } from '../../contracts/index.ts';
 import type { AwardWorkflow } from '../decisions/context.ts';
+import { payingOff } from './paying-off.ts';
 import { refuseFuturePaid, refusePaidByHand, refuseStrayDays } from '../finance/handlers.ts';
 import type { MailSender } from '../decisions/context.ts';
 import type { MessageDependencies } from '../messages/context.ts';
@@ -440,6 +441,15 @@ export function awardHandlers(
       offerWithdrawn,
       paidMinor: schedule.totals.paidMinor,
       repaidMinor,
+      ...(context.membership.permissions.has('grants.decisions.record')
+        ? {
+            owedMinor: sum(
+              ((await deps.payments?.owedOn(tx, applicationId, false)) ?? []).map(
+                ({ leftMinor }) => leftMinor,
+              ),
+            ),
+          }
+        : {}),
       writtenBackMinor,
       stillToPayMinor:
         closeout === undefined && !offerWithdrawn && award.awardMinor !== null
@@ -1220,6 +1230,7 @@ export function awardHandlers(
     context,
     input,
   }: AwardArgs<Submission & { body: RepaymentInput }>): Promise<Award> {
+    const owed = (await deps.payments?.owedOn(tx, input.params.submissionId, true)) ?? [];
     const application = await staffApplication(tx, input.params.submissionId, true);
     if ((await currentAward(tx, application.id)).awardMinor === null) {
       throw deps.refuse(409, awardMessages.notAwarded);
@@ -1249,39 +1260,56 @@ export function awardHandlers(
     }
     // Two people often enter the same line of a bank statement (#1166). The
     // application is locked, so the second of two at once finds the first.
-    const already = before.repayments.some(
+    const alike = before.repayments.filter(
       (row) =>
-        row.status === 'recorded' &&
-        row.amountMinor === amountMinor &&
-        row.receivedOn === receivedOn &&
-        row.reference === reference,
+        row.status === 'recorded' && row.receivedOn === receivedOn && row.reference === reference,
     );
+    // One that paid off what was owed may be recorded in parts.
+    const already =
+      alike.some((row) => row.amountMinor === amountMinor) || repaidIn(alike) === amountMinor;
     if (already && another !== true) {
       throw deps.refuse(409, awardMessages.repaymentAgain, [
         { field: 'another', message: awardMessages.repaymentAgain },
       ]);
     }
-    const { id } = await awardDb(tx)
-      .insertInto('grants.repayment')
-      .values((eb) => ({
-        tenant_id: eb.fn<string>('app.current_tenant_id', []),
-        application_id: application.id,
-        amount_minor: amountMinor,
-        received_on: receivedOn,
-        reference,
-        note,
-        created_by: context.membership.id,
-      }))
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    await context.audit.record({
-      action: 'grants.application.repayment_recorded',
-      entityId: application.id,
-      changes: {
-        'grants.repayment.id': { after: id },
-        'grants.repayment.amount_minor': { after: amountMinor },
-      },
-    });
+    const { parts, heldMinor } = payingOff(amountMinor, owed);
+    // What is owed can never be more than could still come back, or it could never be received.
+    const pastOwed = parts.some(({ owedId }) => owedId === null);
+    if (pastOwed && heldMinor > before.paidMinor - before.repaidMinor - amountMinor) {
+      throw deps.refuse(409, awardMessages.repaymentWriteOff);
+    }
+    for (const part of parts) {
+      const { id } = await awardDb(tx)
+        .insertInto('grants.repayment')
+        .values((eb) => ({
+          tenant_id: eb.fn<string>('app.current_tenant_id', []),
+          application_id: application.id,
+          amount_minor: part.amountMinor,
+          received_on: receivedOn,
+          reference,
+          note,
+          created_by: context.membership.id,
+        }))
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await context.audit.record({
+        action: 'grants.application.repayment_recorded',
+        entityId: application.id,
+        changes: {
+          'grants.repayment.id': { after: id },
+          'grants.repayment.amount_minor': { after: part.amountMinor },
+        },
+      });
+      if (part.owedId !== null) {
+        await deps.payments?.settleOwed(tx, context, {
+          owedId: part.owedId,
+          repaymentId: id,
+          amountMinor: part.amountMinor,
+          receivedOn,
+          reference,
+        });
+      }
+    }
     return view(tx, context, application.id);
   }
 

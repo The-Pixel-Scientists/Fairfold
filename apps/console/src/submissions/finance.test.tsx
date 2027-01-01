@@ -699,6 +699,27 @@ describe('an award after it is made', () => {
     expect(region.getByText('Voided')).toBeTruthy();
   });
 
+  it('says what is owed on the grant, and what a repayment paid off of it (#1221)', async () => {
+    reads({
+      [`GET ${AWARD}/award`]: ok({ ...award, owedMinor: 30_000 }),
+      [`POST ${AWARD}/repayments`]: ok({ ...award, repaidMinor: 25_000, owedMinor: 5_000 }),
+    });
+    const { user, panel } = await openTab();
+    const region = within(await panel.findByRole('region', { name: 'Repayments' }));
+    await user.click(region.getByRole('button', { name: 'Record a repayment' }));
+    expect(
+      region.getByText(/^£300(\.00)? is recorded in Payments as owed on this grant\./),
+    ).toBeTruthy();
+    await user.type(region.getByRole('textbox', { name: /Amount paid back/ }), '250');
+    fireEvent.change(region.getByLabelText(/Date the money arrived/), {
+      target: { value: '2027-05-02' },
+    });
+    await user.click(region.getByRole('button', { name: 'Record the repayment' }));
+    expect(
+      await region.findByText(/^Repayment recorded\. It paid off £250(\.00)? of what was owed/),
+    ).toBeTruthy();
+  });
+
   it('says when a visit left something to do, before the award is closed (#1167)', async () => {
     reads({ [`GET ${AWARD}/award`]: ok({ ...award, closeBlockers: [], visitFollowUps: 1 }) });
     const { user, panel } = await openTab();

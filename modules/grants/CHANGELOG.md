@@ -11,6 +11,9 @@ release brought is on the
 - Taking back a request for changes puts back the answers and files last sent.
   Changes the applicant had not sent are kept beside them, for the applicant to
   read and in the history (migration 0740).
+- A repayment recorded on a grant pays off what Payments has as owed on it, the
+  first agreed first. One that covers more than one amount owed, or more than is
+  owed, is recorded in parts.
 
 ## v1.2.3
 

@@ -167,6 +167,121 @@ async function owedOnGrants(
   return owed;
 }
 
+/** Records money that came in for what is owed. A linked repayment is the same money on its grant. */
+async function addReceipt(
+  tx: Tx,
+  context: Pick<FinanceContext, 'audit' | 'membership'>,
+  receipt: {
+    readonly owedId: string;
+    readonly receivedOn: string;
+    readonly amountMinor: number;
+    readonly reference: string | null;
+    readonly note: string;
+    readonly linkedId: string | null;
+  },
+): Promise<void> {
+  const { owedId, receivedOn, amountMinor, reference, note, linkedId } = receipt;
+  const { id } = await financeDb(tx)
+    .insertInto('finance.owed_receipt')
+    .values((eb) => ({
+      tenant_id: eb.fn<string>('app.current_tenant_id', []),
+      owed_id: owedId,
+      received_on: receivedOn,
+      amount_minor: amountMinor,
+      reference,
+      note,
+      linked_id: linkedId,
+      created_by: context.membership.id,
+    }))
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  await context.audit.record({
+    action: 'finance.owed.received',
+    entityId: owedId,
+    changes: {
+      'finance.owed_receipt.id': { after: id },
+      'finance.owed_receipt.received_on': { after: receivedOn },
+      'finance.owed_receipt.amount_minor': { after: amountMinor },
+    },
+  });
+}
+
+/** What is owed on a grant, as its own page pays it off (#1221), in that request's transaction. */
+export const financeOwedOnGrant = {
+  /** Each amount still owed on it, the first agreed first. Locked where it is about to be paid. */
+  async open(
+    tx: Tx,
+    grantId: string,
+    lock: boolean,
+  ): Promise<
+    readonly {
+      readonly id: string;
+      readonly leftMinor: number;
+      readonly writeOffWaiting: boolean;
+    }[]
+  > {
+    const db = financeDb(tx);
+    const rows = await db
+      .selectFrom('finance.owed')
+      .select(['id', 'amount_minor'])
+      .where('source_module', '=', GRANT_SOURCE.module)
+      .where('source_kind', '=', GRANT_SOURCE.kind)
+      .where('source_id', '=', grantId)
+      .where('status', '=', 'open')
+      .orderBy('agreed_on')
+      .orderBy('created_at')
+      .orderBy('id')
+      .$if(lock, (query) => query.forUpdate())
+      .execute();
+    if (rows.length === 0) return [];
+    const ids = rows.map(({ id }) => id);
+    // Read after the lock, so that what came in while it was waited for is counted.
+    const receipts = await db
+      .selectFrom('finance.owed_receipt')
+      .select((eb) => ['owed_id', eb.fn.sum<string>('amount_minor').as('received')])
+      .where('owed_id', 'in', ids)
+      .where('status', '=', 'recorded')
+      .groupBy('owed_id')
+      .execute();
+    const waiting = await db
+      .selectFrom('finance.owed_write_off')
+      .select('owed_id')
+      .where('owed_id', 'in', ids)
+      .where('status', '=', 'requested')
+      .execute();
+    const received = new Map(receipts.map((row) => [row.owed_id, Number(row.received)]));
+    const held = new Set(waiting.map((row) => row.owed_id));
+    return rows
+      .map(({ id, amount_minor }) => ({
+        id,
+        leftMinor: Number(amount_minor) - (received.get(id) ?? 0),
+        writeOffWaiting: held.has(id),
+      }))
+      .filter(({ leftMinor }) => leftMinor > 0);
+  },
+
+  /** Counts a repayment the grant has just recorded as money that came in for what is owed. */
+  settle: (
+    tx: Tx,
+    context: Pick<FinanceContext, 'audit' | 'membership'>,
+    paid: {
+      readonly owedId: string;
+      readonly repaymentId: string;
+      readonly amountMinor: number;
+      readonly receivedOn: string;
+      readonly reference: string | null;
+    },
+  ): Promise<void> =>
+    addReceipt(tx, context, {
+      owedId: paid.owedId,
+      receivedOn: paid.receivedOn,
+      amountMinor: paid.amountMinor,
+      reference: paid.reference,
+      note: '',
+      linkedId: paid.repaymentId,
+    }),
+};
+
 /** The next free reference. The lock keeps two records made at once from taking the same one. */
 async function nextReference(tx: Tx): Promise<string> {
   await lockNewRecords(tx);
@@ -421,31 +536,16 @@ export function owedHandlers(deps: FinanceDependencies) {
         receivedOn,
         reference: reference ?? row.reference,
       });
-      if (repaid === 'over') throw field('amountMinor', financeMessages.owedGrantUnpaid);
+      if (repaid === 'over') throw field('amountMinor', financeMessages.owedGrantRepaid);
       linkedId = repaid.id;
     }
-    const { id } = await financeDb(tx)
-      .insertInto('finance.owed_receipt')
-      .values((eb) => ({
-        tenant_id: eb.fn<string>('app.current_tenant_id', []),
-        owed_id: owedId,
-        received_on: receivedOn,
-        amount_minor: amountMinor,
-        reference,
-        note,
-        linked_id: linkedId,
-        created_by: context.membership.id,
-      }))
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    await context.audit.record({
-      action: 'finance.owed.received',
-      entityId: owedId,
-      changes: {
-        'finance.owed_receipt.id': { after: id },
-        'finance.owed_receipt.received_on': { after: receivedOn },
-        'finance.owed_receipt.amount_minor': { after: amountMinor },
-      },
+    await addReceipt(tx, context, {
+      owedId,
+      receivedOn,
+      amountMinor,
+      reference,
+      note,
+      linkedId,
     });
     return answer(tx, context, owedId);
   }
