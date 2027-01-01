@@ -39,6 +39,8 @@ describe('migration 0464 down', { timeout: 30_000 }, () => {
       await client.query("UPDATE forms.response SET place = 'given_up' WHERE id = $1", [id]);
     });
     await asRoleIn('migrator', other.id, async (client) => {
+      // Emails another test file left queued would stop it first. This is undone with the rest.
+      await client.query("DELETE FROM pgboss.job WHERE name LIKE 'forms.place_send%'");
       await expect(client.query(down)).rejects.toThrow('Migration 0464 cannot be rolled back');
     });
   });
