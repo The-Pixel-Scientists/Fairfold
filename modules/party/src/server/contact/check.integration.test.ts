@@ -131,6 +131,21 @@ describe('mayContact for marketing', () => {
     expect(await check(a, stays, marketing)).toEqual({ allowed: true });
   });
 
+  it('refuses a record merged into another, which still gets what it needs (#1220)', async () => {
+    const [stays, goes] = [await addPersonA(), await addPersonA()];
+    await consent(stays, 'given');
+    await consent(goes, 'given');
+    await asMigratorIn(a.id, (client) =>
+      client.query("UPDATE party.party SET status = 'merged', merged_into = $2 WHERE id = $1", [
+        goes,
+        stays,
+      ]),
+    );
+    expect(await check(a, goes, marketing)).toEqual({ allowed: false, code: 'no_contact_point' });
+    expect(await check(a, goes, { kind: 'transactional' })).toEqual({ allowed: true });
+    expect(await check(a, stays, marketing)).toEqual({ allowed: true });
+  });
+
   it('refuses an erased person', async () => {
     const person = await addPersonA();
     await consent(person, 'given');

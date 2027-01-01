@@ -27,7 +27,15 @@ function what(row: MergeRecord, id: string): string {
   return row.survivorId === id ? 'Merged into this record' : 'Merged into another record';
 }
 
-function Undo({ record, onDone }: { record: MergeRecord; onDone: () => void }) {
+function Undo({
+  record,
+  person,
+  onDone,
+}: {
+  record: MergeRecord;
+  person: boolean;
+  onDone: () => void;
+}) {
   const step = useStepUp();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -72,7 +80,9 @@ function Undo({ record, onDone }: { record: MergeRecord; onDone: () => void }) {
           if (!next) setOpen(false);
         }}
         title="Undo this merge"
-        description="The other record comes back as it was, with what the merge moved to this record. Anything added to this record since stays here."
+        description={`The other record comes back as it was, with what the merge moved to this record. Anything added to this record since stays here.${
+          person ? ' If they asked you to stop marketing since, both records keep that.' : ''
+        }`}
         actions={
           <>
             <Button
@@ -143,7 +153,8 @@ export function Merges({
     columns.push({
       key: 'actions',
       header: <span className="sr-only">Actions</span>,
-      cell: (row) => (undoable(row) ? <Undo record={row} onDone={undone} /> : null),
+      cell: (row) =>
+        undoable(row) ? <Undo record={row} person={kind === 'person'} onDone={undone} /> : null,
     });
   }
   return (

@@ -17,6 +17,7 @@ import {
   segmentDiff,
   segmentInputSchema,
   type OwnFieldFilterList,
+  type PartyStatus,
   type Segment,
   type SegmentFilter,
   type SegmentInput,
@@ -126,12 +127,18 @@ export async function matchingParties(
   filters: readonly SegmentFilter[],
   enough: number,
   after?: string,
+  statuses?: readonly PartyStatus[],
 ): Promise<{ id: string; kind: PartyKind }[]> {
   const db = crmDb(tx);
   const [mine, theirs] = [filters.filter(isPartyFilter), filters.filter((f) => !isPartyFilter(f))];
   const found: { id: string; kind: PartyKind }[] = [];
   for (let more = true; more && found.length < enough;) {
-    const batch = await parties.scan(tx, { filters: mine, afterId: after, limit: BATCH });
+    const batch = await parties.scan(tx, {
+      statuses,
+      filters: mine,
+      afterId: after,
+      limit: BATCH,
+    });
     more = batch.length === BATCH;
     after = batch.at(-1)?.id;
     let keep: ReadonlySet<string> = new Set(batch.map(({ id }) => id));

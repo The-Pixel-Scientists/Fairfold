@@ -17,6 +17,9 @@ import { matchingParties, storedFilters } from './segments.ts';
 /** Party ids asked of party in one go. */
 const BATCH = 500;
 
+/** Parties an audience may hold: not merged away, and not erased. */
+const REACHABLE = ['active', 'archived'] as const;
+
 export interface AudienceSource {
   readonly kind: 'list' | 'segment';
   readonly id: string;
@@ -61,7 +64,8 @@ export function crmAudiences(parties: PartyReads) {
         .where('archived_at', 'is', null)
         .executeTakeFirst();
       if (segment === undefined) return null;
-      return matchingParties(tx, parties, storedFilters(segment.definition), enough);
+      const filters = storedFilters(segment.definition);
+      return matchingParties(tx, parties, filters, enough, undefined, REACHABLE);
     }
     const list = await db
       .selectFrom('crm.list')

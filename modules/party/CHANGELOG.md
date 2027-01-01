@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.4
+
+### Fixed
+
+- A record merged into another is never sent marketing, and undoing a merge
+  keeps what somebody asked you to stop since on both records.
+
 ## v1.2.3
 
 ### Fixed

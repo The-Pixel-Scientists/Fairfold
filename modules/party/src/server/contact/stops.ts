@@ -5,7 +5,8 @@
 // covers, as the person's own unsubscribe does, so that the consent history
 // and every count agree. Each row has its audit event, which names fields
 // and never values. A suppression is never changed or taken away, and one made
-// on a record that was merged into this person's stops them too.
+// on a record that was merged into this person's stops them too. Undoing a merge
+// gives both records what was asked for while they were one.
 
 import type { DB } from '@pixel-scientists/db/generated/party';
 import { consentPurposeLabel } from '@pixel-scientists/domain/platform';
@@ -79,7 +80,11 @@ export async function contactStops(tx: Tx, personId: string): Promise<ContactSto
   };
 }
 
-/** Whether a stop at least as wide is on record, with nothing agreed from the person's account since. */
+/**
+ * Whether a stop at least as wide is on this very record, with nothing agreed from the person's
+ * account since. One on a record merged into it does not count, or undoing the merge would lose
+ * what they asked for here.
+ */
 async function stoppedAlready(
   tx: Tx,
   personId: string,
@@ -90,7 +95,7 @@ async function stoppedAlready(
   const row = await stopDb(tx)
     .selectFrom('party.suppression as s')
     .select('s.id')
-    .where('s.person_id', 'in', people)
+    .where('s.person_id', '=', personId)
     .where('s.channel', '=', channel)
     .where('s.reason', '<>', 'bounced')
     .where((eb) =>
@@ -118,14 +123,57 @@ async function stoppedAlready(
   return row !== undefined;
 }
 
+/** Ends what the person agrees to now on the channel, for one purpose or for all of them. */
+async function endConsent(
+  tx: Tx,
+  { audit, membership }: StopContext,
+  personId: string,
+  channel: ConsentChannel,
+  purpose: string | null,
+): Promise<void> {
+  const latest = await partyDb(tx)
+    .selectFrom('party.consent')
+    .select(['purpose', 'state', 'privacy_notice_version'])
+    .distinctOn('purpose')
+    .where('person_id', '=', personId)
+    .where('channel', '=', channel)
+    .$if(purpose !== null, (query) => query.where('purpose', '=', purpose ?? ''))
+    .orderBy('purpose')
+    .orderBy('recorded_at', 'desc')
+    .orderBy('id', 'desc')
+    .execute();
+  for (const agreed of latest.filter(({ state }) => state === 'given')) {
+    const row = await partyDb(tx)
+      .insertInto('party.consent')
+      .values((eb) => ({
+        tenant_id: eb.fn<string>('app.current_tenant_id', []),
+        person_id: personId,
+        purpose: agreed.purpose,
+        channel,
+        state: 'withdrawn',
+        privacy_notice_version: agreed.privacy_notice_version,
+        source: 'staff',
+        recorded_by: membership.id,
+      }))
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await audit.record({
+      action: 'party.consent.recorded',
+      entityId: row.id,
+      changes: fields('party.consent', ['purpose', 'channel', 'state', 'source']),
+    });
+  }
+}
+
 /** Records the stop on each channel it is not already in force on. The person must be open to change. */
 export async function recordStop(
   tx: Tx,
-  { audit, membership }: StopContext,
+  context: StopContext,
   personId: string,
   { reason, purpose, channels }: ContactStopInput,
   hashAddress: HashAddress,
 ): Promise<void> {
+  const { audit, membership } = context;
   const recipient = await emailRecipient(tx, personId);
   for (const channel of new Set(channels)) {
     if (await stoppedAlready(tx, personId, channel, purpose)) continue;
@@ -161,38 +209,81 @@ export async function recordStop(
       ]),
     });
 
-    const given = await partyDb(tx)
-      .selectFrom('party.consent')
-      .select(['purpose', 'state', 'privacy_notice_version'])
-      .distinctOn('purpose')
-      .where('person_id', '=', personId)
-      .where('channel', '=', channel)
-      .$if(purpose !== null, (query) => query.where('purpose', '=', purpose ?? ''))
-      .orderBy('purpose')
-      .orderBy('recorded_at', 'desc')
-      .orderBy('id', 'desc')
-      .execute();
-    for (const agreed of given.filter(({ state }) => state === 'given')) {
-      const row = await partyDb(tx)
-        .insertInto('party.consent')
-        .values((eb) => ({
-          tenant_id: eb.fn<string>('app.current_tenant_id', []),
-          person_id: personId,
-          purpose: agreed.purpose,
-          channel,
-          state: 'withdrawn',
-          privacy_notice_version: agreed.privacy_notice_version,
-          source: 'staff',
-          recorded_by: membership.id,
-        }))
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      await audit.record({
-        action: 'party.consent.recorded',
-        entityId: row.id,
-        changes: fields('party.consent', ['purpose', 'channel', 'state', 'source']),
-      });
+    await endConsent(tx, context, personId, channel, purpose);
+  }
+}
+
+/**
+ * After a merge is undone, gives both records every stop, and every consent
+ * withdrawn, that either was given while they were one: nobody can say now
+ * which of the two asked. What the person agreed to again from their account
+ * since is left agreed. What was on a record before the merge stays its own.
+ */
+export async function shareStopsSince(
+  tx: Tx,
+  context: StopContext,
+  personIds: readonly [string, string],
+  since: Date,
+  hashAddress: HashAddress,
+): Promise<void> {
+  const people = [
+    ...(await partyMergeSet(tx, personIds[0])),
+    ...(await partyMergeSet(tx, personIds[1])),
+  ];
+  const stops = await stopDb(tx)
+    .selectFrom('party.suppression')
+    .select(['purpose', 'channel', 'reason', 'recorded_at'])
+    .where('person_id', 'in', people)
+    .where('reason', '<>', 'bounced')
+    .where('recorded_at', '>', since)
+    .orderBy('recorded_at')
+    .orderBy('id')
+    .execute();
+  const choices = await partyDb(tx)
+    .selectFrom('party.consent')
+    .select(['purpose', 'channel', 'state', 'source', 'recorded_at'])
+    .where('person_id', 'in', people)
+    .where('recorded_at', '>', since)
+    .orderBy('recorded_at')
+    .orderBy('id')
+    .execute();
+
+  const every = (await consentPurposesIn(tx)).map(({ key }) => key);
+  for (const stop of stops) {
+    const channel = stop.channel as ConsentChannel;
+    const agreed = new Set(
+      choices
+        .filter(
+          (choice) =>
+            choice.channel === channel &&
+            choice.state === 'given' &&
+            choice.source === 'portal' &&
+            choice.recorded_at > stop.recorded_at,
+        )
+        .map(({ purpose }) => purpose),
+    );
+    // A stop for all marketing that they have since agreed to part of is a stop for the rest.
+    const purposes = stop.purpose === null ? (agreed.size === 0 ? [null] : every) : [stop.purpose];
+    for (const purpose of purposes) {
+      if (purpose !== null && agreed.has(purpose)) continue;
+      const reason =
+        stop.reason === 'fps_request' && purpose === null ? 'fps_request' : 'staff_entry';
+      for (const personId of personIds) {
+        await recordStop(
+          tx,
+          context,
+          personId,
+          { reason, purpose, channels: [channel] },
+          hashAddress,
+        );
+      }
     }
+  }
+
+  const latest = new Map(choices.map((choice) => [`${choice.purpose}:${choice.channel}`, choice]));
+  for (const { purpose, channel, state } of latest.values()) {
+    if (state !== 'withdrawn') continue;
+    for (const personId of personIds) await endConsent(tx, context, personId, channel, purpose);
   }
 }
 
