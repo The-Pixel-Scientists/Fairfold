@@ -40,6 +40,13 @@ const day = z.iso
   .date(says(termsMessages.date))
   .refine((value) => value >= '1900-01-01' && value <= '2200-12-31', says(termsMessages.date));
 
+/**
+ * The last day a grant's own start or end may be given, the last year a budget
+ * takes. Held to a new or changed day alone, by the handlers: one kept before
+ * this was asked must still be saved with the days around it (#1078).
+ */
+export const LAST_GRANT_DAY = '2100-12-31';
+
 /** Whether an end is on or after its start, where both are given. */
 const inOrder = (start: string | null, end: string | null) =>
   start === null || end === null || start <= end;
@@ -228,6 +235,7 @@ export const moveReportDueDate = defineRoute({
   ...change,
   method: 'PUT',
   path: '/console/submissions/:submissionId/progress-reports/:reportId/due-date',
+  refusesStale: true,
   summary: "Move a progress report's due date, with the reason",
   params: z.strictObject({ submissionId: idSchema, reportId: idSchema }),
   body: reportDueDateInputSchema,

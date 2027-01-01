@@ -8,6 +8,7 @@
 import { withTenant } from '@pixel-scientists/db';
 import type { Transaction } from '@pixel-scientists/db';
 import { changeOwnName, getOwnName, type OwnName } from '@pixel-scientists/domain/auth';
+import { recordPersonChange } from '@pixel-scientists/party/server';
 
 import { recordAudit } from '../audit/writer.ts';
 import type { RequestContext } from '../context.ts';
@@ -78,6 +79,13 @@ export function ownNameRoutes(deps: RouteDependencies): Route[] {
           .set({ given_name: givenName, family_name: familyName, updated_by: membershipId })
           .where('id', '=', personId)
           .execute();
+        await recordPersonChange(
+          tx,
+          personId,
+          membershipId,
+          { given_name: before.givenName, family_name: before.familyName },
+          { given_name: givenName, family_name: familyName },
+        );
         await recordAudit(
           tx,
           { kind: 'user', membershipId, requestId: context.requestId },

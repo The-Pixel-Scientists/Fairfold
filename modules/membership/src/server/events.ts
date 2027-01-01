@@ -5,7 +5,7 @@
 // Communications keeps, so an event made here shows there too, and a place
 // taken either way counts towards the same number of places.
 
-import { addDays } from '@pixel-scientists/domain/platform';
+import { addDays, formatMoney, type Currency } from '@pixel-scientists/domain/platform';
 
 import type {
   BookPlace,
@@ -17,10 +17,13 @@ import type {
   RecordAttendance,
   Source,
 } from '../contracts/index.ts';
+import { formatWhen } from '../contracts/index.ts';
 import { billing, chargeWords, holdCharges, paidTowards } from './billing.ts';
 import {
+  auditLines,
   currencyOf,
   helpers,
+  iso,
   membershipDb,
   PAGE,
   paged,
@@ -33,6 +36,7 @@ import {
 } from './context.ts';
 import {
   canBook,
+  changedAt,
   eventReads,
   eventRows,
   isOver,
@@ -42,6 +46,10 @@ import {
 import { memberReads, standingFor, type MemberRow } from './rows.ts';
 import { gradesById, readRules } from './settings.ts';
 import { inGoodStanding } from './terms.ts';
+
+/** "23 January 2027, 10am to 4pm, at Harbour library". */
+const whereAndWhen = (event: Parameters<typeof formatWhen>[0] & { readonly place: string }) =>
+  `${formatWhen(event)}${event.place === '' ? '' : `, at ${event.place}`}`;
 
 export interface OnEvent<P = object> {
   readonly params: { eventId: string } & P;
@@ -136,6 +144,7 @@ export function memberEventHandlers(deps: MembershipDependencies) {
           : [{ gradeId: grade.id, grade: grade.name, priceMinor }];
       }),
       bookings: await bookingsOf(tx, eventId),
+      updatedAt: iso(changedAt(event)),
     };
   }
 
@@ -188,6 +197,26 @@ export function memberEventHandlers(deps: MembershipDependencies) {
       .execute();
   }
 
+  /** What a place costs each grade that has a price of its own, in words for the audit log. */
+  async function priceLines(tx: Tx, eventId: string): Promise<string[]> {
+    const prices = (await events.pricesOf(tx, [eventId])).get(eventId) ?? new Map<string, number>();
+    const currency = ((await readRules(tx))?.currency ?? (await currencyOf(tx))) as Currency;
+    return [...(await gradesById(tx)).values()].flatMap(({ id, name }) => {
+      const amountMinor = prices.get(id);
+      return amountMinor === undefined
+        ? []
+        : [`${name}: ${formatMoney({ amountMinor, currency })}`];
+    });
+  }
+
+  /** The columns whose value changed, each with what it was and what it is. */
+  const changed = (table: string, columns: Readonly<Record<string, readonly [unknown, unknown]>>) =>
+    Object.fromEntries(
+      Object.entries(columns).flatMap(([column, [before, after]]) =>
+        before === after ? [] : [[`${table}.${column}`, { before, after }]],
+      ),
+    );
+
   const ownValues = (body: MemberEventInput) => ({
     starts_time: body.startsTime,
     ends_time: body.endsTime,
@@ -237,6 +266,7 @@ export function memberEventHandlers(deps: MembershipDependencies) {
     if (body.capacity !== null && body.capacity < shared.taken) {
       throw field('capacity', 'eventUsed');
     }
+    const pricesBefore = await priceLines(tx, row.id);
     await deps.events.change(tx, by, shared.id, body);
     await membershipDb(tx)
       .updateTable('membership.event')
@@ -244,7 +274,50 @@ export function memberEventHandlers(deps: MembershipDependencies) {
       .where('id', '=', row.id)
       .execute();
     await writePrices(tx, context, row.id, body.prices);
-    await context.audit.record({ action: 'membership.event.changed', entityId: row.id });
+    const pricesAfter = await priceLines(tx, row.id);
+    await context.audit.record({
+      action: 'membership.event.changed',
+      entityId: row.id,
+      changes: {
+        ...changed('engage.event', {
+          title: [shared.title, body.title],
+          starts_on: [shared.startsOn, body.startsOn],
+          ends_on: [shared.endsOn, body.endsOn],
+          place: [shared.place, body.place],
+          capacity: [shared.capacity, body.capacity],
+          kind: [shared.kind, body.kind],
+          description: [shared.description, body.description],
+        }),
+        ...changed('membership.event', {
+          starts_time: [row.starts_time, body.startsTime],
+          ends_time: [row.ends_time, body.endsTime],
+          open: [row.open, body.open],
+          closes_on: [row.closes_on, body.closesOn],
+          price_minor: [Number(row.price_minor), body.priceMinor],
+          joining_words: [row.joining_words, body.joiningWords],
+        }),
+        ...(pricesBefore.join() === pricesAfter.join()
+          ? {}
+          : {
+              'membership.event_price.price_minor': {
+                before: auditLines(pricesBefore),
+                after: auditLines(pricesAfter),
+              },
+            }),
+      },
+    });
+    const [from, to] = [
+      whereAndWhen({ ...shared, startsTime: row.starts_time, endsTime: row.ends_time }),
+      whereAndWhen(body),
+    ];
+    if (from !== to && (body.endsOn ?? body.startsOn) >= (await todayFor(tx))) {
+      const told = new Set<string>();
+      for (const booking of await events.places(tx, [row.id])) {
+        if (told.has(booking.person_id)) continue;
+        told.add(booking.person_id);
+        await bills.tellMoved(tx, context, booking, { from, to });
+      }
+    }
     return toEvent(tx, row.id);
   }
 

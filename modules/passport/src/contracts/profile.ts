@@ -106,6 +106,7 @@ export const extraDetailSchema = z.strictObject({
   id: idSchema,
   label: z.string(),
   answer: nullableText,
+  updatedAt: timestampSchema,
 });
 
 export type ExtraDetail = z.infer<typeof extraDetailSchema>;
@@ -175,6 +176,7 @@ export const profilePersonSchema = z.strictObject({
   isSignatory: z.boolean(),
   startedOn: dateSchema.nullable(),
   endedOn: dateSchema.nullable(),
+  updatedAt: timestampSchema,
 });
 
 export type ProfilePerson = z.infer<typeof profilePersonSchema>;
@@ -210,6 +212,7 @@ export const profileYearSchema = z.strictObject({
   volunteers: z.number().nullable(),
   accountsChecked: z.enum(accountsChecks),
   documentId: idSchema.nullable(),
+  updatedAt: timestampSchema,
 });
 
 export type ProfileYear = z.infer<typeof profileYearSchema>;
@@ -233,6 +236,7 @@ export const bankEvidenceSchema = z.strictObject({
   bankName: z.string(),
   lastFour: z.string(),
   documentId: idSchema.nullable(),
+  updatedAt: timestampSchema,
 });
 
 export type BankEvidence = z.infer<typeof bankEvidenceSchema>;

@@ -138,11 +138,14 @@ describe('checkRoute', () => {
 });
 
 describe('checkRoute for a stale save (ADR 0089)', () => {
-  const only = 'Only a console or portal PUT or PATCH refuses a stale save.';
+  const only = 'Only a console or portal route that changes one record refuses a stale save.';
 
   it('lets a change of one record refuse it, and nothing else', () => {
     expect(problemsWith({ refusesStale: true })).toEqual([]);
     expect(problemsWith({ method: 'PUT', refusesStale: true })).toEqual([]);
+    expect(problemsWith({ method: 'POST', refusesStale: true })).toEqual([]);
+    const created = { method: 'POST', responses: { 201: z.strictObject({ id: idSchema }) } };
+    expect(problemsWith({ ...created, idempotent: true, refusesStale: true })).toEqual([only]);
     expect(problemsWith({ refusesStale: false })).toEqual(['refusesStale is true or left out.']);
     expect(problemsWith({ refusesStale: true }, signOut)).toEqual([only]);
   });

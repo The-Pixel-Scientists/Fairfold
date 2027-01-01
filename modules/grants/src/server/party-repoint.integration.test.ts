@@ -304,6 +304,32 @@ describe('the grants re-point across tenants and on restore', { timeout: 120_000
     expect(await partyOf(theirs.tenant, organisation)).toBe(organisation.loser);
   });
 
+  it.each([
+    ['grants.application_partner', 'organisation_id'],
+    ['grants.document_link', 'organisation_id'],
+    ['grants.fellowship', 'host_organisation_id'],
+    ['grants.historic_file', 'organisation_id'],
+    ['grants.round_invitation', 'organisation_id'],
+  ])('gives back a merge that moved only %s', async (table, column) => {
+    const { tenant, rows } = await addFixture();
+    const moved = key({ tenant, rows }, table, column);
+    const parties = {
+      loserId: moved.loser,
+      survivorId: rows.survivor.organisation,
+      kind: 'organisation' as const,
+    };
+    const whole = await repoint(tenant, parties.loserId, parties.survivorId, 'organisation');
+    const only = (whole.ok ? whole.rows : []).filter((row) => row.table === table);
+    expect(only).toHaveLength(1);
+
+    const undone = await withTenant(db, trustedTenantId(tenant.id), (tx) =>
+      grantsRepoint.restore(tx, { ...parties, rows: only }),
+    );
+
+    expect(undone).toEqual({ ok: true, rows: only });
+    expect(await partyOf(tenant, moved)).toBe(parties.loserId);
+  });
+
   it('refuses to restore a row of a table it never moves', async () => {
     const tenant = await createTestTenant();
 

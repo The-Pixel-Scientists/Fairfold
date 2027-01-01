@@ -16,7 +16,7 @@ import { Button } from '../Button.tsx';
 import { FormField, Select } from '../FormField.tsx';
 import { Panel } from '../layout/Panel.tsx';
 import { useTenantTimeZone } from '../session/SessionProvider.tsx';
-import { actorName, fieldLabel, formatWhen, valueText } from './words.ts';
+import { actorName, eventCurrency, fieldLabel, formatWhen, valueText } from './words.ts';
 
 type Event = AuditEventPage['events'][number];
 
@@ -27,9 +27,29 @@ export interface RecordHistoryProps {
   what: string;
   /** What it holds, in a sentence, for a record whose history is more than its changes. */
   about?: string;
+  /** The currency its amounts are in. Without one they are shown with no sign. */
+  currency?: string | undefined;
 }
 
-function Change({ id, change }: { id: string; change: Event['changes'][string] }) {
+function Change({
+  id,
+  change,
+  currency,
+}: {
+  id: string;
+  change: Event['changes'][string];
+  currency: string | undefined;
+}) {
+  // Only what it said before is kept for personal and free text (ADR 0141).
+  if (typeof change.before === 'string' && change.after === undefined) {
+    return (
+      <li className="text-sm text-ink">
+        <span className="font-medium">{fieldLabel(id)}</span>
+        {' changed. It said: '}
+        <span className="whitespace-pre-line text-muted">{change.before}</span>
+      </li>
+    );
+  }
   const kept = change.before !== undefined || change.after !== undefined;
   return (
     <li className="text-sm text-ink">
@@ -38,10 +58,10 @@ function Change({ id, change }: { id: string; change: Event['changes'][string] }
         <>
           {': '}
           <span className="text-muted">
-            {change.before === undefined ? 'not recorded' : valueText(change.before)}
+            {change.before === undefined ? 'not recorded' : valueText(change.before, id, currency)}
           </span>
           {' to '}
-          {change.after === undefined ? 'not recorded' : valueText(change.after)}
+          {change.after === undefined ? 'not recorded' : valueText(change.after, id, currency)}
         </>
       ) : (
         ' changed'
@@ -50,7 +70,16 @@ function Change({ id, change }: { id: string; change: Event['changes'][string] }
   );
 }
 
-function Entry({ event, timeZone }: { event: Event; timeZone: string }) {
+function Entry({
+  event,
+  timeZone,
+  currency,
+}: {
+  event: Event;
+  timeZone: string;
+  currency: string | undefined;
+}) {
+  const inCurrency = eventCurrency(event.changes) ?? currency;
   const fields = Object.entries(event.changes);
   return (
     <li className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
@@ -64,7 +93,7 @@ function Entry({ event, timeZone }: { event: Event; timeZone: string }) {
       {fields.length > 0 && (
         <ul role="list" className="flex flex-col gap-0.5">
           {fields.map(([id, change]) => (
-            <Change key={id} id={id} change={change} />
+            <Change key={id} id={id} change={change} currency={inCurrency} />
           ))}
         </ul>
       )}
@@ -72,7 +101,7 @@ function Entry({ event, timeZone }: { event: Event; timeZone: string }) {
   );
 }
 
-function HistoryList({ load, what }: RecordHistoryProps) {
+function HistoryList({ load, what, currency }: RecordHistoryProps) {
   const timeZone = useTenantTimeZone();
   const [by, setBy] = useState('');
   const [field, setField] = useState('');
@@ -192,7 +221,7 @@ function HistoryList({ load, what }: RecordHistoryProps) {
       ) : (
         <ol role="list" className="flex flex-col divide-y divide-divider">
           {events.map((event) => (
-            <Entry key={event.id} event={event} timeZone={timeZone} />
+            <Entry key={event.id} event={event} timeZone={timeZone} currency={currency} />
           ))}
         </ol>
       )}

@@ -10,6 +10,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
+import type { AuditEventPage } from '@pixel-scientists/domain/platform/audit-log';
 import {
   suggestedSettings,
   volunteersRefusals,
@@ -71,6 +72,7 @@ import { sweepTenant } from '../src/platform/retention/sweep.ts';
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, expectRecordChanged, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -282,6 +284,28 @@ describe('setting volunteering up', () => {
     await refused(send('POST', '/settings', undefined, own), 'alreadySetUp');
   });
 
+  it('says what a rate was and is now when it changes (#1091)', async () => {
+    const save = async (rateMinor: number) => {
+      settings = await answer<Settings>(
+        send('PUT', '/settings', {
+          rules: settings.rules,
+          stages: settings.stages.map((entry) => without(entry, 'people')),
+          requirements: settings.requirements.map((entry) => without(entry, 'roles')),
+          lists: settings.lists.map((entry) =>
+            entry.name === 'Mileage' ? { ...entry, rateMinor } : entry,
+          ),
+        }),
+      );
+      return (await events(t.tenantA, 'volunteers.setting.changed')).at(-1)?.changes;
+    };
+    const rate = 'volunteers.list_item.rate_minor';
+    expect(await save(4500)).toMatchObject({
+      [rate]: { before: ['Mileage: £0.45 a mile'], after: ['Mileage: £45 a mile'] },
+    });
+    expect(await save(45)).toMatchObject({ [rate]: { after: ['Mileage: £0.45 a mile'] } });
+    expect(await save(45)).not.toHaveProperty([rate]);
+  });
+
   it('renames a stage and keeps its history, and refuses to take out one people are at', async () => {
     const tenant = await createTestTenant();
     const own = await signedMember(tenant, 'volunteer_coordinator');
@@ -299,6 +323,11 @@ describe('setting volunteering up', () => {
     const saved = await answer<Settings>(send('PUT', '/settings', input(renamed), own));
     expect(saved.stages[0]).toMatchObject({ id: start.stages[0]?.id, name: 'Said hello' });
     expect(saved.rules.remindDays).toBe(14);
+    const [event] = await events(tenant, 'volunteers.setting.changed');
+    expect(event?.changes).toMatchObject({
+      'volunteers.stage.name': { before: [start.stages[0]?.name], after: ['Said hello'] },
+    });
+    expect(event?.changes).not.toHaveProperty(['volunteers.stage.gate']);
 
     const role = await answer<Role>(send('POST', '/roles', roleBody(), own), 201);
     const personId = await aPerson(tenant);
@@ -574,6 +603,65 @@ describe('from first contact to active', () => {
     });
     const log = JSON.stringify(await events(t.tenantA, 'volunteers.involvement.moved'));
     expect(log).not.toContain('References to follow');
+  });
+
+  it('says what a check, a thank-you and a role’s list were once they are taken off (#1097)', async () => {
+    const [first, other] = settings.requirements;
+    const role = await aRole({ requirementIds: [first?.id, other?.id] });
+    const volunteer = await aVolunteer(role);
+    const path = `/volunteers/${volunteer.id}`;
+    const seen = await answer<Volunteer>(
+      send('POST', `${path}/evidence`, {
+        requirementId: first?.id,
+        status: 'seen',
+        level: '',
+        detail: '',
+        seenOn: '2026-11-02',
+        expiresOn: '2029-11-02',
+      }),
+    );
+    const check = seen.evidence[0]?.id ?? '';
+    await answer(send('DELETE', `${path}/evidence/${check}`));
+    const removed = await events(t.tenantA, 'volunteers.evidence.removed');
+    expect(removed.find(({ entity_id }) => entity_id === check)?.changes).toMatchObject({
+      'volunteers.requirement.name': { before: first?.name },
+      'volunteers.evidence.status': { before: 'seen' },
+      'volunteers.evidence.seen_on': { before: '2026-11-02' },
+      'volunteers.evidence.seen_by': { before: coordinator.membershipId },
+      'volunteers.evidence.expires_on': { before: '2029-11-02' },
+    });
+
+    const thanked = await answer<Volunteer>(
+      send('POST', `${path}/thanks`, {
+        kindId: item('Message'),
+        givenOn: TODAY,
+        message: '',
+        shown: true,
+      }),
+    );
+    const thanks = thanked.thanks[0]?.id ?? '';
+    await answer(send('DELETE', `${path}/thanks/${thanks}`));
+    const untold = await events(t.tenantA, 'volunteers.thanks.removed');
+    expect(untold.find(({ entity_id }) => entity_id === thanks)?.changes).toEqual({
+      'volunteers.list_item.name': { before: 'Message' },
+      'volunteers.thanks.given_on': { before: TODAY },
+      'volunteers.thanks.shown': { before: true },
+    });
+
+    await answer(
+      send(
+        'PUT',
+        `/roles/${role.id}`,
+        roleBody({ title: role.title, requirementIds: [other?.id] }),
+      ),
+    );
+    const changed = await events(t.tenantA, 'volunteers.role.changed');
+    expect(changed.find(({ entity_id }) => entity_id === role.id)?.changes).toEqual({
+      'volunteers.role_requirement.requirement_id': {
+        before: [first?.name, other?.name],
+        after: [other?.name],
+      },
+    });
   });
 
   it('stops a move when the settings say so', async () => {
@@ -931,6 +1019,109 @@ describe('evidence across everyone', () => {
   });
 });
 
+describe('a role of their own', () => {
+  it('is for somebody else to give them, until an administrator says otherwise', async () => {
+    const own = await signedMember(t.tenantA, 'volunteer_coordinator');
+    const personId = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { user_id: own.userId, given_name: 'Synthetic' }),
+    );
+    const role = await aRole();
+    const another = await aRole();
+    const add = (stageName: string, member: Member) =>
+      send(
+        'POST',
+        '/volunteers',
+        { personId, sinceOn: TODAY, roleId: role.id, stageId: stage(stageName) },
+        member,
+      );
+    await refused(add('Active', own), 'ownMove');
+    const { id, involvements } = await answer<Volunteer>(add('Applied', coordinator), 201);
+    const place = involvements[0]?.id ?? '';
+    const moveTo = (stageName: string, member: Member) =>
+      send(
+        'POST',
+        `/involvements/${place}/move`,
+        { stageId: stage(stageName), note: '', goAhead: true },
+        member,
+      );
+    const join = (member: Member) =>
+      send(
+        'POST',
+        `/volunteers/${id}/roles`,
+        { roleId: another.id, stageId: stage('Active') },
+        member,
+      );
+    await refused(moveTo('Active', own), 'ownMove');
+    await refused(join(own), 'ownMove');
+    const row = {
+      personId,
+      newPerson: null,
+      roleId: another.id,
+      sinceOn: TODAY,
+    };
+    const bringIn = (member: Member) =>
+      send('POST', '/volunteer-imports', { rows: [row], stageId: stage('Active') }, member);
+    expect((await bringIn(own)).statusCode).toBe(400);
+
+    const allow = (ownMoves: boolean, member: Member) =>
+      send(
+        'PUT',
+        '/settings',
+        {
+          rules: { ...settings.rules, ownMoves },
+          stages: settings.stages.map((entry) => without(entry, 'people')),
+          requirements: settings.requirements.map((entry) => without(entry, 'roles')),
+          lists: settings.lists,
+        },
+        member,
+      );
+    await refused(allow(true, own), 'ownMovesAdmin');
+    const administrator = await signedMember(t.tenantA, 'tenant_admin');
+    settings = await answer<Settings>(allow(true, administrator));
+    await answer(moveTo('Active', own));
+    await answer(join(own));
+    // Saving the other settings leaves it as the administrator had it.
+    settings = await answer<Settings>(allow(true, own));
+    settings = await answer<Settings>(allow(false, administrator));
+    await answer(moveTo(settings.stages.find(({ kind }) => kind === 'ended')?.name ?? '', own));
+  });
+});
+
+describe('evidence of their own', () => {
+  it('is for somebody else to record, change and remove', async () => {
+    const own = await signedMember(t.tenantA, 'volunteer_coordinator');
+    const personId = await asMigratorIn(t.tenantA.id, (client) =>
+      addPerson(client, t.tenantA, { user_id: own.userId, given_name: 'Synthetic' }),
+    );
+    const training = requirement('Safeguarding training');
+    const role = await aRole({ requirementIds: [training] });
+    const { id } = await answer<Volunteer>(
+      send('POST', '/volunteers', {
+        personId,
+        sinceOn: TODAY,
+        roleId: role.id,
+        stageId: stage('Active'),
+      }),
+      201,
+    );
+    const path = `/volunteers/${id}/evidence`;
+    const seen = {
+      requirementId: training,
+      status: 'seen',
+      level: '',
+      detail: '',
+      seenOn: '2026-11-10',
+      expiresOn: null,
+    };
+    await refused(send('POST', path, seen, own), 'evidenceOwn');
+    const recorded = await answer<Volunteer>(send('POST', path, seen));
+    const entry = `${path}/${recorded.evidence[0]?.id ?? ''}`;
+    await refused(send('PUT', entry, { ...seen, seenOn: '2026-11-11' }, own), 'evidenceOwn');
+    await refused(send('DELETE', entry, undefined, own), 'evidenceOwn');
+    await answer(send('DELETE', entry));
+  });
+});
+
 describe('shifts', () => {
   it('repeats at the same local time each week, across a clock change', async () => {
     const role = await aRole();
@@ -1015,7 +1206,34 @@ describe('shifts', () => {
     expect(volunteer.figures).toMatchObject({ minutes: 120, shiftsAttended: 1 });
     expect((await get<Volunteer>(`/volunteers/${ben.id}`)).figures.shiftsMissed).toBe(1);
 
+    // Taking back that somebody came says how much time went with it (#1097).
+    await answer(
+      send('POST', `/shifts/${first.id}/attendance`, {
+        people: [{ bookingId: booking(ann), status: 'missed', minutes: null }],
+      }),
+    );
+    expect((await get<Volunteer>(`/volunteers/${ann.id}`)).figures.minutes).toBe(0);
+    expect((await events(t.tenantA, 'volunteers.hours.removed')).at(-1)?.changes).toEqual({
+      'volunteers.role.title': { before: role.title },
+      'volunteers.hours.worked_on': { before: '2026-11-17' },
+      'volunteers.hours.minutes': { before: 120 },
+      'volunteers.hours.status': { before: 'confirmed' },
+    });
+
     const later = await aShift(role);
+    await answer(
+      send('PUT', `/shifts/${later.id}`, {
+        startsAt: later.startsAt,
+        endsAt: later.endsAt,
+        place: 'The orchard',
+        note: '',
+        places: 2,
+        selfBooking: true,
+      }),
+    );
+    expect((await events(t.tenantA, 'volunteers.shift.changed')).at(-1)?.changes).toMatchObject({
+      'volunteers.shift.place': { before: later.place, after: 'The orchard' },
+    });
     await answer(book(later, cat));
     const place = (await get<Shift>(`/shifts/${later.id}`)).bookings[0]?.id;
     await refused(
@@ -1131,6 +1349,12 @@ describe('emails to volunteers', () => {
     await answer(send('PUT', `/shifts/${shift.id}`, change));
     // More places, or a different note, is nothing to write about.
     await answer(send('PUT', `/shifts/${shift.id}`, { ...change, places: 4, note: '' }));
+    const edits = (await events(t.tenantA, 'volunteers.shift.changed')).filter(
+      (row) => row.entity_id === shift.id,
+    );
+    expect(edits.at(-1)?.changes).toMatchObject({
+      'volunteers.shift.note': { before: 'Bring gloves.', after: '' },
+    });
     await answer(
       send('POST', `/shifts/${shift.id}/attendance`, {
         people: [{ bookingId: booked.bookings[0]?.id, status: 'cancelled', minutes: null }],
@@ -1255,7 +1479,12 @@ describe('hours', () => {
       status: 'returned',
       returnNote: 'Which day was this?',
     });
-    await answer(send('PUT', `/hours/${entry}`, { ...body, workedOn: '2026-11-17' }, account));
+    await refused(
+      send('PUT', `/hours/${entry}`, { ...body, workedOn: '2026-11-17' }, account),
+      'beforeStart',
+      400,
+    );
+    await answer(send('PUT', `/hours/${entry}`, body, account));
     expect(await answer(settle('confirm'))).toEqual({ settled: 1 });
     await refused(send('PUT', `/hours/${entry}`, body, account), 'hoursSettled');
     const page = await get<HoursPage>(`/hours?role=${role.id}&status=confirmed`);
@@ -1284,6 +1513,108 @@ describe('hours', () => {
       'hoursOwn',
     );
     await answer(send('POST', '/hours/settle', { ids: [logged.id], outcome: 'confirm', note: '' }));
+  });
+
+  it('come to 24 a day at most, from the day they started, and point out a shift that day (#1096)', async () => {
+    const [role, other] = [await aRole(), await aRole()];
+    const volunteer = await aVolunteer(role, 'Active', '2026-11-10');
+    await answer(
+      send('POST', `/volunteers/${volunteer.id}/roles`, {
+        roleId: other.id,
+        stageId: stage('Active'),
+      }),
+    );
+    const body = (change: object = {}) => ({
+      volunteerId: volunteer.id,
+      roleId: role.id,
+      workedOn: '2026-11-17',
+      minutes: 1000,
+      note: '',
+      ...change,
+    });
+    await refused(send('POST', '/hours', body({ workedOn: '2026-11-09' })), 'beforeStart', 400);
+    await answer(send('POST', '/hours', body()), 201);
+    await refused(send('POST', '/hours', body({ minutes: 441 })), 'dayFull', 400);
+    const rest = await answer<HoursEntry>(send('POST', '/hours', body({ minutes: 440 })), 201);
+    expect(rest).toMatchObject({ status: 'confirmed', shiftMinutes: null, beforeStart: false });
+
+    // A shift that day would take the day past what it holds.
+    const shift = await aShift(role, {
+      startsAt: '2026-11-17T10:00:00.000Z',
+      endsAt: '2026-11-17T12:00:00.000Z',
+    });
+    const book = async (shiftId: string) => {
+      const booked = await answer<Shift>(
+        send('POST', `/shifts/${shiftId}/bookings`, { volunteerId: volunteer.id, goAhead: true }),
+      );
+      return booked.bookings[0]?.id ?? '';
+    };
+    const came = (shiftId: string, bookingId: string) =>
+      send('POST', `/shifts/${shiftId}/attendance`, {
+        people: [{ bookingId, status: 'attended', minutes: 120 }],
+      });
+    await refused(came(shift.id, await book(shift.id)), 'dayFull');
+
+    // On another day it counts, and hours logged over it say so before they are confirmed.
+    const next = await aShift(role, {
+      startsAt: '2026-11-16T10:00:00.000Z',
+      endsAt: '2026-11-16T12:00:00.000Z',
+    });
+    await answer(came(next.id, await book(next.id)));
+    // As entries were before a day was held to 24 hours, and before the start was looked at.
+    const old = await rowsOf<{ id: string }>(
+      t.tenantA,
+      `INSERT INTO volunteers.hours
+         (tenant_id, volunteer_id, role_id, worked_on, minutes, status, created_by, updated_by)
+       SELECT $1, $2, $3, day::date, 1440, 'logged', $4, $4
+         FROM unnest(ARRAY['2026-11-16', '2026-11-15', '2026-11-15', '2020-01-01']) AS day
+       RETURNING id`,
+      [t.tenantA.id, volunteer.id, role.id, coordinator.membershipId],
+    );
+    const ids = old.map(({ id }) => id);
+    const page = await get<HoursPage>(`/hours?role=${role.id}&status=logged`);
+    expect(
+      page.items.map(({ workedOn, shiftMinutes, beforeStart }) => [
+        workedOn,
+        shiftMinutes,
+        beforeStart,
+      ]),
+    ).toEqual([
+      ['2026-11-16', 120, false],
+      ['2026-11-15', null, false],
+      ['2026-11-15', null, false],
+      ['2020-01-01', null, true],
+    ]);
+    const settle = (chosen: readonly string[], outcome: string, note = '') =>
+      send('POST', '/hours/settle', { ids: chosen, outcome, note });
+    await refused(settle(ids, 'confirm'), 'dayTooLong');
+    await refused(settle(ids.slice(0, 1), 'confirm'), 'dayTooLong');
+    expect(await answer(settle(ids.slice(1, 2), 'confirm'))).toEqual({ settled: 1 });
+    await refused(settle(ids.slice(2, 3), 'confirm'), 'dayTooLong');
+    // What an older entry says already can stay while the rest is put right.
+    const early = ids[3] ?? '';
+    await answer(
+      send('PUT', `/hours/${early}`, body({ workedOn: '2020-01-01', minutes: 60, note: 'Tea' })),
+    );
+    await answer(settle(ids.slice(2, 3), 'return', 'Which day was this?'));
+
+    // Changing the role, or removing the entry, says what it was (#1097).
+    const waiting = ids[0] ?? '';
+    expect((await send('DELETE', `/hours/${waiting}`)).statusCode).toBe(204);
+    expect((await events(t.tenantA, 'volunteers.hours.removed')).at(-1)?.changes).toMatchObject({
+      'volunteers.role.title': { before: role.title },
+      'volunteers.hours.minutes': { before: 1440 },
+    });
+    await answer(
+      send(
+        'PUT',
+        `/hours/${ids[2] ?? ''}`,
+        body({ workedOn: TODAY, minutes: 30, roleId: other.id }),
+      ),
+    );
+    expect((await events(t.tenantA, 'volunteers.hours.changed')).at(-1)?.changes).toMatchObject({
+      'volunteers.role.title': { before: role.title, after: other.title },
+    });
   });
 
   it('wait for whoever looks after the role, where the organisation asks for that', async () => {
@@ -1454,6 +1785,86 @@ describe('expenses', () => {
     ]);
   });
 
+  it('is refused before a start, and points out what to look at twice (#1094)', async () => {
+    const role = await aRole();
+    const applying = await aVolunteer(role, settings.stages[0]?.name);
+    await refused(
+      send('POST', '/claims', { volunteerId: applying.id, ...claimBody() }),
+      'claimNotStarted',
+    );
+    const volunteer = await aVolunteer(role, 'Active', '2026-11-10');
+    const claim = async (items: readonly object[]) =>
+      answer<Claim>(send('POST', '/claims', { volunteerId: volunteer.id, note: '', items }), 201);
+    const [miles, parking] = claimBody().items;
+    const plain = await claim([{ ...miles }, { ...parking }]);
+    expect(plain.warnings.filter(({ line }) => line !== null)).toEqual([]);
+    await answer(send('POST', `/claims/${plain.id}/check`, { receiptsSeen: [] }));
+    await answer(send('POST', `/claims/${plain.id}/decide`, { outcome: 'approve' }, second));
+
+    const odd = await claim([
+      { ...parking },
+      { ...miles, spentOn: '2019-05-05', quantity: 100_000 },
+      { ...miles, spentOn: '2026-11-17', quantity: 1 },
+      { ...miles, spentOn: '2026-11-17', quantity: 1 },
+    ]);
+    const expected = [
+      { kind: 'repeated', line: 'Parking, 16 November 2026: £3.50' },
+      { kind: 'early', line: 'Mileage, 100,000 miles, 5 May 2019: £45,000' },
+      { kind: 'old', line: 'Mileage, 100,000 miles, 5 May 2019: £45,000' },
+      { kind: 'repeated', line: 'Mileage, 1 mile, 17 November 2026: £0.45' },
+      { kind: 'above_usual', line: null },
+    ];
+    expect(odd.warnings).toEqual(expected);
+    await answer(send('POST', `/claims/${odd.id}/check`, { receiptsSeen: [] }));
+    const approver = await get<Claim>(`/claims/${odd.id}`, second);
+    expect(approver.approval?.canDecide).toBe(true);
+    expect(approver.warnings).toEqual(expected);
+  });
+
+  it('keeps what it said, and why it was sent back, once it is changed (#1095)', async () => {
+    const volunteer = await aVolunteer(await aRole());
+    const [miles, parking] = claimBody().items;
+    const made = await answer<Claim>(
+      send('POST', '/claims', {
+        volunteerId: volunteer.id,
+        note: 'First note',
+        items: [{ ...miles, quantity: 600, detail: 'To the coast' }],
+      }),
+      201,
+    );
+    expect(made.before).toBeNull();
+    const path = `/claims/${made.id}`;
+    await answer(send('POST', `${path}/return`, { note: 'That is a long way.' }));
+    const again = await answer<Claim>(
+      send('PUT', path, {
+        note: 'Second note',
+        items: [{ ...parking, amountMinor: 27_000 }],
+      }),
+    );
+    expect(again).toMatchObject({
+      status: 'claimed',
+      returnNote: '',
+      before: {
+        lines: ['Mileage, 600 miles, 16 November 2026: £270'],
+        returnNote: 'That is a long way.',
+      },
+    });
+    const history = await get<{ events: { action: string; changes: object }[] }>(`${path}/history`);
+    expect(history.events[0]).toMatchObject({
+      action: 'volunteers.expense_claim.changed',
+      changes: {
+        'volunteers.expense_item.amount_minor': {
+          before: ['Mileage, 600 miles, 16 November 2026: £270'],
+          after: ['Parking, 16 November 2026: £270'],
+        },
+        'volunteers.expense_claim.return_note': { before: 'That is a long way.' },
+        'volunteers.expense_claim.note': { before: 'First note' },
+        'volunteers.expense_item.detail': { before: 'Mileage: To the coast' },
+      },
+    });
+    expect(history.events[0]?.changes).not.toHaveProperty(['volunteers.expense_claim.total_minor']);
+  });
+
   it('is taken back, sent back with what needs changing, claimed again and withdrawn on the portal', async () => {
     const role = await aRole();
     const account = await anAccount();
@@ -1489,6 +1900,141 @@ describe('expenses', () => {
       await send('POST', `/claims/${id}/withdraw`, undefined, other),
       await send('POST', `/claims/${randomUUID()}/withdraw`, undefined, other),
     );
+  });
+});
+
+describe('a save from a copy that is out of date', () => {
+  it('is refused for evidence, hours and claims, and the history keeps what they said', async () => {
+    const role = await aRole();
+    const volunteer = await aVolunteer(role);
+    const saving = (path: string) => savingFrom(t, coordinator, `${BASE}${path}`);
+
+    const need = requirement('Reference');
+    const seen = (detail: string) => ({
+      requirementId: need,
+      status: 'seen',
+      level: '',
+      detail,
+      seenOn: TODAY,
+      expiresOn: null,
+    });
+    const at = `/volunteers/${volunteer.id}`;
+    const withOne = await answer<Volunteer>(send('POST', `${at}/evidence`, seen('First')));
+    await expectChecksItsCopy<Volunteer>({
+      read: () => get(at),
+      at: ({ evidence }) => evidence[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        saving(`${at}/evidence/${withOne.evidence[0]?.id ?? ''}`)(
+          seen(`Manager ${String(turn)}`),
+          openedAt,
+        ),
+    });
+
+    const hours = {
+      volunteerId: volunteer.id,
+      roleId: role.id,
+      workedOn: TODAY,
+      minutes: 30,
+      note: 'Swept',
+    };
+    const entry = await answer<HoursEntry>(send('POST', '/hours', hours), 201);
+    // Hours a member writes down for someone are confirmed by that, and then stay as they are.
+    await rowsOf(
+      t.tenantA,
+      `UPDATE volunteers.hours SET status = 'logged', decided_at = NULL, decided_by = NULL
+        WHERE id = $1`,
+      [entry.id],
+    );
+    const listed = async () =>
+      (await get<HoursPage>(`/hours?volunteer=${volunteer.id}`)).items[0] ?? entry;
+    const { updatedAt } = await listed();
+    const change = saving(`/hours/${entry.id}`);
+    await answer(change({ ...hours, note: 'Swept twice' }, updatedAt));
+    await expectRecordChanged(change(hours, updatedAt));
+    expect((await listed()).note).toBe('Swept twice');
+
+    const items = [
+      {
+        kindId: item('Parking'),
+        spentOn: TODAY,
+        detail: '',
+        quantity: null,
+        amountMinor: 350,
+      },
+    ];
+    const claim = await answer<Claim>(
+      send('POST', '/claims', { volunteerId: volunteer.id, note: '', items }),
+      201,
+    );
+    await expectChecksItsCopy<Claim>({
+      read: () => get(`/claims/${claim.id}`),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        saving(`/claims/${claim.id}`)({ note: `Trip ${String(turn)}`, items }, openedAt),
+    });
+
+    const { events } = await get<AuditEventPage>(`${at}/history`);
+    const said = events.flatMap(({ changes }) =>
+      ['volunteers.evidence.detail', 'volunteers.hours.note'].flatMap(
+        (field) => changes[field]?.before ?? [],
+      ),
+    );
+    expect(said).toEqual(['Swept', 'Manager 1', 'First']);
+  });
+
+  it('is refused on the portal too, and says nothing of what is not theirs', async () => {
+    const role = await aRole();
+    const someone = async () => {
+      const account = await anAccount();
+      const applied = await answer<MyVolunteering>(
+        send('POST', `/roles/${role.id}/application`, { message: '' }, account),
+      );
+      await answer(
+        send('POST', `/involvements/${applied.roles[0]?.id ?? ''}/move`, {
+          stageId: stage('Active'),
+          note: '',
+          goAhead: false,
+        }),
+      );
+      return account;
+    };
+    const [account, stranger] = [await someone(), await someone()];
+    const hours = { roleId: role.id, workedOn: TODAY, minutes: 90, note: 'Raked leaves' };
+    const mine = await answer<MyHours>(send('POST', '/hours', hours, account));
+    const hoursPath = `/hours/${mine.entries[0]?.id ?? ''}`;
+    await expectChecksItsCopy<MyHours>({
+      read: () => get('/hours', account),
+      at: ({ entries }) => entries[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          account,
+          `${MINE}${hoursPath}`,
+        )({ ...hours, note: `Raked ${String(turn)}` }, openedAt),
+    });
+    const body = (note: string) => ({
+      note,
+      items: [
+        {
+          kindId: item('Parking'),
+          spentOn: TODAY,
+          detail: '',
+          quantity: null,
+          amountMinor: 350,
+        },
+      ],
+    });
+    const claims = await answer<MyClaims>(send('POST', '/claims', body(''), account));
+    const claimPath = `/claims/${claims.claims[0]?.id ?? ''}`;
+    await expectChecksItsCopy<MyClaims>({
+      read: () => get('/claims', account),
+      at: ({ claims: [claim] }) => claim?.updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(t, account, `${MINE}${claimPath}`)(body(`Trip ${String(turn)}`), openedAt),
+    });
+    const old = new Date(0).toISOString();
+    await answer(savingFrom(t, stranger, `${MINE}${hoursPath}`)(hours, old), 404);
+    await answer(savingFrom(t, stranger, `${MINE}${claimPath}`)(body(''), old), 404);
   });
 });
 
@@ -1778,6 +2324,49 @@ describe('the person behind it', () => {
       return volunteer;
     };
     const gone = await someone('Gone', '2016-03-01');
+    // What a claim said before it was changed goes with the rest (#1095).
+    const claimItem = {
+      kindId: start.lists.find(({ name }) => name === 'Parking')?.id,
+      spentOn: '2015-06-01',
+      detail: '',
+      quantity: null,
+      amountMinor: 200,
+    };
+    const claim = await answer<Claim>(
+      send('POST', '/claims', { volunteerId: gone.id, note: 'Synthetic', items: [claimItem] }, own),
+      201,
+    );
+    await answer(send('POST', `/claims/${claim.id}/return`, { note: 'Synthetic reason' }, own));
+    await answer(send('PUT', `/claims/${claim.id}`, { note: '', items: [claimItem] }, own));
+    await rowsOf(tenant, `UPDATE volunteers.expense_claim SET status = 'withdrawn' WHERE id = $1`, [
+      claim.id,
+    ]);
+    // So does what hours said.
+    const [entry] = (await get<HoursPage>(`/hours?volunteer=${gone.id}`, own)).items;
+    await rowsOf(
+      tenant,
+      `UPDATE volunteers.hours SET status = 'logged', decided_at = NULL, decided_by = NULL WHERE id = $1`,
+      [entry?.id],
+    );
+    await answer(
+      send(
+        'PUT',
+        `/hours/${entry?.id ?? ''}`,
+        {
+          volunteerId: gone.id,
+          roleId: role.id,
+          workedOn: '2015-06-01',
+          minutes: 45,
+          note: 'Another note',
+        },
+        own,
+      ),
+    );
+    const earlier = () =>
+      rowsOf(tenant, 'SELECT field_id FROM app.earlier_value WHERE entity_id = ANY ($1)', [
+        [claim.id, entry?.id],
+      ]);
+    expect(await earlier()).toHaveLength(3);
     const recent = await someone('Recent', '2025-03-01');
     const still = await someone('Still', null);
 
@@ -1803,6 +2392,7 @@ describe('the person behind it', () => {
     const cleared = (await sweep()).applied.filter(({ anonymised }) => anonymised > 0);
     expect(cleared.map(({ table }) => table)).toContain('volunteers.volunteer');
     expect(await count(6)).toEqual({ people: 0, unsettled: 0 });
+    expect(await earlier()).toEqual([]);
 
     const left = await search({ state: 'left' }, own);
     expect(left.items.map(({ id }) => id)).toEqual([recent.id]);

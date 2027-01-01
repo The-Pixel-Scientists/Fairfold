@@ -4,6 +4,8 @@
 // prepared, and not while somebody is being asked to sign it off. Moving it
 // to a stage with the funder is a member saying that they have sent it.
 
+import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
+
 import {
   finderMessages,
   BOARD_COLUMN,
@@ -32,6 +34,7 @@ import {
   blank,
   changesBetween,
   containing,
+  earlierWords,
   fieldProblem,
   finderDb,
   moneyIn,
@@ -49,6 +52,12 @@ import { latestRequest, requestSignOff } from './sign-off.ts';
 type OnBid<B = unknown> = Args<{ params: { bidId: string }; body: B }>;
 
 const OPEN: readonly StageKind[] = ['preparing', 'sent'];
+/** Who pays for a cost, as the history says it. */
+const PAYERS = {
+  funder: 'paid by this funder',
+  us: 'paid by us',
+  others: 'paid by somebody else',
+} as const;
 const OVER: readonly StageKind[] = ['won', 'lost', 'dropped'];
 
 export function bidHandlers(deps: FinderDependencies) {
@@ -207,18 +216,46 @@ export function bidHandlers(deps: FinderDependencies) {
     action: 'finder.bid.questions_changed' | 'finder.bid.budget_changed',
     bidId: string,
     changes: Record<string, { before?: unknown; after?: unknown }> = {},
-  ) => context.audit.record({ action, entityId: bidId, changes });
+    earlier: Record<string, string | null> = {},
+  ) => context.audit.record({ action, entityId: bidId, changes, earlier });
+
+  /** Which question a change was to, as it is now, or as it was where it has gone. */
+  const questionWords = (before: string, after: string | null) => ({
+    'finder.bid_question.question': before === after ? { after } : { before, after },
+  });
+
+  /** A budget as text, a line for each cost: the rows are written afresh, so nothing else keeps it. */
+  const budgetWords = (lines: Awaited<ReturnType<typeof readBudget>>, currency: string): string =>
+    lines
+      .map(({ heading, what, year, paidBy, amountMinor }) =>
+        [
+          ...(heading === null ? [] : [heading.name]),
+          what,
+          `year ${String(year)}`,
+          PAYERS[paidBy],
+          formatMoney({ amountMinor, currency: currency as Currency }),
+        ].join(', '),
+      )
+      .join('\n');
 
   const findQuestion = async (tx: Tx, bidId: string, questionId: string) => {
     const row = await finderDb(tx)
       .selectFrom('finder.bid_question')
-      .select(['id', 'answer_version_id'])
+      .select(['id', 'answer_version_id', 'question', 'answer'])
       .where('id', '=', questionId)
       .where('bid_id', '=', bidId)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     return row;
   };
+
+  /** Says that the bid's list of questions is not the one somebody else may have open (ADR 0089). */
+  const questionsMoved = (tx: Tx, bidId: string) =>
+    finderDb(tx)
+      .updateTable('finder.bid')
+      .set((eb) => ({ questions_changed_at: eb.fn<Date>('now', []) }))
+      .where('id', '=', bidId)
+      .execute();
 
   const notInFuture = async (tx: Tx, day: string | null, message: string) => {
     if (day !== null && day > (await deps.today(tx))) {
@@ -368,6 +405,7 @@ export function bidHandlers(deps: FinderDependencies) {
       if (asks) await refuseWaiting(tx, bidId);
       await checkLinks(tx, input.body, before);
       const changes = changesBetween('finder.bid', before, after, [
+        'title',
         'funder_id',
         'fund_id',
         'owner_id',
@@ -384,7 +422,12 @@ export function bidHandlers(deps: FinderDependencies) {
           .set({ ...after, updated_by: context.membership.id })
           .where('id', '=', bidId)
           .execute();
-        await context.audit.record({ action: 'finder.bid.changed', entityId: bidId, changes });
+        await context.audit.record({
+          action: 'finder.bid.changed',
+          entityId: bidId,
+          changes,
+          earlier: earlierWords('finder.bid', before, after, ['summary']),
+        });
       }
       return refresh(args, bidId);
     },
@@ -434,7 +477,12 @@ export function bidHandlers(deps: FinderDependencies) {
           .set({ ...after, updated_by: context.membership.id })
           .where('id', '=', bidId)
           .execute();
-        await context.audit.record({ action: 'finder.bid.moved', entityId: bidId, changes });
+        await context.audit.record({
+          action: 'finder.bid.moved',
+          entityId: bidId,
+          changes,
+          earlier: earlierWords('finder.bid', before, after, ['feedback', 'learned']),
+        });
       }
       return refresh(args, bidId);
     },
@@ -460,6 +508,7 @@ export function bidHandlers(deps: FinderDependencies) {
           action: 'finder.bid.result_changed',
           entityId: bidId,
           changes,
+          earlier: earlierWords('finder.bid', before, after, ['feedback', 'learned']),
         });
       }
       return refresh(args, bidId);
@@ -499,6 +548,7 @@ export function bidHandlers(deps: FinderDependencies) {
           })),
         )
         .execute();
+      await questionsMoved(tx, bidId);
       await partsChanged(args, 'finder.bid.questions_changed', bidId);
       return refresh(args, bidId);
     },
@@ -532,7 +582,15 @@ export function bidHandlers(deps: FinderDependencies) {
         })
         .where('id', '=', questionId)
         .execute();
-      await partsChanged(args, 'finder.bid.questions_changed', bidId);
+      await partsChanged(
+        args,
+        'finder.bid.questions_changed',
+        bidId,
+        questionWords(before.question, question),
+        before.answer === null || before.answer === answer
+          ? {}
+          : { 'finder.bid_question.answer': before.answer },
+      );
       return refresh(args, bidId);
     },
 
@@ -541,12 +599,19 @@ export function bidHandlers(deps: FinderDependencies) {
     ): Promise<undefined> => {
       const { bidId, questionId } = args.input.params;
       await lockWriting(args.tx, bidId);
-      await findQuestion(args.tx, bidId, questionId);
+      const before = await findQuestion(args.tx, bidId, questionId);
       await finderDb(args.tx)
         .deleteFrom('finder.bid_question')
         .where('id', '=', questionId)
         .execute();
-      await partsChanged(args, 'finder.bid.questions_changed', bidId);
+      await questionsMoved(args.tx, bidId);
+      await partsChanged(
+        args,
+        'finder.bid.questions_changed',
+        bidId,
+        questionWords(before.question, null),
+        before.answer === null ? {} : { 'finder.bid_question.answer': before.answer },
+      );
       return undefined;
     },
 
@@ -565,6 +630,7 @@ export function bidHandlers(deps: FinderDependencies) {
           .where('position', '<>', position)
           .execute();
       }
+      await questionsMoved(tx, bidId);
       await partsChanged(args, 'finder.bid.questions_changed', bidId);
       return refresh(args, bidId);
     },
@@ -573,7 +639,7 @@ export function bidHandlers(deps: FinderDependencies) {
       const { tx, context, input } = args;
       const { bidId } = input.params;
       const { lines } = input.body;
-      await lockWriting(tx, bidId);
+      const { currency } = await lockWriting(tx, bidId);
       const db = finderDb(tx);
       const headings = new Set(
         (
@@ -590,7 +656,7 @@ export function bidHandlers(deps: FinderDependencies) {
       if (wrong !== -1) throw problem(`lines.${String(wrong)}.headingId`, finderMessages.choice);
       const total = (from: readonly { amountMinor: number }[]) =>
         from.reduce((sum, { amountMinor }) => sum + amountMinor, 0);
-      const before = total(await readBudget(tx, bidId));
+      const was = await readBudget(tx, bidId);
       await db.deleteFrom('finder.budget_line').where('bid_id', '=', bidId).execute();
       if (lines.length > 0) {
         await db
@@ -610,9 +676,15 @@ export function bidHandlers(deps: FinderDependencies) {
           )
           .execute();
       }
-      await partsChanged(args, 'finder.bid.budget_changed', bidId, {
-        'finder.budget_line.amount_minor': { before, after: total(lines) },
-      });
+      const wasWords = budgetWords(was, currency);
+      const same = wasWords === budgetWords(await readBudget(tx, bidId), currency);
+      await partsChanged(
+        args,
+        'finder.bid.budget_changed',
+        bidId,
+        { 'finder.budget_line.amount_minor': { before: total(was), after: total(lines) } },
+        same || wasWords === '' ? {} : { 'finder.budget_line.what': wasWords },
+      );
       return refresh(args, bidId);
     },
 

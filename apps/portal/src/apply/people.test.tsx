@@ -7,7 +7,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { stubApi } from '../testing/api.ts';
+import { changedSince, openedAts, stubApi } from '../testing/api.ts';
 import { APPLICATION_ID, application, applicationServer } from '../testing/apply.ts';
 import { ok, signedIn } from '../testing/party.ts';
 import { openPortal, setUpPortalTests } from '../testing/render.tsx';
@@ -79,6 +79,34 @@ describe('who is working on an application', () => {
     expect(sent.filter(({ key }) => key === `POST ${route}`)).toEqual([
       { key: `POST ${route}`, body: { email: 'sam@example.org', maySubmit: true } },
     ]);
+  });
+
+  it('shows the list as it is now when it has changed since it was read', async () => {
+    const user = userEvent.setup();
+    const [sam] = invited.colleagues;
+    const as = (maySubmit: boolean, updatedAt: string) => ({
+      ...invited,
+      colleagues: [{ ...sam, maySubmit, updatedAt }],
+    });
+    const before = '2026-12-20T10:00:00.000Z';
+    const since = '2026-12-21T10:00:00.000Z';
+    const change = `PUT ${route}/${sam?.id ?? ''}`;
+    let reads = 0;
+    let saves = 0;
+    open(nobody, {
+      [`GET ${route}`]: () => ok((reads += 1) === 1 ? as(true, before) : as(false, since)),
+      [change]: () => ((saves += 1) === 1 ? changedSince : ok(as(true, since))),
+    });
+
+    await user.click(await screen.findByRole('button', { name: /Stop them submitting/ }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'This has been changed since you opened it',
+    );
+    await user.click(screen.getByRole('button', { name: /Let them submit/ }));
+    expect(
+      await screen.findByText('sam@example.org can now submit for the organisation.'),
+    ).toBeTruthy();
+    expect(openedAts(change)).toEqual([before, since]);
   });
 
   it('shows a colleague what they may do, and lets them ask to take it over', async () => {

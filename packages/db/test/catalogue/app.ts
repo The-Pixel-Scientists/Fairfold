@@ -256,6 +256,9 @@ export const app: SchemaCatalogue = {
           'USAGE on schema privacy',
           'USAGE on schema volunteers',
           'EXECUTE on function app.current_tenant_id()',
+          // The earlier words of a record it deletes or empties (migration 0599).
+          ...columns('SELECT', 'app.earlier_value', ['tenant_id', 'entity_id']),
+          'DELETE on app.earlier_value',
           'EXECUTE on function app.release_file(uuid)',
           'EXECUTE on function party.is_erased(uuid,uuid)',
           'EXECUTE on function assure.clear_due_records(integer)',

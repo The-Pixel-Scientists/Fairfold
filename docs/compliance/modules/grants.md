@@ -6,13 +6,13 @@ private decisions, release and export. Read what it does in the
 
 ## Personal data it holds
 
-From the records of processing, at v1.2.2: 100 `grants` tables, of which 4 can
+From the records of processing, at v1.2.3: 102 `grants` tables, of which 5 can
 hold special category data, 16 personal data and the rest internal. The special
 category tables are:
 
 | Table group | Data | Proposed condition |
 | --- | --- | --- |
-| Applications | Answers, which can include health or other special category answers, classified field by field | Explicit consent |
+| Applications | Answers, and the answers as they stood before an application was sent back for changes, which can include health or other special category answers, classified field by field | Explicit consent |
 | Adjustments | Reasonable adjustments an applicant asks for | Substantial public interest |
 | Monitoring responses | Optional equality monitoring answers, stored apart from the application | Explicit consent |
 | Progress reports | What a grantee reports, which can include special category answers | Explicit consent |

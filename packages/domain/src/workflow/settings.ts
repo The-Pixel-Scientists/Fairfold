@@ -11,6 +11,8 @@
 import { z } from 'zod';
 
 import { defineRoute } from '../api/route.ts';
+import { currencySchema } from '../platform/money.ts';
+import { authorityBandSchema } from './authority.ts';
 import { MAX_APPROVERS, stepIdSchema, workflowKeySchema } from './definition.ts';
 
 const count = z.int().min(1).max(MAX_APPROVERS);
@@ -28,6 +30,16 @@ export const approvalStepSettingSchema = z.strictObject({
   /** The count the module ships. */
   shippedApprovers: count,
   movesMoney: z.boolean(),
+  /** How many active members hold the right to approve it, whoever asks. */
+  holders: z.int().min(0).optional(),
+  /**
+   * What the organisation's delegated authority asks instead, by amount in
+   * `currency`: none when every rule for it has ended. Left out where no rule
+   * governs the step, or Governance is off, and the number here decides.
+   */
+  authority: z
+    .strictObject({ currency: currencySchema, bands: z.array(authorityBandSchema) })
+    .optional(),
 });
 
 export type ApprovalStepSetting = z.infer<typeof approvalStepSettingSchema>;
@@ -37,6 +49,8 @@ export const workflowSettingSchema = z.strictObject({
   /** The organisation's latest version; 1 is the workflow as shipped. */
   version: z.int().min(1),
   steps: z.array(approvalStepSettingSchema),
+  /** When anyone last changed one of its numbers (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type WorkflowSetting = z.infer<typeof workflowSettingSchema>;
@@ -74,6 +88,7 @@ export const readApprovalSettings = defineRoute({
 export const setApprovers = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   stepUp: true,
   summary: 'Change how many approvers an approval step needs',
   body: approverCountSchema,

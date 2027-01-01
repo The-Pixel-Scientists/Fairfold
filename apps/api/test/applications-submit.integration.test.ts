@@ -156,6 +156,27 @@ describe('the eligibility check', () => {
     );
     expect(audited).toHaveLength(2);
   });
+
+  it('records a stop as its answer is saved, and the check made on submitting (#1117)', async () => {
+    const { draft } = await start();
+    const checks = () =>
+      t.rows<{ outcome: string; field: string | null }>(
+        `SELECT outcome, stopping_field_id AS field
+           FROM grants.eligibility_result WHERE application_id = $1 ORDER BY checked_at, id`,
+        [draft.id],
+      );
+    const stop = { outcome: 'stopped', field: 'f_charity' };
+
+    // The page shows the stop itself, so nothing but the save reaches the server.
+    let saved = await t.saved(t.ann, draft, { f_charity: false });
+    expect(await checks()).toEqual([stop]);
+    saved = await t.saved(t.ann, saved, { f_charity: false, f_title: 'Village hall roof' });
+    expect(await checks()).toEqual([stop]);
+
+    saved = await t.saved(t.ann, saved, complete);
+    await answer(t.submit(t.ann, saved));
+    expect(await checks()).toEqual([stop, { outcome: 'eligible', field: null }]);
+  });
 });
 
 describe('submitting', () => {
@@ -245,8 +266,17 @@ describe('submitting', () => {
     );
     expect((await stored(refuse.draft.id))?.status).toBe('draft');
 
+    // Whoever is late is told before they submit, and after (#1173).
+    const read = () => answer<Application>(t.send(t.ben, 'GET', t.path(flagged.id)));
+    expect((await read()).late).toBe(true);
     await answer(t.submit(t.ben, ready[1]));
     expect(await stored(flagged.id)).toMatchObject({ status: 'submitted', late: true });
+    expect((await read()).late).toBe(true);
+
+    // Extended past the time it was sent, it was not late after all, whatever the stored mark says.
+    await t.changeRound(accept.round.id, "closes_at = now() + interval '1 day'");
+    expect((await read()).late).toBeUndefined();
+    expect(await stored(flagged.id)).toMatchObject({ late: true });
   });
 
   it('refuses a submission whatever the late policy once the programme is closed or the round has not opened', async () => {
@@ -268,7 +298,18 @@ describe('submitting', () => {
         [t.ann, ready[0]],
         [t.ben, ready[1]],
       ] as const) {
-        expect((await t.submit(member, application)).statusCode).toBe(404);
+        // Told so on the application itself, and in the same words when it is sent (#1172).
+        const { stopped } = await answer<Application>(
+          t.send(member, 'GET', t.path(application.id)),
+        );
+        expect(stopped).toMatch(
+          member === t.ann
+            ? /no longer taking applications/
+            : /^This round now opens on .+ at .+\./,
+        );
+        const refused = await t.submit(member, application);
+        expect(refused.statusCode).toBe(400);
+        expect(refused.json<Problem>().detail).toBe(stopped);
         expect(await stored(application.id)).toMatchObject({
           status: 'draft',
           stage: null,

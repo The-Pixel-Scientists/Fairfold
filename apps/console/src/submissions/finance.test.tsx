@@ -4,7 +4,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { stubApi } from '../testing/api.ts';
+import { problem, stubApi } from '../testing/api.ts';
 import { joined } from '../testing/names.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { api, detail, manager, ok, page, programmes, stages, summary, uuid } from './fixtures.ts';
@@ -141,6 +141,7 @@ describe('a submission’s budget and payments', () => {
     const report = (periodEnd: string, actualMinor: number) => ({
       periodEnd,
       reportedAt: `${periodEnd}T15:00:00.000Z`,
+      replacedFrom: null,
       actualMinor,
       committedMinor: 570_000,
       lines: [],
@@ -149,7 +150,10 @@ describe('a submission’s budget and payments', () => {
       [`GET ${AWARD}/spend-history`]: ok({
         currency: 'GBP',
         work: { startsOn: '2027-02-01', endsOn: '2027-06-30' },
-        reports: [report('2027-03-31', 150_000), report('2027-06-30', 400_000)],
+        reports: [
+          report('2027-03-31', 150_000),
+          { ...report('2027-06-30', 400_000), replacedFrom: '2027-06-30T09:00:00.000Z' },
+        ],
       }),
     });
     const { panel } = await openTab();
@@ -165,7 +169,8 @@ describe('a submission’s budget and payments', () => {
     ]);
     const table = panel.getByRole('table', { name: 'Spending reports, latest first' });
     expect(rowsOf(table)).toEqual([
-      '30 Jun 2027£4,00070%+£2,50030 Jun 2027',
+      // It took the place of another for the same date, and says so (#1079).
+      '30 Jun 2027£4,00070%+£2,50030 Jun 2027Replaces a report for the same date, first sent 30 Jun 2027',
       '31 Mar 2027£1,50026%–31 Mar 2027',
     ]);
   });
@@ -265,6 +270,39 @@ describe('a submission’s budget and payments', () => {
     );
     await panel.findByText('Sent to Payments.');
     expect(sent.map(({ key }) => key)).toContain(send);
+  });
+
+  it('asks for no paid date while Payments is on, but for money paid before it (#1073)', async () => {
+    const [paid, due] = schedule.payments;
+    reads({
+      [`GET ${PAYMENTS}`]: ok({
+        ...schedule,
+        paymentsOn: true,
+        paymentsSince: '2026-01-05',
+        payments: [paid, due],
+      }),
+    });
+    const { user, panel } = await openTab();
+    await user.click(await panel.findByRole('button', { name: 'Change the payments' }));
+    // Only the one that has a date already keeps its box.
+    expect(panel.getAllByLabelText(/^Paid on/)).toHaveLength(1);
+    expect(panel.getByText(/^Only for money paid before 5 January 2026/)).toBeDefined();
+  });
+
+  it('sends nothing while the payments come to more than the award (#1072)', async () => {
+    const [paid, due] = schedule.payments;
+    const owed = { ...due, basis: 'liability', condition: '' };
+    reads({
+      [`GET ${PAYMENTS}`]: ok({
+        ...schedule,
+        paymentsOn: true,
+        payments: [paid, owed],
+        totals: { ...schedule.totals, unscheduledMinor: -700_000 },
+      }),
+    });
+    const { panel } = await openTab();
+    expect(await panel.findByText('These payments add up to more than the award')).toBeDefined();
+    expect(panel.queryByRole('button', { name: /^Send to Payments/ })).toBeNull();
   });
 
   it('sends a payment to Payments where it is switched on, and keeps its id on a save', async () => {
@@ -476,6 +514,15 @@ describe('an award after it is made', () => {
           offeredAt: '2027-01-04T10:00:00.000Z',
           signatures: [signature(962, 'Asha Rowe', true), signature(963, 'Tom Vale', false)],
           earlier: [signature(964, 'Asha Rowe', false)],
+          earlierOffers: [
+            {
+              offer: 1,
+              terms: 'Synthetic: the terms before.',
+              signaturesNeeded: 2,
+              offeredAt: '2027-01-03T10:00:00.000Z',
+              signatures: [signature(964, 'Asha Rowe', false)],
+            },
+          ],
           conditionsSigned: [
             {
               title: 'Safeguarding policy seen',
@@ -515,6 +562,10 @@ describe('an award after it is made', () => {
     });
     await user.click(region.getByRole('button', { name: 'Offer to the grantee' }));
     expect(await region.findByText('1 of 2 signatures given.')).toBeTruthy();
+    // What was offered first can still be read, with who signed it (#1075).
+    await user.click(region.getByText('Terms offered 3 January 2027 at 10am, then taken back'));
+    expect(region.getByText('Synthetic: the terms before.')).toBeTruthy();
+    expect(region.getByRole('list', { name: 'Who signed these terms' })).toBeTruthy();
     const list = within(region.getByRole('list', { name: 'Signatures' }));
     expect(list.getByText('Asha Rowe, Trustee, signed 5 January 2027 at 10am')).toBeTruthy();
     expect(list.getAllByText('Needs to sign again')).toHaveLength(1);
@@ -648,6 +699,101 @@ describe('an award after it is made', () => {
     expect(region.getByText('Voided')).toBeTruthy();
   });
 
+  it('says when a visit left something to do, before the award is closed (#1167)', async () => {
+    reads({ [`GET ${AWARD}/award`]: ok({ ...award, closeBlockers: [], visitFollowUps: 1 }) });
+    const { user, panel } = await openTab();
+
+    expect(await panel.findByText('A follow-up from a visit has not been done')).toBeTruthy();
+    await user.click(panel.getByRole('button', { name: 'Close the award' }));
+    // Still there beside the form that closes it.
+    expect(panel.getByRole('textbox', { name: /Note/ })).toBeTruthy();
+    expect(panel.getByText('A follow-up from a visit has not been done')).toBeTruthy();
+  });
+
+  it('asks before a repayment like one recorded already is recorded again (#1166)', async () => {
+    const said = 'A repayment with this amount, day and reference is recorded already.';
+    const sent = reads({
+      [`POST ${AWARD}/repayments`]: (body: unknown) =>
+        (body as { another?: boolean }).another === true
+          ? ok({ ...award, repaidMinor: 50_000 })
+          : problem(409, said, [{ field: 'another', message: said }]),
+    });
+    const { user, panel } = await openTab();
+    const region = within(await panel.findByRole('region', { name: 'Repayments' }));
+    await user.click(region.getByRole('button', { name: 'Record a repayment' }));
+    await user.type(region.getByRole('textbox', { name: /Amount paid back/ }), '250');
+    fireEvent.change(region.getByLabelText(/Date the money arrived/), {
+      target: { value: '2027-05-02' },
+    });
+    expect(region.queryByRole('checkbox')).toBeNull();
+    await user.click(region.getByRole('button', { name: 'Record the repayment' }));
+    await user.click(
+      await region.findByRole('checkbox', {
+        name: 'This is another repayment, so record it as well',
+      }),
+    );
+    await user.click(region.getByRole('button', { name: 'Record the repayment' }));
+    await region.findByText('Repayment recorded. The grant figures now count it.');
+    expect(sent.filter(({ key }) => key === `POST ${AWARD}/repayments`).at(-1)?.body).toMatchObject(
+      { another: true },
+    );
+  });
+
+  it('tells the approver what a variation goes past, and of a paid date in it (#1074)', async () => {
+    reads({
+      [`GET ${AWARD}/award`]: ok({
+        ...award,
+        variations: [
+          {
+            id: uuid(964),
+            kind: 'change',
+            reason: 'The project grew.',
+            awardBeforeMinor: 1_000_000,
+            awardAfterMinor: 50_000_000,
+            payments: [
+              {
+                dueOn: '2027-01-02',
+                amountMinor: 49_150_000,
+                basis: 'liability',
+                condition: '',
+                paidOn: '2026-12-31',
+              },
+            ],
+            status: 'waiting',
+            createdAt: '2027-01-07T10:00:00.000Z',
+            mine: false,
+            approval: {
+              requestId: uuid(963),
+              status: 'pending',
+              approvals: 0,
+              requiredApprovals: 1,
+              canDecide: true,
+              needsAuthority: false,
+            },
+            past: {
+              maximumMinor: 1_500_000,
+              budget: { budgetMinor: 12_000_000, awardedMinor: 50_500_000 },
+              authority: true,
+            },
+          },
+        ],
+      }),
+    });
+    const { panel } = await openTab();
+    expect(
+      await panel.findByText('£491,500 due 2 January 2027, recorded as paid on 31 December 2026'),
+    ).toBeDefined();
+    expect(panel.getByText('The largest award in this round is £15,000.')).toBeDefined();
+    expect(
+      panel.getByText('The round’s awards would come to £505,000, and its budget is £120,000.'),
+    ).toBeDefined();
+    expect(panel.getByText(/^Your delegated authority does not let you approve/)).toBeDefined();
+    // They may still turn it down.
+    expect(panel.getByText(/^You cannot approve this\. Ask an administrator/)).toBeDefined();
+    expect(panel.queryByRole('button', { name: 'Approve this variation' })).toBeNull();
+    expect(panel.getByRole('button', { name: 'Reject this variation' })).toBeDefined();
+  });
+
   it('asks for a variation once the agreement is accepted, and shows it waiting', async () => {
     const accepted = {
       id: uuid(960),
@@ -688,6 +834,7 @@ describe('an award after it is made', () => {
               approvals: 0,
               requiredApprovals: 1,
               canDecide: false,
+              needsAuthority: false,
             },
           },
         ],

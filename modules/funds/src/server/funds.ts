@@ -94,8 +94,8 @@ function changedOn(
   return from === null ? now.giftsToCapitalChangedOn : giftsMovedTo(now, from);
 }
 
-/** In words or about a person, so an audit event names the field and never its value. */
-const UNKEPT = ['description', 'restriction', 'donor_party_id'];
+/** About a person, so an audit event names the field and never its value. */
+const UNKEPT = ['donor_party_id'];
 
 export function fundHandlers(deps: FundsDependencies) {
   const field = fieldProblem(deps);

@@ -92,6 +92,23 @@ interface DeliveryPage {
 const MAILINGS = '/console/mailings';
 /** Send at once. */
 const NOW = { sendAt: null };
+/** The newest change in a record's history, with what its words said before. */
+const history = async (path: string) => {
+  const { events: seen } = await answer<{
+    events: { changes: Record<string, { before?: unknown; after?: unknown }> }[];
+  }>(send('GET', `${path}/history`));
+  if (seen[0] === undefined) throw new Error('Nothing in its history.');
+  return seen[0];
+};
+const earlierRows = (entityId: string) =>
+  asMigratorIn(t.tenantA.id, async (client) => {
+    const { rows } = await client.query<{ n: number }>(
+      'SELECT count(*)::integer AS n FROM app.earlier_value WHERE entity_id = $1',
+      [entityId],
+    );
+    return rows[0]?.n ?? 0;
+  });
+
 const SUBJECT = 'Synthetic news from the fund';
 const BODY = 'The next round opens in the spring.\n\nSynthetic words for a test.';
 
@@ -381,6 +398,16 @@ describe('a draft', () => {
     expect(log).toContain(draft.id);
     expect(log).not.toContain('Renamed');
     expect(log).not.toContain('Synthetic');
+
+    // The mailing's own history says what they said before, until it is removed (#1111).
+    expect((await history(`${MAILINGS}/${draft.id}`)).changes).toMatchObject({
+      'engage.mailing.name': { before: draft.name },
+      'engage.mailing.audience_kind': { after: 'everyone' },
+      'engage.mailing.purpose': { after: 'future_funding' },
+    });
+    expect(await earlierRows(draft.id)).not.toBe(0);
+    expect((await send('DELETE', `${MAILINGS}/${draft.id}`)).statusCode).toBe(204);
+    expect(await earlierRows(draft.id)).toBe(0);
   });
 
   it('answers a repeated request with the first mailing', async () => {
@@ -841,6 +868,9 @@ describe('a mailing template', () => {
     );
     expect(event?.changes).toEqual({ 'engage.mailing_template.subject': {} });
     expect(JSON.stringify(event)).not.toContain('spring');
+    expect((await history(`${TEMPLATES}/${made.id}`)).changes).toEqual({
+      'engage.mailing_template.subject': { before: SUBJECT },
+    });
 
     expectLooksMissing(
       await send('PUT', `${TEMPLATES}/${made.id}`, templateBody(), t.managerB),
@@ -1246,7 +1276,22 @@ describe('a story', () => {
     for (const story of [live, draft]) {
       await answer<Story>(consentTo(story.id, kept.id));
       await answer<Story>(consentTo(story.id, erased.id));
+      await answer<Story>(
+        send('PUT', `${STORIES}/${story.id}`, { title: story.title, body: 'Shorter words.' }),
+      );
+      expect((await history(`${STORIES}/${story.id}`)).changes).toEqual({
+        'engage.story.body': { before: story.body },
+      });
     }
+    // Taken off a draft, nothing links them to what it said about them.
+    const off = await aStory();
+    const taken = await answer<Story>(consentTo(off.id, kept.id));
+    await answer<Story>(send('PUT', `${STORIES}/${off.id}`, { title: off.title, body: '' }));
+    expect(await earlierRows(off.id)).toBe(1);
+    await answer<Story>(
+      send('DELETE', `${STORIES}/${off.id}/consents/${String(taken.consents[0]?.id)}`),
+    );
+    expect(await earlierRows(off.id)).toBe(0);
     await answer<Story>(send('POST', `${STORIES}/${live.id}/publish`));
     const request = await asMigratorIn(t.tenantA.id, (client) =>
       addErasureRequest(client, t.tenantA, t.adminA.membershipId, erased.id),

@@ -42,7 +42,7 @@ const MAX_LIST = 500;
 
 export function interviewHandlers(deps: PeopleDependencies) {
   const { refuse, field, now } = helpers(deps);
-  const { hold, tell } = moving(deps);
+  const { hold, jobsAppliedFor, notApplied, tell } = moving(deps);
 
   async function toList(
     tx: Tx,
@@ -51,6 +51,8 @@ export function interviewHandlers(deps: PeopleDependencies) {
   ): Promise<SlotList> {
     const db = peopleDb(tx);
     const { timeZone } = await tenantOf(tx);
+    if (vacancyId !== undefined) await notApplied(tx, context, [{ vacancy_id: vacancyId }]);
+    const applied = await jobsAppliedFor(tx, context);
     let query = db
       .selectFrom('people.slot as t')
       .innerJoin('people.vacancy as v', 'v.id', 't.vacancy_id')
@@ -66,10 +68,12 @@ export function interviewHandlers(deps: PeopleDependencies) {
         't.ends_at',
         't.place',
         't.outcome',
+        't.updated_at',
         't.candidate_id',
         'c.number',
         'c.person_id',
-      ]);
+      ])
+      .$if(applied.length > 0, (rows) => rows.where('t.vacancy_id', 'not in', [...applied]));
     query =
       vacancyId === undefined
         ? // Those over with nobody recorded as coming are still to do.
@@ -93,6 +97,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
       .select(['c.id', 'c.number', 'c.person_id', 'c.stage_id'])
       .where('s.kind', '=', 'interview')
       .where('c.cleared_at', 'is', null)
+      .$if(applied.length > 0, (rows) => rows.where('c.vacancy_id', 'not in', [...applied]))
       .where((eb) =>
         eb.not(
           eb.exists(
@@ -158,6 +163,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
                 name: hides(slot.candidate_id) ? null : named(slot.person_id),
               },
         outcome: slot.outcome as Slot['outcome'],
+        updatedAt: iso(slot.updated_at),
       })),
       waiting: waiting.map((row) => ({
         id: row.id,
@@ -252,11 +258,12 @@ export function interviewHandlers(deps: PeopleDependencies) {
     if (slot.candidate_id !== null) throw refuse('slotBooked');
     const starts = new Date(startsAt);
     if (starts <= now()) throw field('startsAt', 'slotPast');
+    const ends = new Date(starts.getTime() + minutes * MINUTE);
     await peopleDb(tx)
       .updateTable('people.slot')
       .set({
         starts_at: starts,
-        ends_at: new Date(starts.getTime() + minutes * MINUTE),
+        ends_at: ends,
         place,
         updated_by: context.membership.id,
       })
@@ -267,6 +274,8 @@ export function interviewHandlers(deps: PeopleDependencies) {
       entityId: slot.id,
       changes: {
         'people.slot.starts_at': { before: iso(slot.starts_at), after: iso(starts) },
+        'people.slot.ends_at': { before: iso(slot.ends_at), after: iso(ends) },
+        'people.slot.place': { before: slot.place, after: place },
       },
     });
     return toList(tx, context, slot.vacancy_id);
@@ -352,6 +361,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
       if (had === undefined) throw deps.notFound();
       if (had.candidate_id === null) throw refuse('slotNotBooked');
       const row = await hold(tx, had.candidate_id);
+      await notApplied(tx, context, [row]);
       const slot = await heldSlot(tx, slotId);
       if (slot.candidate_id !== row.id) throw refuse('slotNotBooked');
       if (slot.outcome !== null) throw refuse('slotPast');
@@ -360,6 +370,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
       return toList(tx, context, slot.vacancy_id);
     }
     const row = await hold(tx, candidateId);
+    await notApplied(tx, context, [row]);
     await take(tx, context, row, slotId);
     if (telling) await tell(tx, context, row, 'interview');
     return toList(tx, context, row.vacancy_id);
@@ -373,7 +384,7 @@ export function interviewHandlers(deps: PeopleDependencies) {
     const slot = await heldSlot(tx, input.params.slotId);
     if (slot.candidate_id === null) throw refuse('slotNotBooked');
     if (slot.starts_at > now()) throw refuse('slotStarted');
-    await hold(tx, slot.candidate_id);
+    await notApplied(tx, context, [await hold(tx, slot.candidate_id)]);
     await peopleDb(tx)
       .updateTable('people.slot')
       .set({ outcome: input.body.outcome, updated_by: context.membership.id })

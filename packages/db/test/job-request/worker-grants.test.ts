@@ -81,6 +81,7 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'changed_by',
     'changed_at',
     'client_id',
+    'by_import',
   ],
   'grants.application': [
     'tenant_id',
@@ -166,6 +167,7 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'created_by',
     'requested_at',
     'requested_by',
+    'updated_at',
   ],
   'grants.agreement': [
     'tenant_id',
@@ -197,6 +199,7 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'position',
     'created_at',
     'created_by',
+    'updated_at',
   ],
   'grants.grant_dates': [
     'tenant_id',
@@ -241,6 +244,7 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'field_id',
     'created_by',
     'created_at',
+    'removed_at',
   ],
   'grants.application_partner': [
     'tenant_id',
@@ -306,12 +310,17 @@ const RELEASE_EMAIL_RIGHTS = [
   // The subject access export reads a revision request (migration 0300)
   // and a grant's finance reference (migration 0303).
   'SELECT on grants.application_revision',
+  // What an application said before a change, for the same export and erasure (migration 0610).
+  'SELECT on grants.submitted_answers',
+  'DELETE on grants.submitted_answers',
   'SELECT on grants.finance_reference',
   // And who worked on an application, handovers and a grantee's variation
   // requests (migration 0381).
   'SELECT on grants.application_colleague',
   // The agreements somebody signed, and clearing their role when they are erased (migration 0540).
   'SELECT on grants.agreement_signature',
+  // The agreement a person was offered, each time it was (migration 0601).
+  'SELECT on grants.agreement_offer',
   'UPDATE on column grants.agreement_signature.role',
   'UPDATE on column grants.agreement_signature.signer_name',
   'SELECT on grants.application_handover',

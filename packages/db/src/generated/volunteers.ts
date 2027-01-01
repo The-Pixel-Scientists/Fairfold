@@ -224,6 +224,7 @@ export interface VolunteersSetting {
   intro: Generated<string>;
   keep_years: number | null;
   lead_confirms_hours: Generated<boolean>;
+  own_moves: Generated<boolean>;
   remind_days: Generated<number>;
   takes_expenses: Generated<boolean>;
   tenant_id: string;

@@ -89,8 +89,11 @@ export const loadBoardChoices = (submissionId: string) =>
   call(listAwardBoardDecisions, { params: { submissionId } });
 
 /** Names the board's decision that approves an award, or none. */
-export const linkBoardDecision = (submissionId: string, boardDecisionId: string | null) =>
-  call(linkAwardBoardDecision, { params: { submissionId }, body: { boardDecisionId } });
+export const linkBoardDecision = (
+  submissionId: string,
+  boardDecisionId: string | null,
+  options: { readonly openedAt?: string },
+) => call(linkAwardBoardDecision, { params: { submissionId }, body: { boardDecisionId } }, options);
 
 export const loadReasons = () => call(getDecisionReasons, {});
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { todayIn } from '@pixel-scientists/domain/platform';
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -96,17 +96,21 @@ describe('the console home', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeTruthy();
     const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
     const titles = waiting.getAllByRole('listitem').map((item) => item.textContent);
-    expect(titles[0]).toContain('3 progress reports are late');
-    expect(titles[0]).toContain('1 of them should be escalated.');
-    expect(titles[1]).toContain('1 progress report to review');
-    expect(titles[2]).toContain('2 award decisions not sent');
-    expect(titles).toHaveLength(3);
+    expect(titles[0]).toContain('1 progress report is very late and should be escalated');
+    expect(titles[1]).toContain('2 progress reports are late');
+    expect(titles[2]).toContain('1 progress report to review');
+    expect(titles[3]).toContain('2 award decisions not sent');
+    expect(titles).toHaveLength(4);
     // Each link is named with its row's title, so a list of links does not read "Chase them" alone.
     expect(
       waiting
-        .getByRole('link', { name: 'Chase them: 3 progress reports are late' })
+        .getByRole('link', { name: 'Chase them: 2 progress reports are late' })
         .getAttribute('href'),
     ).toBe('/northfield/progress-reports?step=overdue');
+    // The ones to escalate are a list of their own, which that link leaves out (#1160).
+    expect(waiting.getByRole('link', { name: /should be escalated$/ }).getAttribute('href')).toBe(
+      '/northfield/progress-reports?step=escalate',
+    );
     expect(waiting.getByRole('link', { name: /^Release them: / }).getAttribute('href')).toBe(
       '/northfield/grants?status=to_release',
     );
@@ -181,6 +185,8 @@ describe('the console home', () => {
       paidMinor: 456_345_000,
       remainingMinor: 20_335_050,
       dueSoonMinor: 700_050,
+      releasedMinor: 600_000,
+      repaidMinor: 364_000,
     };
     stubApi({
       ...noTasks,
@@ -197,6 +203,12 @@ describe('the console home', () => {
     expect(figures.textContent).toContain('£203,350.50');
     expect(figures.textContent).toContain('£7,000.50 due in the next 90 days');
     expect(figures.textContent).not.toContain('£4,766,801');
+    // And says why they do not add up (#1077).
+    expect(
+      screen.getByText(
+        '£6,000 of what was awarded is not to be paid: it was released when grants closed or an offer was withdrawn. Paid is before £3,640 that grantees paid back.',
+      ),
+    ).toBeTruthy();
   });
 
   it('says which form responses are the member’s to follow up, and which nobody has', async () => {
@@ -206,9 +218,9 @@ describe('the console home', () => {
       [SESSION]: ok(consoleSession({ modules: ['forms'] })),
       'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
       'GET /console/form-follow-ups': ok({
-        mine: { count: 1, formId },
-        nobodys: { count: 4, formId: null },
-        places: { count: 2, formId },
+        mine: { count: 1, formId, mostFormId: formId },
+        nobodys: { count: 4, formId: null, mostFormId: formId },
+        places: { count: 2, formId, mostFormId: formId },
       }),
     });
     openConsole('/northfield/');
@@ -222,6 +234,24 @@ describe('the console home', () => {
     expect(waiting.getByText('4 form responses nobody has picked up')).toBeTruthy();
     expect(waiting.getByRole('link', { name: /^Hand them out: / }).getAttribute('href')).toBe(
       '/northfield/forms',
+    );
+  });
+
+  it('sends somebody who can’t open the list of forms to the one with the most to follow up (#1193)', async () => {
+    const formId = '8c1f3a52-6f0e-4d2b-9a77-2f6f0c9d1e01';
+    stubApi({
+      ...noTasks,
+      [SESSION]: ok(consoleSession({ modules: ['forms'], roles: ['volunteer_coordinator'] })),
+      'GET /console/form-follow-ups': ok({
+        mine: { count: 5, formId: null, mostFormId: formId },
+        nobodys: { count: 0, formId: null, mostFormId: null },
+        places: { count: 0, formId: null, mostFormId: null },
+      }),
+    });
+    openConsole('/northfield/');
+    const waiting = within(await screen.findByRole('region', { name: 'Waiting for you' }));
+    expect(waiting.getByRole('link', { name: /^Follow them up: / }).getAttribute('href')).toBe(
+      `/northfield/forms/${formId}/responses`,
     );
   });
 
@@ -271,7 +301,7 @@ describe('the console home', () => {
 
     down = false;
     await userEvent.click(waiting.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('3 progress reports are late')).toBeTruthy();
+    expect(await screen.findByText('2 progress reports are late')).toBeTruthy();
     expect(screen.queryByText(/^We could not/)).toBeNull();
   });
 
@@ -285,7 +315,7 @@ describe('the console home', () => {
     });
     openConsole('/northfield/');
 
-    expect(await screen.findByText('3 progress reports are late')).toBeTruthy();
+    expect(await screen.findByText('2 progress reports are late')).toBeTruthy();
     expect(screen.getByText('We could not load approvals.')).toBeTruthy();
   });
 
@@ -403,7 +433,7 @@ describe('the console home', () => {
     };
     stubApi({
       ...noTasks,
-      [SESSION]: ok(consoleSession({ roles: ['payments_releaser'], modules: ['finance'] })),
+      [SESSION]: ok(consoleSession({ roles: ['payments_preparer'], modules: ['finance'] })),
       'GET /console/payments/requests?status=waiting': ok({
         currency: 'GBP',
         requests: [
@@ -427,7 +457,7 @@ describe('the console home', () => {
   it('says every payee has bank details in use only when a run could take every payment', async () => {
     stubApi({
       ...noTasks,
-      [SESSION]: ok(consoleSession({ roles: ['payments_releaser'], modules: ['finance'] })),
+      [SESSION]: ok(consoleSession({ roles: ['payments_preparer'], modules: ['finance'] })),
       'GET /console/payments/requests?status=waiting': ok({
         currency: 'GBP',
         requests: [
@@ -456,6 +486,22 @@ describe('the console home', () => {
     expect(line).toContain('1 payment waiting to be paid');
     expect(line).toContain('Every payee has bank details in use.');
     expect(line).not.toContain('came back');
+  });
+
+  it('offers a payment run only to somebody who may make one (#1193)', async () => {
+    for (const role of ['payments_approver', 'payments_releaser'] as const) {
+      cleanup();
+      const sent = stubApi({
+        ...noTasks,
+        [SESSION]: ok(consoleSession({ roles: [role], modules: ['finance'] })),
+        'GET /console/approvals?view=to_decide': ok({ requests: [], nextCursor: null }),
+      });
+      openConsole('/northfield/');
+      expect(await screen.findByText('Nothing is waiting for you')).toBeTruthy();
+      expect(sent.map(({ key }) => key)).not.toContain(
+        'GET /console/payments/requests?status=waiting',
+      );
+    }
   });
 
   it('tells whoever runs projects what is over budget, late or waiting for a contract', async () => {
@@ -503,6 +549,7 @@ describe('the console home', () => {
         contractsEnding: 0,
         contractsOver: 1,
         contractsLate: 0,
+        contractsUnapproved: 0,
       },
       coming: [
         coming(1, 'payment', 'Hall hire', '2026-12-01', true),
@@ -627,6 +674,7 @@ describe('the console home', () => {
         overdue: 7,
         attendance: 1,
         reviews: 0,
+        paidAhead: 0,
         noContact: 0,
       },
       applications: [],

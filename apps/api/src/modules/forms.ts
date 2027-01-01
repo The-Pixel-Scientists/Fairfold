@@ -53,19 +53,28 @@ import {
   ensurePersonForUser,
   peopleByIds,
   personAccounts,
+  personIdForUser,
   savePartyAnswers,
 } from '@pixel-scientists/party/server';
-import { blindResponses } from '@pixel-scientists/people/server';
+import { peopleRefusals } from '@pixel-scientists/people/contracts';
+import { appliedJobs, blindResponses } from '@pixel-scientists/people/server';
 
 import type { MemberContext } from '../context.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { readStored as readTenantFields } from '../platform/settings/fields.ts';
 import type { TenantTransaction } from '../database.ts';
+import { alsoNeeds } from '../policy/also-needs.ts';
 import { route, type Route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { formsEmailJobs, placeSendQueue, queueAbout, receiptSendQueue } from './forms-emails.ts';
-import { formsPublicDependencies, portalProblems, publicProblems } from './forms-public.ts';
-import { formsResponseStore } from './forms-responses-store.ts';
+import {
+  draftChanged,
+  formsPublicDependencies,
+  portalProblems,
+  publicProblems,
+} from './forms-public.ts';
+import { formsResponseStore, watchChange } from './forms-responses-store.ts';
 import { embedFunder, formsStore } from './forms-store.ts';
 import { formsRepoint } from './forms-repoint.ts';
 import { formsWarehouse } from './forms-warehouse.ts';
@@ -76,6 +85,9 @@ import type { ModuleFactory } from './types.ts';
 
 /** Room for a definition at its limit, written with spaces, in a request; the contract's schema checks the size itself. */
 const DRAFT_BODY_LIMIT_BYTES = 2 * FORM_DEFINITION_MAX_BYTES;
+
+const formChange = changeOf('forms.form', 'formId');
+const responseChange = changeOf('forms.response', 'responseId');
 
 export const formsComposition: ModuleFactory = ({
   database,
@@ -109,6 +121,7 @@ export const formsComposition: ModuleFactory = ({
     notFound: platform.notFound,
     refuse: platform.refuse,
     formChanged: publicProblems.form_changed,
+    draftChanged,
     cannotAnswer: (why) => portalProblems[why](),
     respondents: async (tx, membershipId, sent) => {
       // Recruitment's candidates answer a form too, and whoever shortlists without names is told none here.
@@ -139,22 +152,62 @@ export const formsComposition: ModuleFactory = ({
     saveAnswers: (tx, audit, personId, definition, answers) =>
       savePartyAnswers({ tx, audit }, { personId }, definition, answers),
   });
+  /**
+   * Keeps the answers to a job's form from a member who has applied for that
+   * job: they are what the people they are up against wrote.
+   */
+  const unlessApplied = <H extends (args: never) => Promise<unknown>>(read: H): H =>
+    (async (args: {
+      readonly tx: TenantTransaction;
+      readonly context: MemberContext;
+      readonly input: {
+        readonly params: { readonly formId: string } | { readonly responseId: string };
+      };
+    }) => {
+      const { tx, context, input } = args;
+      if (await switchedOn(tx, 'people')) {
+        const { forms } = await appliedJobs(tx, await personIdForUser(tx, context.session.userId));
+        if (forms.size > 0) {
+          const { params } = input;
+          const formId =
+            'formId' in params
+              ? params.formId
+              : (await formsResponseStore(tx).find(params.responseId, false))?.formId;
+          if (formId !== undefined && forms.has(formId)) {
+            throw platform.refuse(409, peopleRefusals.appliedHere);
+          }
+        }
+      }
+      return read(args as never);
+    }) as unknown as H;
+
   const responseRoutes: Route[] = [
-    route(consoleResponseRoutes.listResponses, responses.listResponses),
-    route(consoleResponseRoutes.getResponseTotals, responses.getResponseTotals),
-    route(consoleResponseRoutes.getAnswerSummary, responses.getAnswerSummary),
-    route(consoleResponseRoutes.getResponseTrend, responses.getResponseTrend),
-    route(consoleResponseRoutes.compareAnswers, responses.compareAnswers),
+    route(consoleResponseRoutes.listResponses, unlessApplied(responses.listResponses)),
+    route(consoleResponseRoutes.getResponseTotals, unlessApplied(responses.getResponseTotals)),
+    route(consoleResponseRoutes.getAnswerSummary, unlessApplied(responses.getAnswerSummary)),
+    route(consoleResponseRoutes.getResponseTrend, unlessApplied(responses.getResponseTrend)),
+    route(consoleResponseRoutes.compareAnswers, unlessApplied(responses.compareAnswers)),
     route(consoleResponseRoutes.getFormWatch, responses.getFormWatch),
-    route(consoleResponseRoutes.setFormWatch, responses.setFormWatch),
-    route(consoleResponseRoutes.exportResponses, responses.exportResponses),
-    route(consoleResponseRoutes.getResponse, responses.getResponse),
-    route(consoleResponseRoutes.markResponseSpam, responses.markResponseSpam),
-    route(consoleResponseRoutes.unmarkResponseSpam, responses.unmarkResponseSpam),
-    route(consoleResponseRoutes.followUpResponse, responses.followUpResponse),
-    route(consoleResponseRoutes.setResponsePlace, responses.setResponsePlace),
-    route(consoleResponseRoutes.listResponseNotes, responses.listResponseNotes),
-    route(consoleResponseRoutes.addResponseNote, responses.addResponseNote, {
+    route(consoleResponseRoutes.setFormWatch, responses.setFormWatch, watchChange),
+    route(
+      consoleResponseRoutes.exportResponses,
+      alsoNeeds('forms.responses.read', unlessApplied(responses.exportResponses)),
+    ),
+    route(consoleResponseRoutes.getResponse, unlessApplied(responses.getResponse)),
+    route(consoleResponseRoutes.markResponseSpam, unlessApplied(responses.markResponseSpam)),
+    route(consoleResponseRoutes.unmarkResponseSpam, unlessApplied(responses.unmarkResponseSpam)),
+    route(
+      consoleResponseRoutes.followUpResponse,
+      unlessApplied(responses.followUpResponse),
+      responseChange,
+    ),
+    route(
+      consoleResponseRoutes.setResponsePlace,
+      unlessApplied(responses.setResponsePlace),
+      responseChange,
+    ),
+    route(consoleResponseRoutes.listResponseNotes, unlessApplied(responses.listResponseNotes)),
+    route(consoleResponseRoutes.addResponseNote, unlessApplied(responses.addResponseNote), {
       replay: ({ tx, context, input, id }) =>
         responses.replayNote({ tx, context, input, id: platform.created(id) }),
     }),
@@ -197,14 +250,14 @@ export const formsComposition: ModuleFactory = ({
           parts: [{ table: 'forms.form_version', column: 'form_id' }],
         }),
       ),
-      route(updateFormSettings, staff.updateFormSettings),
+      route(updateFormSettings, staff.updateFormSettings, formChange),
       route(copyForm, staff.copyForm, { replay: readForm }),
       route(closeForm, staff.closeForm),
       route(archiveForm, staff.archiveForm),
       route(restoreForm, staff.restoreForm),
       route(listFormRetention, staff.listFormRetention),
       route(getFormRetention, staff.getFormRetention),
-      route(updateFormRetention, staff.updateFormRetention),
+      route(updateFormRetention, staff.updateFormRetention, formChange),
       route(getFormDraft, staff.getFormDraft),
       route(saveFormDraft, staff.saveFormDraft, {
         bodyLimit: DRAFT_BODY_LIMIT_BYTES,

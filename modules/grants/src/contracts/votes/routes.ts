@@ -22,6 +22,7 @@ import {
 import { z } from 'zod';
 
 import { localDateTimeSchema } from '../programme/inputs.ts';
+import { outcomeSchema } from '../programme/lists.ts';
 import { voteKinds } from './count.ts';
 import type { VoteKind } from './count.ts';
 
@@ -105,6 +106,9 @@ export const voteMessages = {
   chooseEach: 'Say whether each one goes forward.',
   reasonNeeded: 'Say why this one does not go forward. One with less support does.',
   confirmFirst: 'Confirm the outcome first.',
+  withdrawnForward: 'This submission has been withdrawn, so it cannot go forward.',
+  withdrawnSince:
+    'One that goes forward has been withdrawn since. Change the outcome before you publish the results.',
   undecided:
     'Applicants have to hear from you before they read a result. Record and release a decision for everybody on the ballot first.',
   published: 'The results are published, so nothing here changes.',
@@ -125,6 +129,12 @@ export const voteOptionSchema = z.object({
   outcome: z.object({ goesForward: z.boolean(), reason: z.string() }).nullable(),
   /** Whether the applicant's own decision has been released, which publishing waits for. */
   decisionReleased: z.boolean(),
+  /** What the applicant was told. Absent until their decision is released. */
+  decision: outcomeSchema.optional(),
+  /** Its applicant withdrew it, so it gets no decision and cannot go forward. Absent when they have not. */
+  withdrawn: z.boolean().optional(),
+  /** When what is kept about it here last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 export type VoteOption = z.infer<typeof voteOptionSchema>;
 
@@ -172,6 +182,8 @@ export const voteDetailSchema = z.object({
   /** The public page, which works once the vote is set. */
   publicUrl: z.url(),
   options: z.array(voteOptionSchema),
+  /** When any of them last changed, its place included (ADR 0089). Null for none, and left out by a server that does not report it. */
+  optionsUpdatedAt: z.iso.datetime().nullable().optional(),
   register: z.object({
     voters: count,
     listed: count,
@@ -464,6 +476,7 @@ export const getVote = defineRoute({
 export const updateVote = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: base,
   summary: 'Change a vote that is still being set up',
   params: vote,
@@ -514,6 +527,7 @@ export const addVoteOption = defineRoute({
 export const orderVoteOptions = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: `${base}/options`,
   summary: 'Set the order of the ballot',
   params: vote,
@@ -524,6 +538,7 @@ export const orderVoteOptions = defineRoute({
 export const changeVoteOption = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: `${base}/options/:voteOptionId`,
   summary: 'Change what voters read about a submission',
   params: option,
@@ -601,6 +616,7 @@ export const countVote = defineRoute({
 export const confirmVote = defineRoute({
   ...decide,
   method: 'PUT',
+  refusesStale: true,
   path: `${base}/outcome`,
   summary: 'Confirm which submissions go forward, which records no decision',
   params: vote,

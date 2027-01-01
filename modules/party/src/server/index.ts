@@ -43,9 +43,11 @@ export {
   organisationsByName,
   organisationsByReference,
   organisationsOfContact,
+  organisationsSharingNumbers,
   partiesGone,
   peopleMatching,
   type OrganisationDetails,
+  type SharedNumber,
 } from './organisations.ts';
 export {
   partyHandlers,
@@ -53,6 +55,8 @@ export {
   type PartyContext,
   type PartyDependencies,
 } from './handlers.ts';
+export { recordPersonChange } from './history.ts';
+export { partyLastChanges } from './last-changes.ts';
 export { partyProposals } from './proposals.ts';
 export { partyRecordHandlers, type PartyRecordDependencies } from './record-handlers.ts';
 export {
@@ -68,6 +72,7 @@ export {
   mayContactEach,
   type ConsentAnswer,
 } from './contact/index.ts';
+export { ALL_MARKETING, recordStop, type HashAddress, type StopContext } from './contact/stops.ts';
 export { preferenceHandlers, type PreferenceDependencies } from './preferences/index.ts';
 export { consentPurposesIn, purposeAllows } from './purposes.ts';
 export { partyReadsForCrm } from './crm-reads.ts';
@@ -94,7 +99,7 @@ export {
   partyErasureTarget,
   type ErasureTarget,
 } from './erasure.ts';
-export { partyMergeSet, partySubjectData } from './subject-data.ts';
+export { partiesMergedInto, partyMergeSet, partySubjectData } from './subject-data.ts';
 export {
   readOrganisationSnapshot,
   readOrganisationSnapshotNames,

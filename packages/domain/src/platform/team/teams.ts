@@ -30,6 +30,8 @@ export const teamSummarySchema = z.strictObject({
   memberCount: z.int().min(0),
   /** An archived team gives no reach; its access rows stay as history. */
   archivedAt: z.iso.datetime().nullable(),
+  /** When its name last changed, or it was archived or restored (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type TeamSummary = z.infer<typeof teamSummarySchema>;
@@ -91,6 +93,7 @@ export const createTeam = defineRoute({
 export const renameTeam = defineRoute({
   ...change,
   method: 'PATCH',
+  refusesStale: true,
   path: '/console/teams/:teamId',
   summary: 'Rename a team',
   params: teamParams,
@@ -103,6 +106,15 @@ export const archiveTeam = defineRoute({
   method: 'POST',
   path: '/console/teams/:teamId/archive',
   summary: 'Archive a team, so it no longer gives its members reach',
+  params: teamParams,
+  responses: { 200: teamSummarySchema },
+});
+
+export const restoreTeam = defineRoute({
+  ...change,
+  method: 'POST',
+  path: '/console/teams/:teamId/restore',
+  summary: 'Restore an archived team, so it gives its members reach again',
   params: teamParams,
   responses: { 200: teamSummarySchema },
 });
@@ -131,6 +143,7 @@ export const teamsRoutes = {
   createTeam,
   renameTeam,
   archiveTeam,
+  restoreTeam,
   addTeamMember,
   removeTeamMember,
 } as const;

@@ -215,6 +215,7 @@ export async function stubAssessment(
     reviewer: item.reviewer,
     status: item.status,
     scored: item.scores.length > 0,
+    interest: false,
     assignedAt: item.assignedAt,
     submittedAt: item.submittedAt,
   });

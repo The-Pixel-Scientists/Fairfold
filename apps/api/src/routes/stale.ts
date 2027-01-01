@@ -7,17 +7,37 @@
 
 import type { IncomingHttpHeaders } from 'node:http';
 
-import { lockLastChange, type CheckedTable } from '@pixel-scientists/db';
+import {
+  currentTenant,
+  lockLastChange,
+  lockTenantChange,
+  type CheckedTable,
+} from '@pixel-scientists/db';
 import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 
 import type { TenantTransaction } from '../database.ts';
 import { ApiError } from '../problems.ts';
 
-/** When a route's record last changed, holding it still for the save, or null where there is none. */
+/** Who is saving, and the rest of the address, for a record only those two name, such as their own plan for a year. */
+export interface AskedBy {
+  readonly session: { readonly userId: string; readonly email: () => Promise<string> };
+  readonly membershipId: string;
+  readonly query: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * When a route's record last changed, holding it still for the save, or null
+ * where there is none. `body` and `by` are for a record the path does not name.
+ */
 export type LastChange = (
   tx: TenantTransaction,
   params: Readonly<Record<string, string>>,
+  body: unknown,
+  by: AskedBy,
 ) => Promise<Date | null>;
+
+/** When something still as Fairfold ships it last changed, so that the first change to it is checked too. */
+export const AS_SHIPPED = new Date(0);
 
 /** The record whose id is the path parameter: `changeOf('funds.fund', 'fundId')`. */
 export const changeOf = (table: CheckedTable, param: string): { lastChange: LastChange } => ({
@@ -28,6 +48,32 @@ export const changeOf = (table: CheckedTable, param: string): { lastChange: Last
   },
 });
 
+/** What the organisation itself is set up with: its name, words, days off and the rest, all in one row. */
+export const tenantChange: { lastChange: LastChange } = {
+  lastChange: (tx) => lockTenantChange(tx),
+};
+
+/**
+ * Holds a name in the tenant until the transaction ends, so that saves of
+ * something with no row of its own to lock take turns. Answers the tenant.
+ */
+export async function takeTurns(tx: TenantTransaction, name: string) {
+  const tenant = await currentTenant(tx);
+  await tx
+    .selectNoFrom((eb) =>
+      eb
+        .fn('pg_advisory_xact_lock', [
+          eb.fn('hashtextextended', [
+            eb.cast(eb.val(`${name}:${tenant}`), 'text'),
+            eb.cast(eb.val(0), 'bigint'),
+          ]),
+        ])
+        .as('locked'),
+    )
+    .execute();
+  return tenant;
+}
+
 /** The header, which the route's schema has checked is a date and time. */
 export function openedAt(headers: IncomingHttpHeaders): string | undefined {
   const value = headers[openedAtHeader.toLowerCase()];
@@ -37,11 +83,19 @@ export function openedAt(headers: IncomingHttpHeaders): string | undefined {
 export async function refuseStale(
   tx: TenantTransaction,
   lastChange: LastChange,
-  params: unknown,
+  {
+    params,
+    query,
+    body,
+  }: { readonly params?: unknown; readonly query?: unknown; readonly body?: unknown },
+  by: Omit<AskedBy, 'query'>,
   opened: string | undefined,
 ): Promise<void> {
   if (opened === undefined) return;
-  const changed = await lastChange(tx, params as Readonly<Record<string, string>>);
+  const changed = await lastChange(tx, params as Readonly<Record<string, string>>, body, {
+    ...by,
+    query: (query ?? {}) as AskedBy['query'],
+  });
   // A record that is not there is the handler's to answer.
   if (changed === null || changed.getTime() === Date.parse(opened)) return;
   throw new ApiError(staleProblem.status, staleProblem.detail, {

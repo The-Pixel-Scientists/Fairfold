@@ -7,6 +7,7 @@
 // nothing else: no unreleased, waitlisted or declined decision, no award whose
 // offer was taken back, no contact, answer or score. Each download is audited.
 
+import { funderToday } from '@pixel-scientists/db';
 import { organisationSummaries } from '@pixel-scientists/party/server';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
@@ -44,7 +45,7 @@ export function exportHandlers(deps: ExportDependencies) {
     const publisher = await readPublisher(tx);
     if (publisher === null) throw deps.refuse(409, refusals.noPublisher);
 
-    const released = await releasedAwards(tx, { standing: true })
+    const released = await releasedAwards(tx, { standingOn: await funderToday(tx) })
       .where(programmeId === undefined ? 'r.id' : 'p.id', '=', scopeId)
       .limit(MAX_EXPORT_GRANTS + 1)
       .execute();

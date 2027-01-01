@@ -47,14 +47,21 @@ export function RequestFields({ errorFor, initial }: Props) {
           <Options words={identityWords} />
         </Select>
       </FormField>
-      <FormField
-        label="Summary"
-        id="summary"
-        hint="What the person asked for, in a few lines."
-        error={errorFor('summary')}
-      >
-        <Textarea name="summary" defaultValue={initial?.summary ?? ''} />
-      </FormField>
+      {initial?.channel === 'portal' ? (
+        <p className="text-body text-muted">
+          What they wrote stays as they wrote it. If you change the kind of request, they get a
+          message that says so.
+        </p>
+      ) : (
+        <FormField
+          label="Summary"
+          id="summary"
+          hint="What the person asked for, in a few lines."
+          error={errorFor('summary')}
+        >
+          <Textarea name="summary" defaultValue={initial?.summary ?? ''} />
+        </FormField>
+      )}
     </>
   );
 }

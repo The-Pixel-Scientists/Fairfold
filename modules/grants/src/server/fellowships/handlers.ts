@@ -7,11 +7,11 @@
 // award's own payment schedule, under its own rules. Audited with ids, keys
 // and dates, never a review's note.
 
-import { funderToday } from '@pixel-scientists/db';
+import { funderFormats, funderToday } from '@pixel-scientists/db';
+import { formatDay } from '@pixel-scientists/domain/platform';
 import { organisationNames, partiesGone, peopleByIds } from '@pixel-scientists/party/server';
 
 import {
-  daysFrom,
   fellowshipMessages,
   fellowshipStanding,
   MAX_PAYMENTS,
@@ -34,13 +34,24 @@ import { applicantNames, applicantParty } from '../applicants.ts';
 import { namesOf } from '../assessment/names.ts';
 import { ownGrant } from '../award/grantee.ts';
 import { currentAward, isClosed } from '../award/tables.ts';
+import type { MessageDependencies } from '../messages/context.ts';
+import { startConversation } from '../messages/conversations.ts';
+import { sendMessage } from '../messages/send.ts';
 import type { financeHandlers } from '../finance/handlers.ts';
+import { partUpdatedAt } from '../last-change.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { Args, GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
 import { listFellowships } from './list.ts';
-import { changesOf, fellowshipDb, fellowshipsOf, reviewsOf, supportersOf } from './tables.ts';
+import {
+  changesOf,
+  fellowshipDb,
+  fellowshipsOf,
+  isCalledOff,
+  reviewsOf,
+  supportersOf,
+} from './tables.ts';
 import type { FellowshipRecord } from './tables.ts';
 
 type Submission = { params: { submissionId: string } };
@@ -50,6 +61,9 @@ type OneReview = { params: { submissionId: string; fellowshipReviewId: string } 
 // The audited fields, by their classified column ids.
 const FELLOWSHIP = 'grants.fellowship.id';
 const HOST = 'grants.fellowship.host_organisation_id';
+const TITLE = 'grants.fellowship.title';
+const COHORT = 'grants.fellowship.cohort';
+const HOURS = 'grants.fellowship.time_percent';
 const STARTS = 'grants.fellowship.starts_on';
 const ENDS = 'grants.fellowship.ends_on';
 const SUPPORTER = 'grants.fellowship_person.id';
@@ -65,6 +79,8 @@ const EFFECTIVE = 'grants.fellowship_change.effective_on';
 interface AwardedApplication {
   readonly id: string;
   readonly fellowId: string;
+  /** The person who applied, and so who sees the fellowship in the portal. */
+  readonly applicantPersonId: string;
   readonly suggestedHostId: string | null;
   readonly isFellowship: boolean;
   readonly programme: { readonly id: string; readonly title: string };
@@ -72,9 +88,10 @@ interface AwardedApplication {
 }
 
 export function fellowshipHandlers(
-  deps: Pick<GrantsDependencies, 'notFound' | 'refuse'> & {
-    readonly schedule: ReturnType<typeof financeHandlers>['schedule'];
-  },
+  deps: Pick<GrantsDependencies, 'notFound' | 'refuse'> &
+    Pick<MessageDependencies, 'notes' | 'queueNotification'> & {
+      readonly schedule: ReturnType<typeof financeHandlers>['schedule'];
+    },
 ) {
   const refuse = (field: string, message: string, status: 400 | 409 = 400) =>
     deps.refuse(status, message, [{ field, message }]);
@@ -107,6 +124,7 @@ export function fellowshipHandlers(
     return {
       id: row.id,
       fellowId: applicantParty(row),
+      applicantPersonId: row.applicant_person_id,
       // An organisation that applies for a fellow hosts them unless staff say otherwise.
       suggestedHostId: row.host_organisation_id ?? row.organisation_id,
       isFellowship: row.kind === 'fellowship',
@@ -147,8 +165,13 @@ export function fellowshipHandlers(
       id: row.id,
       title: row.title,
       dueOn: row.due_on,
-      // Nobody is chased for a review while the fellow is away.
-      overdue: row.held_on === null && row.due_on < today && standing !== 'paused',
+      // Nobody is chased for a review while the fellow is away, or once it is called off.
+      overdue:
+        row.held_on === null &&
+        row.due_on < today &&
+        standing !== 'paused' &&
+        !isCalledOff(row, changes),
+      calledOff: isCalledOff(row, changes),
       held:
         row.held_on === null || row.outcome === null || row.recorded_by === null
           ? null
@@ -178,6 +201,7 @@ export function fellowshipHandlers(
         role: row.role,
         startsOn: row.starts_on,
         endsOn: row.ends_on,
+        updatedAt: row.updated_at.toISOString(),
       })),
       reviews: [
         ...listed.filter((review) => review.held === null),
@@ -247,6 +271,7 @@ export function fellowshipHandlers(
         fellowship === null || record === undefined
           ? null
           : { ...fellowship, host: party(record.host_organisation_id) },
+      updatedAt: await partUpdatedAt(tx, 'fellowship', application.id),
     };
   }
 
@@ -340,6 +365,9 @@ export function fellowshipHandlers(
       changes: {
         [FELLOWSHIP]: { before: before?.id ?? null, after: fellowshipId ?? null },
         [HOST]: { before: before?.host_organisation_id ?? null, after: hostOrganisationId },
+        [TITLE]: { before: before?.title ?? null, after: title },
+        [COHORT]: { before: before?.cohort ?? null, after: cohort },
+        [HOURS]: { before: before?.time_percent ?? null, after: timePercent },
         [STARTS]: { before: before?.starts_on ?? null, after: startsOn },
         [ENDS]: { before: before?.ends_on ?? null, after: endsOn },
       },
@@ -546,13 +574,19 @@ export function fellowshipHandlers(
     tx,
     context,
     input,
-  }: Args<Submission & { body: FellowshipChangeInput }>): Promise<FellowshipView> {
+  }: NoteArgs<Submission & { body: FellowshipChangeInput }>): Promise<FellowshipView> {
     const { application, record } = await openFellowship(tx, input.params.submissionId);
     const today = await funderToday(tx);
     const changes = await changesOf(tx, [record.id]);
     const last = changes.at(-1);
     if (last?.kind === 'early_end') throw deps.refuse(409, fellowshipMessages.alreadyEnded);
     const pause = pauseToReturnFrom(changes);
+    /** The first day of the latest pause or return that has begun. */
+    const began = changes
+      .filter(
+        ({ kind, effectiveOn: from }) => (kind === 'pause' || kind === 'return') && from <= today,
+      )
+      .reduce((latest, { effectiveOn: from }) => (from > latest ? from : latest), '');
     const { body } = input;
     let effectiveOn = today;
     let endsOn = record.ends_on;
@@ -592,6 +626,9 @@ export function fellowshipHandlers(
         if (body.endsOn >= record.ends_on || body.endsOn < record.starts_on) {
           throw refuse('body.endsOn', fellowshipMessages.endEarlier);
         }
+        // A pause or return that has begun happened, so the end cannot come before it. A
+        // pause still to come never will, and is called off with the rest.
+        if (body.endsOn < began) throw refuse('body.endsOn', fellowshipMessages.beforeLastChange);
         endsOn = body.endsOn;
         effectiveOn = body.endsOn;
         break;
@@ -626,7 +663,68 @@ export function fellowshipHandlers(
         [ENDS]: { before: record.ends_on, after: endsOn },
       },
     });
+    await tellFellow(tx, context, application, record.id);
     return view(tx, application);
+  }
+
+  /**
+   * Tells the fellow of the change just recorded, by email and in the portal, as a grantee hears
+   * of any change to a grant. Only the person who applied is told, never their colleagues, and
+   * the reason stays with staff. An award nobody has been told of yet says nothing.
+   */
+  async function tellFellow(
+    tx: Tx,
+    context: NoteArgs<object>['context'],
+    application: AwardedApplication,
+    fellowshipId: string,
+  ): Promise<void> {
+    if (!(await currentAward(tx, application.id)).released) return;
+    const changes = await changesOf(tx, [fellowshipId]);
+    const change = changes.at(-1);
+    if (change === undefined) return;
+    const country = await funderFormats(tx);
+    const day = (date: string) => formatDay(date, undefined, country);
+    const ends = `Your fellowship now ends on ${day(change.endsOnAfter)}.`;
+    const was = `It was due to end on ${day(change.endsOnBefore)}.`;
+    const calledOff = (await reviewsOf(tx, [fellowshipId])).some((review) =>
+      isCalledOff(review, changes),
+    );
+    const told = {
+      extension: { subject: 'Your fellowship has been extended', says: [ends, was] },
+      pause: {
+        subject: 'Your fellowship is paused',
+        says: [
+          `Your fellowship is paused from ${day(change.effectiveOn)}.`,
+          ...(change.expectedBackOn === null
+            ? []
+            : [`We expect you back on ${day(change.expectedBackOn)}.`]),
+        ],
+      },
+      return: {
+        subject: 'Your fellowship is no longer paused',
+        says: [`Your fellowship is no longer paused from ${day(change.effectiveOn)}.`, ends],
+      },
+      early_end: {
+        subject: 'Your fellowship is ending early',
+        says: [
+          ends,
+          was,
+          ...(calledOff ? ['The reviews planned for after that day are called off.'] : []),
+        ],
+      },
+    }[change.kind];
+    const conversationId = await startConversation(tx, deps.notes, {
+      applicationId: application.id,
+      subject: told.subject,
+      audiencePersonId: application.applicantPersonId,
+    });
+    await sendMessage(tx, deps, context, {
+      applicationId: application.id,
+      conversationId,
+      side: 'staff',
+      body: `${told.says.join(' ')} You can see your dates and reviews on your grant in the portal. If you did not expect this, reply to this message.`,
+      authorId: context.membership.id,
+    });
   }
 
   /** Adds the instalments after those already scheduled; the schedule audits its own change. */
@@ -644,7 +742,7 @@ export function fellowshipHandlers(
     if (totalMinor > (schedule.totals.unscheduledMinor ?? 0)) {
       throw refuse('body.totalMinor', fellowshipMessages.stipendLeft);
     }
-    if (daysFrom(firstOn, record.ends_on) < 0) {
+    if (firstOn < record.starts_on || firstOn > record.ends_on) {
       throw refuse('body.firstOn', fellowshipMessages.outsideDates);
     }
     const instalments = stipendInstalments(totalMinor, firstOn, record.ends_on, everyMonths);
@@ -691,6 +789,7 @@ export function fellowshipHandlers(
       tx,
       record.host_organisation_id === null ? [] : [record.host_organisation_id],
     );
+    const [newest] = own.changes;
     const latest = own.changes.find(
       (change) => change.kind === 'pause' || change.kind === 'return',
     );
@@ -714,7 +813,18 @@ export function fellowshipHandlers(
           dueOn: review.dueOn,
           heldOn: review.held?.on ?? null,
           outcome: review.held?.outcome ?? null,
+          calledOff: review.calledOff,
         })),
+        latestChange:
+          newest === undefined
+            ? null
+            : {
+                kind: newest.kind,
+                effectiveOn: newest.effectiveOn,
+                expectedBackOn: newest.expectedBackOn,
+                endsOnBefore: newest.endsOnBefore,
+                endsOnAfter: newest.endsOnAfter,
+              },
       },
     };
   }

@@ -28,6 +28,7 @@ import {
   useFieldLibrary,
 } from '@pixel-scientists/ui/form-builder';
 import type { Problem, Selection } from '@pixel-scientists/ui/form-builder';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useMemo, useState } from 'react';
 
 import {
@@ -76,6 +77,7 @@ function Editor({ round, programme, form }: Page) {
   useHeadingFocus();
   const library = useFieldLibrary(loadFieldLibrary, grantFormRecords);
   const { state: indicators } = useLoad(useReportIndicators());
+  const opened = useOpened({ updatedAt: form.updatedAt ?? null });
   const start = form.definition ?? form.defaultDefinition;
   const [definition, setDefinition] = useState<FormDefinition>(start);
   const [own, setOwn] = useState(form.definition !== null);
@@ -115,10 +117,13 @@ function Editor({ round, programme, form }: Page) {
     }
     setBusy(true);
     try {
-      const result = await call(saveReportForm, {
-        params: { roundId: round.id },
-        body: { definition: next },
-      });
+      const result = await opened((options) =>
+        call(
+          saveReportForm,
+          { params: { roundId: round.id }, body: { definition: next } },
+          options,
+        ),
+      );
       const shown = result.definition ?? result.defaultDefinition;
       setDefinition(shown);
       setOwn(result.definition !== null);

@@ -6,8 +6,10 @@
 // away keeps its values for when it comes back, and audit events name the
 // column, never a value.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { earlierWordsOf, expectOlderCopyRefused } from './grants-older-copy.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 
@@ -109,6 +111,36 @@ describe("a funder's own fields", () => {
       region: 'south',
     });
 
+    // How many records have each choice, and what a save does once one has gone (#1153).
+    const uses = await answer<{ inUse: unknown[] }>(t.send(t.adminA, 'GET', settings));
+    expect(uses.inUse).toEqual([
+      { field: 'region', option: 'north', records: 1 },
+      { field: 'region', option: 'south', records: 1 },
+    ]);
+    const other = { key: 'west', label: 'West' };
+    const gone = { ...region, options: [region.options[1], other] };
+    await answer(t.send(t.adminA, 'PUT', settings, { fields: [gone, matched] }));
+    await answer(t.send(t.managerA, 'PUT', organisation, { values: { region: null } }));
+    await answer(t.send(t.adminA, 'PUT', settings, { fields: [region, matched] }));
+    expect((await answer<Values>(t.send(t.managerA, 'GET', organisation))).values).toEqual({
+      region: 'north',
+    });
+
+    // What each value said before is in the organisation's value history (#1156).
+    await answer(t.send(t.managerA, 'PUT', organisation, { values: { region: 'south' } }));
+    const history = await answer<{ entries: unknown[] }>(
+      t.send(t.managerA, 'GET', organisation.replace(/fields$/, 'history')),
+    );
+    expect(history.entries).toMatchObject([
+      {
+        fieldId: 'organisation.custom.region',
+        fieldName: 'Region',
+        previousValue: 'North',
+        newValue: 'South',
+      },
+      { fieldId: 'organisation.custom.region', previousValue: null, newValue: 'North' },
+    ]);
+
     const audits = await t.rows<{ action: string; changes: Record<string, unknown> }>(
       `SELECT action, changes FROM app.audit_event
         WHERE action IN ('grants.application.fields_changed', 'party.organisation.updated',
@@ -129,7 +161,86 @@ describe("a funder's own fields", () => {
     expect(text).not.toContain('north');
     expect(text).not.toContain('south');
 
+    // What a submission's fields said before is kept with its history.
+    const kept = await t.rows<{ value: string }>(
+      `SELECT value FROM app.earlier_value WHERE entity_id = $1 AND field_id = 'grants.application.custom'`,
+      [made.id],
+    );
+    expect(kept).toEqual([{ value: 'Match funded: Yes' }]);
+
+    // Moving the submission on is no change to its fields; another save of them is.
+    await t.rows('UPDATE grants.application SET updated_at = now() WHERE id = $1', [made.id]);
+    await expectOlderCopyRefused(t, {
+      member: t.managerA,
+      url: submission,
+      bodies: [{ values: { region: 'north' } }, { values: { region: 'south' } }],
+    });
+
     expect((await t.send(t.managerB, 'GET', submission)).statusCode).toBe(404);
     expect((await t.send(t.managerB, 'GET', organisation)).statusCode).toBe(404);
+  });
+
+  it("refuse a programme's values from an older copy, and keep what each said before (ADR 0089)", async () => {
+    const onProgrammes = { ...region, key: 'area', label: 'Area', records: ['programme'] };
+    await answer(t.send(t.adminA, 'PUT', settings, { fields: [onProgrammes] }));
+    const { open } = await t.reviewRound();
+    await expectOlderCopyRefused(t, {
+      member: t.managerA,
+      url: `/console/programmes/${open.programmeId}/fields`,
+      bodies: [{ values: { area: 'north' } }, { values: { area: 'south' } }],
+    });
+    expect(await earlierWordsOf(t, open.programmeId)).toEqual([
+      { field_id: 'grants.programme.custom', value: 'Area: Not recorded' },
+      { field_id: 'grants.programme.custom', value: 'Area: North' },
+    ]);
+  });
+
+  it('are not saved on an organisation or a person over what a colleague saved first', async () => {
+    const motto = { ...region, key: 'motto', label: 'Motto', type: 'text', options: [] };
+    await answer(
+      t.send(t.adminA, 'PUT', settings, {
+        fields: [
+          { ...motto, records: ['organisation'] },
+          {
+            ...motto,
+            key: 'saying',
+            label: 'Saying',
+            records: ['person'],
+            classification: 'personal',
+          },
+        ],
+      }),
+    );
+    const made = await t.submitted();
+    const [ids] = await t.rows<{ organisation: string; person: string }>(
+      `SELECT a.organisation_id AS organisation, r.subject_id AS person
+         FROM grants.application a
+         JOIN party.relationship r ON r.object_id = a.organisation_id
+        WHERE a.id = $1`,
+      [made.id],
+    );
+    for (const [url, key] of [
+      [`/console/organisations/${ids?.organisation ?? ''}/fields`, 'motto'],
+      [`/console/people/${ids?.person ?? ''}/fields`, 'saying'],
+    ] as const) {
+      type Dated = Values & { updatedAt: string };
+      const read = () => answer<Dated>(t.send(t.managerA, 'GET', url));
+      const save = (words: string, openedAt: string) =>
+        t.send(t.managerA, 'PUT', url, { values: { [key]: words } }, 'console', null, undefined, {
+          [openedAtHeader]: openedAt,
+        });
+      const { updatedAt: opened } = await read();
+      const first = await answer<Dated>(save('Onwards', opened));
+      expect(first.updatedAt).not.toBe(opened);
+
+      const refused = await save('Upwards', opened);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json()).toMatchObject({ type: staleProblem.type });
+      expect(await read()).toEqual(first);
+
+      expect((await answer<Dated>(save('Upwards', first.updatedAt))).values).toEqual({
+        [key]: 'Upwards',
+      });
+    }
   });
 });

@@ -8,17 +8,19 @@
 // cannot be sent is not kept.
 //
 // A member invites as app_api, and an address whose account is already in
-// the team, or that has a live invitation, is refused; an expired one is
-// revoked first. The operator invites a new tenant's first admin as
-// app_worker, which may only add the row: that tenant has no members or
-// invitations yet, so nothing is read, and the command gives the slug and
-// name it has just created the tenant with. Accepting (invitation-accept.ts)
-// checks the membership again either way.
+// the team, or that has a live invitation, is refused; one that has expired,
+// or ended with its sender's right to invite, is revoked first. An applicant
+// or a trustee, whose account has portal roles alone, may be invited: the
+// staff roles are added to the membership they have. The operator invites a
+// new tenant's first admin as app_worker, which may only add the row: that
+// tenant has no members or invitations yet, so nothing is read, and the
+// command gives the slug and name it has just created the tenant with.
+// Accepting (invitation-accept.ts) checks the membership again either way.
 
 import { randomUUID } from 'node:crypto';
 
 import type { Transaction } from '@pixel-scientists/db';
-import { productName } from '@pixel-scientists/domain/platform';
+import { isRoleOf, permissionsFor, productName } from '@pixel-scientists/domain/platform';
 import { inviteSchema, type Invitation } from '@pixel-scientists/domain/platform/team';
 
 import { recordAudit } from '../audit/writer.ts';
@@ -52,6 +54,23 @@ const LIFETIME_MS = 168 * 3600_000;
 
 const tables = (trx: Transaction<unknown>) => trx.$extendTables<TenantTables>();
 
+/**
+ * Whether a membership is still active and may invite. An invitation ends
+ * when whoever sent it leaves the team or can no longer manage it.
+ */
+export const mayInvite = (member: {
+  readonly roles: readonly string[];
+  readonly status: string;
+}): boolean =>
+  member.status === 'active' &&
+  permissionsFor(member.roles, 'console').includes('platform.members.manage');
+
+/** Whether a membership is an applicant's or a trustee's alone, with no part in the team. */
+export const onlyInPortal = (member: {
+  readonly roles: readonly string[];
+  readonly status: string;
+}): boolean => member.status === 'active' && member.roles.every((role) => isRoleOf(role, 'portal'));
+
 /** Invite `email` to the transaction's tenant with `roles`, and email the link. */
 export async function createInvitation(
   deps: InvitationDependencies,
@@ -73,13 +92,13 @@ export async function createInvitation(
       userId !== undefined &&
       (await db
         .selectFrom('app.membership')
-        .select('id')
+        .select(['roles', 'status'])
         .where('user_id', '=', userId)
         .where('status', '<>', 'removed')
         .executeTakeFirst());
-    if (member)
+    if (member && !onlyInPortal(member))
       throw new ApiError(409, 'This person is already in the team.', { reason: 'member' });
-    await revoke(trx, actor, { expiredTo: email });
+    await revoke(trx, actor, { endedTo: email });
   }
 
   const id = randomUUID();
@@ -132,7 +151,7 @@ export async function createInvitation(
       reason: sent === undefined ? 'no_sender' : sent.code,
     });
   }
-  return { id, email, roles, expiresAt: expiresAt.toISOString() };
+  return { id, email, roles, expiresAt: expiresAt.toISOString(), invitedBy: inviter };
 }
 
 /** Revoke a pending invitation of the transaction's tenant. False if there is none with this id. */
@@ -173,12 +192,23 @@ export async function revokeOperatorInvitations(
   return revoked.length;
 }
 
-/** Revoke the pending invitation with this id, or those to this address that have expired. */
+/** Revoke the pending invitation with this id, or those to this address that no longer work. */
 async function revoke(
   trx: Transaction<unknown>,
   actor: Member,
-  which: { readonly id: string } | { readonly expiredTo: string },
+  which: { readonly id: string } | { readonly endedTo: string },
 ): Promise<number> {
+  const senders =
+    'id' in which
+      ? []
+      : await tables(trx)
+          .selectFrom('app.invitation as i')
+          .innerJoin('app.membership as m', 'm.id', 'i.created_by')
+          .select(['m.id', 'm.roles', 'm.status'])
+          .where('i.status', '=', 'pending')
+          .where('i.email', '=', which.endedTo)
+          .execute();
+  const gone = senders.filter((sender) => !mayInvite(sender)).map(({ id }) => id);
   const revoked = await tables(trx)
     .updateTable('app.invitation')
     .set({ status: 'revoked', updated_by: actor.membershipId })
@@ -186,7 +216,13 @@ async function revoke(
     .where((eb) =>
       'id' in which
         ? eb('id', '=', which.id)
-        : eb.and([eb('email', '=', which.expiredTo), eb('expires_at', '<=', eb.fn<Date>('now'))]),
+        : eb.and([
+            eb('email', '=', which.endedTo),
+            eb.or([
+              eb('expires_at', '<=', eb.fn<Date>('now')),
+              ...(gone.length === 0 ? [] : [eb('created_by', 'in', gone)]),
+            ]),
+          ]),
     )
     .returning('id')
     .execute();

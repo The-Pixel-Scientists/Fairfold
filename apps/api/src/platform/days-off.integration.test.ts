@@ -40,7 +40,7 @@ afterAll(async () => {
 
 describe('a funder’s days off', () => {
   it('start empty, and only an administrator reads or changes them', async () => {
-    expect(await ok(t.call(adminA, 'GET', '/days-off'))).toEqual({ dates: [] });
+    expect(await ok(t.call(adminA, 'GET', '/days-off'))).toMatchObject({ dates: [] });
     expect((await t.call(managerA, 'GET', '/days-off')).statusCode).toBe(403);
     expect((await t.call(managerA, 'PUT', '/days-off', { dates: ['2026-12-25'] })).statusCode).toBe(
       403,
@@ -52,6 +52,12 @@ describe('a funder’s days off', () => {
     expect(notReal.statusCode).toBe(400);
     expect(notReal.json<{ errors: { field: string }[] }>().errors).toMatchObject([
       { field: 'body.dates.0' },
+    ]);
+    // A year typed wrongly, unless it is on the list already (#1161).
+    const old = await t.call(adminA, 'PUT', '/days-off', { dates: ['2026-12-25', '1850-01-01'] });
+    expect(old.statusCode).toBe(400);
+    expect(old.json<{ errors: { field: string }[] }>().errors).toMatchObject([
+      { field: 'body.dates.1' },
     ]);
     const twice = await t.call(adminA, 'PUT', '/days-off', {
       dates: ['2026-12-25', '2026-12-25'],
@@ -66,7 +72,7 @@ describe('a funder’s days off', () => {
     const saved = await ok(
       t.call(adminA, 'PUT', '/days-off', { dates: ['2026-12-28', '2026-12-25'] }),
     );
-    expect(saved).toEqual({ dates: ['2026-12-25', '2026-12-28'] });
+    expect(saved).toMatchObject({ dates: ['2026-12-25', '2026-12-28'] });
     expect(await ok(t.call(adminA, 'GET', '/days-off'))).toEqual(saved);
 
     await ok(t.call(adminA, 'PUT', '/days-off', { dates: ['2026-12-25', '2026-12-28'] }));
@@ -81,6 +87,6 @@ describe('a funder’s days off', () => {
   });
 
   it('are each funder’s own', async () => {
-    expect(await ok(t.call(adminB, 'GET', '/days-off'))).toEqual({ dates: [] });
+    expect(await ok(t.call(adminB, 'GET', '/days-off'))).toMatchObject({ dates: [] });
   });
 });

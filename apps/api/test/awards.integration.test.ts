@@ -22,6 +22,7 @@ import { accepted } from './decisions-api.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import type { Member } from './settings-api.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -246,10 +247,28 @@ describe('an award after it is made', () => {
         { field: 'body.receivedOn', message: awardMessages.receivedOn },
       ]);
     }
+    // Money cannot come back before any of it was paid (#1078).
+    await refused(
+      back(20_000, '2026-04-01'),
+      'Nothing was paid before 2 April 2026, so nothing can have come back. Enter that day or a later one.',
+      400,
+    );
     await refused(back(1_500_001), awardMessages.repaymentTooLarge, 400);
     const repaid = await answer<Award>(back(20_000, '2026-12-01', 'BACS 1201'));
     expect(repaid.repaidMinor).toBe(20_000);
     expect(repaid.repayments[0]).toMatchObject({ amountMinor: 20_000, status: 'recorded' });
+    // The same amount, day and reference again is asked about first (#1166).
+    await refused(back(20_000, '2026-12-01', 'BACS 1201'), awardMessages.repaymentAgain);
+    const both = await answer<Award>(
+      post(id, '/repayments', {
+        amountMinor: 20_000,
+        receivedOn: '2026-12-01',
+        reference: 'BACS 1201',
+        another: true,
+      }),
+    );
+    expect(both.repaidMinor).toBe(40_000);
+    await answer(post(id, `/repayments/${both.repayments[0]?.id ?? ''}/void`));
     // No more can come back than was paid, counting what came back already.
     await refused(back(1_480_001), awardMessages.repaymentTooLarge, 400);
 
@@ -668,6 +687,59 @@ describe('an award after it is made', () => {
     expect(other.totals).toEqual(theirs.totals);
   });
 
+  it('refuses terms, conditions, a finance reference or spending made from an older copy', async () => {
+    const { id, round, schedule } = await awarded();
+    const budget = await answer<{ lines: { id: string }[] }>(
+      t.send(t.managerA, 'PUT', staff(id, '/budget'), {
+        lines: [{ category: 'Staff', year: 2027, quarter: null, plannedMinor: 2_500_000 }].map(
+          (line) => ({ contractedMinor: null, actualMinor: null, ...line }),
+        ),
+      }),
+    );
+    const paymentId = schedule.payments[0]?.id;
+    const titled = (title: string) => ({ conditions: [{ title, paymentId }] });
+    const parts = [
+      ['agreement', '/agreement', { terms: 'First terms.' }, { terms: 'Second terms.' }],
+      ['conditions', '/conditions', titled('A bank mandate'), titled('A safeguarding policy')],
+      // Taking the last one off moves the time as well.
+      ['conditions', '/conditions', { conditions: [] }, titled('A budget')],
+      ['financeReference', '/finance-reference', { reference: 'F-1' }, { reference: 'F-2' }],
+    ] as const;
+    for (const [part, tail, first, second] of parts) {
+      await expectOlderCopyRefused<{ changed: Record<typeof part, string> }>(t, {
+        member: t.managerA,
+        url: staff(id, tail),
+        read: staff(id, '/award'),
+        bodies: [first, second],
+        timeOf: ({ changed }) => changed[part],
+      });
+    }
+
+    await answer(t.release(round.open.round.id));
+    const spent = (actualMinor: number) => ({
+      lines: [{ id: budget.lines[0]?.id, actualMinor }],
+      periodEnd: '2026-10-31',
+    });
+    await expectOlderCopyRefused(t, {
+      member: t.ann,
+      url: mine(id, '/spend'),
+      bodies: [spent(100_000), spent(200_000)],
+    });
+  });
+
+  it('keeps what the terms of an agreement not yet offered said before', async () => {
+    const { id } = await awarded();
+    for (const terms of ['First terms.', 'Second terms.']) {
+      await answer(t.send(t.managerA, 'PUT', staff(id, '/agreement'), { terms }));
+    }
+    expect(
+      await t.rows(
+        `SELECT value FROM app.earlier_value WHERE entity_id = $1 AND field_id = 'grants.agreement.terms'`,
+        [id],
+      ),
+    ).toEqual([{ value: 'First terms.' }]);
+  });
+
   it('is out of reach of another funder and of another applicant', async () => {
     const { id } = await awarded();
     const other = await t.send(t.managerB, 'GET', staff(id, '/award'));
@@ -730,7 +802,28 @@ describe('an award after it is made', () => {
         'portal',
       );
     await answer(dated('2026-10-31', 400_000));
-    await answer(dated('2026-10-31', 500_000));
+    // Neither changes what has been spent by the later date reported already.
+    const earlier = await answer<{
+      totals: { actualMinor: number };
+      history: { periodEnd: string; replacedFrom: string | null }[];
+    }>(dated('2026-10-31', 500_000));
+    expect(earlier.totals.actualMinor).toBe(1_250_050);
+    expect(earlier.history.map(({ replacedFrom }) => replacedFrom !== null)).toEqual([true, false]);
+    // The report that was replaced is kept in the grant's history.
+    const [replacing] = await t.rows<{ changes: Record<string, unknown> }>(
+      `SELECT changes FROM app.audit_event
+        WHERE entity_id = $1 AND action = 'grants.application.spend_reported'
+        ORDER BY occurred_at DESC LIMIT 1`,
+      [id],
+    );
+    expect(replacing?.changes).toMatchObject({
+      'grants.spend_report.period_end': { before: '2026-10-31', after: '2026-10-31' },
+      'grants.spend_report.actual_minor': { before: 400_000, after: 500_000 },
+      'grants.spend_report.lines': {
+        before: ['Staff, 2027: £4,000', 'Equipment, 2027: nothing entered'],
+        after: ['Staff, 2027: £5,000', 'Equipment, 2027: nothing entered'],
+      },
+    });
     const future = await dated('2999-01-01', 1);
     expect(future.statusCode).toBe(400);
     expect(future.json<Problem>().detail).toBe(awardMessages.spendDate);
@@ -767,7 +860,7 @@ describe('an award after it is made', () => {
         actualMinor: null,
       },
     ]);
-    // Put the line back where the rest of this test expects it.
+    // Saving again for the latest date replaces it.
     await answer(dated(new Date().toISOString().slice(0, 10), 1_250_050));
     const mineToo = await answer<{ history: { periodEnd: string }[] }>(
       t.send(t.ann, 'GET', mine(id, '/spend'), undefined, 'portal'),
@@ -792,6 +885,19 @@ describe('an award after it is made', () => {
     );
     expect(stray.statusCode).toBe(409);
     expect(stray.json<Problem>().detail).toBe(awardMessages.spendLineGone);
+
+    // Nothing is spent on a grant before the day it starts, once that is agreed.
+    await answer(
+      t.send(t.managerA, 'PUT', staff(id, '/dates'), {
+        startsOn: '2026-11-01',
+        endsOn: '2027-10-31',
+        startedOn: null,
+        endedOn: null,
+      }),
+    );
+    const before = await dated('2026-10-31', 600_000);
+    expect(before.statusCode).toBe(400);
+    expect(before.json<Problem>().detail).toBe(awardMessages.spendBeforeStart);
 
     await answer(post(id, '/close', { underspendMinor: 0 }));
     const late = await t.send(

@@ -11,6 +11,7 @@ import type {
   Application,
   ApplicationList,
   ReleaseResult,
+  ReviewList,
 } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -365,5 +366,56 @@ describe('another tenant', () => {
       (await t.decisions<{ released_at: Date | null }>('d.application_id = $1', [a]))[0]
         ?.released_at,
     ).toBeNull();
+  });
+});
+
+describe('reviews and the decision (#1133)', () => {
+  it('keeps the score that was there when it was decided, counts reviews still open, and closes them on release', async () => {
+    const { round, submissionId } = await t.assigned(t.grace, t.alan, t.edsger);
+    const roundId = round.open.round.id;
+    const ids = await t.assignmentsOf(submissionId);
+    const url = (member: { membershipId: string }, tail = '') =>
+      `/console/reviews/${ids.get(member.membershipId) ?? ''}${tail}`;
+    const scores = (score: number) => ({
+      scores: [round.need, round.impact].map(({ id }) => ({
+        criterionId: id,
+        score,
+        comment: '',
+      })),
+    });
+    const row = async () => (await t.list(roundId)).submissions[0];
+
+    await answer(t.send(t.grace, 'POST', url(t.grace, '/submit'), scores(5)));
+    await t.recorded(submissionId, accepted());
+    expect(await row()).toMatchObject({ meanScore: 5, reviews: 1, reviewsOpen: 2 });
+    expect((await row())?.whenDecided).toBeUndefined();
+
+    // One comes in before the release: staff see it, and what they decided on.
+    await answer(t.send(t.alan, 'POST', url(t.alan, '/submit'), scores(1)));
+    expect(await row()).toMatchObject({
+      meanScore: 3,
+      reviews: 2,
+      reviewsOpen: 1,
+      whenDecided: { meanScore: 5, reviews: 1 },
+    });
+
+    await answer(t.release(roundId));
+    expect((await row())?.reviewsOpen).toBeUndefined();
+    for (const [method, tail] of [
+      ['PUT', '/scores'],
+      ['POST', '/submit'],
+    ] as const) {
+      const late = await t.send(t.edsger, method, url(t.edsger, tail), scores(1));
+      expect(late.statusCode, tail).toBe(409);
+      expect(late.json<Problem>().detail).toMatch(/told the decision, so this review is closed/);
+    }
+    expect((await t.readReview(t.edsger, ids.get(t.edsger.membershipId) ?? '')).closed).toBe(true);
+    const listed = async (member: typeof t.grace) =>
+      (await answer<ReviewList>(t.send(member, 'GET', '/console/reviews'))).reviews.map(
+        ({ applicationId }) => applicationId,
+      );
+    expect(await listed(t.edsger)).not.toContain(submissionId);
+    expect(await listed(t.grace)).toContain(submissionId);
+    expect(await row()).toMatchObject({ meanScore: 3, reviews: 2 });
   });
 });

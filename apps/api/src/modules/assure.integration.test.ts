@@ -39,6 +39,7 @@ import {
 import { addOrganisation, addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectChecksItsCopy } from '../../test/opened-at.ts';
 import { rowsOf } from '../../test/programme-api.ts';
 import { addMember, events, versions, type Member } from '../../test/settings-api.ts';
 import { expectLooksMissing, smtpTestSettings, testAuth, testSession } from '../../test/support.ts';
@@ -191,13 +192,18 @@ const send = (
   method: Method,
   url: string,
   payload?: unknown,
-  { key = randomUUID(), recent = false } = {},
+  {
+    key = randomUUID(),
+    recent = false,
+    openedAt,
+  }: { key?: string; recent?: boolean; openedAt?: string | undefined } = {},
 ) =>
   api.inject({
     method,
     url: `/api${url}`,
     headers: {
       ...(method === 'POST' ? { 'idempotency-key': key } : {}),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
       ...auth.as({
         app: member.app,
         session: testSession({
@@ -446,6 +452,41 @@ describe('possible matches', () => {
     expect(again.id).toBe(first.id);
     expect(first.decidedBy).toBe(a.officer.membershipId);
     expect(await auditRows(a.tenant, 'assure.screening_match.decided')).toHaveLength(1);
+  });
+
+  it('counts what was decided about a party’s matches, and a confirmed one as a risk (#1083)', async () => {
+    const standing = async () =>
+      (
+        await answer<{ matches: object }>(
+          send(a.officer, 'GET', `/console/parties/${a.matchParty}/screening-runs`),
+        )
+      ).matches;
+    const none = { open: 0, needsInformation: 0, confirmed: 0, cleared: 0 };
+    expect(await standing()).toEqual({ ...none, cleared: 1 });
+    const risk = `/console/organisations/${a.matchParty}/risk`;
+    expect(await answer(send(a.officer, 'GET', risk))).toMatchObject({ suggested: 'low' });
+
+    await answer(
+      send(
+        a.officer,
+        'POST',
+        `/console/screening-matches/${a.match}/decisions`,
+        { outcome: 'confirmed', reason: 'identity_confirmed' },
+        { recent: true },
+      ),
+      201,
+    );
+    expect(await standing()).toEqual({ ...none, confirmed: 1 });
+    const flagged = await answer<{ signals: object[]; suggested: string }>(
+      send(a.officer, 'GET', risk),
+    );
+    expect(flagged.signals).toContainEqual({ kind: 'screening', raised: true, confirmed: 1 });
+    expect(flagged.suggested).toBe('high');
+    const rated = await answer<{ rating: { signals: string[] } }>(
+      send(a.officer, 'POST', `/console/organisations/${a.matchParty}/ratings`, { rating: 'high' }),
+      201,
+    );
+    expect(rated.rating.signals).toEqual(['screening']);
   });
 });
 
@@ -981,6 +1022,52 @@ describe('checklist answers', () => {
     );
   });
 
+  it('keeps what a finished checklist said, and when it was finished (#1084)', async () => {
+    const read = await answer<{ answers: Record<string, unknown> }>(send(a.officer, 'GET', url));
+    await answer(
+      send(a.officer, 'PUT', url, {
+        versionId: checklist.version.id,
+        answers: { ...read.answers, [itemOf('yes_no')]: { kind: 'yes_no', value: 'no' } },
+      }),
+    );
+    const { events } = await answer<{
+      events: { actor: unknown; changes: Record<string, { before?: string; after?: string }> }[];
+    }>(send(a.officer, 'GET', `${url}/history`));
+    expect(events[0]?.actor).toMatchObject({ kind: 'staff' });
+    const said = events[0]?.changes['assure.checklist_response.answers']?.before;
+    expect(said).toContain('Accounts checked: Yes');
+    expect(said).toContain(`Notes: ${NOTE}`);
+    const finished = events[0]?.changes['assure.checklist_response.completed_at'];
+    expect(finished?.before).toMatch(/^\d{4}-/);
+    expect(finished?.after).toMatch(/^\d{4}-/);
+    expect((await send(reviewerA, 'GET', `${url}/history`)).statusCode).toBe(403);
+    expect((await send(b.officer, 'GET', `${url}/history`)).statusCode).toBe(404);
+  });
+
+  it('refuses answers made from a copy that has been saved over since', async () => {
+    const { answers: held } = await answer<{ answers: Record<string, unknown> }>(
+      send(a.officer, 'GET', url),
+    );
+    await expectChecksItsCopy<{ updatedAt: string | null }>({
+      read: () => answer(send(a.officer, 'GET', url)),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        send(
+          a.officer,
+          'PUT',
+          url,
+          {
+            versionId: checklist.version.id,
+            answers: {
+              ...held,
+              [itemOf('short_text')]: { kind: 'short_text', value: `Note ${String(turn)}` },
+            },
+          },
+          { openedAt },
+        ),
+    });
+  });
+
   it('keeps answers on the version they were saved against, and answers 409 for another', async () => {
     const published = await answer<{ version: { id: string } }>(
       send(a.officer, 'POST', `/console/checklists/${checklist.id}/versions`, {
@@ -1109,6 +1196,15 @@ describe('monitoring visits', () => {
     expect(await auditRows(b.tenant, 'assure.visit.viewed')).toHaveLength(0);
   });
 
+  it('tells the grant what its visits left to do, for whoever closes it (#1167)', async () => {
+    const at = (application: string) => `/console/submissions/${application}/award`;
+    const manager = await addMember(a.tenant, 'console', 'programme_manager');
+    const award = (application: string) =>
+      answer<{ visitFollowUps: number }>(send(manager, 'GET', at(application)));
+    expect((await award(applied.application)).visitFollowUps).toBe(1);
+    expect((await award(other.application)).visitFollowUps).toBe(0);
+  });
+
   it('changes a visit, keeping its organisation, and releases evidence it drops', async () => {
     const url = `/console/visits/${visit.id}`;
     const kept = visit as unknown as { evidence: { fileId: string }[] };
@@ -1141,9 +1237,33 @@ describe('monitoring visits', () => {
       evidence: [{ fileId: added, caption: 'Signed report' }],
     });
     expect(await fileState(a, String(first?.fileId))).toEqual({ linked: true, released: true });
-    expect(await auditRows(a.tenant, 'assure.visit.updated')).toEqual([
-      expect.objectContaining({ entity_id: visit.id, subject_party_id: applied.organisation }),
-    ]);
+    const audited = await auditRows(a.tenant, 'assure.visit.updated');
+    // Both are of one moment, so they come in either order.
+    expect(audited).toHaveLength(2);
+    expect(audited).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ entity_id: visit.id, subject_party_id: applied.organisation }),
+        expect.objectContaining({ entity_id: visit.id, subject_party_id: attendee }),
+      ]),
+    );
+    expect(JSON.stringify(audited)).not.toContain('Hopper');
+
+    // What it was is in the visit's own history (#1084).
+    const { events } = await answer<{ events: { changes: Record<string, unknown> }[] }>(
+      send(a.officer, 'GET', `${url}/history`),
+    );
+    // Newest first, so the visit being recorded gives way to what changed on it.
+    const was = Object.assign({}, ...events.map(({ changes }) => changes).toReversed()) as object;
+    expect(was).toMatchObject({
+      'assure.monitoring_visit.visited_on': { before: '2026-11-02', after: '2026-11-03' },
+      'assure.monitoring_visit.visit_type': { before: 'in_person', after: 'video_call' },
+      'assure.monitoring_visit.findings': { before: 'The trustees showed us the accounts.' },
+      'assure.monitoring_visit.follow_ups': {
+        before: 'Send the accounts, due 1 December 2026, not done',
+      },
+      'assure.visit_attendee.person_id': { before: expect.stringContaining('Hopper') as string },
+    });
+    expect((await send(b.officer, 'GET', `${url}/history`)).statusCode).toBe(404);
     expect(await auditRows(b.tenant, 'assure.visit.updated')).toHaveLength(0);
   });
 
@@ -1539,11 +1659,15 @@ describe('risk signals, ratings and the check queue', () => {
     }>(
       send(a.officer, 'POST', '/console/checklists', {
         name: 'Risk queue checklist',
-        items: [{ id: randomUUID(), label: 'Bank details seen', kind: 'yes_no', required: true }],
+        items: [
+          { id: randomUUID(), label: 'Bank details seen', kind: 'yes_no', required: true },
+          { id: randomUUID(), label: 'Insurance expires on', kind: 'date', required: true },
+        ],
       }),
       201,
     );
     const item = checklist.version.items[0]?.id ?? '';
+    const insurance = checklist.version.items[1]?.id ?? '';
     await answer(
       send(
         a.officer,
@@ -1551,7 +1675,10 @@ describe('risk signals, ratings and the check queue', () => {
         `/console/applications/${applied.application}/checklists/${checklist.id}`,
         {
           versionId: checklist.version.id,
-          answers: { [item]: { kind: 'yes_no', value: 'yes' } },
+          answers: {
+            [item]: { kind: 'yes_no', value: 'no' },
+            [insurance]: { kind: 'date', value: '2020-03-31' },
+          },
         },
       ),
     );
@@ -1560,7 +1687,12 @@ describe('risk signals, ratings and the check queue', () => {
     const fresh = await answer<{ checks: { checklistId: string; status: string }[] }>(
       send(a.officer, 'GET', '/console/checks'),
     );
-    expect(mine(fresh)).toMatchObject({ status: 'complete', rating: 'high' });
+    // Complete means answered; what the answers were is said beside it (#1089).
+    expect(mine(fresh)).toMatchObject({
+      status: 'complete',
+      concerns: { no: 1, ranOut: 1 },
+      rating: 'high',
+    });
 
     await asMigratorIn(a.tenant.id, (client) =>
       client.query(

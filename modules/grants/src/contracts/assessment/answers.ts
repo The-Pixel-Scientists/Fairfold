@@ -58,8 +58,12 @@ export const assignmentSchema = z.object({
   status: assignmentStatusSchema,
   /** Whether the reviewer has saved a score or an answer in words, so the assignment stays. */
   scored: z.boolean(),
+  /** The reviewer has declared an interest in the applicant, perhaps since they were chosen. */
+  interest: z.boolean(),
   assignedAt: z.iso.datetime(),
   submittedAt: z.iso.datetime().nullable(),
+  /** The applicant has changed their answers since this review was submitted. Absent when they have not. */
+  answersChanged: z.boolean().optional(),
 });
 
 export type Assignment = z.infer<typeof assignmentSchema>;

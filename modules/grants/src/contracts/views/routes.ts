@@ -57,6 +57,7 @@ export const createSavedView = defineRoute({
 export const updateSavedView = defineRoute({
   ...view,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/saved-views/:viewId',
   summary: 'Rename or change a saved view you saved',
   body: viewInputSchema,

@@ -12,6 +12,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { createTarget, removeTarget, updateTarget } from '../contracts/index.ts';
@@ -53,6 +54,7 @@ function TargetDialog({
     target === undefined || indicator === undefined ? '' : figureText(indicator, target.target),
   );
 
+  const opened = useOpened(target ?? { updatedAt: null });
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -79,10 +81,13 @@ function TargetDialog({
           },
         });
       } else {
-        await call(updateTarget, {
-          params: { targetId: target.id },
-          body: { baseline: start, target: goal },
-        });
+        await opened((options) =>
+          call(
+            updateTarget,
+            { params: { targetId: target.id }, body: { baseline: start, target: goal } },
+            options,
+          ),
+        );
       }
       onSaved();
     }),

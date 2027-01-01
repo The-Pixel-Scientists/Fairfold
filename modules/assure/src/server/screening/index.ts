@@ -30,6 +30,7 @@ export {
   type ScreeningFailureCode,
   type ScreeningJob,
 } from './run.ts';
+export { matchCountsOf } from './store.ts';
 export {
   submissionSubscriber,
   type SubmissionDependencies,

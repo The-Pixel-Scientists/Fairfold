@@ -21,6 +21,7 @@ import {
 } from '@pixel-scientists/ui';
 import { PersonPicker } from '@pixel-scientists/ui/tool';
 import type { FoundPerson } from '@pixel-scientists/ui/tool';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import { addContact, finderMessages, removeContact, updateContact } from '../contracts/index.ts';
@@ -75,16 +76,20 @@ function ContactDialog({
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
+  const opened = useOpened(contact);
   const form = useSubmit(
     ['personId', 'givenName', 'familyName', 'email', 'role'],
     naming(contactField, async () => {
       const { role, isMain, ...newPerson } = draft;
       if (contact !== null) {
         onSaved(
-          await call(updateContact, {
-            params: { funderId, contactId: contact.id },
-            body: { role, isMain },
-          }),
+          await opened((options) =>
+            call(
+              updateContact,
+              { params: { funderId, contactId: contact.id }, body: { role, isMain } },
+              options,
+            ),
+          ),
         );
         return;
       }

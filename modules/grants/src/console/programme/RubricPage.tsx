@@ -21,7 +21,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import { useOpened } from '@pixel-scientists/ui/tool';
+import { hasChanged, useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
@@ -34,7 +34,7 @@ import {
   reviewKindLabel,
   setRubric,
 } from '../../contracts/index.ts';
-import type { Stage, UsedRubric } from '../../contracts/index.ts';
+import type { ReviewKindName, Stage, UsedRubric } from '../../contracts/index.ts';
 import { useReviewKindLabel } from '../wording.ts';
 import { ConfirmDialog } from '../forms/ConfirmDialog.tsx';
 import { CopyRubricDialog } from './CopyRubricDialog.tsx';
@@ -81,14 +81,19 @@ function RubricEditor({
 }: {
   roundId: string;
   stage: Stage;
-  /** The funder's own kinds of review, by key, with their names. */
-  ownKinds: ReadonlyMap<string, string>;
+  /** The funder's own kinds of review, by key, with their names and when each was last named. */
+  ownKinds: ReadonlyMap<string, ReviewKindName>;
 }) {
   const [saved, setSaved] = useState(() => itemsOf(stage.criteria));
   const [items, setItems] = useState(saved);
   const [savedQuestions, setSavedQuestions] = useState(() => questionItemsOf(stage.questions));
   const [questions, setQuestions] = useState(savedQuestions);
-  const [names, setNames] = useState(ownKinds);
+  const [names, setNames] = useState(
+    () => new Map([...ownKinds].map(([key, { name }]) => [key, name])),
+  );
+  const [namedAt, setNamedAt] = useState(
+    () => new Map([...ownKinds].map(([key, { updatedAt }]) => [key, updatedAt])),
+  );
   const kindLabel = useReviewKindLabel();
   const settingsOf = ({ reviewKind, reviewKindName, reviewsDueOn }: Stage): ReviewSettings => ({
     reviewKind,
@@ -134,7 +139,17 @@ function RubricEditor({
       const name = kindNameOf(review);
       // The name first, so the rubric's answer carries it.
       if (!isDefault(body.reviewKind) && name !== null && name !== names.get(body.reviewKind)) {
-        const named = await call(nameReviewKind, { body: { key: body.reviewKind, name } });
+        const key = body.reviewKind;
+        const named = await call(
+          nameReviewKind,
+          { body: { key, name } },
+          { openedAt: namedAt.get(key) },
+        ).catch((error: unknown) => {
+          // They have been told, so the next save is theirs to make.
+          if (hasChanged(error)) setNamedAt((now) => new Map([...now, [key, undefined]]));
+          throw error;
+        });
+        setNamedAt((now) => new Map([...now, [named.key, named.updatedAt]]));
         setNames((current) => new Map([...current, [named.key, named.name]]));
       }
       const result = await opened((options) =>
@@ -816,7 +831,7 @@ function RubricEditor({
 /** A round with its stages, and the funder's own kinds of review by key. */
 async function loadRubric(roundId: string) {
   const [round, { kinds }] = await Promise.all([loadRound(roundId), call(listReviewKindNames, {})]);
-  return { ...round, kinds: new Map(kinds.map(({ key, name }) => [key, name])) };
+  return { ...round, kinds: new Map(kinds.map((kind) => [kind.key, kind])) };
 }
 
 function Rubric({ roundId, stageId }: { roundId: string; stageId: string }) {

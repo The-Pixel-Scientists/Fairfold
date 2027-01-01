@@ -4,6 +4,22 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A concern, and how a case was closed, keep what they said before (migration
+  0650).
+- A start that was undone no longer sets the waiting time, a corrected note no
+  longer counts as contact, and a case closed twice counts once. The migration
+  corrects dates already recorded.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: services, and an assessment form and its draft.
+- Somebody whose role opens no case goes to the page it does open, the settings or
+  the figures, or is told who to ask.
+- The tabs leave out the overview for somebody who may not read cases.
+- Choosing an organisation or a person needs only the permission to view them.
+
 ## v1.2.2
 
 ### Fixed

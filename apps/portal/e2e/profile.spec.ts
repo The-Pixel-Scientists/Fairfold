@@ -154,6 +154,11 @@ test.describe('an applicant getting ready to apply', () => {
     await page.getByRole('link', { name: 'Change details for Eastmere Community Garden' }).click();
     await expect(h1(page, 'Change organisation details')).toBeFocused();
     await expect(page.getByRole('textbox', { name: 'Number', exact: true })).toHaveValue('1187654');
+    // Only the funder can change which register a saved number is from (#1121), so it is words, not a choice.
+    await expect(
+      page.getByText('Registered charity in England and Wales', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Type of number' })).toHaveCount(0);
     await page.getByRole('textbox', { name: 'Organisation name' }).fill('Eastmere Garden Trust');
     await page
       .getByRole('textbox', { name: 'Website (optional)' })
@@ -307,6 +312,7 @@ test.describe('an applicant getting ready to apply', () => {
           email: 'ada@example.org',
           phone: null,
           consents: [],
+          updatedAt: '1970-01-01T00:00:00.000Z',
         },
       },
     });

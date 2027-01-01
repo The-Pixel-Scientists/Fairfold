@@ -154,3 +154,12 @@ export type ValueHistoryField = keyof typeof valueHistoryFields;
 export const valueHistoryFieldSchema = z.enum(
   Object.keys(valueHistoryFields) as [ValueHistoryField, ...ValueHistoryField[]],
 );
+
+/** One of the funder's own fields in value history, by its key (migration 0641). */
+export type OwnValueField = `${PartyKind}.custom.${string}`;
+
+export const ownValueFieldSchema = z.templateLiteral([
+  z.enum(['organisation', 'person']),
+  '.custom.',
+  z.string().regex(/^[a-z][a-z0-9_]{1,39}$/),
+]);

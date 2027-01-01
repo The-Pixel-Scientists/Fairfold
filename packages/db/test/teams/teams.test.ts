@@ -103,7 +103,7 @@ describe('app.team', { timeout: 30_000 }, () => {
     });
   });
 
-  it('lets app_api rename and archive a team, with the time set by the database, and nothing else', async () => {
+  it('lets app_api rename, archive and restore a team, with the time set by the database, and nothing else', async () => {
     const id = await addTeamIn(tenant, member);
     await asRoleIn('app_api', tenant.id, async (client) => {
       for (const statement of [
@@ -126,9 +126,11 @@ describe('app.team', { timeout: 30_000 }, () => {
       expect(await outcome(client, "UPDATE app.team SET name = 'Again' WHERE id = $1", [id])).toBe(
         '55000',
       );
-      expect(
-        await outcome(client, 'UPDATE app.team SET archived_by = NULL WHERE id = $1', [id]),
-      ).toBe('55000');
+      const restored = await client.query<{ archived_at: Date | null }>(
+        'UPDATE app.team SET archived_by = NULL WHERE id = $1 RETURNING archived_at',
+        [id],
+      );
+      expect(restored.rows).toEqual([{ archived_at: null }]);
     });
   });
 

@@ -25,6 +25,7 @@ import { formatNumber } from '@pixel-scientists/domain/platform';
 
 import { createTemplate, MAX_BODY, removeTemplate, updateTemplate } from '../contracts/index.ts';
 import type { Template, TemplateInput } from '../contracts/index.ts';
+import { TemplateHistory } from './History.tsx';
 import { loadTemplates } from './loaders.ts';
 import { ConfirmDialog, FormDialog, Gate, LinkButton, None, EngageSections } from './Page.tsx';
 import { ENGAGE_PATH, NEW_MAILING_PATH } from './paths.ts';
@@ -108,6 +109,7 @@ function TemplateDialog({
           }}
         />
       </FormField>
+      {template !== undefined && <TemplateHistory templateId={template.id} />}
     </FormDialog>
   );
 }

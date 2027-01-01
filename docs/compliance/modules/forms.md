@@ -3,7 +3,7 @@
 Forms collects answers outside a grant application: feedback, event surveys,
 registrations and check-ins. It uses the same form engine as grant
 applications. See the [Forms guides](../../../modules/forms/docs/index.md). This
-page describes v1.2.2.
+page describes v1.2.3.
 
 ## Personal data it holds
 

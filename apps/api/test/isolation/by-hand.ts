@@ -233,6 +233,7 @@ export const requestsByHand: Readonly<Record<string, ByHand>> = {
   'PUT /console/organisation-profile': body({ website: 'https://probe.example.org/' }),
   'POST /console/organisation-profile/people': body({ newPerson: null }),
   // A code of the right shape that no funder gave.
+  'POST /console/people/:personId/contact-stops': body({ purpose: null }),
   'POST /console/profile-shares/open': body({ code: '0'.repeat(20) }),
   'POST /console/payments/owed': body({ kindKey: 'unspent' }),
   'PUT /console/payments/owed/:owedId': body({ kindKey: 'unspent' }),

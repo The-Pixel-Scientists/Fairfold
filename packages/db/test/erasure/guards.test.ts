@@ -6,15 +6,18 @@
 // a party column has party.refuse_erased_party on that column, on insert
 // and on its update; and each personal or special category column has a
 // row trigger, before insert and before its update, that calls
-// party.is_erased. app.audit_event is the named exception: it records the
-// erasure itself.
+// party.is_erased. Two tables are named exceptions. app.audit_event records
+// the erasure itself. finance.payment_run_cancelled_item takes only a copy of
+// an item as a cancelled run held it (migration 0630), so it can bring back
+// nothing that erasure cleared, and refusing the copy would stop a run that
+// pays an erased person from being cancelled.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { classification, subjectPaths } from '../../classification.ts';
 import { withClient } from '../connect.ts';
 
-const EXCEPTIONS = new Set(['app.audit_event']);
+const EXCEPTIONS = new Set(['app.audit_event', 'finance.payment_run_cancelled_item']);
 
 /** Whether `table`'s subject path ends at a party, following its joins. */
 function reachesParty(table: string, seen: ReadonlySet<string> = new Set()): boolean {

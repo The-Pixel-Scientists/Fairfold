@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ok } from '../programme/fixtures.ts';
-import { consoleSession, stubApi } from '../testing/api.ts';
+import { consoleSession, stale, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 
 setUpConsoleTests();
@@ -61,6 +62,7 @@ const decision = {
   votes: { for: 6, against: 1, abstained: 0 },
   namedVotes: [],
   subjects: [],
+  proposed: false,
   createdAt: stamp,
   updatedAt: stamp,
 };
@@ -142,11 +144,12 @@ const api = {
   decisions: `GET /console/boards/${BOARD}/decisions`,
   members: `GET /console/boards/${BOARD}/members`,
   addMember: `POST /console/boards/${BOARD}/members`,
-  search: 'POST /console/search',
+  search: 'POST /console/party-search',
   interests: 'GET /console/declared-interests',
   createInterest: 'POST /console/declared-interests',
   meeting: `GET /console/board-meetings/${MEETING}`,
   comments: `GET /console/board-meetings/${MEETING}/comments`,
+  approveMinutes: `POST /console/board-meetings/${MEETING}/approve-minutes`,
   saveMeeting: `PUT /console/board-meetings/${MEETING}`,
   createBoard: 'POST /console/boards',
   createDecision: 'POST /console/board-decisions',
@@ -179,7 +182,10 @@ const session = (roles: readonly string[] = ['tenant_admin']) => ({
   'GET /console/governance-overview': ok(quietOverview),
   [`GET /console/boards/${BOARD}/attendance`]: ok(noAttendance),
   [`GET /console/boards/${BOARD}/proposals`]: ok({ today: '2026-12-03', proposals: [] }),
-  [`GET /console/board-meetings/${MEETING}/attendance`]: ok({ people: [] }),
+  [`GET /console/board-meetings/${MEETING}/attendance`]: ok({
+    people: [],
+    updatedAt: '2026-12-01T10:00:00.000Z',
+  }),
   [api.comments]: ok({ comments: [], open: true }),
 });
 
@@ -296,6 +302,43 @@ describe('a board', () => {
       conflictsConfirmed: false,
     });
   });
+
+  it('corrects only the outcome and date of what the group was asked (#1085)', async () => {
+    const user = userEvent.setup();
+    const asked = {
+      ...decision,
+      meetingId: null,
+      proposed: true,
+      namedVotes: [
+        { personId: PERSON, personName: 'Mary Somerville', choice: 'for', declaredInterest: false },
+      ],
+    };
+    const change = `PUT /console/board-decisions/${decision.id}`;
+    const sent = stubApi({
+      ...session(),
+      ...boardReads(),
+      [api.decisions]: ok({ decisions: [asked] }),
+      [change]: ok(asked),
+    });
+    openConsole(`/northfield/governance/${BOARD}`);
+
+    await user.click(await screen.findByRole('button', { name: /^Correct/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Correct this decision' });
+    expect(within(dialog).getByText(/The group was asked this in the portal/)).toBeTruthy();
+    expect(within(dialog).queryByLabelText('What was decided')).toBeNull();
+    expect(within(dialog).queryByRole('group', { name: 'How each member voted' })).toBeNull();
+    const outcome = within(dialog).getByLabelText('Outcome');
+    await user.clear(outcome);
+    await user.type(outcome, 'Deferred');
+    await user.click(within(dialog).getByRole('button', { name: 'Save decision' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key === change)?.body).toMatchObject({
+        title: decision.title,
+        outcome: 'Deferred',
+        namedVotes: [{ personId: PERSON, choice: 'for' }],
+      });
+    });
+  });
 });
 
 describe("a board's members", () => {
@@ -348,7 +391,6 @@ describe("a board's members", () => {
     });
     expect(sent.find(({ key }) => key === api.search)?.body).toEqual({
       term: 'Somerville',
-      modules: ['party'],
     });
   });
 
@@ -540,6 +582,28 @@ describe('a meeting', () => {
     });
   });
 
+  it('shows what the minutes say now when somebody changed them, and approves nothing', async () => {
+    const user = userEvent.setup();
+    let minutes = 'All awards approved.';
+    stubApi({
+      ...session(['programme_manager']),
+      ...reads(),
+      [api.meeting]: () => ok({ ...meeting, status: 'held', minutes }),
+      [api.approveMinutes]: () => {
+        minutes = 'No award was approved.';
+        return stale;
+      },
+    });
+    openConsole(`/northfield/governance/meetings/${MEETING}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Approve the minutes' }));
+    await user.click(await screen.findByRole('button', { name: 'Approve minutes' }));
+
+    expect(await screen.findByText(/its minutes are not approved/)).toBeTruthy();
+    expect(screen.getByText('No award was approved.')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('takes no changes once its minutes are approved', async () => {
     stubApi({
       ...session(),
@@ -571,6 +635,8 @@ describe('delegated authority', () => {
     expect(row).toContain('1 approver');
     expect(screen.getByText('With no rule, an approval takes 2 people')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add a rule' })).toBeNull();
+    // Awards have a rule and changes to them have none (#1074).
+    expect(screen.getByText('Changes to an award have no rule')).toBeTruthy();
   });
 
   it('adds a rule held by a team, with its ceiling in pounds sent as pence', async () => {
@@ -855,17 +921,28 @@ describe('governance across every group', () => {
       { personId: PERSON, personName: 'Mary Somerville', role: 'Chair', status: null },
       { personId: OTHER, personName: null, role: 'Member', status: null },
     ];
+    const put = `PUT /console/board-meetings/${MEETING}/attendance`;
+    let tries = 0;
     const sent = stubApi({
       ...session(),
       ...boardReads(),
       [api.meeting]: ok(meeting),
-      [`GET /console/board-meetings/${MEETING}/attendance`]: ok({ people }),
-      [`PUT /console/board-meetings/${MEETING}/attendance`]: ok({
-        people: [
-          { ...people[0], status: 'present' },
-          { ...people[1], status: 'apologies' },
-        ],
+      [`GET /console/board-meetings/${MEETING}/attendance`]: ok({
+        people,
+        updatedAt: '2026-12-01T10:00:00.000Z',
       }),
+      [put]: () => {
+        tries += 1;
+        return tries === 1
+          ? stale
+          : ok({
+              people: [
+                { ...people[0], status: 'present' },
+                { ...people[1], status: 'apologies' },
+              ],
+              updatedAt: '2026-12-02T10:00:00.000Z',
+            });
+      },
     });
     openConsole(`/northfield/governance/meetings/${MEETING}`);
 
@@ -877,13 +954,24 @@ describe('governance across every group', () => {
       screen.getByRole('combobox', { name: 'Attendance of Name not on record' }),
       'apologies',
     );
+    // Somebody else saved it while this was open. What was chosen stays, and a second press saves it.
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Attendance of Mary Somerville' })).toHaveProperty(
+      'value',
+      'present',
+    );
     await user.click(screen.getByRole('button', { name: 'Save attendance' }));
 
     expect(await screen.findByText('Attendance saved.')).toBeTruthy();
-    expect(screen.getByText('1 present of 2, 1 sent apologies, quorum of 5 not met')).toBeTruthy();
     expect(
-      sent.find(({ key }) => key === `PUT /console/board-meetings/${MEETING}/attendance`)?.body,
-    ).toEqual({
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader)),
+    ).toEqual(['2026-12-01T10:00:00.000Z', null]);
+    expect(screen.getByText('1 present of 2, 1 sent apologies, quorum of 5 not met')).toBeTruthy();
+    expect(sent.find(({ key }) => key === put)?.body).toEqual({
       attendance: [
         { personId: PERSON, status: 'present' },
         { personId: OTHER, status: 'apologies' },

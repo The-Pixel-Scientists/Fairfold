@@ -31,12 +31,10 @@ import { loadLists } from './loaders.ts';
 import { CaseSections, LinkButton, Section } from './Page.tsx';
 import {
   ALL_CASES_PATH,
-  CASE_SETTINGS_PATH,
   caseCopyPath,
   casePath,
   CASES_PATH,
   EMERGENCY_PATH,
-  FIGURES_PATH,
   NEW_CASE_PATH,
   REFERRALS_PATH,
 } from './paths.ts';
@@ -278,21 +276,16 @@ function Overview() {
   );
 }
 
-/** Where someone goes who can open no case. */
-function NoCases({ figures, settings }: { figures: boolean; settings: boolean }) {
+/**
+ * For a role with a duty in cases and none to open: the menu takes one that
+ * reads totals, or changes settings, straight to its own page (#1188).
+ */
+function NoCases() {
   return (
-    <EmptyState
-      title="You can set cases up, but not open one"
-      action={
-        <span className="flex flex-wrap justify-center gap-3">
-          {figures && <LinkButton to={FIGURES_PATH}>See the figures</LinkButton>}
-          {settings && <LinkButton to={CASE_SETTINGS_PATH}>Change the settings</LinkButton>}
-        </span>
-      }
-    >
+    <EmptyState title="You cannot open a case">
       <p>
-        What is in a case is kept to the people working on it. Your role sees totals and settings,
-        and nothing about any one person.
+        What is in a case is kept to the people working on it. Ask an administrator at your
+        organisation for a role that opens the cases you are on.
       </p>
     </EmptyState>
   );
@@ -301,8 +294,6 @@ function NoCases({ figures, settings }: { figures: boolean; settings: boolean })
 export default function CasesPage() {
   const read = useCan('cases.cases.read');
   const write = useCan('cases.cases.write');
-  const figures = useCan('cases.figures.read');
-  const settings = useCan('cases.settings.manage');
   const opens = useCan('platform.break_glass.use');
   const checks = useCan('platform.break_glass.review');
   return (
@@ -323,7 +314,7 @@ export default function CasesPage() {
       >
         <CaseSections />
       </PageHeader>
-      {read ? <Overview key={CASES_PATH} /> : <NoCases figures={figures} settings={settings} />}
+      {read ? <Overview key={CASES_PATH} /> : <NoCases />}
     </div>
   );
 }

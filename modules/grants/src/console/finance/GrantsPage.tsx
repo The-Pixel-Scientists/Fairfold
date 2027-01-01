@@ -57,7 +57,7 @@ import { Reasons } from '../ratings/parts.tsx';
 import { RatingTag } from '../ratings/RatingTag.tsx';
 import { registerCsv } from './registerCsv.ts';
 import { AwardedPaidYears } from './AwardedPaidYears.tsx';
-import { loadGrants, loadGrantYears, statusTones } from './grants.ts';
+import { figureNotes, loadGrants, loadGrantYears, statusTones } from './grants.ts';
 import { GRANT_PROGRESS_PATH, GRANTS_PATH, grantPath } from './paths.ts';
 
 const NO_QUERY: GrantQuery = {};
@@ -521,6 +521,7 @@ function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) 
     onSorted();
   }, [sorted, onSorted]);
   const shown = useColumns();
+  const notes = figureNotes(totals, register.currency);
   return (
     <div className="flex flex-col gap-5">
       <Stats
@@ -559,6 +560,7 @@ function Register({ query, register, sorted, onSort, onSorted }: RegisterProps) 
           },
         ]}
       />
+      {notes !== null && <p className="text-body text-muted">{notes}</p>}
       {register.missingRates.length > 0 && (
         <Notice tone="warning" title="Some grants are left out of these totals">
           No exchange rate is recorded yet for {register.missingRates.join(', ')}, so grants in{' '}
@@ -671,6 +673,7 @@ function Grants() {
         : `${formatNumber(found.totals.grants)} ${found.totals.grants === 1 ? 'grant' : 'grants'}`),
   );
   const navigate = useNavigate();
+  const seesProgress = useCan('grants.progress.read');
   const [sortedTo, setSortedTo] = useState<string | null>(null);
   const settled = useCallback(() => {
     setSortedTo(null);
@@ -682,9 +685,11 @@ function Grants() {
         description="Every grant you have made: what it is worth, what has been paid, what is due next and what is late. Open a grant to see it whole."
         actions={
           <>
-            <Link to={GRANT_PROGRESS_PATH} className={buttonClassName()}>
-              How grants are doing
-            </Link>
+            {seesProgress && (
+              <Link to={GRANT_PROGRESS_PATH} className={buttonClassName()}>
+                How grants are doing
+              </Link>
+            )}
             <WaitingLink />
             <AsksLink />
           </>

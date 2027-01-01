@@ -174,6 +174,8 @@ export interface CrmContext {
       readonly action: Action;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
       readonly subjectPartyId?: string;
     }): Promise<void>;
     read(entity: {

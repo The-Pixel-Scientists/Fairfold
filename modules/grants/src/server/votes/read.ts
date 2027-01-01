@@ -11,6 +11,7 @@ import { LANGUAGE, searchKey } from '@pixel-scientists/domain/platform';
 import { VOTE_PAGE_SIZE, voteNeeds } from '../../contracts/index.ts';
 import type {
   CountedOption,
+  Outcome,
   VoteCount,
   VoteDetail,
   VoteList,
@@ -72,12 +73,15 @@ export interface OptionRecord {
   readonly agreed: boolean;
   readonly goes_forward: boolean | null;
   readonly outcome_reason: string;
+  readonly updated_at: Date;
   readonly organisation_id: string | null;
   readonly applicant_person_id: string;
-  readonly released: boolean;
+  readonly withdrawn: boolean;
+  /** What its applicant has been told, and null until they have. */
+  readonly decision: Outcome | null;
 }
 
-/** The ballot paper in its own order, with each project's applicant and whether they have their decision. */
+/** The ballot paper in its own order, with each project's applicant and the decision they have been told. */
 export function optionsOf(tx: Tx, voteId: string): Promise<OptionRecord[]> {
   return voteDb(tx)
     .selectFrom('grants.vote_option as o')
@@ -91,22 +95,36 @@ export function optionsOf(tx: Tx, voteId: string): Promise<OptionRecord[]> {
       'o.agreed',
       'o.goes_forward',
       'o.outcome_reason',
+      'o.updated_at',
       'a.organisation_id',
       'a.applicant_person_id',
+      eb('a.status', '=', 'withdrawn').$castTo<boolean>().as('withdrawn'),
       eb
-        .exists(
-          eb
-            .selectFrom('grants.decision as d')
-            .select('d.id')
-            .whereRef('d.application_id', '=', 'a.id')
-            .where('d.released_at', 'is not', null),
-        )
-        .$castTo<boolean>()
-        .as('released'),
+        .selectFrom('grants.decision as d')
+        .select('d.outcome')
+        .whereRef('d.application_id', '=', 'a.id')
+        .where('d.released_at', 'is not', null)
+        .as('decision'),
     ])
     .where('o.vote_id', '=', voteId)
     .orderBy('o.position')
     .execute();
+}
+
+/** When any of the ballot last changed. Moving one writes the ones it passes, and a new one is the newest. */
+const newest = (options: readonly OptionRecord[]): Date | null =>
+  options.reduce<Date | null>(
+    (last, { updated_at: at }) => (last === null || at > last ? at : last),
+    null,
+  );
+
+/** The same for a save of the order, with the vote held first as every change to its ballot holds it (ADR 0089). */
+export async function voteOrderChange(
+  tx: Tx,
+  { voteId = '' }: Readonly<Record<string, string>>,
+): Promise<Date | null> {
+  const vote = await voteById(tx, voteId, true);
+  return vote === undefined ? null : newest(await optionsOf(tx, vote.id));
 }
 
 /** Everybody on the register, by how they got there and whether they have a link. */
@@ -210,8 +228,12 @@ export async function voteDetail(
         option.goes_forward === null
           ? null
           : { goesForward: option.goes_forward, reason: option.outcome_reason },
-      decisionReleased: option.released,
+      decisionReleased: option.decision !== null,
+      ...(option.decision === null ? {} : { decision: option.decision }),
+      ...(option.withdrawn ? { withdrawn: true } : {}),
+      updatedAt: option.updated_at.toISOString(),
     })),
+    optionsUpdatedAt: newest(options)?.toISOString() ?? null,
     register: { ...register, remindedAt: vote.reminded_at?.toISOString() ?? null },
     turnout: days,
     toFinish: vote.status === 'draft' ? toFinish(vote, options, register.voters, now) : [],
@@ -272,21 +294,25 @@ export async function voteList(tx: Tx, query: VoteQuery): Promise<VoteList> {
       .execute(),
     db
       .selectFrom('grants.vote_option as o')
+      .innerJoin('grants.application as a', 'a.id', 'o.application_id')
       .select((eb) => [
         'o.vote_id',
         eb.fn.countAll<string>().as('options'),
         eb.fn
           .countAll<string>()
           .filterWhere(
-            eb.not(
-              eb.exists(
-                eb
-                  .selectFrom('grants.decision as d')
-                  .select('d.id')
-                  .whereRef('d.application_id', '=', 'o.application_id')
-                  .where('d.released_at', 'is not', null),
+            eb.and([
+              eb('a.status', '<>', 'withdrawn'),
+              eb.not(
+                eb.exists(
+                  eb
+                    .selectFrom('grants.decision as d')
+                    .select('d.id')
+                    .whereRef('d.application_id', '=', 'o.application_id')
+                    .where('d.released_at', 'is not', null),
+                ),
               ),
-            ),
+            ]),
           )
           .as('undecided'),
       ])

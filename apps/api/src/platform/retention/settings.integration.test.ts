@@ -81,7 +81,7 @@ describe('who may use the retention routes', () => {
 
 describe('reading the policies', () => {
   it('lists every policy the classification map names, at its default with no row', async () => {
-    expect(await policiesOf(t.adminA)).toEqual([
+    expect(await policiesOf(t.adminA)).toMatchObject([
       {
         policyId: 'audit',
         labelKey: 'audit',

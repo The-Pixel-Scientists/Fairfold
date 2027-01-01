@@ -208,7 +208,8 @@ function About({ record, lists }: { record: Case; lists: CaseLists }) {
             record.endReason,
           ),
     ],
-    ['Summary', record.endSummary],
+    // One that is open again shows its last ending below, with the others.
+    ['Summary', record.closedOn === null ? '' : record.endSummary],
   ];
   return (
     <Panel title="About them, and the referral">
@@ -244,6 +245,11 @@ function Everything({ copy, lists }: { copy: CaseCopy; lists: CaseLists }) {
                 <span className="text-sm text-muted">
                   {`Raised ${formatMoment(flag.raisedAt, zone)}${flag.endedOn === null ? '' : `, ended ${formatDay(flag.endedOn)}: ${flag.endNote}`}`}
                 </span>
+                {flag.earlier.map((said) => (
+                  <span key={said.id} className="whitespace-pre-line wrap-anywhere text-ink">
+                    {`Until ${formatMoment(said.changedAt, zone)} it said: ${labelOf(lists, 'flagKinds', said.kind)}, ${flagWords[said.level].label.toLowerCase()}. ${said.detail}`}
+                  </span>
+                ))}
               </li>
             ))}
           </ul>
@@ -270,7 +276,7 @@ function Everything({ copy, lists }: { copy: CaseCopy; lists: CaseLists }) {
           </ul>
         </Panel>
       )}
-      {record.outcomes.length > 0 && (
+      {record.outcomes.length > 0 && record.closedOn !== null && (
         <Panel title="What was reached">
           <SummaryList
             items={record.outcomes.map((outcome) => ({
@@ -278,6 +284,32 @@ function Everything({ copy, lists }: { copy: CaseCopy; lists: CaseLists }) {
               value: `${resultWords[outcome.result].label}${outcome.note === '' ? '' : `. ${outcome.note}`}`,
             }))}
           />
+        </Panel>
+      )}
+      {record.earlierClosings.length > 0 && (
+        <Panel title="How it ended before">
+          <ul role="list" className={list}>
+            {record.earlierClosings.map((closing) => (
+              <li key={closing.id} className="flex flex-col gap-1 py-3 text-ink">
+                <span className="font-semibold">
+                  {[
+                    formatDay(closing.closedOn),
+                    closing.reason === null ? '' : labelOf(lists, 'endReasons', closing.reason),
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </span>
+                {closing.summary !== '' && (
+                  <span className="whitespace-pre-line wrap-anywhere">{closing.summary}</span>
+                )}
+                {closing.outcomes.map((outcome) => (
+                  <span key={outcome.outcomeId} className="whitespace-pre-line wrap-anywhere">
+                    {`${outcome.name}: ${resultWords[outcome.result].label.toLowerCase()}${outcome.note === '' ? '' : `. ${outcome.note}`}`}
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ul>
         </Panel>
       )}
       {record.appointments.length > 0 && (

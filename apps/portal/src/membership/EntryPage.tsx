@@ -22,6 +22,7 @@ import {
   useParams,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 
 import { callApi } from '../api.ts';
 import { SubmitButton } from '../auth/fields.tsx';
@@ -47,11 +48,17 @@ function EntryForm({
 }) {
   const navigate = useNavigate();
   const offered = new Set(all.interests.map(({ id }) => id));
-  const draft = useDraft(`directory-entry:${membership.id}`, {
-    ...entry,
-    // One the organisation has since taken off its list would be refused.
-    interestIds: entry.interestIds.filter((id) => offered.has(id)),
-  });
+  const { updatedAt, ...written } = entry;
+  const draft = useDraft(
+    `directory-entry:${membership.id}`,
+    {
+      ...written,
+      // One the organisation has since taken off its list would be refused.
+      interestIds: entry.interestIds.filter((id) => offered.has(id)),
+    },
+    updatedAt ?? '',
+  );
+  const opened = useOpened({ updatedAt: draft.openedOn === '' ? null : draft.openedOn });
   const { values } = draft;
   const set = (next: Partial<Entry>) => {
     draft.change({ ...values, ...next });
@@ -60,11 +67,17 @@ function EntryForm({
   const forAnyone = all.directoryFor === 'anyone';
   const readers = forAnyone ? 'Anyone, whether or not they are a member,' : 'Other members';
   const form = useSubmit(['about', 'place', 'link', 'interestIds'], async () => {
-    await callApi(saveMyDirectoryEntry, {
-      params: { memberId: membership.id },
-      // What this page has just told them about who can read it.
-      body: { ...values, forAnyone },
-    });
+    await opened((options) =>
+      callApi(
+        saveMyDirectoryEntry,
+        {
+          params: { memberId: membership.id },
+          // What this page has just told them about who can read it.
+          body: { ...values, forAnyone },
+        },
+        options,
+      ),
+    );
     draft.discard();
     navigate(savedPath(MY_MEMBERSHIP_PATH, 'directory-entry'));
   });

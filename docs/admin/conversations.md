@@ -12,6 +12,10 @@ was written in Fairfold, in the portal or in an email.
    them and your team, and not by their colleagues.
 4. Give it a subject, write the message and choose **Send by email**.
 
+Writing to applicants needs the permission to write to them in the
+organisation's name, which **Programme manager** gives. Somebody whose role
+only views applications reads the conversations and can't add to them.
+
 A grant can have as many conversations as you like. Reminders about a report,
 and the emails about a decision or an agreement, are recorded in conversations
 of their own.
@@ -82,13 +86,13 @@ One email often asks for several things.
 
 If you agree, Fairfold can make the change for you:
 
-| They asked for                 | When you agree                                    |
-| ------------------------------ | ------------------------------------------------- |
-| A later report date            | The report's due date moves at once               |
-| Money between budget lines     | The two lines change at once. The award does not  |
-| More time                      | A new end date goes to somebody else for approval |
-| A different award              | A new award goes to somebody else for approval    |
-| Something else                 | Your answer is recorded, and nothing else changes |
+| They asked for             | When you agree                                    |
+| -------------------------- | ------------------------------------------------- |
+| A later report date        | The report's due date moves at once               |
+| Money between budget lines | The two lines change at once. The award does not  |
+| More time                  | A new end date goes to somebody else for approval |
+| A different award          | A new award goes to somebody else for approval    |
+| Something else             | Your answer is recorded, and nothing else changes |
 
 You can also choose **Only record that we agree** and make the change yourself.
 

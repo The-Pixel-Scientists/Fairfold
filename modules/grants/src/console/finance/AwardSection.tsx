@@ -33,6 +33,7 @@ import {
   useTenantDay,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -189,6 +190,7 @@ function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps)
   const agreement = award.agreement;
   const [editing, setEditing] = useState(false);
   const [terms, setTerms] = useState(agreement?.terms ?? '');
+  const opened = useOpened({ updatedAt: award.changed?.agreement ?? null });
   const { signing } = award;
   const signers = String(agreement?.signaturesNeeded ?? signing.usual);
   const [signatures, setSignatures] = useState(signers);
@@ -202,12 +204,19 @@ function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps)
         refuseUnless(agreementInputSchema, body, [], (field) =>
           field.includes('signaturesNeeded') ? 1 : 0,
         );
-        setAward(await saveAgreement(submissionId, body));
+        setAward(await opened((options) => saveAgreement(submissionId, body, options)));
         setEditing(false);
       },
     ),
   );
   const closed = award.closeout !== null;
+  function write(from: string) {
+    outcome.clear();
+    opened.again({ updatedAt: award.changed?.agreement ?? null });
+    setTerms(from);
+    setSignatures(signers);
+    setEditing(true);
+  }
 
   const body = (() => {
     if (editing) {
@@ -271,10 +280,7 @@ function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps)
             <div>
               <Button
                 onClick={() => {
-                  outcome.clear();
-                  setTerms(award.standardTerms);
-                  setSignatures(signers);
-                  setEditing(true);
+                  write(award.standardTerms);
                 }}
               >
                 Write the agreement
@@ -318,10 +324,7 @@ function AgreementPanel({ submissionId, award, schedule, setAward }: PanelProps)
               <>
                 <Button
                   onClick={() => {
-                    outcome.clear();
-                    setTerms(agreement.terms);
-                    setSignatures(signers);
-                    setEditing(true);
+                    write(agreement.terms);
                   }}
                 >
                   Change the terms
@@ -400,6 +403,7 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
   const words = useWording();
   const canChange = useCan('grants.decisions.record');
   const [drafts, setDrafts] = useState<ConditionDraft[] | null>(null);
+  const opened = useOpened({ updatedAt: award.changed?.conditions ?? null });
   const nextKey = useRef(0);
   const outcome = useOutcome();
   const closed = award.closeout !== null;
@@ -432,7 +436,7 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
         paymentId: draft.paymentId === '' ? null : draft.paymentId,
         reportId: draft.reportId === '' ? null : draft.reportId,
       }));
-      setAward(await saveConditions(submissionId, { conditions }));
+      setAward(await opened((options) => saveConditions(submissionId, { conditions }, options)));
       setDrafts(null);
     }),
   );
@@ -664,6 +668,7 @@ function ConditionsPanel({ submissionId, award, schedule, setAward }: PanelProps
             <Button
               onClick={() => {
                 outcome.clear();
+                opened.again({ updatedAt: award.changed?.conditions ?? null });
                 setDrafts(
                   award.conditions.map((condition) => ({
                     key: condition.id,
@@ -689,6 +694,27 @@ const reasonOptions = rejectionReasons.map((code) => ({
   label: rejectionReasonLabels[code],
 }));
 
+/** Each limit a variation goes past, for whoever approves it (#1074). Only the last stops anybody. */
+const pastWords = (
+  { maximumMinor, budget, authority }: NonNullable<Variation['past']>,
+  awardMinor: number,
+  currency: string,
+): readonly string[] => [
+  ...(maximumMinor === null
+    ? []
+    : [`The largest award in this round is ${pounds(maximumMinor, currency)}.`]),
+  ...(budget === null
+    ? []
+    : [
+        `The round’s awards would come to ${pounds(budget.awardedMinor, currency)}, and its budget is ${pounds(budget.budgetMinor, currency)}.`,
+      ]),
+  ...(authority
+    ? [
+        `Your delegated authority does not let you approve an award of ${pounds(awardMinor, currency)} alone.`,
+      ]
+    : []),
+];
+
 function VariationRow({
   submissionId,
   variation,
@@ -705,6 +731,7 @@ function VariationRow({
 }) {
   const words = useWording();
   const canApprove = useCan('grants.variations.approve');
+  const canExceed = useCan('grants.variations.exceed');
   const canChange = useCan('grants.decisions.record');
   const stepUp = useStepUp();
   const [reason, setReason] = useState<RejectionReason | ''>('');
@@ -759,23 +786,48 @@ function VariationRow({
             {variation.payments.map((payment, index) => (
               <li key={index}>
                 {pounds(payment.amountMinor, currency)} due {formatDate(payment.dueOn)}
+                {payment.paidOn !== null && `, recorded as paid on ${formatDate(payment.paidOn)}`}
               </li>
             ))}
           </ul>
         </div>
       )}
+      {variation.past !== undefined && (
+        <Notice tone="warning" title="This goes past what an award is usually held to">
+          <ul className="flex flex-col gap-1">
+            {pastWords(variation.past, variation.awardAfterMinor, currency).map((words) => (
+              <li key={words}>{words}</li>
+            ))}
+          </ul>
+        </Notice>
+      )}
+      {canApprove &&
+        variation.status === 'waiting' &&
+        variation.approval?.needsAuthority === true && (
+          <p className="text-body text-muted">
+            This needs the approval of someone who holds the delegated authority for the amount,
+            which you do not.
+          </p>
+        )}
       {decidable && (
         <div className="flex flex-col gap-3">
-          <div>
-            <Button
-              variant="primary"
-              onClick={() => {
-                act('approve', 'Your approval is recorded.');
-              }}
-            >
-              Approve this variation
-            </Button>
-          </div>
+          {variation.past?.authority === true && !canExceed ? (
+            <p className="text-body text-ink">
+              You cannot approve this. Ask an administrator who can approve variations, or someone
+              whose authority covers it.
+            </p>
+          ) : (
+            <div>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  act('approve', 'Your approval is recorded.');
+                }}
+              >
+                Approve this variation
+              </Button>
+            </div>
+          )}
           <div className="flex flex-wrap items-end gap-2">
             <FormField id={`reject-${variation.id}`} label="Or reject it, with a reason">
               <Select
@@ -1045,10 +1097,23 @@ function CloseoutPanel({
 
   if (award.awardMinor === null || !award.released) return null;
   const closeout = award.closeout;
+  const { visitFollowUps } = award;
 
   return (
     <Panel title={words('award.closeout')}>
       <div className="flex flex-col gap-4">
+        {closeout === null && visitFollowUps > 0 && (
+          <Notice
+            tone="warning"
+            title={
+              visitFollowUps === 1
+                ? 'A follow-up from a visit has not been done'
+                : `${String(visitFollowUps)} follow-ups from visits have not been done`
+            }
+          >
+            You can still close the award. Check with whoever made the visit first.
+          </Notice>
+        )}
         {closeout !== null ? (
           <>
             <p className="text-body text-ink">

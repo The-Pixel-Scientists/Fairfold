@@ -43,6 +43,7 @@ export const getPublisherSetting = defineRoute({
 export const savePublisherSetting = defineRoute({
   ...exporter,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/exports/360giving/publisher',
   summary: "Save the funder's 360Giving publisher details",
   body: publisherSettingInputSchema,

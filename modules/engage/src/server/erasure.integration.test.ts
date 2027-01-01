@@ -67,7 +67,27 @@ it('gives a person the pictures they are in, then clears the stories once they a
       'engage.service_person',
       servicePersonRow(tenant, link, story.person, { share_ids: [share] }),
     );
-    return { member: id, mine: story, other: await addStory(client, tenant, id) };
+    const another = await addStory(client, tenant, id);
+    // What each said before somebody changed it (#1111).
+    for (const entityId of [story.story, story.picture, another.story]) {
+      const eventId = await insertRow(client, 'app.audit_event', {
+        tenant_id: tenant.id,
+        request_id: entityId,
+        actor_kind: 'system',
+        action: 'engage.story.changed',
+        entity_type: 'engage.story',
+        entity_id: entityId,
+        changes: {},
+      });
+      await insertRow(client, 'app.earlier_value', {
+        tenant_id: tenant.id,
+        audit_event_id: eventId,
+        entity_id: entityId,
+        field_id: 'engage.story.body',
+        value: 'Synthetic words about a person.',
+      });
+    }
+    return { member: id, mine: story, other: another };
   });
 
   const data = await inTenant((tx) => engageSubjectData.subjectData(tx, mine.person));
@@ -111,4 +131,11 @@ it('gives a person the pictures they are in, then clears the stories once they a
   });
   expect(stories.get(mine.story)).toMatchObject({ title: 'erased', state: 'withdrawn' });
   expect(stories.get(other.story)).toMatchObject({ state: 'published' });
+  const kept = await asMigratorIn(tenant.id, async (client) => {
+    const { rows } = await client.query<{ entity_id: string }>(
+      'SELECT entity_id FROM app.earlier_value',
+    );
+    return rows.map(({ entity_id: id }) => id);
+  });
+  expect(kept).toEqual([other.story]);
 });

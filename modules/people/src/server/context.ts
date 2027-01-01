@@ -27,7 +27,7 @@ import {
 /** The caller's request transaction, which already has its tenant set. */
 export type Tx = Transaction<unknown>;
 
-/** The platform's own rows the module reads: its day, its currency, its files and its approvals (ADR 0038). */
+/** The platform's own rows the module reads: its day, its currency, its members, its files and its approvals (ADR 0038). */
 type PlatformTables = {
   'app.tenant': {
     id: string;
@@ -37,6 +37,7 @@ type PlatformTables = {
     timezone: string;
     base_currency: string;
   };
+  'app.membership': { tenant_id: string; id: string; user_id: string };
   'app.file': {
     id: string;
     name: string;
@@ -85,6 +86,8 @@ export interface PeopleContext {
       readonly action: PeopleAuditAction | 'party.person.created';
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
     read(event: { readonly action: PeopleAuditAction; readonly entityId: string }): Promise<void>;
   };

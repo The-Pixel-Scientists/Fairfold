@@ -7,7 +7,8 @@
 // the member whose reach restricted records' policies check (ADR 0037).
 // nameSessionToken() sets app.session_token_hash, the signed-in session
 // app.session_actor() proves an approver by (ADR 0038). nameApiClient() sets
-// app.api_client_id, which a changed value's history names (ADR 0066).
+// app.api_client_id, which a changed value's history names (ADR 0066), and
+// markPartyImport() app.party_import, by which it tells an import's changes.
 
 import { sql, type Kysely, type Transaction } from 'kysely';
 
@@ -227,6 +228,26 @@ export async function nameApiClient<DB>(trx: Transaction<DB>, clientId: string):
   await sql`SELECT pg_catalog.set_config('app.api_client_id', ${uuid(clientId, 'An API client id')}, true)`.execute(
     trx,
   );
+}
+
+/**
+ * Says that the changes this transaction makes from here on are an import's,
+ * or no longer. A row of party's value history takes it from here by its
+ * column's default (migration 0644), so no handler can claim it for a row.
+ */
+export async function markPartyImport<DB>(trx: Transaction<DB>, on: boolean): Promise<void> {
+  await sql`SELECT pg_catalog.set_config('app.party_import', ${on ? 'on' : ''}, true)`.execute(trx);
+}
+
+/**
+ * The tenant withTenant() set for this transaction, for code that is given
+ * the transaction alone.
+ */
+export async function currentTenant<DB>(trx: Transaction<DB>): Promise<TenantId> {
+  const { rows } = await sql<{ tenant: string | null }>`
+    SELECT app.current_tenant_id() AS tenant
+  `.execute(trx);
+  return trustedTenantId(rows[0]?.tenant ?? '');
 }
 
 /**

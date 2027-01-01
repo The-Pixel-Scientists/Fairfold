@@ -33,6 +33,8 @@ says when somebody last did.
 
 - To replace a document, open it and add a new version. The old one stays in
   its history, and what you have already shared does not change.
+- **History**, at the foot of **Our profile**, says who changed what and when,
+  and what it said before.
 - The people who keep the profile get an email before a document runs out, and
   another on the day.
 - **Kinds of document** sets the names, how long each lasts, how early to
@@ -89,7 +91,14 @@ the date it was approved and never changes. Its documents are your own copies.
 Whoever has the code can answer with their own organisation's profile. When the
 name or registered number that comes back is not the one you asked, the request
 and the copy both say **This may be a different organisation** and show the two
-side by side. Check with the organisation before you rely on it.
+side by side. The list of requests marks it too. Check with the organisation
+before you rely on it.
+
+When the same organisation sends you another copy, it opens with **Changed
+since the copy of** and the date of the one before, and lists what differs:
+a figure, a year or a trustee that is no longer there, a document's dates. A
+date that moved while the file stayed the same is marked **Same file as
+before**, so you can ask why.
 
 The people in it are only names until you match one to a person on your
 records. Match them where you can: a subject access request or an erasure then

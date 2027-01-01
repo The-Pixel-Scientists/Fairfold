@@ -101,6 +101,10 @@ export const fieldsIn = (stored: unknown): FormFields => ({
   ...(stored as Partial<FormFields>),
 });
 
+/** A list as one line of the audit log: "priorities: High, Low (not in use)". */
+const listWords = (name: CaseListName, items: CaseLists[CaseListName]): string =>
+  `${name}: ${items.map((item) => (item.inUse ? item.label : `${item.label} (not in use)`)).join(', ')}`;
+
 export function settingsHandlers<Context extends CaseContext>(deps: CaseDependencies<Context>) {
   const { notFound, refuse } = deps;
 
@@ -152,7 +156,12 @@ export function settingsHandlers<Context extends CaseContext>(deps: CaseDependen
     await context.audit.record({
       action: 'cases.setting.updated',
       entityId: id,
-      changes: { 'cases.setting.lists': { before: null, after: changed.join(' ') } },
+      changes: {
+        'cases.setting.lists': {
+          before: changed.map((name) => listWords(name, before.lists[name])),
+          after: changed.map((name) => listWords(name, lists[name])),
+        },
+      },
     });
     return getCaseLists({ tx, context, input: {} });
   }
@@ -190,6 +199,7 @@ export function settingsHandlers<Context extends CaseContext>(deps: CaseDependen
       form: named(forms, row.form_id),
       formFields: fieldsIn(row.form_fields),
       inUse: row.archived_at === null,
+      updatedAt: row.updated_at.toISOString(),
     }));
   }
 
@@ -379,6 +389,7 @@ export function settingsHandlers<Context extends CaseContext>(deps: CaseDependen
         'f.name',
         'f.purpose',
         'f.archived_at',
+        'f.updated_at',
         eb
           .selectFrom('cases.assessment_version as v')
           .whereRef('v.form_id', '=', 'f.id')
@@ -413,6 +424,7 @@ export function settingsHandlers<Context extends CaseContext>(deps: CaseDependen
       version: row.version,
       publishedAt: isoOrNull(row.published_at),
       hasDraft: Boolean(row.has_draft),
+      updatedAt: row.updated_at.toISOString(),
     }));
   }
 
@@ -420,7 +432,7 @@ export function settingsHandlers<Context extends CaseContext>(deps: CaseDependen
   const latest = (tx: Tx, formId: string) =>
     casesDb(tx)
       .selectFrom('cases.assessment_version')
-      .select(['id', 'version', 'definition', 'published_at'])
+      .select(['id', 'version', 'definition', 'published_at', 'updated_at'])
       .where('form_id', '=', formId)
       .orderBy('version', 'desc')
       .limit(1)
@@ -429,8 +441,12 @@ export function settingsHandlers<Context extends CaseContext>(deps: CaseDependen
   async function design(tx: Tx, id: string): Promise<AssessmentDesign> {
     const [form] = await forms(tx, id);
     if (form === undefined) throw notFound();
-    const { definition } = await latest(tx, id);
-    return { ...form, definition: definition as FormDefinition };
+    const last = await latest(tx, id);
+    return {
+      ...form,
+      definition: last.definition as FormDefinition,
+      definitionUpdatedAt: last.updated_at.toISOString(),
+    };
   }
 
   const listAssessmentForms = async ({ tx }: Args<Context, unknown>) => ({
@@ -552,11 +568,23 @@ export function settingsHandlers<Context extends CaseContext>(deps: CaseDependen
       updated_by: context.membership.id,
     };
     if (last.published_at === null) {
+      const same = await db
+        .selectFrom('cases.assessment_version')
+        .select('id')
+        .where('id', '=', last.id)
+        .where((eb) => eb('definition', '=', eb.cast(eb.val(values.definition), 'jsonb')))
+        .executeTakeFirst();
       await db
         .updateTable('cases.assessment_version')
         .set(values)
         .where('id', '=', last.id)
         .execute();
+      // A published version stays as it was. A draft is written over, so what it said goes here.
+      if (same === undefined) {
+        await deps.recordConfig(tx, context.membership.id, 'cases.assessment_form', id, [
+          { path: 'definition', from: last.definition, to: definition },
+        ]);
+      }
     } else {
       await db
         .insertInto('cases.assessment_version')

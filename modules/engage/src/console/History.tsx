@@ -10,6 +10,7 @@ import {
   getMailingHistory,
   getPublicPageHistory,
   getStoryHistory,
+  getTemplateHistory,
 } from '../contracts/index.ts';
 
 /** Who changed what on a mailing, and when, from the audit log. */
@@ -19,6 +20,15 @@ export function MailingHistory({ mailingId }: { mailingId: string }) {
     [mailingId],
   );
   return <RecordHistory load={load} what="this mailing" />;
+}
+
+/** Who changed a mailing template, when, and what its words said before. */
+export function TemplateHistory({ templateId }: { templateId: string }) {
+  const load = useCallback(
+    (query: RecordHistoryQuery) => call(getTemplateHistory, { params: { templateId }, query }),
+    [templateId],
+  );
+  return <RecordHistory load={load} what="this template" />;
 }
 
 /** Who changed a story, the consent behind it and its pictures, and when. */

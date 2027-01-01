@@ -13,7 +13,9 @@ In use by party (organisations and people), grants (applications and
 grants), Bid Manager (bids and funders), Fund Accounting (funds), Activities
 (projects), Fundraising (campaigns), Volunteers (roles) and Recruitment (vacancies). A kind also needs its page and the
 permission it is found with in `apps/console/src/shell/search/addresses.ts`:
-a member who could find nothing gets no search box. The route is `POST /console/search`. The index for party is migration
+a member who could find nothing gets no search box. The route is `POST /console/search`. A form that
+chooses a person or an organisation uses `POST /console/party-search`, which asks
+the party provider alone and needs only `party.records.read`. The index for party is migration
 `0050_party_search`.
 
 The box in the header shows the first few records of each kind. Its last row,
@@ -115,13 +117,13 @@ registered provider.
 
 ## What it protects
 
-| Rule   | How                                                                                     |
-| ------ | --------------------------------------------------------------------------------------- |
-| Rule 1 | `pg_trgm` and full-text search on plain PostgreSQL. No external engine                  |
-| Rule 2 | The search runs in the caller's tenant transaction                                      |
-| Rule 4 | A provider with a `readAction` has each result audited, with ids only                   |
-| Rule 5 | Search columns follow their source column's classification                              |
-| Rule 8 | No answer is searchable, and only staff see where a record stands                        |
+| Rule   | How                                                                    |
+| ------ | ---------------------------------------------------------------------- |
+| Rule 1 | `pg_trgm` and full-text search on plain PostgreSQL. No external engine |
+| Rule 2 | The search runs in the caller's tenant transaction                     |
+| Rule 4 | A provider with a `readAction` has each result audited, with ids only  |
+| Rule 5 | Search columns follow their source column's classification             |
+| Rule 8 | No answer is searchable, and only staff see where a record stands      |
 
 The term never leaves the request body. The route is a POST so the term stays
 out of URLs, server logs and browser history. The `/search` page keeps the

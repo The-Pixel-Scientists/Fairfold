@@ -34,6 +34,21 @@ export const claimStatuses = [
 
 export type ClaimStatus = (typeof claimStatuses)[number];
 
+export const claimWarnings = [
+  /** The same day, kind and amount is on another claim of theirs, or on this one already. */
+  'repeated',
+  /** Before the day they started volunteering. */
+  'early',
+  /** More than a year before it was claimed. */
+  'old',
+  'not_started',
+  'above_usual',
+  /** They have no earlier claims, and it is far above what others claim. */
+  'above_others',
+] as const;
+
+export type ClaimWarning = (typeof claimWarnings)[number];
+
 export const MAX_CLAIM_ITEMS = 50;
 
 /** What a receipt may be: a photograph, a scan or a PDF somebody was emailed. */
@@ -130,6 +145,18 @@ export const claimSchema = z.object({
   note: z.string(),
   returnNote: z.string(),
   lines: z.array(claimItemSchema),
+  /** What it said when it was last sent back and then changed. */
+  before: z
+    .object({
+      changedAt: timestampSchema,
+      /** Each line in words. Empty when the lines stayed as they were. */
+      lines: z.array(z.string()),
+      /** Why it was sent back. */
+      returnNote: z.string(),
+    })
+    .nullable(),
+  /** What to look at twice before it is settled, each with the line it is about, in words. */
+  warnings: z.array(z.object({ kind: z.enum(claimWarnings), line: z.string().nullable() })),
   receipts: z.array(receiptSchema),
   paidReference: z.string(),
   approval: z

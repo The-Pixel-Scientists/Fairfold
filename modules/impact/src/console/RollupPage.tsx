@@ -23,58 +23,51 @@ import {
 import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
-import type {
-  Framework,
-  FrameworkRollup,
-  IndicatorDirection,
-  IndicatorRollup,
-} from '../contracts/index.ts';
+import type { Framework, FrameworkRollup, IndicatorRollup } from '../contracts/index.ts';
 import { saveText } from './download.ts';
 import { loadIndicatorGrants, loadRollup, loadRollupPage } from './loaders.ts';
 import type { RollupPageData } from './loaders.ts';
 import { Gate, None, RowButton, useParam } from './Page.tsx';
 import { frameworkPath, IMPACT_PATH, projectPath, submissionPath } from './paths.ts';
 import { programmeName, rollupCsv, rollupFileName } from './rollup-csv.ts';
-import { aggregationWords, formatDay, formatFigure, progressPercent } from './words.ts';
+import {
+  aggregationWords,
+  countedWords,
+  formatDay,
+  formatFigure,
+  progressPercent,
+} from './words.ts';
 
 type Indicator = Framework['indicators'][string];
 
-const progressOf = (
-  figures: { value: number | null; target: number | null; baseline: number | null },
-  direction: IndicatorDirection,
-) =>
-  progressPercent(
-    {
-      indicatorId: '',
-      value: figures.value,
-      target: figures.target,
-      baseline: figures.baseline,
-      resultCount: 0,
-      latestPeriodEnd: null,
-    },
-    direction,
-  );
-
 /** A bar to 100%, beside the words that say the same. */
-function Progress({ percent }: { percent: number | null }) {
-  if (percent === null) return <None />;
-  return (
-    <span className="flex items-center justify-end gap-2">
-      <span
-        aria-hidden="true"
-        className="forced-outline h-2 w-20 overflow-hidden rounded-full bg-divider"
-      >
-        <span
-          className={
-            percent >= 100
-              ? 'forced-mark block h-full bg-success'
-              : 'forced-mark block h-full bg-accent'
-          }
-          style={{ width: `${String(Math.min(percent, 100))}%` }}
-        />
-      </span>
-      <span className="tabular-nums">{percent}%</span>
+function Progress({ percent, counted }: { percent: number | null; counted: string | null }) {
+  const said = counted !== null && (
+    <span className="ml-auto block max-w-64 text-sm break-words whitespace-normal text-muted">
+      {counted}
     </span>
+  );
+  if (percent === null) return said === false ? <None /> : said;
+  return (
+    <>
+      <span className="flex items-center justify-end gap-2">
+        <span
+          aria-hidden="true"
+          className="forced-outline h-2 w-20 overflow-hidden rounded-full bg-divider"
+        >
+          <span
+            className={
+              percent >= 100
+                ? 'forced-mark block h-full bg-success'
+                : 'forced-mark block h-full bg-accent'
+            }
+            style={{ width: `${String(Math.min(percent, 100))}%` }}
+          />
+        </span>
+        <span className="tabular-nums">{percent}%</span>
+      </span>
+      {said}
+    </>
   );
 }
 
@@ -93,7 +86,7 @@ function nextLook(framework: Framework, rollup: FrameworkRollup): string | null 
       const indicator = framework.indicators[entry.indicatorId];
       return indicator === undefined
         ? null
-        : { entry, percent: progressOf(entry, indicator.direction) };
+        : { entry, percent: progressPercent(entry, indicator.direction) };
     })
     .filter((row) => row !== null && row.percent !== null && row.percent < 100)
     .sort((a, b) => (a?.percent ?? 0) - (b?.percent ?? 0));
@@ -152,7 +145,10 @@ function OutcomePanel({
       header: 'Progress',
       align: 'end',
       cell: ({ indicator, rollup }) => (
-        <Progress percent={progressOf(rollup, indicator.direction)} />
+        <Progress
+          percent={progressPercent(rollup, indicator.direction)}
+          counted={countedWords(rollup, indicator)}
+        />
       ),
     },
     {
@@ -412,7 +408,12 @@ function IndicatorDetail({
       key: 'progress',
       header: 'Progress',
       align: 'end',
-      cell: (row) => <Progress percent={progressOf(row, indicator.direction)} />,
+      cell: (row) => (
+        <Progress
+          percent={progressPercent(row, indicator.direction)}
+          counted={countedWords(row, indicator)}
+        />
+      ),
     },
     { key: 'grants', header: 'Grants reporting', align: 'end', cell: (row) => row.grantCount },
   ];
@@ -479,7 +480,7 @@ function RollupView({ initial }: { initial: RollupPageData }) {
   const withResults = rollup.indicators.filter((entry) => entry.resultCount > 0).length;
   const met = rollup.indicators.filter((entry) => {
     const indicator = framework.indicators[entry.indicatorId];
-    const percent = indicator === undefined ? null : progressOf(entry, indicator.direction);
+    const percent = indicator === undefined ? null : progressPercent(entry, indicator.direction);
     return percent !== null && percent >= 100;
   }).length;
   const withTargets = rollup.indicators.filter((entry) => entry.target !== null).length;

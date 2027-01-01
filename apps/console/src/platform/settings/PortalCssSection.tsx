@@ -34,6 +34,7 @@ import {
   useTenantTimeZone,
   SaidNotice,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useId, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 
@@ -320,6 +321,8 @@ function Editor({ initial }: { initial: PortalCssSettings }) {
   const picker = useRef<HTMLInputElement>(null);
   const status = useRef<HTMLElement>(null);
   const [saved, setSaved] = useState(initial);
+  // Everything done here answers with both stylesheets, which the page then shows.
+  const opened = useOpened({ updatedAt: initial.updatedAt ?? null });
   const [chosen, setChosen] = useState<{ name: string; css: string } | null>(null);
   const [fileProblem, setFileProblem] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -345,7 +348,11 @@ function Editor({ initial }: { initial: PortalCssSettings }) {
       refuse(NO_FILE);
       return;
     }
-    setSaved(await callApi(savePortalCssDraft, { body: { css: chosen.css } }));
+    setSaved(
+      await opened((options) =>
+        callApi(savePortalCssDraft, { body: { css: chosen.css } }, options),
+      ),
+    );
     setChosen(null);
     if (picker.current) picker.current.value = '';
     setDone('Uploaded as a draft. Look at it on your portal before you publish it.');
@@ -368,7 +375,7 @@ function Editor({ initial }: { initial: PortalCssSettings }) {
     setDone('');
     setFailed(null);
     try {
-      setSaved(await work());
+      setSaved(await opened(() => work()));
       setDone(words);
       // The button pressed has gone with what it was on, so the keyboard carries on from the words.
       setTimeout(() => status.current?.focus(), 0);

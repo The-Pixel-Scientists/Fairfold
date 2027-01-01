@@ -5,6 +5,8 @@
 // is taken out of use and kept, because people's history names it. Each save
 // is one configuration version (rule 10) and one audit event.
 
+import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
+
 import type {
   Keeping,
   ListItemInput,
@@ -15,7 +17,8 @@ import type {
   StageKind,
 } from '../contracts/index.ts';
 import { suggestedSettings } from '../contracts/index.ts';
-import { helpers, iso, tenantOf, volunteersDb, type Args, type Tx } from './context.ts';
+
+import { auditLines, helpers, iso, tenantOf, volunteersDb, type Args, type Tx } from './context.ts';
 import type { VolunteersContext, VolunteersDependencies } from './context.ts';
 
 const NEW = '00000000-0000-0000-0000-000000000000';
@@ -30,6 +33,7 @@ export async function readRules(tx: Tx) {
         'intro',
         'hours_need_confirming',
         'lead_confirms_hours',
+        'own_moves',
         'cancel_notice_hours',
         'remind_days',
         'takes_expenses',
@@ -129,6 +133,7 @@ export async function toSettings(tx: Tx): Promise<Settings> {
       intro: rules.intro,
       hoursNeedConfirming: rules.hours_need_confirming,
       leadConfirmsHours: rules.lead_confirms_hours,
+      ownMoves: rules.own_moves,
       cancelNoticeHours: rules.cancel_notice_hours,
       remindDays: rules.remind_days,
       takesExpenses: rules.takes_expenses,
@@ -169,7 +174,58 @@ export async function toSettings(tx: Tx): Promise<Settings> {
   };
 }
 
+/** The stages that were renamed or wait for something else now, those added and those taken out. */
+function stageChanges(before: Settings, after: readonly StageInput[]) {
+  const was = before.stages;
+  const old = new Map(was.map((stage) => [stage.id, stage]));
+  const now = new Map(after.map((stage) => [stage.id, stage]));
+  const named = {
+    before: was.filter((one) => now.get(one.id)?.name !== one.name).map(({ name }) => name),
+    after: after
+      .filter((one) => one.id === null || old.get(one.id)?.name !== one.name)
+      .map(({ name }) => name),
+  };
+  const gated = after.flatMap((one) => {
+    const stage = one.id === null ? undefined : old.get(one.id);
+    return stage === undefined || stage.gate === one.gate
+      ? []
+      : [{ before: `${stage.name}: ${stage.gate}`, after: `${one.name}: ${one.gate}` }];
+  });
+  return {
+    ...(named.before.length + named.after.length === 0 ? {} : { 'volunteers.stage.name': named }),
+    ...(gated.length === 0
+      ? {}
+      : {
+          'volunteers.stage.gate': {
+            before: gated.map((each) => each.before),
+            after: gated.map((each) => each.after),
+          },
+        }),
+  };
+}
+
 type Table = 'volunteers.stage' | 'volunteers.requirement' | 'volunteers.list_item';
+
+/** What changed in what expenses are paid at, a line for each: none of it is said elsewhere. */
+function rateChanges(
+  before: Settings,
+  after: readonly ListItemInput[],
+): Record<string, { before: unknown; after: unknown }> {
+  const say = (item: ListItemInput) =>
+    item.rateMinor === null
+      ? 'as paid'
+      : `${formatMoney({ amountMinor: item.rateMinor, currency: before.currency as Currency })} a ${item.unit}`;
+  const lines = (items: readonly ListItemInput[], others: readonly ListItemInput[]) =>
+    items.flatMap((item) => {
+      if (item.list !== 'expense_kind') return [];
+      const other = others.find(({ id }) => id !== null && id === item.id);
+      return other !== undefined && say(other) === say(item) ? [] : [`${item.name}: ${say(item)}`];
+    });
+  const [was, is] = [lines(before.lists, after), lines(after, before.lists)];
+  return was.length + is.length === 0
+    ? {}
+    : { 'volunteers.list_item.rate_minor': { before: auditLines(was), after: auditLines(is) } };
+}
 
 export function settingsHandlers(deps: VolunteersDependencies) {
   const { refuse } = helpers(deps);
@@ -276,6 +332,7 @@ export function settingsHandlers(deps: VolunteersDependencies) {
     intro: rules.intro,
     hours_need_confirming: rules.hoursNeedConfirming,
     lead_confirms_hours: rules.leadConfirmsHours,
+    own_moves: rules.ownMoves,
     cancel_notice_hours: rules.cancelNoticeHours,
     remind_days: rules.remindDays,
     takes_expenses: rules.takesExpenses,
@@ -372,6 +429,13 @@ export function settingsHandlers(deps: VolunteersDependencies) {
     // Someone at a stage that goes stays where they are, so it cannot go while they are there.
     const before = await toSettings(tx);
     if (!before.setUp) throw refuse('notSetUp');
+    // Whoever runs volunteering cannot lift a rule that is there to check them.
+    if (
+      body.rules.ownMoves !== before.rules.ownMoves &&
+      !context.membership.permissions.has('platform.settings.manage')
+    ) {
+      throw refuse('ownMovesAdmin');
+    }
     const kept = new Set(body.stages.map((stage) => stage.id));
     if (before.stages.some((stage) => !kept.has(stage.id) && stage.people > 0)) {
       throw refuse('stageInUse');
@@ -392,6 +456,7 @@ export function settingsHandlers(deps: VolunteersDependencies) {
       action: 'volunteers.setting.changed',
       entityId: row.id,
       changes: {
+        ...stageChanges(before, body.stages),
         'volunteers.setting.hours_need_confirming': {
           before: before.rules.hoursNeedConfirming,
           after: body.rules.hoursNeedConfirming,
@@ -399,6 +464,10 @@ export function settingsHandlers(deps: VolunteersDependencies) {
         'volunteers.setting.lead_confirms_hours': {
           before: before.rules.leadConfirmsHours,
           after: body.rules.leadConfirmsHours,
+        },
+        'volunteers.setting.own_moves': {
+          before: before.rules.ownMoves,
+          after: body.rules.ownMoves,
         },
         'volunteers.setting.cancel_notice_hours': {
           before: before.rules.cancelNoticeHours,
@@ -420,6 +489,7 @@ export function settingsHandlers(deps: VolunteersDependencies) {
           before: before.rules.keepYears,
           after: body.rules.keepYears,
         },
+        ...rateChanges(before, body.lists),
       },
     });
     return toSettings(tx);

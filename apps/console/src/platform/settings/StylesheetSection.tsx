@@ -21,6 +21,7 @@ import { callApi } from '../../api.ts';
 import { useTenantSlug } from '../../tenant.ts';
 import { LookPreview } from './LookPreview.tsx';
 import { useTenantLook } from './look.tsx';
+import type { SaveLook } from './LookPage.tsx';
 import { SettingsCard } from './SettingsFrame.tsx';
 import {
   currentStylesheet,
@@ -32,6 +33,8 @@ import {
 export interface StylesheetSectionProps {
   theme: ThemeSettings;
   name: string;
+  save: SaveLook;
+  takeAway: SaveLook;
   onChanged: (theme: ThemeSettings) => void;
 }
 
@@ -45,7 +48,13 @@ const refusal = (error: unknown) => asProblem(error)?.detail ?? messages.service
  * edited file with every problem listed by line, preview it in both colour
  * schemes, save it, or go back to a preset (ADR 0046).
  */
-export function StylesheetSection({ theme, name, onChanged }: StylesheetSectionProps) {
+export function StylesheetSection({
+  theme,
+  name,
+  save,
+  takeAway,
+  onChanged,
+}: StylesheetSectionProps) {
   const slug = useTenantSlug();
   const { refresh } = useTenantLook();
   const picker = useRef<HTMLInputElement>(null);
@@ -83,7 +92,11 @@ export function StylesheetSection({ theme, name, onChanged }: StylesheetSectionP
       setAttempt((count) => count + 1);
       return;
     }
-    onChanged(await callApi(updateThemeTokens, { body: { tokens: chosen.tokens } }));
+    onChanged(
+      await save((options) =>
+        callApi(updateThemeTokens, { body: { tokens: chosen.tokens } }, options),
+      ),
+    );
     setChosen(null);
     if (picker.current) picker.current.value = '';
     setFileProblems([]);
@@ -112,7 +125,7 @@ export function StylesheetSection({ theme, name, onChanged }: StylesheetSectionP
     setDone(null);
     setRemoveProblem(null);
     try {
-      onChanged(await callApi(removeThemeTokens, {}));
+      onChanged(await takeAway(() => callApi(removeThemeTokens, {})));
       setChosen(null);
       setFileProblems([]);
       if (picker.current) picker.current.value = '';

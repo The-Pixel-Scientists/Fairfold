@@ -29,12 +29,14 @@ grants.applications.apply (portal; own_application, open_round)
 grants.applications.read (console; tenant, an API client may hold it)
 grants.progress.read (console; tenant)
 grants.applications.triage (console; tenant)
+grants.applications.message (console; tenant)
 grants.reviews.assign (console; tenant)
 grants.reviews.score (console; assigned_review)
 grants.decisions.record (console; tenant)
 grants.decisions.release (console; tenant, step-up for changes)
 grants.payments.request (console; tenant)
 grants.variations.approve (console; tenant)
+grants.variations.exceed (console; tenant)
 grants.documents.manage (console; tenant)
 grants.history.load (console; tenant)
 grants.programmes.approve (console; tenant)
@@ -91,6 +93,7 @@ impact.figures.report (portal; own_application)
 finance.payees.read (console; tenant)
 finance.bank_details.propose (console; tenant, step-up for changes)
 finance.bank_details.approve (console; tenant)
+finance.account_names.read (console; tenant)
 finance.bank_details.reveal (console; tenant, step-up for changes)
 finance.payments.read (console; tenant)
 finance.payment_runs.prepare (console; tenant)
@@ -207,6 +210,7 @@ tenant_admin (console, "Administrator"):
   platform.approvals.decide
   grants.documents.manage
   grants.history.load
+  grants.variations.exceed
   platform.imports.use
   platform.rates.manage
   platform.retention.manage
@@ -305,6 +309,7 @@ programme_manager (console, "Programme manager"):
   grants.applications.read
   grants.progress.read
   grants.applications.triage
+  grants.applications.message
   grants.applications.export
   grants.reviews.assign
   grants.decisions.record
@@ -337,6 +342,7 @@ programme_manager (console, "Programme manager"):
   forms.forms.manage
   forms.forms.publish
   forms.responses.read
+  forms.responses.export
   forms.responses.manage
   insight.reports.read
   impact.frameworks.read
@@ -470,6 +476,7 @@ payments_approver (console, "Approve payments"):
   platform.approvals.decide
   finance.payees.read
   finance.bank_details.approve
+  finance.account_names.read
   finance.bank_details.reveal
   finance.payments.read
   finance.payment_runs.approve
@@ -520,6 +527,7 @@ volunteer_coordinator (console, "Volunteer coordinator"):
   party.records.manage
   crm.records.read
   forms.responses.read
+  forms.responses.export
   platform.approvals.read
   platform.approvals.decide
   volunteers.records.read

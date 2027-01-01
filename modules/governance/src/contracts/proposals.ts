@@ -155,6 +155,7 @@ export const trusteeProposalSchema = trusteeProposalRowSchema.extend({
   /** Changes with the wording and what it is about. */
   reading: readingSchema,
   subjects: z.array(z.string()),
+  /** When the trustee last answered, which a new answer sends back (ADR 0089). */
   answeredAt: timestampSchema.nullable(),
   /**
    * Set where the trustee has declared an interest in an organisation the
@@ -287,6 +288,7 @@ export const answerProposal = defineRoute({
   ...board,
   ...proposal,
   method: 'PUT',
+  refusesStale: true,
   path: '/portal/board/proposals/:proposalId/answer',
   summary: "Answer a proposal, or change the caller's answer while it is open",
   body: proposalAnswerSchema,

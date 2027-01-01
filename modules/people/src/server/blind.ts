@@ -45,6 +45,25 @@ export async function blindTo(
   return new Set(rows.map((row) => row.id));
 }
 
+/** The jobs somebody has applied for, whatever became of it: its candidates are who they are up against. */
+export async function appliedJobs(
+  tx: Tx,
+  personId: string | null,
+): Promise<{ readonly vacancies: readonly string[]; readonly forms: ReadonlySet<string> }> {
+  if (personId === null) return { vacancies: [], forms: new Set() };
+  const rows = await peopleDb(tx)
+    .selectFrom('people.candidate as c')
+    .innerJoin('people.vacancy as v', 'v.id', 'c.vacancy_id')
+    .select(['v.id', 'v.form_id'])
+    .distinct()
+    .where('c.person_id', '=', personId)
+    .execute();
+  return {
+    vacancies: rows.map(({ id }) => id),
+    forms: new Set(rows.flatMap(({ form_id }) => (form_id === null ? [] : [form_id]))),
+  };
+}
+
 /** Whether a candidate is one the caller may not be told the name of. */
 export const hiddenFrom = (
   blind: ReadonlySet<string>,

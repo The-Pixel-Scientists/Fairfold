@@ -51,7 +51,9 @@ import type {
 } from '../contracts/index.ts';
 import { cancelRequest, loadPayments, loadRuns, loadWaiting, makeRun } from './loaders.ts';
 import { PaymentsOverview } from './PaymentsOverview.tsx';
-import { payeePath, runPath } from './paths.ts';
+import { keepLeftOut } from './left-out.ts';
+import { PayeeLink } from './owed-parts.tsx';
+import { runPath } from './paths.ts';
 import { Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
 import { useStepUp } from './useStepUp.tsx';
@@ -128,24 +130,33 @@ function MakeRun({
   const navigate = useNavigate();
   // What a run made now would take, soonest first as the run takes them. Where the list is
   // cut short it is not all of them, so a payment is left out of the draft run instead.
+  // A run pays one currency (#144), so with several to pay the member says which (#1141).
+  const payable = waiting
+    .filter((request) => request.payable)
+    .toSorted((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id));
+  const currencies = [...new Set(payable.map((request) => request.currency))];
+  const [chosen, setChosen] = useState<string | null>(null);
+  const currency = currencies.find((each) => each === chosen) ?? currencies[0];
   const day = dueBy !== null && /^\d{4}-\d{2}-\d{2}$/.test(dueBy) ? dueBy : null;
   const taken =
     totals === null
-      ? waiting
-          .filter((request) => request.payable && (day === null || request.dueOn <= day))
-          .toSorted((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id))
+      ? payable.filter(
+          (request) => request.currency === currency && (day === null || request.dueOn <= day),
+        )
       : [];
   const out = new Set(leftOut);
   const kept = taken.filter(({ id }) => !out.has(id));
   const everyOneOut = taken.length > 0 && kept.length === 0;
   const form = useSubmit(['due-by'], async () => {
-    const run = await makeRun(
-      kept.length < taken.length
+    const run = await makeRun({
+      ...(kept.length < taken.length
         ? { requestIds: kept.slice(0, MAX_RUN_ITEMS).map(({ id }) => id) }
         : dueBy === null
           ? {}
-          : { dueBy },
-    );
+          : { dueBy }),
+      ...(currencies.length > 1 && currency !== undefined ? { currency } : {}),
+    });
+    keepLeftOut(run, waiting);
     navigate(runPath(run.id));
   });
   // Counted from the list where it is whole, and by the server where it is cut short.
@@ -182,10 +193,34 @@ function MakeRun({
           {formatNumber(ready)} of {formatNumber(all)} now.
           {again > 0 &&
             ` That is ${String(ready - again)} ready to pay and ${String(again)} that would go to the same details ${again === 1 ? 'it' : 'they'} came back from.`}{' '}
+          {currencies.length > 1 &&
+            totals === null &&
+            `A run pays one currency, and these are in ${String(currencies.length)}: ${currencies
+              .map(
+                (each) =>
+                  `${formatNumber(payable.filter((request) => request.currency === each).length)} in ${each}`,
+              )
+              .join(', ')}. Make a run for each. `}
           Someone else then approves the run before its payment file can be released.
           {ready > MAX_RUN_ITEMS &&
             ` One run holds ${formatNumber(MAX_RUN_ITEMS)} payments, those due soonest first; make another for the rest.`}
         </p>
+        {currencies.length > 1 && (
+          <FormField id="currency" label="Currency to pay" className="w-48">
+            <Select
+              value={currency}
+              onChange={(event) => {
+                setChosen(event.currentTarget.value);
+              }}
+            >
+              {currencies.map((each) => (
+                <option key={each} value={each}>
+                  {each}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        )}
         <DateInput
           legend="Take payments due on or before (optional)"
           hint="Leave this empty to take every waiting payment."
@@ -354,8 +389,9 @@ function Payments({
       cell: (request) => (
         <>
           <span className={nameCell}>
-            <Link to={payeePath(request.payeePartyId)}>{request.payeeName}</Link>
+            <PayeeLink partyId={request.payeePartyId}>{request.payeeName}</PayeeLink>
           </span>
+          {request.offerWithdrawn && <Tag tone="danger">Offer withdrawn</Tag>}
           {request.paysAgain !== null && (
             <span className="block max-w-72 text-sm whitespace-normal text-muted">
               Came back on {formatDate(request.paysAgain.cameBackOn)}:{' '}

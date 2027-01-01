@@ -80,6 +80,7 @@ import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route, type Route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
+import { emailGrantsChange, settingsChange } from './last-changes.ts';
 import type { ModuleComposition, ModuleDependencies, ModuleFactory } from './types.ts';
 
 type Column<S> = { readonly __select__: S; readonly __insert__: never; readonly __update__: never };
@@ -330,6 +331,7 @@ export const crmComposition: ModuleFactory = ({
     }),
     route(crmRoutes.updateList, handlers.updateList, {
       replay: ({ tx, input }) => handlers.replayList({ tx, id: input.params.listId }),
+      ...changeOf('crm.list', 'listId'),
     }),
     route(crmRoutes.archiveList, handlers.archiveList),
     route(crmRoutes.getList, handlers.getList),
@@ -356,11 +358,11 @@ export const crmComposition: ModuleFactory = ({
     route(crmRoutes.archiveSegment, handlers.archiveSegment),
     route(crmRoutes.segmentMembers, handlers.segmentMembers),
     route(crmRoutes.getMailLog, mailing.getMailLog),
-    route(crmRoutes.changeMailLog, mailing.changeMailLog),
+    route(crmRoutes.changeMailLog, mailing.changeMailLog, settingsChange('crm.mail_log_address')),
     route(crmRoutes.listPartyEmails, mailing.listPartyEmails),
     route(crmRoutes.listGrantEmails, mailing.listGrantEmails),
     route(crmRoutes.getLoggedEmail, mailing.getLoggedEmail),
-    route(crmRoutes.setLoggedEmailGrants, mailing.setLoggedEmailGrants),
+    route(crmRoutes.setLoggedEmailGrants, mailing.setLoggedEmailGrants, emailGrantsChange),
     route(crmRoutes.readDroppedEmail, mailing.readDroppedEmail),
     route(crmRoutes.fileDroppedEmail, mailing.fileDroppedEmail, {
       replay: ({ tx, context, id }) =>

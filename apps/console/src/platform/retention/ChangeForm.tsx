@@ -5,6 +5,8 @@ import { messageForIssue } from '@pixel-scientists/domain/platform';
 import { retentionChangeSchema } from '@pixel-scientists/domain/platform/retention';
 import type { RetentionPolicy } from '@pixel-scientists/domain/platform/retention';
 import { Button, ErrorSummary, FormField, Input, formText, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import { useFocusFirst } from '../sso/useFocusFirst.ts';
 import { periodWords, policyName } from './period.ts';
@@ -12,7 +14,7 @@ import { periodWords, policyName } from './period.ts';
 export interface ChangeFormProps {
   policy: RetentionPolicy;
   /** Saves the period, then the page closes the form. Throws the API's problem. */
-  save: (days: number) => Promise<void>;
+  save: (days: number, options: OpenedAt) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -28,7 +30,11 @@ function daysFrom(text: string): number {
 
 /** The form to change how long one kind of data is kept. What was typed stays through step-up. */
 export function ChangeForm({ policy, save, onCancel }: ChangeFormProps) {
-  const form = useSubmit(['days'], (data) => save(daysFrom(formText(data, 'days'))));
+  const opened = useOpened({ updatedAt: policy.updatedAt ?? null });
+  const form = useSubmit(['days'], (data) => {
+    const days = daysFrom(formText(data, 'days'));
+    return opened((options) => save(days, options));
+  });
   const first = useFocusFirst();
   const name = policyName(policy.labelKey);
 

@@ -11,7 +11,7 @@ whether or not the grant has an agreement.
 | Task | Permission | Roles that have it |
 | --- | --- | --- |
 | Say how many people sign a new agreement | Manage programmes | Programme manager |
-| Write, offer and take back an agreement | Record decisions | Programme manager |
+| Write, offer and take back an agreement | Record decisions on applications | Programme manager |
 | Sign it | None: they sign in to the portal | The applicant, and colleagues they let submit |
 
 ## Set the usual number
@@ -68,6 +68,10 @@ them submit. That colleague can then sign too. If fewer people can sign than you
 asked for, both you and the grantee are told on the agreement. If a signature is
 still wanted when a colleague is invited, their invitation says so.
 
+Two accounts that read their email at one address count as one person, so they
+give one signature between them. Adding something after a plus sign to an
+address, such as `sam+chair@example.org`, does not make it another.
+
 While an agreement waits for signatures, you see who can still sign and who has
 been invited to. If a signer also applies to you for another organisation, the
 agreement names that organisation, so you can decide whether they are the second
@@ -102,6 +106,13 @@ change, even where its words are the same.
 Everybody on the application gets a message to say that the conditions have
 changed. It does not ask them to agree, so get their agreement in writing first.
 The [audit log](audit-log.md) keeps what each condition said before and after.
+
+## If you take an offer back and change the terms
+
+Fairfold keeps the terms of every offer. When you offer the agreement again, you
+and the grantee can both read the terms offered before, with the day each was
+offered. The message to the grantee says whether the terms have changed. No
+signature given to an earlier offer counts.
 
 An agreement accepted before version 1.2 has no copy of the conditions it was
 signed with, and says so.

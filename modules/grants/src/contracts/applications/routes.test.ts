@@ -38,6 +38,9 @@ const OWN_BUDGET = new Set(['budget', 'budget.request', 'budget.lines']);
 /** The last day a date question takes, which the applicant needs. It says nothing of being late. */
 const LAST_DAY = 'form.definition.sections.fields.latest';
 
+/** Whether it is marked late, which its applicant is told before and after they submit (#1173). */
+const MARKED_LATE = 'late';
+
 describe('application routes', () => {
   it('keep every route rule', () => {
     for (const route of routes) expect(checkRoute(route), route.path).toEqual([]);
@@ -115,7 +118,8 @@ describe('portal responses', () => {
         const paths = propertyPaths(z.toJSONSchema(schema, { io: 'output' }));
         const outside = paths
           .map((path) => path.slice(0, path.indexOf('outcome') + 1 || undefined))
-          .filter((path) => !OWN_BUDGET.has(path.join('.')) && path.join('.') !== LAST_DAY)
+          .filter((path) => !OWN_BUDGET.has(path.join('.')))
+          .filter((path) => ![LAST_DAY, MARKED_LATE].includes(path.join('.')))
           .filter((path) => path.some((name) => DECISION_WORDS.test(name) && name !== 'outcome'));
         expect(outside, route.path).toEqual([]);
         expect(paths.some((path) => path.includes('amount') && !path.includes('outcome'))).toBe(

@@ -2,7 +2,7 @@
 
 CRM is where staff find, tidy and organise the organisations and people they
 work with. See the [CRM guides](../../../modules/crm/docs/index.md). This page
-describes v1.2.2.
+describes v1.2.3.
 
 ## Personal data it holds
 

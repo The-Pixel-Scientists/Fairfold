@@ -8,7 +8,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { stubApi } from '../testing/api.ts';
+import { changedSince, openedAts, stubApi } from '../testing/api.ts';
 import type { Reply } from '../testing/api.ts';
 import {
   APPLICATION_ID,
@@ -102,6 +102,35 @@ describe('the project budget page', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Your application' })).toBeTruthy();
     expect(sent.find(({ key }) => key === `PUT ${route}`)?.body).toEqual({ lines: [staff] });
+  });
+
+  it('keeps what was typed when the budget has changed elsewhere, and saves it when asked again', async () => {
+    const user = userEvent.setup();
+    const updatedAt = '2026-10-20T09:00:00.000Z';
+    let saves = 0;
+    const sent = open(
+      `${home}/budget`,
+      { ...eligible, budget: { request: 'required', lines: 1 } },
+      {
+        [`GET ${route}`]: ok(budget({ lines: [staff], totalMinor: 1_200_000, updatedAt })),
+        [`PUT ${route}`]: () => ((saves += 1) === 1 ? changedSince : ok(budget())),
+      },
+    );
+    const what = await screen.findByRole('textbox', { name: /^What the money is for/ });
+    await user.clear(what);
+    await user.type(what, 'Youth workers');
+    await user.click(screen.getByRole('button', { name: 'Save budget' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('This has been changed since you opened it');
+    expect((what as HTMLInputElement).value).toBe('Youth workers');
+
+    await user.click(screen.getByRole('button', { name: 'Save budget' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your application' })).toBeTruthy();
+    expect(openedAts(`PUT ${route}`)).toEqual([updatedAt, null]);
+    expect(sent.filter(({ key }) => key === `PUT ${route}`).at(-1)?.body).toEqual({
+      lines: [{ ...staff, category: 'Youth workers' }],
+    });
   });
 
   it('says what is wrong with a line beside its box, and sends nothing', async () => {

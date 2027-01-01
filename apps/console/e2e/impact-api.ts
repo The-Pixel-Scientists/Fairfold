@@ -87,6 +87,8 @@ export async function stubImpact(
         resultCount: mine.length,
         latestPeriodEnd: mine.length === 0 ? null : String(mine[0]?.periodEnd),
         target: goal === undefined ? null : Number(goal.target),
+        towardsTarget:
+          mine.length === 0 ? null : mine.reduce((sum, { value }) => sum + Number(value), 0),
         baseline: null,
       };
     }),

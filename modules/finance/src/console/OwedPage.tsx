@@ -7,6 +7,7 @@ import {
   ChartPanel,
   DataTable,
   EmptyState,
+  formatTime,
   HorizontalBars,
   Link,
   MonthColumns,
@@ -83,6 +84,12 @@ const columns: readonly Column<OwedSummary>[] = [
       <span className="flex flex-wrap gap-1">
         <Tag tone={owedTones[owed.state]}>{owedStates[owed.state]}</Tag>
         {owed.writeOffWaiting && <Tag tone="warning">Write-off waiting</Tag>}
+        {owed.closed !== null && (
+          <span className="block w-full text-sm text-muted">
+            {formatTime(owed.closed.at)}
+            {owed.closed.by === null ? '' : ` by ${owed.closed.by}`}: {owed.closed.reason}
+          </span>
+        )}
       </span>
     ),
   },

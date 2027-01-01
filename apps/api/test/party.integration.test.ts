@@ -6,6 +6,7 @@
 
 import { randomUUID } from 'node:crypto';
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -107,11 +108,16 @@ const send = (
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   url: string,
   payload?: unknown,
+  openedAt?: string,
 ) =>
   api.inject({
     method,
     url: `/api${url}`,
-    headers: { ...as(member), 'idempotency-key': randomUUID() },
+    headers: {
+      ...as(member),
+      'idempotency-key': randomUUID(),
+      ...(openedAt === undefined ? {} : { [openedAtHeader]: openedAt }),
+    },
     ...(payload ? { payload } : {}),
   });
 
@@ -143,6 +149,22 @@ function auditEvents(tenant: TestTenant, action: string): Promise<AuditRow[]> {
   });
 }
 
+/** What a member's changes to a kind of record are kept as: field, before and after, oldest first. */
+function historyOf(membershipId: string, kind: 'person' | 'organisation') {
+  return asMigratorIn(tenantA.id, async (client) => {
+    const { rows } = await client.query<{
+      field_id: string;
+      old_value: string | null;
+      new_value: string | null;
+    }>(
+      `SELECT field_id, old_value, new_value FROM party.value_history
+        WHERE changed_by = $1 AND party_kind = $2 ORDER BY changed_at, id`,
+      [membershipId, kind],
+    );
+    return rows.map((row) => [row.field_id, row.old_value, row.new_value]);
+  });
+}
+
 async function organisationBy(member: Member, change: Record<string, unknown> = {}) {
   const response = await send(member, 'POST', '/portal/organisations', organisationBody(change));
   expect(response.statusCode).toBe(201);
@@ -160,6 +182,7 @@ describe('the portal profile', () => {
       email: 'alice@example.org',
       phone: null,
       consents: [],
+      updatedAt: '1970-01-01T00:00:00.000Z',
     });
     const again = await send(alice, 'GET', '/portal/profile');
     expect(again.json()).toEqual(response.json());
@@ -212,6 +235,19 @@ describe('the portal profile', () => {
       familyName: 'Archer',
     });
     expect(cleared.json<{ phone: string | null }>().phone).toBeNull();
+
+    // What it said before is kept for staff, as when they make the change (#1118).
+    await send(alice, 'PUT', '/portal/profile', { givenName: 'Alison', familyName: 'Archer' });
+    const kept = await historyOf(alice.membershipId, 'person');
+    expect(kept).toEqual(
+      expect.arrayContaining([
+        ['person.phone', '01632 960 001', null],
+        ['person.given_name', 'Alice', 'Alison'],
+      ]),
+    );
+    expect(kept.filter(([field]) => field === 'person.family_name')).toHaveLength(1);
+    // The rest of this file knows this applicant by the first name.
+    await send(alice, 'PUT', '/portal/profile', { givenName: 'Alice', familyName: 'Archer' });
   });
 
   it('gives each applicant their own person', async () => {
@@ -305,6 +341,7 @@ describe('the portal organisations', () => {
         countryCode: 'GB',
       },
       website: null,
+      updatedAt: '1970-01-01T00:00:00.000Z',
     });
     const list = await send(alice, 'GET', '/portal/organisations');
     expect(list.json()).toEqual({
@@ -427,6 +464,19 @@ describe('the portal organisations', () => {
       { scheme: 'GB-CHC', identifier: '1765432' },
       { scheme: 'GB-COH', identifier: '01234567' },
     ]);
+
+    // What it said before is kept for staff, as when they make the change (#1118).
+    const kept = await historyOf(alice.membershipId, 'organisation');
+    expect(kept).toEqual(
+      expect.arrayContaining([
+        ['organisation.name', 'Northfield Allotment Society', 'Northfield Growers'],
+        ['organisation.address_line2', 'Unit 4', null],
+        ['organisation.identifier', expect.stringMatching(/^GB-CHC-/), 'GB-CHC-1765432'],
+        ['organisation.identifier', null, 'GB-COH-01234567'],
+      ]),
+    );
+    // A number left out is kept, so its history says nothing of it.
+    expect(kept.filter(([, before]) => before === 'GB-CHC-1765432')).toEqual([]);
   });
 
   it('shows no one else an organisation in another tenant', async () => {
@@ -655,6 +705,113 @@ describe('the console', () => {
       organisations: [],
       nextCursor: null,
     });
+  });
+});
+
+describe('a save made from an older copy', () => {
+  interface Copy {
+    readonly updatedAt: string;
+  }
+  const readAt = async (member: Member, url: string) =>
+    (await send(member, 'GET', url)).json<Copy>().updatedAt;
+
+  /** `first` is saved from the newest copy, then `second` from the same one, which is now older. */
+  async function oneThenOther(
+    member: Member,
+    url: string,
+    first: unknown,
+    second: unknown,
+  ): Promise<void> {
+    const opened = await readAt(member, url);
+    const saved = await send(member, 'PUT', url, first, opened);
+    expect(saved.statusCode, saved.body).toBe(200);
+    const { updatedAt } = saved.json<Copy>();
+    expect(updatedAt).not.toBe(opened);
+    const now = (await send(member, 'GET', url)).json<Copy>();
+    expect(now.updatedAt).toBe(updatedAt);
+
+    const refused = await send(member, 'PUT', url, second, opened);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ type: staleProblem.type });
+    expect((await send(member, 'GET', url)).json()).toEqual(now);
+
+    const again = await send(member, 'PUT', url, second, updatedAt);
+    expect(again.statusCode, again.body).toBe(200);
+  }
+
+  it('is refused on your own details, the first save included', async () => {
+    const dana = await addMember(tenantA, 'portal', 'applicant', 'dana');
+    await oneThenOther(
+      dana,
+      '/portal/profile',
+      { givenName: 'Dana', familyName: 'Dale' },
+      { givenName: 'Dana', familyName: 'Dell' },
+    );
+  });
+
+  it('is refused on your organisation, whoever changed it, but not for the funder’s own fields', async () => {
+    const org = await organisationBy(alice, { name: 'Brook Hall' });
+    const url = `/portal/organisations/${org.id}`;
+    await oneThenOther(
+      alice,
+      url,
+      organisationBody({ name: 'Brook Village Hall' }),
+      organisationBody({ name: 'Brook Community Hall' }),
+    );
+
+    const opened = await readAt(alice, url);
+    const details: Record<string, unknown> = organisationBody({ name: 'Brook Hall Trust' });
+    delete details['identifiers'];
+    const byStaff = await send(manager, 'PUT', `/console/organisations/${org.id}`, details);
+    expect(byStaff.statusCode, byStaff.body).toBe(200);
+    const refused = await send(alice, 'PUT', url, organisationBody({ name: 'Brook' }), opened);
+    expect(refused.statusCode).toBe(409);
+    expect((await send(alice, 'GET', url)).json()).toMatchObject({ name: 'Brook Hall Trust' });
+
+    const now = await readAt(alice, url);
+    await asMigratorIn(tenantA.id, (client) =>
+      insertRow(client, 'party.value_history', {
+        tenant_id: tenantA.id,
+        party_id: org.id,
+        party_kind: 'organisation',
+        field_id: 'organisation.custom.region',
+        old_value: null,
+        new_value: 'North',
+      }),
+    );
+    expect(await readAt(alice, url)).toBe(now);
+  });
+
+  it('is refused when a number was changed after it was checked against its register', async () => {
+    const org = await organisationBy(alice, { name: 'Ford Hall' });
+    interface Numbers {
+      readonly identifiers: readonly { id: string; verified: boolean; updatedAt: string }[];
+    }
+    const numberNow = async () =>
+      (await send(manager, 'GET', `/console/organisations/${org.id}`)).json<Numbers>()
+        .identifiers[0];
+    const checked = await numberNow();
+    const changed = await send(
+      alice,
+      'PUT',
+      `/portal/organisations/${org.id}`,
+      organisationBody({
+        name: 'Ford Hall',
+        identifiers: [{ scheme: 'GB-CHC', identifier: '1357924' }],
+      }),
+    );
+    expect(changed.statusCode, changed.body).toBe(200);
+
+    const url = `/console/organisations/${org.id}/identifiers/${checked?.id ?? ''}/verification`;
+    const refused = await send(manager, 'PUT', url, undefined, checked?.updatedAt);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ type: staleProblem.type });
+    const now = await numberNow();
+    expect(now?.verified).toBe(false);
+
+    const verified = await send(manager, 'PUT', url, undefined, now?.updatedAt);
+    expect(verified.statusCode, verified.body).toBe(200);
+    expect(verified.json<Copy>().updatedAt).toBe((await numberNow())?.updatedAt);
   });
 });
 

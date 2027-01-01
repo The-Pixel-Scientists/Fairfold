@@ -4,6 +4,19 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A confirmed sanctions match shows in the organisation's checks, and suggests the
+  highest risk.
+- A complete checklist with a No, or a date that has passed, no longer looks
+  finished.
+- Visits and checklists have a history of what they said.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: a grant's checklist.
+- Choosing an organisation or a person needs only the permission to view them.
+
 ## v1.2.2
 
 ### Added

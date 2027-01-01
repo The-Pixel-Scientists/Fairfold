@@ -23,6 +23,7 @@ import type { MemberContext } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
+import type { LastChange } from '../../routes/stale.ts';
 import type { TeamAuth } from './index.ts';
 import { teamMemberships, toMember } from './read.ts';
 import { checkRolesExist } from './roles.ts';
@@ -50,6 +51,13 @@ export function leavesNoManager(
     !team.some((other) => other.id !== target.id && canManage(other))
   );
 }
+
+/** A member, held with the rest of the team as every change to one holds them, so that two changes never wait for each other. */
+export const memberChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { membershipId }) =>
+    (await teamMemberships(tx, { lock: true })).find(({ id }) => id === membershipId)?.updated_at ??
+    null,
+};
 
 interface Plan {
   readonly change: Change;
@@ -92,11 +100,12 @@ async function change(
   if (leavesNoManager(team, target, next.change)) {
     throw refuse('The team needs at least one active administrator.', 'last_manager');
   }
-  await teamTables(tx)
+  const { updated_at } = await teamTables(tx)
     .updateTable('app.membership')
     .set({ ...next.change, updated_by: context.membership.id })
     .where('id', '=', target.id)
-    .execute();
+    .returning('updated_at')
+    .executeTakeFirstOrThrow();
   // The admin's own session stays: the policy reads their roles at each request.
   if (next.revoke !== undefined && !self) {
     await auth.revokeSessionsForMembership(tx, {
@@ -107,7 +116,7 @@ async function change(
     });
   }
   await context.audit.record({ action: next.action, entityId: target.id, changes: next.changes });
-  return { ...target, ...next.change };
+  return { ...target, ...next.change, updated_at };
 }
 
 const statusChange = (before: MembershipRow['status'], after: MembershipRow['status']) => ({

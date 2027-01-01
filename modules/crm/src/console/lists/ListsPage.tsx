@@ -16,6 +16,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 
 import type { List } from '../../contracts/index.ts';
@@ -40,10 +41,11 @@ function NameDialog({
 }) {
   const create = editing.kind === 'create';
   const key = useRef(crypto.randomUUID());
+  const opened = useOpened(create ? null : editing.list);
   const form = useSubmit(['name', 'description'], async (data) => {
     const name = formText(data, 'name');
     if (create) await makeList(name, formText(data, 'description'), key.current);
-    else await renameList(editing.list.id, name);
+    else await opened((options) => renameList(editing.list.id, name, options));
     onDone();
   });
   return (

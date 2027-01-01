@@ -315,6 +315,23 @@ describe('taking a visit out', () => {
 });
 
 describe('sending a visit back', () => {
+  it('takes the time it arrived for a visit whose phone was set to a year still to come', async () => {
+    const visit = await plan();
+    const packet = await ok<Packet>(take(await phone(), visit.id));
+    const claimed = '2099-01-01T10:00:00.000Z';
+    const sent = await ok<{ id: string; capturedAt: string; receivedAt: string }>(
+      sendBack(packet.id, { findings: 'Busy.' }, { capturedAt: claimed }),
+    );
+    expect(sent.capturedAt).toBe(sent.receivedAt);
+    // What the phone said is kept in the audit log.
+    const received = (await events(tenant, 'field.submission.received')).find(
+      ({ entity_id }) => entity_id === sent.id,
+    );
+    expect(received?.changes).toMatchObject({
+      'field.submission.captured_at': { before: claimed, after: sent.receivedAt },
+    });
+  });
+
   it('applies answers nobody else touched, adds actions and links a photo to its question', async () => {
     const visit = await plan();
     const packet = await ok<Packet>(take(await phone(), visit.id));

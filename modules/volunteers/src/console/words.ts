@@ -8,6 +8,7 @@ import type { TagTone } from '@pixel-scientists/ui';
 import type {
   BookingStatus,
   ClaimStatus,
+  ClaimWarning,
   EvidenceEntry,
   EvidenceStatus,
   HoursStatus,
@@ -80,6 +81,15 @@ export const hoursWords: Readonly<Record<HoursStatus, Said>> = {
   logged: { label: 'Waiting to be confirmed', tone: 'info' },
   confirmed: { label: 'Confirmed', tone: 'success' },
   returned: { label: 'Sent back', tone: 'warning' },
+};
+
+export const claimWarningWords: Readonly<Record<ClaimWarning, string>> = {
+  repeated: 'The same amount for the same thing on the same day has been claimed already.',
+  early: 'This is before the day they started volunteering.',
+  old: 'This is more than a year before it was claimed.',
+  not_started: 'They have not started in a role yet.',
+  above_usual: 'The total is more than four times what they usually claim.',
+  above_others: 'This is their first claim, and more than four times what others usually claim.',
 };
 
 export const claimWords: Readonly<Record<ClaimStatus, Said>> = {

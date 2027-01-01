@@ -686,6 +686,7 @@ describe('subject access and erasure', () => {
     expect(await asWorker(b, (tx) => documentsSubjectData.subjectData(tx, c.person))).toEqual({
       'app.signature_request': [],
       'app.signature_signer': [],
+      'app.earlier_value': [],
     });
 
     const request = await asMigratorIn(c.tenant.id, (client) =>
@@ -694,6 +695,7 @@ describe('subject access and erasure', () => {
     expect((await erase(c.tenant, c.person, request)).code).toBeUndefined();
     expect(await asWorker(c, (tx) => documentsErasure.erase(tx, [subject(c.person)]))).toEqual({
       'app.file': 1,
+      'app.earlier_value': 0,
     });
     expect(
       await read(c, 'SELECT erased_at IS NOT NULL AS erased FROM app.file WHERE id = $1', [file]),

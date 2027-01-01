@@ -42,6 +42,8 @@ interface Theme {
   readonly tokens: TokenSet | null;
   /** Whether anything is stored in the tokens column, usable or not. */
   readonly tokensStored: boolean;
+  /** Null until the tenant first saves a look. */
+  readonly updatedAt: Date | null;
 }
 
 function usableTokens(stored: unknown): TokenSet | null {
@@ -58,6 +60,7 @@ async function readTheme(tx: TenantTransaction): Promise<Theme> {
       'preset',
       'logo_type',
       'tokens',
+      'updated_at',
       eb.fn<string | null>('encode', [eb.fn('sha256', ['logo']), eb.val('hex')]).as('logo_sha256'),
     ])
     .forUpdate()
@@ -69,6 +72,7 @@ async function readTheme(tx: TenantTransaction): Promise<Theme> {
       logo: null,
       tokens: null,
       tokensStored: false,
+      updatedAt: null,
     };
   }
   return {
@@ -76,6 +80,7 @@ async function readTheme(tx: TenantTransaction): Promise<Theme> {
     preset: row.preset,
     tokens: usableTokens(row.tokens),
     tokensStored: row.tokens !== null,
+    updatedAt: row.updated_at,
     logo:
       row.logo_type === null || row.logo_sha256 === null
         ? null
@@ -88,6 +93,7 @@ const settings = (theme: Theme): ThemeSettings => ({
   preset: theme.preset,
   hasLogo: theme.logo !== null,
   tokens: theme.tokens,
+  updatedAt: theme.updatedAt?.toISOString() ?? null,
 });
 
 /** A logo to store: its bytes, with the type checkLogo() read from them and their digest. */
@@ -178,12 +184,18 @@ export async function saveTheme(
       ...set,
     }))
     .onConflict((conflict) => conflict.column('tenant_id').doUpdateSet(set))
-    .returning('id')
+    .returning(['id', 'updated_at'])
     .executeTakeFirstOrThrow();
 
   await context.config.record('platform.theme', saved.id, diff);
   await context.audit.record({ action: 'platform.theme.changed', entityId: saved.id, changes });
-  return { brandColour, preset, hasLogo: logo !== null, tokens };
+  return {
+    brandColour,
+    preset,
+    hasLogo: logo !== null,
+    tokens,
+    updatedAt: saved.updated_at.toISOString(),
+  };
 }
 
 export const getThemeHandler: Handler<typeof getTheme> = async ({ tx }) =>

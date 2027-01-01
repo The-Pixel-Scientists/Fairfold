@@ -254,6 +254,7 @@ function GapView({ gap, onChanged }: { gap: Gap; onChanged: (words: string) => v
         key={`${String(gap.notes.length)} ${gap.stage.id}`}
         load={history}
         what="this gap"
+        currency={gap.currency}
       />
       {editing && (
         <EditGapDialog

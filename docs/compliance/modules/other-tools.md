@@ -1,6 +1,6 @@
 # Every other tool
 
-The tools without a page of their own in this pack, as they stand at v1.2.2.
+The tools without a page of their own in this pack, as they stand at v1.2.3.
 Each is off until an administrator switches it on, and each has the platform's
 controls: permissions checked on the server, row-level security with a
 cross-tenant denial test, an audit log, and a retention rule on every column. See
@@ -13,7 +13,7 @@ tables whose most sensitive column is of that kind.
 
 | Tool                 | Schema        | Tables | Personal | Special category | What it holds                                                                               | Who it is about                      |
 | -------------------- | ------------- | ------ | -------- | ---------------- | ------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Payments             | `finance`     | 26     | 3        | 0                | Payees' bank details, payments, and the bank lines matched to them                          | The people and organisations you pay |
+| Payments             | `finance`     | 27     | 5        | 0                | Payees' bank details, payments, and the bank lines matched to them                          | The people and organisations you pay |
 | Impact               | `impact`      | 9      | 0        | 0                | Outcomes, targets and results                                                               | None directly                        |
 | Governance           | `governance`  | 28     | 14       | 0                | Members of boards, their interests, votes and questions; risks and incidents                | Trustees, committee members, staff   |
 | Communications       | `engage`      | 14     | 1        | 0                | Mailings, events, stories and who has gone to a linked mailing service                      | Applicants, contacts                 |
@@ -25,7 +25,7 @@ tables whose most sensitive column is of that kind.
 | Field App            | `field`       | 4      | 3        | 0                | Which phones hold which visits, and what they sent back                                     | Staff, applicants, contacts          |
 | Bid Manager          | `finder`      | 19     | 0        | 0                | Funders, bids, deadlines and kept answers                                                   | Contacts, by reference only          |
 | Fundraising          | `fundraising` | 18     | 8        | 0                | Gifts, payments received, pledges, legacies and Gift Aid declarations                       | Donors                               |
-| Case Management      | `cases`       | 19     | 0        | 10               | Cases, notes, goals, appointments, concerns and documents                                   | Clients, their contacts, staff       |
+| Case Management      | `cases`       | 21     | 0        | 12               | Cases, notes, goals, appointments, concerns and documents                                   | Clients, their contacts, staff       |
 | Membership           | `membership`  | 20     | 9        | 0                | Members, subscriptions, events and professional development                                 | Members                              |
 | Funding Map          | `atlas`       | 12     | 0        | 0                | Grants that funders have published, and which organisations they went to                    | None directly                        |
 | Organisation Profile | `passport`    | 18     | 8        | 0                | An organisation's details, people, documents and bank evidence, and what it shared          | Staff, contacts                      |

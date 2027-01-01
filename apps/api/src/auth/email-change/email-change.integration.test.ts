@@ -27,6 +27,7 @@ import {
   testSlug,
   type TestTenant,
 } from '../../../../../packages/db/test/tenants.ts';
+import { addPerson } from '../../../../../packages/db/test/party/fixtures.ts';
 import { captureLogs } from '../../../test/support.ts';
 import { buildApp } from '../../app.ts';
 import { Secret } from '../../config.ts';
@@ -432,6 +433,51 @@ describe('completing an email change', { timeout: 120_000 }, () => {
       expect(logs.text()).not.toContain(secret);
       for (const body of bodies) expect(body).not.toContain(secret);
     }
+  });
+
+  it('changes the address on their record with every organisation, and keeps the earlier one', async () => {
+    const user = await addUser();
+    const elsewhere = await createTestTenant();
+    const records: { tenantId: string; id: string }[] = [];
+    for (const each of [tenant, elsewhere]) {
+      const id = await asMigratorIn(each.id, (client) =>
+        addPerson(client, each, { user_id: user.userId, email: user.email }),
+      );
+      records.push({ tenantId: each.id, id });
+    }
+    const bystander = await asMigratorIn(tenant.id, (client) =>
+      addPerson(client, tenant, { email: user.email }),
+    );
+    const { to, token } = await linkFor(user);
+    expect((await complete(token)).statusCode).toBe(204);
+
+    const read = (tenantId: string, id: string) =>
+      asMigratorIn(tenantId, async (client) => {
+        const person = await client.query<{ email: string }>(
+          'SELECT email FROM party.person WHERE id = $1',
+          [id],
+        );
+        const history = await client.query<{ old_value: string; new_value: string }>(
+          `SELECT old_value, new_value FROM party.value_history
+            WHERE party_id = $1 AND field_id = 'person.email'`,
+          [id],
+        );
+        const audit = await client.query<{ changes: object }>(
+          `SELECT changes FROM app.audit_event
+            WHERE entity_id = $1 AND action = 'party.person.updated'`,
+          [id],
+        );
+        return { email: person.rows[0]?.email, history: history.rows, audit: audit.rows };
+      });
+    for (const { tenantId, id } of records) {
+      expect(await read(tenantId, id)).toEqual({
+        email: to,
+        history: [{ old_value: user.email, new_value: to }],
+        audit: [{ changes: { 'party.person.email': {} } }],
+      });
+    }
+    // The same address on somebody else's record, with no account, is theirs to keep.
+    expect(await read(tenant.id, bystander)).toMatchObject({ email: user.email, history: [] });
   });
 
   it('signs out every session when the browser is not signed in', async () => {

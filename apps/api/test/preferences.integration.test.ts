@@ -7,8 +7,9 @@
 
 import { randomUUID } from 'node:crypto';
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { partyPreferenceRoutes } from '@pixel-scientists/party/contracts';
-import { partyResolvers } from '@pixel-scientists/party/server';
+import { partyLastChanges, partyResolvers } from '@pixel-scientists/party/server';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -90,7 +91,9 @@ beforeAll(async () => {
     resolvers: partyResolvers,
     routes: [
       route(partyPreferenceRoutes.getPreferences, handlers.getPreferences),
-      route(partyPreferenceRoutes.changePreference, handlers.changePreference),
+      route(partyPreferenceRoutes.changePreference, handlers.changePreference, {
+        lastChange: partyLastChanges.preference,
+      }),
     ],
   });
 }, 60_000);
@@ -105,6 +108,7 @@ function send(
   method: 'GET' | 'PUT',
   payload?: object,
   app = member.app,
+  openedAt?: string,
 ): Promise<LightMyRequestResponse> {
   const session = {
     ...testSession({ app, userId: member.userId, tenant: member.tenant.id }),
@@ -113,7 +117,10 @@ function send(
   return api.inject({
     method,
     url: '/api/portal/profile/preferences',
-    headers: auth.as({ app, session }),
+    headers: {
+      ...auth.as({ app, session }),
+      ...(openedAt === undefined ? {} : { [openedAtHeader]: openedAt }),
+    },
     ...(payload === undefined ? {} : { payload }),
   });
 }
@@ -135,6 +142,7 @@ const unset = {
       channel: 'email',
       state: null,
       recordedAt: null,
+      updatedAt: '1970-01-01T00:00:00.000Z',
     },
   ],
 };
@@ -265,6 +273,42 @@ describe('changing a preference', () => {
       client.query('SELECT 1 FROM party.suppression WHERE person_id = $1', [personId]),
     );
     expect(suppressions.rowCount).toBe(1);
+  });
+
+  it('refuses a choice made from a page opened before staff recorded a stop', async () => {
+    const dana = await addMember(tenantA, 'portal', 'applicant', 'dana');
+    const at = (response: LightMyRequestResponse) =>
+      response.json<{ preferences: { updatedAt: string }[] }>().preferences[0]?.updatedAt;
+    const unread = at(await send(dana, 'GET'));
+    const given = await send(dana, 'PUT', choice('given'), 'portal', unread);
+    expect(given.statusCode, given.body).toBe(200);
+    const opened = at(given);
+    expect(opened).not.toBe(unread);
+
+    await asMigratorIn(tenantA.id, async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        'SELECT id FROM party.person WHERE user_id = $1',
+        [dana.userId],
+      );
+      await insertRow(client, 'party.suppression', {
+        tenant_id: tenantA.id,
+        person_id: rows[0]?.id,
+        channel: 'email',
+        purpose: null,
+        reason: 'staff_entry',
+        source: 'staff',
+        recorded_by: manager.membershipId,
+      });
+    });
+    const before = await recorded(tenantA, dana.membershipId);
+    const refused = await send(dana, 'PUT', choice('given'), 'portal', opened);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ type: staleProblem.type });
+    expect(await recorded(tenantA, dana.membershipId)).toEqual(before);
+
+    const now = at(await send(dana, 'GET'));
+    const again = await send(dana, 'PUT', choice('given'), 'portal', now);
+    expect(again.json()).toMatchObject({ preferences: [{ state: 'given' }] });
   });
 
   it.each([

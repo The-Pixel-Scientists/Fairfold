@@ -4,8 +4,8 @@
 // funder's commitment schedule (v0.3.0), matched with their contracts in
 // apps/api/src/modules.ts. A budget is replaced whole and a schedule is given
 // whole, in one transaction with the application row locked, so two saves
-// run one after the other. The audit records which changed, never the
-// amounts.
+// run one after the other. The audit records what each line that changed said
+// before and after (#1071).
 //
 // An instalment keeps its id from one save to the next (migration 0146), so
 // it can be sent to Payments to be paid (ADR 0052). Grants reaches Payments
@@ -13,6 +13,7 @@
 // reads where its requests stand, and never reads a finance table. A sent
 // instalment's paid date is the one Payments recorded.
 
+import { changedLines } from '../changed-lines.ts';
 import { applicationCurrency } from '../currency.ts';
 import type {
   SubmissionCountries,
@@ -41,7 +42,9 @@ import {
   paymentsWithConditions,
 } from '../award/tables.ts';
 import { unsignedBy } from '../award/signatures.ts';
+import { withdrawnOffers } from '../award/status.ts';
 import { tellingSigners, type SignerDependencies } from '../award/signers.ts';
+import { partUpdatedAt } from '../last-change.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteContext } from '../notes/context.ts';
 import { keepOriginal, originalTerms } from '../terms/original.ts';
@@ -113,6 +116,32 @@ export function refuseStrayDays(
   if (first !== undefined) throw deps.refuse(400, first.message, stray);
 }
 
+/**
+ * Refuses a paid date given by hand while Payments is on, naming each one's
+ * box: the date comes from the run that paid it (ADR 0052, #1073). Money paid
+ * before Payments was switched on is still recorded by hand, and a date
+ * already stored may be sent back or taken away.
+ */
+export async function refusePaidByHand(
+  deps: Pick<GrantsDependencies, 'refuse' | 'payments'>,
+  tx: Tx,
+  payments: readonly { readonly id?: string | undefined; readonly paidOn: string | null }[],
+  stored: readonly Pick<Payment, 'id' | 'paidOn' | 'sent'>[],
+): Promise<void> {
+  const since = (await deps.payments?.since(tx)) ?? null;
+  if (since === null) return;
+  const current = new Map(stored.map((payment) => [payment.id, payment]));
+  const byHand = payments.flatMap(({ id, paidOn }, index) => {
+    const was = id === undefined ? undefined : current.get(id);
+    // A sent instalment's paid date is not read.
+    if (paidOn === null || paidOn < since || paidOn === was?.paidOn || (was?.sent ?? null) !== null)
+      return [];
+    const field = `body.payments.${String(index)}.paidOn`;
+    return [{ field, message: financeMessages.paidByPayments }];
+  });
+  if (byHand.length > 0) throw deps.refuse(400, financeMessages.paidByPayments, byHand);
+}
+
 export function financeHandlers(
   deps: Pick<GrantsDependencies, 'notFound' | 'refuse' | 'payments'> & SignerDependencies,
 ) {
@@ -165,6 +194,7 @@ export function financeHandlers(
           await funderToday(tx),
         ),
       },
+      updatedAt: await partUpdatedAt(tx, 'budget', applicationId),
     };
   }
 
@@ -191,13 +221,15 @@ export function financeHandlers(
       tx,
       rows.filter((row) => row.requested_at !== null).map((row) => row.id),
     );
-    const [{ awardMinor, released }, closed, agreement, open] = await Promise.all([
+    const [{ awardMinor, released }, closed, agreement, open, takenBack] = await Promise.all([
       currentAward(tx, applicationId),
       isClosed(tx, applicationId),
       agreementState(tx, applicationId),
       openConditions(tx, applicationId),
+      withdrawnOffers(tx, [applicationId]),
     ]);
     const heldBy = (id: string): Payment['held'] => {
+      if (takenBack.has(applicationId)) return 'withdrawn';
       if (!released) return 'release';
       if (agreement !== null && agreement !== 'accepted') return 'agreement';
       return open.whole || open.payments.has(id) ? 'conditions' : null;
@@ -237,6 +269,7 @@ export function financeHandlers(
       currency,
       awardMinor,
       paymentsOn: (await deps.payments?.on(tx)) ?? false,
+      paymentsSince: (await deps.payments?.since(tx)) ?? null,
       changes: closed ? 'never' : agreement === 'accepted' ? 'by_variation' : 'directly',
       unsignedBy: await unsignedBy(tx, applicationId),
       payments,
@@ -247,6 +280,7 @@ export function financeHandlers(
           sum(earlier.map((row) => Number(row.amount_minor))),
         unscheduledMinor: awardMinor === null ? null : awardMinor - scheduledMinor,
       },
+      updatedAt: await partUpdatedAt(tx, 'payments', applicationId),
     };
   }
 
@@ -303,13 +337,30 @@ export function financeHandlers(
     const shape = (budget: Budget) =>
       JSON.stringify(budget.lines, (key, value: unknown) => (key === 'id' ? undefined : value));
     if (shape(before) !== shape(after)) {
-      await context.audit.record({
-        action: 'grants.application.budget_changed',
-        entityId: submissionId,
-        changes: {
-          'grants.budget_line.id': { before: before.lines.length, after: after.lines.length },
+      const events = changedLines({
+        before: before.lines,
+        after: after.lines,
+        // A budget is replaced whole, so its lines keep no ids; each is one category and quarter.
+        keyOf: (line) => JSON.stringify([line.category, line.year, line.quarter]),
+        count: 'grants.budget_line.id',
+        names: {
+          'grants.budget_line.category': (line) => line.category,
+          'grants.budget_line.year': (line) => line.year,
+          'grants.budget_line.quarter': (line) => line.quarter,
+        },
+        columns: {
+          'grants.budget_line.planned_minor': (line) => line.plannedMinor,
+          'grants.budget_line.contracted_minor': (line) => line.contractedMinor,
+          'grants.budget_line.actual_minor': (line) => line.actualMinor,
         },
       });
+      for (const changes of events) {
+        await context.audit.record({
+          action: 'grants.application.budget_changed',
+          entityId: submissionId,
+          changes,
+        });
+      }
     }
     return after;
   }
@@ -338,8 +389,10 @@ export function financeHandlers(
     }
     // The route has parsed the body already; this fills in the defaults for the type.
     const { payments } = paymentsInputSchema.parse(input.body);
-    refuseStrayDays(deps, payments, (await readPayments(tx, submissionId)).payments);
+    const stored = (await readPayments(tx, submissionId)).payments;
+    refuseStrayDays(deps, payments, stored);
     await refuseFuturePaid(deps, tx, payments);
+    await refusePaidByHand(deps, tx, payments, stored);
     const original = await originalTerms(tx, submissionId);
     if (original !== null) await keepOriginal(tx, context, submissionId, null);
     const awardMinor = await award(tx, submissionId);
@@ -465,13 +518,26 @@ export function financeHandlers(
         key === 'id' || key === 'sent' ? undefined : value,
       );
     if (shape(before) !== shape(after)) {
-      await context.audit.record({
-        action: 'grants.application.payments_changed',
-        entityId: submissionId,
-        changes: {
-          'grants.payment.id': { before: before.payments.length, after: after.payments.length },
+      const events = changedLines({
+        before: before.payments,
+        after: after.payments,
+        keyOf: (line) => line.id,
+        count: 'grants.payment.id',
+        names: { 'grants.payment.due_on': (line) => line.dueOn },
+        columns: {
+          'grants.payment.amount_minor': (line) => line.amountMinor,
+          'grants.payment.basis': (line) => line.basis,
+          'grants.payment.condition': (line) => line.condition,
+          'grants.payment.paid_on': (line) => line.paidOn,
         },
       });
+      for (const changes of events) {
+        await context.audit.record({
+          action: 'grants.application.payments_changed',
+          entityId: submissionId,
+          changes,
+        });
+      }
     }
     return after;
   }
@@ -519,18 +585,22 @@ export function financeHandlers(
     if (deps.payments === undefined || !(await deps.payments.on(tx))) {
       throw deps.refuse(409, financeMessages.paymentsOff);
     }
-    if ((await award(tx, submissionId)) === null) {
-      throw deps.refuse(409, financeMessages.notAwarded);
-    }
+    const awardMinor = await award(tx, submissionId);
+    if (awardMinor === null) throw deps.refuse(409, financeMessages.notAwarded);
     if (row.paid_on !== null) throw deps.refuse(409, financeMessages.alreadyPaid);
     if (await isClosed(tx, submissionId)) throw deps.refuse(409, awardMessages.closed);
     const inPayments = row.requested_at !== null && (await statesOf(tx, [row.id])).has(row.id);
     const unsigned = !inPayments && (await unsignedBy(tx, submissionId)) !== null;
     if (!inPayments) {
       const hold = await paymentHold(tx, submissionId, row.id);
+      if (hold === 'withdrawn') throw deps.refuse(409, awardMessages.offerWithdrawn);
       if (hold === 'release') throw deps.refuse(409, awardMessages.paymentNotReleased);
       if (hold === 'agreement') throw deps.refuse(409, awardMessages.notAccepted);
       if (hold === 'conditions') throw deps.refuse(409, awardMessages.conditionsOpen);
+      // The award may have been lowered since its schedule was saved (#1072).
+      if ((await readPayments(tx, submissionId)).totals.scheduledMinor > awardMinor) {
+        throw deps.refuse(409, financeMessages.scheduleOverAward);
+      }
       if (unsigned && input.query.withoutAgreement !== 'yes') {
         throw deps.refuse(409, awardMessages.noAgreementWritten);
       }
@@ -586,13 +656,18 @@ export function financeHandlers(
     return readPayments(tx, submissionId);
   }
 
+  const countriesView = async (tx: Tx, submissionId: string): Promise<SubmissionCountries> => ({
+    ...(await readCountries(tx, submissionId)),
+    updatedAt: await partUpdatedAt(tx, 'countries', submissionId),
+  });
+
   async function getSubmissionCountries({
     tx,
     input,
   }: Args<Submission>): Promise<SubmissionCountries> {
     const { submissionId } = input.params;
     if ((await submittedApplication(tx, submissionId)) === undefined) throw deps.notFound();
-    return readCountries(tx, submissionId);
+    return countriesView(tx, submissionId);
   }
 
   /**
@@ -625,7 +700,7 @@ export function financeHandlers(
         },
       });
     }
-    return after;
+    return { ...after, updatedAt: await partUpdatedAt(tx, 'countries', submissionId) };
   }
 
   return {

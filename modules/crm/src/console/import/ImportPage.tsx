@@ -30,6 +30,7 @@ import { usePaged } from '../paged.ts';
 import { PagedTable } from '../PagedTable.tsx';
 import { CRM_PATH, START_IMPORT_PATH } from '../paths.ts';
 import { useStepUp } from '../useStepUp.tsx';
+import { formatMoment } from '../words.ts';
 import { confirm, loadJob, loadRows } from './api.ts';
 import {
   failureWords,
@@ -105,22 +106,32 @@ function errorLines(row: Row, own: ImportJob['own']): string[] {
 const rowName = ({ values }: Row): string =>
   values.name ?? [values.given_name, values.family_name].filter(Boolean).join(' ');
 
+/** A value no import wrote last, so the file may be putting back an old one (#1184). */
+const byHand = (at: string) => `changed by hand on ${formatMoment(at)}`;
+
 /** Each change as the value it replaces and the new one. */
 function Changes({ row, own }: { row: Row; own: ImportJob['own'] }) {
   if (row.changes.length === 0) return null;
   return (
     <dl className="flex flex-col gap-1">
-      {row.changes.map(({ field, before, after }) => (
+      {row.changes.map(({ field, before, after, changedHereAt }) => (
         <div key={field} className="flex flex-wrap gap-x-2">
           <dt className="font-medium text-ink">{capitalised(fieldWords(field, own))}</dt>
           <dd className="break-words">
             {before === '' ? (
               <>
-                {after} <span className="text-muted">(blank now)</span>
+                {after}{' '}
+                <span className="text-muted">
+                  (blank now{changedHereAt !== undefined && `, ${byHand(changedHereAt)}`})
+                </span>
               </>
             ) : (
               <>
-                {after} <span className="text-muted">(now {before})</span>
+                {after}{' '}
+                <span className="text-muted">
+                  (now {before}
+                  {changedHereAt !== undefined && `, ${byHand(changedHereAt)}`})
+                </span>
               </>
             )}
           </dd>
@@ -244,6 +255,8 @@ function Preview({ job, onDone }: { job: ImportJob; onDone: () => void }) {
   const step = useStepUp();
   const [duplicates, setDuplicates] = useState<DuplicateRowChoice>('skip');
   const [chosen, setChosen] = useState<ReadonlyMap<number, DuplicateRowChoice>>(new Map());
+  /** Rows that would change a record, which staff leave out. */
+  const [left, setLeft] = useState<ReadonlySet<number>>(new Set());
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const sending = useRef(false);
@@ -255,7 +268,7 @@ function Preview({ job, onDone }: { job: ImportJob; onDone: () => void }) {
     [...chosen.values()].filter((each) => each === choice).length +
     (duplicates === choice ? rows.duplicates - chosen.size : 0);
   const adding = rows.adds + taking('create');
-  const updating = rows.changes + taking('use');
+  const updating = rows.changes - left.size + taking('use');
   const nothing = adding + updating === 0;
 
   async function send() {
@@ -265,7 +278,10 @@ function Preview({ job, onDone }: { job: ImportJob; onDone: () => void }) {
     setProblem(null);
     const body = {
       duplicates,
-      rows: [...chosen].map(([row, choice]) => ({ row, choice })),
+      rows: [
+        ...[...chosen].map(([row, choice]) => ({ row, choice })),
+        ...[...left].map((row) => ({ row, choice: 'skip' as const })),
+      ],
     };
     // A changed choice is a new request; the same one sent again is not.
     const text = JSON.stringify(body);
@@ -282,7 +298,24 @@ function Preview({ job, onDone }: { job: ImportJob; onDone: () => void }) {
   }
 
   const choice = (row: Row) =>
-    row.status !== 'duplicate' ? null : (
+    row.status === 'change' ? (
+      <Select
+        aria-label={`What to do with row ${String(row.row)}`}
+        value={left.has(row.row) ? 'skip' : 'use'}
+        onChange={(event) => {
+          const leaving = event.currentTarget.value === 'skip';
+          setLeft((now) => {
+            const next = new Set(now);
+            if (leaving) next.add(row.row);
+            else next.delete(row.row);
+            return next;
+          });
+        }}
+      >
+        <option value="use">Update the record</option>
+        <option value="skip">Leave it out</option>
+      </Select>
+    ) : row.status !== 'duplicate' ? null : (
       <Select
         aria-label={`What to do with row ${String(row.row)}`}
         value={chosen.get(row.row) ?? ''}
@@ -333,7 +366,7 @@ function Preview({ job, onDone }: { job: ImportJob; onDone: () => void }) {
           />
         </Panel>
       )}
-      <Rows job={job} {...(rows.duplicates > 0 ? { choice } : {})} />
+      <Rows job={job} {...(rows.duplicates + rows.changes > 0 ? { choice } : {})} />
       <Panel title="Save the changes">
         <div className="flex flex-col gap-3">
           {rows.withErrors > 0 && (
@@ -351,7 +384,11 @@ function Preview({ job, onDone }: { job: ImportJob; onDone: () => void }) {
             </div>
           )}
           {nothing ? (
-            <p>Nothing in the file would change a record, so there is nothing to save.</p>
+            <p>
+              {left.size > 0
+                ? 'You have left out every change, so there is nothing to save.'
+                : 'Nothing in the file would change a record, so there is nothing to save.'}
+            </p>
           ) : (
             <div>
               <Button
@@ -401,6 +438,8 @@ function Finished({ job, result }: { job: ImportJob; result: Result }) {
           <Link to={CRM_PATH}>Open records</Link> to see them.
           {result.movedOn > 0 &&
             ` ${capitalised(rowsWords(result.movedOn))} left alone, since someone changed the record after the check. Import the file again to bring them in.`}
+          {result.leftOut > 0 &&
+            ` ${capitalised(rowsWords(result.leftOut))} left out, as you chose.`}
         </p>
       </Outcome>
       <Stats

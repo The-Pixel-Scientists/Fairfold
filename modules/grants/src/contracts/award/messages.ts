@@ -34,6 +34,10 @@ export const awardMessages = {
     'The decision has not been released to the applicant yet. Release it before you offer the agreement.',
   paymentNotReleased:
     'The applicant has not been told of this decision yet. Release it before you send a payment.',
+  offerGone:
+    'The funder has withdrawn the offer of this grant, so its agreement can no longer be accepted.',
+  offerWithdrawn:
+    'The offer of this grant has been withdrawn, so nothing more can be sent to be paid. Change its status first if the offer stands.',
   agreementOffered:
     'The agreement has been offered, so its terms cannot change. Take the offer back first.',
   agreementAccepted: 'The grantee has accepted the agreement, so it can no longer change.',
@@ -57,6 +61,8 @@ export const awardMessages = {
     'The grantee has accepted the agreement, so its payments change through a variation. Ask for one below.',
   variationWaiting:
     'A variation of this award is waiting already. Settle it before you ask for another.',
+  raisePastAuthority:
+    'This raises the award past what you may approve. Ask an administrator who can approve variations, or someone whose authority covers it.',
   variationNotWaiting: 'This variation is not waiting any more.',
   variationNotApproved:
     'This variation has not been approved yet. It is applied once it has its approvals.',
@@ -69,6 +75,7 @@ export const awardMessages = {
   spendAmount: 'Enter the amount spent, such as 1250 or 1250.50.',
   spendDate:
     'Enter the date your spending is up to, such as 30 11 2026. It cannot be in the future.',
+  spendBeforeStart: 'Enter a date on or after the day the grant starts.',
   closed: 'This award is closed, so it can no longer change.',
   financeReference:
     'Enter a reference of up to 60 letters, numbers, spaces and . / _ : # -, starting with a letter or number.',
@@ -86,6 +93,8 @@ export const awardMessages = {
   repaymentTooLarge:
     'More cannot come back than was paid. Check the amount, or void a repayment recorded in error.',
   receivedOn: 'Enter the date the money arrived, such as 30 11 2026. It cannot be in the future.',
+  repaymentAgain:
+    'A repayment with this amount, day and reference is recorded already. If this is more money, confirm that it is another repayment.',
   repaymentReference:
     'Enter a reference of up to 60 letters, numbers, spaces and . / _ : # -, starting with a letter or number, or leave it empty.',
   nothingPaid: 'Nothing has been paid on this award yet, so nothing can be repaid.',

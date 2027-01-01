@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { staleProblem } from '@pixel-scientists/domain/api';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -25,6 +26,7 @@ import {
   PAYMENT,
   period,
   refused,
+  refusedOnce,
   session,
   settings,
   stubFetch,
@@ -133,6 +135,29 @@ describe('the funds an award draws on', () => {
     expect(await screen.findByLabelText('Why you are going ahead')).toBeTruthy();
   });
 
+  it('says when somebody else has chosen since, keeps the split, and saves it when told to again', async () => {
+    const openedAt: (string | null)[] = [];
+    const savedAt = '2026-12-02T09:00:00.000Z';
+    stubFetch({
+      ...page,
+      [check]: ok({ funds: [] }),
+      [save]: refusedOnce(openedAt, award({ updatedAt: savedAt })),
+    });
+    open(`/funds/awards/${AWARD}`, manager);
+    await userEvent.selectOptions(await screen.findByLabelText('Fund'), COAST);
+    const button = screen.getByRole('button', { name: 'Save funds' });
+    await userEvent.click(button);
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText<HTMLSelectElement>('Fund').value).toBe(COAST);
+    await userEvent.click(button);
+    expect(await screen.findByText('The funds for this award are saved.')).toBeTruthy();
+    // The form stays open, so its next save is from the copy it has just saved.
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(openedAt).toEqual([award().updatedAt, null, savedAt]);
+    });
+  });
+
   it('gives a payment funds of its own, with its problems beside its own fields', async () => {
     const key = `PUT /award-funds/${AWARD}/payments/${PAYMENT}`;
     const [payment] = award().payments;
@@ -164,6 +189,21 @@ describe('the funds an award draws on', () => {
     expect(await screen.findByRole('link', { name: 'General fund' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Save funds' })).toBeNull();
     expect(screen.queryByRole('button', { name: /own funds/ })).toBeNull();
+  });
+
+  it('leads to the grant or the project only for somebody who may open it (#1193)', async () => {
+    const links = async (permissions: string[], use: 'grants' | 'activities') => {
+      cleanup();
+      stubFetch({ ...page, [`GET /award-funds/${AWARD}`]: ok(award({ use })) });
+      open(`/funds/awards/${AWARD}`, session(permissions));
+      await screen.findByRole('link', { name: 'General fund' });
+      return screen.queryAllByRole('link', { name: /^Open the / }).length;
+    };
+    expect(await links([], 'activities')).toBe(0);
+    expect(await links(['grants.applications.read'], 'activities')).toBe(0);
+    expect(await links(['dca.records.read'], 'activities')).toBe(1);
+    expect(await links([], 'grants')).toBe(0);
+    expect(await links(['grants.applications.read'], 'grants')).toBe(1);
   });
 });
 
@@ -222,6 +262,27 @@ describe('a move between budgets', () => {
     );
     expect(await screen.findByText('Move approved. Both budgets have changed.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Approve move' })).toBeNull();
+  });
+
+  it('says when it has become worse, by how much, and asks to confirm (#1107)', async () => {
+    const approve = `POST /fund-moves/${MOVE}/approve?confirmed=yes`;
+    const sent = stubFetch({
+      [page]: ok(
+        move({ now: { warnings: ['leaves_short'], freeAfterMinor: -2_890_000, worse: true } }),
+      ),
+      [approve]: ok(move({ status: 'applied' })),
+    });
+    open(`/funds/moves/${MOVE}`, approver);
+    expect(
+      await screen.findByText('This has become worse since the move was asked for.'),
+    ).toBeTruthy();
+    expect(screen.getByText(/would be £28,900 below nothing in/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve move' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText(/£28,900 below nothing, which it did not/)).toBeTruthy();
+    await userEvent.click(dialog.getByRole('button', { name: 'Approve move anyway' }));
+    expect(await screen.findByText('Move approved. Both budgets have changed.')).toBeTruthy();
+    expect(sent.to(approve)).toHaveLength(1);
   });
 
   it('is only withdrawn by whoever asked for it', async () => {

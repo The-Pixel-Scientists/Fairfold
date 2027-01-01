@@ -21,6 +21,7 @@ import {
   redirectUriMatches,
   type AgentAccess,
   type AgentAccessInput,
+  type AgentAccessState,
   type AgentClient,
   type AgentClientInput,
   type AgentConnection,
@@ -54,6 +55,29 @@ const CONNECTION = 'connect.agent_connection';
 
 /** The most connections the administrator's screen lists, the newest first. */
 const LISTED_CONNECTIONS = 200;
+
+/** A tool nobody here has switched on is as shipped, so that the first change to it is checked too. */
+const AS_SHIPPED = new Date(0);
+
+/** When a tool was last switched on or changed here, held still for a save. One that is off is as shipped. */
+export async function agentToolChange(tx: Tx, tool: string): Promise<Date> {
+  const row = await connectDb(tx)
+    .selectFrom(TOOL)
+    .select('updated_at')
+    .where('tool', '=', tool)
+    .forUpdate()
+    .executeTakeFirst();
+  return row?.updated_at ?? AS_SHIPPED;
+}
+
+/** Whether agent access is on, and when the settings it is kept with last changed. */
+async function readAccess(tx: Tx): Promise<AgentAccessState> {
+  const row = await connectDb(tx)
+    .selectFrom(SETTINGS)
+    .select(['enabled', 'updated_at'])
+    .executeTakeFirst();
+  return { enabled: row?.enabled === true, updatedAt: isoOrNull(row?.updated_at ?? null) };
+}
 
 /** Whether agent access is on for the transaction's tenant (control 1). */
 export async function agentAccessOn(tx: Tx): Promise<boolean> {
@@ -123,7 +147,15 @@ export function agentHandlers(deps: ConnectDependencies) {
   const selectClients = (tx: Tx) =>
     connectDb(tx)
       .selectFrom(CLIENT)
-      .select(['id', 'name', 'redirect_uris', 'calls_per_hour', 'removed_at', 'created_at']);
+      .select([
+        'id',
+        'name',
+        'redirect_uris',
+        'calls_per_hour',
+        'removed_at',
+        'created_at',
+        'updated_at',
+      ]);
 
   type ClientRow = Awaited<ReturnType<ReturnType<typeof selectClients>['executeTakeFirstOrThrow']>>;
 
@@ -134,6 +166,7 @@ export function agentHandlers(deps: ConnectDependencies) {
     callsPerHour: row.calls_per_hour,
     removedAt: isoOrNull(row.removed_at),
     createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
   });
 
   const selectConnections = (tx: Tx) =>
@@ -185,15 +218,16 @@ export function agentHandlers(deps: ConnectDependencies) {
       .where('enabled', '=', true)
       .execute();
     const on = isOn(modules);
-    const rows = await db.selectFrom(TOOL).select(['tool', 'personal']).execute();
-    const enabled = new Map(rows.map((row) => [row.tool, row.personal]));
+    const rows = await db.selectFrom(TOOL).select(['tool', 'personal', 'updated_at']).execute();
+    const enabled = new Map(rows.map((row) => [row.tool, row]));
     return deps
       .tools()
       .filter((tool) => on(tool.module))
       .map((tool) => ({
         ...tool,
         enabled: enabled.has(tool.name),
-        personal: tool.carries === 'personal' && enabled.get(tool.name) === true,
+        personal: tool.carries === 'personal' && enabled.get(tool.name)?.personal === true,
+        updatedAt: iso(enabled.get(tool.name)?.updated_at ?? AS_SHIPPED),
       }));
   }
 
@@ -204,7 +238,7 @@ export function agentHandlers(deps: ConnectDependencies) {
       .execute();
     const connections = await selectConnections(tx).limit(LISTED_CONNECTIONS).execute();
     return {
-      enabled: await agentAccessOn(tx),
+      ...(await readAccess(tx)),
       endpoint: deps.endpointOf(await funderHere(tx)),
       tools: await toolsHere(tx),
       clients: clients.map(toClient),
@@ -221,7 +255,7 @@ export function agentHandlers(deps: ConnectDependencies) {
     tx,
     context,
     input,
-  }: Args<{ body: AgentAccessInput }>): Promise<{ enabled: boolean }> {
+  }: Args<{ body: AgentAccessInput }>): Promise<AgentAccessState> {
     const db = connectDb(tx);
     const { enabled } = input.body;
     const actor = context.membership.id;
@@ -230,8 +264,8 @@ export function agentHandlers(deps: ConnectDependencies) {
       .select(['id', 'enabled'])
       .forUpdate()
       .executeTakeFirst();
-    if (before?.enabled === enabled) return { enabled };
-    if (before === undefined && !enabled) return { enabled };
+    if (before?.enabled === enabled) return readAccess(tx);
+    if (before === undefined && !enabled) return readAccess(tx);
     const { id } =
       before === undefined
         ? await db
@@ -254,7 +288,7 @@ export function agentHandlers(deps: ConnectDependencies) {
       entityId: id,
       changes: { [`${SETTINGS}.enabled`]: { before: before?.enabled ?? false, after: enabled } },
     });
-    return { enabled };
+    return readAccess(tx);
   }
 
   /** Switches one tool on or off for the tenant. A tool the server does not offer here is a 404. */
@@ -285,7 +319,7 @@ export function agentHandlers(deps: ConnectDependencies) {
           changes: { [`${TOOL}.tool`]: { before: name } },
         });
       }
-      return { ...known, enabled: false, personal: false };
+      return { ...known, enabled: false, personal: false, updatedAt: iso(AS_SHIPPED) };
     }
 
     if (before === undefined) {
@@ -319,7 +353,7 @@ export function agentHandlers(deps: ConnectDependencies) {
         },
       });
     }
-    return { ...known, enabled: true, personal };
+    return { ...known, enabled: true, personal, updatedAt: iso(await agentToolChange(tx, name)) };
   }
 
   async function createAgentClient({

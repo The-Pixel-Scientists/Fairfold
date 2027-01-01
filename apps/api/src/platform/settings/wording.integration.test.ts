@@ -61,7 +61,10 @@ describe('the wording routes', () => {
   });
 
   it('start with no words and no stages of the tenant’s own', async () => {
-    expect(await ok(call(adminA, 'GET', '/wording'))).toEqual({ words: [], defaultStages: [] });
+    expect(await ok(call(adminA, 'GET', '/wording'))).toMatchObject({
+      words: [],
+      defaultStages: [],
+    });
   });
 
   it('save the tenant’s words and stages, with a version and an audit event', async () => {
@@ -72,10 +75,13 @@ describe('the wording routes', () => {
       ],
       defaultStages: ['Sift', 'Panel', 'Board'],
     };
-    expect(await ok(call(adminA, 'PUT', '/wording', own))).toEqual(saved);
-    expect(await ok(call(adminA, 'GET', '/wording'))).toEqual(saved);
+    expect(await ok(call(adminA, 'PUT', '/wording', own))).toMatchObject(saved);
+    expect(await ok(call(adminA, 'GET', '/wording'))).toMatchObject(saved);
     // The other tenant keeps the shipped words.
-    expect(await ok(call(adminB, 'GET', '/wording'))).toEqual({ words: [], defaultStages: [] });
+    expect(await ok(call(adminB, 'GET', '/wording'))).toMatchObject({
+      words: [],
+      defaultStages: [],
+    });
 
     const [version] = await versions(tenantA, 'platform.tenant');
     expect(version).toMatchObject({
@@ -109,7 +115,7 @@ describe('the wording routes', () => {
     expect(await versions(tenantA, 'platform.tenant')).toHaveLength(1);
 
     const fewer = { words: [{ key: 'status.awarded', text: 'Funded' }], defaultStages: [] };
-    expect(await ok(call(adminA, 'PUT', '/wording', fewer))).toEqual(fewer);
+    expect(await ok(call(adminA, 'PUT', '/wording', fewer))).toMatchObject(fewer);
     const all = await versions(tenantA, 'platform.tenant');
     expect(all[1]?.diff.changes).toEqual([
       { field: 'wording', key: 'role.programme_manager', from: 'Grants officer', to: null },
@@ -121,7 +127,10 @@ describe('the wording routes', () => {
     await asMigratorIn(tenantB.id, (client) =>
       client.query(`UPDATE app.tenant SET wording = '{"role.retired_key": "Gone"}'`),
     );
-    expect(await ok(call(adminB, 'GET', '/wording'))).toEqual({ words: [], defaultStages: [] });
+    expect(await ok(call(adminB, 'GET', '/wording'))).toMatchObject({
+      words: [],
+      defaultStages: [],
+    });
     await ok(
       call(adminB, 'PUT', '/wording', {
         words: [{ key: 'role.reviewer', text: 'Assessor' }],

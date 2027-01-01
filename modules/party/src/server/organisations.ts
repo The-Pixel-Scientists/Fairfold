@@ -21,6 +21,7 @@ import {
   type OrganisationSummary,
   type PortalOrganisation,
 } from '../contracts/index.ts';
+import { partChanged } from './last-changes.ts';
 import { nameKeyOf, namesFound, namesWanted } from './name-key.ts';
 import { partyDb, type PartyDb, type Tx } from './tables.ts';
 
@@ -210,6 +211,37 @@ export async function organisationSummaries(
   return [...new Set(ids)].flatMap((id) => byId.get(id) ?? []);
 }
 
+/** Two organisations' records with one registered number, checked or not. */
+export interface SharedNumber {
+  /** One of the organisations asked about. */
+  readonly organisation: string;
+  readonly other: string;
+  readonly identifier: string;
+}
+
+/** Every other organisation with a number one of these has. A merged or erased record is left out. */
+export async function organisationsSharingNumbers(
+  tx: Tx,
+  ids: readonly string[],
+): Promise<SharedNumber[]> {
+  if (ids.length === 0) return [];
+  return partyDb(tx)
+    .selectFrom('party.organisation_identifier as a')
+    .innerJoin('party.organisation_identifier as b', (join) =>
+      join
+        .onRef('b.scheme', '=', 'a.scheme')
+        .onRef('b.identifier', '=', 'a.identifier')
+        .onRef('b.organisation_id', '<>', 'a.organisation_id'),
+    )
+    .innerJoin('party.party as p', 'p.id', 'b.organisation_id')
+    .select(['a.organisation_id as organisation', 'b.organisation_id as other', 'b.identifier'])
+    .where('a.organisation_id', 'in', [...new Set(ids)])
+    .where('p.status', 'not in', ['merged', 'erased'])
+    .orderBy('b.organisation_id')
+    .orderBy('b.scheme')
+    .execute();
+}
+
 /** Organisations' names by id, for a list or a file that shows only the name; an unknown id is left out. */
 export async function organisationNames(
   tx: Tx,
@@ -365,6 +397,9 @@ export async function portalOrganisation(
     })),
     registeredAddress: address(row),
     website: row.website,
+    updatedAt: (
+      await partChanged(tx, { id: organisationId, kind: 'organisation' }, 'details')
+    ).toISOString(),
   };
 }
 
@@ -383,7 +418,7 @@ export async function consoleOrganisation(
   const mergedInto = await survivorOf(db, organisationId);
   const identifiers = await db
     .selectFrom('party.organisation_identifier')
-    .select(['id', 'scheme', 'identifier', 'verified_at'])
+    .select(['id', 'scheme', 'identifier', 'verified_at', 'updated_at'])
     .where('organisation_id', '=', organisationId)
     .orderBy('scheme')
     .execute();
@@ -415,6 +450,7 @@ export async function consoleOrganisation(
       scheme: item.scheme,
       identifier: item.identifier,
       verified: item.verified_at !== null,
+      updatedAt: item.updated_at.toISOString(),
     })),
     registeredAddress: address(row),
     website: row.website,

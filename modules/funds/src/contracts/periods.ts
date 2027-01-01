@@ -35,6 +35,7 @@ export const periodSchema = z.object({
   startsOn: dateSchema,
   endsOn: dateSchema,
   closedAt: timestampSchema.nullable(),
+  updatedAt: timestampSchema,
   /** Whether the funder's today falls in it. */
   current: z.boolean(),
 });

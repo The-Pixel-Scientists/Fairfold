@@ -26,13 +26,20 @@ const toLabel = (row: {
   name: string;
   colour: Label['colour'];
   archived: boolean;
-}): Label => ({ id: row.id, name: row.name, colour: row.colour, archived: row.archived });
+  updated_at?: Date;
+}): Label => ({
+  id: row.id,
+  name: row.name,
+  colour: row.colour,
+  archived: row.archived,
+  ...(row.updated_at !== undefined && { updatedAt: row.updated_at.toISOString() }),
+});
 
 export function labelHandlers(deps: TriageDependencies) {
   async function listLabels({ tx }: TriageArgs<object>): Promise<LabelList> {
     const rows = await triageDb(tx)
       .selectFrom('grants.label')
-      .select(['id', 'name', 'colour', 'archived'])
+      .select(['id', 'name', 'colour', 'archived', 'updated_at'])
       .orderBy((eb) => eb.fn('lower', ['name']))
       .orderBy('id')
       .execute();

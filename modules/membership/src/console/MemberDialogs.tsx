@@ -14,6 +14,7 @@ import {
   counted,
   FormDialog,
   minorOf,
+  money,
   MoneyField,
   named,
   naming,
@@ -27,6 +28,7 @@ import { useState } from 'react';
 import {
   addMembershipCharges,
   changeMemberGrade,
+  formatDay,
   formatGradePrice,
   lapseMembers,
   membershipMessages,
@@ -204,6 +206,8 @@ export function LeaveDialog({ member, choices, onSaved, onClose }: OneProps) {
       );
     }),
   );
+  // Leaving on an earlier day can come before a term that has begun since.
+  const ahead = member.leaving.paid.filter(({ coversFrom }) => coversFrom > leftOn);
   return (
     <FormDialog
       title={`Record that ${nameOf(member.party)} is leaving`}
@@ -230,6 +234,26 @@ export function LeaveDialog({ member, choices, onSaved, onClose }: OneProps) {
         onChange={setReasonId}
         options={named(choices.leavingReasons)}
       />
+      {ahead.map(({ words, coversFrom, paidMinor }) => (
+        <p key={coversFrom} className="text-body text-ink">
+          {`${money(paidMinor, member.currency)} has been paid for ${words}, for the term from ${formatDay(coversFrom)}. It stays under Money, in Paid ahead, then left, until you refund it.`}
+        </p>
+      ))}
+      {member.leaving.places.length > 0 && (
+        <div className="text-body text-ink">
+          <p>
+            These places at events stay booked, at the price they had. Give up any they no longer
+            want:
+          </p>
+          <ul className="mt-1 list-disc pl-5">
+            {member.leaving.places.map(({ title, startsOn, person }, index) => (
+              <li key={index}>
+                {`${title}, ${formatDay(startsOn)}${person === null ? '' : `, ${person}`}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </FormDialog>
   );
 }

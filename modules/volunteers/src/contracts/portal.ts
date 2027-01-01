@@ -130,6 +130,8 @@ export const myHoursEntrySchema = z.object({
   /** What needs changing, when they were sent back. */
   returnNote: z.string(),
   fromShift: z.boolean(),
+  /** When they last changed, for a save made from an older copy (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type MyHoursEntry = z.infer<typeof myHoursEntrySchema>;
@@ -160,6 +162,8 @@ export const myClaimSchema = z.object({
   returnNote: z.string(),
   lines: z.array(claimItemSchema.omit({ receiptSeen: true })),
   receipts: z.array(receiptSchema),
+  /** When it last changed, for a save made from an older copy (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type MyClaim = z.infer<typeof myClaimSchema>;
@@ -277,6 +281,7 @@ export const changeMyHours = defineRoute({
   ...own,
   ...hours,
   method: 'PUT',
+  refusesStale: true,
   path: '/portal/volunteering/hours/:hoursId',
   summary: 'Change hours the caller logged that are not confirmed, and send them again',
   body: myHoursInputSchema,
@@ -313,6 +318,7 @@ export const changeMyClaim = defineRoute({
   ...own,
   ...claim,
   method: 'PUT',
+  refusesStale: true,
   path: '/portal/volunteering/claims/:claimId',
   summary: 'Change a claim that has not been checked or was sent back, and send it again',
   body: myClaimInputSchema,

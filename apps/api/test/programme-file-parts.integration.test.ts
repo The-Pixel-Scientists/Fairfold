@@ -421,7 +421,7 @@ describe('the parts of a set-up file that name other things', () => {
 
     expect(second.id).toBe(first.id);
     expect(second.leftOut).toEqual([
-      'This file had been imported a moment before. Check the business case, flow, reviewers, labels, fields and saved views, because any that did not fit were left out.',
+      'This file had been imported a moment before. Check the business case, who is invited, flow, reviewers, labels, fields and saved views, because any that did not fit were left out.',
     ]);
   });
 

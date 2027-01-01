@@ -32,7 +32,7 @@ const named = (test: (route: RouteContract) => boolean) =>
 
 describe('E3 routes', () => {
   it('keep every route rule, in the platform module over the whole tenant', () => {
-    expect(Object.keys(e3Routes)).toHaveLength(11);
+    expect(Object.keys(e3Routes)).toHaveLength(13);
     for (const [name, route] of Object.entries(e3Routes)) {
       expect(checkRoute(route), name).toEqual([]);
       expect(route, name).toMatchObject({
@@ -75,7 +75,9 @@ describe('E3 routes', () => {
       readSubjectAccessDocument: 'platform.files.download',
       readSubjectAccessRequest: 'platform.subject_access.request',
       requestErasure: 'platform.erasure.request',
+      readErasurePreview: 'platform.erasure.request',
       readErasureRequest: 'platform.erasure.request',
+      readContactGrants: 'platform.erasure.request',
       listAuditEvents: 'platform.audit.read',
       searchAuditEvents: 'platform.audit.read',
       exportAuditEvents: 'platform.audit.export',

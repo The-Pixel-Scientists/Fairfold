@@ -13,8 +13,7 @@ import { withQuery } from './redirects.ts';
 import { Screen } from './Screen.tsx';
 import { useFragmentToken } from './useFragmentToken.ts';
 
-function ResetPassword() {
-  const token = useFragmentToken();
+function ResetPassword({ token }: { token: string | null }) {
   const navigate = useNavigate();
   const form = useSubmit(['password'], async (data) => {
     await callApi(completePasswordReset, {
@@ -56,9 +55,10 @@ function ResetPassword() {
 }
 
 export default function ResetPasswordPage() {
+  const token = useFragmentToken();
   return (
     <Screen kind="account">
-      <ResetPassword />
+      <ResetPassword key={token} token={token} />
     </Screen>
   );
 }

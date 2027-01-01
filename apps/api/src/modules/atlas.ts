@@ -13,6 +13,8 @@ import {
   atlasRepoint,
   atlasSubjectRules,
   atlasWarehouse,
+  placeChange,
+  recipientAnswerChange,
 } from '@pixel-scientists/atlas/server';
 import { announcedAwards } from '@pixel-scientists/grants/server';
 import {
@@ -115,11 +117,13 @@ export const atlasComposition: ModuleFactory = ({ platform }) => {
       route(routes.getOrganisationFunding, handlers.getOrganisationFunding),
       route(routes.listOrganisationGrants, handlers.listOrganisationGrants),
       route(routes.getOrganisationGrantsFile, handlers.getOrganisationGrantsFile),
-      route(routes.answerRecipient, handlers.answerRecipient),
+      route(routes.answerRecipient, handlers.answerRecipient, {
+        lastChange: recipientAnswerChange,
+      }),
       route(routes.removeRecipientAnswer, handlers.removeRecipientAnswer),
       route(routes.listSources, handlers.listSources),
       route(routes.listUnplaced, handlers.listUnplaced),
-      route(routes.choosePlace, handlers.choosePlace),
+      route(routes.choosePlace, handlers.choosePlace, { lastChange: placeChange }),
       route(routes.listGaps, handlers.listGaps),
       route(routes.noteGap, handlers.noteGap, {
         replay: ({ tx, id }) => handlers.readGap(tx, created(id)),
@@ -140,12 +144,12 @@ export const atlasComposition: ModuleFactory = ({ platform }) => {
       route(routes.addTheme, handlers.addTheme, {
         replay: ({ tx, id }) => handlers.readTheme(tx, created(id)),
       }),
-      route(routes.updateTheme, handlers.updateTheme),
+      route(routes.updateTheme, handlers.updateTheme, changeOf('atlas.theme', 'themeId')),
       route(routes.listStages, handlers.listStages),
       route(routes.addStage, handlers.addStage, {
         replay: ({ tx, id }) => handlers.readStage(tx, created(id)),
       }),
-      route(routes.updateStage, handlers.updateStage),
+      route(routes.updateStage, handlers.updateStage, changeOf('atlas.gap_stage', 'stageId')),
       route(routes.getSettings, handlers.getSettings),
       route(routes.updateSettings, handlers.updateSettings, settingsChange('atlas.setting')),
     ],

@@ -45,7 +45,14 @@ import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { createFileService, loadFileSettings } from '../src/platform/files/index.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
-import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
+import { expectChecksItsCopy, expectRecordChanged, savingFrom } from './opened-at.ts';
+import {
+  answer,
+  rowsOf,
+  startProgrammeApi,
+  type Problem,
+  type ProgrammeApi,
+} from './programme-api.ts';
 import { events, type Member } from './settings-api.ts';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
@@ -185,8 +192,16 @@ const contractBody = (project: Project, change: Partial<ContractInput> = {}): Co
   ...change,
 });
 
-const aContract = (project: Project, change: Partial<ContractInput> = {}) =>
-  post<Contract>('/supplier-contracts', contractBody(project, change), 201);
+/** Each with a supplier of its own, so what one has had never counts towards another's limit. */
+const aSupplier = () =>
+  asMigratorIn(t.tenantA.id, (client) => addOrganisation(client, t.tenantA, { name: 'Supplier' }));
+
+const aContract = async (project: Project, change: Partial<ContractInput> = {}) =>
+  post<Contract>(
+    '/supplier-contracts',
+    contractBody(project, { supplierId: await aSupplier(), ...change }),
+    201,
+  );
 
 describe('who may do what', () => {
   it('reads with the permission to view, and changes only with the one for it', async () => {
@@ -339,6 +354,18 @@ describe('a project', () => {
       dcaMessages.costDate,
       400,
     );
+    // Nothing is spent on a project before it begins (#1168).
+    const begun = await aProject({ startsOn: inDays(-10) });
+    const early = (spentOn: string) =>
+      call(manager, 'POST', `/projects/${begun.id}/costs`, {
+        categoryKey: 'staff',
+        description: 'Before it began',
+        spentOn,
+        amountMinor: 1,
+        reference: null,
+      });
+    await refused(early(inDays(-11)), dcaMessages.costBeforeStart, 400);
+    await answer(early(inDays(-10)));
     const { costs } = await get<CostList>(`/projects/${project.id}/costs`);
     const voided = await post<Project>(`/projects/${project.id}/costs/${costs[0]?.id ?? ''}/void`);
     expect(voided.figures.spentMinor).toBe(0);
@@ -361,6 +388,64 @@ describe('a project', () => {
       'dca.project.milestone_added',
       'dca.project.created',
     ]);
+  });
+
+  it('keeps what each budget line, milestone and partner was in its history (#1105)', async () => {
+    const project = await aProject();
+    const partner = await asMigratorIn(t.tenantA.id, (client) =>
+      addOrganisation(client, t.tenantA, { name: 'Synthetic Partner' }),
+    );
+    const line = (categoryKey: string, description: string, amountMinor: number) => ({
+      categoryKey,
+      description,
+      amountMinor,
+    });
+    const budget = `/projects/${project.id}/budget`;
+    await put<Project>(budget, {
+      lines: [line('staff', 'Caretaker', 1_000_050), line('services', '', 160_000)],
+    });
+    await put<Project>(budget, { lines: [line('staff', 'Caretaker', 9_900_000)] });
+    const { partners } = await post<Project>(`/projects/${project.id}/partners`, {
+      partyId: partner,
+      roleKey: 'adviser',
+      note: 'Runs the first session.',
+      fromOn: inDays(-3),
+      toOn: null,
+    });
+    await remove(`/projects/${project.id}/partners/${partners[0]?.id ?? ''}`);
+    const { milestones } = await post<Project>(`/projects/${project.id}/milestones`, {
+      name: 'First session run',
+      dueOn: inDays(2),
+      doneOn: null,
+      note: 'In the hall.',
+    });
+    await remove(`/projects/${project.id}/milestones/${milestones[0]?.id ?? ''}`);
+
+    const { events: said } = await get<{ events: { action: string; changes: object }[] }>(
+      `/projects/${project.id}/history`,
+    );
+    const changes = (action: string) =>
+      said.find((event) => event.action === `dca.project.${action}`)?.changes;
+    expect(changes('budget_set')).toMatchObject({
+      'dca.budget_line.description': {
+        before: [
+          expect.stringMatching(/ \(Caretaker\) £10,000\.50$/),
+          expect.stringMatching(/ £1,600$/),
+        ],
+        after: [expect.stringMatching(/ \(Caretaker\) £99,000$/)],
+      },
+    });
+    expect(changes('partner_removed')).toMatchObject({
+      'dca.partner.party_id': { before: 'Synthetic Partner' },
+      'dca.partner.role_key': { before: 'adviser' },
+      'dca.partner.from_on': { before: inDays(-3) },
+      'dca.partner.note': { before: 'Runs the first session.' },
+    });
+    expect(changes('milestone_removed')).toMatchObject({
+      'dca.milestone.name': { before: 'First session run' },
+      'dca.milestone.due_on': { before: inDays(2) },
+      'dca.milestone.note': { before: 'In the hall.' },
+    });
   });
 
   it('is asked for once, however often the request is sent again', async () => {
@@ -554,6 +639,53 @@ describe('buying', () => {
     expect(contract.warnings).toEqual([]);
   });
 
+  it('says when a supplier passes the limit in two halves, or by a later rise (#1109)', async () => {
+    const project = await aProject();
+    const supplierId = await aSupplier();
+    const limit = shippedDcaSettings.buyingRules.find(({ approval }) => approval)?.fromMinor ?? 0;
+    const first = await aContract(project, { supplierId, valueMinor: limit - 1 });
+    expect(first.warnings).toEqual([]);
+
+    const purchase = await aPurchase(project, limit - 1);
+    const { quoteList } = await aQuote(purchase, supplierId, limit - 1);
+    expect(quoteList[0]?.warnings).toContain('supplier_total');
+    const second = contractBody(project, {
+      supplierId,
+      purchaseId: purchase.id,
+      valueMinor: limit - 1,
+    });
+    await refused(call(manager, 'POST', '/supplier-contracts', second), dcaRefusals.warned, 400);
+    // Approval can be asked for, though the amount alone needs none.
+    const asked = await post<Purchase>(`/purchases/${purchase.id}/approvals`, {
+      quoteId: quoteList[0]?.id,
+      reason: 'The second half of the same order.',
+    });
+    expect(asked.state).toBe('waiting');
+
+    const before = (await get<DcaOverview>('/activities-overview')).todo.contractsUnapproved;
+    const saved = await answer<Contract>(
+      call(manager, 'PUT', `/supplier-contracts/${first.id}`, {
+        supplierId,
+        reference: first.reference,
+        title: first.title,
+        categoryKey: 'services',
+        valueMinor: 4_500_000,
+        signedOn: null,
+        startsOn: first.startsOn,
+        endsOn: null,
+        noticeDays: null,
+        renews: false,
+        reason: 'The work grew.',
+      }),
+    );
+    expect(saved.warnings).toContain('not_approved');
+    expect((await get<DcaOverview>('/activities-overview')).todo.contractsUnapproved).toBe(
+      before + 1,
+    );
+    const { contracts } = await get<ContractList>('/supplier-contracts?show=unapproved');
+    expect(contracts.map(({ id }) => id)).toContain(first.id);
+  });
+
   it('goes into the warehouse with its quotes and which was approved, and never the reasons', async () => {
     const project = await aProject();
     const open = await aPurchase(project, 50_000);
@@ -670,10 +802,40 @@ describe('a contract', () => {
     expect(mistake.payments[0]).toMatchObject({ state: 'paid', byHand: true });
     const undone = await post<Contract>(`${path}/${first?.id ?? ''}/recall`);
     expect(undone.payments[0]).toMatchObject({ state: 'planned', paidOn: null, reference: null });
+    const history = () =>
+      get<{ events: { action: string; changes: object }[] }>(
+        `/supplier-contracts/${contract.id}/history`,
+      );
+    // What it said is in the history, bank reference and all (#1105).
+    expect((await history()).events[0]).toMatchObject({
+      action: 'dca.contract.payment_recalled',
+      changes: {
+        'dca.contract_payment.paid_on': { before: inDays(0), after: null },
+        'dca.contract_payment.reference': { before: 'BACS-22', after: null },
+      },
+    });
     const paid = await post<Contract>(`${path}/${first?.id ?? ''}/paid`, paidHere);
     expect(paid).toMatchObject({ paidMinor: 30_000, nextPayment: { amountMinor: 50_000 } });
     expect((await remove<Contract>(`${path}/${second?.id ?? ''}`)).unplannedMinor).toBe(50_000);
     expect((await get<Project>(`/projects/${project.id}`)).figures.spentMinor).toBe(30_000);
+  });
+
+  it('names the supplier it had before in its history (#1105)', async () => {
+    const project = await aProject();
+    await aBudget(project, 100_000);
+    const contract = await aContract(project);
+    const { projectId, purchaseId, ...body } = contractBody(project, {
+      reference: contract.reference,
+      supplierId: suppliers[1],
+    });
+    expect([projectId, purchaseId]).toEqual([project.id, null]);
+    await put<Contract>(`/supplier-contracts/${contract.id}`, body);
+    const { events: said } = await get<{ events: { changes: object }[] }>(
+      `/supplier-contracts/${contract.id}/history`,
+    );
+    expect(said.map(({ changes }) => changes)).toContainEqual({
+      'dca.contract.supplier_party_id': { before: contract.supplier.name },
+    });
   });
 
   it('stops counting what was only planned once it ends', async () => {
@@ -719,6 +881,122 @@ describe('a contract', () => {
     expect(overview.todo.contractsEnding).toBeGreaterThanOrEqual(1);
     expect(overview.todo.contractsOver).toBeGreaterThanOrEqual(1);
     expect(overview.coming.map(({ recordId }) => recordId)).toContain(over.id);
+  });
+});
+
+describe('a save from a copy that is out of date', () => {
+  const saving = (path: string) => savingFrom(t, manager, `/console${path}`);
+
+  it('is refused for a budget, whatever else has changed on the project', async () => {
+    const project = await aProject();
+    expect(project.budgetSetAt).toBeNull();
+    const first = await aBudget(project, 100_000);
+    expect(first.updatedAt).toBe(project.updatedAt);
+    const body = (amountMinor: number) => ({
+      lines: [{ categoryKey: 'services', description: '', amountMinor }],
+    });
+    const save = saving(`/projects/${project.id}/budget`);
+    const read = () => get<Project>(`/projects/${project.id}`);
+    await expectChecksItsCopy<Project>({
+      read,
+      at: ({ budgetSetAt }) => budgetSetAt,
+      save: (openedAt, turn) => save(body(turn * 1000), openedAt),
+    });
+    // Another part of the project is no change to the budget.
+    const { budgetSetAt } = await read();
+    await post<Project>(`/projects/${project.id}/close`, { note: '' });
+    await post<Project>(`/projects/${project.id}/reopen`);
+    expect((await read()).budgetSetAt).toBe(budgetSetAt);
+    // Taking every line out is one.
+    await answer(save({ lines: [] }, budgetSetAt ?? ''));
+    await expectRecordChanged(save(body(1), budgetSetAt ?? ''));
+    expect((await read()).budget).toEqual([]);
+  });
+
+  it('is refused for a milestone and a planned payment', async () => {
+    const project = await aProject();
+    const { milestones } = await post<Project>(`/projects/${project.id}/milestones`, {
+      name: 'Doors open',
+      dueOn: inDays(2),
+      doneOn: null,
+      note: '',
+    });
+    await expectChecksItsCopy<Project>({
+      read: () => get(`/projects/${project.id}`),
+      at: (read) => read.milestones[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        saving(`/projects/${project.id}/milestones/${milestones[0]?.id ?? ''}`)(
+          { name: `Doors open ${String(turn)}`, dueOn: inDays(2), doneOn: null, note: '' },
+          openedAt,
+        ),
+    });
+    const contract = await aContract(project);
+    const { payments } = await post<Contract>(`/supplier-contracts/${contract.id}/payments`, {
+      description: 'On signing',
+      dueOn: inDays(3),
+      amountMinor: 1000,
+    });
+    await expectChecksItsCopy<Contract>({
+      read: () => get(`/supplier-contracts/${contract.id}`),
+      at: (read) => read.payments[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        saving(`/supplier-contracts/${contract.id}/payments/${payments[0]?.id ?? ''}`)(
+          { description: `On signing ${String(turn)}`, dueOn: inDays(3), amountMinor: 1000 },
+          openedAt,
+        ),
+    });
+  });
+
+  it('is refused for help given and a shared cost, and the earlier note is kept', async () => {
+    const help = {
+      granteeId: suppliers[1],
+      grantId: null,
+      projectId: null,
+      kindKey: 'training',
+      givenOn: inDays(0),
+      minutes: null,
+      givenById: manager.id,
+      note: 'First',
+    };
+    const support = await post<Support>('/grantee-support', help, 201);
+    await expectChecksItsCopy<SupportList>({
+      read: () => get(`/grantee-support?grantee=${suppliers[1]}`),
+      at: (read) => read.support[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        saving(`/grantee-support/${support.id}`)(
+          { ...help, note: `Note ${String(turn)}` },
+          openedAt,
+        ),
+    });
+    const kept = () =>
+      rowsOf<{ value: string }>(
+        t.tenantA,
+        `SELECT value FROM app.earlier_value
+          WHERE entity_id = $1 AND field_id = 'dca.support.note' ORDER BY value`,
+        [support.id],
+      );
+    expect((await kept()).map(({ value }) => value)).toEqual(['First', 'Note 1']);
+    await call(manager, 'DELETE', `/grantee-support/${support.id}`);
+    expect(await kept()).toEqual([]);
+
+    const { year } = await get<ActivityReport>('/activity-report');
+    const shared = await post<ActivityReport>('/activity-shared-costs', {
+      name: 'Premises',
+      year: year.startsOn,
+      amountMinor: 1000,
+      basis: 'all',
+    });
+    const cost = shared.shared.find(({ name }) => name === 'Premises')?.id ?? '';
+    await expectChecksItsCopy<ActivityReport>({
+      read: () => get('/activity-report'),
+      at: (read) => read.shared.find(({ id }) => id === cost)?.updatedAt,
+      save: (openedAt, turn) =>
+        saving(`/activity-shared-costs/${cost}`)(
+          { name: 'Premises', amountMinor: 1000 + turn, basis: 'all' },
+          openedAt,
+        ),
+    });
+    await remove(`/activity-shared-costs/${cost}`);
   });
 });
 

@@ -6,7 +6,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import type { rejectionReasons } from '@pixel-scientists/domain/workflow';
-import { keepingOthers } from '@pixel-scientists/ui/tool';
+import { keepingOthers, type OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   accountsFileQuerySchema,
@@ -139,12 +139,22 @@ export const saveReference = (
   subject: ReferenceSubject,
   subjectId: string,
   reference: string | null,
+  options: OpenedAt,
 ) =>
   subject === 'payee'
-    ? call(routes.setPayeeReference, { params: { partyId: subjectId }, body: { reference } })
-    : call(routes.setPaymentReference, { params: { requestId: subjectId }, body: { reference } });
+    ? call(
+        routes.setPayeeReference,
+        { params: { partyId: subjectId }, body: { reference } },
+        options,
+      )
+    : call(
+        routes.setPaymentReference,
+        { params: { requestId: subjectId }, body: { reference } },
+        options,
+      );
 export const loadLedgerLayout = () => call(routes.getLedgerLayout, {});
-export const saveLedgerLayout = (body: LedgerLayout) => call(routes.setLedgerLayout, { body });
+export const saveLedgerLayout = (body: LedgerLayout, options: OpenedAt) =>
+  call(routes.setLedgerLayout, { body }, options);
 export const exportTheLedger = (query: LedgerExportQuery) => call(routes.exportLedger, { query });
 
 /** The address's search as a query, or none where someone edited it into something else. */
@@ -202,8 +212,8 @@ export async function loadOwed(owedId: string) {
 export const loadOwedHistory = (owedId: string, query: RecordHistoryQuery) =>
   call(routes.getOwedHistory, { ...owed(owedId), query });
 export const addOwed = (body: OwedInput) => call(routes.createOwed, { body });
-export const changeOwed = (owedId: string, body: OwedChange) =>
-  call(routes.changeOwed, { ...owed(owedId), body });
+export const changeOwed = (owedId: string, body: OwedChange, options: OpenedAt) =>
+  call(routes.changeOwed, { ...owed(owedId), body }, options);
 export const planOwed = (owedId: string, body: OwedPlanInput) =>
   call(routes.planOwed, { ...owed(owedId), body });
 export const receiveOwed = (owedId: string, body: OwedReceiptInput) =>
@@ -230,17 +240,20 @@ export const reopenOwed = (owedId: string) => call(routes.reopenOwed, owed(owedI
 
 export const loadAccounts = () => call(routes.getAccountsOverview, {});
 export const linkAccounts = (body: AccountsLinkInput) => call(routes.createAccountsLink, { body });
-export const saveCredentials = (body: AccountsCredentials) =>
-  call(routes.setAccountsCredentials, { body });
+export const saveCredentials = (body: AccountsCredentials, options: OpenedAt) =>
+  call(routes.setAccountsCredentials, { body }, options);
 export const startSignIn = () => call(routes.startAccountsSignIn, {});
 export const finishSignIn = (body: AccountsSignInAnswer) =>
   call(routes.finishAccountsSignIn, { body });
-export const saveAccountsSettings = (body: AccountsLinkSettings) =>
-  call(routes.setAccountsSettings, { body });
+/** With the time of the settings, which is not the time of the rest of the link. */
+export async function saveAccountsSettings(body: AccountsLinkSettings, options: OpenedAt) {
+  const overview = await call(routes.setAccountsSettings, { body }, options);
+  return { overview, updatedAt: overview.link?.settingsUpdatedAt ?? null };
+}
 export const endAccounts = () => call(routes.endAccountsLink, {});
 export const refreshAccounts = () => call(routes.refreshAccountsLink, {});
-export const saveMapping = (body: AccountsMappingInput) =>
-  call(routes.setAccountsMapping, { body });
+export const saveMapping = (body: AccountsMappingInput, options: OpenedAt) =>
+  call(routes.setAccountsMapping, { body }, options);
 
 /** The link and, once there is one, what it can be set to. */
 export async function loadAccountsSettings() {
@@ -284,8 +297,13 @@ export const putBackRecord = (recordId: string) =>
 export const putRightRecord = (recordId: string) =>
   call(routes.putRightAccountsRecord, accountsRecord(recordId));
 
-export const saveAccountsCodes = (body: AccountsCodes) => call(routes.setAccountsCodes, { body });
-export const saveAccountsLayout = (body: FileLayout) => call(routes.setAccountsLayout, { body });
+export const saveAccountsCodes = (body: AccountsCodes, options: OpenedAt) =>
+  call(routes.setAccountsCodes, { body }, options);
+/** With the time of the layout, which is not the time of the rest of the link. */
+export async function saveAccountsLayout(body: FileLayout, options: OpenedAt) {
+  const overview = await call(routes.setAccountsLayout, { body }, options);
+  return { overview, updatedAt: overview.link?.layoutUpdatedAt ?? null };
+}
 
 /** The files made, or null where the link is not to a file. */
 export async function loadAccountsFiles(search: string) {

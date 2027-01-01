@@ -21,6 +21,7 @@ const payeeTables = [
   'finance.bank_account_version',
   'finance.payment_request',
   'finance.payment_run_item',
+  'finance.payment_run_cancelled_item',
   'finance.reference',
 ] as const;
 

@@ -23,7 +23,8 @@ import {
 import { iso, privacyDb, type Args, type PrivacyDependencies, type Tx } from '../context.ts';
 import { clockEnv } from '../requests/read.ts';
 
-const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 
 /** Whole days from `from` to `to`, both `YYYY-MM-DD`. */
 const daysBetween = (from: string, to: string) =>
@@ -164,12 +165,14 @@ export function overviewHandlers(deps: PrivacyDependencies & { readonly consent:
       });
       steps[step] += 1;
       const clock = breachClock(iso(breach.became_aware_at), null, now);
-      if (breach.ico_notified_at === null && !clock.late && step !== 'done') {
+      // Past the 72 hours it still comes first, unless the assessment says the ICO need not hear.
+      const waits = clock.late ? step === 'assess' || step === 'tell_ico' : step !== 'done';
+      if (breach.ico_notified_at === null && waits) {
         running.push({
           id: breach.id,
           becameAwareAt: iso(breach.became_aware_at),
           step,
-          hoursRemaining: clock.hoursRemaining,
+          hoursRemaining: Math.floor((Date.parse(clock.deadline) - Date.parse(now)) / HOUR),
         });
       }
     }

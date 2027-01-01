@@ -150,3 +150,14 @@ recorded stops it then. The release page holds back awards that are not
 ready and says why; the API refuses a release that names one. The database
 refuses to release an award whose approval request is not approved, whatever
 the server does. Decisions imported as already released are left alone.
+
+### Raising an award (1 January 2027)
+
+A variation that raises an award past what whoever approves it may approve
+alone under the `award` rules is refused. It needs somebody
+whose authority covers the new amount, or a holder of
+`grants.variations.exceed`, which only the Administrator role gives. That
+permission approves no variation by itself: the administrator also needs a
+role that does. An organisation with its own rules for changes to an award
+is held to those instead. Going past a round's largest award or its budget
+still warns and no more.

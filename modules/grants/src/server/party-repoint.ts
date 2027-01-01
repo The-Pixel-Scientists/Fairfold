@@ -564,7 +564,8 @@ async function restoreOrganisation(
     const back = await db
       .updateTable('grants.adjustment')
       .set({ organisation_id: loserId })
-      .where('id', 'in', adjustments)
+      // A party's id is never an adjustment's: an empty list matches nothing.
+      .where('id', 'in', adjustments.length > 0 ? adjustments : [survivorId])
       .returning('id')
       .execute();
     return restoreResult(rows, back.length + putBack);

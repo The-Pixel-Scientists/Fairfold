@@ -19,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addGovernanceParts } from '../../../packages/db/test/governance/fixtures.ts';
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
+import { addActor } from './approvals-support.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { switchModule } from './modules-on.ts';
 import { answer, type Problem } from './programme-api.ts';
@@ -179,6 +180,33 @@ describe('changing a task', () => {
     expect(reopened.doneAt).toBeNull();
   });
 
+  it('no longer names the record to a member who has lost sight of it', async () => {
+    const { id } = await t.submitted();
+    await t.rows(
+      `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+       VALUES ($1, 'custom_task_reader', 'Task reader',
+               '{grants.applications.read,platform.tasks.use}', $2, $2)`,
+      [t.tenantA.id, t.managerA.membershipId],
+    );
+    const actor = await addActor(t.tenantA, ['custom_task_reader']);
+    const reader: Member = { ...actor, membershipId: actor.id, app: 'console' };
+    const added = await answer<TaskList>(
+      addTask(tasksPath(id), { title: TITLE, assigneeId: reader.membershipId }),
+    );
+    const taskId = added.tasks[0]?.id ?? '';
+    expect((await answer<Task>(change(taskId, { dueOn: inDays(2) }, reader))).about).toMatchObject({
+      path: `/submissions/${id}`,
+    });
+
+    await t.rows(
+      `UPDATE app.tenant_role SET permissions = '{platform.tasks.use}'
+        WHERE tenant_id = $1 AND key = 'custom_task_reader'`,
+      [t.tenantA.id],
+    );
+    const done = await answer<Task>(change(taskId, { status: 'done' }, reader));
+    expect(done).toMatchObject({ status: 'done', about: null });
+  });
+
   it('refuses a change that changes nothing or gives it to someone who cannot see it', async () => {
     const { id } = await t.submitted();
     const added = await answer<TaskList>(addTask(tasksPath(id), { title: TITLE }));
@@ -233,6 +261,12 @@ describe('tasks on other records', () => {
       kind: 'meeting',
       label: 'Synthetic quarterly meeting',
     });
+    // A tool that is switched off takes its tasks out of the list until it is on again (#1161).
+    await switchModule(t.tenantA, 'governance', false);
+    const whileOff = (await mine(t.ada)).tasks.map((task) => task.id);
+    await switchModule(t.tenantA, 'governance');
+    expect(whileOff).toContain(onOrganisation.tasks[0]?.id);
+    expect(whileOff).not.toContain(onMeeting.tasks[0]?.id);
     const [event] = await taskEvents('platform.task.added', onMeeting.tasks[0]?.id ?? '');
     expect(JSON.stringify(event?.changes)).toContain(meeting);
   });
@@ -277,6 +311,29 @@ describe("a round's own tasks", () => {
       createdBy: null,
       assignee: { membershipId: t.ada.membershipId },
       dueOn: inDays(5),
+    });
+
+    // A changed day keeps what it was (#1071).
+    await answer<TaskTemplates>(
+      t.send(t.managerA, 'PUT', `/console/rounds/${roundId}/task-templates`, {
+        templates: set.templates.map(({ assignee, ...row }) => ({
+          ...row,
+          assigneeId: assignee?.membershipId ?? null,
+          dueDays: 9,
+        })),
+      }),
+    );
+    const events = await t.eventsOf<{ changes: object }>(
+      'grants.round.task_templates_changed',
+      roundId,
+    );
+    expect(events.map(({ changes }) => changes)).toContainEqual({
+      'grants.task_template.position': { before: 1, after: 1 },
+      'grants.task_template.title': {
+        before: ['Synthetic check of the budget'],
+        after: ['Synthetic check of the budget'],
+      },
+      'grants.task_template.due_days': { before: [5], after: [9] },
     });
   });
 

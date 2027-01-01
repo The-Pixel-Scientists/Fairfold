@@ -17,8 +17,10 @@ import {
   MAX_CONSENT_PURPOSES,
   messages,
   type ConsentPurposeDefinition,
+  type ConsentPurposesSetting,
 } from '@pixel-scientists/domain/platform';
 import { Button, Checkbox, FormField, Input, asProblem } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
@@ -104,9 +106,20 @@ function Purpose({
   );
 }
 
-function Purposes({ initial }: { initial: readonly ConsentPurposeDefinition[] }) {
+const load = () => call(getConsentPurposes, {});
+
+type Saved = Awaited<ReturnType<typeof load>>;
+
+const savePurposes = keepingOthers<Saved, ConsentPurposesSetting>({
+  load,
+  input: ({ purposes }) => ({ purposes }),
+  send: (body, options) => call(updateConsentPurposes, { body }, options),
+});
+
+function Purposes({ initial }: { initial: Saved }) {
+  const [saved, setSaved] = useState(initial);
   const [rows, setRows] = useState<readonly Row[]>(() =>
-    initial.map((purpose) => ({ ...purpose, fresh: false })),
+    initial.purposes.map((purpose) => ({ ...purpose, fresh: false })),
   );
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -147,7 +160,8 @@ function Purposes({ initial }: { initial: readonly ConsentPurposeDefinition[] })
         taken.push(key);
         return { ...purpose, key };
       });
-      const answer = await call(updateConsentPurposes, { body: { purposes } });
+      const answer = await savePurposes(saved, { purposes });
+      setSaved(answer);
       setRows(answer.purposes.map((purpose) => ({ ...purpose, fresh: false })));
       setDone('Saved.');
     } catch (error) {
@@ -208,8 +222,6 @@ function Purposes({ initial }: { initial: readonly ConsentPurposeDefinition[] })
     </SettingsCard>
   );
 }
-
-const load = () => call(getConsentPurposes, {}).then(({ purposes }) => purposes);
 
 /** The funder's consent purposes. */
 export default function PurposesPage() {

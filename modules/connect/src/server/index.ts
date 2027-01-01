@@ -24,7 +24,7 @@ export {
   type SignRequest,
 } from './delivery.ts';
 export { tokenHandlers, type TokenDependencies } from './tokens.ts';
-export { agentHandlers } from './agents.ts';
+export { agentHandlers, agentToolChange } from './agents.ts';
 export { DRAFT_TOOL, draftHandlers, type DraftOutcome } from './drafts.ts';
 export {
   OVER_LIMIT,

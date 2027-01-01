@@ -18,7 +18,7 @@ const api = {
   entry: `GET /console/rounds/${ids.round}/entry`,
   setEntry: `PUT /console/rounds/${ids.round}/entry`,
   invite: `POST /console/rounds/${ids.round}/invitations`,
-  search: 'POST /console/search',
+  search: 'POST /console/party-search',
 };
 
 const entry = {

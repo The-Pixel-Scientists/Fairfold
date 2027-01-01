@@ -146,7 +146,10 @@ export const teamRoles = {
     'grants.programmes.manage',
     'grants.applications.read',
     'grants.reviews.score',
+    'grants.decisions.record',
     'platform.search.use',
+    // Payments is off in this session.
+    'finance.payments.read',
   ],
 };
 

@@ -18,6 +18,7 @@ import {
   useSubmit,
   useTenantToday,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { chaseWays, financeMessages, financeRefusals } from '../contracts/index.ts';
@@ -169,9 +170,12 @@ export function DetailsDialog({
   const [reference, setReference] = useState(owed.reference);
   const [agreedOn, setAgreedOn] = useState<string | null>(owed.agreedOn);
   const [reason, setReason] = useState(owed.reason);
+  const opened = useOpened(owed);
   const form = useSubmit(['kindKey', 'reference', 'agreedOn', 'reason'], async () => {
     onSaved(
-      await changeOwed(owed.id, { kindKey, reference, agreedOn: agreedOn ?? '', reason }),
+      await opened((options) =>
+        changeOwed(owed.id, { kindKey, reference, agreedOn: agreedOn ?? '', reason }, options),
+      ),
       'Details saved.',
     );
   });

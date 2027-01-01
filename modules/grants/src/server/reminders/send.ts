@@ -177,8 +177,12 @@ async function reviewValues(
     .innerJoin('grants.programme as p', 'p.id', 'r.programme_id')
     .innerJoin('grants.application as s', 's.id', 'a.application_id')
     .innerJoin('app.membership as m', 'm.id', 'a.reviewer_membership_id')
+    .leftJoin('grants.decision as d', (join) =>
+      join.onRef('d.application_id', '=', 's.id').on('d.released_at', 'is not', null),
+    )
     .select([
       'a.status',
+      'd.released_at as decided_at',
       's.status as submission_status',
       'a.round_id',
       'a.created_at',
@@ -193,7 +197,8 @@ async function reviewValues(
   if (
     found === undefined ||
     found.status !== 'assigned' ||
-    found.submission_status !== 'submitted'
+    found.submission_status !== 'submitted' ||
+    found.decided_at !== null
   ) {
     return { skip: 'not_needed' };
   }

@@ -55,6 +55,8 @@ export const publicVoteSchema = z.strictObject({
       summary: z.string(),
       costMinor: z.int().nullable(),
       goesForward: z.boolean().nullable(),
+      /** Its applicant withdrew it after it went on the ballot. Absent when they have not. */
+      withdrawn: z.literal(true).optional(),
     }),
   ),
   results: z

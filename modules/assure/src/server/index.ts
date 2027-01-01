@@ -22,7 +22,8 @@
 // file service. `assureRepoint` is assure's entry in the party
 // re-point registry, registered whether or not a tenant has assure on, and
 // `closeMergedFlags` closes a merged party's open duplicate flags, and
-// `reopenMergedFlags` reopens them when the merge is undone.
+// `reopenMergedFlags` reopens them when the merge is undone. `matchCountsOf` is
+// for apps/api alone, which tells Payments how a payee's matches stand.
 
 export {
   createRegistryAdapters,
@@ -48,6 +49,7 @@ export {
 } from './registries/index.ts';
 export {
   LIST_URL,
+  matchCountsOf,
   readListUrl,
   sanctionsListRefresh,
   SCREENING_QUEUE,
@@ -88,6 +90,7 @@ export {
   type NamedParty,
 } from './duplicates/index.ts';
 export {
+  openFollowUps,
   VISIT_KIND,
   visitCalendar,
   visitFieldSource,

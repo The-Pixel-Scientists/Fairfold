@@ -7,7 +7,7 @@
 
 import { ratingRuleMessages, shippedRules } from '@pixel-scientists/grants/contracts';
 import type { Scorecard } from '@pixel-scientists/grants/contracts';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -257,6 +257,50 @@ describe('the scorecard', () => {
         ),
       ),
     ).toBe(`/northfield/grants?status=live&check=reports&programme=${ids.programme}`);
+  });
+
+  it('has a tab and a way up only for the pages the reader may open (#1193)', async () => {
+    const as = async (permissions: string[]) => {
+      cleanup();
+      stubApi({
+        ...reads,
+        [SESSION]: ok({ ...consoleSession(), permissions }),
+        [`GET /console/scorecard?programme=${ids.programme}`]: ok({
+          ...scorecard,
+          all: { ...fund, id: null, title: 'Every programme' },
+          programmes: [fund],
+        }),
+        [`GET /console/grants?status=live&sort=rating&programme=${ids.programme}`]: ok(register),
+      });
+      openConsole(`/northfield/programmes/${ids.programme}/scorecard`);
+      // Once it has loaded, the way up names the programme.
+      await screen.findByRole('heading', { level: 1, name: `${fund.title}: scorecard` });
+      const links = (name: string) =>
+        screen
+          .queryAllByRole('navigation', { name })
+          .flatMap((nav) => within(nav).queryAllByRole('link'))
+          .map((link) => link.textContent);
+      return [links('Programme sections'), links('Breadcrumb')];
+    };
+    const [read, manage, progress] = [
+      'grants.applications.read',
+      'grants.programmes.manage',
+      'grants.progress.read',
+    ];
+    expect(await as([read, progress])).toEqual([['Dashboard', 'Scorecard'], []]);
+    expect(await as([read, manage, progress])).toEqual([
+      ['Overview', 'Dashboard', 'Scorecard'],
+      ['Programmes', fund.title],
+    ]);
+  });
+
+  it('says it is not theirs to somebody who may not see how grants are doing, not to try again (#1193)', async () => {
+    stubApi({
+      ...reads,
+      [SESSION]: ok({ ...consoleSession(), permissions: ['grants.applications.read'] }),
+    });
+    openConsole(`/northfield/programmes/${ids.programme}/scorecard`);
+    expect(await screen.findByText('You cannot view this page')).toBeTruthy();
   });
 });
 

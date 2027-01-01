@@ -157,6 +157,7 @@ export default function JoinBoardPage() {
     <Screen kind="open">
       {state.status === 'ready' ? (
         <Join
+          key={token}
           token={token}
           email={state.session.user.email}
           inside={isVisible(state.session, boardModule)}

@@ -23,6 +23,7 @@ import type {
   ApplicationParams,
 } from '../applications/context.ts';
 import { lockOwn } from '../applications/lock.ts';
+import { partUpdatedAt } from '../last-change.ts';
 import type { Tx } from '../programme/tables.ts';
 import { grantsDb } from '../programme/tables.ts';
 import { countriesRequestOf, readCountries, replaceCountries } from './countries.ts';
@@ -72,6 +73,7 @@ export function applicantBudgetHandlers(deps: ApplicationDependencies) {
       currency: await applicationCurrency(tx, application.id),
       lines,
       totalMinor: lines.reduce((total, line) => total + line.plannedMinor, 0),
+      updatedAt: await partUpdatedAt(tx, 'budget', application.id),
     };
   }
 
@@ -140,6 +142,7 @@ export function applicantCountriesHandlers(deps: ApplicationDependencies) {
       request,
       canChange: request !== 'none' && application.status === 'draft',
       ...(await readCountries(tx, application.id)),
+      updatedAt: await partUpdatedAt(tx, 'countries', application.id),
     };
   }
 

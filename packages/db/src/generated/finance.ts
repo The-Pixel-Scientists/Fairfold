@@ -74,6 +74,7 @@ export interface FinanceAccountsLink {
   company_id: string | null;
   created_at: Generated<Timestamp>;
   created_by: string;
+  credentials_changed_at: Generated<Timestamp>;
   donors_name: Generated<string>;
   ended_at: Timestamp | null;
   ended_by: string | null;
@@ -82,6 +83,7 @@ export interface FinanceAccountsLink {
   id: Generated<string>;
   journal_id: string | null;
   key_version: number | null;
+  layout_changed_at: Generated<Timestamp>;
   organisation_currency: string | null;
   organisation_name: string | null;
   package: string;
@@ -92,6 +94,7 @@ export interface FinanceAccountsLink {
   sealed_secret: Buffer | null;
   sealed_sign_in: Buffer | null;
   sends: string[];
+  settings_changed_at: Generated<Timestamp>;
   sign_in_as: string | null;
   sign_in_key_version: number | null;
   sign_in_until: Timestamp | null;
@@ -168,6 +171,7 @@ export interface FinanceBankAccountVerification {
 }
 
 export interface FinanceBankAccountVersion {
+  account_fingerprint: Buffer | null;
   account_last4: string | null;
   account_name: Buffer | null;
   account_number: Buffer | null;
@@ -394,12 +398,26 @@ export interface FinancePaymentRunApproval {
   tenant_id: string;
 }
 
+export interface FinancePaymentRunCancelledItem {
+  amount_minor: Int8;
+  bank_account_version_id: string;
+  currency: string;
+  id: string;
+  new_account: boolean;
+  payee_name: string | null;
+  payee_party_id: string;
+  request_id: string;
+  run_id: string;
+  tenant_id: string;
+}
+
 export interface FinancePaymentRunItem {
   amount_minor: Int8;
   bank_account_version_id: string;
   currency: string;
   id: Generated<string>;
   new_account: Generated<boolean>;
+  payee_name: string | null;
   payee_party_id: string;
   request_id: string;
   run_id: string;
@@ -448,6 +466,7 @@ export interface DB {
   'finance.payment_request': FinancePaymentRequest;
   'finance.payment_run': FinancePaymentRun;
   'finance.payment_run_approval': FinancePaymentRunApproval;
+  'finance.payment_run_cancelled_item': FinancePaymentRunCancelledItem;
   'finance.payment_run_item': FinancePaymentRunItem;
   'finance.payment_task': FinancePaymentTask;
   'finance.reference': FinanceReference;

@@ -289,6 +289,7 @@ export const createWarehouseFeed = defineRoute({
 export const changeWarehouseFeed = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   stepUp: true,
   path: '/console/warehouse/feeds/:feedId',
   summary: "Change a feed's name, destination, credential or schedule",

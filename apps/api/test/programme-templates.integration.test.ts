@@ -7,6 +7,7 @@
 import { defaultEmailTemplates, programmeMessages } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { expectOlderCopyRefused } from './grants-older-copy.ts';
 import {
   answer,
   rowsOf,
@@ -26,7 +27,7 @@ interface Template {
   version: number;
 }
 
-type Templates = Record<'accepted' | 'waitlisted' | 'declined', Template>;
+type Templates = Record<'accepted' | 'waitlisted' | 'declined', Template> & { updatedAt: string };
 
 let t: ProgrammeApi;
 
@@ -50,6 +51,7 @@ const storedVersionsOf = (programmeId: string) =>
 
 /** Each saved version's own id, which a test email names. */
 const anId: unknown = expect.any(String);
+const aTime: unknown = expect.any(String);
 
 describe('reading the templates', () => {
   it('gives version 1 of each outcome’s default for a new programme', async () => {
@@ -59,6 +61,7 @@ describe('reading the templates', () => {
       accepted: { id: anId, ...defaultEmailTemplates.accepted, version: 1 },
       waitlisted: { id: anId, ...defaultEmailTemplates.waitlisted, version: 1 },
       declined: { id: anId, ...defaultEmailTemplates.declined, version: 1 },
+      updatedAt: aTime,
     });
   });
 });
@@ -84,6 +87,7 @@ describe('saving the templates', () => {
       accepted: { id: anId, ...body.accepted, version: 2 },
       waitlisted: { id: anId, ...defaultEmailTemplates.waitlisted, version: 1 },
       declined: { id: anId, ...body.declined, version: 2 },
+      updatedAt: aTime,
     });
     expect(await answer(t.send(t.managerA, 'GET', url(programme.id)))).toEqual(saved);
     expect(await storedVersionsOf(programme.id)).toEqual([
@@ -139,6 +143,19 @@ describe('saving the templates', () => {
     expect(audit.every((row) => row.actor_id === t.ada.membershipId)).toBe(true);
   });
 
+  it('refuses templates written over ones a colleague has saved since (ADR 0089)', async () => {
+    const programme = await t.aProgramme();
+    const declining = (body: string) => ({
+      ...defaultEmailTemplates,
+      declined: { ...defaultEmailTemplates.declined, body },
+    });
+    await expectOlderCopyRefused(t, {
+      member: t.managerA,
+      url: url(programme.id),
+      bodies: [declining('Not this time.'), declining('We are sorry.')],
+    });
+  });
+
   it('writes nothing for templates as they are', async () => {
     const programme = await t.aProgramme();
 
@@ -153,7 +170,11 @@ describe('saving the templates', () => {
 
   it('refuses a merge field outside the allowlist, naming the template, and changes nothing', async () => {
     const programme = await t.aProgramme();
-    const changed = (outcome: keyof Templates, part: 'subject' | 'body', text: string) => ({
+    const changed = (
+      outcome: keyof typeof defaultEmailTemplates,
+      part: 'subject' | 'body',
+      text: string,
+    ) => ({
       ...defaultEmailTemplates,
       [outcome]: { ...defaultEmailTemplates[outcome], [part]: text },
     });

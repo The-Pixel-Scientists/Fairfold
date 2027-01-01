@@ -30,7 +30,7 @@ type Tables = {
     released_at: Date | null;
     recorded_at: Date;
   };
-  'grants.round': { id: string; programme_id: string; title: string };
+  'grants.round': { id: string; programme_id: string; title: string; closes_at: Date };
   'grants.programme': { id: string; title: string };
   'grants.stage': { id: string; name: string };
   'grants.form_version': { id: string; definition: unknown };

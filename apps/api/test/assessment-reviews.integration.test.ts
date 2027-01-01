@@ -10,7 +10,9 @@
 import { randomUUID } from 'node:crypto';
 
 import type {
+  Application,
   AssignmentList,
+  DecisionList,
   ReviewList,
   ReviewScores,
   ReviewSummary,
@@ -20,11 +22,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   noContent,
   ORGANISATION,
+  reviewAnswers,
   SECRETS,
   startAssessmentApi,
   type AssessmentApi,
 } from './assessment-api.ts';
 import { question } from './forms-api.ts';
+import { expectOlderCopyRefused } from './grants-older-copy.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { events } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
@@ -320,6 +324,22 @@ describe('scoring a review', () => {
     ).toEqual([]);
   });
 
+  it('refuses scores written over ones saved somewhere else since, one taken away too (ADR 0089)', async () => {
+    const { graces, round, scores } = await setUp();
+    const review = `/console/reviews/${graces}`;
+    for (const bodies of [
+      [scores([round.need.id, 3], [round.impact.id, 2]), scores([round.need.id, 5])],
+      [scores(), scores([round.need.id, 4])],
+    ] as const) {
+      await expectOlderCopyRefused(t, {
+        member: t.grace,
+        url: `${review}/scores`,
+        read: review,
+        bodies,
+      });
+    }
+  });
+
   it('refuses a score outside the criterion’s scale, an unknown criterion and a bad body, saving nothing', async () => {
     const { graces, round, scores } = await setUp();
     const other = (await t.reviewRound()).need.id;
@@ -470,5 +490,49 @@ describe('scoring a review', () => {
         (event) => event.entity_id === graces,
       ),
     ).toHaveLength(1);
+  });
+
+  it('says on the review, the submission and the decisions that the answers changed since (#1115)', async () => {
+    const { graces, alans, submissionId, round, scores } = await setUp();
+    const given = scores([round.need.id, 5], [round.impact.id, 5]);
+    await answer(t.send(t.grace, 'POST', `/console/reviews/${graces}/submit`, given));
+    await answer(
+      t.send(t.alan, 'PUT', `/console/reviews/${alans}/scores`, scores([round.need.id, 5])),
+    );
+    const said = async () => {
+      const { assignments } = await answer<AssignmentList>(
+        t.send(t.managerA, 'GET', `/console/submissions/${submissionId}/assignments`),
+      );
+      const { submissions } = await answer<DecisionList>(
+        t.send(t.managerA, 'GET', `/console/rounds/${round.open.round.id}/decisions`),
+      );
+      return {
+        review: (await t.readReview(t.grace, graces)).answersChangedAt !== undefined,
+        started: (await t.readReview(t.alan, alans)).answersChangedAt !== undefined,
+        submission: assignments.find(({ id }) => id === graces)?.answersChanged ?? false,
+        decisions: submissions.find((row) => row.submissionId === submissionId)
+          ?.reviewsBeforeChange,
+      };
+    };
+    const unchanged = { review: false, started: false, submission: false, decisions: undefined };
+    expect(await said()).toEqual(unchanged);
+
+    await answer(
+      t.send(t.managerA, 'POST', `/console/submissions/${submissionId}/revisions`, {
+        reason: 'Please correct the summary.',
+      }),
+    );
+    const mine = await answer<Application>(t.send(t.ann, 'GET', t.path(submissionId)));
+    const saved = await t.saved(t.ann, mine, {
+      ...reviewAnswers,
+      f_summary: 'A car park. No garden.',
+    });
+    // Reviewers and staff still read what was scored, so nothing is out of date yet.
+    expect(await said()).toEqual(unchanged);
+
+    await answer(
+      t.send(t.ann, 'POST', t.path(submissionId, '/resubmit'), { basedOn: saved.answersVersion }),
+    );
+    expect(await said()).toEqual({ review: true, started: true, submission: true, decisions: 1 });
   });
 });

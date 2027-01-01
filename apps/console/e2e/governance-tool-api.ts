@@ -192,7 +192,7 @@ export async function stubGovernance(
       members.push(member);
       return created(member);
     },
-    'POST /console/search': ok({
+    'POST /console/party-search': ok({
       audience: 'staff',
       groups: [
         {
@@ -239,6 +239,7 @@ export async function stubGovernance(
           role: member.role,
           status: null,
         })),
+        updatedAt: STAMP,
       }),
     [`PUT /console/board-meetings/${meetingId}`]: (body) => {
       const { agenda, ...rest } = body as Row & { agenda: Row[] };
@@ -269,6 +270,7 @@ export async function stubGovernance(
           declaredInterest: false,
         })),
         subjects: [],
+        proposed: false,
         id: uuid(40 + decisions.length),
         createdAt: STAMP,
         updatedAt: STAMP,

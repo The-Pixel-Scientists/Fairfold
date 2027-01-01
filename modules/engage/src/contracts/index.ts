@@ -191,6 +191,7 @@ export {
   withdrawStory,
   withdrawStoryConsent,
   getStoryHistory,
+  getTemplateHistory,
   uploadStoryPicture,
   addStoryPicture,
   updateStoryPicture,

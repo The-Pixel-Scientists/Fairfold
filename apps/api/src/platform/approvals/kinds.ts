@@ -6,11 +6,13 @@
 // way from a request to a record, and its scope rule (ADR 0037) the only
 // judge of who may reach it.
 
-import type { WorkflowDefinition } from '@pixel-scientists/domain/workflow';
+import type { GovernedAction, WorkflowDefinition } from '@pixel-scientists/domain/workflow';
+import { BANK_DETAILS_WORKFLOW, PAYMENT_RUN_WORKFLOW } from '@pixel-scientists/finance/contracts';
 import { financeApprovalKinds } from '@pixel-scientists/finance/server';
 import { finderApprovalKinds } from '@pixel-scientists/finder/server';
 import { dcaApprovalKinds } from '@pixel-scientists/dca/server';
 import { fundsApprovalKinds } from '@pixel-scientists/funds/server';
+import { AWARD_WORKFLOW, VARIATION_WORKFLOW } from '@pixel-scientists/grants/contracts';
 import { grantsApprovalKinds } from '@pixel-scientists/grants/server';
 import { membershipApprovalKinds } from '@pixel-scientists/membership/server';
 import { peopleApprovalKinds } from '@pixel-scientists/people/server';
@@ -38,6 +40,11 @@ export interface ApprovalSubjects {
   ): Promise<ReadonlyMap<string, string>>;
   /** The party a subject is about, for the audit event (ADR 0027), where it is about one. */
   partyId?(tx: TenantTransaction, subjectId: string): Promise<string | null>;
+  /**
+   * Whether the subject pays `partyId`, where it is about many people, such
+   * as a payment run. Nobody decides a request that pays them.
+   */
+  pays?(tx: TenantTransaction, subjectId: string, partyId: string): Promise<boolean>;
 }
 
 export interface ApprovalKind {
@@ -51,10 +58,20 @@ export interface ApprovalKind {
    * would otherwise record the decision alone.
    */
   readonly decidedInTool?: boolean;
+  /** The action its requests name, where the organisation's delegated authority can decide them. */
+  readonly governs?: GovernedAction | undefined;
 }
 
+/** The workflows whose requests are `governed` (#329), for the settings page to say so. */
+const governs: Readonly<Record<string, GovernedAction>> = {
+  [AWARD_WORKFLOW]: 'award',
+  [VARIATION_WORKFLOW]: 'variation',
+  [PAYMENT_RUN_WORKFLOW]: 'payment',
+  [BANK_DETAILS_WORKFLOW]: 'payment_details',
+};
+
 /** Every module's workflows, one line each, once its link table and scope rule exist. */
-export const approvalKinds: readonly ApprovalKind[] = [
+const shippedKinds: readonly ApprovalKind[] = [
   ...grantsApprovalKinds,
   ...financeApprovalKinds,
   ...fundsApprovalKinds,
@@ -64,3 +81,8 @@ export const approvalKinds: readonly ApprovalKind[] = [
   ...finderApprovalKinds,
   ...dcaApprovalKinds,
 ];
+
+export const approvalKinds: readonly ApprovalKind[] = shippedKinds.map((kind) => ({
+  ...kind,
+  governs: governs[kind.definition.key],
+}));

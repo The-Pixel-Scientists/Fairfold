@@ -8,11 +8,21 @@ import { checkRoute } from '../../api/route.ts';
 import { roles } from '../roles.ts';
 import * as search from './routes.ts';
 
-const { searchTerm } = search;
+const { findParty, searchTerm } = search;
+
+describe('findParty', () => {
+  it('asks for the permission to view people and organisations, and takes a term, how many to answer and nothing else', () => {
+    expect(findParty).toMatchObject({ method: 'POST', permission: 'party.records.read' });
+    expect(findParty.body.safeParse({ term: 'Zebedee' }).success).toBe(true);
+    expect(findParty.body.safeParse({ term: 'Zebedee', limit: 50 }).success).toBe(true);
+    expect(findParty.body.safeParse({ term: 'Zebedee', modules: ['grants'] }).success).toBe(false);
+  });
+});
 
 describe('searchTerm', () => {
   it('keeps every route rule', () => {
     expect(checkRoute(searchTerm)).toEqual([]);
+    expect(checkRoute(findParty)).toEqual([]);
     const exported = Object.values(search).filter((value) => 'audience' in value);
     expect(exported).toEqual(Object.values(search.searchRoutes));
   });

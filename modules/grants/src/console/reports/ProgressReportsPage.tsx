@@ -12,6 +12,7 @@ import {
   SaidNotice,
   Stats,
   Tag,
+  useCan,
   useListView,
   useLoad,
   useTenantTimeZone,
@@ -37,7 +38,10 @@ const SHOWN: readonly LadderStep[] = ['escalate', 'overdue', 'due_soon', 'to_rev
 const wrap = 'block min-w-32 max-w-56 wrap-anywhere whitespace-normal';
 const narrow = 'block min-w-24 max-w-48 wrap-anywhere whitespace-normal';
 
-function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<LadderEntry>[] {
+/** `onRemind` is null for somebody who may read the reports but not write to applicants. */
+function columnsFor(
+  onRemind: ((entry: LadderEntry) => void) | null,
+): readonly Column<LadderEntry>[] {
   return [
     {
       key: 'organisation',
@@ -87,7 +91,7 @@ function columnsFor(onRemind: (entry: LadderEntry) => void): readonly Column<Lad
               {entry.title} from {named(entry)}
             </span>
           </Link>
-        ) : (
+        ) : onRemind === null ? null : (
           <Button
             onClick={() => {
               onRemind(entry);
@@ -114,6 +118,7 @@ function LadderView({ ladder }: { ladder: Ladder }) {
   const [problem, setProblem] = useState('');
   const [shape, setShape] = useState<'list' | 'month'>('list');
   const timeZone = useTenantTimeZone();
+  const canRemind = useCan('grants.applications.message');
   const view = useListView({
     list: 'progress_reports',
     noun: { one: 'report', other: 'reports' },
@@ -198,7 +203,7 @@ function LadderView({ ladder }: { ladder: Ladder }) {
       {shape === 'month' ? (
         <MonthSchedule reports={reports} />
       ) : (
-        <ChaseList view={view} onRemind={onRemind} />
+        <ChaseList view={view} onRemind={canRemind ? onRemind : null} />
       )}
     </div>
   );
@@ -209,7 +214,7 @@ function ChaseList({
   onRemind,
 }: {
   view: ListView<LadderEntry>;
-  onRemind: (entry: LadderEntry) => void;
+  onRemind: ((entry: LadderEntry) => void) | null;
 }) {
   return (
     <>

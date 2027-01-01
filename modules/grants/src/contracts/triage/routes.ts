@@ -51,6 +51,7 @@ export const setOwner = defineRoute({
   ...triage,
   method: 'PUT',
   path: '/console/submissions/:submissionId/owner',
+  refusesStale: true,
   summary: "Set or clear a submission's owner",
   params: submission,
   body: ownerInputSchema,
@@ -125,6 +126,7 @@ export const createLabel = defineRoute({
 export const updateLabel = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/labels/:labelId',
   summary: 'Rename a label or change its colour, as a new configuration version',
   params: label,

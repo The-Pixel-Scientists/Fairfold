@@ -11,7 +11,7 @@
 //   soonest, and how many closed in the last 90 days.
 // - Breaches by the step they wait for: an assessment, telling the ICO,
 //   telling the people affected, or nothing more; with the ones whose
-//   72-hour clock still runs.
+//   72-hour clock still runs or has run out with nobody told.
 // - DPIAs by status, with those whose review is due within 60 days or past.
 // - Consent for one of the funder's purposes (the first in use unless one is
 //   asked for, #289), month by month for a year: how many people started and
@@ -82,14 +82,15 @@ export const breachOverviewSchema = z.strictObject({
     tell_people: count,
     done: count,
   }),
-  /** Breaches the ICO has not been told of whose 72 hours have not run out, soonest first. */
+  /** Breaches the ICO has not been told of and may need to be, the least time left first. */
   clockRunning: z
     .array(
       z.strictObject({
         id: idSchema,
         becameAwareAt: timestampSchema,
         step: z.enum(breachSteps),
-        hoursRemaining: count,
+        /** Whole hours left of the 72, rounded down: negative once they have gone. */
+        hoursRemaining: z.int(),
       }),
     )
     .max(OVERVIEW_LIST),

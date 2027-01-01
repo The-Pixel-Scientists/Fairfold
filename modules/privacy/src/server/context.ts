@@ -62,6 +62,8 @@ export interface PrivacyContext {
       readonly action: PrivacyAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
     /** A sensitive read. */
     read(entity: { readonly action: PrivacyAuditAction; readonly entityId: string }): Promise<void>;
@@ -134,6 +136,8 @@ export interface PrivacyDependencies {
     context: PrivacyContext,
     reminderId: string,
   ) => Promise<void>;
+  /** Records that the person asked for all marketing to stop, on every channel. */
+  readonly stopMarketing: (tx: Tx, context: PrivacyContext, personId: string) => Promise<void>;
   /** People's names by id, null where the record gives none. */
   readonly personNames: (
     tx: Tx,
@@ -175,6 +179,8 @@ export const refusals = {
   fileIdentity: "Check and record the person's identity before you hand them a file.",
   tooManyFiles: 'This request has the most files it can take. Remove one first.',
   portalChannel: 'A request keeps the portal as how it arrived, and no other request can take it.',
+  portalSummary:
+    'The person wrote this in the portal, so it stays as they wrote it. Write to them under Messages, or add a task.',
   sameKindOpen: 'This person already has an open request of that kind from the portal.',
   holdLifted: 'This hold has been lifted. Place a new one to hold their records again.',
   alreadyNotified: 'This notification is already recorded and cannot change.',

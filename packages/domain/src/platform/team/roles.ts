@@ -26,6 +26,12 @@ export const roleNameSchema = z
   .refine((name) => !HIDDEN.test(name), { error: messages.tenantNameHidden })
   .refine((name) => /[\p{L}\p{N}]/u.test(name), { error: messages.tenantNameVisible });
 
+/** Whether two role names read as one: case, accents and the number of spaces make no difference (#1194). */
+export function sameRoleName(one: string, other: string): boolean {
+  const spaced = (name: string) => name.normalize('NFKC').trim().replace(/\s+/gu, ' ');
+  return spaced(one).localeCompare(spaced(other), 'en', { sensitivity: 'base' }) === 0;
+}
+
 export const roleDescriptionSchema = z
   .string()
   .trim()
@@ -69,6 +75,8 @@ export const teamRoleSchema = z.object({
   description: z.string(),
   permissions: z.array(z.string()),
   holders: z.int(),
+  /** When its row last changed (ADR 0089); the start of 1970 for a role still as shipped. Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type TeamRole = z.infer<typeof teamRoleSchema>;
@@ -113,6 +121,7 @@ export const createTeamRole = defineRoute({
 export const updateTeamRole = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/team/roles/:roleId',
   summary: "Rename a role of the funder's own or change what it lets people do",
   params: roleParams,
@@ -123,6 +132,7 @@ export const updateTeamRole = defineRoute({
 export const changeShippedRole = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/team/roles',
   summary: 'Change what a shipped role lets people do',
   body: shippedRoleChangeSchema,

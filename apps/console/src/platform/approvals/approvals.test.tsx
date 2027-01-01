@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { allNeedsOf } from '@pixel-scientists/domain/platform';
 import { approvalPageSchema, approvalRequestDetailSchema } from '@pixel-scientists/domain/workflow';
 import type { WorkflowDefinition } from '@pixel-scientists/domain/workflow';
 import { cleanup, screen, within } from '@testing-library/react';
@@ -195,6 +196,12 @@ describe('an approval request', () => {
     );
   });
 
+  it('opens a variation on the tab that shows what would change (#1168)', () => {
+    expect(subjectPage({ definitionKey: 'grants.variation', subjectId: REQUEST })?.to).toBe(
+      `/submissions/${REQUEST}#finance`,
+    );
+  });
+
   it('tells an approver who may not open the application so, with no link to a refusal', async () => {
     const award = { definitionKey: 'grants.award_decision', stepId: 'approve_award' };
     await openRequest({
@@ -286,10 +293,13 @@ describe('an approval request', () => {
     // An empty search would pass every check below.
     expect(workflows.length).toBeGreaterThan(9);
     for (const { key: definitionKey, approvalSteps } of workflows) {
-      for (const { id: stepId } of approvalSteps) {
+      const page = subjectPage({ definitionKey, subjectId: REQUEST });
+      expect(page, definitionKey).toBeDefined();
+      for (const { id: stepId, permission } of approvalSteps) {
         expect(shippedStep({ definitionKey, stepId }), definitionKey).toBeDefined();
+        // The role form says what opens the page an approver is sent to (#1190).
+        if (page?.needs !== undefined) expect(allNeedsOf(permission)).toContain(page.needs);
       }
-      expect(subjectPage({ definitionKey, subjectId: REQUEST }), definitionKey).toBeDefined();
     }
   });
 

@@ -75,6 +75,7 @@ export function scheduleHandlers(deps: InsightDependencies) {
         's.paused_at',
         's.next_send_at',
         's.last_sent_at',
+        's.updated_at',
       ])
       .where('s.report_id', '=', reportId)
       .where('s.created_by', '=', me)
@@ -96,6 +97,7 @@ export function scheduleHandlers(deps: InsightDependencies) {
               paused: row.paused_at !== null,
               nextSendAt: row.paused_at === null ? iso(row.next_send_at) : null,
               lastSentAt: row.last_sent_at === null ? null : iso(row.last_sent_at),
+              updatedAt: iso(row.updated_at),
             },
     };
   }
@@ -188,21 +190,18 @@ export function scheduleHandlers(deps: InsightDependencies) {
       await context.audit.record({ action: 'insight.report_schedule.saved', entityId: id });
       return state(tx, reportId, me);
     }
-    const changed = [
-      before.frequency === body.frequency && before.day === body.day && before.hour === body.hour
-        ? []
-        : ['frequency', 'day', 'hour'],
-      before.recipients === body.recipients && before.team_id === body.teamId
-        ? []
-        : ['recipients', 'team_id'],
-      (before.paused_at !== null) === body.paused ? [] : ['paused_at'],
-    ].flat();
+    const pausedAt = body.paused ? (before.paused_at ?? at) : null;
+    const was = { ...before, paused_at: before.paused_at && iso(before.paused_at) };
+    const set = { ...values, paused_at: pausedAt && iso(pausedAt) };
+    const changed = (
+      ['frequency', 'day', 'hour', 'recipients', 'team_id', 'paused_at'] as const
+    ).filter((field) => was[field] !== set[field]);
     if (changed.length === 0) return state(tx, reportId, me);
     await db(tx)
       .updateTable('insight.report_schedule')
       .set({
         ...values,
-        paused_at: body.paused ? (before.paused_at ?? at) : null,
+        paused_at: pausedAt,
       })
       .where('id', '=', before.id)
       .execute();
@@ -210,7 +209,10 @@ export function scheduleHandlers(deps: InsightDependencies) {
       action: 'insight.report_schedule.saved',
       entityId: before.id,
       changes: Object.fromEntries(
-        changed.map((field): [string, object] => [`insight.report_schedule.${field}`, {}]),
+        changed.map((field) => [
+          `insight.report_schedule.${field}`,
+          { before: was[field], after: set[field] },
+        ]),
       ),
     });
     return state(tx, reportId, me);
@@ -237,9 +239,10 @@ const SCAN_LIMIT = 500;
 /**
  * The worker's hourly scan in one tenant: for each schedule due, an email
  * row for each recipient, then the schedule's next time. `queue` sends the
- * job for one row in the same transaction. A schedule whose owner has left
- * or whose team has gone sends nothing and moves on. A repeat run finds
- * nothing due, and a row written twice is refused by its key.
+ * job for one row in the same transaction. A schedule whose owner is
+ * suspended or has left, or whose team has nobody in it, sends nothing and
+ * moves on. A repeat run finds nothing due, and a row written twice is
+ * refused by its key.
  */
 export async function scanReportSchedules(
   tx: Tx,
@@ -266,18 +269,35 @@ export async function scanReportSchedules(
     .forUpdate()
     .skipLocked()
     .execute();
+  // Only whoever made a schedule can change or stop it, so it sends nothing while they are
+  // suspended or once they have left (#1195). It starts again if they come back.
+  const owners = new Set(
+    due.length === 0
+      ? []
+      : (
+          await db(tx)
+            .selectFrom('app.membership')
+            .select('id')
+            .where('id', 'in', [...new Set(due.map((schedule) => schedule.created_by))])
+            .where('status', '=', 'active')
+            .execute()
+        ).map(({ id }) => id),
+  );
+  const teamOf = async (teamId: string) =>
+    (
+      await db(tx)
+        .selectFrom('app.team_member')
+        .select('membership_id')
+        .where('team_id', '=', teamId)
+        .where('removed_at', 'is', null)
+        .execute()
+    ).map(({ membership_id }) => membership_id);
   let written = 0;
   for (const schedule of due) {
-    const recipients =
-      schedule.recipients === 'team' && schedule.team_id !== null
-        ? (
-            await db(tx)
-              .selectFrom('app.team_member')
-              .select('membership_id')
-              .where('team_id', '=', schedule.team_id)
-              .where('removed_at', 'is', null)
-              .execute()
-          ).map(({ membership_id }) => membership_id)
+    const recipients = !owners.has(schedule.created_by)
+      ? []
+      : schedule.recipients === 'team' && schedule.team_id !== null
+        ? await teamOf(schedule.team_id)
         : [schedule.created_by];
     if (recipients.length > 0) {
       const rows = await db(tx)
@@ -311,7 +331,7 @@ export async function scanReportSchedules(
           // A worker that was down sends one email, not one for each missed time.
           at,
         ),
-        last_sent_at: schedule.next_send_at,
+        ...(recipients.length === 0 ? {} : { last_sent_at: schedule.next_send_at }),
       })
       .where('id', '=', schedule.id)
       .execute();

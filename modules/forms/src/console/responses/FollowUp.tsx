@@ -20,6 +20,7 @@ import {
   useWording,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { orReadAgain } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { SyntheticEvent } from 'react';
 
@@ -38,7 +39,7 @@ import type {
 } from '../../contracts/index.ts';
 import { formatMoment } from '../format.ts';
 import { followUpKeys, followUpTones, nameOf } from '../words.ts';
-import { Place } from './Place.tsx';
+import { Place, type Changes } from './Place.tsx';
 
 const UNEXPECTED = 'Something went wrong. Try again.';
 const wordsOf = (error: unknown) => {
@@ -47,15 +48,19 @@ const wordsOf = (error: unknown) => {
 };
 
 type Member = ResponseNotes['assignable'][number];
-type Followed = Pick<FormResponse, 'id' | 'followUp' | 'assignedTo' | 'followedUpAt'>;
+type Followed = Pick<FormResponse, 'id' | 'followUp' | 'assignedTo' | 'followedUpAt' | 'updatedAt'>;
 
 const NOBODY = '';
 
-function Progress({ response, assignable }: { response: Followed; assignable: readonly Member[] }) {
+function Progress({
+  response,
+  assignable,
+  onChanged,
+  readAgain,
+}: { response: Followed; assignable: readonly Member[] } & Changes) {
   const word = useWording();
   const zone = useTenantTimeZone();
   const canManage = useCan('forms.responses.manage');
-  const [saved, setSaved] = useState(response);
   const [followUp, setFollowUp] = useState<FollowUpState>(response.followUp);
   const [assignedTo, setAssignedTo] = useState(response.assignedTo?.membershipId ?? NOBODY);
   const [problem, setProblem] = useState('');
@@ -63,7 +68,7 @@ function Progress({ response, assignable }: { response: Followed; assignable: re
   const [busy, setBusy] = useState(false);
 
   // Whoever has it stays in the list even once they can no longer read responses.
-  const holder = saved.assignedTo;
+  const holder = response.assignedTo;
   const members =
     holder === null || assignable.some(({ membershipId }) => membershipId === holder.membershipId)
       ? assignable
@@ -76,11 +81,16 @@ function Progress({ response, assignable }: { response: Followed; assignable: re
     setProblem('');
     setSaid('');
     try {
-      const after = await call(followUpResponse, {
+      const change = {
         params: { responseId: response.id },
         body: { followUp, assignedTo: assignedTo === NOBODY ? null : assignedTo },
-      });
-      setSaved(after);
+      };
+      onChanged(
+        await orReadAgain(
+          call(followUpResponse, change, { openedAt: response.updatedAt }),
+          readAgain,
+        ),
+      );
       setSaid('Saved.');
     } catch (error) {
       setProblem(wordsOf(error));
@@ -92,10 +102,10 @@ function Progress({ response, assignable }: { response: Followed; assignable: re
   return (
     <Panel title="Follow-up">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-ink">
-        <Tag tone={followUpTones[saved.followUp]}>{word(followUpKeys[saved.followUp])}</Tag>
+        <Tag tone={followUpTones[response.followUp]}>{word(followUpKeys[response.followUp])}</Tag>
         <span>{holder === null ? 'Nobody has it yet' : `With ${nameOf(holder.name)}`}</span>
-        {saved.followedUpAt !== null && (
-          <span className="text-muted">Changed {formatMoment(saved.followedUpAt, zone)}</span>
+        {response.followedUpAt !== null && (
+          <span className="text-muted">Changed {formatMoment(response.followedUpAt, zone)}</span>
         )}
       </div>
       {canManage && (
@@ -233,7 +243,7 @@ async function load(key: string) {
   };
 }
 
-export function FollowUp({ response }: { response: FormResponse }) {
+export function FollowUp({ response, ...changes }: { response: FormResponse } & Changes) {
   const { state, retry } = useLoad(
     load,
     JSON.stringify({ formId: response.formId, responseId: response.id }),
@@ -243,9 +253,9 @@ export function FollowUp({ response }: { response: FormResponse }) {
       {({ followedUp, limit, places, notes, assignable }) => (
         <div className="flex max-w-3xl flex-col gap-4">
           {limit !== null && places !== null && (
-            <Place response={response} limit={limit} places={places} />
+            <Place response={response} limit={limit} places={places} {...changes} />
           )}
-          {followedUp && <Progress response={response} assignable={assignable} />}
+          {followedUp && <Progress response={response} assignable={assignable} {...changes} />}
           <Notes responseId={response.id} initial={notes} />
         </div>
       )}

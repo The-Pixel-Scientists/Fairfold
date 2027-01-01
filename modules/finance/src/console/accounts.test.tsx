@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bankReferenceOf } from '../contracts/index.ts';
-import { id, open, session, stubFetch } from './harness.test.tsx';
+import { id, open, refusedOnce, session, stubFetch } from './harness.test.tsx';
 import * as leave from './leave.ts';
 
 const sender = session(['finance.accounts.send']);
@@ -54,6 +55,9 @@ const overview = (overrides: Record<string, unknown> = {}) => ({
     refreshedAt: '2026-12-22T07:00:00.000Z',
     checkedAt: '2026-12-22T07:00:00.000Z',
     createdAt: '2026-04-01T09:00:00.000Z',
+    settingsUpdatedAt: '2026-04-02T09:00:00.000Z',
+    credentialsUpdatedAt: '2026-04-03T09:00:00.000Z',
+    layoutUpdatedAt: '2026-04-04T09:00:00.000Z',
     settings: linkSettings,
     layout: null as unknown,
   },
@@ -143,6 +147,7 @@ const sentDetail = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const choices = {
+  updatedAt: '2026-12-22T07:00:00.000Z',
   accounts: [
     { id: '300', name: 'Grants awarded', class: 'expense', code: null },
     { id: '310', name: 'Prizes', class: 'expense', code: null },
@@ -168,6 +173,7 @@ const choices = {
       accountCode: null,
       incomeAccountCode: null,
       optionId: null,
+      updatedAt: '1970-01-01T00:00:00.000Z',
     },
   ],
 };
@@ -212,6 +218,39 @@ describe('the accounts package', () => {
     expect(await screen.findByText('Riverside Trust')).toBeTruthy();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Read them again now' })).toBeNull();
+  });
+
+  it('leads to what a record came from only for somebody who may open it (#1193)', async () => {
+    const records = [
+      ready(410, { detail: 'Warm Rooms', path: `/grants/${id(110)}` }),
+      ready(411, { detail: 'Spring appeal', path: `/fundraising/gifts/${id(111)}` }),
+      ready(412, { detail: 'Paid into the bank', path: `/fundraising/bank/${id(112)}` }),
+      ready(413, { detail: 'Hall repairs', path: `/activities/projects/${id(113)}` }),
+      ready(414, { detail: 'Overpaid grant', path: `/payments/owed/${id(114)}` }),
+    ];
+    const links = async (permissions: string[]) => {
+      cleanup();
+      stubFetch({
+        'GET /accounts-link': ok(overview()),
+        'GET /accounts-link/ready?show=all&q=&page=1': readyList(records),
+      });
+      open('/payments/accounts', session(permissions));
+      for (const { detail } of records) expect(await screen.findByText(detail)).toBeTruthy();
+      return screen
+        .getAllByRole('link', { name: /, Riverside Trust$/ })
+        .map((link) => link.textContent.replace(', Riverside Trust', ''));
+    };
+    expect(await links([])).toEqual(['Overpaid grant']);
+    expect(await links(['fundraising.records.read'])).toEqual([
+      'Spring appeal',
+      'Paid into the bank',
+      'Overpaid grant',
+    ]);
+    expect(await links(['grants.applications.read', 'dca.records.read'])).toEqual([
+      'Warm Rooms',
+      'Hall repairs',
+      'Overpaid grant',
+    ]);
   });
 
   it('shows what takes away from a sum as below nothing', async () => {
@@ -342,7 +381,12 @@ describe('the accounts package', () => {
 
   it('sends income to accounts of its own, a fund’s among them, under a name for donors', async () => {
     const fund = { subject: 'fund', key: id(431), name: 'Hall fund', code: 'R-1' };
-    const none = { accountCode: null, incomeAccountCode: null, optionId: null };
+    const none = {
+      accountCode: null,
+      incomeAccountCode: null,
+      optionId: null,
+      updatedAt: '1970-01-01T00:00:00.000Z',
+    };
     const page = { ...choices, mappings: [{ ...fund, ...none }] };
     const sent = stubFetch({
       'GET /accounts-link': ok(overview()),
@@ -646,6 +690,29 @@ describe('a file for the accounts package', () => {
         { heading: 'Credit' },
         { heading: 'Tax Code', text: 'T9', most: null },
       ],
+    });
+  });
+
+  it('says when somebody else has changed the layout, keeps what was laid out, and saves it again', async () => {
+    const openedAt: (string | null)[] = [];
+    stubFetch({
+      'GET /accounts-link': ok(byFile()),
+      'GET /accounts-link/choices': ok(choices),
+      'PUT /accounts-link/layout': refusedOnce(openedAt, byFile()),
+    });
+    open('/payments/accounts/layout', manager);
+    await userEvent.click(await screen.findByRole('button', { name: /^Down\s*Date$/ }));
+    const save = screen.getByRole('button', { name: 'Save the layout' });
+    await userEvent.click(save);
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(screen.getByText(/^Moved to 2 of \d+\.$/)).toBeTruthy();
+    await userEvent.click(save);
+    expect(await screen.findByText(/^Layout saved/)).toBeTruthy();
+    // The next save goes on from the copy just saved.
+    await userEvent.click(screen.getByRole('button', { name: /^Down\s*Account$/ }));
+    await userEvent.click(save);
+    await waitFor(() => {
+      expect(openedAt).toEqual(['2026-04-04T09:00:00.000Z', null, '2026-04-04T09:00:00.000Z']);
     });
   });
 

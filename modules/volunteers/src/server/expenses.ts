@@ -8,6 +8,14 @@
 
 import { funderToday } from '@pixel-scientists/db';
 import type { FileView } from '@pixel-scientists/domain/files';
+import {
+  addMonths,
+  formatDay,
+  formatMoney,
+  formatNumber,
+  localAt,
+  type Currency,
+} from '@pixel-scientists/domain/platform';
 
 import type {
   Claim,
@@ -23,6 +31,7 @@ import type {
 import { EXPENSE_STEP, EXPENSE_WORKFLOW } from '../contracts/index.ts';
 import {
   PAGE,
+  auditLines,
   encodeCursor,
   helpers,
   iso,
@@ -39,6 +48,12 @@ import {
 import { volunteerTeller } from './notices.ts';
 import { receiptRules, receiptsOf, type OnReceipt } from './receipts.ts';
 import { readLists, readRules } from './settings.ts';
+
+/** Money spent longer ago than this is pointed out to whoever checks the claim. */
+const OLD_MONTHS = 12;
+
+/** How many times the usual claim is far enough above it to point out. */
+const FAR_ABOVE = 4;
 
 export interface ClaimParams {
   readonly params: { readonly claimId: string };
@@ -81,6 +96,30 @@ export async function readLines(
     });
   }
   return lines;
+}
+
+type LineWords = Pick<ClaimItem, 'spentOn' | 'quantity' | 'amountMinor'> & {
+  readonly kind: Pick<ClaimItem['kind'], 'name' | 'unit'>;
+};
+
+/** A line in words, such as "Mileage, 600 miles, 12 December 2026: £270". */
+const inWords = ({ kind, quantity, spentOn, amountMinor }: LineWords, currency: string): string =>
+  `${[
+    kind.name,
+    ...(quantity === null
+      ? []
+      : [`${formatNumber(quantity)} ${kind.unit}${quantity === 1 ? '' : 's'}`]),
+    formatDay(spentOn),
+  ].join(', ')}: ${formatMoney({ amountMinor, currency: currency as Currency })}`;
+
+/** The day someone first started in any role, or null if they never have. */
+async function startedOn(tx: Tx, volunteerId: string): Promise<string | null> {
+  const { started } = await volunteersDb(tx)
+    .selectFrom('volunteers.involvement')
+    .select((eb) => eb.cast<string | null>(eb.fn.min('started_on'), 'text').as('started'))
+    .where('volunteer_id', '=', volunteerId)
+    .executeTakeFirstOrThrow();
+  return started;
 }
 
 /** The rules that hold whoever makes the claim. */
@@ -150,6 +189,7 @@ export function claimRules(deps: VolunteersDependencies) {
     input: ClaimChange,
   ): Promise<string> {
     const { lines, total } = await priced(tx, input);
+    if ((await startedOn(tx, volunteerId)) === null) throw refuse('claimNotStarted');
     const { currency } = await tenantOf(tx);
     const { id } = await volunteersDb(tx)
       .insertInto('volunteers.expense_claim')
@@ -184,6 +224,8 @@ export function claimRules(deps: VolunteersDependencies) {
         'approval_request_id',
         'currency',
         'created_at',
+        'note',
+        'return_note',
       ])
       .where('id', '=', claimId)
       .$if(volunteerId !== undefined, (query) =>
@@ -238,6 +280,7 @@ export function claimRules(deps: VolunteersDependencies) {
     if (row.status !== 'claimed' && row.status !== 'returned') throw refuse('claimAsked');
     const { lines, total } = await priced(tx, input);
     const db = volunteersDb(tx);
+    const before = (await readLines(tx, [row.id])).get(row.id) ?? [];
     await db.deleteFrom('volunteers.expense_item').where('claim_id', '=', row.id).execute();
     await db
       .updateTable('volunteers.expense_claim')
@@ -251,12 +294,41 @@ export function claimRules(deps: VolunteersDependencies) {
       .where('id', '=', row.id)
       .execute();
     await writeLines(tx, context, row.id, lines);
+    const after = (await readLines(tx, [row.id])).get(row.id) ?? [];
+    const words = (list: readonly ClaimItem[]) => list.map((line) => inWords(line, row.currency));
+    const [was, is] = [words(before), words(after)];
+    const details = (list: readonly ClaimItem[]) =>
+      list.flatMap(({ kind, detail }) => (detail === '' ? [] : [`${kind.name}: ${detail}`]));
+    const [detailsWere, detailsAre] = [details(before).join('\n'), details(after).join('\n')];
+    // The lines are written afresh, so this is all that says what was claimed before.
     await context.audit.record({
       action: 'volunteers.expense_claim.changed',
       entityId: row.id,
       changes: {
-        'volunteers.expense_claim.total_minor': { before: Number(row.total_minor), after: total },
+        ...(Number(row.total_minor) === total
+          ? {}
+          : {
+              'volunteers.expense_claim.total_minor': {
+                before: Number(row.total_minor),
+                after: total,
+              },
+            }),
+        ...(was.join('\n') === is.join('\n')
+          ? {}
+          : {
+              'volunteers.expense_item.amount_minor': {
+                before: auditLines(was),
+                after: auditLines(is),
+              },
+            }),
         'volunteers.expense_claim.status': { before: row.status, after: 'claimed' },
+      },
+      earlier: {
+        ...(row.return_note === ''
+          ? {}
+          : { 'volunteers.expense_claim.return_note': row.return_note }),
+        ...(row.note === input.note ? {} : { 'volunteers.expense_claim.note': row.note }),
+        ...(detailsWere === detailsAre ? {} : { 'volunteers.expense_item.detail': detailsWere }),
       },
     });
   }
@@ -320,6 +392,116 @@ export function expenseHandlers(deps: VolunteersDependencies) {
     };
   }
 
+  /** What a claim said when it was last sent back and then changed, and why it was sent back. */
+  async function beforeChange(tx: Tx, claimId: string): Promise<Claim['before']> {
+    const db = volunteersDb(tx).$extendTables<{
+      'app.audit_event': {
+        id: string;
+        action: string;
+        entity_id: string;
+        occurred_at: Date;
+        changes: Readonly<Record<string, { readonly before?: unknown }>>;
+      };
+      'app.earlier_value': { audit_event_id: string; field_id: string; value: string };
+    }>();
+    const event = await db
+      .selectFrom('app.audit_event')
+      .select(['id', 'occurred_at', 'changes'])
+      .where('entity_id', '=', claimId)
+      .where('action', '=', 'volunteers.expense_claim.changed')
+      .where(
+        (eb) =>
+          eb.fn<string>('jsonb_extract_path_text', [
+            'changes',
+            eb.val('volunteers.expense_claim.status'),
+            eb.val('before'),
+          ]),
+        '=',
+        'returned',
+      )
+      .orderBy('occurred_at', 'desc')
+      .orderBy('id')
+      .limit(1)
+      .executeTakeFirst();
+    if (event === undefined) return null;
+    const reason = await db
+      .selectFrom('app.earlier_value')
+      .select('value')
+      .where('audit_event_id', '=', event.id)
+      .where('field_id', '=', 'volunteers.expense_claim.return_note')
+      .executeTakeFirst();
+    const lines = event.changes['volunteers.expense_item.amount_minor']?.before ?? [];
+    return {
+      changedAt: iso(event.occurred_at),
+      lines: [lines].flat().map(String),
+      returnNote: reason?.value ?? '',
+    };
+  }
+
+  /** What whoever checks or approves a claim should look at twice. None of it stops the claim. */
+  async function warningsOf(
+    tx: Tx,
+    row: {
+      readonly id: string;
+      readonly volunteer_id: string;
+      readonly total_minor: string | number | bigint;
+      readonly currency: string;
+      readonly created_at: Date;
+    },
+    lines: readonly ClaimItem[],
+  ): Promise<Claim['warnings']> {
+    const db = volunteersDb(tx);
+    const others = await db
+      .selectFrom('volunteers.expense_item as i')
+      .innerJoin('volunteers.expense_claim as c', 'c.id', 'i.claim_id')
+      .select((eb) => [
+        'i.kind_id',
+        eb.cast<string>('i.spent_on', 'text').as('spent_on'),
+        'i.amount_minor',
+      ])
+      .where('c.volunteer_id', '=', row.volunteer_id)
+      .where('c.id', '!=', row.id)
+      .where('c.status', 'not in', ['refused', 'withdrawn'])
+      .execute();
+    const key = (kindId: string, day: string, amount: string | number | bigint) =>
+      `${kindId} ${day} ${String(amount)}`;
+    const claimed = new Set(others.map((it) => key(it.kind_id, it.spent_on, it.amount_minor)));
+    const started = await startedOn(tx, row.volunteer_id);
+    const { timeZone } = await tenantOf(tx);
+    const old = addMonths(localAt(timeZone, row.created_at).slice(0, 10), -OLD_MONTHS);
+    const warnings: Claim['warnings'] = [];
+    const warn = (kind: Claim['warnings'][number]['kind'], line: ClaimItem | null = null) => {
+      warnings.push({ kind, line: line === null ? null : inWords(line, row.currency) });
+    };
+    for (const line of lines) {
+      const own = key(line.kind.id, line.spentOn, line.amountMinor);
+      if (claimed.has(own)) warn('repeated', line);
+      claimed.add(own);
+      if (started !== null && line.spentOn < started) warn('early', line);
+      if (line.spentOn < old) warn('old', line);
+    }
+    if (started === null) warn('not_started');
+    const { usual } = await db
+      .selectFrom('volunteers.expense_claim')
+      .select((eb) => eb.fn.avg<string | null>('total_minor').as('usual'))
+      .where('status', 'in', ['approved', 'paid'])
+      .where('id', '!=', row.id)
+      .where('volunteer_id', '=', row.volunteer_id)
+      .executeTakeFirstOrThrow();
+    // Somebody's first claim is held against what others have been paid.
+    const { everyone } = await db
+      .selectFrom('volunteers.expense_claim')
+      .select((eb) => eb.fn.avg<string | null>('total_minor').as('everyone'))
+      .where('status', 'in', ['approved', 'paid'])
+      .where('id', '!=', row.id)
+      .executeTakeFirstOrThrow();
+    const measure = usual ?? everyone;
+    if (measure !== null && Number(row.total_minor) > Number(measure) * FAR_ABOVE) {
+      warn(usual === null ? 'above_others' : 'above_usual');
+    }
+    return warnings;
+  }
+
   const claims = (tx: Tx) =>
     volunteersDb(tx)
       .selectFrom('volunteers.expense_claim as c')
@@ -349,6 +531,7 @@ export function expenseHandlers(deps: VolunteersDependencies) {
     if (row === undefined) throw deps.notFound();
     const names = await namesOf(tx, [row]);
     const mine = await deps.personFor(tx, context.session.userId);
+    const lines = (await readLines(tx, [claimId])).get(claimId) ?? [];
     return {
       id: row.id,
       volunteerId: row.volunteer_id,
@@ -361,7 +544,12 @@ export function expenseHandlers(deps: VolunteersDependencies) {
       paidOn: row.paid_on,
       note: row.note,
       returnNote: row.return_note,
-      lines: (await readLines(tx, [claimId])).get(claimId) ?? [],
+      lines,
+      before: await beforeChange(tx, claimId),
+      // Once it is settled there is nothing left to look at twice.
+      warnings: ['claimed', 'returned', 'asked'].includes(row.status)
+        ? await warningsOf(tx, row, lines)
+        : [],
       receipts: [...((await receiptsOf(tx, [claimId])).get(claimId) ?? [])],
       paidReference: row.paid_reference,
       approval:

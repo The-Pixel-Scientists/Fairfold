@@ -12,7 +12,7 @@
 // writes no audit event; the caller writes party's created action.
 
 import type { Id } from '@pixel-scientists/domain';
-import { tenantRoleRows } from '@pixel-scientists/db';
+import { markPartyImport, tenantRoleRows } from '@pixel-scientists/db';
 import { funderRolesFrom, permissionsFor } from '@pixel-scientists/domain/platform';
 
 import {
@@ -181,9 +181,12 @@ export function partyNewRecords(deps: NewRecordDependencies): PartyNewRecords<Tx
           ...actor,
         }))
         .execute();
+      const importing = permission === 'crm.imports.run';
+      if (importing) await markPartyImport(tx, true);
       for (const identifier of record.input.identifiers) {
         await addIdentifier(tx, by.membershipId, id, identifier);
       }
+      if (importing) await markPartyImport(tx, false);
       return id;
     },
   };

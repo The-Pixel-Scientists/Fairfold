@@ -27,6 +27,7 @@ import {
   useParams,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
@@ -166,6 +167,7 @@ function Editor({ application, countries }: Loaded) {
   const [adding, setAdding] = useState<Record<Role, string>>({ work: '', benefit: '' });
   const [announcement, setAnnouncement] = useState('');
   const [done, setDone] = useState(false);
+  const opened = useOpened({ updatedAt: countries.updatedAt ?? null });
   const nameOf = useCountryNames();
   const choices = useMemo(() => countryChoices(), []);
 
@@ -178,10 +180,9 @@ function Editor({ application, countries }: Loaded) {
 
   const form = useSubmit(['countries-work', 'countries-benefit'], async () => {
     try {
-      await callApi(setApplicantCountries, {
-        params: { applicationId: application.id },
-        body: withChosen(lists, adding),
-      });
+      const params = { applicationId: application.id };
+      const body = withChosen(lists, adding);
+      await opened((options) => callApi(setApplicantCountries, { params, body }, options));
     } catch (error) {
       if (!(error instanceof ProblemError) || error.errors.length === 0) throw error;
       throw new ProblemError(error.status, error.detail, {

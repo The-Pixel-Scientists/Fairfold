@@ -19,11 +19,14 @@ import { useTenantSlug } from '../../tenant.ts';
 import { readLogo } from './logo.ts';
 import type { ChosenLogo } from './logo.ts';
 import { useTenantLook } from './look.tsx';
+import type { SaveLook } from './LookPage.tsx';
 import { SettingsCard } from './SettingsFrame.tsx';
 
 export interface LogoSectionProps {
   theme: ThemeSettings;
   name: string;
+  save: SaveLook;
+  takeAway: SaveLook;
   onChanged: (theme: ThemeSettings) => void;
 }
 
@@ -34,7 +37,7 @@ function refusal(error: unknown): string {
 }
 
 /** The funder's logo: what it is now, and a PNG or WebP file to replace it with, or to remove it. */
-export function LogoSection({ theme, name, onChanged }: LogoSectionProps) {
+export function LogoSection({ theme, name, save, takeAway, onChanged }: LogoSectionProps) {
   const slug = useTenantSlug();
   const { refresh, version } = useTenantLook();
   const [chosen, setChosen] = useState<ChosenLogo | null>(null);
@@ -85,13 +88,16 @@ export function LogoSection({ theme, name, onChanged }: LogoSectionProps) {
       picker.current?.focus();
       return;
     }
-    void change(() => callApi(uploadLogo, { body: { data: chosen.data } }), 'Logo saved.');
+    void change(
+      () => save((options) => callApi(uploadLogo, { body: { data: chosen.data } }, options)),
+      'Logo saved.',
+    );
   }
 
   function remove() {
     // The button that was pressed goes with the logo, so focus moves to where a new one is chosen.
     picker.current?.focus();
-    void change(() => callApi(removeLogo, {}), 'Logo removed.');
+    void change(() => takeAway(() => callApi(removeLogo, {})), 'Logo removed.');
   }
 
   return (

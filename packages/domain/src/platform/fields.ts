@@ -103,7 +103,21 @@ export const customFieldKeySchema = z
 const optionSchema = z.strictObject({
   key: customFieldKeySchema,
   label: words(MAX_LABEL, 'choice'),
+  /** No longer offered. Records that have it keep it, and it still reads as its label. */
+  retired: z.literal(true).optional(),
 });
+
+type FieldOption = z.infer<typeof optionSchema>;
+
+/**
+ * The choices to offer: those not retired, and any retired one the record
+ * already has, so that changing something else never takes it away.
+ */
+export const offeredOptions = (
+  field: { readonly options: readonly FieldOption[] },
+  has: readonly string[] = [],
+): FieldOption[] =>
+  field.options.filter(({ key, retired }) => retired !== true || has.includes(key));
 
 /** One field as the admin defines it. */
 export const customFieldSchema = z
@@ -148,6 +162,12 @@ export const customFieldSchema = z
         path: ['options'],
         message: 'Give a list field at least two choices',
       });
+    } else if (listed && offeredOptions(field).length < 2) {
+      issue.addIssue({
+        code: 'custom',
+        path: ['options'],
+        message: 'Keep at least two choices that are still offered',
+      });
     }
     if (!listed && field.options.length > 0) {
       issue.addIssue({
@@ -182,6 +202,18 @@ export const customFieldsSchema = z
   });
 
 export type CustomFields = z.infer<typeof customFieldsSchema>;
+
+/** The definitions, and how many records have each choice, so that taking one off is no surprise. */
+export const customFieldsResponseSchema = z.strictObject({
+  fields: customFieldsSchema.shape.fields,
+  inUse: z
+    .array(z.strictObject({ field: z.string(), option: z.string(), records: z.int().positive() }))
+    .optional(),
+  /** When any of the organisation's own settings last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
+});
+
+export type CustomFieldsResponse = z.infer<typeof customFieldsResponseSchema>;
 
 /** The definitions as stored, or none where the stored value does not pass. */
 export function readCustomFields(stored: unknown): CustomField[] {
@@ -311,7 +343,9 @@ export function customValueProblem(field: CustomField, value: CustomValue): stri
  * The values to store after a change: `stored` with `change` applied, only
  * for the record's fields, nulls dropped. Typed words are cleaned first
  * (cleanCustomText), so what is checked is what is kept. Values of fields no longer
- * defined are kept as they were, unread. Throws the first problem found.
+ * defined are kept as they were, unread. A stored value the field no longer
+ * takes, such as a choice since removed, shows as not recorded, so clearing
+ * it is nobody's decision: it is kept too. Throws the first problem found.
  */
 export function mergeCustomValues(
   fields: readonly CustomField[],
@@ -330,6 +364,8 @@ export function mergeCustomValues(
         : value;
     const problem = customValueProblem(field, kept);
     if (problem !== null) throw new CustomValueError(problem);
+    const had = next.get(key);
+    if (kept === null && had !== undefined && customValueProblem(field, had) !== null) continue;
     if (kept === null || (Array.isArray(kept) && kept.length === 0)) next.delete(key);
     else next.set(key, typeof kept === 'string' ? kept.trim() : kept);
   }

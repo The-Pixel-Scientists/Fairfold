@@ -55,6 +55,7 @@ export interface Routes {
         readonly identifier: string;
         readonly verified: boolean;
         readonly id: string;
+        readonly updatedAt: string;
       }[];
       readonly registeredAddress: {
         readonly line1: string;
@@ -129,6 +130,7 @@ export interface Routes {
           readonly verifiedBy: string;
           readonly verifiedByName: string | null;
         } | null;
+        readonly updatedAt: string;
       }[];
       readonly relationships: readonly {
         readonly id: string;
@@ -159,6 +161,7 @@ export interface Routes {
       readonly familyName: string | null;
       readonly email: string | null;
       readonly phone: string | null;
+      readonly hasAccount?: boolean;
       readonly organisations: readonly { readonly id: string; readonly name: string }[];
       readonly consents: readonly {
         readonly purpose: string;
@@ -171,7 +174,7 @@ export interface Routes {
       readonly mergedInto?: string;
     };
   };
-  /** Change a person's name and phone number, or add an email address where there is none */
+  /** Change a person's name and phone number, or the email address of someone with no account */
   'PUT /console/people/{personId}': {
     params: { readonly personId: string };
     query: undefined;
@@ -230,7 +233,11 @@ export interface Routes {
           | 'phone';
         readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
         readonly classification: 'internal' | 'public' | 'personal';
-        readonly options: readonly { readonly key: string; readonly label: string }[];
+        readonly options: readonly {
+          readonly key: string;
+          readonly label: string;
+          readonly retired?: true;
+        }[];
       }[];
       readonly values: Readonly<
         Record<string, string | number | boolean | readonly string[] | null>
@@ -316,12 +323,17 @@ export interface Routes {
               | 'phone';
             readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
             readonly classification: 'internal' | 'public' | 'personal';
-            readonly options: readonly { readonly key: string; readonly label: string }[];
+            readonly options: readonly {
+              readonly key: string;
+              readonly label: string;
+              readonly retired?: true;
+            }[];
           };
           readonly value: string | number | boolean | readonly string[] | null;
           readonly tone: ('green' | 'amber' | 'red') | null;
         }[];
       }[];
+      readonly updatedAt?: string;
     };
   };
   /** Change an organisation's values for the funder's own fields */
@@ -353,7 +365,11 @@ export interface Routes {
           | 'phone';
         readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
         readonly classification: 'internal' | 'public' | 'personal';
-        readonly options: readonly { readonly key: string; readonly label: string }[];
+        readonly options: readonly {
+          readonly key: string;
+          readonly label: string;
+          readonly retired?: true;
+        }[];
       }[];
       readonly values: Readonly<
         Record<string, string | number | boolean | readonly string[] | null>
@@ -439,12 +455,17 @@ export interface Routes {
               | 'phone';
             readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
             readonly classification: 'internal' | 'public' | 'personal';
-            readonly options: readonly { readonly key: string; readonly label: string }[];
+            readonly options: readonly {
+              readonly key: string;
+              readonly label: string;
+              readonly retired?: true;
+            }[];
           };
           readonly value: string | number | boolean | readonly string[] | null;
           readonly tone: ('green' | 'amber' | 'red') | null;
         }[];
       }[];
+      readonly updatedAt?: string;
     };
   };
   /** Read a person's values for the funder's own fields */
@@ -472,7 +493,11 @@ export interface Routes {
           | 'phone';
         readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
         readonly classification: 'internal' | 'public' | 'personal';
-        readonly options: readonly { readonly key: string; readonly label: string }[];
+        readonly options: readonly {
+          readonly key: string;
+          readonly label: string;
+          readonly retired?: true;
+        }[];
       }[];
       readonly values: Readonly<
         Record<string, string | number | boolean | readonly string[] | null>
@@ -558,12 +583,17 @@ export interface Routes {
               | 'phone';
             readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
             readonly classification: 'internal' | 'public' | 'personal';
-            readonly options: readonly { readonly key: string; readonly label: string }[];
+            readonly options: readonly {
+              readonly key: string;
+              readonly label: string;
+              readonly retired?: true;
+            }[];
           };
           readonly value: string | number | boolean | readonly string[] | null;
           readonly tone: ('green' | 'amber' | 'red') | null;
         }[];
       }[];
+      readonly updatedAt?: string;
     };
   };
   /** Change a person's values for the funder's own fields */
@@ -595,7 +625,11 @@ export interface Routes {
           | 'phone';
         readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
         readonly classification: 'internal' | 'public' | 'personal';
-        readonly options: readonly { readonly key: string; readonly label: string }[];
+        readonly options: readonly {
+          readonly key: string;
+          readonly label: string;
+          readonly retired?: true;
+        }[];
       }[];
       readonly values: Readonly<
         Record<string, string | number | boolean | readonly string[] | null>
@@ -681,12 +715,17 @@ export interface Routes {
               | 'phone';
             readonly records: readonly ('organisation' | 'person' | 'grant' | 'programme')[];
             readonly classification: 'internal' | 'public' | 'personal';
-            readonly options: readonly { readonly key: string; readonly label: string }[];
+            readonly options: readonly {
+              readonly key: string;
+              readonly label: string;
+              readonly retired?: true;
+            }[];
           };
           readonly value: string | number | boolean | readonly string[] | null;
           readonly tone: ('green' | 'amber' | 'red') | null;
         }[];
       }[];
+      readonly updatedAt?: string;
     };
   };
   /** Add an unverified identifier to an organisation */
@@ -703,6 +742,7 @@ export interface Routes {
         readonly verifiedBy: string;
         readonly verifiedByName: string | null;
       } | null;
+      readonly updatedAt: string;
     };
   };
   /** Add a person to an organisation, such as its contact */
@@ -1483,6 +1523,7 @@ export interface Routes {
           }[];
         };
       };
+      readonly notAsked?: readonly string[];
       /** Answers by field id, as staff may see them on the pinned form version. */
       readonly answers: Readonly<
         Record<
@@ -1635,12 +1676,25 @@ export interface Routes {
           | null
         >
       >;
+      readonly answersChangedAt?: string;
       readonly contact: {
         readonly personId: string;
         readonly givenName: string | null;
         readonly familyName: string | null;
-        readonly email: string;
+        readonly email: string | null;
       };
+      readonly sentAlso?: readonly {
+        readonly submissionId: string;
+        readonly name: string;
+        readonly withdrawn: boolean;
+      }[];
+      readonly sameNumber?: readonly {
+        readonly organisationId: string;
+        readonly name: string;
+        readonly identifier: string;
+        readonly submissionId: string | null;
+        readonly waitUntil: string | null;
+      }[];
       readonly submittedBy?: { readonly membershipId: string; readonly name: string | null } | null;
       readonly feedbackGiven?: string;
       readonly host?: {
@@ -1719,6 +1773,11 @@ export interface Routes {
             readonly to: { readonly id: string; readonly name: string };
           }
         | { readonly event: 'withdrawn'; readonly at: string; readonly by: string | null }
+        | {
+            readonly event: 'sent_back' | 'sent_again' | 'taken_back';
+            readonly at: string;
+            readonly by: string | null;
+          }
       )[];
     };
   };
@@ -1853,6 +1912,7 @@ export interface Routes {
         readonly contingentMinor: number;
         readonly payments: number;
       };
+      readonly unscheduled: { readonly awards: number; readonly amountMinor: number };
       readonly thisMonth: string;
       readonly carriedForward: {
         readonly yearEnd: string;
@@ -2007,6 +2067,7 @@ export interface Routes {
         readonly resultCount: number;
         readonly latestPeriodEnd: string | null;
         readonly target: number | null;
+        readonly towardsTarget: number | null;
         readonly baseline: number | null;
       }[];
     };
@@ -2199,6 +2260,12 @@ export interface Routes {
         readonly reportedAt: string;
         readonly updatedAt: string;
         readonly grant: string;
+        readonly overlaps: readonly {
+          readonly periodStart: string;
+          readonly periodEnd: string;
+          readonly value: number;
+          readonly accepted: boolean;
+        }[];
       }[];
       readonly counts: {
         readonly submitted: number;
@@ -2420,6 +2487,7 @@ export interface Routes {
               readonly identifier: string;
               readonly verified: boolean;
               readonly id: string;
+              readonly updatedAt: string;
             }[];
             readonly registeredAddress: {
               readonly line1: string;
@@ -2469,6 +2537,7 @@ export interface Routes {
             readonly familyName: string | null;
             readonly email: string | null;
             readonly phone: string | null;
+            readonly hasAccount?: boolean;
             readonly organisations: readonly { readonly id: string; readonly name: string }[];
             readonly consents: readonly {
               readonly purpose: string;

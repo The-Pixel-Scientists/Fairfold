@@ -14,6 +14,7 @@ import {
   useLoad,
   SaidNotice,
 } from '@pixel-scientists/ui';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 
@@ -50,9 +51,13 @@ function Policies({ initial }: { initial: RetentionPolicy[] }) {
     if (saved !== null) document.getElementById(`change-${saved.policyId}`)?.focus();
   }, [saved]);
 
-  async function save(policy: RetentionPolicy, days: number) {
+  async function save(policy: RetentionPolicy, days: number, options: OpenedAt) {
     const updated = await stepUp.run(() =>
-      callApi(changeRetentionPolicy, { query: { policyId: policy.policyId }, body: { days } }),
+      callApi(
+        changeRetentionPolicy,
+        { query: { policyId: policy.policyId }, body: { days } },
+        options,
+      ),
     );
     if (updated === null) return;
     setPolicies((current) => current.map((p) => (p.policyId === updated.policyId ? updated : p)));
@@ -70,7 +75,7 @@ function Policies({ initial }: { initial: RetentionPolicy[] }) {
         <ChangeForm
           key={editing.policyId}
           policy={editing}
-          save={(days) => save(editing, days)}
+          save={(days, options) => save(editing, days, options)}
           onCancel={() => {
             setEditing(null);
             opener.current?.focus();

@@ -17,6 +17,7 @@ import {
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -167,6 +168,7 @@ export function EmailTemplateEditor({
   templates: EmailTemplates;
 }) {
   const [saved, setSaved] = useState(templates);
+  const opened = useOpened({ updatedAt: templates.updatedAt ?? null });
   const [values, setValues] = useState(() => valuesOf(templates));
   const [done, setDone] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -194,7 +196,9 @@ export function EmailTemplateEditor({
   const form = useSubmit(
     FIELDS,
     naming(boxFor, async () => {
-      const result = await call(setEmailTemplates, { params: { programmeId }, body: values });
+      const result = await opened((options) =>
+        call(setEmailTemplates, { params: { programmeId }, body: values }, options),
+      );
       setSaved(result);
       setValues(valuesOf(result));
       setDone(true);

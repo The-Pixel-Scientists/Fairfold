@@ -122,7 +122,8 @@ const TARGETS: readonly Target[] = [
 /**
  * What the owner may touch besides its targets: the tenant's settings, read;
  * whether a donor was erased, read; its own audit event; the file a deleted
- * import job releases (ADR 0030); what a payment service calls whoever paid; and
+ * import job releases (ADR 0030); what a payment service calls whoever paid;
+ * what a field said before, which goes with the row it was kept for (ADR 0141); and
  * when a Gift Aid record was emptied or a volunteer or a member cleared.
  */
 const READS = ['app.retention_policy', 'party.party'];
@@ -136,6 +137,7 @@ const AUDIT_INSERT = [
   'changes',
 ];
 const SIDE_WRITES = [
+  'DELETE on app.earlier_value',
   ...AUDIT_INSERT.map((column) => `INSERT on column app.audit_event.${column}`),
   'UPDATE on column app.file.released_at',
   'UPDATE on column fundraising.claim_line.emptied_at',

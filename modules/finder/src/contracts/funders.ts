@@ -63,6 +63,8 @@ export const contactSchema = z.strictObject({
   name: z.string().nullable(),
   role: z.string(),
   isMain: z.boolean(),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 export type Contact = z.infer<typeof contactSchema>;
 
@@ -125,6 +127,8 @@ export type FitCheck = z.infer<typeof fitCheckSchema>;
 
 export const fundSchema = z.strictObject({
   ...fundSummarySchema.shape,
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
   about: z.string().nullable(),
   link: z.string().nullable(),
   checks: z.array(fitCheckSchema),

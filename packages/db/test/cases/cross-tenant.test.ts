@@ -118,6 +118,26 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
   },
   'cases.flag': onCase((tenant, parts) => childRow.flag(tenant, parts)),
   'cases.outcome': onCase((tenant, parts) => childRow.outcome(tenant, parts)),
+  'cases.earlier_flag': async (client, tenant) => {
+    const parts = await addCaseParts(client, tenant);
+    return {
+      tenant_id: tenant.id,
+      case_id: parts.caseId,
+      flag_id: await insertRow(client, 'cases.flag', childRow.flag(tenant, parts)),
+      kind: 'home_visits',
+      level: 'serious',
+      detail: 'What it said before.',
+      created_by: parts.member,
+    };
+  },
+  'cases.earlier_closing': onCase((tenant, parts) => ({
+    tenant_id: tenant.id,
+    case_id: parts.caseId,
+    closed_on: '2026-11-20',
+    reason: 'done',
+    summary: 'A synthetic summary.',
+    outcomes: '[]',
+  })),
   'cases.copy_request': onCase((tenant, parts) => ({
     tenant_id: tenant.id,
     case_id: parts.caseId,

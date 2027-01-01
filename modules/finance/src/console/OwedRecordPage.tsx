@@ -579,7 +579,13 @@ function OwedRecord({ loaded, kinds }: { loaded: OwedDetail; kinds: readonly Owe
           <div className="flex flex-wrap items-center gap-2 border-t border-divider pt-4">
             <p className="w-full text-body text-muted">If it will not be paid:</p>
             <Button onClick={open('write_off')}>Write off what is left</Button>
-            {owed.receivedMinor === 0 && (
+            {owed.receivedMinor === 0 && owed.writeOffs.length > 0 && (
+              <p className="w-full text-sm text-muted">
+                A write-off has been asked for before, so one person cannot cancel this. If it was
+                not owed, say so when you ask for the write-off again.
+              </p>
+            )}
+            {owed.receivedMinor === 0 && owed.writeOffs.length === 0 && (
               <Button onClick={open('cancel')}>It was not owed: cancel this</Button>
             )}
           </div>
@@ -591,7 +597,7 @@ function OwedRecord({ loaded, kinds }: { loaded: OwedDetail; kinds: readonly Owe
         record="this money owed"
         title="Tasks"
       />
-      <RecordHistory key={saves} load={history} what="this money owed" />
+      <RecordHistory key={saves} load={history} what="this money owed" currency={owed.currency} />
 
       {opened === 'receipt' && <ReceiptDialog {...dialog} />}
       {opened === 'plan' && <PlanDialog {...dialog} />}

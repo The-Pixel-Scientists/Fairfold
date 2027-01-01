@@ -4,6 +4,21 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- Raising an award no longer lowers what its fund has spent. Its funds pay first
+  for what has been paid.
+- A budget move is checked again when it is approved, and a warning that got worse
+  has to be confirmed.
+- A fund's history has each award and project put on it, changed or taken off.
+- An award's funds can't be changed so that spending in a closed period moves.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: periods, budgets, charge rules and the funds on an
+  award.
+- The link to an award's grant or project shows only to somebody who can open it.
+
 ## v1.2.1
 
 ### Changed

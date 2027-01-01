@@ -17,6 +17,10 @@
 import { idSchema } from '@pixel-scientists/domain';
 import { defineRoute } from '@pixel-scientists/domain/api';
 import { fileTypes, fileViewSchema, MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
+import {
+  auditEventPageSchema,
+  recordHistoryQuerySchema,
+} from '@pixel-scientists/domain/platform/audit-log';
 import { z } from 'zod';
 
 import { checklistSchema, visitAnswersInputSchema, visitAnswersSchema } from './checklists.ts';
@@ -208,6 +212,16 @@ export const getVisit = defineRoute({
   responses: { 200: visitSchema },
 });
 
+export const getVisitHistory = defineRoute({
+  ...manage,
+  ...visit,
+  method: 'GET',
+  path: '/console/visits/:visitId/history',
+  summary: 'Read the changes to a monitoring visit, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
 export const updateVisit = defineRoute({
   ...manage,
   ...visit,
@@ -251,6 +265,7 @@ export const visitRoutes = {
   getVisitChoices,
   createVisit,
   getVisit,
+  getVisitHistory,
   updateVisit,
   uploadVisitFile,
   downloadVisitEvidence,

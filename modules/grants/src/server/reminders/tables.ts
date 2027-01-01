@@ -86,6 +86,7 @@ type ReminderTables = {
     report_escalate_after_days: number;
   };
   'grants.programme': { id: string; title: string };
+  'grants.decision': { id: string; application_id: string; released_at: Date | null };
   'grants.application': {
     id: string;
     round_id: string;

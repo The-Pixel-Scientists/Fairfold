@@ -207,7 +207,11 @@ export function resolveNavigation(layout: NavigationLayout = defaultLayout): Nav
 export const navigationSettingsResponseSchema = z.object({
   sections: z.array(z.object({ key: z.string(), name: z.string().nullable() })),
   pages: z.array(z.object({ page: z.enum(navigationPageKeys), section: z.string() })),
+  /** When any of the organisation's own settings last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
+
+export type NavigationSettings = z.infer<typeof navigationSettingsResponseSchema>;
 
 /** A layout with every page placed where resolveNavigation() puts it, for the settings page. */
 export function placedLayout(layout: NavigationLayout): NavigationLayout {

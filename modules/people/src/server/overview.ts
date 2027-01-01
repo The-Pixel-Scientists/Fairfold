@@ -21,7 +21,7 @@ import {
   type PeopleDependencies,
 } from './context.ts';
 import { interviewHandlers } from './interviews.ts';
-import { candidateRows } from './moves.ts';
+import { candidateRows, moving } from './moves.ts';
 import { isToScore, scoringHandlers } from './scoring.ts';
 import { readRules } from './settings.ts';
 import { readVacancies, vacancyHandlers } from './vacancies.ts';
@@ -58,6 +58,7 @@ export function median(values: readonly number[]): number | null {
 
 export function overviewHandlers(deps: PeopleDependencies) {
   const { now } = helpers(deps);
+  const { jobsAppliedFor } = moving(deps);
   const { summaries: vacancySummaries } = vacancyHandlers(deps);
   const { summaries: candidateSummaries } = candidateReads(deps);
   const { toList } = interviewHandlers(deps);
@@ -71,6 +72,8 @@ export function overviewHandlers(deps: PeopleDependencies) {
     const { tx, context } = args;
     const db = peopleDb(tx);
     const moment = now();
+    // The lists leave these jobs' candidates out, so what counts towards one does too.
+    const applied = await jobsAppliedFor(tx, context);
     const { timeZone } = await tenantOf(tx);
     const today = todayIn(timeZone, moment);
     const rules = await readRules(tx);
@@ -85,7 +88,8 @@ export function overviewHandlers(deps: PeopleDependencies) {
       .innerJoin('people.stage as s', 's.id', 'c.stage_id')
       .innerJoin('people.vacancy as v', 'v.id', 'c.vacancy_id')
       .where('c.ended_at', 'is', null)
-      .where('c.cleared_at', 'is', null);
+      .where('c.cleared_at', 'is', null)
+      .$if(applied.length > 0, (rows) => rows.where('c.vacancy_id', 'not in', [...applied]));
     const candidates = await open
       .select((eb) => [
         eb.fn.countAll<string>().as('all'),
@@ -169,10 +173,12 @@ export function overviewHandlers(deps: PeopleDependencies) {
     const referencesToRead = context.membership.permissions.has('people.candidates.manage')
       ? await countOf(
           db
-            .selectFrom('people.reference')
-            .select((eb) => eb.fn.count<string>('candidate_id').distinct().as('n'))
-            .where('status', '=', 'given')
-            .where('read_at', 'is', null),
+            .selectFrom('people.reference as r')
+            .innerJoin('people.candidate as c', 'c.id', 'r.candidate_id')
+            .select((eb) => eb.fn.count<string>('c.id').distinct().as('n'))
+            .where('r.status', '=', 'given')
+            .where('r.read_at', 'is', null)
+            .$if(applied.length > 0, (rows) => rows.where('c.vacancy_id', 'not in', [...applied])),
         )
       : 0;
     const clearing =
@@ -234,6 +240,7 @@ export function overviewHandlers(deps: PeopleDependencies) {
       live.map(({ id }) => id),
     );
     const waiting = await candidateRows(tx)
+      .$if(applied.length > 0, (rows) => rows.where('c.vacancy_id', 'not in', [...applied]))
       .where('c.ended_at', 'is', null)
       .where('c.cleared_at', 'is', null)
       .orderBy((eb) =>
@@ -308,15 +315,27 @@ export function overviewHandlers(deps: PeopleDependencies) {
     const within = (at: Date | null): at is Date => at !== null && at >= span[0] && at < span[1];
     const monthOf = (at: Date): string => localAt(timeZone, at).slice(0, 7);
 
-    const applied = await db
+    const applications = await db
       .selectFrom('people.candidate as c')
       .innerJoin('people.stage as s', 's.id', 'c.stage_id')
       .leftJoin('people.list_item as h', 'h.id', 'c.heard_id')
-      .select(['c.id', 'c.vacancy_id', 'c.applied_at', 's.kind', 'h.name as heard'])
+      .select(['c.id', 'c.vacancy_id', 'c.person_id', 'c.applied_at', 's.kind', 'h.name as heard'])
       .where('c.applied_at', '>=', span[0])
       .where('c.applied_at', '<', span[1])
       .$if(vacancy !== undefined, (query) => query.where('c.vacancy_id', '=', vacancy ?? ''))
+      .orderBy('c.applied_at')
+      .orderBy('c.number')
       .execute();
+    // Somebody who applied for one job more than once is one person, counted from the first time.
+    const firsts = new Map<string, (typeof applications)[number]>();
+    const firstOf = new Map<string, string>();
+    for (const row of applications) {
+      const key = `${row.vacancy_id} ${row.person_id ?? row.id}`;
+      const first = firsts.get(key) ?? row;
+      firsts.set(key, first);
+      firstOf.set(row.id, first.id);
+    }
+    const applied = [...firsts.values()];
     /** Each kind of stage each of them ever got to, where they are now included. */
     const steps = await db
       .selectFrom('people.stage_move as m')
@@ -328,10 +347,13 @@ export function overviewHandlers(deps: PeopleDependencies) {
       .where('c.applied_at', '<', span[1])
       .$if(vacancy !== undefined, (query) => query.where('c.vacancy_id', '=', vacancy ?? ''))
       .execute();
-    const reached = new Map<string, Set<string>>(
-      applied.map((row) => [row.id, new Set([row.kind])]),
-    );
-    for (const row of steps) reached.get(row.candidate_id)?.add(row.kind);
+    const reached = new Map<string, Set<string>>(applied.map((row) => [row.id, new Set()]));
+    for (const row of [
+      ...applications.map(({ id, kind }) => ({ candidate_id: id, kind })),
+      ...steps,
+    ]) {
+      reached.get(firstOf.get(row.candidate_id) ?? '')?.add(row.kind);
+    }
     const got = (kind: StageKind, ids = applied.map((row) => row.id)): number =>
       ids.filter((id) => reached.get(id)?.has(kind) === true).length;
 

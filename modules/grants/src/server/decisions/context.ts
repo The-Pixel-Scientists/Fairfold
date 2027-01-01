@@ -49,6 +49,8 @@ export interface DecisionDependencies extends Pick<
   ): Promise<boolean>;
   /** The applicant portal's origin, which the emails link to. */
   readonly portalOrigin: string;
+  /** The console's address, which emails to staff link to. */
+  readonly consoleBase: string;
   /** Governance's board decisions, which a board's award names (#334). */
   readonly boardDecisions: BoardDecisions;
 }
@@ -58,6 +60,8 @@ export interface DecisionAudit {
     readonly action: GrantsAuditAction;
     readonly entityId: string;
     readonly changes?: AuditChanges;
+    /** What personal or free text said before, by field id (ADR 0141). */
+    readonly earlier?: Readonly<Record<string, string | null>>;
   }): Promise<void>;
 }
 

@@ -72,6 +72,24 @@ const rows = () => screen.getAllByRole('row').slice(1);
 const rowAt = (index: number) => within(rows()[index] as HTMLElement);
 
 describe('the audit log', () => {
+  it('shows an amount as money, in the currency the event names (#1076)', async () => {
+    const user = userEvent.setup();
+    await openLog({
+      [EVENTS]: page([
+        event(1, {
+          'dca.contract.value_minor': { before: 4_500_000, after: 4_750_050 },
+          'dca.contract.currency': { after: 'GBP' },
+        }),
+      ]),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: /^View details of application stage changed/ }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Application stage changed' });
+    expect(dialog.textContent).toContain('Before£45,000');
+    expect(dialog.textContent).toContain('After£47,500.50');
+  });
+
   it('lists events newest first, in words, with the time in the funder time zone', async () => {
     await openLog();
 
@@ -128,6 +146,32 @@ describe('the audit log', () => {
     expect(items[2]?.textContent).not.toContain('Before');
   });
 
+  it('says whose access changed, and what a list gained and lost (#1157)', async () => {
+    const user = userEvent.setup();
+    const kept = Array.from({ length: 40 }, (_, n) => `grants.kept_${String(n)}.read`);
+    await openLog({
+      [EVENTS]: page([
+        {
+          ...event(1, {
+            'app.membership.roles': {
+              before: [...kept, 'grants.taken.read'],
+              after: ['grants.added.read', ...kept].reverse(),
+            },
+          }),
+          entityName: 'Marcus Bell',
+        },
+      ]),
+    });
+    await screen.findByRole('button', { name: /^View details/ });
+    expect(rowAt(0).getByText('Marcus Bell')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /^View details/ }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('AboutMarcus Bell');
+    expect(dialog.textContent).toContain('Addedgrants.added.readTaken awaygrants.taken.read');
+    expect(dialog.textContent).not.toContain('grants.kept_1.read');
+  });
+
   it('says so when an event changed no fields', async () => {
     const user = userEvent.setup();
     await openLog({ [EVENTS]: page([event(1)]) });
@@ -135,7 +179,7 @@ describe('the audit log', () => {
     await user.click(await screen.findByRole('button', { name: /^View details/ }));
 
     expect((await screen.findByRole('dialog')).textContent).toContain(
-      'This event did not change any fields.',
+      'The log holds no details of what changed.',
     );
   });
 

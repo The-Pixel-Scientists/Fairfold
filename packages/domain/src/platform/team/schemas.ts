@@ -42,6 +42,8 @@ export const memberSchema = z.object({
   email: z.string(),
   roles: z.array(consoleRoleSchema),
   status: z.enum(memberStatuses),
+  /** When their roles or status last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Member = z.infer<typeof memberSchema>;
@@ -52,6 +54,10 @@ export const invitationSchema = z.object({
   email: z.string(),
   roles: z.array(consoleRoleSchema),
   expiresAt: z.iso.datetime(),
+  /** The membership that sent it; null when the operator did. */
+  invitedBy: idSchema.nullable().optional(),
+  /** Whoever sent it has left or can no longer manage the team, so its link does not work. */
+  ended: z.literal(true).optional(),
 });
 
 export type Invitation = z.infer<typeof invitationSchema>;

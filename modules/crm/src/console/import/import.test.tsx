@@ -83,6 +83,7 @@ const result = {
   linked: 0,
   same: 1,
   movedOn: 0,
+  leftOut: 0,
   skippedDuplicates: 1,
   skippedErrors: 1,
 };
@@ -202,6 +203,42 @@ describe('import', () => {
     expect(posts).toHaveLength(2);
     expect(posts[0]?.body).toEqual({ duplicates: 'create', rows: [{ row: 16, choice: 'use' }] });
     expect(posts[0]?.headers['Idempotency-Key']).toBe(posts[1]?.headers['Idempotency-Key']);
+  });
+
+  it('marks a value changed by hand, and leaves its row out when asked (#1184)', async () => {
+    const [added, change, ...rest] = rows.rows as [unknown, { changes: object[] }, ...unknown[]];
+    const [town, region] = change.changes;
+    const corrected = {
+      ...change,
+      changes: [{ ...town, changedHereAt: '2026-11-18T10:00:00.000Z' }, region],
+    };
+    const sent = stubFetch({
+      [jobKey]: { status: 200, body: job },
+      [`${jobKey}/rows`]: {
+        status: 200,
+        body: { rows: [added, corrected, ...rest], nextCursor: null },
+      },
+      ...names,
+      [`POST /console/crm/imports/${JOB}/confirmation`]: { status: 200, body: result },
+    });
+    const user = userEvent.setup();
+    open(`/crm/imports/${JOB}`, runner);
+    expect(
+      await screen.findByText(/now Northfield, changed by hand on 18 November 2026/),
+    ).toBeTruthy();
+    expect(screen.getAllByText(/changed by hand/)).toHaveLength(1);
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'What to do with row 3' }),
+      'Leave it out',
+    );
+    await user.click(screen.getByRole('button', { name: 'Add 2 organisations' }));
+    await waitFor(() => {
+      expect(sent.find(({ key }) => key.endsWith('/confirmation'))?.body).toEqual({
+        duplicates: 'skip',
+        rows: [{ row: 3, choice: 'skip' }],
+      });
+    });
   });
 
   it('has nothing to save when every row matches its record', async () => {

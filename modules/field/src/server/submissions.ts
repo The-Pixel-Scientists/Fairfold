@@ -249,7 +249,7 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
     const held = Object.fromEntries(
       Object.entries(body.answers).filter(([id]) => id in clean || clashed.includes(id)),
     );
-    const { id } = await db
+    const { id, captured_at: capturedAt } = await db
       .insertInto('field.submission')
       .values((eb) => ({
         tenant_id: eb.fn<string>('app.current_tenant_id', []),
@@ -265,10 +265,15 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
         changed: [...Object.keys(held), ...Object.keys(additions)],
         clashed: [...clashed],
         photo_count: body.photos.length,
-        captured_at: body.capturedAt,
+        // A phone whose clock is ahead would put the visit in a month that has not come.
+        captured_at: eb.fn<Date>('least', [
+          eb.cast<Date>(eb.val(body.capturedAt), 'timestamptz'),
+          eb.fn<Date>('now', []),
+        ]),
       }))
-      .returning('id')
+      .returning(['id', 'captured_at'])
       .executeTakeFirstOrThrow();
+    const arrived = iso(capturedAt);
     // The digests stay while a clash waits, to be compared again when it is settled.
     await db
       .updateTable('field.packet')
@@ -286,6 +291,9 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
         'field.submission.record_id': { after: packet.record_id },
         'field.submission.status': { after: waits ? 'waiting' : 'applied' },
         'field.submission.photo_count': { after: body.photos.length },
+        ...(Date.parse(body.capturedAt) <= capturedAt.getTime()
+          ? {}
+          : { 'field.submission.captured_at': { before: body.capturedAt, after: arrived } }),
       },
     });
     return detail(tx, context, await reachable(tx, context, id));

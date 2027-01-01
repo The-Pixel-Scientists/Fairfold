@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Chooses a record by searching for its name, so no page asks for an id. A
-// person or an organisation comes from the shared record through the platform
-// search; a tool gives its own `find` for anything else. The term goes in the
+// person or an organisation comes from the search of the shared record; a tool
+// gives its own `find` for anything else. The term goes in the
 // request body and is never kept.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
   SEARCH_TERM_MIN_CHARACTERS,
+  findParty,
   normaliseSearchTerm,
-  searchTerm,
 } from '@pixel-scientists/domain/platform/search';
 import { useEffect, useState } from 'react';
 
@@ -35,8 +35,7 @@ const DEBOUNCE_MS = 250;
 const findParties =
   (kind: PartyKind) =>
   async (term: string): Promise<readonly FoundPerson[]> => {
-    const found = await call(searchTerm, { body: { term, modules: ['party'] } });
-    if (found.audience !== 'staff') return [];
+    const found = await call(findParty, { body: { term } });
     return found.groups.flatMap((group) => group.results).filter((result) => result.kind === kind);
   };
 

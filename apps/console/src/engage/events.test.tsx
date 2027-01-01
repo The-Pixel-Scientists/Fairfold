@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { screen, within } from '@testing-library/react';
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ok } from '../programme/fixtures.ts';
 import { consoleSession, stubApi } from '../testing/api.ts';
@@ -207,6 +208,38 @@ describe('an event', () => {
       organisationId: ORGANISATION,
       status: 'spoke',
     });
+  });
+
+  it('says when a colleague has changed their part since, and saves it when asked to again', async () => {
+    const user = userEvent.setup();
+    const copies = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));
+    stubApi({
+      ...session(),
+      [api.read]: ok(event),
+      [api.change]: () =>
+        copies().length === 1
+          ? { status: staleProblem.status, body: { ...staleProblem, requestId: 'test' } }
+          : ok({ ...event, attendees: [{ ...event.attendees[0], status: 'spoke' }] }),
+    });
+    openConsole(`/northfield/communications/events/${EVENT}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Change Ada Synthetic' }));
+    const dialog = await screen.findByRole('dialog');
+    const part = within(dialog).getByLabelText<HTMLSelectElement>('Their part');
+    await user.selectOptions(part, 'spoke');
+    await user.click(within(dialog).getByRole('button', { name: 'Save change' }));
+    expect((await within(dialog).findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(part.value).toBe('spoke');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save change' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(copies()).toEqual([stamp, null]);
   });
 
   it('takes in sign-ups from its registration form and says what happened', async () => {

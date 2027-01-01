@@ -51,44 +51,61 @@ export const entryMessages = {
 export const entryRefusals = {
   tooSoon: (from: string) =>
     `Your organisation was not funded by this programme recently, so it can apply again from ${from}.`,
+  uninvited:
+    'This round is only for organisations we invite, and yours is no longer invited, so this application cannot be submitted.',
 } as const;
 
 const HIDDEN_IN_TEXT = /(?!\n)[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
+const rules = {
+  access: z.enum(roundAccesses, { error: entryMessages.access }),
+  reapplyAfterMonths: z
+    .int({ error: entryMessages.reapply })
+    .min(1, { error: entryMessages.reapply })
+    .max(120, { error: entryMessages.reapply })
+    .nullable(),
+  /** Who applies (#209). Left out, organisations. */
+  applicants: z.enum(roundApplicants, { error: entryMessages.applicants }).optional(),
+  /** For a round for individuals, whether a host organisation is asked for. Left out, none. */
+  host: z.enum(roundHosts).optional(),
+  /** How many people each applicant names to give a reference (ADR 0117). Left out, none. */
+  refereesWanted: z
+    .int({ error: referenceMessages.wanted })
+    .min(0, { error: referenceMessages.wanted })
+    .max(MAX_REFEREES_WANTED, { error: referenceMessages.wanted })
+    .optional(),
+};
+
+/** What the two schemas below both check. */
+function agree(
+  input: { access: RoundAccess; applicants?: string | undefined; host?: string | undefined },
+  context: z.core.$RefinementCtx,
+) {
+  const individuals = input.applicants === 'individuals';
+  if (individuals && input.access !== 'open') {
+    context.addIssue({
+      code: 'custom',
+      path: ['access'],
+      message: entryMessages.individualsOpen,
+    });
+  }
+  if (!individuals && (input.host ?? 'none') !== 'none') {
+    context.addIssue({ code: 'custom', path: ['host'], message: entryMessages.host });
+  }
+}
+
 export const roundEntryInputSchema = z
   .strictObject({
-    access: z.enum(roundAccesses, { error: entryMessages.access }),
+    ...rules,
     /** The round of expressions of interest that feeds this one; null for none. */
     interestRoundId: idSchema.nullable(),
-    reapplyAfterMonths: z
-      .int({ error: entryMessages.reapply })
-      .min(1, { error: entryMessages.reapply })
-      .max(120, { error: entryMessages.reapply })
-      .nullable(),
-    /** Who applies (#209). Left out, organisations. */
-    applicants: z.enum(roundApplicants, { error: entryMessages.applicants }).optional(),
-    /** For a round for individuals, whether a host organisation is asked for. Left out, none. */
-    host: z.enum(roundHosts).optional(),
-    /** How many people each applicant names to give a reference (ADR 0117). Left out, none. */
-    refereesWanted: z
-      .int({ error: referenceMessages.wanted })
-      .min(0, { error: referenceMessages.wanted })
-      .max(MAX_REFEREES_WANTED, { error: referenceMessages.wanted })
-      .optional(),
   })
-  .superRefine((input, context) => {
-    const individuals = input.applicants === 'individuals';
-    if (individuals && input.access !== 'open') {
-      context.addIssue({
-        code: 'custom',
-        path: ['access'],
-        message: entryMessages.individualsOpen,
-      });
-    }
-    if (!individuals && (input.host ?? 'none') !== 'none') {
-      context.addIssue({ code: 'custom', path: ['host'], message: entryMessages.host });
-    }
-  });
+  .superRefine(agree);
+
+/** The same in a programme's set-up file, which names the round that feeds it by its place in the file. */
+export const roundEntryFileSchema = z
+  .strictObject({ ...rules, interestRound: z.int().nonnegative().nullable() })
+  .superRefine(agree);
 
 export type RoundEntryInput = z.infer<typeof roundEntryInputSchema>;
 
@@ -138,6 +155,8 @@ export const interestInvitationSchema = z.object({
 
 export const roundEntrySchema = z.object({
   roundId: idSchema,
+  /** When the rules last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
   access: z.enum(roundAccesses),
   applicants: z.enum(roundApplicants).optional(),
   host: z.enum(roundHosts).optional(),
@@ -196,6 +215,7 @@ export const getRoundEntry = defineRoute({
 export const setRoundEntry = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rounds/:roundId/entry',
   summary: 'Set who may enter a round, the round that feeds it and when others may apply again',
   params: round,

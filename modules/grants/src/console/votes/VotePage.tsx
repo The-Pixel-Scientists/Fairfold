@@ -24,6 +24,7 @@ import {
   WhenLoaded,
   SaidNotice,
 } from '@pixel-scientists/ui';
+import { hasChanged, useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getVoteHistory, moveVote, updateVote, voteStates } from '../../contracts/index.ts';
@@ -214,29 +215,33 @@ function NextStep(props: PartProps) {
   return null;
 }
 
-function DetailsPanel({ vote, open, setOpen, canManage, onSaved }: PartProps) {
-  if (open === 'details') {
-    return (
-      <Panel title="How it works">
-        <VoteForm
-          label="Change how the vote works"
-          initial={voteDraft(vote)}
-          currency={vote.currency}
-          zone={`In the ${vote.timeZone} time zone`}
-          submit="Save"
-          save={async (body) => {
-            onSaved(
-              await call(updateVote, { params: { voteId: vote.id }, body }),
-              'The changes are saved.',
-            );
-          }}
-          onCancel={() => {
-            setOpen(null);
-          }}
-        />
-      </Panel>
-    );
-  }
+function DetailsForm({ vote, setOpen, onSaved }: PartProps) {
+  const opened = useOpened(vote);
+  return (
+    <Panel title="How it works">
+      <VoteForm
+        label="Change how the vote works"
+        initial={voteDraft(vote)}
+        currency={vote.currency}
+        zone={`In the ${vote.timeZone} time zone`}
+        submit="Save"
+        save={async (body) => {
+          const saved = await opened((options) =>
+            call(updateVote, { params: { voteId: vote.id }, body }, options),
+          );
+          onSaved(saved, 'The changes are saved.');
+        }}
+        onCancel={() => {
+          setOpen(null);
+        }}
+      />
+    </Panel>
+  );
+}
+
+function DetailsPanel(props: PartProps) {
+  const { vote, open, setOpen, canManage } = props;
+  if (open === 'details') return <DetailsForm {...props} />;
   return (
     <Panel
       title="How it works"
@@ -372,8 +377,11 @@ function Whole({ loaded }: { loaded: VoteDetail }) {
         },
         (error: unknown) => {
           setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+          // The buttons stand on the ballot as it was, so show the one a colleague left.
+          return hasChanged(error) ? loadVote(vote.id).then(setVote) : undefined;
         },
       )
+      .catch(() => undefined)
       .finally(() => {
         setBusy(false);
       });

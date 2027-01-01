@@ -63,7 +63,7 @@ export const subjectTables: Readonly<
   },
   'passport.received_person': {
     subjectColumn: 'person_id',
-    columns: ['tenant_id', 'id', 'received_id', ...entry, 'matched_by'],
+    columns: ['tenant_id', 'id', 'received_id', ...entry, 'matched_by', 'updated_at'],
   },
 };
 

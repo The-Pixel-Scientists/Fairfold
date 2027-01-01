@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,7 +13,7 @@ import {
   responseSummary,
   versionSummary,
 } from '../fixtures.test.ts';
-import { id, ok, openForms, problem, setUpFormsTests, stubApi } from '../harness.test.tsx';
+import { id, ok, openForms, problem, setUpFormsTests, stale, stubApi } from '../harness.test.tsx';
 import { formsMessages, responseExportSchema } from '../../contracts/index.ts';
 import { answerCell, downloadText, responsesFileName } from './Download.tsx';
 
@@ -45,7 +46,7 @@ const opening = {
   [`GET ${base}/response-totals*`]: ok(totals),
   [`GET ${base}/response-trend*`]: ok({ unit: 'day', points: [] }),
   [`GET ${base}/answer-summary*`]: ok({ responses: 0, more: false, questions: [] }),
-  [`GET ${base}/watch`]: ok({ howOften: 'off' }),
+  [`GET ${base}/watch`]: ok({ howOften: 'off', updatedAt: '1970-01-01T00:00:00.000Z' }),
 };
 
 describe('the responses page', () => {
@@ -371,7 +372,10 @@ describe('hearing about new responses', () => {
 
   it('saves the choice as it is made', async () => {
     const user = userEvent.setup();
-    const sent = stubApi({ ...opened, [`PUT ${base}/watch`]: ok({ howOften: 'daily' }) });
+    const sent = stubApi({
+      ...opened,
+      [`PUT ${base}/watch`]: ok({ howOften: 'daily', updatedAt: '2027-03-05T09:00:00Z' }),
+    });
     openForms(`/forms/${formId}/responses`);
 
     await user.selectOptions(
@@ -380,6 +384,34 @@ describe('hearing about new responses', () => {
     );
     expect(await screen.findByText('Saved.')).toBeTruthy();
     expect(sent.find(({ key }) => key.startsWith('PUT'))?.body).toEqual({ howOften: 'daily' });
+  });
+
+  it('shows what was chosen on another device, and saves over it when asked to again', async () => {
+    const user = userEvent.setup();
+    const elsewhere = { howOften: 'daily', updatedAt: '2027-03-05T09:00:00Z' };
+    let watch = { howOften: 'off', updatedAt: '1970-01-01T00:00:00.000Z' };
+    const sent = stubApi({
+      ...opened,
+      [`GET ${base}/watch`]: () => ok(watch),
+      [`PUT ${base}/watch`]: (_body, all) => {
+        if (all.filter(({ key }) => key.startsWith('PUT')).length > 1) {
+          return ok({ howOften: 'soon', updatedAt: '2027-03-05T10:00:00Z' });
+        }
+        watch = elsewhere;
+        return stale;
+      },
+    });
+    openForms(`/forms/${formId}/responses`);
+
+    const choice = await screen.findByLabelText<HTMLSelectElement>('Email me about new responses');
+    await user.selectOptions(choice, 'soon');
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(choice.value).toBe('daily');
+    await user.selectOptions(choice, 'soon');
+    expect(await screen.findByText('Saved.')).toBeTruthy();
+    expect(sent.filter(({ key }) => key.startsWith('PUT')).map(({ openedAt }) => openedAt)).toEqual(
+      ['1970-01-01T00:00:00.000Z', elsewhere.updatedAt],
+    );
   });
 
   it('puts the choice back and says so when it could not be saved', async () => {
@@ -434,6 +466,40 @@ describe('following one response up', () => {
       followUp: 'in_hand',
       assignedTo: ben.membershipId,
     });
+  });
+
+  it('shows what a colleague did since, keeps what was picked, and saves it when asked to again', async () => {
+    const user = userEvent.setup();
+    const url = `PUT /console/form-responses/${responseId}/follow-up`;
+    const theirs = { followUp: 'done', assignedTo: ben, updatedAt: '2027-03-04T09:00:00Z' };
+    let now = response();
+    const sent = stubApi({
+      ...opened,
+      [read]: () => ok(now),
+      [url]: (_body, all) => {
+        if (all.filter(({ key }) => key === url).length > 1) {
+          return ok(responseSummary({ followUp: 'in_hand', updatedAt: '2027-03-04T10:00:00Z' }));
+        }
+        now = response(theirs);
+        return stale;
+      },
+    });
+    openForms(`/forms/${formId}/responses/${responseId}`);
+
+    const panel = await screen.findByRole('region', { name: 'Follow-up' });
+    const state = within(panel).getByLabelText<HTMLSelectElement>('How far it has got');
+    await user.selectOptions(state, 'In hand');
+    await user.click(within(panel).getByRole('button', { name: 'Save follow-up' }));
+    expect(await within(panel).findByText(staleProblem.detail)).toBeTruthy();
+    expect(within(panel).getByText('With Ben Okoro')).toBeTruthy();
+    expect(state.value).toBe('in_hand');
+
+    await user.click(within(panel).getByRole('button', { name: 'Save follow-up' }));
+    expect(await within(panel).findByText('Saved.')).toBeTruthy();
+    expect(sent.filter(({ key }) => key === url).map(({ openedAt }) => openedAt)).toEqual([
+      response().updatedAt,
+      theirs.updatedAt,
+    ]);
   });
 
   it('adds a note under the ones already there, and refuses an empty one', async () => {
@@ -717,6 +783,17 @@ describe('answers at a glance', () => {
     expect(await screen.findByText('Downloaded 1 response.')).toBeTruthy();
     expect(sent.some(({ key }) => key === `GET ${base}/response-export`)).toBe(true);
     expect(created).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no download to somebody who may only read them', async () => {
+    stubApi({
+      ...opening,
+      [`GET ${base}/responses?view=received`]: ok({ responses: [], nextCursor: null }),
+    });
+    openForms(`/forms/${formId}/responses`, ['forms.responses.read']);
+
+    expect(await screen.findByText('No responses to show')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Download responses (CSV)' })).toBeNull();
   });
 });
 

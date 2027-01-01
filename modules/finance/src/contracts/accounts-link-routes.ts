@@ -71,6 +71,7 @@ const createAccountsLink = defineRoute({
 const setAccountsCredentials = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/payments/accounts-link/credentials',
   summary: 'Enter new credentials for the accounts package',
   body: accountsCredentialsSchema,
@@ -97,6 +98,7 @@ const finishAccountsSignIn = defineRoute({
 const setAccountsSettings = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/payments/accounts-link/settings',
   summary: 'Choose what is sent to the accounts package and where it goes',
   body: accountsLinkSettingsSchema,
@@ -131,6 +133,7 @@ const getAccountsChoices = defineRoute({
 const setAccountsMapping = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/payments/accounts-link/mappings',
   summary: 'Choose the account and category for a programme, a fund or a kind of money owed',
   body: accountsMappingInputSchema,
@@ -222,6 +225,7 @@ const putRightAccountsRecord = defineRoute({
 const setAccountsCodes = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/payments/accounts-link/codes',
   summary: "Enter the package's accounts and categories by hand, for a file to use",
   body: accountsCodesSchema,
@@ -231,6 +235,7 @@ const setAccountsCodes = defineRoute({
 const setAccountsLayout = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/payments/accounts-link/layout',
   summary: 'Choose the columns and formats of the file',
   body: fileLayoutSchema,

@@ -299,6 +299,7 @@ describe('listing the team', { timeout: 60_000 }, () => {
       email: 'grace@example.test',
       roles: ['tenant_admin'],
       status: 'active',
+      updatedAt: expect.any(String) as string,
     });
     expect(byId.get(unnamed.membershipId)).toMatchObject({
       name: null,
@@ -317,6 +318,7 @@ describe('listing the team', { timeout: 60_000 }, () => {
       'name',
       'roles',
       'status',
+      'updatedAt',
     ]);
   });
 
@@ -346,7 +348,13 @@ describe('listing the team', { timeout: 60_000 }, () => {
     expect(invitations.map((invitation) => invitation.id)).toContain(kept?.id);
     expect(invitations.map((invitation) => invitation.id)).not.toContain(old?.id);
     expect(invitations.map((invitation) => invitation.id)).not.toContain(gone?.id);
-    expect(Object.keys(invitations[0] ?? {}).sort()).toEqual(['email', 'expiresAt', 'id', 'roles']);
+    expect(Object.keys(invitations[0] ?? {}).sort()).toEqual([
+      'email',
+      'expiresAt',
+      'id',
+      'invitedBy',
+      'roles',
+    ]);
   });
 });
 
@@ -488,6 +496,7 @@ describe('changing a member', { timeout: 60_000 }, () => {
       email: 'rae@example.test',
       roles: ['programme_manager', 'reviewer'],
       status: 'active',
+      updatedAt: expect.any(String) as string,
     });
     expect((await state(member))?.roles).toEqual(['programme_manager', 'reviewer']);
     expect(await here()).toBe(true);

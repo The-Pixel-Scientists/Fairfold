@@ -119,6 +119,7 @@ export const responseSummary = (over: Record<string, unknown> = {}) => ({
   followUp: 'new',
   assignedTo: null,
   followedUpAt: null,
+  updatedAt: '2027-03-02T10:00:00Z',
   ...over,
 });
 

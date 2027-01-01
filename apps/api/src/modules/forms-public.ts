@@ -13,7 +13,7 @@ import { createHmac } from 'node:crypto';
 
 import { setLocalLockTimeout } from '@pixel-scientists/db';
 import type { AppRequestLimit } from '@pixel-scientists/db/generated/app';
-import { idempotencyProblems, type ProblemType } from '@pixel-scientists/domain/api';
+import { idempotencyProblems, staleProblem, type ProblemType } from '@pixel-scientists/domain/api';
 import { portalFormProblems, publicFormProblems } from '@pixel-scientists/forms/contracts';
 import type {
   PublicDependencies,
@@ -51,6 +51,9 @@ export const portalProblems: Record<keyof typeof portalFormProblems, () => Error
   full: () => problemOf(portalFormProblems.full, 'form_full'),
   answered: () => problemOf(portalFormProblems.answered, 'form_answered'),
 };
+
+/** For answers based on a draft that the person has saved again since, somewhere else. */
+export const draftChanged = (): Error => problemOf(staleProblem, 'record_changed');
 
 export const publicProblems: Record<PublicProblem, () => Error> = {
   form_changed: () => problemOf(publicFormProblems.formChanged, 'form_changed'),

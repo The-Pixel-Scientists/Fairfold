@@ -19,6 +19,7 @@ import {
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import {
@@ -125,6 +126,7 @@ function Candidates({
 }
 
 function OptionForm({ vote, setOpen, onSaved, option }: PartProps & { option: VoteOption | null }) {
+  const opened = useOpened({ updatedAt: option?.updatedAt ?? null });
   const [candidate, setCandidate] = useState<VoteCandidate | null>(null);
   const [draft, setDraft] = useState<OptionDraft>({
     title: option?.title ?? '',
@@ -144,10 +146,8 @@ function OptionForm({ vote, setOpen, onSaved, option }: PartProps & { option: Vo
       const { body, problems } = optionBody(draft, vote.kind, vote.currency);
       refuse(problems);
       if (option !== null) {
-        const saved = await call(changeVoteOption, {
-          params: { voteId: vote.id, voteOptionId: option.id },
-          body,
-        });
+        const params = { voteId: vote.id, voteOptionId: option.id };
+        const saved = await opened((options) => call(changeVoteOption, { params, body }, options));
         onSaved(saved, `${body.title} is saved.`);
         return;
       }
@@ -249,7 +249,11 @@ function Moves({
     const [moved = ''] = ids.splice(index, 1);
     ids.splice(other, 0, moved);
     run(
-      call(orderVoteOptions, { params: { voteId: vote.id }, body: { optionIds: ids } }),
+      call(
+        orderVoteOptions,
+        { params: { voteId: vote.id }, body: { optionIds: ids } },
+        typeof vote.optionsUpdatedAt === 'string' ? { openedAt: vote.optionsUpdatedAt } : {},
+      ),
       `${option.title} is now number ${String(other + 1)}.`,
     );
   };
@@ -335,6 +339,7 @@ export function BallotPanel(props: PartProps) {
                         {vote.kind === 'budget' && option.costMinor === null && (
                           <Tag tone="warning">No cost yet</Tag>
                         )}
+                        {option.withdrawn === true && <Tag tone="warning">Withdrawn</Tag>}
                         <Tag tone={option.agreed ? 'success' : 'warning'}>
                           {option.agreed ? 'Wording agreed' : 'Wording not agreed yet'}
                         </Tag>

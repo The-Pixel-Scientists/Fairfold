@@ -2,20 +2,22 @@
 //
 // The decision routes' handlers. A decision stays with its group and
 // meeting, and is corrected or removed until that meeting's minutes are
-// approved. Where votes are named, each voter is someone who sits, or sat,
+// approved. One recorded from a proposal keeps the wording and the votes the
+// group gave it (ADR 0091), so only its outcome and date are corrected. Where votes are named, each voter is someone who sits, or sat,
 // on the group, the counts are worked out from the names, and the names are
 // replaced together. Audit events name the decision, its outcome, date and
 // counts, never its wording or who voted which way.
 //
 // A decision may name the organisations it is about (migration 0219). Each
 // named vote is then checked against the register of interests: an
-// interest in one of those organisations that held on the decision's date
-// is a conflict. Under the group's 'stop' rule such a member can only be
+// interest in one of those organisations that held on the decision's date,
+// or when the member answered a proposal, is a conflict. Under the group's 'stop' rule such a member can only be
 // recorded as taking no part; under 'warn' their vote stands once the
 // person recording it confirms it. Either way the vote keeps the interest
 // it was checked against.
 
 import {
+  decisionApproves,
   governanceMessages,
   governanceRefusals,
   tally,
@@ -65,6 +67,14 @@ const selectDecisions = (db: GovernanceDb) =>
       'd.votes_abstained',
       'd.created_at',
       'd.updated_at',
+      eb
+        .exists(
+          eb
+            .selectFrom('governance.proposal as p')
+            .select('p.id')
+            .whereRef('p.decision_id', '=', 'd.id'),
+        )
+        .as('proposed'),
     ]);
 
 type DecisionRow = Awaited<
@@ -143,6 +153,7 @@ const toDecision = (
   id: row.id,
   boardId: row.board_id,
   meetingId: row.meeting_id,
+  proposed: Boolean(row.proposed),
   title: row.title,
   text: row.body,
   outcome: row.outcome,
@@ -201,6 +212,20 @@ const sameVotes = (
 const sameSubjects = (before: readonly SubjectRow[], after: readonly string[]) =>
   before.length === after.length &&
   after.every((id) => before.some((row) => row.organisation_id === id));
+
+/**
+ * Who voted which way, and the organisations a decision was about, as they
+ * stood before a change: a line for each, by id. Somebody erased since is
+ * named by nothing here, as in the record's own votes.
+ */
+const votesBefore = (votes: readonly VoteRow[]) => ({
+  'governance.vote.choice': votes.map((vote) => `${vote.person_id} ${vote.choice}`).join('\n'),
+});
+const subjectsBefore = (subjects: readonly SubjectRow[]) => ({
+  'governance.decision_subject.organisation_id': subjects
+    .map((subject) => subject.organisation_id)
+    .join('\n'),
+});
 
 /** Each organisation is on the shared record. */
 export async function checkSubjects(
@@ -279,19 +304,25 @@ export function decisionHandlers(deps: GovernanceDependencies) {
 
   /**
    * The interest each named voter is checked against, refused where the
-   * group's rule stops them voting, or warns and nobody confirmed.
+   * group's rule stops them voting, or warns and nobody confirmed. One a
+   * member had when they answered a proposal is `held`: it stays with their
+   * vote, whatever the decision's date.
    */
   async function checkConflicts(
     tx: Tx,
     board: BoardRow,
     { namedVotes, subjectIds, decidedOn, conflictsConfirmed }: DecisionUpdate,
+    held: ReadonlyMap<string, string> = new Map(),
   ): Promise<ReadonlyMap<string, string>> {
-    const conflicts = await conflictsOn(
-      tx,
-      namedVotes.map(({ personId }) => personId),
-      subjectIds,
-      decidedOn,
-    );
+    const conflicts = new Map([
+      ...(await conflictsOn(
+        tx,
+        namedVotes.map(({ personId }) => personId),
+        subjectIds,
+        decidedOn,
+      )),
+      ...held,
+    ]);
     const voting = namedVotes.filter(
       (vote) => vote.choice !== 'recused' && conflicts.has(vote.personId),
     );
@@ -394,11 +425,10 @@ export function decisionHandlers(deps: GovernanceDependencies) {
   const getDecision = async ({ tx, input }: Args<DecisionParams>): Promise<Decision> =>
     one(tx, await readDecision(tx, input.params.decisionId));
 
-  async function createDecision({
-    tx,
-    context,
-    input,
-  }: Args<{ body: DecisionInput }>): Promise<Decision> {
+  async function createDecision(
+    { tx, context, input }: Args<{ body: DecisionInput }>,
+    held?: ReadonlyMap<string, string>,
+  ): Promise<Decision> {
     const actor = context.membership.id;
     const { boardId, meetingId } = input.body;
     const board = await readBoardRow(tx, boardId, 'share');
@@ -417,7 +447,7 @@ export function decisionHandlers(deps: GovernanceDependencies) {
     }
     await checkVoters(tx, boardId, input.body.namedVotes);
     await checkSubjects(deps, tx, input.body.subjectIds);
-    const conflicts = await checkConflicts(tx, board, input.body);
+    const conflicts = await checkConflicts(tx, board, input.body, held);
     const values = written(input.body);
     const { id } = await governanceDb(tx)
       .insertInto('governance.decision_record')
@@ -451,6 +481,51 @@ export function decisionHandlers(deps: GovernanceDependencies) {
     return one(tx, await readDecision(tx, id));
   }
 
+  /** The outcome and date alone: what the group was asked, and how each member answered, stay. */
+  async function correctProposed(
+    { tx, context }: Args<unknown>,
+    found: DecisionRow,
+    asked: DecisionUpdate,
+  ): Promise<Decision> {
+    const values = written(asked);
+    const votes = await votesOf(tx, [found.id]);
+    const kept =
+      values.title === found.title &&
+      values.body === found.body &&
+      values.votes_for === found.votes_for &&
+      values.votes_against === found.votes_against &&
+      values.votes_abstained === found.votes_abstained &&
+      sameVotes(
+        votes,
+        asked.namedVotes,
+        new Map(
+          votes.flatMap(({ person_id: personId, conflict_interest_id: interestId }) =>
+            interestId === null ? [] : [[personId, interestId]],
+          ),
+        ),
+      ) &&
+      sameSubjects(await subjectsOf(tx, [found.id]), asked.subjectIds);
+    if (!kept) throw deps.refuse(409, governanceRefusals.decisionProposed);
+    const { outcome, decided_on } = values;
+    const changes = changesBetween(
+      'governance.decision_record',
+      { ...found },
+      { outcome, decided_on },
+    );
+    if (Object.keys(changes).length === 0) return one(tx, found);
+    await governanceDb(tx)
+      .updateTable('governance.decision_record')
+      .set({ outcome, decided_on, updated_by: context.membership.id })
+      .where('id', '=', found.id)
+      .execute();
+    await context.audit.record({
+      action: 'governance.decision_record.corrected',
+      entityId: found.id,
+      changes,
+    });
+    return one(tx, await readDecision(tx, found.id));
+  }
+
   async function updateDecision({
     tx,
     context,
@@ -458,14 +533,17 @@ export function decisionHandlers(deps: GovernanceDependencies) {
   }: Args<DecisionParams & { body: DecisionUpdate }>): Promise<Decision> {
     const { decisionId } = input.params;
     const { row: found, board } = await openDecision(tx, decisionId);
+    if (found.proposed) return correctProposed({ tx, context, input }, found, input.body);
     const { namedVotes, subjectIds } = input.body;
     await checkVoters(tx, found.board_id, namedVotes);
     await checkSubjects(deps, tx, subjectIds);
     const conflicts = await checkConflicts(tx, board, input.body);
     const values = written(input.body);
     const changes = changesBetween('governance.decision_record', { ...found }, values, ['body']);
-    const revoted = !sameVotes(await votesOf(tx, [decisionId]), namedVotes, conflicts);
-    const resubjected = !sameSubjects(await subjectsOf(tx, [decisionId]), subjectIds);
+    const votes = await votesOf(tx, [decisionId]);
+    const subjects = await subjectsOf(tx, [decisionId]);
+    const revoted = !sameVotes(votes, namedVotes, conflicts);
+    const resubjected = !sameSubjects(subjects, subjectIds);
     if (Object.keys(changes).length === 0 && !revoted && !resubjected) return one(tx, found);
     await governanceDb(tx)
       .updateTable('governance.decision_record')
@@ -478,7 +556,7 @@ export function decisionHandlers(deps: GovernanceDependencies) {
         .where('decision_id', '=', decisionId)
         .execute();
       await writeVotes(tx, decisionId, namedVotes, conflicts);
-      // Named without its values: who voted which way is in the record, not the log.
+      // Named without its values: who voted which way is not for the log. It is kept beside it.
       changes['governance.vote.choice'] = {};
       if (conflicts.size > 0) changes['governance.vote.conflict_interest_id'] = {};
     }
@@ -494,6 +572,13 @@ export function decisionHandlers(deps: GovernanceDependencies) {
       action: 'governance.decision_record.corrected',
       entityId: decisionId,
       changes,
+      earlier: {
+        ...(changes['governance.decision_record.body'] !== undefined && {
+          'governance.decision_record.body': found.body,
+        }),
+        ...(revoted && votesBefore(votes)),
+        ...(resubjected && subjectsBefore(subjects)),
+      },
     });
     return one(tx, await readDecision(tx, decisionId));
   }
@@ -501,6 +586,8 @@ export function decisionHandlers(deps: GovernanceDependencies) {
   async function removeDecision({ tx, context, input }: Args<DecisionParams>): Promise<undefined> {
     const { decisionId } = input.params;
     const { row: found } = await openDecision(tx, decisionId);
+    const votes = await votesOf(tx, [decisionId]);
+    const subjects = await subjectsOf(tx, [decisionId]);
     await reopenProposal(tx, context, decisionId);
     await governanceDb(tx)
       .deleteFrom('governance.decision_record')
@@ -512,8 +599,15 @@ export function decisionHandlers(deps: GovernanceDependencies) {
       changes: {
         'governance.decision_record.board_id': { before: found.board_id },
         'governance.decision_record.meeting_id': { before: found.meeting_id },
+        'governance.decision_record.title': { before: found.title },
         'governance.decision_record.outcome': { before: found.outcome },
         'governance.decision_record.decided_on': { before: found.decided_on },
+      },
+      // Written after the row has gone, so what it said stays as long as the event does.
+      earlier: {
+        'governance.decision_record.body': found.body,
+        ...votesBefore(votes),
+        ...subjectsBefore(subjects),
       },
     });
     return undefined;
@@ -537,6 +631,10 @@ export interface DecisionLabel {
   readonly decidedOn: string;
   readonly board: string;
   readonly boardId: string;
+  /** Whether it approves what it is about: a refusal, a deferral or a lost vote does not. */
+  readonly approves: boolean;
+  /** The organisations it names as its subject; empty when it names none. */
+  readonly organisationIds: readonly string[];
 }
 
 /**
@@ -559,11 +657,23 @@ export async function decisionLabels(
       eb.cast<string>('d.decided_on', 'text').as('decided_on'),
       'b.name as board',
       'b.id as board_id',
+      'd.votes_for',
+      'd.votes_against',
     ])
     .orderBy('d.decided_on', 'desc')
     .orderBy('d.id');
   query = ids === undefined ? query.limit(limit) : query.where('d.id', 'in', [...ids]);
   const rows = await query.execute();
+  if (rows.length === 0) return [];
+  const about = await governanceDb(tx)
+    .selectFrom('governance.decision_subject')
+    .select(['decision_id', 'organisation_id'])
+    .where(
+      'decision_id',
+      'in',
+      rows.map((row) => row.id),
+    )
+    .execute();
   return rows.map((row) => ({
     id: row.id,
     title: row.title,
@@ -571,5 +681,14 @@ export async function decisionLabels(
     decidedOn: row.decided_on,
     board: row.board,
     boardId: row.board_id,
+    approves: decisionApproves(
+      row.outcome,
+      row.votes_for === null || row.votes_against === null
+        ? null
+        : { for: row.votes_for, against: row.votes_against },
+    ),
+    organisationIds: about
+      .filter((subject) => subject.decision_id === row.id)
+      .map((subject) => subject.organisation_id),
   }));
 }

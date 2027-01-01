@@ -40,7 +40,7 @@ export function peopleHandlers(deps: PeopleDependencies) {
 
 export { peopleApprovalKinds } from './approvals.ts';
 export { peopleSubjectRules } from './audit.ts';
-export { blindResponses } from './blind.ts';
+export { appliedJobs, blindResponses } from './blind.ts';
 export { panelCalendar } from './calendar.ts';
 export { clearDueCandidates } from './clearing.ts';
 export type { PeopleContext, PeopleDependencies } from './context.ts';
@@ -50,6 +50,7 @@ export {
   recruitmentMonitoringYears,
   recruitmentYearOf,
 } from './monitoring-counts.ts';
+export { offerCheckChange, questionsChange, sheetChange } from './last-changes.ts';
 export { sendCandidateNotice } from './notices.ts';
 export { refereeHandlers } from './references.ts';
 export type { RefereeLink } from './references.ts';

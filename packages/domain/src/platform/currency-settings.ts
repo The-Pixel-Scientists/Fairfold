@@ -49,6 +49,8 @@ export const currencySettingsSchema = z.strictObject({
   base: z.string(),
   awardCurrencies: z.array(z.string()),
   baseFixed: z.boolean(),
+  /** When any of the organisation's own settings last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type CurrencySettings = z.infer<typeof currencySettingsSchema>;
@@ -112,6 +114,7 @@ export const getCurrencySettings = defineRoute({
 export const updateCurrencySettings = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/currencies',
   summary: 'Change the base currency and the currencies the funder awards in',
   body: currencySettingsInputSchema,

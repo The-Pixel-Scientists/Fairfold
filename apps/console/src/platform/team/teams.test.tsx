@@ -91,7 +91,7 @@ describe('the teams page', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Show archived teams' }));
     const archived = within(screen.getByRole('row', { name: /Legacy panel/ }));
     expect(archived.getByText('Archived')).toBeTruthy();
-    expect(archived.queryByRole('button')).toBeNull();
+    expect(archived.queryByRole('button', { name: /^(Rename|Archive)/ })).toBeNull();
     await expectTitle('Teams – Fairfold console');
   });
 
@@ -227,6 +227,7 @@ describe('the teams page', () => {
     await user.click(screen.getByRole('button', { name: 'Archive Casework' }));
     const confirm = within(await screen.findByRole('dialog', { name: 'Archive Casework?' }));
     expect(confirm.getByText(/will no longer see records assigned to it/)).toBeTruthy();
+    expect(confirm.getByText(/is left with nobody who can open it/)).toBeTruthy();
     await user.click(confirm.getByRole('button', { name: 'Archive team' }));
 
     expect(await screen.findByText('Team Casework is archived.')).toBeTruthy();
@@ -234,6 +235,20 @@ describe('the teams page', () => {
       expect(screen.queryByRole('row', { name: /Casework/ })).toBeNull();
     });
     await expectFocusKept();
+  });
+
+  it('restores an archived team (#1159)', async () => {
+    const user = userEvent.setup();
+    await openTeams({
+      [`POST /console/teams/${legacy.id}/restore`]: ok({ ...legacy, archivedAt: null }),
+    });
+    await user.click(screen.getByRole('checkbox', { name: 'Show archived teams' }));
+    await user.click(screen.getByRole('button', { name: 'Restore Legacy panel' }));
+    const confirm = within(await screen.findByRole('dialog', { name: 'Restore Legacy panel?' }));
+    await user.click(confirm.getByRole('button', { name: 'Restore team' }));
+
+    expect(await screen.findByText('Team Legacy panel is restored.')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Archive Legacy panel' })).toBeTruthy();
   });
 
   it('keeps focus on the message after creating the first team from the empty state', async () => {

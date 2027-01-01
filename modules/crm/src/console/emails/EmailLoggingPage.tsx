@@ -20,6 +20,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column, TagTone } from '@pixel-scientists/ui';
+import { hasChanged } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import type { MailLogSettings } from '../../contracts/index.ts';
@@ -89,10 +90,24 @@ function Address({
     setPending(true);
     setProblem(null);
     try {
-      const next = await stepUp.run(() => saveMailLog({ enabled, newAddress }));
+      const next = await stepUp.run(() =>
+        saveMailLog(
+          { enabled, newAddress },
+          settings.updatedAt === null ? {} : { openedAt: settings.updatedAt },
+        ),
+      );
       if (next !== null) onChanged(next, said);
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+      // There is no form here to keep, so what is there now is shown and the next press goes by that.
+      if (hasChanged(error)) {
+        await loadMailLog().then(
+          (now) => {
+            onChanged(now, '');
+          },
+          () => undefined,
+        );
+      }
     } finally {
       setPending(false);
     }

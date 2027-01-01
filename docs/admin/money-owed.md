@@ -11,11 +11,11 @@ record. To send it there, see [Your accounts package](accounts-package.md).
 
 ## Who can do what
 
-| Task                                                                                                        | Permission                                  | Roles that have it                                   |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------- |
-| See what is owed, what came in and who was chased                                                           | View payment requests and payment runs      | Prepare payments, Approve payments, Release payments |
+| Task                                                                                                        | Permission                                           | Roles that have it                                   |
+| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| See what is owed, what came in and who was chased                                                           | View payment requests and payment runs               | Prepare payments, Approve payments, Release payments |
 | Record money owed, agree dates, record money in, chase, ask for a write-off, change the kinds and reminders | Record money owed back, what comes in, and reminders | Prepare payments                                     |
-| Approve or reject a write-off                                                                               | Approve writing off money owed| Approve payments                                     |
+| Approve or reject a write-off                                                                               | Approve writing off money owed                       | Approve payments                                     |
 
 Nobody can approve a write-off they asked for, whatever roles they hold.
 
@@ -25,7 +25,9 @@ Nobody can approve a write-off they asked for, whatever roles they hold.
    money owed on a grant you can also start from **Owed back** on the grant's
    page.
 2. Find who owes it. If they had grants from you, choose which one this is
-   about. What comes in is then recorded on that grant too.
+   about. What comes in is then recorded on that grant too. Together, the
+   records for one grant cannot come to more than was paid on it and has not
+   come back.
 3. Choose the kind and say why it is owed. This is for your own records and
    never goes in a reminder.
 4. Give the amount and the date, or several dates. **Split it into equal
@@ -63,11 +65,18 @@ Choose **Write off what is left** and say why. Someone else has to approve
 it. Until then the money is still owed. One approval is needed to start
 with. To ask for more, choose **Settings**, **Approvals**.
 
-If it was never owed, choose **Cancel this record** instead. You can only do
-that before any money has come in.
+If it was never owed, choose **It was not owed: cancel this** instead. You can
+only do that before any money has come in, and before anyone has asked for a
+write-off. After that, ask for the write-off again and say it was not owed,
+so that someone else agrees.
 
-A write-off changes nothing in your accounts package. Write the invoice off
-there as well.
+To see what was written off or cancelled, by whom and why, choose **Written
+off or cancelled** under **Show** in the list.
+
+A write-off changes nothing that is already in your accounts package. Write
+the invoice off there as well. Something written off before it was sent is
+left out, unless part of it came in: then the invoice says that the rest was
+written off.
 
 ## Your own words
 

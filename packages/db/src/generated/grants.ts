@@ -59,6 +59,17 @@ export interface GrantsAgreement {
   updated_by: string;
 }
 
+export interface GrantsAgreementOffer {
+  agreement_id: string;
+  id: Generated<string>;
+  offer: number;
+  offered_at: Timestamp;
+  offered_by: string;
+  signatures_needed: number;
+  tenant_id: string;
+  terms: string;
+}
+
 export interface GrantsAgreementSetting {
   id: Generated<string>;
   signatures_needed: number;
@@ -87,6 +98,7 @@ export interface GrantsApplication {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   custom: Generated<Json>;
+  custom_changed_at: Timestamp | null;
   external_reference: string | null;
   form_version_id: string;
   host_organisation_id: string | null;
@@ -119,6 +131,7 @@ export interface GrantsApplicationColleague {
   may_submit: Generated<boolean>;
   person_id: string | null;
   tenant_id: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface GrantsApplicationCountry {
@@ -139,6 +152,7 @@ export interface GrantsApplicationFile {
   field_id: string;
   file_id: string;
   id: Generated<string>;
+  removed_at: Timestamp | null;
   tenant_id: string;
 }
 
@@ -281,6 +295,7 @@ export interface GrantsAwardCondition {
   state: Generated<string>;
   tenant_id: string;
   title: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface GrantsBudgetLine {
@@ -295,6 +310,7 @@ export interface GrantsBudgetLine {
   position: number;
   quarter: number | null;
   tenant_id: string;
+  updated_at: Generated<Timestamp>;
   year: number;
 }
 
@@ -764,6 +780,7 @@ export interface GrantsPayment {
   requested_at: Timestamp | null;
   requested_by: string | null;
   tenant_id: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface GrantsProgramme {
@@ -1245,6 +1262,16 @@ export interface GrantsStageTransition {
   to_stage_id: string;
 }
 
+export interface GrantsSubmittedAnswers {
+  answers: Json;
+  answers_version: number;
+  application_id: string;
+  id: Generated<string>;
+  kept_at: Generated<Timestamp>;
+  revision_id: string;
+  tenant_id: string;
+}
+
 export interface GrantsTaskTemplate {
   assign_to: Generated<string>;
   assignee_id: string | null;
@@ -1410,6 +1437,7 @@ export interface GrantsVoteVoter {
 export interface DB {
   'grants.adjustment': GrantsAdjustment;
   'grants.agreement': GrantsAgreement;
+  'grants.agreement_offer': GrantsAgreementOffer;
   'grants.agreement_setting': GrantsAgreementSetting;
   'grants.agreement_signature': GrantsAgreementSignature;
   'grants.application': GrantsApplication;
@@ -1498,6 +1526,7 @@ export interface DB {
   'grants.stage': GrantsStage;
   'grants.stage_move': GrantsStageMove;
   'grants.stage_transition': GrantsStageTransition;
+  'grants.submitted_answers': GrantsSubmittedAnswers;
   'grants.task_template': GrantsTaskTemplate;
   'grants.variation': GrantsVariation;
   'grants.variation_request': GrantsVariationRequest;

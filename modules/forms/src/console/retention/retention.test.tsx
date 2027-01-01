@@ -18,6 +18,7 @@ const kept = {
   respondents: form.respondents,
   status: form.status,
   retentionMonths: form.retentionMonths,
+  updatedAt: form.updatedAt,
 };
 
 const list = 'GET /console/form-retention';

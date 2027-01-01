@@ -21,7 +21,7 @@ import {
   useTenantTimeZone,
   WhenLoaded,
 } from '@pixel-scientists/ui';
-import { useOpened } from '@pixel-scientists/ui/tool';
+import { hasChanged, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -113,6 +113,7 @@ function MinutesDialog({
 function MeetingView({ initial }: { initial: MeetingPageData }) {
   const [data, setData] = useState(initial);
   const [open, setOpen] = useState<'edit' | 'minutes' | 'approve' | null>(null);
+  const [problem, setProblem] = useState('');
   const { meeting, board, members, decisions } = data;
   const today = todayIn(useTenantTimeZone());
   const approved = meeting.minutesApprovedAt !== null;
@@ -123,6 +124,7 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
   };
   const reload = async () => {
     setData(await loadMeetingPage(meeting.id));
+    setProblem('');
   };
   // A dialog closes and the page is drawn again, so what it did is said in words.
   const announce = useAnnounce();
@@ -173,6 +175,9 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
           </div>
         }
       />
+      <p role="alert" className="text-body font-medium text-danger empty:hidden">
+        {problem}
+      </p>
       {approved && (
         <Notice tone="success" title="The minutes are approved">
           Approved on {formatDay(meeting.minutesApprovedAt ?? '')}. The meeting, its agenda and its
@@ -300,7 +305,21 @@ function MeetingView({ initial }: { initial: MeetingPageData }) {
           submit="Approve minutes"
           onClose={close}
           action={async () => {
-            await call(approveMinutes, { params: { meetingId: meeting.id } });
+            try {
+              await call(
+                approveMinutes,
+                { params: { meetingId: meeting.id } },
+                { openedAt: meeting.updatedAt },
+              );
+            } catch (error) {
+              if (!hasChanged(error)) throw error;
+              close();
+              await reload();
+              setProblem(
+                'This meeting has changed since you opened it, so its minutes are not approved. Read what they say now, then approve them.',
+              );
+              return;
+            }
             announce('Minutes approved.');
             close();
             await reload();

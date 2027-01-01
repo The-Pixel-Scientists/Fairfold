@@ -231,6 +231,7 @@ export interface PassportReceivedPerson {
   role: string;
   started_on: Timestamp | null;
   tenant_id: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface PassportReceivedProfile {

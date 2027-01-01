@@ -76,6 +76,7 @@ const response = {
   files: [],
   complete: false,
   savedAt: null,
+  updatedAt: null,
 };
 
 const summary = {
@@ -126,6 +127,7 @@ const organisationReads: Record<string, Handler> = {
         status: 'complete',
         savedAt: publishedAt,
         completedAt: publishedAt,
+        concerns: { no: 0, ranOut: 0 },
         expiresOn: '2027-12-01',
         rating: null,
       },
@@ -152,6 +154,7 @@ function stub(
             name: 'Governance checks',
             versionId: uuid(10),
             complete: false,
+            concerns: { no: 0, ranOut: 0 },
             savedAt: null,
           },
         ],
@@ -166,7 +169,7 @@ function stub(
       }),
       'GET /console/visits': ok({ visits: [summary], nextCursor: null }),
       'GET /console/visit-choices': ok({ members: [], checklists: [] }),
-      'POST /console/search': ok(search),
+      'POST /console/party-search': ok(search),
       ...more,
     },
   );

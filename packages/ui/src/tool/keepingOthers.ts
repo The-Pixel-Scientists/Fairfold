@@ -12,7 +12,8 @@ import { ProblemError, staleProblem } from '@pixel-scientists/domain/api';
 import type { OpenedAt } from './useOpened.ts';
 
 interface Settings {
-  readonly updatedAt: string | null;
+  /** Null before any are saved; left out by a server that does not say. */
+  readonly updatedAt?: string | null | undefined;
 }
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -149,7 +150,7 @@ export function keepingOthers<S extends Settings, I>({
   return async function save(opened, changes) {
     const body: I = { ...input(opened), ...changes };
     // With none saved yet there is no time to send, so look first.
-    let current = opened.updatedAt === null ? await load() : opened;
+    let current = typeof opened.updatedAt === 'string' ? opened : await load();
     for (let tries = 1; ; tries += 1) {
       const { value, clashes } = merged(input(opened), body, input(current));
       if (clashes.some((clash) => told.get(opened)?.has(clash) !== true)) {
@@ -159,7 +160,7 @@ export function keepingOthers<S extends Settings, I>({
       }
       try {
         const { updatedAt } = current;
-        return await send(value as I, updatedAt === null ? {} : { openedAt: updatedAt });
+        return await send(value as I, typeof updatedAt === 'string' ? { openedAt: updatedAt } : {});
       } catch (error) {
         const stale = error instanceof ProblemError && error.type === staleProblem.type;
         if (!stale || tries === TRIES) throw error;

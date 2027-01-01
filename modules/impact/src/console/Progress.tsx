@@ -5,7 +5,7 @@ import type { Column } from '@pixel-scientists/ui';
 
 import type { Framework, FrameworkSummary } from '../contracts/index.ts';
 import { None, Section } from './Page.tsx';
-import { formatDay, formatFigure, progressPercent } from './words.ts';
+import { countedWords, formatDay, formatFigure, progressPercent } from './words.ts';
 
 type Indicator = Framework['indicators'][string];
 
@@ -65,21 +65,30 @@ const columns: readonly Column<Row>[] = [
     align: 'end',
     cell: ({ indicator, summary }) => {
       const percent = progressPercent(summary, indicator.direction);
-      if (percent === null) return <None />;
+      const counted = countedWords(summary, indicator);
+      const said = counted !== null && (
+        <span className="block max-w-64 text-sm break-words whitespace-normal text-muted">
+          {counted}
+        </span>
+      );
+      if (percent === null) return said === false ? <None /> : said;
       // A small bar beside the words, so the column reads at a glance; the words carry it.
       return (
-        <span className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="forced-outline h-2 w-16 overflow-hidden rounded-full bg-sunken ring-1 ring-divider ring-inset"
-          >
+        <>
+          <span className="inline-flex items-center gap-2">
             <span
-              className={`forced-mark block h-full rounded-full ${percent >= 100 ? 'bg-success' : 'bg-accent'}`}
-              style={{ width: `${String(Math.min(100, Math.max(0, percent)))}%` }}
-            />
+              aria-hidden="true"
+              className="forced-outline h-2 w-16 overflow-hidden rounded-full bg-sunken ring-1 ring-divider ring-inset"
+            >
+              <span
+                className={`forced-mark block h-full rounded-full ${percent >= 100 ? 'bg-success' : 'bg-accent'}`}
+                style={{ width: `${String(Math.min(100, Math.max(0, percent)))}%` }}
+              />
+            </span>
+            {`${String(percent)}% of the way`}
           </span>
-          {`${String(percent)}% of the way`}
-        </span>
+          {said}
+        </>
       );
     },
   },

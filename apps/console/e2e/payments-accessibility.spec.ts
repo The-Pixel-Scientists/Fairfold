@@ -70,6 +70,7 @@ const approval = (requiredApprovals: number) => ({
   approvals: 0,
   requiredApprovals,
   canDecide: true,
+  needsAuthority: false,
 });
 
 const run = {
@@ -84,6 +85,7 @@ const run = {
       dueOn: '2027-02-26',
       reference: 'FF0000000000',
       newAccount: true,
+      sameDetailsElsewhere: false,
       source: { module: 'grants', kind: 'award_payment', id: uuid(110) },
     },
   ],
@@ -187,6 +189,7 @@ const states = [
                 requestId: uuid(12),
                 payeeName: 'Quarry Road Youth Club',
                 newAccount: false,
+                sameDetailsElsewhere: false,
               },
             ],
             approval: null,

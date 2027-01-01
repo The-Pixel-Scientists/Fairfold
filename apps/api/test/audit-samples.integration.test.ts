@@ -11,6 +11,7 @@ import { auditMessages } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { accepted, declined, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
+import { earlierWordsOf, expectOlderCopyRefused } from './grants-older-copy.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { expectLooksMissing } from './support.ts';
 
@@ -169,6 +170,23 @@ describe('audit samples', () => {
     );
     expect(events).toHaveLength(1);
     expect(JSON.stringify(events[0]?.changes)).not.toContain('invoices');
+  });
+
+  it('refuses an outcome written over one recorded since, and keeps the note it replaced (ADR 0089)', async () => {
+    const { programmeId } = await grantsMade();
+    const sample = await drawn({ title: 'Two people', rules: { programmeId }, size: 1 });
+    const grant = sample.grants[0]?.submission.id ?? '';
+    const audited = (note: string) => ({ outcome: 'issues_found', note });
+    await expectOlderCopyRefused<{ grants: { updatedAt?: string }[] }>(t, {
+      member: t.managerA,
+      url: `${SAMPLES}/${sample.id}/grants/${grant}`,
+      read: `${SAMPLES}/${sample.id}`,
+      bodies: [audited('Two invoices missing.'), audited('One invoice missing.')],
+      timeOf: ({ grants }) => grants[0]?.updatedAt,
+    });
+    expect(await earlierWordsOf(t, grant)).toEqual([
+      { field_id: 'grants.audit_sample_grant.note', value: 'Two invoices missing.' },
+    ]);
   });
 
   it('shows another tenant nothing', async () => {

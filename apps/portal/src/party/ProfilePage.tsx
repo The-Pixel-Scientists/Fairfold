@@ -17,7 +17,7 @@ import { callApi } from '../api.ts';
 import { SubmitButton } from '../auth/fields.tsx';
 import { Screen } from '../auth/Screen.tsx';
 import { ACCOUNT_PATH, HOME_PATH } from '../paths.ts';
-import { useDraft } from './drafts.ts';
+import { useDraft, useOpenedDraft } from './drafts.ts';
 import { EverythingElse, KeptNote, ReadPage, RestoredNotice, homeCrumb } from './parts.tsx';
 import { savedPath } from './Saved.tsx';
 import { useRead } from './useRead.ts';
@@ -44,10 +44,11 @@ function valuesOf(profile: Profile): Values {
 
 function ProfileForm({ profile }: { profile: Profile }) {
   const navigate = useNavigate();
-  const draft = useDraft('profile', valuesOf(profile));
+  const draft = useDraft('profile', valuesOf(profile), profile.updatedAt);
+  const opened = useOpenedDraft(draft);
   const { values } = draft;
   const form = useSubmit(FIELDS, async () => {
-    await callApi(updateProfile, { body: values });
+    await opened((options) => callApi(updateProfile, { body: values }, options));
     draft.discard();
     navigate(savedPath(HOME_PATH, 'details'));
   });
@@ -67,7 +68,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
           ]}
         />
         <p className="text-body text-muted">
-          This is the address you sign in with. You cannot change it here.
+          This is the address you sign in with. If you change that, it changes here too.
         </p>
         {/* The only way to that page: without it, extra security could not be found. */}
         <p className="text-body text-muted">

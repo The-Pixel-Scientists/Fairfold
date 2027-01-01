@@ -18,6 +18,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import { dashboardSharing, MAX_DASHBOARD_TILES } from '../../contracts/index.ts';
@@ -201,6 +202,7 @@ function Form({
     if (savedId !== null) navigate(insightPath('dashboard', { id: savedId }));
   }, [savedId, navigate]);
 
+  const opened = useOpened(before);
   const form = useSubmit(FIELDS, async () => {
     const body = {
       name: draft.name,
@@ -214,7 +216,9 @@ function Form({
       })),
     };
     const saved =
-      before === null ? await makeDashboard(body) : await changeDashboard(before.id, body);
+      before === null
+        ? await makeDashboard(body)
+        : await opened((options) => changeDashboard(before.id, body, options));
     setSavedId(saved.id);
   });
 

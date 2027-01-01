@@ -108,7 +108,11 @@ const teamStates: State[] = [
     open: async (page) => {
       await page.goto('/northfield/team/roles');
       await page.getByRole('button', { name: 'Make a role' }).first().click();
-      await expect(page.getByRole('dialog', { name: 'Make a role' })).toBeVisible();
+      const dialog = page.getByRole('dialog', { name: 'Make a role' });
+      await dialog.getByRole('checkbox', { name: 'Record decisions on applications' }).check();
+      await expect(dialog.getByText(/also needs “View applications”/).first()).toBeVisible();
+      await dialog.getByText('Tools that are switched off (1)').click();
+      await expect(dialog.getByRole('group', { name: 'Payments' })).toBeVisible();
     },
   },
   {

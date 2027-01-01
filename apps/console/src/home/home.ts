@@ -277,7 +277,8 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
     readsGrants ? settle('ladder', callApi(getLadder, { query: {} })) : null,
     // One read of the register for every grant figure on the page (#294).
     readsGrants ? settle('overview', callApi(getGrantOverview, {})) : null,
-    on('finance') && can('finance.payments.read')
+    // Payments wait for whoever makes the runs. A run to approve is among the approvals above.
+    on('finance') && can('finance.payments.read') && can('finance.payment_runs.prepare')
       ? settle(
           'payments',
           callApi(financeRoutes.listPaymentRequests, { query: { status: 'waiting' } }),
@@ -570,7 +571,10 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
         count: breaches.clockRunning.length,
         one: `breach may need reporting to the ${regulator}`,
         other: `breaches may need reporting to the ${regulator}`,
-        detail: `The ${regulator} has not been told, and the first has ${hours(first.hoursRemaining)} left of its 72.`,
+        detail:
+          first.hoursRemaining < 0
+            ? `The ${regulator} has not been told, and the 72 hours to do it have gone.`
+            : `The ${regulator} has not been told, and the first has ${hours(first.hoursRemaining)} left of its 72.`,
         to: viewOf('breach', first.id, breaches.clockRunning.length),
         action: 'Act on them',
       });
@@ -1078,17 +1082,24 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
     });
   }
   if (ladder !== null) {
-    const late = ladder.counts.overdue + ladder.counts.escalate;
+    // Each links to its own step of the ladder, so the list has as many as this says (#1160).
+    add({
+      key: 'reports_to_escalate',
+      tone: 'danger',
+      count: ladder.counts.escalate,
+      one: 'progress report is very late and should be escalated',
+      other: 'progress reports are very late and should be escalated',
+      detail: 'Each is past the number of days late its round allows before that.',
+      to: '/progress-reports?step=escalate',
+      action: 'See which',
+    });
     add({
       key: 'late_reports',
-      tone: ladder.counts.escalate > 0 ? 'danger' : 'warning',
-      count: late,
+      tone: 'warning',
+      count: ladder.counts.overdue,
       one: 'progress report is late',
       other: 'progress reports are late',
-      detail:
-        ladder.counts.escalate > 0
-          ? `${String(ladder.counts.escalate)} of them should be escalated.`
-          : 'Send the grantees a reminder.',
+      detail: 'Send the grantees a reminder.',
       to: '/progress-reports?step=overdue',
       action: 'Chase them',
     });
@@ -1103,7 +1114,7 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
       action: 'Review them',
     });
   }
-  if (overview !== null) {
+  if (overview !== null && can('grants.decisions.release')) {
     add({
       key: 'to_release',
       tone: 'info',
@@ -1117,6 +1128,12 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
   }
   if (followUps !== null) {
     const { mine, nobodys, places } = followUps;
+    // The responses of the one form they are all to, else the list of forms, which only somebody
+    // who builds forms can open. Anyone else goes to the form with the most to do (#1193).
+    const responsesOf = ({ formId, mostFormId }: typeof mine) => {
+      const to = formId ?? (can('forms.forms.manage') ? null : mostFormId);
+      return to === null ? '/forms' : `/forms/${to}/responses`;
+    };
     add({
       key: 'form_responses',
       tone: 'warning',
@@ -1124,7 +1141,7 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
       one: 'form response for you to follow up',
       other: 'form responses for you to follow up',
       detail: 'Given to you, and not yet marked as done.',
-      to: responsesOf(mine.formId),
+      to: responsesOf(mine),
       action: 'Follow them up',
     });
     // Only a member who may hand responses out is told of the ones nobody has.
@@ -1136,7 +1153,7 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
         one: 'form response nobody has picked up',
         other: 'form responses nobody has picked up',
         detail: 'Sent to a form you follow up. Take them, or give them to someone.',
-        to: responsesOf(nobodys.formId),
+        to: responsesOf(nobodys),
         action: 'Hand them out',
       });
       add({
@@ -1146,7 +1163,7 @@ export async function loadHome({ can, on, regulator, today }: HomeAccess): Promi
         one: 'place free for somebody on a waiting list',
         other: 'places free for people on a waiting list',
         detail: 'Someone gave up a place on a form, or you added more places.',
-        to: responsesOf(places.formId),
+        to: responsesOf(places),
         action: 'Give them out',
       });
     }
@@ -1462,10 +1479,6 @@ const viewOf = (view: 'breach', id: string, count: number) =>
 
 /** The day of a moment, where the member is, as "3 January 2027". */
 const day = (moment: string) => momentWords(new Date(moment)).day;
-
-/** The responses of the one form they are all to, else every form. */
-const responsesOf = (formId: string | null) =>
-  formId === null ? '/forms' : `/forms/${formId}/responses`;
 
 /** A date as "3 January 2027". */
 const words = (date: string): string => formatDay(date);

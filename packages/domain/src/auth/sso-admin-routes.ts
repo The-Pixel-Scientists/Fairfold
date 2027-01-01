@@ -75,6 +75,7 @@ export const addSsoProvider = defineRoute({
 export const changeSsoProvider = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/sso/providers/:providerId',
   summary: 'Change a single sign-on provider',
   params: providerParams,

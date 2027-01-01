@@ -51,6 +51,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -189,14 +190,18 @@ function checked<T>(schema: Checker<T>, value: unknown): T {
   throw new ProblemError(400, errors[0]?.message ?? 'Check the form.', { errors });
 }
 
+/** Runs a save from the copy its form was opened with. */
+export type Opened = ReturnType<typeof useOpened>;
+
 interface FeedFormProps {
   feed: WarehouseFeed | null;
   server: WarehouseFeeds['server'];
-  save: (body: unknown) => Promise<void>;
+  save: (body: unknown, opened: Opened) => Promise<void>;
   onCancel: () => void;
 }
 
 function FeedForm({ feed, server, save, onCancel }: FeedFormProps) {
+  const opened = useOpened(feed);
   const [kind, setKind] = useState<FeedKind>(feed?.kind ?? 'bigquery');
   const [credential, setCredential] = useState<string>(
     feed?.credential ?? (server.hostingIdentity ? 'hosting' : 'key'),
@@ -232,7 +237,10 @@ function FeedForm({ feed, server, save, onCancel }: FeedFormProps) {
       credential: credentialBody,
       schedule: value('schedule'),
     };
-    await save(feed === null ? checked(createFeedSchema, body) : checked(changeFeedSchema, body));
+    await save(
+      feed === null ? checked(createFeedSchema, body) : checked(changeFeedSchema, body),
+      opened,
+    );
   });
 
   const keyNeeded = kind === 'bigquery' && credential === 'key';
@@ -517,12 +525,18 @@ function Feeds({ initial, onArchived }: { initial: WarehouseFeeds; onArchived: (
     );
   };
 
-  async function save(body: unknown) {
+  async function save(body: unknown, opened: Opened) {
     const target = editing;
     const saved = await stepUp.run(() =>
       target === 'new' || target === null
         ? callApi(createWarehouseFeed, { body: body as never })
-        : callApi(changeWarehouseFeed, { params: { feedId: target.id }, body: body as never }),
+        : opened((options) =>
+            callApi(
+              changeWarehouseFeed,
+              { params: { feedId: target.id }, body: body as never },
+              options,
+            ),
+          ),
     );
     if (saved === null) return;
     put(saved);

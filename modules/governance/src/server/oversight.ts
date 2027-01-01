@@ -5,7 +5,9 @@
 // soon. Names come through the party module and are never stored here.
 // Saving a meeting's attendance replaces it whole, as a decision's votes are.
 
+import type { AuditChanges } from '@pixel-scientists/db';
 import { searchKey } from '@pixel-scientists/domain/platform';
+
 import {
   governanceMessages,
   MAX_REGISTER,
@@ -27,6 +29,7 @@ import {
   daysBetween,
   fieldProblem,
   governanceDb,
+  iso,
   todayFor,
   type Args,
   type BoardParams,
@@ -49,6 +52,26 @@ const yearBefore = (date: string) => {
   if (earlier.getUTCMonth() !== month - 1) earlier.setUTCDate(0);
   return earlier.toISOString().slice(0, 10);
 };
+
+/** Who is recorded differently now, a line each. People are named by id, as a seat's event names them. */
+function attendanceChanges(
+  before: readonly { readonly personId: string; readonly status: string }[],
+  after: AttendanceInput['attendance'],
+): AuditChanges {
+  const was = new Map(before.map(({ personId, status }) => [personId, status]));
+  const is = new Map(after.map(({ personId, status }) => [personId, status]));
+  const changed = [...new Set([...was.keys(), ...is.keys()])].filter(
+    (personId) => was.get(personId) !== is.get(personId),
+  );
+  // The log takes 20 lines at most, so more are run together and none is lost.
+  const lines = (of: ReadonlyMap<string, string>) => {
+    const said = changed.flatMap((id) => (of.has(id) ? [`${id}: ${of.get(id) ?? ''}`] : []));
+    return said.length > 20 ? said.join(', ') : said;
+  };
+  return changed.length === 0
+    ? {}
+    : { 'governance.meeting_attendance.status': { before: lines(was), after: lines(is) } };
+}
 
 export function oversightHandlers(deps: GovernanceDependencies) {
   const field = fieldProblem(deps);
@@ -142,11 +165,40 @@ export function oversightHandlers(deps: GovernanceDependencies) {
   async function meetingRow(tx: Tx, meetingId: string) {
     const row = await governanceDb(tx)
       .selectFrom('governance.meeting')
-      .select((eb) => ['id', 'board_id', eb.cast<string>('held_on', 'text').as('held_on')])
+      .select((eb) => [
+        'id',
+        'board_id',
+        eb.cast<string>('held_on', 'text').as('held_on'),
+        'created_at',
+      ])
       .where('id', '=', meetingId)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
     return row;
+  }
+
+  const recordedOn = (tx: Tx, meetingId: string) =>
+    governanceDb(tx)
+      .selectFrom('governance.meeting_attendance')
+      .select(['person_id', 'status', 'created_at'])
+      .where('meeting_id', '=', meetingId)
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+
+  /**
+   * When attendance was last recorded. Each save writes every row again, so
+   * it is the newest row's. Where nobody is recorded it is when the meeting
+   * was made, which a copy read before the rows were taken out does not match.
+   */
+  const attendanceTime = (meeting: { created_at: Date }, rows: readonly { created_at: Date }[]) =>
+    rows.reduce((last, row) => (row.created_at > last ? row.created_at : last), meeting.created_at);
+
+  /** The same, with the meeting held as the save holds it, or null where there is no meeting. */
+  async function attendanceChanged(tx: Tx, meetingId: string): Promise<Date | null> {
+    if ((await lockMeeting(tx, meetingId, 'update')) === undefined) return null;
+    const [meeting, rows] = [await meetingRow(tx, meetingId), await recordedOn(tx, meetingId)];
+    return attendanceTime(meeting, rows);
   }
 
   async function readAttendance(tx: Tx, meetingId: string): Promise<MeetingAttendance> {
@@ -162,13 +214,7 @@ export function oversightHandlers(deps: GovernanceDependencies) {
       .orderBy('created_at')
       .orderBy('id')
       .execute();
-    const recorded = await governanceDb(tx)
-      .selectFrom('governance.meeting_attendance')
-      .select(['person_id', 'status'])
-      .where('meeting_id', '=', meetingId)
-      .orderBy('created_at')
-      .orderBy('id')
-      .execute();
+    const recorded = await recordedOn(tx, meetingId);
     const status = new Map(recorded.map((row) => [row.person_id, row.status as AttendanceStatus]));
     const roles = new Map<string, string>();
     for (const seat of seats) if (!roles.has(seat.person_id)) roles.set(seat.person_id, seat.role);
@@ -181,6 +227,7 @@ export function oversightHandlers(deps: GovernanceDependencies) {
         role: roles.get(personId) ?? null,
         status: status.get(personId) ?? null,
       })),
+      updatedAt: iso(attendanceTime(meeting, recorded)),
     };
   }
 
@@ -204,6 +251,7 @@ export function oversightHandlers(deps: GovernanceDependencies) {
     if (attendance.some(({ personId }) => !people.has(personId))) {
       throw field('attendance', governanceMessages.person);
     }
+    const before = await recordedOn(tx, meetingId);
     const db = governanceDb(tx);
     await db
       .deleteFrom('governance.meeting_attendance')
@@ -226,6 +274,10 @@ export function oversightHandlers(deps: GovernanceDependencies) {
     await context.audit.record({
       action: 'governance.meeting.attendance_recorded',
       entityId: meetingId,
+      changes: attendanceChanges(
+        before.map((row) => ({ personId: row.person_id, status: row.status })),
+        attendance,
+      ),
     });
     return readAttendance(tx, meetingId);
   }
@@ -398,6 +450,7 @@ export function oversightHandlers(deps: GovernanceDependencies) {
     getDecisionRegister,
     getMeetingAttendance,
     setMeetingAttendance,
+    attendanceChanged,
     getBoardAttendance,
     listTermsEnding,
   };

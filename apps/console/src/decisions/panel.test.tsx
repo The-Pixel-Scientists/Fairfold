@@ -82,6 +82,19 @@ describe("a submission's decision", () => {
     ).toBe(`/northfield/rounds/${one.round.id}/decisions`);
   });
 
+  it('says when a lowered award no longer covers its payments (#1072)', async () => {
+    const over = { overScheduled: { amountMinor: 1_200_000, currency: 'GBP' as const } };
+    stubApi(detailReads(list([mine({ decision: decision('accepted', over, 5000) })])));
+    openConsole(DETAIL);
+
+    const region = await panel();
+    expect(
+      await within(region).findByText(
+        'The payments scheduled add up to £12,000, more than this award',
+      ),
+    ).toBeTruthy();
+  });
+
   it('shows a released decision and does not offer to change it', async () => {
     stubApi(
       detailReads(

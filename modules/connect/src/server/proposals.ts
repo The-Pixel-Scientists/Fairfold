@@ -129,12 +129,13 @@ export function proposalHandlers<Context extends ConnectContext>(
   async function readSettings(tx: Tx): Promise<ProposalSettings> {
     const row = await connectDb(tx)
       .selectFrom(SETTINGS)
-      .select(['proposal_days', 'second_person', 'keep_proposals_days'])
+      .select(['proposal_days', 'second_person', 'keep_proposals_days', 'updated_at'])
       .executeTakeFirst();
     return {
       proposalDays: row?.proposal_days ?? DEFAULT_PROPOSAL_DAYS,
       secondPerson: row?.second_person ?? false,
       keepDays: row?.keep_proposals_days ?? DEFAULT_KEEP_PROPOSALS_DAYS,
+      updatedAt: isoOrNull(row?.updated_at ?? null),
     };
   }
 

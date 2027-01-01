@@ -169,6 +169,8 @@ export const budgetSchema = z.object({
     actualMinor: z.int(),
     underspendMinor: z.int(),
   }),
+  /** When any line last changed (ADR 0089). Left out where nobody saves the budget whole. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Budget = z.infer<typeof budgetSchema>;
@@ -205,6 +207,8 @@ export const applicantBudgetSchema = z.object({
     }),
   ),
   totalMinor: z.int(),
+  /** When any line was last saved (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type ApplicantBudget = z.infer<typeof applicantBudgetSchema>;
@@ -275,11 +279,11 @@ export const paymentSchema = z.object({
     })
     .nullable(),
   /**
-   * What holds an unsent, unpaid instalment back from Payments: a decision not
-   * released to the applicant, an agreement the grantee has not accepted, or a
-   * condition still open. Null otherwise.
+   * What holds an unsent, unpaid instalment back from Payments: an offer since
+   * withdrawn, a decision not released to the applicant, an agreement the
+   * grantee has not accepted, or a condition still open. Null otherwise.
    */
-  held: z.enum(['release', 'agreement', 'conditions']).nullable(),
+  held: z.enum(['withdrawn', 'release', 'agreement', 'conditions']).nullable(),
 });
 
 export type Payment = z.infer<typeof paymentSchema>;
@@ -290,6 +294,11 @@ export const paymentScheduleSchema = z.object({
   awardMinor: z.int().nullable(),
   /** Whether Payments is switched on, so a payment can be sent to it. */
   paymentsOn: z.boolean(),
+  /**
+   * The day Payments was switched on, while it is on. A payment made since
+   * gets its paid date from the run that paid it, never by hand (ADR 0052).
+   */
+  paymentsSince: z.iso.date().nullable().optional(),
   /**
    * How the schedule changes: directly, through a variation once the grantee
    * has accepted the agreement, or not at all once the award is closed.
@@ -307,6 +316,8 @@ export const paymentScheduleSchema = z.object({
     paidMinor: z.int(),
     unscheduledMinor: z.int().nullable(),
   }),
+  /** When any instalment last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type PaymentSchedule = z.infer<typeof paymentScheduleSchema>;
@@ -345,6 +356,13 @@ export const commitmentScheduleSchema = z.object({
   ),
   /** Payments due after the last month shown. */
   later: z.object({ liabilityMinor: z.int(), contingentMinor: z.int(), payments: z.int() }),
+  /**
+   * What is awarded and in no payment yet, which no month above counts: how
+   * many awards have some, and how much (#1077).
+   */
+  unscheduled: z
+    .object({ awards: z.int(), amountMinor: z.int() })
+    .default({ awards: 0, amountMinor: 0 }),
   /** This month, `2027-04`: months before it are history, from it on a forecast. */
   thisMonth: z.string(),
   /** Payments not yet made that fall due after the current financial year ends. */
@@ -425,6 +443,7 @@ export const getBudget = defineRoute({
 export const setBudget = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/submissions/:submissionId/budget',
   summary: "Replace a submission's project budget",
   params: submission,
@@ -444,6 +463,7 @@ export const getPayments = defineRoute({
 export const setPayments = defineRoute({
   ...change,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/submissions/:submissionId/payments',
   summary: "Replace an award's payment schedule",
   params: submission,
@@ -513,6 +533,7 @@ export const setApplicantBudget = defineRoute({
   ...own,
   method: 'PUT',
   path: '/portal/applications/:applicationId/budget',
+  refusesStale: true,
   summary: "Replace a draft application's project budget, where its round asks for one",
   body: applicantBudgetInputSchema,
   responses: { 200: applicantBudgetSchema },

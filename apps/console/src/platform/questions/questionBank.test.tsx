@@ -123,7 +123,6 @@ describe('the question bank', () => {
       label: 'Where does your group meet?',
       hint: null,
       topic: 'About your group',
-      version: 1,
     });
   });
 });

@@ -31,6 +31,13 @@ export const fundsAuditActions = defineAuditActions('funds', [
   // What a fund's donor said about an award: the event is the fund's, and never holds the note.
   'funds.fund.donor_view_added',
   'funds.fund.donor_view_removed',
+  // An award or a project put on a fund, changed or taken off: the event is the fund's.
+  'funds.fund.award_added',
+  'funds.fund.award_changed',
+  'funds.fund.award_removed',
+  'funds.fund.project_added',
+  'funds.fund.project_changed',
+  'funds.fund.project_removed',
   // The funds an award or a payment draws on, saved whole. The event is the award's.
   'funds.allocation.set',
   'funds.budget_move.requested',

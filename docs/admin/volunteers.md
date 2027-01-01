@@ -44,7 +44,8 @@ it, and **Save settings** when you have finished.
   thank you. Give a kind of expense a unit and a rate, such as 45p a mile, and
   claims for it are worked out for you.
 - **Rules.** Whether staff confirm the hours volunteers log, whether only the
-  person who looks after a role confirms its hours, how close to a shift someone
+  person who looks after a role confirms its hours, whether staff who volunteer
+  can place themselves in a role, how close to a shift someone
   can give it up on the portal, how many days before something lapses staff are
   reminded, whether volunteers can claim expenses, whether they are emailed
   about their shifts, applications and claims, and how many years a record is
@@ -109,6 +110,12 @@ the dialog says what. Where the stage only warns, you can tick **Move them
 anyway**, and the record keeps what was missing. Nobody is moved or turned
 away unless one of you does it.
 
+Staff who volunteer apply on the portal like anyone else, and a colleague adds
+them to a role or moves them on. They can always record that they have stopped.
+In a small team an administrator can lift this: in **Settings**, under **Rules**,
+tick **Staff who volunteer can add themselves to a role and move their own
+applications on**. Only an administrator can change it.
+
 Someone who got in touch another way can be added under **People** with **Add
 a volunteer**, or from [a file](#bring-in-the-people-who-volunteer-already) with
 everyone else.
@@ -118,6 +125,7 @@ everyone else.
 Look at the certificate, then record that you saw it: its level, the day, and
 when it lapses. **Do not keep a copy, and do not write down its number or what
 it says.** There is no box for either. Fairfold does not carry out checks.
+Somebody else records a check or training of your own.
 
 **References and checks** lists everything that has lapsed, will lapse soon or
 was never asked for, across all your volunteers. Members who work with
@@ -159,6 +167,11 @@ Volunteers log their own hours on the portal, or you log them. Under
 back** with a note that says what to change. Confirmed hours count in the
 figures and cannot be changed.
 
+Nobody can have more than 24 hours on one day, or hours from before the day they
+started in the role. If a shift that day has been recorded for them already, the
+entry says so, so that the same time is not counted twice. If you change who came
+to a shift, the hours it gave them go, and the shift's history keeps the figure.
+
 Anyone who can work with volunteers confirms hours, but never their own. To
 leave it to the person who looks after the role, open the Volunteers settings
 and tick **Only whoever looks after a role confirms its hours, where somebody
@@ -191,6 +204,13 @@ anyone can confirm that role's hours.
 4. Someone else approves it.
 5. Pay it the way you normally do, then record the day and a reference.
    Fairfold pays nobody.
+
+Somebody can claim once they have started in a role. Whoever checks a claim, and
+whoever approves it, is told if a cost has been claimed already, is from before
+they started or is more than a year old, and if the total is more than four times
+what they usually claim. For a first claim it is held against what others claim.
+None of this stops the claim. If a claim is sent back and changed, its page shows
+what it said before and why it was sent back.
 
 ## When someone leaves
 

@@ -5,7 +5,7 @@
 
 import { addDays } from '@pixel-scientists/domain/platform';
 import { apiBasePath, call, ProblemError, upload } from '@pixel-scientists/domain/api';
-import { searchTerm } from '@pixel-scientists/domain/platform/search';
+import { findParty, searchTerm } from '@pixel-scientists/domain/platform/search';
 import { keepingOthers } from '@pixel-scientists/ui/tool';
 import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
@@ -133,11 +133,13 @@ export const loadResponse = (key: { applicationId: string; checklistId: string }
 export const saveResponse = (
   params: { applicationId: string; checklistId: string },
   body: ChecklistResponseInput,
-) => call(saveChecklistResponse, { params, body });
+  options: OpenedAt,
+) => call(saveChecklistResponse, { params, body }, options);
 
 export const loadVisits = (query: {
   cursor?: string;
   organisationId?: string;
+  applicationId?: string;
   from?: string;
   to?: string;
 }) => call(listVisits, { query });
@@ -162,9 +164,12 @@ export const recordVisit = (body: VisitInput, idempotencyKey?: string) =>
 export const changeVisit = (visitId: string, body: VisitUpdate, options: OpenedAt) =>
   call(updateVisit, { params: { visitId }, body }, options);
 
-/** Organisations, people and applications by name, from the platform search. The term stays in the body. */
+/** Organisations and people by name from the shared record, and applications from the platform search. The term stays in the body. */
 export async function findRecords(term: string, module: 'party' | 'grants', kind: string) {
-  const found = await call(searchTerm, { body: { term, modules: [module] } });
+  const found =
+    module === 'party'
+      ? await call(findParty, { body: { term } })
+      : await call(searchTerm, { body: { term, modules: [module] } });
   if (found.audience !== 'staff') return [];
   return found.groups.flatMap((group) => group.results).filter((result) => result.kind === kind);
 }

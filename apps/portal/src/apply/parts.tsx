@@ -4,6 +4,7 @@
 // heading while it loads, a titled part of a page, the steps that follow, and
 // where focus goes when a screen opens.
 
+import type { Application } from '@pixel-scientists/grants/contracts';
 import {
   Button,
   Link,
@@ -49,6 +50,17 @@ export interface Heading {
 export interface View {
   heading?: Heading;
   body: ReactNode;
+}
+
+/** Why an application in progress cannot be submitted as its round stands now, in the server's words. */
+export function StoppedNotice({ application }: { application: Pick<Application, 'stopped'> }) {
+  if (application.stopped === undefined) return null;
+  return (
+    <p className="max-w-prose rounded-md border-2 border-warning bg-warning-soft p-4 text-body text-ink">
+      <strong className="font-semibold">You cannot submit this application at the moment.</strong>{' '}
+      {application.stopped}
+    </p>
+  );
 }
 
 /** What to say, and where to go, when the record is not there. */

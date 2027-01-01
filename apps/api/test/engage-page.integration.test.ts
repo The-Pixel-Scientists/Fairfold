@@ -25,6 +25,7 @@ import {
   loadFileSettings,
 } from '../src/platform/files/index.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused, sending } from './older-copy.ts';
 import {
   answer,
   rowsOf,
@@ -68,6 +69,7 @@ interface Picture {
   consentIds: string[];
   agreed: boolean;
   removedAt: string | null;
+  updatedAt: string;
 }
 
 interface Story {
@@ -304,6 +306,29 @@ describe('a story’s picture', () => {
     const after = await answer<Story>(send('DELETE', consent));
     expect(after.consents.map(({ id }) => id)).toEqual([stays]);
     expect(after.pictures).toMatchObject([{ consentIds: [stays], agreed: true }]);
+  });
+
+  it('is not changed from a copy somebody has changed since, and keeps who it showed (ADR 0089)', async () => {
+    const story = await aStory();
+    const consentIds = story.consents.map(({ id }) => id);
+    const shown = { showsPeople: true, consentIds };
+    const { pictures } = await answer<Story>(addPicture(story.id, await uploaded(), shown));
+    const id = pictures[0]?.id ?? '';
+    await expectOlderCopyRefused<Story>(sending(t, t.managerA), {
+      url: `${STORIES}/${story.id}/pictures/${id}`,
+      read: `${STORIES}/${story.id}`,
+      bodies: [words(), words({ ...shown, caption: 'Another day' })],
+      timeOf: (read) => read.pictures[0]?.updatedAt,
+    });
+    const recorded = await events(t.tenantA, 'engage.story_picture.changed');
+    expect(
+      recorded
+        .filter((row) => row.entity_id === id)
+        .map(({ changes }) => changes['engage.story_picture_person.consent_id']),
+    ).toEqual([
+      { before: consentIds, after: [] },
+      { before: [], after: consentIds },
+    ]);
   });
 
   it('is fixed once its story is published, but can still be taken away', async () => {

@@ -25,7 +25,11 @@ type Json = {
 
 export type Tables = Omit<
   DB,
-  'cases.setting' | 'cases.service' | 'cases.assessment_version' | 'cases.assessment'
+  | 'cases.setting'
+  | 'cases.service'
+  | 'cases.assessment_version'
+  | 'cases.assessment'
+  | 'cases.earlier_closing'
 > & {
   'cases.setting': Omit<DB['cases.setting'], 'lists'> & { lists: Json };
   'cases.service': Omit<DB['cases.service'], 'form_fields'> & { form_fields: Json };
@@ -33,6 +37,7 @@ export type Tables = Omit<
     definition: Json;
   };
   'cases.assessment': Omit<DB['cases.assessment'], 'answers'> & { answers: Json };
+  'cases.earlier_closing': Omit<DB['cases.earlier_closing'], 'outcomes'> & { outcomes: Json };
 };
 
 /** The module's own tables. */
@@ -47,6 +52,8 @@ export interface CaseContext {
       readonly action: CaseAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
     read(entity: { readonly action: CaseAuditAction; readonly entityId: string }): Promise<void>;
   };
@@ -140,7 +147,7 @@ export interface CaseDependencies<Context extends CaseContext> {
   readonly recordConfig: (
     tx: Tx,
     authorId: string,
-    entityType: 'cases.setting' | 'cases.service',
+    entityType: 'cases.setting' | 'cases.service' | 'cases.assessment_form',
     entityId: string,
     changes: unknown,
   ) => Promise<void>;

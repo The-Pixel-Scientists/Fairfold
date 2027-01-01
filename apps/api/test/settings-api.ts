@@ -133,11 +133,25 @@ export async function startSettingsApi(port: string) {
   return {
     database,
     /** A request to a settings route, as `member` or signed out. */
-    call: (member: Member | undefined, method: Method, path: string, payload?: object) =>
+    call: (
+      member: Member | undefined,
+      method: Method,
+      path: string,
+      payload?: object,
+      /** When the copy a save was made from was last changed. */
+      openedAt?: string,
+    ) =>
       api.inject({
         method,
         url: `/api/console/settings${path}`,
-        ...(member === undefined ? {} : { headers: as(member) }),
+        ...(member === undefined
+          ? {}
+          : {
+              headers: {
+                ...as(member),
+                ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
+              },
+            }),
         ...(payload === undefined ? {} : { payload }),
       }),
     /** A request to the grants module's route. */

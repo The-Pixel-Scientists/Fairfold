@@ -363,12 +363,13 @@ export function formHandlers<Tx>(deps: StaffDependencies<Tx>) {
   const archiveForm = (args: Args<Tx, FormParams>) => archive(args, true);
   const restoreForm = (args: Args<Tx, FormParams>) => archive(args, false);
 
-  const toRetention = ({ id, title, respondents, status, retentionMonths }: Form) => ({
+  const toRetention = ({ id, title, respondents, status, retentionMonths, updatedAt }: Form) => ({
     id,
     title,
     respondents,
     status,
     retentionMonths,
+    updatedAt,
   });
 
   async function listFormRetention({ tx, input }: Args<Tx, { query: { cursor?: string } }>) {

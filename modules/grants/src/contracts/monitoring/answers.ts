@@ -48,6 +48,10 @@ export const monitoringAnswerSchema = z.object({ response: monitoringResponseSch
 export type MonitoringAnswer = z.infer<typeof monitoringAnswerSchema>;
 
 /** The published form version a round uses for monitoring, or null for none. */
-export const roundMonitoringFormSchema = z.object({ formVersionId: idSchema.nullable() });
+export const roundMonitoringFormSchema = z.object({
+  formVersionId: idSchema.nullable(),
+  /** When the round last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
+});
 
 export type RoundMonitoringForm = z.infer<typeof roundMonitoringFormSchema>;

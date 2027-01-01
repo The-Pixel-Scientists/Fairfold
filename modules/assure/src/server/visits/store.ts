@@ -87,6 +87,18 @@ export async function visitPage(
   };
 }
 
+/** How many follow-ups from an application's visits are not done yet. */
+export async function openFollowUps(tx: Tx, applicationId: string): Promise<number> {
+  const rows = await assureDb(tx)
+    .selectFrom('assure.monitoring_visit')
+    .select('follow_ups')
+    .where('application_id', '=', applicationId)
+    .execute();
+  return rows
+    .flatMap(({ follow_ups: followUps }) => followUps as FollowUps)
+    .filter(({ done }) => !done).length;
+}
+
 /** A visit as its own tables hold it: the organisation's name is the party module's to give. */
 export type StoredVisit = Omit<Visit, 'organisationName' | 'attendees' | 'members'> & {
   readonly goingIds: readonly string[];

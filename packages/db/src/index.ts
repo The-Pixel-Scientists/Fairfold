@@ -15,6 +15,7 @@ export type {
 export {
   insertAuditEvent,
   type AuditChanges,
+  type EarlierValues,
   type AuditEventRow,
   type FieldChange,
 } from './audit.ts';
@@ -26,6 +27,7 @@ export {
   pinnedDefinitions,
   type ClassifiedAnswer,
 } from './classification-answers.ts';
+export { customChoicesHeld, type ChoiceHeld } from './custom-choices.ts';
 export {
   CLIENT_ROLES,
   createDatabase,
@@ -39,6 +41,8 @@ export { tenantRoleRows, type TenantRoleRow } from './tenant-roles.ts';
 export {
   lockLastChange,
   lockSettingsChange,
+  lockTenantChange,
+  theMember,
   type CheckedTable,
   type SettingsTable,
 } from './last-change.ts';
@@ -67,6 +71,8 @@ export { sessionContext, touchSession, type SessionContextRow } from './sessions
 export { isLoopbackHost, readSecret, readSetting, type Env } from './settings.ts';
 export {
   allowLongWaits,
+  currentTenant,
+  markPartyImport,
   nameApiClient,
   nameSessionToken,
   TenantLeakError,

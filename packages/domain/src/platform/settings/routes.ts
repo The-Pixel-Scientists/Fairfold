@@ -10,8 +10,11 @@ import { z } from 'zod';
 
 import { defineRoute } from '../../api/route.ts';
 import { slugSchema } from '../tenant.ts';
-import { consentPurposesSettingSchema } from '../consent-purposes.ts';
-import { customFieldsSchema } from '../fields.ts';
+import {
+  consentPurposesResponseSchema,
+  consentPurposesSettingSchema,
+} from '../consent-purposes.ts';
+import { customFieldsResponseSchema, customFieldsSchema } from '../fields.ts';
 import { navigationLayoutSchema, navigationSettingsResponseSchema } from '../navigation.ts';
 import { wordingSettingsResponseSchema, wordingSettingsSchema } from '../wording.ts';
 import {
@@ -44,6 +47,7 @@ export const getSettings = defineRoute({
 export const updateSettings = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings',
   summary: "Change the tenant's name, time zone and fiscal year",
   body: settingsSchema,
@@ -61,6 +65,7 @@ export const getWording = defineRoute({
 export const updateWording = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/wording',
   summary: "Save the tenant's own words and the stages its new rounds start with",
   body: wordingSettingsSchema,
@@ -78,6 +83,7 @@ export const getNavigation = defineRoute({
 export const updateNavigation = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/navigation',
   summary: "Save the tenant's menu sections, their names and order, and the pages in each",
   body: navigationLayoutSchema,
@@ -89,16 +95,17 @@ export const getCustomFields = defineRoute({
   method: 'GET',
   path: '/console/settings/custom-fields',
   summary: 'Read the fields the tenant defines for its organisations and grants',
-  responses: { 200: customFieldsSchema },
+  responses: { 200: customFieldsResponseSchema },
 });
 
 export const updateCustomFields = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/custom-fields',
   summary: "Save the tenant's own fields: their names, types, choices, records and classification",
   body: customFieldsSchema,
-  responses: { 200: customFieldsSchema },
+  responses: { 200: customFieldsResponseSchema },
 });
 
 export const getConsentPurposes = defineRoute({
@@ -106,18 +113,19 @@ export const getConsentPurposes = defineRoute({
   method: 'GET',
   path: '/console/settings/consent-purposes',
   summary: 'Read what people can agree to be contacted about',
-  responses: { 200: consentPurposesSettingSchema },
+  responses: { 200: consentPurposesResponseSchema },
 });
 
 /** A saved key stays: archive a purpose rather than removing it. */
 export const updateConsentPurposes = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/consent-purposes',
   summary:
     'Save what people can agree to be contacted about: names, descriptions and which are archived',
   body: consentPurposesSettingSchema,
-  responses: { 200: consentPurposesSettingSchema },
+  responses: { 200: consentPurposesResponseSchema },
 });
 
 export const getTheme = defineRoute({
@@ -131,6 +139,7 @@ export const getTheme = defineRoute({
 export const updateTheme = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/theme',
   summary: "Save the tenant's brand colour and preset, clearing any tokens of its own",
   body: themeChangeSchema,
@@ -140,6 +149,7 @@ export const updateTheme = defineRoute({
 export const updateThemeTokens = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/theme/tokens',
   summary: "Save the tenant's own design tokens, used in place of its preset",
   body: themeTokensChangeSchema,
@@ -157,6 +167,7 @@ export const removeThemeTokens = defineRoute({
 export const uploadLogo = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/theme/logo',
   summary: "Upload the tenant's logo, a PNG or WebP image as base64",
   body: logoUploadSchema,
@@ -182,6 +193,7 @@ export const listModules = defineRoute({
 export const switchModule = defineRoute({
   ...manage,
   method: 'PATCH',
+  refusesStale: true,
   path: '/console/settings/modules',
   summary: 'Switch a module on or off',
   body: moduleStateSchema,

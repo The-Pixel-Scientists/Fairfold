@@ -45,6 +45,7 @@ export const dca = {
   'dca.project': {
     ...key,
     activity_key: internal,
+    budget_set_at: internal,
     close_note: internal,
     closed_at: internal,
     closed_by: internal,

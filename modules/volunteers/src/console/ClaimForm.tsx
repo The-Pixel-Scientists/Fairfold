@@ -16,7 +16,7 @@ import {
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import type { ExpenseLine } from '@pixel-scientists/ui';
-import { AreaField, chosen, naming, refuseFields } from '@pixel-scientists/ui/tool';
+import { AreaField, chosen, naming, refuseFields, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { changeExpenseClaim, makeExpenseClaim, MAX_CLAIM_ITEMS } from '../contracts/index.ts';
@@ -46,6 +46,7 @@ export function ClaimForm({
       : claim.lines.map((line) => expenseLineOf(line, currency)),
   );
   const [note, setNote] = useState(claim?.note ?? '');
+  const opened = useOpened(claim);
   const form = useSubmit(
     ['volunteerId', ...expenseFields(lines), 'note'],
     naming(expenseField, async () => {
@@ -57,7 +58,9 @@ export function ClaimForm({
       onSaved(
         claim === undefined
           ? await call(makeExpenseClaim, { body: { ...body, volunteerId: volunteer?.id ?? '' } })
-          : await call(changeExpenseClaim, { params: { claimId: claim.id }, body }),
+          : await opened((options) =>
+              call(changeExpenseClaim, { params: { claimId: claim.id }, body }, options),
+            ),
       );
     }),
   );

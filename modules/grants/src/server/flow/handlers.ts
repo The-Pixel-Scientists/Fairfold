@@ -7,7 +7,7 @@
 // links to it. One signed off through these routes moves at once, in the same
 // transaction; one signed off from the approvals inbox waits, signed off, for
 // whoever triages to complete it here. Audit events record ids and states,
-// never a condition's value.
+// never a condition's value: what a flow said before is kept beside its event.
 
 import { LANGUAGE, fieldsFor } from '@pixel-scientists/domain/platform';
 
@@ -18,6 +18,7 @@ import {
   STAGE_MOVE_WORKFLOW,
   type Flow,
   type FlowOptions,
+  type Round,
   type RoundFlow,
   type StageMove,
   type SubmissionFlow,
@@ -28,6 +29,8 @@ import { recordConfig } from '../programme/change.ts';
 import type { GrantsDependencies } from '../programme/context.ts';
 import { readRound } from '../programme/read.ts';
 import type { Tx } from '../programme/tables.ts';
+import { earlierWords } from '../changed-lines.ts';
+import { flowWords } from './words.ts';
 import { fingerprint, moveRule } from './evaluate.ts';
 import {
   arrive,
@@ -283,8 +286,24 @@ export function flowHandlers(deps: FlowDependencies) {
   }
 
   async function getRoundFlow({ tx, input }: FlowArgs<RoundParams>): Promise<RoundFlow> {
-    await round(tx, input.params.roundId);
-    return { flow: await readFlow(tx, input.params.roundId) };
+    const { updatedAt } = await round(tx, input.params.roundId);
+    return { flow: await readFlow(tx, input.params.roundId), updatedAt };
+  }
+
+  /** A flow as the round's history keeps it, with the names it has now. */
+  async function inWords(tx: Tx, { id, budget }: Round, flow: Flow): Promise<string> {
+    const db = flowDb(tx);
+    const owners = flow.actions.flatMap((action) => (action.do === 'owner' ? [action.member] : []));
+    return flowWords(flow, {
+      stages: await stagesOf(tx, id),
+      members: [...(await namesOf(tx, owners))].map(([member, name]) => ({ id: member, name })),
+      teams: await db.selectFrom('app.team').select(['id', 'name']).execute(),
+      labels: await db.selectFrom('grants.label').select(['id', 'name']).execute(),
+      questions: await latestQuestions(tx, id),
+      fields: await tenantFields(tx),
+      currency: budget.currency,
+      baseCurrency: await baseCurrency(tx),
+    });
   }
 
   async function setRoundFlow({
@@ -293,7 +312,7 @@ export function flowHandlers(deps: FlowDependencies) {
     input,
   }: FlowArgs<RoundParams & { body: { flow: Flow | null } }>): Promise<RoundFlow> {
     const { roundId } = input.params;
-    await round(tx, roundId, true);
+    const found = await round(tx, roundId, true);
     const before = await readFlow(tx, roundId, true);
     const flow = input.body.flow;
     if (flow !== null) {
@@ -310,7 +329,10 @@ export function flowHandlers(deps: FlowDependencies) {
       });
       if (problems.length > 0) throw deps.refuse(400, messages.flow, problems);
     }
-    if (fingerprint(before) === fingerprint(flow)) return { flow: before };
+    if (fingerprint(before) === fingerprint(flow)) {
+      return { flow: before, updatedAt: found.updatedAt };
+    }
+    const earlier = before === null ? null : earlierWords(await inWords(tx, found, before));
     await flowDb(tx)
       .updateTable('grants.round')
       .set({ flow: flow === null ? null : JSON.stringify(flow) })
@@ -332,9 +354,10 @@ export function flowHandlers(deps: FlowDependencies) {
     await context.audit.record({
       action: 'grants.round.flow_changed',
       entityId: roundId,
-      changes: { 'grants.round.flow': {} },
+      changes: {},
+      earlier: { 'grants.round.flow': earlier },
     });
-    return { flow };
+    return { flow, updatedAt: (await round(tx, roundId)).updatedAt };
   }
 
   async function getFlowOptions({ tx, input }: FlowArgs<RoundParams>): Promise<FlowOptions> {

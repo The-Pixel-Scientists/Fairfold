@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
 import { partyErasureTarget } from '@pixel-scientists/party/server';
+import { kindChangedMessage } from '@pixel-scientists/privacy/contracts';
 import type {
   ErasurePreview,
   LegalHold,
@@ -19,6 +20,7 @@ import type {
   RequestFile,
   RequestOverview,
   RightsRequest,
+  SavedPortalSetting,
   StaffRequestMessages,
 } from '@pixel-scientists/privacy/contracts';
 import { privacyHold } from '@pixel-scientists/privacy/server';
@@ -29,6 +31,7 @@ import { databaseSettings } from '../../../../packages/db/test/connect.ts';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectChecksItsCopy, savingFrom } from '../../test/opened-at.ts';
 import {
   rowsOf,
   startProgrammeApi,
@@ -201,6 +204,22 @@ describe('sending a request from the portal', () => {
       ['takesRequests', 'staffCheck', 'introduction'],
       ['takesRequests'],
     ]);
+    // A save from a copy that has been saved over since is refused.
+    const settingPath = '/console/rights-request-settings';
+    await expectChecksItsCopy<SavedPortalSetting>({
+      read: () => answer<SavedPortalSetting>(200, t.adminA, 'GET', settingPath),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          t.adminA,
+          settingPath,
+        )(
+          { takesRequests: true, staffCheck: false, introduction: `Ask ${String(turn)}` },
+          openedAt,
+        ),
+    });
+    await setting({});
     // Another tenant's setting is its own.
     expect(
       (await answer<PortalSetting>(200, adminB, 'GET', '/console/rights-request-settings'))
@@ -269,6 +288,38 @@ describe('a request from the portal', () => {
     expect((await t.send(adminB, 'GET', `${STAFF}/${id}/messages`)).statusCode).toBe(404);
     expect((await t.send(t.reviewerA, 'GET', `${STAFF}/${id}/messages`)).statusCode).toBe(403);
     expect((await t.send(person, 'GET', `${STAFF}/${id}/messages`)).statusCode).toBe(403);
+  });
+
+  it('keeps what the person wrote, and tells them when staff change its kind', async () => {
+    const person = await newApplicant();
+    const summary = 'Please erase everything you hold about me.';
+    const { id } = (await sendAsk(person, { kind: 'erasure', summary })).json<PortalRequest>();
+    const change = { kind: 'rectification', channel: 'portal', identityCheck: 'verified' };
+    const refused = await t.send(t.adminA, 'PUT', `${STAFF}/${id}`, {
+      ...change,
+      summary: 'Please correct my phone number.',
+    });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json()).toMatchObject({ errors: [{ field: 'body.summary' }] });
+
+    await answer(200, t.adminA, 'PUT', `${STAFF}/${id}`, { ...change, summary });
+    const read = await answer<PortalRequest>(200, person, 'GET', `${OWN}/${id}`);
+    expect(read).toMatchObject({ kind: 'rectification', summary });
+    expect(read.messages.map(({ side, body }) => [side, body])).toEqual([
+      ['staff', kindChangedMessage('erasure', 'rectification')],
+    ]);
+    expect((await emailsAbout(id)).filter(({ kind }) => kind === 'message')).toEqual([
+      { kind: 'message', recipient_membership_id: person.membershipId },
+    ]);
+    // A change of anything else says nothing to them.
+    await answer(200, t.adminA, 'PUT', `${STAFF}/${id}`, {
+      ...change,
+      identityCheck: 'not_needed',
+      summary,
+    });
+    expect((await answer<PortalRequest>(200, person, 'GET', `${OWN}/${id}`)).messages).toHaveLength(
+      1,
+    );
   });
 
   it('takes nothing more from the person once closed, and keeps its channel', async () => {

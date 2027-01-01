@@ -3,6 +3,7 @@
 // The Recruitment screens, over answers captured from the demo funder
 // (test/fixtures/people), which apps/api checks against the contracts.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -112,6 +113,27 @@ describe('a candidate whose name is hidden from the reader', () => {
     expect(screen.queryByRole('tab', { name: 'History' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: /^Scores/ }));
     expect(screen.getByText(/2 people have sent scores/)).toBeTruthy();
+  });
+});
+
+describe('somebody who applied for the job before', () => {
+  it('is said to have while names are hidden, and linked once they show', async () => {
+    const at = `${read}/candidates/${HIDDEN}`;
+    stub({ [at]: ok({ ...answer(at), appliedBefore: true }) });
+    openConsole(`/northfield/recruitment/candidates/${HIDDEN}`);
+    expect(await screen.findByText('This person has applied before for this job')).toBeTruthy();
+    cleanup();
+    stub({
+      [at]: ok({
+        ...answer(at),
+        appliedBefore: true,
+        otherApplications: [{ id: uuid(77), number: 2 }],
+      }),
+    });
+    openConsole(`/northfield/recruitment/candidates/${HIDDEN}`);
+    const link = await screen.findByRole('link', { name: 'Number 2' });
+    expect(link.getAttribute('href')).toContain(uuid(77));
+    expect(screen.queryByText('This person has applied before for this job')).toBeNull();
   });
 });
 
@@ -230,6 +252,37 @@ describe('scoring', () => {
     expect(sent.at(-1)?.body).toMatchObject({
       send: true,
       scores: [42, 43, 44, 45].map((n) => ({ criterionId: uuid(n), score: 3, note: '' })),
+    });
+  });
+
+  it('keeps what was typed when the scores have changed since, and saves them when asked to again', async () => {
+    const user = userEvent.setup();
+    const copies = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));
+    const savedAt = '2026-12-22T11:30:00.000Z';
+    stub({
+      [`GET ${PAGE}`]: ok(page),
+      [`PUT ${PAGE}`]: () =>
+        copies().length === 1
+          ? { status: staleProblem.status, body: { ...staleProblem, requestId: 'test' } }
+          : ok({ ...page, updatedAt: savedAt }),
+    });
+    openConsole(`/northfield/recruitment/scoring/${HIDDEN}`);
+
+    const comment = await screen.findByLabelText<HTMLTextAreaElement>('Anything else (optional)');
+    await user.type(comment, 'Warm.');
+    const save = () => user.click(screen.getByRole('button', { name: 'Save for later' }));
+    await save();
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(comment.value).toBe('Warm.');
+    await save();
+    expect(await screen.findByText('Saved. Nobody else sees them yet.')).toBeTruthy();
+    await save();
+    await waitFor(() => {
+      expect(copies()).toEqual([(page as { updatedAt: string }).updatedAt, null, savedAt]);
     });
   });
 
@@ -388,6 +441,14 @@ describe('references', () => {
     expect(
       screen.getByRole('button', { name: 'Send a new link to Marguerite Oyelaran' }),
     ).toBeTruthy();
+  });
+
+  it('warns when a referee has the candidate’s own name', async () => {
+    const list = `${read}/candidates/${OFFERED}/references`;
+    stub({ [list]: ok({ ...answer(list), sameName: ['Jordan Heslop, my manager'] }) });
+    await open(OFFERED);
+    expect(await screen.findByText('A referee has the candidate’s own name')).toBeTruthy();
+    expect(screen.getByText(/^Jordan Heslop, my manager\. Check who they are/)).toBeTruthy();
   });
 
   it('says what the email leaves out, sends one, and puts a refusal beside its field', async () => {

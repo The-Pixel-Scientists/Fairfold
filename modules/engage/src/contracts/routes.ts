@@ -369,6 +369,7 @@ export const updateStoryPicture = defineRoute({
   ...picture,
   method: 'PUT',
   path: '/console/stories/:storyId/pictures/:pictureId',
+  refusesStale: true,
   summary: "Change what a draft story's picture says about itself",
   body: pictureChangeSchema,
   responses: { 200: storySchema },
@@ -646,6 +647,7 @@ export const changeAttendee = defineRoute({
   ...attendee,
   method: 'PUT',
   path: '/console/events/:eventId/attendees/:attendeeId',
+  refusesStale: true,
   outside: { carries: 'personal' },
   summary: "Change a person's part in an event",
   body: attendeeChangeSchema,
@@ -701,6 +703,16 @@ export const updateTemplate = defineRoute({
   responses: { 200: templateSchema },
 });
 
+export const getTemplateHistory = defineRoute({
+  ...read,
+  ...template,
+  method: 'GET',
+  path: '/console/mailing-templates/:templateId/history',
+  summary: 'Read the changes to a mailing template, newest first',
+  query: recordHistoryQuerySchema,
+  responses: { 200: auditEventPageSchema },
+});
+
 export const removeTemplate = defineRoute({
   ...manage,
   ...template,
@@ -727,6 +739,7 @@ export const engageRoutes = {
   listTemplates,
   createTemplate,
   updateTemplate,
+  getTemplateHistory,
   removeTemplate,
   listStories,
   listPublishedStories,

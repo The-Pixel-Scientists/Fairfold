@@ -96,6 +96,31 @@ describe('finance.add_working_days', () => {
   });
 });
 
+describe('finance.add_working_days and the days off a funder records (#1144)', () => {
+  it('passes them as it passes a weekend, in the time zone the funder is in', async () => {
+    const shut = await createTestTenant();
+    await asMigratorIn(shut.id, (client) =>
+      client.query(
+        "UPDATE app.tenant SET days_off = '{2027-01-01}', timezone = 'Pacific/Auckland' WHERE id = $1",
+        [shut.id],
+      ),
+    );
+    const clerkThere = await addStaff(shut);
+    const end = (start: string) =>
+      asMember(shut.id, clerkThere, async (client) => {
+        const { rows } = await client.query<{ at: Date }>(
+          'SELECT finance.add_working_days($1, 3) AS at',
+          [start],
+        );
+        return rows[0]?.at.toISOString();
+      });
+    // Thursday 31 December, with Friday 1 January off, runs on to Wednesday.
+    expect(await end('2026-12-30T22:00:00Z')).toBe('2027-01-05T22:00:00.000Z');
+    // An hour after midnight on Thursday in Auckland is still Wednesday in UTC.
+    expect(await end('2026-12-30T12:00:00Z')).toBe('2027-01-05T12:00:00.000Z');
+  });
+});
+
 describe('entering bank details', () => {
   it('needs the session member, signed in again in the last 5 minutes', async () => {
     const payee = await addPayee(tenant);
@@ -451,6 +476,15 @@ describe('payment runs', () => {
         await attempt(
           client,
           "UPDATE finance.payment_run SET status = 'paid', paid_on = current_date + 30 WHERE id = $1",
+          [run],
+        ),
+      ).toBe('23514 payment_run_paid_on');
+      // Nor tomorrow, which on the last day of a year is next year (#1137).
+      expect(
+        await attempt(
+          client,
+          `UPDATE finance.payment_run SET status = 'paid',
+                  paid_on = (now() AT TIME ZONE 'Europe/London')::date + 1 WHERE id = $1`,
           [run],
         ),
       ).toBe('23514 payment_run_paid_on');

@@ -67,7 +67,7 @@ import { MessagesLink } from './messagesLink.tsx';
 import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { SpendHistory, committedOf, dateWords, pounds, used } from './spendHistory.tsx';
-import { StatusTag } from './status.tsx';
+import { OfferWithdrawn, StatusTag } from './status.tsx';
 import { loadingApplication, nameOf, noApplication, placeOf } from './views.tsx';
 
 interface Loaded {
@@ -217,7 +217,7 @@ function ToDo({
   if (tasks.length === 0) {
     return (
       <p className="max-w-prose text-body text-ink">
-        Nothing is waiting for you. We will email you when the funder asks for something.
+        Nothing is waiting for you. When the funder asks for something, it shows here.
       </p>
     );
   }
@@ -284,7 +284,12 @@ function headline(loaded: Loaded): StatItem[] {
         paid.reduce((sum, payment) => sum + payment.amountMinor, 0),
         currency,
       ),
-      detail: `${String(paid.length)} of ${String(agreement.payments.length)} payments`,
+      // What was paid back is not taken off, so it says so beside the figure (#1168).
+      detail: `${String(paid.length)} of ${String(agreement.payments.length)} payments${
+        agreement.repaidMinor > 0
+          ? `, before ${pounds(agreement.repaidMinor, currency)} paid back`
+          : ''
+      }`,
     });
   }
   if (spend !== null && spend.lines.length > 0) {
@@ -294,7 +299,8 @@ function headline(loaded: Loaded): StatItem[] {
       label: 'Spent so far',
       value: pounds(spend.totals.actualMinor, currency),
       detail:
-        latest === undefined
+        // The funder can change the total too, and then it is not what the report said.
+        latest?.actualMinor !== spend.totals.actualMinor
           ? `${used(spend.totals.actualMinor, committed)} of the budget`
           : `${used(spend.totals.actualMinor, committed)} of the budget, up to ${dateWords(latest.periodEnd)}`,
     });
@@ -377,9 +383,11 @@ function Payments({
           {word('award.agreement')}:{' '}
           {terms.state === 'accepted' && terms.acceptedAt !== null
             ? `accepted ${dateWords(tenantDay(terms.acceptedAt))}.`
-            : toSign(agreement)
-              ? `waiting for you to ${terms.signaturesNeeded > 1 ? 'sign' : 'accept'} it.`
-              : 'waiting for others at your organisation to sign it.'}{' '}
+            : agreement.offerWithdrawn
+              ? 'not accepted before the offer was withdrawn.'
+              : toSign(agreement)
+                ? `waiting for you to ${terms.signaturesNeeded > 1 ? 'sign' : 'accept'} it.`
+                : 'waiting for others at your organisation to sign it.'}{' '}
           <Link to={agreementPath(application.id)}>Read it</Link>
         </p>
       )}
@@ -402,6 +410,8 @@ function Payments({
                 ) : payment.cameBackOn !== null ? (
                   // The grantee's bank sent it back, and the funder pays it again (#285).
                   <Tag tone="warning">Your bank sent it back</Tag>
+                ) : agreement.offerWithdrawn ? (
+                  <Tag tone="neutral">Offer withdrawn</Tag>
                 ) : (
                   <Tag tone="neutral">To come</Tag>
                 )
@@ -455,6 +465,45 @@ const wordFor = (word: Word, kind: 'role' | 'outcome', key: string) => {
   return wording in wordingCatalogue ? word(wording as WordingKey) : key;
 };
 
+/** The last change to the dates, said at the top of the page as the email said it. */
+function FellowshipChanged({
+  change,
+  calledOff,
+}: {
+  change: NonNullable<OwnFellowship['latestChange']>;
+  /** Whether the change called reviews off. */
+  calledOff: boolean;
+}) {
+  const ends = dateWords(change.endsOnAfter);
+  const was = `It was due to end on ${dateWords(change.endsOnBefore)}.`;
+  const { title, says, tone } = {
+    extension: { title: `Your fellowship now ends on ${ends}`, says: was, tone: 'info' },
+    pause: {
+      title: `Your fellowship is paused from ${dateWords(change.effectiveOn)}`,
+      says:
+        change.expectedBackOn === null
+          ? 'No day is set yet for you to come back.'
+          : `The funder expects you back on ${dateWords(change.expectedBackOn)}.`,
+      tone: 'warning',
+    },
+    return: {
+      title: `Your fellowship is no longer paused from ${dateWords(change.effectiveOn)}`,
+      says: `It now ends on ${ends}.`,
+      tone: 'info',
+    },
+    early_end: {
+      title: `Your fellowship ends early, on ${ends}`,
+      says: `${was}${calledOff ? ' The reviews planned for after that day are called off.' : ''}`,
+      tone: 'warning',
+    },
+  }[change.kind] as { title: string; says: string; tone: 'info' | 'warning' };
+  return (
+    <Notice tone={tone} title={title}>
+      {says} If you did not expect this, send the funder a message.
+    </Notice>
+  );
+}
+
 /** The fellow's own fellowship (#119): where and until when, who supports them, and their reviews. */
 function Fellowship({ fellowship, word }: { fellowship: OwnFellowship; word: Word }) {
   const { standing, expectedBackOn, endsOn, firstEndsOn } = fellowship;
@@ -488,13 +537,17 @@ function Fellowship({ fellowship, word }: { fellowship: OwnFellowship; word: Wor
                 key={index}
                 title={review.title}
                 detail={
-                  review.heldOn === null
-                    ? `Due ${dateWords(review.dueOn)}`
-                    : `Held ${dateWords(review.heldOn)}`
+                  review.heldOn !== null
+                    ? `Held ${dateWords(review.heldOn)}`
+                    : `${review.calledOff ? 'Was due' : 'Due'} ${dateWords(review.dueOn)}`
                 }
                 tag={
                   <Tag tone={review.outcome === null ? 'neutral' : 'info'}>
-                    {review.outcome === null ? 'To come' : wordFor(word, 'outcome', review.outcome)}
+                    {review.outcome !== null
+                      ? wordFor(word, 'outcome', review.outcome)
+                      : review.calledOff
+                        ? 'Called off'
+                        : 'To come'}
                   </Tag>
                 }
               />
@@ -589,12 +642,23 @@ function grantView(
           <span>
             {nameOf(application)}, for {application.organisation.name}.
           </span>
-          <StatusTag status={application.status} winners={application.round.namesWinners} />
+          <StatusTag
+            status={application.status}
+            winners={application.round.namesWinners}
+            outcome={application.outcome}
+          />
         </p>
       ),
     },
     body: (
       <>
+        {agreement?.offerWithdrawn === true && <OfferWithdrawn />}
+        {fellowship !== null && fellowship.latestChange !== null && (
+          <FellowshipChanged
+            change={fellowship.latestChange}
+            calledOff={fellowship.reviews.some((review) => review.calledOff)}
+          />
+        )}
         {stats.length > 0 && <Stats label="Your grant in figures" items={stats} />}
         <Block title="What to do next">
           <ToDo tasks={tasksOf(loaded, word, dayOf)} unsure={loaded.unsure} retry={retry} />

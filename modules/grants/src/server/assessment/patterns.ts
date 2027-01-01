@@ -37,6 +37,7 @@ interface StageScores {
   readonly name: string;
   readonly position: number;
   readonly adjusting: boolean;
+  readonly updatedAt: string;
   readonly assignments: readonly {
     readonly id: string;
     readonly application: string;
@@ -68,6 +69,7 @@ async function stageScores(tx: Tx, roundId: string, kept?: WithheldScores): Prom
       's.name as stage_name',
       's.position',
       's.adjust_scores',
+      's.updated_at',
     ])
     .where('a.round_id', '=', roundId)
     .where('a.status', '<>', 'conflicted')
@@ -109,6 +111,7 @@ async function stageScores(tx: Tx, roundId: string, kept?: WithheldScores): Prom
         name: first.stage_name,
         position: first.position,
         adjusting: first.adjust_scores,
+        updatedAt: first.updated_at.toISOString(),
         assignments: here.map((row) => ({
           id: row.id,
           application: row.application_id,
@@ -311,6 +314,7 @@ export function patternHandlers(deps: AssessmentDependencies) {
         return {
           stage: { id: stage.id, name: stage.name },
           adjusting: stage.adjusting,
+          updatedAt: stage.updatedAt,
           enough: evened.enough,
           tooMany: evened.tooMany,
           needs: { reviewers: FEWEST_ASSESSORS, shared: FEWEST_SHARED, most: MOST_ASSESSORS },

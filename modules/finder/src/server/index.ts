@@ -21,6 +21,7 @@ export { bidCalendar } from './calendar.ts';
 export { finderErasure } from './erasure.ts';
 export { uploadedBidFile } from './files.ts';
 export { scanBidReminders, sendBidReminder } from './reminders.ts';
+export { budgetChange, listChange, questionOrderChange } from './last-changes.ts';
 export { finderRepoint } from './repoint.ts';
 export { usualChoices, usualFitQuestions, usualStages } from './defaults.ts';
 export { finderApprovalKinds } from './sign-off.ts';

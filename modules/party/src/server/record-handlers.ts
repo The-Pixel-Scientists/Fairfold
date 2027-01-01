@@ -17,6 +17,8 @@ import {
   partyMessages,
   type ConsoleIdentifier,
   type ConsoleRelationship,
+  type ContactStopInput,
+  type ContactStops,
   type EndRelationship,
   type IdentifierInput,
   type ManagedOrganisation,
@@ -27,9 +29,12 @@ import {
   type RelationshipInput,
   type ValueHistoryPage,
 } from '../contracts/index.ts';
+import { contactStops, recordStop, type HashAddress } from './contact/stops.ts';
 import { changePartyFields, partyFields } from './fields.ts';
 import type { PartyContext } from './handlers.ts';
 import { readHistory } from './history.ts';
+import { partChanged } from './last-changes.ts';
+import { consentPurposesIn, purposeAllows } from './purposes.ts';
 import {
   addIdentifier,
   removeIdentifier,
@@ -52,6 +57,8 @@ export interface PartyRecordDependencies {
   readonly notFound: () => Error;
   /** A request the caller can fix, in words that show nothing they sent. */
   readonly refuse: (status: 400 | 409, detail: string) => Error;
+  /** Without it, or where it gives null, a stop is kept against the person alone. */
+  readonly hashAddress?: HashAddress;
 }
 
 interface Args<I> {
@@ -68,7 +75,11 @@ const closedRecord =
   "This record has been merged into another or erased, so it can't be changed. Open the record it was merged into.";
 const relationshipOver = 'This relationship has already ended.';
 
-export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencies) {
+export function partyRecordHandlers({
+  notFound,
+  refuse,
+  hashAddress = () => null,
+}: PartyRecordDependencies) {
   /** The party is here and still open to change; locks it against a merge until the request ends. */
   async function writable(tx: Tx, id: string, kind: PartyKind): Promise<void> {
     const state = await partyState(partyDb(tx), id, kind);
@@ -102,14 +113,18 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     return found(await managedOrganisation(tx, organisationId));
   }
 
-  async function getOrganisationFields({
+  /** The fields and values of a party that is here, with when a value last changed. */
+  async function fieldsOf(tx: Tx, kind: PartyKind, id: string): Promise<CustomFieldValues> {
+    const { fields, values, currency, figures } = found(await partyFields(tx, kind, id));
+    const updatedAt = (await partChanged(tx, { id, kind }, 'own')).toISOString();
+    return { fields, values, currency, figures, updatedAt };
+  }
+
+  function getOrganisationFields({
     tx,
     input,
   }: Args<{ params: { organisationId: string } }>): Promise<CustomFieldValues> {
-    const { fields, values, currency, figures } = found(
-      await partyFields(tx, 'organisation', input.params.organisationId),
-    );
-    return { fields, values, currency, figures };
+    return fieldsOf(tx, 'organisation', input.params.organisationId);
   }
 
   async function getPersonFields({
@@ -118,12 +133,12 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     input,
   }: Args<{ params: { personId: string } }>): Promise<CustomFieldValues> {
     const { personId } = input.params;
-    const { fields, values, currency, figures } = found(await partyFields(tx, 'person', personId));
+    const read = await fieldsOf(tx, 'person', personId);
     // The values are the person's personal data, so reading them is a read of the person.
-    if (fields.length > 0) {
+    if (read.fields.length > 0) {
       await context.audit.read({ action: 'party.person.viewed', entityId: personId });
     }
-    return { fields, values, currency, figures };
+    return read;
   }
 
   async function updatePersonFields({
@@ -138,7 +153,13 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     await writable(tx, personId, 'person');
     let outcome: { changed: boolean } | null;
     try {
-      outcome = await changePartyFields(tx, 'person', personId, input.body.values);
+      outcome = await changePartyFields(
+        tx,
+        'person',
+        personId,
+        input.body.values,
+        context.membership.id,
+      );
     } catch (error) {
       if (error instanceof CustomValueError) throw refuse(400, error.message);
       throw error;
@@ -150,8 +171,7 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
         changes: { 'party.person.custom': {} },
       });
     }
-    const { fields, values, currency, figures } = found(await partyFields(tx, 'person', personId));
-    return { fields, values, currency, figures };
+    return fieldsOf(tx, 'person', personId);
   }
 
   async function updateOrganisationFields({
@@ -166,7 +186,13 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     await writable(tx, organisationId, 'organisation');
     let outcome: { changed: boolean } | null;
     try {
-      outcome = await changePartyFields(tx, 'organisation', organisationId, input.body.values);
+      outcome = await changePartyFields(
+        tx,
+        'organisation',
+        organisationId,
+        input.body.values,
+        context.membership.id,
+      );
     } catch (error) {
       if (error instanceof CustomValueError) throw refuse(400, error.message);
       throw error;
@@ -198,6 +224,30 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
       });
     }
     return found(await managedPerson(tx, personId));
+  }
+
+  async function getContactStops({
+    tx,
+    input,
+  }: Pick<Args<{ params: { personId: string } }>, 'tx' | 'input'>): Promise<ContactStops> {
+    const { personId } = input.params;
+    if ((await partyState(partyDb(tx), personId, 'person')) === 'missing') throw notFound();
+    return contactStops(tx, personId);
+  }
+
+  async function recordContactStop({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { personId: string }; body: ContactStopInput }>): Promise<ContactStops> {
+    const { personId } = input.params;
+    await writable(tx, personId, 'person');
+    const { purpose } = input.body;
+    if (purpose !== null && !purposeAllows(await consentPurposesIn(tx), purpose, 'withdrawn')) {
+      throw refuse(400, partyMessages.purposeNotOffered);
+    }
+    await recordStop(tx, context, personId, input.body, hashAddress);
+    return contactStops(tx, personId);
   }
 
   async function addOrganisationIdentifier({
@@ -340,6 +390,8 @@ export function partyRecordHandlers({ notFound, refuse }: PartyRecordDependencie
     updateOrganisationFields,
     getPersonFields,
     updatePersonFields,
+    getContactStops,
+    recordContactStop,
     addIdentifier: addOrganisationIdentifier,
     verifyIdentifier: verifyOrganisationIdentifier,
     removeIdentifier: removeOrganisationIdentifier,

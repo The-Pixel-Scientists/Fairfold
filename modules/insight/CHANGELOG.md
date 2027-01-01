@@ -4,6 +4,20 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- The grants dashboard adds up awards as they stand after variations.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: dashboards, the rule on small numbers and when a report
+  is emailed.
+- Reports show due diligence checklists, ratings, incomes and visits to those
+  who may open them in Due Diligence.
+- A report emailed to a team stops while whoever set it up is suspended, and for
+  good once they have left.
+- Reporting goes by its own name when it refuses somebody.
+
 ## v1.2.2
 
 ### Added

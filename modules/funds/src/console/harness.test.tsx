@@ -4,6 +4,7 @@
 // stand-in for the API that records every request, so nothing unexpected is
 // sent.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { Router, SessionProvider } from '@pixel-scientists/ui';
 import type { RouteDefinition, SessionData } from '@pixel-scientists/ui';
 import { configure, render } from '@testing-library/react';
@@ -64,7 +65,8 @@ interface Reply {
   status: number;
   body?: unknown;
 }
-export type Handler = Reply | ((body: unknown) => Reply);
+/** `openedAt` is when the copy that a save was made from was last changed, as the save says. */
+export type Handler = Reply | ((body: unknown, openedAt: string | null) => Reply);
 
 /** Answers fetch for the keys given, such as `GET /funds`, and records every request. */
 export function stubFetch(handlers: Record<string, Handler>) {
@@ -83,7 +85,10 @@ export function stubFetch(handlers: Record<string, Handler>) {
       sent.push({ key, body });
       const handler = handlers[key];
       if (handler === undefined) return Promise.reject(new Error(`Unexpected request: ${key}`));
-      const reply = typeof handler === 'function' ? handler(body) : handler;
+      const reply =
+        typeof handler === 'function'
+          ? handler(body, new Headers(init.headers).get(openedAtHeader))
+          : handler;
       return Promise.resolve(
         new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
           status: reply.status,
@@ -108,6 +113,14 @@ export const refused = (detail: string, errors?: { field: string; message: strin
     body: { type: 'about:blank', title: 'Problem', status, detail, requestId: 'test', errors },
   };
 };
+
+/** Refuses the first save because somebody has saved since (ADR 0089), and keeps the time each was sent with. */
+export const refusedOnce =
+  (openedAt: (string | null)[], answer: unknown): Handler =>
+  (_body, at) =>
+    openedAt.push(at) === 1
+      ? { status: staleProblem.status, body: { ...staleProblem, requestId: 'test' } }
+      : ok(answer);
 
 export function open(path: string, signedIn: SessionData): void {
   window.history.replaceState(null, '', path);
@@ -134,6 +147,7 @@ export const period = (overrides: Partial<Period> = {}): Period => ({
   startsOn: '2026-04-01',
   endsOn: '2027-03-31',
   closedAt: null,
+  updatedAt: '2026-04-01T09:00:00.000Z',
   current: true,
   ...overrides,
 });
@@ -312,6 +326,7 @@ const baseRule: Omit<ChargeRule, 'funds'> = {
   fromCapital: false,
   toFund: { id: GENERAL, name: 'General fund' },
   archived: false,
+  updatedAt: '2026-04-01T09:00:00.000Z',
 };
 
 /** 1.5% a year of what is held, every three months, paid to the general fund. */
@@ -445,6 +460,7 @@ export const award = (overrides: Partial<UseDetail> = {}): UseDetail => ({
   closed: false,
   funds: [share(general(), 500_000)],
   undatedMinor: 0,
+  updatedAt: '2026-12-01T09:00:00.000Z',
   payments: [
     {
       id: PAYMENT,
@@ -452,6 +468,7 @@ export const award = (overrides: Partial<UseDetail> = {}): UseDetail => ({
       amountMinor: 250_000,
       state: 'promised',
       own: false,
+      updatedAt: '1970-01-01T00:00:00.000Z',
       funds: [share(general(), 250_000)],
     },
   ],
@@ -473,6 +490,7 @@ export const move = (overrides: Partial<Move> = {}): Move => ({
   currency: 'GBP',
   reason: 'The coast fund is short this year.',
   warnings: [],
+  now: null,
   status: 'requested',
   approval: { approvals: 0, requiredApprovals: 1, canDecide: true, canWithdraw: false },
   requestedBy: 'Ada Example',

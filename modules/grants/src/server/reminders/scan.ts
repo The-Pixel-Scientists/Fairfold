@@ -6,7 +6,8 @@
 // writes one outbox row for each, then queues the send job for it in the
 // same transaction. The unique index on subject, kind and occurrence makes a
 // repeated scan, or a job delivered twice, add nothing. For a report whose due
-// date moved it counts the date too, so one late again is chased again. Reminders only
+// date moved, and for a draft, it counts the date too, so one late again, or
+// given longer to apply, is reminded again. Reminders only
 // remind (rule 9): this reads applications, assignments, adjustments and
 // reports and writes the outbox alone. A report moves up the ladder by
 // itself, since its step is worked out from its due date whenever it is read.
@@ -47,7 +48,7 @@ interface Subject {
   readonly id: string;
   readonly recipientPersonId: string | null;
   readonly templateVersionId: string;
-  /** For a report whose due date moved, the date it moved to: it may be chased about each. */
+  /** For a report whose due date moved, the date it moved to, and for a draft the date it closes: each may be reminded about. */
   readonly movedTo?: string | null;
 }
 
@@ -205,6 +206,21 @@ async function scanDrafts(
       setting.draft_days_before_2,
       setting.draft_days_before_3,
     ].filter((d) => d !== null);
+    const closesOn = zonedDate(closes, app.timezone);
+    const chosen = plan(draftDue(closes, days, app.timezone), now);
+    // A reminder about this deadline, or one that has since been brought forward, is not repeated.
+    const told = new Set(
+      (chosen.send === null
+        ? []
+        : await db
+            .selectFrom('grants.reminder_email')
+            .select('occurrence')
+            .where('kind', '=', 'draft_closing')
+            .where('application_id', '=', app.id)
+            .where('moved_to', '>=', closesOn)
+            .execute()
+      ).map(({ occurrence }) => occurrence),
+    );
     queued += await record(
       db,
       tx,
@@ -214,8 +230,12 @@ async function scanDrafts(
         id: app.id,
         recipientPersonId: app.applicant_person_id,
         templateVersionId: setting.draft_template_version_id,
+        movedTo: closesOn,
       },
-      plan(draftDue(closes, days, app.timezone), now),
+      {
+        send: chosen.send === null || told.has(chosen.send) ? null : chosen.send,
+        superseded: chosen.superseded.filter((occurrence) => !told.has(occurrence)),
+      },
     );
   }
   return queued;
@@ -237,6 +257,9 @@ async function scanReviews(
     .innerJoin('app.membership as m', 'm.id', 'a.reviewer_membership_id')
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
     .innerJoin('grants.application as p', 'p.id', 'a.application_id')
+    .leftJoin('grants.decision as d', (join) =>
+      join.onRef('d.application_id', '=', 'p.id').on('d.released_at', 'is not', null),
+    )
     .select([
       'a.id',
       'a.round_id',
@@ -246,8 +269,9 @@ async function scanReviews(
       'm.status as member_status',
     ])
     .where('a.status', '=', 'assigned')
-    // Once the applicant withdraws, there is nothing left to review.
+    // Once the applicant withdraws, or is told the decision, there is nothing left to review.
     .where('p.status', '=', 'submitted')
+    .where('d.id', 'is', null)
     .where(
       'a.round_id',
       'in',

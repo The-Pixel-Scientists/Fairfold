@@ -9,6 +9,7 @@
 
 import { randomBytes, randomUUID } from 'node:crypto';
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { formSettingsInputSchema, formsMessages } from '@pixel-scientists/forms/contracts';
 import { tokenHash } from '@pixel-scientists/forms/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -16,7 +17,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { submit } from '../../../../packages/db/test/forms/fixtures.ts';
 import { asMigratorIn, createTestTenant } from '../../../../packages/db/test/tenants.ts';
 import { solve } from '../../../../modules/forms/src/server/public/testing.ts';
+import { addActor } from '../../test/approvals-support.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectOlderCopyRefused, sending } from '../../test/older-copy.ts';
 import {
   answer,
   rowsOf,
@@ -344,6 +347,57 @@ describe('a signed-in respondent', () => {
     expect(await answer<Draft>(send(applicantA, 'GET', `${url}/draft`))).toMatchObject({
       formVersionId: null,
     });
+  });
+
+  it('is refused a save or a submission based on a draft that was saved again somewhere else', async () => {
+    const { form, version } = await aForm();
+    const url = `${PORTAL}/${form.id}`;
+    const saveFrom = (basedOn: string | null, note: string) =>
+      send(applicantA, 'PUT', `${url}/draft`, {
+        ...sent(version.id, { f_note: note }),
+        basedOn,
+      });
+    const longer = await answer<Draft>(saveFrom(null, 'A long answer from the phone'));
+
+    const refused = await saveFrom(null, 'One word');
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<{ type: string }>().type).toBe(staleProblem.type);
+    expect(
+      (
+        await submitAs(
+          applicantA,
+          form.id,
+          { ...sent(version.id, { f_note: 'One word' }), basedOn: null },
+          randomUUID(),
+        )
+      ).statusCode,
+    ).toBe(409);
+    expect(await answer<Draft>(send(applicantA, 'GET', `${url}/draft`))).toEqual(longer);
+
+    const next = await answer<Draft>(saveFrom(longer.updatedAt, 'Longer still'));
+    expect(next.answers).toMatchObject({ f_note: 'Longer still' });
+    await answer(
+      submitAs(
+        applicantA,
+        form.id,
+        { ...sent(version.id, { f_note: 'Longer still' }), basedOn: next.updatedAt },
+        randomUUID(),
+      ),
+      201,
+    );
+  });
+
+  it('keeps one of two first saves sent at the same moment, and refuses the other', async () => {
+    const { form, version } = await aForm();
+    const url = `${PORTAL}/${form.id}/draft`;
+    const saves = await Promise.all(
+      ['From the phone', 'From the desktop', 'From the tablet'].map((note) =>
+        send(applicantA, 'PUT', url, { ...sent(version.id, { f_note: note }), basedOn: null }),
+      ),
+    );
+    expect(saves.map(({ statusCode }) => statusCode).toSorted()).toEqual([200, 409, 409]);
+    const kept = saves.find(({ statusCode }) => statusCode === 200)?.json<Draft>();
+    expect(await answer<Draft>(send(applicantA, 'GET', url))).toEqual(kept);
   });
 
   it('audits a submission with the person as its subject and no answer, and a draft with nothing', async () => {
@@ -708,9 +762,12 @@ describe('following responses up', () => {
 
   it('tells each member what waits for them and for anyone, across the forms followed up', async () => {
     const waiting = (who: Member) =>
-      answer<Record<'mine' | 'nobodys', { count: number; formId: string | null }>>(
-        send(who, 'GET', '/console/form-follow-ups'),
-      );
+      answer<
+        Record<
+          'mine' | 'nobodys',
+          { count: number; formId: string | null; mostFormId: string | null }
+        >
+      >(send(who, 'GET', '/console/form-follow-ups'));
     const before = await waiting(t.ada);
     const { form, version } = await aForm({ followUp: true });
     const quiet = await aForm();
@@ -732,9 +789,13 @@ describe('following responses up', () => {
     await give(1, { followUp: 'done', assignedTo: t.ada.membershipId });
 
     const after = await waiting(t.ada);
-    expect(after.mine).toEqual({ count: before.mine.count + 1, formId: form.id });
+    expect(after.mine).toEqual({
+      count: before.mine.count + 1,
+      formId: form.id,
+      mostFormId: form.id,
+    });
     expect(after.nobodys.count).toBe(before.nobodys.count + 1);
-    expect((await waiting(t.managerA)).mine).toEqual({ count: 0, formId: null });
+    expect((await waiting(t.managerA)).mine).toEqual({ count: 0, formId: null, mostFormId: null });
     await answer(send(t.managerA, 'POST', `${FORMS}/${form.id}/archive`));
     expect((await waiting(t.ada)).mine).toEqual(before.mine);
   });
@@ -838,6 +899,47 @@ describe('seeing how responses compare', () => {
   });
 });
 
+describe('a choice made from a copy somebody has changed since (ADR 0089)', () => {
+  it('is refused for a follow-up and for a place', async () => {
+    const { form, version } = await aForm({ followUp: true, responseLimit: 5 });
+    const { responseId } = await answer<Receipt>(
+      submitAs(applicantA, form.id, sent(version.id)),
+      201,
+    );
+    const read = `/console/form-responses/${responseId}`;
+    const staff = sending(t, t.managerA);
+    await expectOlderCopyRefused(staff, {
+      url: `${read}/follow-up`,
+      read,
+      bodies: [
+        { followUp: 'in_hand', assignedTo: t.ada.membershipId },
+        { followUp: 'done', assignedTo: null },
+      ],
+    });
+    await expectOlderCopyRefused(staff, {
+      url: `${read}/place`,
+      read,
+      bodies: [{ place: 'given_up' }, { place: 'held' }],
+    });
+  });
+
+  it('is refused for how often a member hears, and being told is no change', async () => {
+    const { form } = await aForm();
+    const url = `${FORMS}/${form.id}/watch`;
+    await expectOlderCopyRefused(sending(t, t.managerA), {
+      url,
+      bodies: [{ howOften: 'soon' }, { howOften: 'daily' }],
+    });
+    const before = await answer<object>(send(t.managerA, 'GET', url));
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query('UPDATE forms.form_watcher SET told_until = now() WHERE form_id = $1', [
+        form.id,
+      ]),
+    );
+    expect(await answer(send(t.managerA, 'GET', url))).toEqual(before);
+  });
+});
+
 describe('staff reading responses', () => {
   it('list, count and read them with only the answers staff may see, recording each read', async () => {
     const { form, version } = await aForm();
@@ -936,6 +1038,25 @@ describe('staff reading responses', () => {
         WHERE action = 'forms.form.responses_exported'`,
     );
     expect(exported).toEqual([{ entity_id: form.id, actor_id: t.managerA.membershipId }]);
+
+    // Every response at once takes its own permission, and reading them one at a time as well.
+    for (const [key, permission, reads] of [
+      ['custom_reads_responses', 'forms.responses.read', 200],
+      ['custom_exports_responses', 'forms.responses.export', 403],
+    ] as const) {
+      await rowsOf(
+        t.tenantA,
+        `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+         VALUES ('${t.tenantA.id}', '${key}', '${key}', '{${permission}}',
+                 '${t.managerA.membershipId}', '${t.managerA.membershipId}')`,
+      );
+      const actor = await addActor(t.tenantA, [key]);
+      const member: Member = { ...actor, membershipId: actor.id, app: 'console' };
+      expect((await send(member, 'GET', `${FORMS}/${form.id}/responses`)).statusCode).toBe(reads);
+      expect((await send(member, 'GET', `${FORMS}/${form.id}/response-export`)).statusCode).toBe(
+        403,
+      );
+    }
   });
 
   it('page with a cursor, filter by route and refuse a cursor that is not theirs', async () => {

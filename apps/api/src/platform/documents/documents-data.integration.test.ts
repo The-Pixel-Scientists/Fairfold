@@ -27,6 +27,9 @@ import {
   type Row,
   type TestTenant,
 } from '../../../../../packages/db/test/tenants.ts';
+import type { MemberContext } from '../../context.ts';
+import { recordAudit } from '../../audit/writer.ts';
+import { recordHistory } from '../audit-log/record-history.ts';
 import { documentsErasure } from './erasure.ts';
 import { documentsSubjectData } from './subject-data.ts';
 
@@ -97,6 +100,20 @@ beforeAll(async () => {
   });
   a = await addFunder();
   b = await addFunder();
+  for (const funder of [a, b]) {
+    await inTenant(funder, (tx) =>
+      recordAudit(
+        tx,
+        { kind: 'system', requestId: funder.request },
+        {
+          action: 'party.person.updated',
+          entityId: funder.person,
+          subjectPartyId: funder.person,
+          earlier: { 'party.person.phone': '0141 496 0000', 'party.person.email': null },
+        },
+      ),
+    );
+  }
 });
 
 afterAll(() => worker.destroy());
@@ -125,7 +142,41 @@ describe('subject access', () => {
       none['app.signature_signer']?.[0]?.['app.signature_signer.signature_request_id']?.value,
     ).toBe(a.other.request);
     const across = await inTenant(a, (tx) => documentsSubjectData.subjectData(tx, b.person));
-    expect(across).toEqual({ 'app.signature_request': [], 'app.signature_signer': [] });
+    expect(across).toEqual({
+      'app.signature_request': [],
+      'app.signature_signer': [],
+      'app.earlier_value': [],
+    });
+  });
+});
+
+describe('what a field said before it was changed (ADR 0141)', () => {
+  it("shows on the record's own history, is given to the person and is not in the event", async () => {
+    const { events } = await inTenant(a, (tx) =>
+      recordHistory(
+        'party.person',
+        'id',
+      )({
+        tx,
+        context: { membership: { permissions: new Set() } } as unknown as MemberContext,
+        input: { params: { id: a.person }, query: {} },
+      }),
+    );
+    expect(events.find((event) => event.action === 'party.person.updated')?.changes).toEqual({
+      'party.person.phone': { before: '0141 496 0000' },
+      'party.person.email': {},
+    });
+    const data = await inTenant(a, (tx) => documentsSubjectData.subjectData(tx, a.person));
+    expect(data['app.earlier_value']?.map((row) => row['app.earlier_value.value'])).toEqual([
+      { value: '0141 496 0000', sensitivity: 'personal' },
+    ]);
+    const logged = await asMigratorIn(a.tenant.id, async (client) => {
+      const { rows } = await client.query<Row>(
+        "SELECT changes FROM app.audit_event WHERE action = 'party.person.updated'",
+      );
+      return rows;
+    });
+    expect(logged).toEqual([{ changes: { 'party.person.phone': {}, 'party.person.email': {} } }]);
   });
 });
 
@@ -136,7 +187,7 @@ describe('erasure', () => {
     );
     expect((await erase(a.tenant, a.person, request)).code).toBeUndefined();
     const counts = await inTenant(a, (tx) => documentsErasure.erase(tx, [subject(a)]));
-    expect(counts).toEqual({ 'app.file': 3 });
+    expect(counts).toEqual({ 'app.file': 3, 'app.earlier_value': 1 });
     expect((await filesOf(a, a.files)).every((file) => file['erased'] === true)).toBe(true);
     expect((await filesOf(a, [a.other.file])).every((file) => file['erased'] === false)).toBe(true);
     expect((await filesOf(b, b.files)).every((file) => file['erased'] === false)).toBe(true);
@@ -164,7 +215,7 @@ describe('erasure', () => {
     });
     expect((await filesOf(a, a.files)).every((file) => file['erased'] === false)).toBe(true);
     const counts = await inTenant(a, (tx) => documentsErasure.erase(tx, [subject(a)]));
-    expect(counts).toEqual({ 'app.file': 3 });
+    expect(counts).toEqual({ 'app.file': 3, 'app.earlier_value': 0 });
     expect((await filesOf(a, a.files)).every((file) => file['erased'] === true)).toBe(true);
   });
 

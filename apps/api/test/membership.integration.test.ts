@@ -10,7 +10,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
-import { addDays, addMonths, todayIn } from '@pixel-scientists/domain/platform';
+import { addDays, addMonths, formatDay, todayIn } from '@pixel-scientists/domain/platform';
+import type { AuditEventPage } from '@pixel-scientists/domain/platform/audit-log';
 import { sharedEvents } from '@pixel-scientists/engage/server';
 import {
   membershipMessages,
@@ -76,6 +77,7 @@ import { sweepTenant } from '../src/platform/retention/sweep.ts';
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, expectRecordChanged, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -460,6 +462,55 @@ describe('setting membership up', () => {
       }),
       'gradeInUse',
     );
+  });
+});
+
+describe('a price that changes', () => {
+  const recorded = async (entityId: string, action: string) =>
+    (
+      await rowsOf<{ changes: Record<string, { before: unknown; after: unknown }> }>(
+        t.tenantA,
+        'SELECT changes FROM app.audit_event WHERE entity_id = $1 AND action = $2 ORDER BY occurred_at DESC',
+        [entityId, action],
+      )
+    )[0]?.changes ?? {};
+
+  it('keeps what each grade cost before', async () => {
+    const [own] = await rowsOf<{ id: string }>(t.tenantA, 'SELECT id FROM membership.setting');
+    const was = settings.grades.find(({ name }) => name === 'Member');
+    if (was === undefined) throw new Error('No grade called Member.');
+    const pence = (amountMinor: number) => `Member: £${(amountMinor / 100).toFixed(0)}`;
+    const priced = (priceMinor: number) =>
+      save({}, (kept) => (kept.id === was.id ? { ...kept, priceMinor } : kept));
+    await priced(12_300);
+    const changes = await recorded(own?.id ?? '', 'membership.setting.changed');
+    await priced(was.priceMinor);
+    expect(changes['membership.grade.price_minor']).toEqual({
+      before: [pence(was.priceMinor)],
+      after: ['Member: £123'],
+    });
+    expect(changes).not.toHaveProperty('membership.grade.joining_minor');
+  });
+
+  it('keeps what an event cost, and when and where it was', async () => {
+    const input = eventInput();
+    const event = await answer<MemberEvent>(send('POST', '/events', input), 201);
+    await answer(
+      send('PUT', `/events/${event.id}`, {
+        ...input,
+        place: 'The library',
+        priceMinor: 2500,
+        prices: [{ gradeId: grade('Student member'), priceMinor: 500 }],
+      }),
+    );
+    expect(await recorded(event.id, 'membership.event.changed')).toEqual({
+      'engage.event.place': { before: 'The hall', after: 'The library' },
+      'membership.event.price_minor': { before: 1500, after: 2500 },
+      'membership.event_price.price_minor': {
+        before: ['Student member: £0'],
+        after: ['Student member: £5'],
+      },
+    });
   });
 });
 
@@ -1261,6 +1312,86 @@ describe('money', () => {
   });
 });
 
+describe('a membership of their own', () => {
+  it('and one they look after, is left to somebody else', async () => {
+    const own = await signedMember(t.tenantA, ['membership_manager'], 'Olive');
+    const joining = {
+      kind: 'person',
+      partyId: own.personId,
+      gradeId: grade('Member'),
+      contactIds: [],
+      number: null,
+      joinedOn: day(-400),
+      startsOn: day(-100),
+      endsOn: day(265),
+      note: '',
+    };
+    await refused(send('POST', '/members', joining, own), 'ownRecord');
+    const { partyId, gradeId, number, joinedOn, startsOn, endsOn } = joining;
+    const file = [{ partyId, newPerson: null, gradeId, number, joinedOn, startsOn, endsOn }];
+    await refused(
+      send('POST', '/member-imports', { kind: 'person', rows: file }, own),
+      'ownRecord',
+      400,
+    );
+    const mine = await answer<Belongs>(send('POST', '/members', joining), 201);
+    await refused(
+      send('POST', `/members/${mine.id}/grade`, { gradeId: grade('Honorary member') }, own),
+      'ownRecord',
+    );
+    await answer(
+      send('POST', '/charges', {
+        memberIds: [mine.id],
+        words: 'Badge',
+        amountMinor: 1000,
+        dueOn: today,
+      }),
+      201,
+    );
+    const [charge] = await chargesOf(mine.id);
+    const id = charge?.id ?? '';
+    const how = { paidOn: today, methodId: null, reference: '' };
+    const tries: readonly (readonly [Method, string, object?])[] = [
+      ['POST', `/charges/${id}/payments`, { ...how, amountMinor: 1000 }],
+      ['POST', '/charges/payments', { ...how, chargeIds: [id] }],
+      [
+        'POST',
+        '/charges/write-offs',
+        { chargeIds: [id], reasonId: item('Goodwill'), countsAsPaid: false },
+      ],
+      ['PUT', `/charges/${id}`, { words: 'Badge', amountMinor: 1, dueOn: today }],
+      ['DELETE', `/charges/${id}`],
+    ];
+    for (const [method, path, body] of tries) {
+      await refused(send(method, path, body, own), 'ownRecord');
+    }
+    const row = { memberId: mine.id, ...how, amountMinor: 1000, owedMinor: 1000 };
+    const rows = [
+      { memberId: row.memberId, paidOn: today, amountMinor: 1000, reference: '', owedMinor: 1000 },
+    ];
+    expect(await problemAt(send('POST', '/statements', { methodId: null, rows }, own))).toEqual([
+      'body.rows.0.memberId',
+      membershipRefusals.ownRecord,
+    ]);
+    expect(await owing(mine.id)).toEqual([1, 1000]);
+
+    const paid = await answer<Charge>(pay(id, 1000), 201);
+    await refused(
+      send('POST', `/charges/${id}/refunds`, { ...how, amountMinor: 1000 }, own),
+      'ownRecord',
+    );
+    await refused(
+      send(
+        'POST',
+        `/charges/${id}/payments/${paid.payments[0]?.id ?? ''}/correction`,
+        undefined,
+        own,
+      ),
+      'ownRecord',
+    );
+  });
+});
+
 describe('renewing, lapsing and leaving', () => {
   it('asks once when the time comes, reminds, and follows on from the last term', async () => {
     const ending = await aMember({ startsOn: day(-355), endsOn: day(10) }, 'Beatrice');
@@ -1647,6 +1778,66 @@ describe('renewing, lapsing and leaving', () => {
     );
   });
 
+  it('says what was paid ahead and booked before a membership ends, and lists the money after', async () => {
+    const { account, memberId } = await joined('Rosalind');
+    for (const charge of await chargesOf(memberId)) {
+      await answer(pay(charge.id, charge.amountMinor), 201);
+    }
+    const [term] = (await get<Belongs>(`/members/${memberId}`)).terms;
+    await rowsOf(
+      t.tenantA,
+      'UPDATE membership.term SET starts_on = $2, ends_on = $3 WHERE id = $1',
+      [term?.id ?? '', day(-345), day(20)],
+    );
+    await scan();
+    const next = (await chargesOf(memberId)).find(({ coversFrom }) => coversFrom === day(21));
+    await answer(pay(next?.id ?? '', next?.amountMinor ?? 0), 201);
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput()), 201);
+    await answer(send('POST', `/events/${event.id}/place`, { memberId }, account));
+
+    const leaving = {
+      paid: [{ words: next?.words, coversFrom: day(21), paidMinor: next?.amountMinor }],
+      places: [{ title: event.title, startsOn: event.startsOn }],
+    };
+    const member = await get<Belongs>(`/members/${memberId}`);
+    expect(member.leaving.paid).toEqual(expect.arrayContaining(leaving.paid));
+    expect(member.leaving.places).toMatchObject(leaving.places);
+    expect((await mineNow(account)).leaving).toEqual(member.leaving);
+
+    const ahead = async () =>
+      (await answer<ChargePage>(send('POST', '/charges/search', { status: 'ahead' }))).items.map(
+        ({ id }) => id,
+      );
+    const waiting = async () => (await get<Overview>('/overview')).waiting.paidAhead;
+    const before = await waiting();
+    expect(await ahead()).not.toContain(next?.id);
+    await answer(send('POST', `/members/${memberId}/leaving`, { reasonId: null, leftOn: today }));
+    expect(await ahead()).toContain(next?.id);
+    expect(await waiting()).toBe(before + 1);
+    const [ended] = await rowsOf<{ changes: object }>(
+      t.tenantA,
+      "SELECT changes FROM app.audit_event WHERE entity_id = $1 AND changes ? 'membership.member.ended_on'",
+      [memberId],
+    );
+    expect(ended?.changes).toMatchObject({
+      'membership.member.ended_on': { after: today },
+      'membership.term.ends_on': { before: day(20), after: today },
+      'membership.term.starts_on': { before: [expect.stringContaining(formatDay(day(21)))] },
+    });
+
+    // Refunded, it is no longer anybody's to decide about.
+    await answer(
+      send('POST', `/charges/${next?.id ?? ''}/refunds`, {
+        amountMinor: next?.amountMinor,
+        paidOn: today,
+        methodId: item('Bank transfer'),
+        reference: '',
+      }),
+      201,
+    );
+    expect(await waiting()).toBe(before);
+  });
+
   it('starts a term tomorrow for someone who comes back the day they left with nothing paid', async () => {
     for (const [name, price] of [
       ['Student member', 0],
@@ -1995,6 +2186,42 @@ describe('events for members', () => {
   });
 });
 
+describe('an event that moves', () => {
+  it('tells everybody with a place where and when it was and is, and nobody when neither changed', async () => {
+    const { account, memberId } = await joined('Viola');
+    const input = eventInput();
+    const event = await answer<MemberEvent>(send('POST', '/events', input), 201);
+    await answer(send('POST', `/events/${event.id}/place`, { memberId }, account));
+    const moved = () =>
+      rowsOf<{ id: string }>(
+        t.tenantA,
+        "SELECT id FROM membership.notice WHERE person_id = $1 AND kind = 'event_moved'",
+        [account.personId],
+      );
+    await answer(send('PUT', `/events/${event.id}`, { ...input, description: 'Another talk.' }));
+    expect(await moved()).toEqual([]);
+    await answer(
+      send('PUT', `/events/${event.id}`, { ...input, startsOn: day(27), place: 'The library' }),
+    );
+    const notices = await moved();
+    expect(notices).toHaveLength(1);
+    const emails: string[] = [];
+    const deliver = sendMemberNotice((_tx, { words }) => {
+      emails.push(
+        words({ organisation: 'Riverside', givenName: 'Viola', link: 'https://example.org/m' })
+          .text,
+      );
+      return Promise.resolve({ status: 'sent', code: null });
+    });
+    await asWorker((tx) =>
+      deliver(tx, { noticeId: notices[0]?.id ?? '', requestId: randomUUID() }),
+    );
+    expect(emails[0]).toContain(`It was: ${formatDay(day(20))}, 6:30pm to 8pm, at The hall`);
+    expect(emails[0]).toContain(`It is now: ${formatDay(day(27))}, 6:30pm to 8pm, at The library`);
+    expect(emails[0]).not.toContain(event.title);
+  });
+});
+
 describe('professional development', () => {
   const activity = (change: object = {}) => ({
     doneOn: today,
@@ -2023,11 +2250,29 @@ describe('professional development', () => {
     );
     expect(logged.year).toMatchObject({ done: 4.5, target: 10, unit: 'hours' });
     const activityId = logged.year.activities[0]?.id ?? '';
+    // On the last day of the year tomorrow is in the next one, which is not open at all.
     await refused(
       send('POST', '/development/activities', activity({ doneOn: day(1) }), account),
       'outsideYear',
-      400,
+      day(1).slice(0, 4) === today.slice(0, 4) ? 400 : 409,
     );
+    // Their record's history tells of it only to somebody who may read members' development.
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+         VALUES ($1, 'custom_members_only', 'Members only', '{membership.records.read}', $2, $2)`,
+        [t.tenantA.id, manager.membershipId],
+      ),
+    );
+    const clerk = await signedMember(t.tenantA, ['custom_members_only']);
+    const told = async (member?: Member) =>
+      (
+        await get<{ events: { entityId: string }[] }>(`/members/${memberId}/history`, member)
+      ).events.map(({ entityId }) => entityId);
+    expect(await told()).toContain(activityId);
+    const clerkReads = await told(clerk);
+    expect(clerkReads).toContain(memberId);
+    expect(clerkReads).not.toContain(activityId);
     const files = `/development/activities/${activityId}/files`;
     const key = randomUUID();
     const file = await answer<{ id: string }>(
@@ -2082,6 +2327,74 @@ describe('professional development', () => {
       );
     expect((await answer<MyDevelopment>(log())).year.activities[0]?.fromEvent).toBe(true);
     await refused(log(), 'loggedAlready');
+  });
+
+  it('shows whoever decides what they asked and what has changed since', async () => {
+    const { account, memberId } = await joined('Trinculo');
+    const log = (change: object) =>
+      answer<MyDevelopment>(send('POST', '/development/activities', activity(change), account));
+    const idOf = ({ year }: MyDevelopment, title: string) =>
+      year.activities.find((one) => one.title === title)?.id ?? '';
+    const firstAid = idOf(await log({ title: 'First aid', amount: 18 }), 'First aid');
+    const reading = idOf(await log({ title: 'Reading', amount: 3 }), 'Reading');
+    const review = await answer<Review>(
+      send('POST', '/reviews', {
+        year: Number(today.slice(0, 4)),
+        gradeIds: [],
+        skipYears: 0,
+        title: 'A second look',
+        size: 1000,
+        words: 'Send us your record.',
+        replyBy: day(21),
+      }),
+      201,
+    );
+    const mine = `/development/reviews/${review.id}`;
+    const path = `/reviews/${review.id}/members/${memberId}`;
+    const part = async () =>
+      (await get<Review>(`/reviews/${review.id}`)).members.find(
+        ({ member }) => member.id === memberId,
+      );
+    await answer(send('POST', mine, undefined, account));
+    expect(await part()).toMatchObject({ sentBack: null, pointedOut: [] });
+    await answer(
+      send('POST', path, { outcome: 'returned', answer: 'Where was First aid?', note: '' }),
+    );
+    await answer(send('DELETE', `/development/activities/${firstAid}`, undefined, account));
+    await answer(
+      send(
+        'PUT',
+        `/development/activities/${reading}`,
+        activity({ title: 'Reading', amount: 999 }),
+        account,
+      ),
+    );
+    await log({ title: 'Conference', amount: 6, doneOn: day(-1) });
+    await log({ title: 'Conference', amount: 6, doneOn: day(-1) });
+    await answer(send('POST', mine, undefined, account));
+    const again = await part();
+    const kind = 'Course or training';
+    expect(again?.sentBack).toMatchObject({
+      question: 'Where was First aid?',
+      changes: expect.arrayContaining([
+        `Removed: ${kind}, ${formatDay(today)}, 18 hours`,
+        `Changed: “Reading”, ${kind}, ${formatDay(today)}, 999 hours. It was: ${kind}, ${formatDay(today)}, 3 hours`,
+      ]) as unknown,
+    });
+    expect(again?.pointedOut).toContain(`999 hours logged for ${formatDay(today)}`);
+    // On the first day of a year, yesterday belongs to the year before.
+    if (day(-1).slice(0, 4) === today.slice(0, 4)) {
+      expect(again?.sentBack?.changes).toHaveLength(4);
+      expect(again?.pointedOut).toContain(`“Conference” logged 2 times for ${formatDay(day(-1))}`);
+    }
+    const [removed] = await rowsOf<{ changes: object }>(
+      t.tenantA,
+      "SELECT changes FROM app.audit_event WHERE entity_id = $1 AND action = 'membership.activity.removed'",
+      [firstAid],
+    );
+    expect(removed?.changes).toMatchObject({
+      'membership.activity.amount': { before: 18, after: null },
+    });
   });
 
   it('is reviewed by a sample anyone can draw again, and decided by a person who is not in it', async () => {
@@ -2195,6 +2508,142 @@ describe('the directory', () => {
       expect((await answer<PublicDirectory>(inPublic({ words: 'ariel' }))).items).toEqual([]);
     } finally {
       await save({ directory: 'members' });
+    }
+  });
+});
+
+describe('a save from a copy that is out of date', () => {
+  const plan = (aims: string) => ({ aims, lookingBack: '' });
+  const goal = (words: string) => ({
+    words,
+    how: '',
+    dueOn: null,
+    doneOn: null,
+    cameOfIt: '',
+  });
+
+  it('is refused for what a member was asked for, and keeps what it said', async () => {
+    const held = await aMember({}, 'Trinculo');
+    await answer(
+      send('POST', '/charges', {
+        memberIds: [held.id],
+        words: 'Late fee',
+        amountMinor: 500,
+        dueOn: day(10),
+      }),
+      201,
+    );
+    const found = (await chargesOf(held.id)).find(({ words }) => words === 'Late fee');
+    const path = `/charges/${found?.id ?? ''}`;
+    const change = savingFrom(t, manager, `${BASE}${path}`);
+    await expectChecksItsCopy<Charge>({
+      read: () => get(path),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        change(
+          { words: `Late fee ${String(turn)}`, amountMinor: 500, dueOn: day(10 + turn) },
+          openedAt,
+        ),
+    });
+    const { events: said } = await get<AuditEventPage>(`${path}/history`);
+    expect(said[0]?.changes).toMatchObject({
+      'membership.charge.words': { before: 'Late fee 1' },
+      'membership.charge.due_on': { before: day(11), after: day(13) },
+    });
+  });
+
+  it('is refused for an event, whichever tool changed it since', async () => {
+    const input = eventInput();
+    const event = await answer<MemberEvent>(send('POST', '/events', input), 201);
+    const path = `/events/${event.id}`;
+    const change = savingFrom(t, manager, `${BASE}${path}`);
+    const read = () => get<MemberEvent>(path);
+    await expectChecksItsCopy<MemberEvent>({
+      read,
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        change({ ...input, joiningWords: `Ring ${String(turn)}.` }, openedAt),
+    });
+    const { updatedAt } = await read();
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        `UPDATE engage.event SET place = 'The barn'
+          WHERE id = (SELECT event_id FROM membership.event WHERE id = $1)`,
+        [event.id],
+      ),
+    );
+    await expectRecordChanged(change(input, updatedAt));
+    expect((await read()).place).toBe('The barn');
+  });
+
+  it('is refused for what a member wrote themselves', async () => {
+    const { account, memberId } = await joined('Antonio');
+    const mine = () => get<MyDevelopment>('/development', account);
+    const save = (path: string) => savingFrom(t, account, `${MINE}${path}`);
+
+    await answer(send('PUT', '/development/plan', plan('To begin.'), account));
+    await answer(send('POST', '/development/goals', goal('Learn to weld'), account));
+    const logged = {
+      doneOn: today,
+      kindId: item('Course or training'),
+      title: 'A course on bridges',
+      amount: 1,
+      learned: '',
+      goalId: null,
+      bookingId: null,
+    };
+    await answer(send('POST', '/development/activities', logged, account));
+    const begun = (await mine()).year;
+    await expectChecksItsCopy<MyDevelopment>({
+      read: mine,
+      at: ({ year }) => year.plan?.updatedAt,
+      save: (openedAt, turn) => save('/development/plan')(plan(`Aim ${String(turn)}.`), openedAt),
+    });
+    await expectChecksItsCopy<MyDevelopment>({
+      read: mine,
+      at: ({ year }) => year.plan?.goals[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        save(`/development/goals/${begun.plan?.goals[0]?.id ?? ''}`)(
+          goal(`Goal ${String(turn)}`),
+          openedAt,
+        ),
+    });
+    await expectChecksItsCopy<MyDevelopment>({
+      read: mine,
+      at: ({ year }) => year.activities[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        save(`/development/activities/${begun.activities[0]?.id ?? ''}`)(
+          { ...logged, amount: turn + 1 },
+          openedAt,
+        ),
+    });
+
+    const entry = {
+      shown: false,
+      forAnyone: false,
+      about: '',
+      place: '',
+      link: '',
+      showEmail: false,
+      interestIds: [],
+    };
+    expect((await mineNow(account)).directory?.updatedAt).toBeNull();
+    await answer(send('PUT', `/${memberId}/directory`, entry, account));
+    await expectChecksItsCopy<MyMembership>({
+      read: () => mineNow(account),
+      at: ({ directory }) => directory?.updatedAt,
+      save: (openedAt, turn) =>
+        save(`/${memberId}/directory`)({ ...entry, place: `Town ${String(turn)}` }, openedAt),
+    });
+    // Somebody else's reads as missing, and never as changed.
+    const stranger = await joined('Alonso');
+    const old = new Date(0).toISOString();
+    for (const [path, body] of [
+      [`/${memberId}/directory`, entry],
+      [`/development/goals/${begun.plan?.goals[0]?.id ?? ''}`, goal('Not mine')],
+      [`/development/activities/${begun.activities[0]?.id ?? ''}`, logged],
+    ] as const) {
+      await answer(savingFrom(t, stranger.account, `${MINE}${path}`)(body, old), 404);
     }
   });
 });
@@ -2350,6 +2799,32 @@ describe('the person or organisation behind it', () => {
         expect(rows, name).not.toMatch(/Cordelia|STMT 12|truss/);
       }
     });
+  });
+
+  it('names each booking once when two members are merged and one has booked an event', async () => {
+    const [loser, keeps] = [await aMember({}, 'Curan'), await aMember({}, 'Oswin')];
+    const event = await answer<MemberEvent>(send('POST', '/events', eventInput()), 201);
+    await answer(
+      send('POST', `/events/${event.id}/bookings`, { memberId: loser.id, personId: null }),
+    );
+    const merged = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
+      membershipRepoint.repoint(tx, {
+        loserId: loser.party.id,
+        survivorId: keeps.party.id,
+        kind: 'person',
+      }),
+    );
+    // The merge keeps one line for each row, so a row named twice fails the whole merge.
+    const named = (merged.ok ? merged.rows : []).map(({ table, rowId }) => `${table}:${rowId}`);
+    expect(named.filter((row) => row.startsWith('membership.booking:'))).toHaveLength(1);
+    expect(new Set(named).size).toBe(named.length);
+    expect(
+      await rowsOf(
+        t.tenantA,
+        'SELECT person_id, member_id FROM membership.booking WHERE event_id = $1',
+        [event.id],
+      ),
+    ).toEqual([{ person_id: keeps.party.id, member_id: keeps.id }]);
   });
 
   it('is given back when a merge with somebody who was never a member is undone', async () => {

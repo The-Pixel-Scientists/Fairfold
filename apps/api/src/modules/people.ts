@@ -41,6 +41,7 @@ import {
 } from '@pixel-scientists/people/contracts';
 import {
   clearDueCandidates,
+  offerCheckChange,
   panelCalendar,
   peopleErasure,
   peopleHandlers,
@@ -48,8 +49,10 @@ import {
   peopleSubjectData,
   peopleSubjectRules,
   peopleWarehouse,
+  questionsChange,
   refereeHandlers,
   sendCandidateNotice,
+  sheetChange,
 } from '@pixel-scientists/people/server';
 import type { RefereeLink } from '@pixel-scientists/people/server';
 import { privacyHold } from '@pixel-scientists/privacy/server';
@@ -355,8 +358,12 @@ export const peopleCompositionAt =
           replay: ({ tx, context, id }) =>
             handlers.getVacancy({ tx, context, input: { params: { vacancyId: created(id) } } }),
         }),
-        route(routes.saveVacancySelection, handlers.saveVacancySelection),
-        route(routes.saveVacancyQuestions, handlers.saveVacancyQuestions),
+        route(
+          routes.saveVacancySelection,
+          handlers.saveVacancySelection,
+          changeOf('people.vacancy', 'vacancyId'),
+        ),
+        route(routes.saveVacancyQuestions, handlers.saveVacancyQuestions, questionsChange),
         route(routes.askVacancyApproval, handlers.askVacancyApproval),
         route(routes.takeBackVacancyApproval, handlers.takeBackVacancyApproval),
         route(routes.decideVacancy, handlers.decideVacancy),
@@ -389,7 +396,7 @@ export const peopleCompositionAt =
             handlers.getCandidate({ tx, context, input: { params: input.params } }),
         }),
         route(routes.settleOffer, handlers.settleOffer),
-        route(routes.recordOfferCheck, handlers.recordOfferCheck),
+        route(routes.recordOfferCheck, handlers.recordOfferCheck, offerCheckChange),
         route(routes.returnSheet, handlers.returnSheet),
         route(referenceRoutes.listReferences, handlers.listReferences),
         route(referenceRoutes.askForReference, handlers.askForReference, {
@@ -425,14 +432,14 @@ export const peopleCompositionAt =
               input: { query: { vacancy: input.params.vacancyId } },
             }),
         }),
-        route(routes.changeInterview, handlers.changeInterview),
+        route(routes.changeInterview, handlers.changeInterview, changeOf('people.slot', 'slotId')),
         route(routes.removeInterview, handlers.removeInterview),
         route(routes.bookInterview, handlers.bookInterview),
         route(routes.recordInterview, handlers.recordInterview),
 
         route(routes.listMyScoring, handlers.listMyScoring),
         route(routes.getScoring, handlers.getScoring),
-        route(routes.saveScoring, handlers.saveScoring),
+        route(routes.saveScoring, handlers.saveScoring, sheetChange),
         route(routes.downloadScoringFile, handlers.downloadScoringFile),
 
         route(portal.getJobApplyState, handlers.getJobApplyState),

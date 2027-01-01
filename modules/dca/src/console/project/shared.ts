@@ -11,4 +11,6 @@ export interface PartProps {
   editable: boolean;
   /** Shows the project as saved, and says what was done. */
   onSaved: (project: Project, said: string) => void;
+  /** Shows the project as it is now, after a save was refused because it had changed. */
+  onRead: (project: Project) => void;
 }

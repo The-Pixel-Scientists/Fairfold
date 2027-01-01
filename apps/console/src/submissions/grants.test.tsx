@@ -2,7 +2,7 @@
 
 import { shippedRules } from '@pixel-scientists/grants/contracts';
 import type { SubmissionRating, Terms } from '@pixel-scientists/grants/contracts';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -100,6 +100,26 @@ describe('the grants register', () => {
     expect(years.getByRole('img').getAttribute('aria-label')).toBe(
       'Paired bars for 2 years. 2025/26: £30,000 awarded, £10,000 paid. 2026/27: £20,000 awarded, £25,000 paid.',
     );
+  });
+
+  it('leads to how grants are doing only for somebody who may see it (#1193)', async () => {
+    for (const permissions of [
+      ['grants.applications.read'],
+      ['grants.applications.read', 'grants.progress.read'],
+    ]) {
+      cleanup();
+      stubApi({
+        ...manager(),
+        [SESSION]: ok({ ...consoleSession(), permissions }),
+        'GET /console/grants': ok(register([row(1)])),
+      });
+      openConsole('/northfield/grants');
+      await screen.findByRole('link', { name: /Grantee 1/ });
+      const page = within(screen.getByRole('main'));
+      expect(page.queryAllByRole('link', { name: 'How grants are doing' })).toHaveLength(
+        permissions.length - 1,
+      );
+    }
   });
 
   it('filters by status in the address, and says when nothing matches', async () => {
@@ -510,6 +530,37 @@ describe('a grant’s page', () => {
       within(figures).getByRole('link', { name: 'Connected communities' }).getAttribute('href'),
     ).toBe(`/northfield/impact/${uuid(902)}`);
     expect(screen.getByText(/1 is waiting for you on the framework's page/)).toBeTruthy();
+  });
+});
+
+describe('a grant’s visits', () => {
+  it('are listed with what they left to do, when Due Diligence is on (#1167)', async () => {
+    const visit = {
+      id: uuid(951),
+      organisationId: uuid(952),
+      organisationName: one.organisation.name,
+      applicationId: one.id,
+      visitedOn: '2026-12-09',
+      planned: false,
+      type: 'in_person',
+      openFollowUps: 1,
+    };
+    stubApi({
+      [SESSION]: ok(consoleSession({ modules: ['grants', 'assure'] })),
+      ...grantStubs(),
+      [`GET /console/visits?applicationId=${one.id}`]: ok({
+        visits: [visit, { ...visit, id: uuid(953), visitedOn: '2026-10-01', openFollowUps: 0 }],
+        nextCursor: null,
+      }),
+    });
+    openConsole(`/northfield/grants/${one.id}`);
+
+    const visits = within(await screen.findByRole('region', { name: 'Visits' }));
+    expect(
+      (await visits.findByRole('link', { name: '9 December 2026' })).getAttribute('href'),
+    ).toBe(`/northfield/assure/visits/${uuid(951)}`);
+    expect(visits.getByText('1 open follow-up')).toBeTruthy();
+    expect(visits.getByText('No open follow-ups')).toBeTruthy();
   });
 });
 

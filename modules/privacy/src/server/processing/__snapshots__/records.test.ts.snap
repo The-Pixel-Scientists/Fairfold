@@ -224,6 +224,7 @@ grants.reference | grants | grant_applications | legitimate_interests | personal
 grants.reference_answer | grants | grant_applications | legitimate_interests | personal | tenant_policy 365 | other | grants.reference_answer.reference_id
 grants.reminder_email | grants | grant_applications | legitimate_interests | internal | tenant_lifetime - | other | grants.reminder_email.recipient_person_id
 grants.reply_inbox | grants | grant_applications | contract | personal | tenant_lifetime - | identity,contact,other | -
+grants.submitted_answers | grants | grant_applications | contract | special_category | tenant_lifetime - | other | grants.submitted_answers.application_id
 party.organisation_snapshot | party | grant_applications | contract | personal | tenant_lifetime - | contact | party.organisation_snapshot.organisation_id
 passport.received_document | passport | grant_applications | legitimate_interests | internal | tenant_lifetime - | - | -
 passport.received_person | passport | grant_applications | legitimate_interests | personal | tenant_lifetime - | identity,contact,other | passport.received_person.person_id
@@ -242,6 +243,7 @@ app.signature_request | platform | decisions | contract | internal | tenant_life
 app.signature_request_file | platform | decisions | contract | internal | tenant_lifetime - | - | -
 app.signature_signer | platform | decisions | contract | personal | tenant_lifetime - | identity | app.signature_signer.person_id
 grants.agreement | grants | decisions | contract | internal | tenant_lifetime - | other | grants.agreement.application_id
+grants.agreement_offer | grants | decisions | contract | internal | tenant_lifetime - | other | grants.agreement_offer.agreement_id
 grants.agreement_signature | grants | decisions | contract | personal | tenant_lifetime - | other | grants.agreement_signature.person_id
 grants.award_condition | grants | decisions | contract | internal | tenant_lifetime - | other | grants.award_condition.application_id
 grants.decision | grants | decisions | contract | internal | tenant_lifetime - | other | grants.decision.application_id
@@ -263,6 +265,7 @@ app.approval_request | platform | audit | legitimate_interests | internal | tena
 app.audit_event | platform | audit | legitimate_interests | internal | tenant_policy 365 | other | app.audit_event.subject_party_id
 app.break_glass | platform | audit | legitimate_interests | personal | tenant_policy 365 | other | app.break_glass.membership_id
 app.break_glass_review | platform | audit | legitimate_interests | internal | tenant_policy 365 | other | app.break_glass_review.requester_membership_id
+app.earlier_value | platform | audit | legitimate_interests | personal | tenant_policy 365 | other | app.earlier_value.subject_party_id
 app.erasure_ledger | platform | audit | legitimate_interests | internal | fixed 2557 | - | -
 app.list_download | platform | audit | legitimate_interests | internal | tenant_lifetime - | other | app.list_download.created_by
 app.subject_key | platform | audit | legitimate_interests | internal | tenant_lifetime - | other | app.subject_key.subject_party_id
@@ -388,7 +391,8 @@ finance.owed_write_off | finance | payments | contract | internal | tenant_lifet
 finance.payment_request | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_request.payee_party_id
 finance.payment_run | finance | payments | contract | internal | tenant_lifetime - | - | -
 finance.payment_run_approval | finance | payments | contract | internal | tenant_lifetime - | - | -
-finance.payment_run_item | finance | payments | contract | internal | tenant_lifetime - | financial | finance.payment_run_item.payee_party_id
+finance.payment_run_cancelled_item | finance | payments | contract | personal | tenant_lifetime - | identity,financial | finance.payment_run_cancelled_item.payee_party_id
+finance.payment_run_item | finance | payments | contract | personal | tenant_lifetime - | identity,financial | finance.payment_run_item.payee_party_id
 finance.payment_task | finance | payments | contract | internal | tenant_lifetime - | - | finance.payment_task.payment_request_id
 finance.reference | finance | payments | contract | internal | tenant_lifetime - | - | finance.reference.payee_party_id
 engage.delivery | engage | communications | consent | internal | tenant_lifetime - | other | engage.delivery.person_id
@@ -492,6 +496,8 @@ cases.client | cases | casework | legitimate_interests | special_category | tena
 cases.contact | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.contact.case_id
 cases.copy_request | cases | casework | legitimate_interests | internal | tenant_lifetime - | identity,other | cases.copy_request.case_id
 cases.document | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.document.case_id
+cases.earlier_closing | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.earlier_closing.case_id
+cases.earlier_flag | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.earlier_flag.case_id
 cases.flag | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.flag.case_id
 cases.goal | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.goal.case_id
 cases.outcome | cases | casework | legitimate_interests | special_category | tenant_lifetime - | identity,other | cases.outcome.case_id

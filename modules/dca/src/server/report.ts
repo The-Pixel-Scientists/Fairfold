@@ -27,6 +27,7 @@ import {
 import {
   changesBetween,
   dcaDb,
+  iso,
   refusing,
   type Args,
   type AwardFacts,
@@ -99,6 +100,7 @@ export function reportHandlers(deps: DcaDependencies) {
         'amount_minor',
         'currency',
         'basis',
+        'updated_at',
       ])
       .orderBy('name')
       .orderBy('id')
@@ -110,6 +112,7 @@ export function reportHandlers(deps: DcaDependencies) {
       amountMinor: Number(row.amount_minor),
       currency: row.currency,
       basis: isBasis(row.basis) ? row.basis : ('all' as const),
+      updatedAt: iso(row.updated_at),
     }));
   }
 
@@ -207,11 +210,12 @@ export function reportHandlers(deps: DcaDependencies) {
         now: sumFigures(activities.map((row) => row.now)),
         before: sumFigures(activities.map((row) => row.before)),
       },
-      shared: now.shared.map(({ id, name, amountMinor, basis }) => ({
+      shared: now.shared.map(({ id, name, amountMinor, basis, updatedAt }) => ({
         id,
         name,
         amountMinor,
         basis,
+        updatedAt,
       })),
       unsharedMinor: current.unsharedMinor,
       leftOut: [...new Set(others.map((row) => row.currency))].toSorted().map((code) => ({

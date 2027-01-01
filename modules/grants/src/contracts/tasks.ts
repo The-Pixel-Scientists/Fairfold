@@ -96,6 +96,8 @@ export const taskTemplatesSchema = z.object({
   stages: z.array(z.object({ id: idSchema, name: z.string() })),
   /** Whom a template's task may be given to. */
   assignable: z.array(memberNameSchema),
+  /** When any of them last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type TaskTemplates = z.infer<typeof taskTemplatesSchema>;
@@ -144,6 +146,7 @@ export const getTaskTemplates = defineRoute({
 export const setTaskTemplates = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rounds/:roundId/task-templates',
   summary: 'Replace the tasks a round makes for itself',
   params: round,

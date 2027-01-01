@@ -95,8 +95,10 @@ export function importHandlers(deps: VolunteersDependencies) {
     context,
     input: { body },
   }: Args<{ body: VolunteerImport }>): Promise<VolunteersImported> {
-    if ((await readRules(tx)) === null) throw refuse('notSetUp');
+    const rules = await readRules(tx);
+    if (rules === null) throw refuse('notSetUp');
     const { rows, stageId } = body;
+    const me = rules.own_moves ? null : await deps.personFor(tx, context.session.userId);
     const at = (index: number, name: string) => `rows.${String(index)}.${name}`;
     const stage = (await readStages(tx)).find(
       ({ id, archived_at }) => id === stageId && archived_at === null,
@@ -129,7 +131,7 @@ export function importHandlers(deps: VolunteersDependencies) {
       .flatMap(({ personId, newPerson, roleId, sinceOn }, index) => {
         const who = newPerson === null ? personId : added.get(newPerson);
         if (who === undefined) throw field(at(index, 'newPerson.email'), 'addressHeld');
-        return who === null ? [] : [{ personId: who, roleId, sinceOn }];
+        return who === null ? [] : [{ personId: who, roleId, sinceOn, index }];
       })
       // Someone in two roles has volunteered since the earlier of the two.
       .sort((a, b) => a.sinceOn.localeCompare(b.sinceOn));
@@ -146,12 +148,13 @@ export function importHandlers(deps: VolunteersDependencies) {
     );
     const people = new Set<string>();
     let skipped = 0;
-    for (const { personId, roleId, sinceOn } of kept) {
+    for (const { personId, roleId, sinceOn, index } of kept) {
       const one = held.get(personId) ?? { left: false, roles: new Set<string>() };
       if (one.left || one.roles.has(roleId)) {
         skipped += 1;
         continue;
       }
+      if (personId === me) throw field(at(index, 'personId'), 'ownMove');
       held.set(personId, one);
       one.roles.add(roleId);
       people.add(personId);

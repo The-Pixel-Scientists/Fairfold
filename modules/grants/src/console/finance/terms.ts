@@ -31,8 +31,12 @@ export const saveGrantDates = (submissionId: string, body: GrantDatesInput, opti
 export const askForDates = (submissionId: string, body: NewDatesInput) =>
   call(requestNewDates, { params: { submissionId }, body });
 
-export const moveDueDate = (submissionId: string, reportId: string, body: ReportDueDateInput) =>
-  call(moveReportDueDate, { params: { submissionId, reportId }, body });
+export const moveDueDate = (
+  submissionId: string,
+  reportId: string,
+  body: ReportDueDateInput,
+  options: OpenedAt,
+) => call(moveReportDueDate, { params: { submissionId, reportId }, body }, options);
 
 export const NOT_RECORDED = 'Not recorded';
 

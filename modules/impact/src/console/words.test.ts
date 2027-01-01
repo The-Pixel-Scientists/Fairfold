@@ -6,6 +6,7 @@ import { unitWord } from '../contracts/index.ts';
 import type { IndicatorUnit, Measure } from '../contracts/index.ts';
 import {
   captionFrom,
+  countedWords,
   figureLabel,
   figureText,
   formatDay,
@@ -30,7 +31,28 @@ const summary = (value: number | null, target: number | null, baseline: number |
   resultCount: value === null ? 0 : 1,
   latestPeriodEnd: null,
   target,
+  towardsTarget: value,
   baseline,
+});
+
+describe('countedWords', () => {
+  const figures = { value: 417, target: 400, towardsTarget: 342 };
+
+  it('says what progress counts when that is less than the whole result', () => {
+    expect(countedWords(figures, of('people'))).toBe(
+      'Counts 342, in the dates and programme of the target',
+    );
+    expect(countedWords({ ...figures, towardsTarget: null }, of('people'))).toBe(
+      'No results in the dates and programme of the target yet',
+    );
+  });
+
+  it('says nothing when every result counts, or there is no target', () => {
+    expect(countedWords({ ...figures, towardsTarget: 417 }, of('people'))).toBeNull();
+    expect(
+      countedWords({ value: 417, target: null, towardsTarget: null }, of('people')),
+    ).toBeNull();
+  });
 });
 
 describe('figures', () => {

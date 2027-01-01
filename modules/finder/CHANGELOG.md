@@ -4,6 +4,16 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A bid's history keeps each answer and budget line as it was before a change.
+- An award above the amount bid for is pointed out.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: funds, contacts, stages, choices, fit questions, and a
+  bid's budget, question order and result.
+
 ## Up to v1.2.0
 
 - Funders a charity might ask, the people there, and what each has open (#366).

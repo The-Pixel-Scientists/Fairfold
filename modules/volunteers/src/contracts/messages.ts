@@ -119,12 +119,24 @@ export const volunteersRefusals = {
   notHere: 'The organisation fills the places on this shift itself. Contact them to ask for one.',
   amountNeeded: 'Enter what each thing cost.',
   hoursSettled: 'These hours have been confirmed, so they cannot be changed.',
+  beforeStart: 'This is before the day they started in this role. Enter a later day.',
+  dayFull:
+    'That comes to more than 24 hours on one day, with the hours already there. Check the day and the time.',
+  dayTooLong:
+    'Some of these would give one person more than 24 hours on one day. Choose fewer, or send them back.',
   hoursOwn: 'Someone else must confirm hours you gave yourself.',
   hoursLead:
     'Somebody else looks after a role you chose hours from, and confirms them. Choose only the hours you can confirm.',
   claimAsked: 'This claim is waiting for approval or is finished, so it cannot be changed.',
+  claimNotStarted:
+    'Expenses can be claimed once somebody has started in a role, and this person has not started in one yet.',
   claimNotReady: 'This claim is not at that step any more. Read it again to see where it stands.',
   receiptsFull: 'A claim holds up to 20 receipts. Remove one first.',
+  ownMove:
+    'This is about you, so someone else must do it. An administrator can change that in Settings.',
+  ownMovesAdmin:
+    'Only an administrator can say whether staff may move their own applications on. Leave that as it was.',
+  evidenceOwn: 'Someone else must record a check or training of your own.',
   claimOwn: 'Someone else must check and approve a claim of your own.',
   noExpenses: 'This organisation does not take expense claims here.',
   rateNeeds: 'Say how many for each thing claimed at a rate.',

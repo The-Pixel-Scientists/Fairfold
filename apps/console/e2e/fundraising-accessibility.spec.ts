@@ -256,6 +256,7 @@ const declaration = {
   endedOn: null,
   keepUntil: null,
   recordedAt: stamp,
+  updatedAt: stamp,
 };
 
 const claimRow = {
@@ -941,7 +942,7 @@ const states = [
     'small-donations',
     {
       on: true,
-      draft: { id: CLAIM, number: 7 },
+      draft: { id: CLAIM, number: 7, updatedAt: stamp },
       years: [
         {
           taxYear: 2026,
@@ -991,6 +992,7 @@ const states = [
       linesTotal: 61,
       page: 1,
       pageSize: 50,
+      updatedAt: stamp,
     },
     'Tax to give back',
   ),

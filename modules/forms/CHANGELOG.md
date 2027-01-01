@@ -4,6 +4,18 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A form can't be saved over newer answers from another window or device. The page
+  shows both and asks which to keep.
+- Downloading every response needs the permission to export them, which the shipped
+  roles that read responses now have. Tick it in a role you have made or changed.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: a form's settings and how long its responses are kept,
+  and a response's follow-up and place.
+
 ## v1.2.2
 
 ### Added

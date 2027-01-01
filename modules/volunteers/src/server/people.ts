@@ -702,6 +702,15 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     return stage;
   }
 
+  /**
+   * Refuses a member who would add themselves to a role or move their own
+   * application on, unless an administrator has said that staff may.
+   */
+  async function mayPlace(tx: Tx, context: VolunteersContext, personId: string | null) {
+    if (personId === null || (await readRules(tx))?.own_moves === true) return;
+    if ((await deps.personFor(tx, context.session.userId)) === personId) throw refuse('ownMove');
+  }
+
   /** Adds someone who is not already in the role, at the stage a member chose. */
   async function join(
     tx: Tx,
@@ -744,6 +753,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     if ((await deps.people(tx, [body.personId])).get(body.personId)?.current !== true) {
       throw field('personId', 'noPerson');
     }
+    await mayPlace(tx, context, body.personId);
     if (body.sinceOn > (await funderToday(tx, now()))) throw field('sinceOn', 'futureDay');
     const { id, left } = await ensureVolunteer(tx, context, body.personId, body.sinceOn);
     if (left) throw refuse('left');
@@ -788,6 +798,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const { volunteerId } = input.params;
     const row = await readVolunteer(tx, volunteerId, true);
     if (row.left_on !== null) throw refuse('left');
+    await mayPlace(tx, context, row.person_id);
     await join(tx, context, volunteerId, input.body, await funderToday(tx, now()));
     return toVolunteer(tx, volunteerId);
   }
@@ -816,6 +827,10 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     if (row.ended_on !== null) throw refuse('ended');
     const stage = await stageFor(tx, stageId);
     if (row.stage_id === stage.id) throw field('stageId', 'sameStage');
+    // Anyone may stop. Starting, or coming back from a break, is for somebody else to say.
+    if (stage.kind !== 'ended') {
+      await mayPlace(tx, context, (await readVolunteer(tx, row.volunteer_id)).person_id);
+    }
     const today = await funderToday(tx, now());
     const missing =
       (
@@ -968,13 +983,23 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     };
   }
 
+  /** Refuses a member who would record, change or remove a check of their own. */
+  async function notOwn(
+    tx: Tx,
+    context: VolunteersContext,
+    { person_id }: Pick<VolunteerRow, 'person_id'>,
+  ): Promise<void> {
+    const mine = await deps.personFor(tx, context.session.userId);
+    if (mine !== null && person_id === mine) throw refuse('evidenceOwn');
+  }
+
   async function recordEvidence({
     tx,
     context,
     input,
   }: Args<VolunteerParams & { body: EvidenceInput }>) {
     const { volunteerId } = input.params;
-    await readVolunteer(tx, volunteerId);
+    await notOwn(tx, context, await readVolunteer(tx, volunteerId));
     const by = context.membership.id;
     const values = await evidenceValues(tx, input.body, by);
     const db = volunteersDb(tx);
@@ -1038,6 +1063,7 @@ export function peopleHandlers(deps: VolunteersDependencies) {
   }: Args<{ params: { volunteerId: string; evidenceId: string }; body: EvidenceInput }>) {
     const { volunteerId, evidenceId } = input.params;
     const row = await ownEvidence(tx, volunteerId, evidenceId);
+    await notOwn(tx, context, await readVolunteer(tx, volunteerId));
     if (row.requirement_id !== input.body.requirementId) throw field('requirementId', 'itemGone');
     const values = await evidenceValues(tx, input.body, context.membership.id, row);
     await volunteersDb(tx)
@@ -1060,6 +1086,9 @@ export function peopleHandlers(deps: VolunteersDependencies) {
         'volunteers.evidence.seen_on': { before: row.seen_on, after: values.seen_on },
         'volunteers.evidence.expires_on': { before: row.expires_on, after: values.expires_on },
       },
+      ...(row.detail === values.detail
+        ? {}
+        : { earlier: { 'volunteers.evidence.detail': row.detail } }),
     });
     return toVolunteer(tx, volunteerId);
   }
@@ -1070,8 +1099,22 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     input,
   }: Args<{ params: { volunteerId: string; evidenceId: string } }>) {
     const { volunteerId, evidenceId } = input.params;
-    await ownEvidence(tx, volunteerId, evidenceId);
-    await context.audit.record({ action: 'volunteers.evidence.removed', entityId: evidenceId });
+    const row = await ownEvidence(tx, volunteerId, evidenceId);
+    await notOwn(tx, context, await readVolunteer(tx, volunteerId));
+    const need = (await readRequirements(tx)).find(({ id }) => id === row.requirement_id);
+    // Nothing else can show the check was ever made once the row has gone.
+    await context.audit.record({
+      action: 'volunteers.evidence.removed',
+      entityId: evidenceId,
+      changes: {
+        'volunteers.requirement.name': { before: need?.name ?? null },
+        'volunteers.evidence.status': { before: row.status },
+        'volunteers.evidence.level': { before: row.level },
+        'volunteers.evidence.seen_on': { before: row.seen_on },
+        'volunteers.evidence.seen_by': { before: row.seen_by },
+        'volunteers.evidence.expires_on': { before: row.expires_on },
+      },
+    });
     await volunteersDb(tx).deleteFrom('volunteers.evidence').where('id', '=', evidenceId).execute();
     return toVolunteer(tx, volunteerId);
   }
@@ -1122,13 +1165,22 @@ export function peopleHandlers(deps: VolunteersDependencies) {
     const { volunteerId, thanksId } = input.params;
     const db = volunteersDb(tx);
     const row = await db
-      .selectFrom('volunteers.thanks')
-      .select('id')
-      .where('id', '=', thanksId)
-      .where('volunteer_id', '=', volunteerId)
+      .selectFrom('volunteers.thanks as t')
+      .innerJoin('volunteers.list_item as k', 'k.id', 't.kind_id')
+      .select((eb) => ['k.name', eb.cast<string>('t.given_on', 'text').as('given_on'), 't.shown'])
+      .where('t.id', '=', thanksId)
+      .where('t.volunteer_id', '=', volunteerId)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
-    await context.audit.record({ action: 'volunteers.thanks.removed', entityId: thanksId });
+    await context.audit.record({
+      action: 'volunteers.thanks.removed',
+      entityId: thanksId,
+      changes: {
+        'volunteers.list_item.name': { before: row.name },
+        'volunteers.thanks.given_on': { before: row.given_on },
+        'volunteers.thanks.shown': { before: row.shown },
+      },
+    });
     await db.deleteFrom('volunteers.thanks').where('id', '=', thanksId).execute();
     return toVolunteer(tx, volunteerId);
   }

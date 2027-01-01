@@ -547,8 +547,8 @@ A role gives a right only while its tool is on.
 
 ### Forms
 
-- **On for:** a programme manager (Imran) builds, publishes and reads
-  responses. The Administrator can export responses.
+- **On for:** a programme manager (Imran) builds, publishes, reads
+  and exports responses.
 - **Show:** build a short feedback form from a template, publish it, answer it
   in the portal, and read the totals. An anonymous form needs the operator's
   two server keys; without them it is not served.

@@ -4,6 +4,25 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- Prices, targets and event dates keep what they were before a change.
+- A development record sent back shows the reviewer their question and what
+  changed since.
+- Leaving shows money paid ahead and places booked, and the money then waits in a
+  list for staff.
+- Everybody with a place is emailed when a coming event's day, time or place
+  changes.
+- Two members can be merged when the one merged away has booked an event.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: charges, events, directory entries, and a member's
+  plan, goals and activities.
+- A member's history leaves out their development for somebody who may not read
+  it.
+- The tabs leave out the pages somebody may not read.
+
 ## v1.2.0
 
 - An import takes a CSV saved by Excel on Windows, with its accents, and a cell

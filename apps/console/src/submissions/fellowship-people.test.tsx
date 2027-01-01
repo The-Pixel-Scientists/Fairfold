@@ -92,7 +92,7 @@ describe('adding a person to a fellowship', () => {
 
   it('says beside the person why the API refused them', async () => {
     const sent = await openForm({
-      'POST /console/search': ok(found),
+      'POST /console/party-search': ok(found),
       [ADD]: problem(400, 'Check the fields and try again.', [
         { field: 'body.personId', message: fellowshipMessages.personIsFellow },
       ]),

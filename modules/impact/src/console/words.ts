@@ -44,6 +44,20 @@ export const aggregationWords = {
 
 export const sourceWords = resultSourceWords;
 
+/**
+ * Said beside progress where the target counts less than the whole result: it
+ * is for some dates, or one programme. Null where the two are the same.
+ */
+export function countedWords(
+  { value, target, towardsTarget }: Pick<IndicatorSummary, 'value' | 'target' | 'towardsTarget'>,
+  indicator: Measure,
+): string | null {
+  if (target === null || value === null || value === towardsTarget) return null;
+  return towardsTarget === null
+    ? 'No results in the dates and programme of the target yet'
+    : `Counts ${formatFigure(indicator, towardsTarget)}, in the dates and programme of the target`;
+}
+
 /** Whose work a target or result is about, by the programme's title. */
 export function scopeWords(
   programmeId: string | null,
@@ -54,15 +68,15 @@ export function scopeWords(
 }
 
 /**
- * How far the combined results are towards the target, as a whole percentage
- * from 0. Where lower is better, it counts from the baseline down to the
+ * How far the results that count towards the target have got, as a whole
+ * percentage from 0. Where lower is better, it counts from the baseline down to the
  * target. Null when there is no figure to compare, or no distance to cover.
  */
 export function progressPercent(
-  summary: IndicatorSummary,
+  summary: Pick<IndicatorSummary, 'towardsTarget' | 'target' | 'baseline'>,
   direction: IndicatorDirection,
 ): number | null {
-  const { value, target, baseline } = summary;
+  const { towardsTarget: value, target, baseline } = summary;
   if (value === null || target === null) return null;
   if (direction === 'increase')
     return target === 0 ? null : Math.max(0, Math.round((value / target) * 100));

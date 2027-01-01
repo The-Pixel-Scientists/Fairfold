@@ -251,8 +251,10 @@ export {
 export { grantsAuditActions, type GrantsAuditAction } from './audit.ts';
 export {
   awardAuthoritySchema,
+  namedBoardDecisionSchema,
   awardAuthorityStates,
   type AwardAuthority,
+  type NamedBoardDecision,
   type AwardAuthorityState,
   decisionListSchema,
   decisionRowSchema,
@@ -781,6 +783,7 @@ export {
   signingSettingInputSchema,
   signingSettingSchema,
   type AgreementSignature,
+  type EarlierOffer,
   type SignedCondition,
   type SigningSetting,
   type SigningSettingInput,
@@ -816,6 +819,7 @@ export {
   type EmailTemplates,
   type Programme,
   type ProgrammeList,
+  type ReviewKindName,
   type ReviewKindNameList,
   type ReviewQuestion,
   type Round,
@@ -936,6 +940,7 @@ export {
   setAdjustedScores,
   setRubric,
   type AdjustedScores,
+  type SavedAdjustedScores,
   setStages,
   updateProgramme,
   updateRound,
@@ -1017,6 +1022,10 @@ export {
   type SubmissionEvent,
   type SubmissionPage,
   type SubmissionSummary,
+  sameNumberSchema,
+  sentAlsoSchema,
+  type SameNumber,
+  type SentAlso,
 } from './submissions/answers.ts';
 export {
   MAX_STAGE_MOVE,

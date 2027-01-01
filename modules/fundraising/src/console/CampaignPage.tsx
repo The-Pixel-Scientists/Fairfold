@@ -244,7 +244,7 @@ function CampaignRecord({ loaded }: { loaded: Campaign }) {
           ]}
         />
       </Panel>
-      <RecordHistory load={loadHistory} what="this campaign" />
+      <RecordHistory load={loadHistory} what="this campaign" currency={currency} />
       {closing && (
         <CloseDialog
           campaign={campaign}

@@ -13,8 +13,10 @@ import {
   Link,
   LoadingState,
   Select,
+  useCan,
   useLoad,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import type { AwardAuthority as Standing } from '../../contracts/index.ts';
@@ -28,16 +30,19 @@ const SELECT_ID = 'award-board-decision';
 
 function BoardForm({
   submissionId,
+  updatedAt,
   current,
   onDone,
   onCancel,
 }: {
   submissionId: string;
+  updatedAt: string | null;
   current: string | null;
   onDone: (standing: Standing) => void;
   onCancel: () => void;
 }) {
   const { state, retry } = useLoad(loadBoardChoices, submissionId);
+  const opened = useOpened({ updatedAt });
   const [chosen, setChosen] = useState(current ?? '');
   const [failure, setFailure] = useState<readonly string[]>([]);
   const [unchosen, setUnchosen] = useState(false);
@@ -53,7 +58,7 @@ function BoardForm({
     setPending(true);
     setFailure([]);
     try {
-      onDone(await linkBoardDecision(submissionId, chosen));
+      onDone(await opened((options) => linkBoardDecision(submissionId, chosen, options)));
     } catch (error) {
       setFailure(problemLines(error));
     } finally {
@@ -86,7 +91,7 @@ function BoardForm({
         action={<Button onClick={onCancel}>Close</Button>}
       >
         <p>
-          The board has no decisions recorded in Governance yet. Record its decision there first,
+          Governance has no decision by the board that approves this award. Record it there first,
           then come back to name it here.
         </p>
       </EmptyState>
@@ -105,7 +110,7 @@ function BoardForm({
       <FormField
         id={SELECT_ID}
         label="The board’s decision"
-        hint={`Only decisions of the boards that decide awards of this size are listed. Those made since this application came in, on ${formatDate(cameInOn)}, come first.`}
+        hint={`Only approvals by the boards that decide awards of this size are listed, and not those about another organisation. Those made since this application came in, on ${formatDate(cameInOn)}, come first.`}
         error={
           unchosen && chosen === '' ? 'Choose the decision that approves this award.' : undefined
         }
@@ -149,16 +154,20 @@ function BoardForm({
 /** What an unreleased award still needs under the delegated authority, and the ways to give it. */
 export function AwardAuthority({
   submissionId,
+  updatedAt,
   organisation,
   standing,
   onChanged,
 }: {
   submissionId: string;
+  /** When the decision last changed, or null where the server does not say. */
+  updatedAt: string | null;
   organisation: string;
   standing: Standing;
   onChanged: (notice: string) => void;
 }) {
   const words = authorityWords(standing);
+  const opensRequest = useCan('platform.approvals.read');
   const [naming, setNaming] = useState(false);
   const [failure, setFailure] = useState<readonly string[]>([]);
   const [pending, setPending] = useState(false);
@@ -191,7 +200,7 @@ export function AwardAuthority({
       <p className="text-sm text-muted">{words.detail}</p>
       <Failure lines={failure} />
       <div className="flex flex-wrap items-center gap-2">
-        {standing.requestId !== null && standing.state !== 'own' && !board && (
+        {standing.requestId !== null && standing.state !== 'own' && !board && opensRequest && (
           <Link to={`/approvals/${standing.requestId}`}>Open the approval request</Link>
         )}
         {canAsk && (
@@ -225,6 +234,7 @@ export function AwardAuthority({
         {naming && (
           <BoardForm
             submissionId={submissionId}
+            updatedAt={updatedAt}
             current={standing.boardDecision?.id ?? null}
             onCancel={() => {
               setNaming(false);

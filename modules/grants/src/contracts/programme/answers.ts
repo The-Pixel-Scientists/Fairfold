@@ -26,6 +26,8 @@ export const programmeSchema = z.object({
   status: programmeStatusSchema,
   /** A grant programme, a prize or a staged challenge. Absent from a server older than migration 0218, which is a grant programme. */
   kind: programmeKindSchema.default('grant'),
+  /** Applications started and not sent, across its rounds. Given for one programme, and absent when there are none. */
+  draftsStarted: z.int().optional(),
   /** When it last changed, which a save sends back (ADR 0089). */
   updatedAt: z.iso.datetime(),
 });
@@ -55,6 +57,8 @@ export const roundSchema = z.object({
   budgetRequest: budgetRequestSchema,
   /** Whether applicants give their countries of work and benefit (migration 0197). */
   countriesRequest: countriesRequestSchema,
+  /** Applications started and not sent. Given for one round, and absent when there are none. */
+  draftsStarted: z.int().optional(),
   /** When it last changed, which a save sends back (ADR 0089). */
   updatedAt: z.iso.datetime(),
 });
@@ -108,7 +112,14 @@ export type ReviewQuestion = z.infer<typeof reviewQuestionSchema>;
  * A kind of review the funder named itself, by its key, with its name now.
  * The five defaults are never in this list: their words are the wording's.
  */
-export const reviewKindNameSchema = z.object({ key: z.string(), name: z.string() });
+export const reviewKindNameSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  /** When it was last named (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
+});
+
+export type ReviewKindName = z.infer<typeof reviewKindNameSchema>;
 
 export const reviewKindNameListSchema = z.object({ kinds: z.array(reviewKindNameSchema) });
 
@@ -145,7 +156,11 @@ export const stageSchema = z.object({
 export type Stage = z.infer<typeof stageSchema>;
 
 /** A round's stages in order. */
-export const stageListSchema = z.object({ stages: z.array(stageSchema) });
+export const stageListSchema = z.object({
+  stages: z.array(stageSchema),
+  /** When any of them last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
+});
 
 export type StageList = z.infer<typeof stageListSchema>;
 
@@ -183,6 +198,8 @@ export const emailTemplatesSchema = z.object({
   accepted: emailTemplateSchema,
   waitlisted: emailTemplateSchema,
   declined: emailTemplateSchema,
+  /** When a version of any of the three was last saved (ADR 0089): null before the first. Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().nullable().optional(),
 });
 
 export type EmailTemplates = z.infer<typeof emailTemplatesSchema>;

@@ -4,6 +4,25 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A policy or a meeting's minutes can't be approved when the words changed after
+  they were opened.
+- The wording, votes and subject of a decision made between meetings stay as the
+  trustees answered them. The history shows what a decision said before.
+- An interest declared with an answer counts in the decision, one that ends today
+  still counts today, and one that an answer relied on can't be removed.
+- Past months of the risk picture keep the levels then in force.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: a board member, a meeting's attendance and a trustee's
+  answer to a proposal. An earlier answer is kept in the history.
+- Correcting a decision's votes, or the organisations it is about, keeps what
+  they were. Removing a decision keeps its wording and votes.
+- A role your organisation made itself can hold delegated authority.
+- The tabs leave out the pages somebody may not read.
+
 ## v1.2.0
 
 - A meeting pack downloads whatever is in its names and titles, and gives the day

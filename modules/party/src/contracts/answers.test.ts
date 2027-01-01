@@ -20,6 +20,7 @@ describe('answers', () => {
       'email',
       'phone',
       'consents',
+      'updatedAt',
     ]);
     expect(Object.keys(portalOrganisationSchema.shape)).toEqual([
       'id',
@@ -28,6 +29,7 @@ describe('answers', () => {
       'identifiers',
       'registeredAddress',
       'website',
+      'updatedAt',
     ]);
     const identifier = portalOrganisationSchema.shape.identifiers.element;
     expect(Object.keys(identifier.shape)).toEqual(['scheme', 'identifier']);
@@ -49,6 +51,7 @@ describe('answers', () => {
         countryCode: 'GB',
       },
       website: null,
+      updatedAt: '2026-10-05T12:00:00.000Z',
       contacts: [{ personId: id, givenName: 'Ada', familyName: null, email: 'a@example.org' }],
     };
     const answer = portalOrganisationSchema.parse(stored);

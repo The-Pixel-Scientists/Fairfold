@@ -38,6 +38,38 @@ export function engageDb(tx: Tx) {
 
 export type EngageDb = ReturnType<typeof engageDb>;
 
+/**
+ * What a change touched, for an audit event. Words are kept beside the event,
+ * where the record's own history shows them and the log does not (ADR 0141).
+ * Ids say nothing to a reader, so they are named without a value.
+ */
+export function changesTo(
+  table: string,
+  before: Readonly<Record<string, unknown>>,
+  after: Readonly<Record<string, unknown>>,
+  { words = [], ids = [] }: { words?: readonly string[]; ids?: readonly string[] },
+) {
+  const changed = Object.keys(after).filter((column) => before[column] !== after[column]);
+  return {
+    changes: Object.fromEntries(
+      changed.map((column) => [
+        `${table}.${column}`,
+        words.includes(column) || ids.includes(column)
+          ? {}
+          : { before: before[column] ?? null, after: after[column] ?? null },
+      ]),
+    ),
+    earlier: Object.fromEntries(
+      changed.flatMap((column) => {
+        const said = before[column];
+        return words.includes(column) && typeof said === 'string'
+          ? [[`${table}.${column}`, said]]
+          : [];
+      }),
+    ),
+  };
+}
+
 /** What a handler reads from the request context. */
 export interface EngageContext {
   readonly audit: {
@@ -45,6 +77,8 @@ export interface EngageContext {
       readonly action: EngageAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
   };
   readonly membership: { readonly id: string };

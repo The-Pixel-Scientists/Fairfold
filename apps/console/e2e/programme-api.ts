@@ -18,6 +18,7 @@ import type {
   ConfigVersion,
   Criterion,
   EmailTemplates,
+  Outcome,
   Programme,
   ReviewQuestion,
   Round,
@@ -365,9 +366,9 @@ export async function stubProgrammes(
     [`PUT /console/stages/${ids.decision}/rubric`]: rubric(ids.decision),
     [`GET ${programmeBase}/email-templates`]: () => ok(setUp.templates),
     [`PUT ${programmeBase}/email-templates`]: (body) => {
-      const sentTemplates = body as Record<keyof EmailTemplates, { subject: string; body: string }>;
+      const sentTemplates = body as Record<Outcome, { subject: string; body: string }>;
       const before = setUp.programme && programmeConfig(setUp.programme, setUp.templates);
-      const next = (name: keyof EmailTemplates) => ({
+      const next = (name: Outcome) => ({
         id: setUp.templates[name].id,
         ...sentTemplates[name],
         version:

@@ -105,6 +105,8 @@ export const rulesSchema = z.strictObject({
   hoursNeedConfirming: z.boolean(),
   /** Whether only whoever looks after a role confirms its hours, where somebody does. */
   leadConfirmsHours: z.boolean(),
+  /** Whether staff may add themselves to a role and move their own applications on. An administrator's to say. */
+  ownMoves: z.boolean(),
   cancelNoticeHours: z
     .int(says(volunteersMessages.noticeHours))
     .min(0, says(volunteersMessages.noticeHours))
@@ -264,6 +266,7 @@ export const suggestedSettings: SettingsInput = {
     intro: '',
     hoursNeedConfirming: true,
     leadConfirmsHours: false,
+    ownMoves: false,
     cancelNoticeHours: 24,
     remindDays: 30,
     takesExpenses: true,

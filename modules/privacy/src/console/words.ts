@@ -258,19 +258,50 @@ export function formatMoment(instant: string, timeZone: string): string {
 /** The funder's calendar date for an instant. */
 export const todayIn = (now: string, timeZone: string): string => calendarDateIn(now, timeZone);
 
-/** What the rights request clock says, in words. The response decides the state and the date. */
+/**
+ * When something was entered, beside the day somebody gave for it, and how
+ * long after its deadline that was. Null when it was entered in time on the
+ * day it happened, and there is nothing to add.
+ */
+export function enteredText(
+  entered: {
+    readonly on: string;
+    readonly recordedAt: string;
+    readonly deadline: string | null;
+    /** Who entered it, for a page that knows their name. */
+    readonly by?: string;
+  },
+  timeZone: string,
+): string | null {
+  const recordedOn = calendarDateIn(entered.recordedAt, timeZone);
+  const late = entered.deadline === null ? 0 : daysBetween(entered.deadline, recordedOn);
+  if (recordedOn === entered.on && late <= 0) return null;
+  const by = entered.by === undefined ? '' : ` by ${entered.by}`;
+  const after = late > 0 ? `, ${plural(late, 'day')} after the deadline` : '';
+  return `Recorded on ${formatDate(recordedOn)}${by}${after}`;
+}
+
+/**
+ * What the rights request clock says, in words. The response decides the
+ * state and the date. Given a time zone, a closed one also says when that was
+ * entered, if it was late or on another day.
+ */
 export function clockText(
   clock: RightsRequest['clock'],
   today: string,
   events: RightsRequest['clockEvents'] = [],
+  timeZone: string | null = null,
 ): string {
   const { state, dueOn } = clock;
   switch (state) {
     case 'closed': {
       const closed = events.findLast(({ kind }) => kind === 'closed');
-      return closed?.kind === 'closed'
-        ? `Closed on ${formatDate(closed.on)}: ${closeWords[closed.reason]}`
-        : 'Closed';
+      if (closed?.kind !== 'closed') return 'Closed';
+      const entered =
+        timeZone === null ? null : enteredText({ ...closed, deadline: dueOn }, timeZone);
+      return `Closed on ${formatDate(closed.on)}: ${closeWords[closed.reason]}${
+        entered === null ? '' : `. ${entered}`
+      }`;
     }
     case 'paused': {
       const paused = events.findLast(({ kind }) => kind === 'paused');

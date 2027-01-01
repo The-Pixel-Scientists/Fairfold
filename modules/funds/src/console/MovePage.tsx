@@ -33,6 +33,9 @@ function MoveRecord({ loaded }: { loaded: Move }) {
   const action = useAction(stepUp);
   const { approval } = move;
   const waiting = move.status === 'requested';
+  const worse = move.now?.worse === true;
+  // Today's, while it waits: what was found when it was asked for may no longer be so (#1107).
+  const warnings = move.now?.warnings ?? move.warnings;
   const side = (place: Move['from']) => (
     <>
       <Link to={fundPath(place.fundId)}>{place.fundName}</Link>, {place.periodName}
@@ -90,14 +93,22 @@ function MoveRecord({ loaded }: { loaded: Move }) {
         }
       />
       {action.said}
-      {move.warnings.length > 0 && (
+      {warnings.length > 0 && (
         <Notice
           tone="warning"
           title={waiting ? 'Check this before you decide' : 'What the approver was told'}
         >
-          {move.warnings.map((warning) => (
+          {worse && <p>This has become worse since the move was asked for.</p>}
+          {warnings.map((warning) => (
             <p key={warning}>{moveWarningLabels[warning]}</p>
           ))}
+          {move.now !== null && move.now.freeAfterMinor < 0 && (
+            <p>
+              As things stand today, {move.from.fundName} would be{' '}
+              {money(-move.now.freeAfterMinor, move.currency)} below nothing in{' '}
+              {move.from.periodName}.
+            </p>
+          )}
         </Notice>
       )}
       <Panel title="The move">
@@ -136,8 +147,14 @@ function MoveRecord({ loaded }: { loaded: Move }) {
       {deciding !== null && (
         <ApprovalDecisionDialog
           kind={deciding}
-          submit={deciding === 'approve' ? 'Approve move' : 'Reject move'}
-          about={`${money(move.amountMinor, move.currency)} from ${move.from.fundName} to ${move.to.fundName}.`}
+          submit={
+            deciding === 'reject' ? 'Reject move' : worse ? 'Approve move anyway' : 'Approve move'
+          }
+          about={`${money(move.amountMinor, move.currency)} from ${move.from.fundName} to ${move.to.fundName}.${
+            deciding === 'approve' && worse && move.now !== null
+              ? ` It would leave ${move.from.fundName} ${money(-move.now.freeAfterMinor, move.currency)} below nothing, which it did not when it was asked for.`
+              : ''
+          }`}
           paused={stepUp.asking}
           onClose={() => {
             setDeciding(null);
@@ -146,7 +163,7 @@ function MoveRecord({ loaded }: { loaded: Move }) {
             const settled = await stepUp.run(() =>
               decision.kind === 'reject'
                 ? rejectMove(move.id, { reasonCode: decision.reasonCode })
-                : approveMove(move.id),
+                : approveMove(move.id, worse),
             );
             if (settled === null) return false;
             setMove(settled);

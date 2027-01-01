@@ -17,6 +17,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addTheme, updateTheme } from '../contracts/index.ts';
@@ -50,6 +51,7 @@ function ThemeDialog({
     words: theme?.words.join('\n') ?? '',
     archived: theme?.archived ?? false,
   });
+  const opened = useOpened(theme);
   const form = useSubmit(
     ['name', 'description', 'words'],
     naming(topField, async () => {
@@ -60,10 +62,13 @@ function ThemeDialog({
       };
       await (theme === undefined
         ? call(addTheme, { body })
-        : call(updateTheme, {
-            params: { themeId: theme.id },
-            body: { ...body, archived: draft.archived },
-          }));
+        : opened((options) =>
+            call(
+              updateTheme,
+              { params: { themeId: theme.id }, body: { ...body, archived: draft.archived } },
+              options,
+            ),
+          ));
       onSaved(theme === undefined ? 'Theme added.' : 'Theme saved.');
     }),
   );

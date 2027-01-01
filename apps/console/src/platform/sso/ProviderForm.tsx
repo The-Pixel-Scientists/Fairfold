@@ -17,6 +17,7 @@ import {
   formText,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { certificatesIn, linesOf, onFormFields } from './change.ts';
@@ -31,7 +32,7 @@ export interface ProviderFormProps {
   /** The provider being changed, or null when adding one. */
   provider: Provider | null;
   /** Saves it, then the page closes the form. Throws the API's problem. */
-  save: (body: ProviderBody) => Promise<void>;
+  save: (body: ProviderBody, opened: ReturnType<typeof useOpened>) => Promise<void>;
   /** What a SAML provider's metadata document says. */
   readMetadata: (metadata: string) => Promise<SamlMetadata | null>;
   onCancel: () => void;
@@ -134,6 +135,7 @@ function Mfa({
 
 export function ProviderForm({ kind, provider, save, readMetadata, onCancel }: ProviderFormProps) {
   const changing = provider !== null;
+  const opened = useOpened(provider);
   const oidc = provider?.kind === 'oidc' ? provider : null;
   const saml = provider?.kind === 'saml' ? provider : null;
 
@@ -182,7 +184,7 @@ export function ProviderForm({ kind, provider, save, readMetadata, onCancel }: P
       };
     }
     try {
-      await save(body);
+      await save(body, opened);
     } catch (error) {
       throw onFormFields(error);
     }

@@ -5,7 +5,15 @@
 // moves past them as it moves past a weekend. Each change saves the whole
 // list at once, so there is no separate Save button to forget.
 
-import { dateFormatOf, getDaysOff, updateDaysOff } from '@pixel-scientists/domain/platform';
+import {
+  dateFormatOf,
+  dayOffMessage,
+  EARLIEST_DAY_OFF,
+  getDaysOff,
+  isEnteredDay,
+  updateDaysOff,
+  type DaysOff,
+} from '@pixel-scientists/domain/platform';
 import {
   asProblem,
   Button,
@@ -14,6 +22,7 @@ import {
   SaidNotice,
   useTenantToday,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -34,8 +43,19 @@ const isWeekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00Z`
 
 const loadDaysOff = () => callApi(getDaysOff, {});
 
-function DaysOffForm({ initial, today }: { initial: readonly string[]; today: string }) {
-  const [dates, setDates] = useState(initial);
+/** Each day is a line of its own, so that two people adding different days keep both. */
+const linesOf = (dates: readonly string[]) => dates.map((key) => ({ key }));
+
+const saveDaysOff = keepingOthers<DaysOff, { dates: readonly { readonly key: string }[] }>({
+  load: loadDaysOff,
+  input: ({ dates }) => ({ dates: linesOf(dates) }),
+  send: ({ dates }, options) =>
+    callApi(updateDaysOff, { body: { dates: dates.map(({ key }) => key) } }, options),
+});
+
+function DaysOffForm({ initial, today }: { initial: DaysOff; today: string }) {
+  const [saved, setSaved] = useState(initial);
+  const { dates } = saved;
   const [adding, setAdding] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
@@ -47,8 +67,7 @@ function DaysOffForm({ initial, today }: { initial: readonly string[]; today: st
     setError(null);
     setStatus('');
     try {
-      const saved = await callApi(updateDaysOff, { body: { dates: [...next] } });
-      setDates(saved.dates);
+      setSaved(await saveDaysOff(saved, { dates: linesOf(next) }));
       setStatus(done);
       return true;
     } catch (problem) {
@@ -60,8 +79,12 @@ function DaysOffForm({ initial, today }: { initial: readonly string[]; today: st
   }
 
   async function add() {
-    if (adding === null || !/^\d{4}-\d{2}-\d{2}$/.test(adding)) {
-      setError('Enter the day off as a real date, such as 25 12 2027.');
+    if (
+      adding === null ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(adding) ||
+      !isEnteredDay(adding, EARLIEST_DAY_OFF)
+    ) {
+      setError(dayOffMessage);
       return;
     }
     if (dates.includes(adding)) {
@@ -154,7 +177,7 @@ export function DaysOffSection() {
   return (
     <SettingsCard title="Days off">
       <WhenLoaded state={state} label="Loading days off" retry={retry}>
-        {({ dates }) => <DaysOffForm initial={dates} today={today} />}
+        {(daysOff) => <DaysOffForm initial={daysOff} today={today} />}
       </WhenLoaded>
     </SettingsCard>
   );

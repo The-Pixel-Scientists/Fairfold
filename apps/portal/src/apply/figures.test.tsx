@@ -4,11 +4,12 @@
 // target, the check before sending, the figure sent, the funder's question
 // answered by changing the figure, and an accepted figure left as it is.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { stubApi } from '../testing/api.ts';
+import { problem, stubApi } from '../testing/api.ts';
 import { APPLICATION_ID, application, applicationServer } from '../testing/apply.ts';
 import { ok, signedIn } from '../testing/party.ts';
 import { openPortal, setUpPortalTests } from '../testing/render.tsx';
@@ -111,6 +112,22 @@ describe('the figures page', () => {
     expect(screen.getByText('180. Sent to the funder.')).toBeTruthy();
   });
 
+  it('says beside the start date that those dates are reported already', async () => {
+    const user = userEvent.setup();
+    const message = 'You have already reported a figure for some of these dates.';
+    open(`${home}/figures`, figures([figure()]), {
+      [`POST ${route}`]: problem(400, message, [{ field: 'body.periodStart', message }]),
+    });
+    const form = await screen.findByRole('form', { name: /^Report a figure for/ });
+    await user.type(within(form).getByLabelText('Period starts'), '2027-04-01');
+    await user.type(within(form).getByLabelText('Period ends'), '2027-09-30');
+    await user.type(within(form).getByRole('textbox', { name: /^Figure for People/ }), '180');
+    await user.click(within(form).getByRole('button', { name: /^Send/ }));
+
+    const link = await screen.findByText(message, { selector: 'a' });
+    expect(link.getAttribute('href')).toMatch(/-start$/);
+  });
+
   it('shows the funder’s question, and sends the changed figure again', async () => {
     const user = userEvent.setup();
     const sent = open(
@@ -134,6 +151,38 @@ describe('the figures page', () => {
       value: 165,
       note: '',
     });
+  });
+
+  it('keeps what was typed when the figure has changed elsewhere, and sends it on a second press', async () => {
+    const user = userEvent.setup();
+    const sentOn = figure({ state: 'queried', question: 'Does this count anyone twice?' });
+    let tries = 0;
+    open(`${home}/figures`, figures([sentOn]), {
+      [`PUT ${route}/${FIGURE}`]: () => {
+        tries += 1;
+        return tries === 1
+          ? { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } }
+          : ok(figure({ value: 165, state: 'submitted' }));
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: /^Change/ }));
+    const box = screen.getAllByRole('textbox', { name: /^Figure for People/ })[0];
+    if (box === undefined) throw new Error('No box.');
+    await user.clear(box);
+    await user.type(box, '165');
+    await user.click(screen.getByRole('button', { name: 'Send it again' }));
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(box).toHaveProperty('value', '165');
+    await user.click(screen.getByRole('button', { name: 'Send it again' }));
+    expect(
+      await screen.findByText('Your figure is sent again. The funder will check it.'),
+    ).toBeTruthy();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader)),
+    ).toEqual([sentOn.updatedAt, null]);
   });
 
   it('names the report a figure came in, and takes no other for an indicator with no target', async () => {

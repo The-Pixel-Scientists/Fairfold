@@ -36,6 +36,8 @@ import { approvalKinds, createWorkflowService } from '../src/platform/approvals/
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused } from './older-copy.ts';
+import { events } from './settings-api.ts';
 import { smtpTestSettings, testAuth, testSession } from './support.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -109,6 +111,7 @@ async function call(
   path: string,
   payload?: object,
   stale = false,
+  headers: Readonly<Record<string, string>> = {},
 ) {
   const session = testSession({
     userId: actor.userId,
@@ -119,6 +122,7 @@ async function call(
     method,
     url: `/api/console${path}`,
     headers: {
+      ...headers,
       ...auth.as({ app: 'console', session }, actor.token),
       ...(method === 'POST' ? { 'idempotency-key': randomUUID() } : {}),
     },
@@ -190,6 +194,11 @@ beforeAll(async () => {
   ]);
   await asMigratorIn(a.id, async (client) => {
     trust = await addOrganisation(client, a, { name: 'Riverside Community Trust' });
+    await addPerson(client, a, {
+      user_id: clerk.userId,
+      given_name: 'Carys',
+      family_name: 'Clerk',
+    });
     email = `${randomUUID()}@example.test`;
     contact = await addPerson(client, a, { given_name: 'Priya', family_name: 'Shah', email });
     await insertRow(client, 'party.relationship', {
@@ -388,6 +397,25 @@ describe('money that comes in', () => {
     await ok(call(clerk, 'POST', `${OWED}/${id}/receipts/${received.receipts[0]?.id ?? ''}/void`));
     expect(await award()).toMatchObject({ repaidMinor: 0, repayments: [{ status: 'voided' }] });
   });
+
+  it('is owed on a grant once, however many records it is over (#1143)', async () => {
+    const owed = (amountMinor: number) =>
+      owedInput({ grantId: grant, amountMinor, dates: [{ dueOn: NEXT, amountMinor }] });
+    // The test before this one left 50,000 owed of the 100,000 paid.
+    expect(
+      await ok<object>(call(clerk, 'GET', `/payments/owed-choices?grant=${grant}`)),
+    ).toMatchObject({ grants: [{ id: grant, paidMinor: 100_000, owedMinor: 50_000 }] });
+    await refused(call(clerk, 'POST', OWED, owed(50_001)), financeMessages.owedGrantOwed, 400);
+    const { id } = await ok(call(clerk, 'POST', OWED, owed(50_000)), 201);
+    // One that is cancelled leaves room for another, and cannot come back beside it.
+    await ok(call(clerk, 'POST', `${OWED}/${id}/cancel`, { reason: 'Recorded twice.' }));
+    const other = await ok(call(clerk, 'POST', OWED, owed(40_000)), 201);
+    await refused(call(clerk, 'POST', `${OWED}/${id}/reopen`), financeRefusals.owedAgain);
+    await ok(call(clerk, 'POST', `${OWED}/${other.id}/cancel`, { reason: 'Recorded twice.' }));
+    expect(await ok(call(clerk, 'POST', `${OWED}/${id}/reopen`))).toMatchObject({
+      leftMinor: 50_000,
+    });
+  });
 });
 
 describe('chasing it', () => {
@@ -507,6 +535,12 @@ describe('writing it off', () => {
     expect(done).toMatchObject({ state: 'written_off', leftMinor: 0 });
     await refused(call(approver, 'POST', `${at}/approve`), financeRefusals.owedWriteOffSettled);
     expect((await ok(call(clerk, 'POST', `${OWED}/${id}/reopen`))).leftMinor).toBe(50_000);
+    const [event] = (await events(tenantA, 'finance.owed.reopened')).filter(
+      (row) => row.entity_id === id,
+    );
+    expect(event?.changes).toMatchObject({
+      'finance.owed.close_reason': { before: 'The charity has closed.', after: '' },
+    });
   });
 
   it('is rejected with a reason or withdrawn by whoever asked, and leaves it owed', async () => {
@@ -525,6 +559,15 @@ describe('writing it off', () => {
       'withdrawn',
       'rejected',
     ]);
+    // Withdrawing it does not make it one person's to end (#1139).
+    await refused(
+      call(clerk, 'POST', `${OWED}/${id}/cancel`, { reason: 'Not worth chasing.' }),
+      financeRefusals.owedWriteOffAsked,
+    );
+  });
+
+  it('is cancelled where it was never owed, and the list says by whom and why (#1139)', async () => {
+    const { id } = await make();
     const cancelled = await ok(
       call(clerk, 'POST', `${OWED}/${id}/cancel`, { reason: 'Recorded twice.' }),
     );
@@ -533,6 +576,38 @@ describe('writing it off', () => {
       call(clerk, 'POST', `${OWED}/${id}/cancel`, { reason: 'Again.' }),
       financeRefusals.owedClosed,
     );
+    const { owed } = await ok<{ owed: { id: string; closed: object | null }[] }>(
+      call(approver, 'GET', `${OWED}?show=closed`),
+    );
+    expect(owed.find((one) => one.id === id)?.closed).toEqual({
+      at: expect.any(String) as unknown,
+      by: 'Carys Clerk',
+      reason: 'Recorded twice.',
+    });
+  });
+});
+
+describe('its details, saved from a copy somebody has changed since (ADR 0089)', () => {
+  it('are refused, then saved from the new copy, and the history keeps what was written before', async () => {
+    const { id, reference } = await make();
+    const details = (reason: string) => ({
+      kindKey: 'unspent',
+      reference,
+      agreedOn: LAST,
+      reason,
+    });
+    await expectOlderCopyRefused(
+      (method, url, body, headers) => call(clerk, method, url, body, false, headers),
+      {
+        url: `${OWED}/${id}`,
+        bodies: [details('The hall cost much less.'), details('The hall was lent for nothing.')],
+      },
+    );
+    const { events: history } = await ok<{ events: { changes: object[] }[] }>(
+      call(clerk, 'GET', `${OWED}/${id}/history`),
+    );
+    expect(JSON.stringify(history)).toContain('The hall cost much less.');
+    expect(JSON.stringify(history)).toContain('The hall cost less than planned.');
   });
 });
 

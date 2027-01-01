@@ -9,11 +9,13 @@
 // reaches the export of payments made as a negative line.
 
 import type { PaymentBasis } from '../../contracts/index.ts';
+import { withdrawnOffers } from '../award/status.ts';
 import { applicationCurrencies } from '../currency.ts';
 import type { Tx } from '../programme/tables.ts';
 import { financeDb } from './tables.ts';
 
 type ReferenceTable = {
+  'grants.application': { status: string };
   'grants.finance_reference': { application_id: string; reference: string };
   'grants.repayment': {
     id: string;
@@ -42,6 +44,8 @@ export interface LedgerCommitment extends LedgerGrant {
   readonly basis: PaymentBasis;
   /** Whether the instalment was sent to Payments, which knows where it stands. */
   readonly sent: boolean;
+  /** Whether its award is closed or its offer withdrawn, so that it is owed only while Payments has it to pay. */
+  readonly over: boolean;
 }
 
 /** Money a grantee paid back, as the ledger export shows it. */
@@ -74,9 +78,21 @@ export const grantsLedger = {
     );
   },
 
+  /** Which of `instalmentIds` are of a grant whose offer has since been withdrawn (#1129). */
+  async withdrawn(tx: Tx, instalmentIds: readonly string[]): Promise<ReadonlySet<string>> {
+    const grants = await this.grants(tx, instalmentIds);
+    const takenBack = await withdrawnOffers(tx, [
+      ...new Set([...grants.values()].map((grant) => grant.grantId)),
+    ]);
+    return new Set(
+      [...grants].flatMap(([id, { grantId }]) => (takenBack.has(grantId) ? [id] : [])),
+    );
+  },
+
   /**
-   * The instalments of awards that are not paid and not closed, due between
-   * `from` and `to`, soonest first, at most `limit`.
+   * The instalments of awards that are not paid, due between `from` and `to`,
+   * soonest first, at most `limit`. Of an award that is over, only those once
+   * sent to Payments, which knows whether it still has them to pay (#1132).
    */
   async commitments(
     tx: Tx,
@@ -99,22 +115,34 @@ export const grantsLedger = {
         'p.basis',
         'p.requested_at',
         'f.reference',
+        eb
+          .exists(
+            eb
+              .selectFrom('grants.closeout as c')
+              .select('c.id')
+              .whereRef('c.application_id', '=', 'p.application_id'),
+          )
+          .as('closed'),
       ])
       .where('p.paid_on', 'is', null)
       .where('d.outcome', '=', 'accepted')
+      .where('a.status', '<>', 'withdrawn')
       // ISO dates compare as text in the same order as dates.
       .where((eb) => eb(eb.cast<string>('p.due_on', 'text'), '>=', from))
       .where((eb) => eb(eb.cast<string>('p.due_on', 'text'), '<=', to))
       // A closed award's unpaid instalments were released when it closed.
       .where((eb) =>
-        eb.not(
-          eb.exists(
-            eb
-              .selectFrom('grants.closeout as c')
-              .select('c.id')
-              .whereRef('c.application_id', '=', 'p.application_id'),
+        eb.or([
+          eb('p.requested_at', 'is not', null),
+          eb.not(
+            eb.exists(
+              eb
+                .selectFrom('grants.closeout as c')
+                .select('c.id')
+                .whereRef('c.application_id', '=', 'p.application_id'),
+            ),
           ),
-        ),
+        ]),
       )
       .orderBy('p.due_on')
       .orderBy('p.id')
@@ -124,17 +152,25 @@ export const grantsLedger = {
       tx,
       rows.map((row) => row.application_id),
     );
-    return rows.map((row) => ({
-      instalmentId: row.id,
-      grantId: row.application_id,
-      reference: row.reference,
-      payeeId: row.organisation_id,
-      dueOn: row.due_on,
-      amountMinor: Number(row.amount_minor),
-      currency: currencies.get(row.application_id) ?? 'GBP',
-      basis: row.basis,
-      sent: row.requested_at !== null,
-    }));
+    const takenBack = await withdrawnOffers(tx, [
+      ...new Set(rows.map((row) => row.application_id)),
+    ]);
+    const isOver = (row: (typeof rows)[number]) =>
+      Boolean(row.closed) || takenBack.has(row.application_id);
+    return rows
+      .filter((row) => row.requested_at !== null || !isOver(row))
+      .map((row) => ({
+        over: isOver(row),
+        instalmentId: row.id,
+        grantId: row.application_id,
+        reference: row.reference,
+        payeeId: row.organisation_id,
+        dueOn: row.due_on,
+        amountMinor: Number(row.amount_minor),
+        currency: currencies.get(row.application_id) ?? 'GBP',
+        basis: row.basis,
+        sent: row.requested_at !== null,
+      }));
   },
 
   /** Repayments received between `from` and `to`, earliest first, at most `limit`; none voided. */

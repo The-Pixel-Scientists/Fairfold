@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --
--- Fairfold Grants database roles, version 18 (ADR 0003), part 1 of 2: the roles.
+-- Fairfold Grants database roles, version 19 (ADR 0003), part 1 of 2: the roles.
 --
 -- Creates the login roles and the function-owner roles, and resets their
 -- attributes, memberships, settings and passwords. Roles belong to the
@@ -74,7 +74,7 @@ SET LOCAL lock_timeout = '30s';
 
 DO $roles$
 DECLARE
-  roles_version CONSTANT text := '18';
+  roles_version CONSTANT text := '19';
   managed CONSTANT boolean := current_setting('tps.admin_mode', true) = 'managed';
   no_backups CONSTANT boolean := managed AND current_setting('tps.backups', true) = 'off';
   backup_role CONSTANT text := 'backup_reader';
@@ -83,6 +83,7 @@ DECLARE
   owner_roles CONSTANT text[] := ARRAY[
     'owner_auth_session_context',              -- auth.session_context()
     'owner_auth_session_memberships',          -- auth.session_memberships()
+    'owner_auth_follow_email',                 -- auth.follow_email() (ADR 0017)
     'owner_app_public_tenant',                 -- app.public_tenant()
     'owner_app_public_tenant_logo',            -- app.public_tenant_logo()
     'owner_app_create_tenant',                 -- app.create_tenant()

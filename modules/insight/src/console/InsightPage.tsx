@@ -133,7 +133,7 @@ export default function InsightPage() {
   const { allowed, shown } = useSections();
   if (shown.length === 0) {
     return (
-      <EmptyState title="You cannot open insight">
+      <EmptyState title="You cannot open Reporting">
         <AccessAdvice>
           Ask an administrator at your organisation to give you a role that can read reports.
         </AccessAdvice>

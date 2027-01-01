@@ -67,7 +67,13 @@ export const purchaseWorkflow = defineWorkflow({
 export const dcaWorkflows = [purchaseWorkflow] as const;
 
 /** What a check can find in a purchase. */
-export const purchaseWarnings = ['few_quotes', 'not_cheapest', 'expired', 'over_estimate'] as const;
+export const purchaseWarnings = [
+  'few_quotes',
+  'not_cheapest',
+  'expired',
+  'over_estimate',
+  'supplier_total',
+] as const;
 
 export type PurchaseWarning = (typeof purchaseWarnings)[number];
 
@@ -76,6 +82,8 @@ export const purchaseWarningLabels: Readonly<Record<PurchaseWarning, string>> = 
   not_cheapest: 'Another supplier quoted less.',
   expired: 'The last day this quote holds has passed.',
   over_estimate: 'It costs more than was expected.',
+  supplier_total:
+    'Your buying rules ask for more once this is added to what else this supplier has had in the last 12 months without approval.',
 };
 
 /** The parts of a quote the checks read. */
@@ -89,15 +97,19 @@ export interface QuoteFacts {
 export function purchaseProblems(
   quotes: readonly QuoteFacts[],
   chosen: QuoteFacts,
-  rule: Pick<BuyingRule, 'quotes'>,
+  rule: Pick<BuyingRule, 'quotes' | 'approval'>,
   estimateMinor: number,
   today: string,
+  /** The rule for this with what else the supplier has had without approval (#1109). */
+  inTotal: Pick<BuyingRule, 'quotes' | 'approval'> = rule,
 ): PurchaseWarning[] {
   const found: PurchaseWarning[] = [];
   if (quotes.length < rule.quotes) found.push('few_quotes');
   if (quotes.some((quote) => quote.amountMinor < chosen.amountMinor)) found.push('not_cheapest');
   if (chosen.validUntil !== null && chosen.validUntil < today) found.push('expired');
   if (chosen.amountMinor > estimateMinor) found.push('over_estimate');
+  const moreQuotes = quotes.length >= rule.quotes && quotes.length < inTotal.quotes;
+  if (moreQuotes || (inTotal.approval && !rule.approval)) found.push('supplier_total');
   return found;
 }
 

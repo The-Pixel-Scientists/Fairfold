@@ -8,8 +8,9 @@
 // subject; recording and changing one are audited by id and code, never
 // findings. A replay of a recording answers as the first answer did.
 
+import type { AuditChanges } from '@pixel-scientists/db';
 import { idSchema } from '@pixel-scientists/domain';
-import { LANGUAGE } from '@pixel-scientists/domain/platform';
+import { formatDay, LANGUAGE } from '@pixel-scientists/domain/platform';
 import {
   organisationName,
   organisationSummaries,
@@ -34,6 +35,7 @@ import {
   type Tx,
 } from '../checklists/context.ts';
 import { FILES_NOT_READY, filesReady } from '../checklists/files.ts';
+import { answersInWords } from '../checklists/items.ts';
 import { currentVersions, toVersion } from '../checklists/templates.ts';
 import { lockVisit, readVisit, visitPage, type StoredVisit } from './store.ts';
 
@@ -56,6 +58,51 @@ const BAD_PAGE = 'That page link is not valid. Start again from the first page.'
 /** What a visit shows for an organisation the party module no longer names. */
 const NO_NAME = 'Organisation with no name on record';
 const ERASED = "This organisation has been erased, so its visits can't be changed.";
+
+const followUpsInWords = (followUps: StoredVisit['followUps']) =>
+  followUps
+    .map(({ action, dueOn, done }) =>
+      [
+        action,
+        ...(dueOn === null ? [] : [`due ${formatDay(dueOn)}`]),
+        done ? 'done' : 'not done',
+      ].join(', '),
+    )
+    .join('\n');
+
+/** What a change to a visit touched, and what its words said before (ADR 0141). */
+function whatChanged(before: StoredVisit, after: StoredVisit) {
+  const answers = ({ checklist, checklistAnswers }: StoredVisit) =>
+    checklist === null
+      ? ''
+      : answersInWords(checklist.version.items, checklistAnswers, new Map<string, string>());
+  const facts = (visit: StoredVisit) => ({
+    'assure.monitoring_visit.visited_on': visit.visitedOn,
+    'assure.monitoring_visit.visit_type': visit.type,
+    'assure.monitoring_visit.planned': visit.planned,
+    'assure.visit_member.membership_id': [...visit.goingIds].sort(),
+  });
+  const words = (visit: StoredVisit) => ({
+    'assure.monitoring_visit.findings': visit.findings,
+    'assure.monitoring_visit.follow_ups': followUpsInWords(visit.followUps),
+    'assure.monitoring_visit.checklist_answers': answers(visit),
+    'assure.visit_evidence.caption': visit.evidence.map(({ caption }) => caption).join('\n'),
+  });
+  const now: Record<string, unknown> = { ...facts(after), ...words(after) };
+  const differ = <T>(entries: Record<string, T>) =>
+    Object.entries(entries).filter(([field, was]) => String(was) !== String(now[field]));
+  const said = differ(words(before));
+  return {
+    changes: Object.fromEntries([
+      ...differ<unknown>(facts(before)).map(([field, was]) => [
+        field,
+        { before: was, after: now[field] },
+      ]),
+      ...said.map(([field]) => [field, {}]),
+    ]) as AuditChanges,
+    earlier: Object.fromEntries(said),
+  };
+}
 
 const encodeCursor = (visitedOn: string, id: string): string =>
   Buffer.from(`${visitedOn}|${id}`).toString('base64url');
@@ -383,7 +430,9 @@ export function visitHandlers(deps: VisitDependencies) {
     const organisationId = await lockVisit(tx, visitId);
     if (organisationId === null) throw deps.notFound();
     const db = assureDb(tx);
-    const checklist = await checklistOf(db, await readVisit(tx, visitId), body);
+    const before = await readVisit(tx, visitId);
+    if (before === null) throw deps.notFound();
+    const checklist = await checklistOf(db, before, body);
     const actor = context.membership.id;
     await guarded(async () => {
       await db
@@ -394,12 +443,28 @@ export function visitHandlers(deps: VisitDependencies) {
       await settle(db, visitId, body, actor);
       if (body.goingIds !== undefined) await settleMembers(tx, visitId, body.goingIds);
     });
+    const after = await readVisit(tx, visitId);
+    if (after === null) throw deps.notFound();
     await context.audit.record({
       action: 'assure.visit.updated',
       entityId: visitId,
       subjectPartyId: organisationId,
-      changes: { 'assure.monitoring_visit.visit_type': { after: body.type } },
+      ...whatChanged(before, after),
     });
+    // Each person taken off or added is an event about them, so an erasure finds their name.
+    const [had, has] = [before.attendeePersonIds, after.attendeePersonIds];
+    const gone = had.filter((id) => !has.includes(id));
+    const names = await peopleByIds(tx, gone);
+    for (const personId of [...gone, ...has.filter((id) => !had.includes(id))]) {
+      const name = gone.includes(personId) ? (names.get(personId)?.name ?? null) : null;
+      await context.audit.record({
+        action: 'assure.visit.updated',
+        entityId: visitId,
+        subjectPartyId: personId,
+        changes: { 'assure.visit_attendee.person_id': {} },
+        ...(name === null ? {} : { earlier: { 'assure.visit_attendee.person_id': name } }),
+      });
+    }
     return found(tx, visitId);
   }
 

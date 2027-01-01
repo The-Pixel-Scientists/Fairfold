@@ -816,6 +816,7 @@ describe('across tenants', () => {
     expect(await inB((trx) => grantsErasure.erase(trx, subjects))).toEqual({
       'grants.application': 0,
       'app.file': 0,
+      'grants.submitted_answers': 0,
       'grants.fellowship_review': 0,
       'grants.agreement_signature': 0,
       'grants.rating_by_hand': 0,
@@ -848,6 +849,8 @@ describe('nothing erases without a request', () => {
     });
     const erasure = routes.filter(({ contract }) => contract.path.includes('erasure'));
     expect(erasure.map(({ contract }) => `${contract.method} ${contract.path}`)).toEqual([
+      // What stands in the way, read before anyone confirms.
+      'GET /console/people/:personId/erasure-preview',
       'POST /console/erasure-requests',
       'GET /console/erasure-requests/:requestId',
       // What it would keep, read before anyone starts it.

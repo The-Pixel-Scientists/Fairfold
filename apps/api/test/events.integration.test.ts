@@ -24,6 +24,7 @@ import {
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused, sending } from './older-copy.ts';
 import {
   answer,
   programmeBody,
@@ -65,6 +66,7 @@ interface Event {
     organisationName: string | null;
     status: string;
     source: string;
+    updatedAt: string;
   }[];
 }
 
@@ -252,6 +254,33 @@ describe('events', () => {
     await answer<Problem>(send('GET', '/console/event-attendance'), 400);
   });
 
+  it('changes nobody’s part from a copy somebody has changed since, and keeps who they came for (ADR 0089)', async () => {
+    const event = await anEvent();
+    const organisation = await anOrganisation();
+    const { attendees } = await answer<Event>(
+      record(event.id, await aPerson(), 'registered', organisation),
+    );
+    const id = attendees[0]?.id ?? '';
+    await expectOlderCopyRefused<Event>(sending(t, t.managerA), {
+      url: `${EVENTS}/${event.id}/attendees/${id}`,
+      read: `${EVENTS}/${event.id}`,
+      bodies: [
+        { organisationId: null, status: 'registered' },
+        { organisationId: organisation, status: 'spoke' },
+      ],
+      timeOf: (read) => read.attendees[0]?.updatedAt,
+    });
+    const recorded = await events(t.tenantA, 'engage.event_attendee.changed');
+    expect(
+      recorded
+        .filter((row) => row.entity_id === id)
+        .map(({ changes }) => changes['engage.event_attendee.organisation_id']),
+    ).toEqual([
+      { before: organisation, after: null },
+      { before: null, after: organisation },
+    ]);
+  });
+
   it('takes in everyone who signed in and sent the registration form, once', async () => {
     const form = await asMigratorIn(t.tenantA.id, async (client) => {
       const parts = await addFormsParts(client, t.tenantA, { kind: 'registration' });
@@ -291,6 +320,38 @@ describe('events', () => {
     expect(late.detail).toBe(engageRefusals.eventCancelled);
     const change = await answer<Problem>(send('PUT', `${EVENTS}/${event.id}`, eventBody()), 409);
     expect(change.detail).toBe(engageRefusals.eventCancelled);
+  });
+
+  it('keeps in its history what each part was, and drops the words with it (#1111)', async () => {
+    const event = await anEvent({ description: 'Meet the partners.' });
+    await answer<Event>(
+      send(
+        'PUT',
+        `${EVENTS}/${event.id}`,
+        eventBody({ title: 'Moved', startsOn: day(21), place: 'Town hall', capacity: 60 }),
+      ),
+    );
+    const { events } = await answer<{ events: { changes: object }[] }>(
+      send('GET', `${EVENTS}/${event.id}/history`),
+    );
+    expect(events[0]?.changes).toEqual({
+      'engage.event.title': { before: event.title, after: 'Moved' },
+      'engage.event.starts_on': { before: day(14), after: day(21) },
+      'engage.event.place': { before: 'Synthetic Hall', after: 'Town hall' },
+      'engage.event.capacity': { before: 40, after: 60 },
+      'engage.event.description': { before: 'Meet the partners.' },
+    });
+    const kept = () =>
+      asMigratorIn(t.tenantA.id, async (client) => {
+        const { rowCount } = await client.query(
+          'SELECT 1 FROM app.earlier_value WHERE entity_id = $1',
+          [event.id],
+        );
+        return rowCount;
+      });
+    expect(await kept()).toBe(1);
+    expect((await send('DELETE', `${EVENTS}/${event.id}`)).statusCode).toBe(204);
+    expect(await kept()).toBe(0);
   });
 
   it('sums up the last twelve months and what is coming', async () => {

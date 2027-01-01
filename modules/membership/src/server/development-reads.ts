@@ -70,7 +70,7 @@ export async function evidenceOf(
 export const planFor = (tx: Tx, memberId: string, year: Year) =>
   membershipDb(tx)
     .selectFrom('membership.plan')
-    .select(['id', 'aims', 'looking_back'])
+    .select(['id', 'aims', 'looking_back', 'updated_at'])
     .where('member_id', '=', memberId)
     .where('starts_on', '=', year.startsOn)
     .executeTakeFirst();
@@ -94,6 +94,7 @@ export async function yearFor(
             'words',
             'how',
             'came_of_it',
+            'updated_at',
             eb.cast<string | null>('due_on', 'text').as('due_on'),
             eb.cast<string | null>('done_on', 'text').as('done_on'),
           ])
@@ -111,6 +112,7 @@ export async function yearFor(
       'learned',
       'goal_id',
       'booking_id',
+      'updated_at',
       eb.cast<string>('done_on', 'text').as('done_on'),
     ])
     .where('member_id', '=', member.id)
@@ -150,7 +152,9 @@ export async function yearFor(
               dueOn: goal.due_on,
               doneOn: goal.done_on,
               cameOfIt: goal.came_of_it,
+              updatedAt: iso(goal.updated_at),
             })),
+            updatedAt: iso(plan.updated_at),
           },
     activities: rows.map((row) => ({
       id: row.id,
@@ -162,6 +166,7 @@ export async function yearFor(
       goalId: row.goal_id,
       fromEvent: row.booking_id !== null,
       files: files.get(row.id) ?? [],
+      updatedAt: iso(row.updated_at),
     })),
   };
 }

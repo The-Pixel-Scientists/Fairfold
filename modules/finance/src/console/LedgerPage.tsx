@@ -27,7 +27,8 @@ import { dateFormatOf, formatNumber } from '@pixel-scientists/domain/platform';
 import { bankReferenceOf, MAX_LEDGER_ROWS, paymentLedgerQuerySchema } from '../contracts/index.ts';
 import type { PaymentLedger, PaymentLedgerQuery, PaymentRequest } from '../contracts/index.ts';
 import { loadLedger } from './loaders.ts';
-import { EVER, LEDGER_PATH, PAYMENTS_PATH, payeePath } from './paths.ts';
+import { PayeeLink } from './owed-parts.tsx';
+import { EVER, LEDGER_PATH, PAYMENTS_PATH } from './paths.ts';
 import { formatDate, nameCell, paymentsCount, plainAmount, pounds, sourceWords } from './words.ts';
 import { PaymentsSections } from './PaymentsSections.tsx';
 
@@ -95,7 +96,7 @@ const columns: readonly Column<PaymentRequest>[] = [
     cell: (payment) => (
       <>
         <span className={nameCell}>
-          <Link to={payeePath(payment.payeePartyId)}>{payment.payeeName}</Link>
+          <PayeeLink partyId={payment.payeePartyId}>{payment.payeeName}</PayeeLink>
         </span>
         {payment.cameBack !== null && (
           // Paid that day, then sent back by the bank (#285).
@@ -131,7 +132,6 @@ const columns: readonly Column<PaymentRequest>[] = [
 function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedgerQuery }) {
   const today = useTenantToday();
   const navigate = useNavigate();
-  const canSeePayees = useCan('finance.payees.read');
   const go = (next: PaymentLedgerQuery) => {
     navigate(`${LEDGER_PATH}${ledgerSearch(next)}`);
   };
@@ -219,12 +219,7 @@ function Ledger({ ledger, query }: { ledger: PaymentLedger; query: PaymentLedger
         {query.payee !== undefined && (
           <p className="text-body text-muted">
             Only payments to{' '}
-            {canSeePayees ? (
-              <Link to={payeePath(query.payee)}>{payeeName ?? 'this payee'}</Link>
-            ) : (
-              (payeeName ?? 'this payee')
-            )}
-            .{' '}
+            <PayeeLink partyId={query.payee}>{payeeName ?? 'this payee'}</PayeeLink>.{' '}
             <Link to={`${LEDGER_PATH}${ledgerSearch({ from: query.from, to: query.to })}`}>
               Show every payee
             </Link>

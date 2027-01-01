@@ -30,8 +30,8 @@ catalogue labels it, and the roles that hold it.
 | Task                                                                    | Permission                                                 | Roles that hold it         |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------- |
 | Download the warehouse snapshot                                         | Download the warehouse snapshot                            | Administrator              |
-| Read the data contract pages, run warehouse reports and read their runs | Run and view reports                                       | Programme manager, Analyst |
-| Make, change and archive reports                                        | Set up reports                                             | Analyst                    |
+| Read the data contract pages, run warehouse reports and read their runs | Run and view reports and dashboards                        | Programme manager, Analyst |
+| Make, change and archive reports                                        | Set up reports and dashboards                              | Analyst                    |
 | Run an equality monitoring report                                       | View equality monitoring totals, with small numbers hidden | Analyst                    |
 | Prepare a publication or annual return figures, and mark it submitted   | Prepare publications and annual returns                    | Analyst                    |
 | Raise the thresholds that hide small numbers                            | Raise the thresholds that hide small numbers in reports    | Administrator              |

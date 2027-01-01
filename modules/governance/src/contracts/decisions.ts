@@ -16,6 +16,23 @@ import { choice, dateSchema, line, paragraphs, timestampSchema, whole } from './
 /** Offered when recording an outcome. Any other word is as good. */
 export const suggestedOutcomes = ['Approved', 'Not approved', 'Deferred', 'Noted'] as const;
 
+/** An outcome is the organisation's own words, so these are the ways of saying that nothing was approved. */
+const NOT_APPROVED =
+  /^(?:noted?|no|none|defer|postpon|adjourn|declin|reject|refus|withdr|turned down|fail|lost|pending)|\bnot (?:approved?|agreed?|to|carried|passed|supported?|accepted)\b/i;
+
+/**
+ * Whether a decision approves what it is about, for something that may go
+ * ahead only on a board's approval: its outcome does not say otherwise, and
+ * the vote, where one was counted, was not lost.
+ */
+export function decisionApproves(
+  outcome: string,
+  votes: { readonly for: number; readonly against: number } | null,
+): boolean {
+  if (NOT_APPROVED.test(outcome.trim())) return false;
+  return votes === null || votes.against <= votes.for;
+}
+
 const count = whole(0, 500, governanceMessages.votes);
 
 const votesSchema = z.strictObject({ for: count, against: count, abstained: count });
@@ -96,6 +113,8 @@ export const decisionSchema = z.object({
   id: idSchema,
   boardId: idSchema,
   meetingId: idSchema.nullable(),
+  /** Recorded from a proposal (ADR 0091): its wording, subjects and votes stay as the group had them. */
+  proposed: z.boolean(),
   title: z.string(),
   text: z.string(),
   outcome: z.string(),
@@ -107,7 +126,7 @@ export const decisionSchema = z.object({
       /** Null for a person with no name on record, or whose record was erased. */
       personName: z.string().nullable(),
       choice: z.enum(voteChoices),
-      /** The member had declared an interest in an organisation the decision is about, on its date. */
+      /** The member had declared an interest in an organisation the decision is about, on its date or when they answered. */
       declaredInterest: z.boolean(),
     }),
   ),

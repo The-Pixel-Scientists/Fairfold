@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { messages } from '@pixel-scientists/domain/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { consoleSession, problem, stubApi } from '../../testing/api.ts';
+import { consoleSession, problem, stale, stubApi } from '../../testing/api.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../../testing/render.tsx';
 import {
   PORTAL_CSS,
@@ -13,6 +14,7 @@ import {
   administrator,
   heading,
   ok,
+  openedAts,
   portalCss,
   publicTenant,
   theme,
@@ -199,6 +201,28 @@ describe('the look page', () => {
       expect(document.documentElement.dataset['preset']).toBe('square');
     });
     expect(colourField().value).toBe('#0b5d3b');
+  });
+
+  it('says that a colleague has changed the look since, keeps what was typed, and saves it when asked again', async () => {
+    const user = userEvent.setup();
+    let saves = 0;
+    await openLook({
+      [THEME]: ok({ ...theme(), updatedAt: '2027-01-04T09:00:00.000Z' }),
+      [SAVE]: (body) =>
+        saves++ === 0
+          ? stale
+          : ok({ ...theme(), ...(body as object), updatedAt: '2027-01-04T09:06:00.000Z' }),
+    });
+    await user.clear(colourField());
+    await user.type(colourField(), '#0b5d3b');
+    await user.click(screen.getByRole('button', { name: 'Save look' }));
+
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(colourField().value).toBe('#0b5d3b');
+
+    await user.click(screen.getByRole('button', { name: 'Save look' }));
+    expect(await screen.findByText('Look saved.')).toBeTruthy();
+    expect(openedAts('PUT')).toEqual(['2027-01-04T09:00:00.000Z', null]);
   });
 
   it('sends nothing for a colour that fails, and lists the problem at the top and beside the field', async () => {

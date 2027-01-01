@@ -68,6 +68,7 @@ const summary: SummaryRow = {
   followUp: 'new',
   assignedTo: null,
   followedUpAt: null,
+  updatedAt: new Date('2027-03-01T10:00:00.123Z'),
 };
 
 const detail = (change: Partial<DetailRow> = {}): DetailRow => ({
@@ -123,6 +124,7 @@ function setup(store: Partial<ResponseStore> = {}, hashKey: Uint8Array | null = 
     notFound: () => new Error('not found'),
     refuse: (status, detail, errors) => Object.assign(new Error(detail), { status, errors }),
     formChanged: () => new Error('form changed'),
+    draftChanged: () => new Error('draft changed'),
     cannotAnswer: (why) => new Error(`form ${why}`),
     respondents: (_tx, _membershipId, sent) =>
       Promise.resolve(
@@ -528,9 +530,9 @@ describe('a place on a form that has a number of them', () => {
           Promise.resolve(places.map((n, i) => ({ formId: i === 0 ? OTHER : ID, places: n }))),
       });
     for (const [places, expected] of [
-      [[], { count: 0, formId: null }],
-      [[2], { count: 2, formId: OTHER }],
-      [[2, 1], { count: 3, formId: null }],
+      [[], { count: 0, formId: null, mostFormId: null }],
+      [[2], { count: 2, formId: OTHER, mostFormId: OTHER }],
+      [[1, 2], { count: 3, formId: null, mostFormId: ID }],
     ] as const) {
       const { handlers, args } = free(...places);
       expect((await handlers.getFollowUpsWaiting(args({}))).places).toEqual(expected);
@@ -721,6 +723,28 @@ describe('answering as a signed-in person', () => {
     expect(saveDraft).toHaveBeenCalledWith(OTHER, PERSON, VERSION, { f_note: 'Half done' }, MEMBER);
     expect(draft.answers).toEqual({ f_note: 'Half done' });
     expect(written).toEqual([]);
+  });
+
+  it('refuses a save or a submission based on a draft saved again since, and writes nothing', async () => {
+    const saved = new Date('2027-03-01T10:00:00.123Z');
+    const saveDraft = vi.fn();
+    const submit = vi.fn();
+    const { handlers, args } = setup({
+      saveDraft,
+      submit,
+      lockDraft: () => Promise.resolve(saved),
+    });
+    const older = (basedOn: string | null) => {
+      const input = body({ f_rating: 'good' });
+      return args({ ...input, body: { ...input.body, basedOn } });
+    };
+
+    for (const basedOn of [null, '2027-03-01T09:00:00.000Z']) {
+      await expect(handlers.saveMyFormDraft(older(basedOn))).rejects.toThrow('draft changed');
+      await expect(handlers.submitMyResponse(older(basedOn))).rejects.toThrow('draft changed');
+    }
+    expect(saveDraft).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
   });
 
   it('reads an empty draft for a person with none, and no person at all', async () => {

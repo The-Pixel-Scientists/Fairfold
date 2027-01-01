@@ -14,6 +14,7 @@ import { addApplication, addFile } from '../../../packages/db/test/grants/applic
 import { addSubmission } from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { asMigratorIn, createTestTenant } from '../../../packages/db/test/tenants.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -47,6 +48,7 @@ interface Target {
   periodStart: string;
   baseline: number | null;
   target: number;
+  updatedAt: string;
 }
 
 interface Result {
@@ -657,6 +659,15 @@ describe('a target', () => {
     );
     expect(changes).toHaveLength(1);
     expect(changes[0]?.changes).toEqual({ 'impact.target.target': { before: 100, after: 150 } });
+    await expectChecksItsCopy<Target | undefined>({
+      read: async () =>
+        (
+          await answer<{ targets: Target[] }>(send('GET', `${FRAMEWORKS}/${id}/targets`))
+        ).targets.find((row) => row.id === overall.id),
+      at: (row) => row?.updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(t, t.managerA, url)({ baseline: 20, target: 150 + turn }, openedAt),
+    });
 
     expect((await send('DELETE', `${TARGETS}/${forProgramme.id}`)).statusCode).toBe(204);
     expect((await send('DELETE', `${TARGETS}/${forProgramme.id}`)).statusCode).toBe(404);
@@ -725,11 +736,16 @@ describe('a result', () => {
     );
     expect(event?.changes).toEqual({
       'impact.result.value': { before: 40, after: 42 },
-      'impact.result.note': {},
+      'impact.result.note': {
+        before: 'Counted at the door.',
+        after: 'Counted at the door, twice.',
+      },
       'impact.result_evidence.file_id': {},
-      'impact.result_evidence.caption': {},
+      'impact.result_evidence.caption': {
+        before: ['Survey summary'],
+        after: ['Survey summary, final'],
+      },
     });
-    expect(JSON.stringify(event)).not.toContain('door');
 
     await answer<Result>(
       send('PUT', url, { value: 42, note: corrected.note, evidence: corrected.evidence }),
@@ -1156,6 +1172,8 @@ describe('a framework’s summary', () => {
         resultCount: 3,
         latestPeriodEnd: '2027-03-31',
         target: 150,
+        // Last year's 10 is not in the dates of either target.
+        towardsTarget: 65,
         baseline: 20,
       },
       {
@@ -1164,6 +1182,7 @@ describe('a framework’s summary', () => {
         resultCount: 3,
         latestPeriodEnd: '2027-03-31',
         target: null,
+        towardsTarget: null,
         baseline: null,
       },
       {
@@ -1172,6 +1191,7 @@ describe('a framework’s summary', () => {
         resultCount: 2,
         latestPeriodEnd: '2027-03-31',
         target: 90,
+        towardsTarget: 82.5,
         baseline: 55,
       },
     ]);
@@ -1276,6 +1296,8 @@ describe('a framework’s roll-up across the portfolio', () => {
       value: 80,
       resultCount: 4,
       target: 150,
+      // The first programme's 40 and last year's 10: the other 30 have no target in their dates.
+      towardsTarget: 50,
       baseline: 20,
       grantCount: 2,
       byPeriod: [
@@ -1287,12 +1309,39 @@ describe('a framework’s roll-up across the portfolio', () => {
       new Map(people?.byProgramme.map(({ programmeId, ...rest }) => [programmeId, rest])),
     ).toEqual(
       new Map([
-        [first.programme, { value: 50, resultCount: 2, target: 100, baseline: 20, grantCount: 1 }],
+        [
+          first.programme,
+          {
+            value: 50,
+            resultCount: 2,
+            target: 100,
+            towardsTarget: 40,
+            baseline: 20,
+            grantCount: 1,
+          },
+        ],
         [
           second.programme,
-          { value: 25, resultCount: 1, target: null, baseline: null, grantCount: 1 },
+          {
+            value: 25,
+            resultCount: 1,
+            target: null,
+            towardsTarget: null,
+            baseline: null,
+            grantCount: 1,
+          },
         ],
-        [null, { value: 5, resultCount: 1, target: 50, baseline: null, grantCount: 0 }],
+        [
+          null,
+          {
+            value: 5,
+            resultCount: 1,
+            target: 50,
+            towardsTarget: 10,
+            baseline: null,
+            grantCount: 0,
+          },
+        ],
       ]),
     );
     expect(hours).toMatchObject({ value: 8.75, resultCount: 2, target: null, grantCount: 2 });

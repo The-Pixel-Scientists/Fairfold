@@ -6,6 +6,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { LoadingState, Notice, useLoad, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { moveBid, setBidResult } from '../contracts/index.ts';
@@ -15,16 +16,24 @@ import type { Typed } from './Fields.tsx';
 import { loadMoves } from './loaders.ts';
 import { FormDialog } from './Page.tsx';
 import { naming, topField } from './problems.ts';
-import { gapWords, kindWords } from './words.ts';
+import { gapWords, kindWords, money } from './words.ts';
 
 const OVER: readonly StageKind[] = ['won', 'lost', 'dropped'];
 
 /** The parts of a bid a move needs, so the board can offer one without reading the whole bid. */
 type Movable = Pick<
   Bid,
-  'id' | 'title' | 'stage' | 'currency' | 'sentOn' | 'expectedOn' | 'decidedOn' | 'awardedMinor'
+  | 'id'
+  | 'title'
+  | 'stage'
+  | 'currency'
+  | 'sentOn'
+  | 'expectedOn'
+  | 'decidedOn'
+  | 'askedMinor'
+  | 'awardedMinor'
 > &
-  Partial<Pick<Bid, 'reason' | 'feedback' | 'learned' | 'gaps'>>;
+  Partial<Pick<Bid, 'reason' | 'feedback' | 'learned' | 'gaps' | 'updatedAt'>>;
 
 type Moves = Awaited<ReturnType<typeof loadMoves>>;
 
@@ -57,6 +66,7 @@ function Form({
   const kind = stages.find(({ id }) => id === draft.stageId)?.kind ?? bid.stage.kind;
   const over = OVER.includes(kind);
   const leaving = bid.stage.kind === 'preparing' && kind !== 'preparing' && kind !== 'dropped';
+  const opened = useOpened({ updatedAt: bid.updatedAt ?? null });
   const form = useSubmit(
     [
       'stageId',
@@ -79,7 +89,7 @@ function Form({
       const params = { bidId: bid.id };
       onSaved(
         await (resultOnly
-          ? call(setBidResult, { params, body: result })
+          ? opened((options) => call(setBidResult, { params, body: result }, options))
           : call(moveBid, {
               params,
               body: {
@@ -173,6 +183,17 @@ function Form({
               }}
             />
           )}
+          {kind === 'won' &&
+            bid.askedMinor !== null &&
+            typeof draft.awardedMinor === 'number' &&
+            draft.awardedMinor > bid.askedMinor && (
+              <Notice tone="warning" title="This is more than you asked for">
+                <p>
+                  You asked for {money(bid.askedMinor, bid.currency)} and have entered{' '}
+                  {money(draft.awardedMinor, bid.currency)}. Check the amount before you save it.
+                </p>
+              </Notice>
+            )}
           <SelectField
             id="reasonId"
             label="The main reason"

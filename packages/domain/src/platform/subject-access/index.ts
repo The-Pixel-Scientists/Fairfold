@@ -12,24 +12,34 @@ export type {
   SubjectDataContribution,
 } from './contribution.ts';
 export {
+  contactGrantsSchema,
   erasureCountsSchema,
   erasureReasons,
   erasureRequestSchema,
   erasureStatuses,
   erasureStatusSchema,
+  openRightsRequestSchema,
+  personErasurePreviewSchema,
+  rightsRequestKinds,
+  type ContactGrants,
   type ErasureCounts,
   type ErasureReason,
   type ErasureRequest,
   type ErasureStatus,
+  type OpenRightsRequest,
+  type PersonErasurePreview,
 } from './erasure.ts';
 export {
   erasureKeptSchema,
   keepBases,
   keepBasisSchema,
+  keptByReason,
   type ErasureKept,
   type KeepBasisId,
 } from './keep.ts';
 export {
+  readErasurePreview,
+  readContactGrants,
   readErasureRequest,
   readSubjectAccessDocument,
   readSubjectAccessRequest,

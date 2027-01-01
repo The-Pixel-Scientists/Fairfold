@@ -37,6 +37,8 @@ export const retentionPolicySchema = z.strictObject({
   defaultDays: retentionDaysSchema,
   /** Whether the tenant has set its own period. */
   changed: z.boolean(),
+  /** When the tenant last changed it (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type RetentionPolicy = z.infer<typeof retentionPolicySchema>;

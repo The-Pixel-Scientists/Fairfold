@@ -124,6 +124,29 @@ export function stepHandlers<Context extends CaseContext>(
     return read.readCase(tx, context, caseId);
   }
 
+  /** Keeps how a case had ended, as it is opened again: the next closing writes over it. */
+  async function keepClosing(tx: Tx, row: LockedCase): Promise<void> {
+    const db = casesDb(tx);
+    const outcomes = await db
+      .selectFrom('cases.outcome')
+      .select(['outcome_id as outcomeId', 'name', 'result', 'note'])
+      .where('case_id', '=', row.id)
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+    await db
+      .insertInto('cases.earlier_closing')
+      .values((eb) => ({
+        tenant_id: tenantId(eb),
+        case_id: row.id,
+        closed_on: row.closed ?? '',
+        reason: row.end_reason,
+        summary: row.end_summary,
+        outcomes: JSON.stringify(outcomes),
+      }))
+      .execute();
+  }
+
   async function moveCase({
     tx,
     context,
@@ -147,6 +170,7 @@ export function stepHandlers<Context extends CaseContext>(
       closed_on: to === 'declined' ? on : null,
       end_reason: to === 'declined' ? reason : null,
     };
+    if (to === 'waiting') values['opened_on'] = null;
     if (to === 'open') {
       const assigned = await casesDb(tx)
         .selectFrom('cases.case_access')
@@ -157,12 +181,14 @@ export function stepHandlers<Context extends CaseContext>(
       if (assigned === undefined) throw refuse(409, caseRefusals.needsPerson);
       const service = await readService(tx, row.service_id);
       if (service === undefined) throw notFound();
-      values['opened_on'] = row.opened ?? on;
+      // A start that was undone is no start: the wait is counted to the one that stood.
+      values['opened_on'] = row.state === 'closed' ? (row.opened ?? on) : on;
       // Reopened: what was due then is long past.
       if (row.review === null || row.state === 'closed') {
         values['review_on'] = addDays(on, service.review_days);
       }
     }
+    if (row.state === 'closed') await keepClosing(tx, row);
     await casesDb(tx)
       .updateTable('cases.case')
       .set({ ...values, updated_by: context.membership.id })
@@ -212,7 +238,7 @@ export function stepHandlers<Context extends CaseContext>(
     const by = context.membership.id;
     const db = casesDb(tx);
     const values = { state: 'closed', closed_on: on, end_reason: reason, end_summary: summary };
-    // What was recorded when it closed before is kept in the audit log by date, and replaced here.
+    // What was recorded when it closed before was kept as it was opened again, and is replaced here.
     await db.deleteFrom('cases.outcome').where('case_id', '=', caseId).execute();
     if (framework !== undefined && asked.length > 0) {
       await db

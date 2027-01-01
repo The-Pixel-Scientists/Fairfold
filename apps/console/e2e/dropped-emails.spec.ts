@@ -111,6 +111,7 @@ async function openPerson(page: Page): Promise<SentRequest[]> {
             files: [{ position: 0, name: preview.files[0]?.name, fileId: uuid(90), refusal: null }],
             parties: preview.parties.map(({ id, kind, name, role }) => ({ id, kind, name, role })),
             grants: [],
+            grantsUpdatedAt: '2026-12-02T10:00:00.000Z',
           },
         };
       },

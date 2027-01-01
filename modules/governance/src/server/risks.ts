@@ -3,10 +3,10 @@
 // The risk register's handlers (#394, ADR 0069). A risk's likelihood and
 // impact change only by a review, which adds a rating and never replaces
 // one, so the picture of a past month end is worked out from the ratings
-// as they stood. Audit events name the wording that changed, never the
+// and the levels as they stood. Audit events name the wording that changed, never the
 // wording.
 
-import { LANGUAGE } from '@pixel-scientists/domain/platform';
+import { LANGUAGE, todayIn } from '@pixel-scientists/domain/platform';
 import {
   addMonths,
   governanceMessages,
@@ -193,18 +193,74 @@ function monthEnds(today: string): string[] {
   return [...ends, today];
 }
 
+type Levels = Pick<RegisterSettings, 'mediumFrom' | 'highFrom'>;
+
+/** A day on which what counts as medium or high changed, and what it was before. */
+interface LevelChange extends Partial<Levels> {
+  readonly on: string;
+}
+
+/**
+ * When the levels changed since a day, oldest first, from the audit log, which
+ * keeps what they were. A board was told of a past month by the levels then.
+ */
+async function levelChanges(tx: Tx, since: string): Promise<LevelChange[]> {
+  const db = tx.$extendTables<{
+    'app.tenant': { timezone: string };
+    'app.audit_event': { action: string; occurred_at: Date; changes: unknown };
+  }>();
+  const { timezone } = await db
+    .selectFrom('app.tenant')
+    .select('timezone')
+    .executeTakeFirstOrThrow();
+  const rows = await db
+    .selectFrom('app.audit_event')
+    .select(['occurred_at', 'changes'])
+    .where('action', '=', 'governance.register_setting.changed')
+    .where('occurred_at', '>=', new Date(`${since}T00:00:00Z`))
+    .orderBy('occurred_at')
+    .execute();
+  return rows.flatMap(({ occurred_at: at, changes }) => {
+    const was = (column: string) =>
+      (changes as Record<string, { before?: number } | undefined>)[
+        `governance.register_setting.${column}`
+      ]?.before;
+    const [mediumFrom, highFrom] = [was('medium_from'), was('high_from')];
+    if (mediumFrom === undefined && highFrom === undefined) return [];
+    return [
+      {
+        on: todayIn(timezone, at),
+        ...(mediumFrom === undefined ? {} : { mediumFrom }),
+        ...(highFrom === undefined ? {} : { highFrom }),
+      },
+    ];
+  });
+}
+
+/** The levels at the end of a day: what the first change after it says they were, or today's. */
+const levelsOn = (on: string, changes: readonly LevelChange[], now: Levels): Levels => {
+  const later = changes.filter((change) => change.on > on);
+  return {
+    mediumFrom:
+      later.find(({ mediumFrom }) => mediumFrom !== undefined)?.mediumFrom ?? now.mediumFrom,
+    highFrom: later.find(({ highFrom }) => highFrom !== undefined)?.highFrom ?? now.highFrom,
+  };
+};
+
 function pictureOf(
   risks: readonly RiskRecord[],
   ratings: ReadonlyMap<string, readonly Rating[]>,
-  settings: RegisterSettings,
+  settings: Levels,
+  changes: readonly LevelChange[],
   today: string,
 ): RiskList['picture'] {
   return monthEnds(today).map((on) => {
+    const levels = levelsOn(on, changes, settings);
     const counts: Record<RiskBand, number> = { high: 0, medium: 0, low: 0 };
     for (const risk of risks) {
       if (risk.closed_on !== null && risk.closed_on <= on) continue;
       const then = (ratings.get(risk.id) ?? []).findLast((rating) => rating.rated_on <= on);
-      if (then !== undefined) counts[riskBand(scoreOf(then), settings)] += 1;
+      if (then !== undefined) counts[riskBand(scoreOf(then), levels)] += 1;
     }
     return { on, ...counts };
   });
@@ -293,6 +349,8 @@ export function riskHandlers(deps: GovernanceDependencies) {
       readRatings(tx),
       taskLinks(tx),
     ]);
+    const first = monthEnds(today)[0] ?? today;
+    const changed = await levelChanges(tx, first);
     const ratings = byRisk(allRatings);
     const [owners, boards, openTasks] = await Promise.all([
       ownerNames(
@@ -375,7 +433,8 @@ export function riskHandlers(deps: GovernanceDependencies) {
         aboveTarget: open.filter(aboveTarget).length,
       },
       grid: [...grid.values()],
-      picture: pictureOf(risks, ratings, settings, today),
+      picture: pictureOf(risks, ratings, settings, changed, today),
+      levelsChangedOn: changed.findLast(({ on }) => on > first)?.on ?? null,
       categories: [...new Set(all.map((row) => row.category))].sort((a, b) =>
         a.localeCompare(b, LANGUAGE),
       ),

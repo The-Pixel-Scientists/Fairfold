@@ -179,6 +179,17 @@ describe('a submission', () => {
     expect(contact.getByText('Not given')).toBeTruthy();
   });
 
+  it('says a contact was erased, and asks for a new one, never showing an address (#1127)', async () => {
+    const contact = { personId: uuid(400), givenName: null, familyName: null, email: null };
+    stubApi(reads(detail({ contact })));
+    openConsole(PATH);
+
+    const panel = within(await screen.findByRole('region', { name: 'Contact' }));
+    expect(panel.getAllByText('Erased')).toHaveLength(2);
+    expect(panel.getByText(/This needs a new contact/)).toBeTruthy();
+    expect(panel.queryByRole('link')).toBeNull();
+  });
+
   it('shows each eligibility check with its date, and the question that stopped the applicant', async () => {
     const user = userEvent.setup();
     stubApi(
@@ -213,8 +224,50 @@ describe('a submission', () => {
     expect(
       within(rows[0] as HTMLElement).getByText('Is your organisation a registered charity?'),
     ).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).getByText('Answered: No')).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText('Eligible')).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText('Not stopped')).toBeTruthy();
+  });
+
+  it('says who else has the number, and what else the contact sent in the round (#1116, #1177)', async () => {
+    const other = '7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d';
+    stubApi(
+      reads(
+        detail({
+          sameNumber: [
+            {
+              organisationId: other,
+              name: 'Birch Road Choir CIC',
+              identifier: '1234567',
+              submissionId: other,
+              waitUntil: '2027-11-30',
+            },
+          ],
+          sentAlso: [{ submissionId: other, name: 'Cedar Court', withdrawn: false }],
+        }),
+      ),
+    );
+    openConsole(PATH);
+    await screen.findByRole('tabpanel', { name: 'Application' });
+
+    const organisation = within(screen.getByRole('region', { name: 'Organisation' }));
+    expect(organisation.getByText(/^Birch Road Choir CIC has the same number/).textContent).toBe(
+      'Birch Road Choir CIC has the same number, 1234567. It has applied to this round too. It was declined, and cannot apply again until 30 November 2027.',
+    );
+    const contact = within(screen.getByRole('region', { name: 'Contact' }));
+    expect(contact.getByText('Sent 1 other application in this round:')).toBeTruthy();
+    expect(contact.getByRole('link', { name: 'Cedar Court' }).getAttribute('href')).toBe(
+      `/northfield/submissions/${other}`,
+    );
+  });
+
+  it('lists the questions the form asks now and the applicant was never asked (#1175)', async () => {
+    stubApi(reads(detail({ notAsked: ['Do you have a safeguarding policy?'] })));
+    openConsole(PATH);
+
+    const panel = within(await screen.findByRole('tabpanel', { name: 'Application' }));
+    expect(panel.getByText(/the applicant was never asked:$/)).toBeTruthy();
+    expect(panel.getByText('Do you have a safeguarding policy?')).toBeTruthy();
   });
 
   it('says so when no eligibility check is on record', async () => {
@@ -348,6 +401,62 @@ describe('moving through the list', () => {
 
     expect(await heading('Northfield Lunch Club')).toBeTruthy();
     expect(window.location.pathname).toBe(`/northfield/submissions/${next.id}`);
+  });
+});
+
+describe('an application sent back for changes', () => {
+  const closed = '2026-10-25T10:00:00.000Z';
+  const revision = {
+    id: uuid(600),
+    requestedAt: '2026-10-24T10:00:00.000Z',
+    requestedBy: { membershipId: uuid(601), name: 'Ada Reed' },
+    message: 'We have sent it back.\n\nCorrect the name only.',
+    answersVersionBefore: 1,
+    changedFields: [{ id: 'f_name', label: 'Organisation name' }],
+    closing: 'resubmitted' as const,
+    closedAt: closed,
+    closedBy: { membershipId: uuid(602), name: 'Sam Patel' },
+    answersVersionAfter: 2,
+    answers: {
+      before: { f_name: 'Riverside Lunch' },
+      after: { f_name: 'Riverside Lunch Club' },
+      files: [],
+    },
+  };
+
+  it('dates the answers by when they came, and shows each question before and after', async () => {
+    const user = userEvent.setup();
+    const changed = detail({ answersChangedAt: closed });
+    stubApi({
+      ...reads(changed),
+      [api.revisions(one.id)]: ok({ open: null, revisions: [revision] }),
+    });
+    openConsole(PATH);
+
+    const panel = await screen.findByRole('tabpanel', { name: 'Application' });
+    expect(panel.textContent).toContain('What the application said from 25 October 2026');
+    expect(panel.textContent).toContain('It was first submitted on 27 October 2026');
+
+    await user.click(await screen.findByRole('button', { name: 'See what changed' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'What changed' }));
+    const said = (side: string) =>
+      dialog.getByText(side).closest('div')?.querySelector('dd')?.textContent;
+    expect(said('Before')).toBe('Riverside Lunch');
+    expect(said('After')).toBe('Riverside Lunch Club');
+  });
+
+  it('says so while the applicant is changing it, and where earlier answers were not kept', async () => {
+    const old = { ...revision, answers: undefined };
+    stubApi({
+      ...reads(detail({ withApplicant: true })),
+      [api.revisions(one.id)]: ok({ open: null, revisions: [old] }),
+    });
+    openConsole(PATH);
+
+    const panel = await screen.findByRole('tabpanel', { name: 'Application' });
+    expect(panel.textContent).toContain('The applicant is changing it now');
+    expect(await screen.findByText('What they said before was not kept.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'See what changed' })).toBeNull();
   });
 });
 

@@ -22,7 +22,8 @@ import {
   type FlowCondition,
 } from '../../contracts/index.ts';
 import type { GrantsAuditAction } from '../../contracts/index.ts';
-import { tenantFields } from '../award/fields.ts';
+import { answersUnderChange } from '../applications/kept.ts';
+import { earlierGrantFields, tenantFields } from '../award/fields.ts';
 import { newestApplicationForm } from '../forms/application-form.ts';
 import type { Tx } from '../programme/tables.ts';
 import { actionsFor, type Facts } from './evaluate.ts';
@@ -104,10 +105,12 @@ export async function factsFor(tx: Tx, applicationId: string): Promise<Facts> {
     .select('planned_minor')
     .where('application_id', '=', applicationId)
     .execute();
+  const submitted = (await answersUnderChange(tx, [applicationId])).get(applicationId);
   const answers =
-    application.answers !== null && typeof application.answers === 'object'
+    submitted ??
+    (application.answers !== null && typeof application.answers === 'object'
       ? (application.answers as Record<string, unknown>)
-      : {};
+      : {});
   return {
     answers,
     grant: readCustomValues(application.custom),
@@ -260,6 +263,8 @@ export interface ActingContext {
       readonly action: GrantsAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
   };
 }
@@ -395,7 +400,7 @@ async function setField(
   await context.audit.record({
     action: 'grants.application.fields_changed',
     entityId: applicationId,
-    changes: { 'grants.application.custom': {} },
+    earlier: await earlierGrantFields(tx, row.custom, next),
   });
 }
 

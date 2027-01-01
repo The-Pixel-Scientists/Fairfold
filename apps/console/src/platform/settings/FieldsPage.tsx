@@ -9,7 +9,9 @@
 // form builder can then ask any of them as a question. The page sends the
 // definitions whole. A field's key is made from its first name and never
 // changes, so renaming a field or a choice keeps the values already recorded.
-// Removing a field keeps its values, unread, for when it is added back.
+// Removing a field keeps its values, unread, for when it is added back. A
+// choice some records have is not taken off without saying how many, and can
+// stop being offered instead (#1153).
 
 import {
   customFieldClassifications,
@@ -22,11 +24,13 @@ import {
   type CustomFieldClassification,
   type CustomFieldRecord,
   type CustomFieldType,
+  type CustomFieldsResponse,
 } from '@pixel-scientists/domain/platform';
 import { getCustomFields, updateCustomFields } from '@pixel-scientists/domain/platform/settings';
 import {
   Button,
   CheckboxGroup,
+  Dialog,
   ErrorSummary,
   FormField,
   Input,
@@ -35,6 +39,7 @@ import {
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -44,6 +49,7 @@ import { useLoad } from './useLoad.ts';
 interface Choice {
   readonly key: string;
   readonly label: string;
+  readonly retired?: true | undefined;
 }
 
 interface Draft {
@@ -104,7 +110,14 @@ export function keyFrom(label: string, taken: ReadonlySet<string>, fallback = 'f
 
 const draftOf = (field: CustomField): Draft => ({ ...field, saved: true });
 
-function fieldsOf(drafts: readonly Draft[]): CustomField[] {
+type InUse = CustomFieldsResponse['inUse'];
+
+/** How many records have each choice of one field. */
+const countsOf = (inUse: InUse, field: string) =>
+  new Map((inUse ?? []).flatMap((use) => (use.field === field ? [[use.option, use.records]] : [])));
+
+/** The fields as drafted. An empty choice is dropped, unless records have it: then it needs a name. */
+function fieldsOf(drafts: readonly Draft[], inUse: InUse): CustomField[] {
   return drafts.map(({ key, label, help, type, records, classification, options }) => ({
     key,
     label: label.trim(),
@@ -114,7 +127,7 @@ function fieldsOf(drafts: readonly Draft[]): CustomField[] {
     classification,
     options: listed(type)
       ? options
-          .filter(({ label: name }) => name.trim() !== '')
+          .filter((option) => option.label.trim() !== '' || countsOf(inUse, key).has(option.key))
           .map((o) => ({ ...o, label: o.label.trim() }))
       : [],
   }));
@@ -162,19 +175,37 @@ function ChoicesEditor({
   index,
   draft,
   name,
+  inUse,
   error,
   onChange,
 }: {
   index: number;
   draft: Draft;
+  /** How many records have each choice, by its key. */
+  inUse: ReadonlyMap<string, number>;
   /** The field the choices are for, as its heading has it. */
   name: string;
   error: string | undefined;
   onChange: (options: Choice[]) => void;
 }) {
   const options = draft.options;
+  const [asked, setAsked] = useState<Choice | null>(null);
+  const holds = (count: number) => (count === 1 ? '1 record has' : `${String(count)} records have`);
+  const offer = (key: string, offered: boolean) => {
+    onChange(
+      options.map((item) =>
+        item.key === key
+          ? { key, label: item.label, ...(offered ? {} : { retired: true as const }) }
+          : item,
+      ),
+    );
+  };
+  const remove = (key: string) => {
+    onChange(options.filter((item) => item.key !== key));
+  };
   const add = () => {
-    const taken = new Set(options.map(({ key }) => key));
+    // A key old records still hold would give them the new choice.
+    const taken = new Set([...options.map(({ key }) => key), ...inUse.keys()]);
     onChange([
       ...options,
       { key: keyFrom('', taken, `choice_${String(options.length + 1)}`), label: '' },
@@ -195,6 +226,11 @@ function ChoicesEditor({
               <FormField
                 id={`${box(index, 'options')}-${String(at)}`}
                 label={`Choice ${String(at + 1)}`}
+                hint={
+                  option.retired === true
+                    ? 'No longer offered. Records that have it keep it.'
+                    : undefined
+                }
               >
                 <Input
                   value={option.label}
@@ -207,10 +243,24 @@ function ChoicesEditor({
                 />
               </FormField>
             </div>
+            {option.retired === true && (
+              <Button
+                type="button"
+                onClick={() => {
+                  offer(option.key, true);
+                }}
+              >
+                Offer again{' '}
+                <span className="sr-only">
+                  choice {String(at + 1)} of {name}
+                </span>
+              </Button>
+            )}
             <Button
               type="button"
               onClick={() => {
-                onChange(options.filter((_, i) => i !== at));
+                if (inUse.has(option.key)) setAsked(option);
+                else remove(option.key);
               }}
             >
               Remove{' '}
@@ -228,15 +278,75 @@ function ChoicesEditor({
           </Button>
         </div>
       )}
+      {asked !== null && (
+        <Dialog
+          open
+          onOpenChange={() => {
+            setAsked(null);
+          }}
+          title={`${holds(inUse.get(asked.key) ?? 0)} ${asked.label}`}
+          description={
+            asked.retired === true
+              ? `If you remove it, ${name} shows as not recorded on them.`
+              : `If you stop offering it, they keep it and nobody can choose it for another record. If you remove it, ${name} shows as not recorded on them.`
+          }
+          actions={
+            <>
+              <Button
+                type="button"
+                variant="quiet"
+                onClick={() => {
+                  setAsked(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                onClick={() => {
+                  remove(asked.key);
+                  setAsked(null);
+                }}
+              >
+                Remove it
+              </Button>
+              {asked.retired !== true && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  data-autofocus
+                  onClick={() => {
+                    offer(asked.key, false);
+                    setAsked(null);
+                  }}
+                >
+                  Stop offering it
+                </Button>
+              )}
+            </>
+          }
+        />
+      )}
     </fieldset>
   );
 }
 
-function FieldsForm({ initial }: { initial: readonly CustomField[] }) {
-  const [saved, setSaved] = useState(() => JSON.stringify(initial));
-  const [drafts, setDrafts] = useState<readonly Draft[]>(() => initial.map(draftOf));
+const loadFields = () => callApi(getCustomFields, {});
+
+const saveFields = keepingOthers<CustomFieldsResponse, { fields: CustomField[] }>({
+  load: loadFields,
+  input: ({ fields }) => ({ fields }),
+  send: (body, options) => callApi(updateCustomFields, { body }, options),
+});
+
+function FieldsForm({ initial }: { initial: CustomFieldsResponse }) {
+  const [opened, setOpened] = useState(initial);
+  const { inUse } = opened;
+  const saved = JSON.stringify(opened.fields);
+  const [drafts, setDrafts] = useState<readonly Draft[]>(() => initial.fields.map(draftOf));
   const [done, setDone] = useState(false);
-  useLeaveGuard(JSON.stringify(fieldsOf(drafts)) !== saved);
+  useLeaveGuard(JSON.stringify(fieldsOf(drafts, inUse)) !== saved);
 
   const change = (next: (current: readonly Draft[]) => readonly Draft[]) => {
     setDone(false);
@@ -258,14 +368,14 @@ function FieldsForm({ initial }: { initial: readonly CustomField[] }) {
   };
 
   const form = useSubmit(FIELDS, async () => {
-    let result: { fields: CustomField[] };
+    let result: CustomFieldsResponse;
     try {
-      result = await callApi(updateCustomFields, { body: { fields: fieldsOf(drafts) } });
+      result = await saveFields(opened, { fields: fieldsOf(drafts, inUse) });
     } catch (error) {
       throw remap(error);
     }
+    setOpened(result);
     setDrafts(result.fields.map(draftOf));
-    setSaved(JSON.stringify(result.fields));
     setDone(true);
   });
 
@@ -394,6 +504,7 @@ function FieldsForm({ initial }: { initial: readonly CustomField[] }) {
               index={index}
               draft={draft}
               name={nameOf(draft, index)}
+              inUse={countsOf(inUse, draft.key)}
               error={form.errorFor(box(index, 'options'))}
               onChange={(options) => {
                 edit(index, { options });
@@ -470,13 +581,11 @@ function FieldsForm({ initial }: { initial: readonly CustomField[] }) {
   );
 }
 
-const loadFields = () => callApi(getCustomFields, {});
-
 function Fields() {
   const { state, retry } = useLoad(loadFields);
   return (
     <WhenLoaded state={state} label="Loading your fields" retry={retry}>
-      {({ fields }) => <FieldsForm initial={fields} />}
+      {(settings) => <FieldsForm initial={settings} />}
     </WhenLoaded>
   );
 }

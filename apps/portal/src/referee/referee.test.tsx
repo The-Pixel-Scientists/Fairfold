@@ -2,7 +2,7 @@
 //
 // The page a referee's link opens (ADR 0095). Every name is invented.
 
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ApplicantRefereePage } from '@pixel-scientists/grants/contracts';
 import type { RefereePage } from '@pixel-scientists/people/contracts';
@@ -102,6 +102,52 @@ describe('a referee', () => {
     expect(screen.getByText(/There is nothing more you need to do/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
     expect(box.value).toBe('I was their manager.');
+  });
+
+  it('starts again with a newer link opened in the same tab, keeping what was typed', async () => {
+    const user = userEvent.setup();
+    const sent = await open({
+      [PAGE]: (body) =>
+        (body as { key: string }).key === KEY
+          ? ok(page)
+          : ok({ ...page, linkEndsAt: '2027-02-12T10:00:00.000Z' }),
+      [GIVE]: (body) =>
+        (body as { key: string }).key === KEY ? problem(404, 'No.') : ok({ given: true }),
+    });
+    await heading('Give a reference for Tegan Gill');
+    await user.type(screen.getByLabelText('How do you know them?'), 'I was their manager.');
+    await user.click(screen.getByRole('button', { name: 'Send my reference' }));
+    await screen.findByText('Your link has stopped working');
+
+    act(() => {
+      window.location.hash = '#token=fcf_a-newer-made-up-key';
+    });
+    expect(await screen.findByText(/12 February 2027/)).toBeTruthy();
+    expect(window.location.hash).toBe('');
+    expect(screen.queryByText('Your link has stopped working')).toBeNull();
+    expect(screen.getByLabelText<HTMLTextAreaElement>('How do you know them?').value).toBe(
+      'I was their manager.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send my reference' }));
+    await heading('Thank you for your reference');
+    expect(sent.filter(({ key }) => key === GIVE).at(-1)?.body).toMatchObject({
+      key: 'fcf_a-newer-made-up-key',
+    });
+  });
+
+  it('reads the newer link after an old one that does not work', async () => {
+    await open({
+      [PAGE]: (body) =>
+        (body as { key: string }).key === KEY ? problem(404, 'Not found.') : ok(page),
+    });
+    await heading('This link does not work any more');
+    act(() => {
+      window.location.hash = '#token=fcf_a-newer-made-up-key';
+    });
+    await heading('Give a reference for Tegan Gill');
+    await waitFor(() => {
+      expect(window.location.hash).toBe('');
+    });
   });
 });
 

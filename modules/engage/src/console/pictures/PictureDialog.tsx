@@ -17,6 +17,7 @@ import {
   Textarea,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -100,6 +101,7 @@ export function PictureDialog({
   onSaved: (story: Story) => void;
   onClose: () => void;
 }) {
+  const opened = useOpened(picture);
   const [file, setFile] = useState<Upload>({ status: 'none' });
   const [altText, setAltText] = useState(picture?.altText ?? '');
   const [caption, setCaption] = useState(picture?.caption ?? '');
@@ -166,10 +168,13 @@ export function PictureDialog({
               params: { storyId: story.id },
               body: { ...words, fileId: file.status === 'ready' ? file.id : '' },
             })
-          : await call(updateStoryPicture, {
-              params: { storyId: story.id, pictureId: picture.id },
-              body: words,
-            }),
+          : await opened((options) =>
+              call(
+                updateStoryPicture,
+                { params: { storyId: story.id, pictureId: picture.id }, body: words },
+                options,
+              ),
+            ),
       );
     }),
   );

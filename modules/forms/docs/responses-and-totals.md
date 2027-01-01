@@ -130,6 +130,7 @@ about a group and a lot about them.
 **Download responses (CSV)** gives the same responses as a file, with how far
 each has got and who has it where the form is followed up, who sent each one
 where people signed in, and each person's place where it has a number of them.
+It needs the permission to export form responses as well as the one to view them.
 
 ## Figures for Impact
 

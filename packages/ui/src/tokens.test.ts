@@ -177,9 +177,17 @@ describe('size and motion tokens', () => {
     const heights = [...tokensCss.matchAll(/--density-control-height:\s*([\d.]+)rem/g)].map(
       (match) => Number(match[1]) * 16,
     );
-    expect(heights).toHaveLength(2);
+    // The third is compact on a touch screen.
+    expect(heights).toHaveLength(3);
     for (const height of heights) expect(height).toBeGreaterThanOrEqual(24);
     expect(tokensCss).toMatch(/--spacing-target:\s*24px/);
+  });
+
+  it('gives compact fields 16px text and 44px height on a touch screen, so iOS does not zoom', () => {
+    const [, touch] = tokensCss.split('@media (pointer: coarse) {');
+    const compact = /\[data-density='compact'\] \{([^}]*)\}/.exec(touch ?? '')?.[1];
+    expect(compact).toMatch(/--density-body-size:\s*1rem;/);
+    expect(compact).toMatch(/--density-control-height:\s*2\.75rem;/);
   });
 
   it('sets the focus ring at least 2px thick', () => {

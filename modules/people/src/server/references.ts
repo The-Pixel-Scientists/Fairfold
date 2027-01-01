@@ -119,13 +119,27 @@ const sameName = (one: string, other: string): boolean => {
   return plain(one) === plain(other);
 };
 
+const nameWords = (name: string): string[] =>
+  name
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .match(/\p{L}+/gu) ?? [];
+
+/** Whether a referee's name has every word of the candidate's in it, as "Ada Bell, my manager" would. */
+function namesThem(referee: string, candidate: string | null): boolean {
+  const words = nameWords(candidate ?? '');
+  const theirs = nameWords(referee);
+  return words.length > 0 && words.every((word) => theirs.includes(word));
+}
+
 /** References are for someone still in it, and for someone hired before one came back. */
 export const canAsk = (row: Pick<CandidateRow, 'ended_at' | 'kind'>): boolean =>
   row.ended_at === null || row.kind === 'hired';
 
 export function referenceHandlers(deps: PeopleDependencies) {
   const { refuse, field } = helpers(deps);
-  const { hold } = moving(deps);
+  const { hold, notApplied } = moving(deps);
   const { requireNamed } = candidateHandlers(deps);
 
   async function toList(tx: Tx, candidateId: string): Promise<ReferenceList> {
@@ -160,6 +174,14 @@ export function referenceHandlers(deps: PeopleDependencies) {
             .where('reference_id', 'in', given)
             .orderBy('position')
             .execute();
+    const candidate = await db
+      .selectFrom('people.candidate')
+      .select('person_id')
+      .where('id', '=', candidateId)
+      .executeTakeFirst();
+    const personId = candidate?.person_id ?? null;
+    const own =
+      personId === null ? null : ((await deps.people(tx, [personId])).get(personId)?.name ?? null);
     const written = Map.groupBy(answers, (row) => row.reference_id);
     const members = await deps.memberNames(tx, unique(rows.map((row) => row.created_by)));
     return {
@@ -191,14 +213,19 @@ export function referenceHandlers(deps: PeopleDependencies) {
           capacity,
           askFirst,
         })),
+      sameName: unique([...rows, ...named].map(({ name }) => name)).filter((name) =>
+        namesThem(name, own),
+      ),
       questions: inUse(await readLists(tx), 'reference').map(({ name }) => name),
     };
   }
 
-  /** The candidate, held, once the caller may know who they are. */
+  /** The candidate, held, once the caller may know who they are and is not after the same job. */
   async function holdNamed(tx: Tx, context: PeopleContext, candidateId: string) {
     await requireNamed(tx, context, candidateId);
-    return hold(tx, candidateId);
+    const row = await hold(tx, candidateId);
+    await notApplied(tx, context, [row]);
+    return row;
   }
 
   async function listReferences({

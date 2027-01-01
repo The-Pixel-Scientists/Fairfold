@@ -136,6 +136,7 @@ export interface DcaPartner {
 
 export interface DcaProject {
   activity_key: string | null;
+  budget_set_at: Timestamp | null;
   close_note: Generated<string>;
   closed_at: Timestamp | null;
   closed_by: string | null;

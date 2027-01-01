@@ -35,7 +35,9 @@ describe('your details', () => {
     const main = screen.getByRole('main');
     expect(within(main).getByText('ada@example.org')).toBeTruthy();
     expect(
-      within(main).getByText('This is the address you sign in with. You cannot change it here.'),
+      within(main).getByText(
+        'This is the address you sign in with. If you change that, it changes here too.',
+      ),
     ).toBeTruthy();
     // Nothing else leads to the account page, where extra security is set up.
     expect(within(main).getByRole('link', { name: 'Your account' })).toHaveProperty(

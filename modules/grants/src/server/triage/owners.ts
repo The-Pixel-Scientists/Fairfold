@@ -8,6 +8,7 @@
 import type { BulkOwnerInput, BulkTriageResult, OwnerAnswer } from '../../contracts/index.ts';
 import { triageMessages } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
+import { partUpdatedAt } from '../last-change.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { TriageArgs, TriageContext, TriageDependencies } from './context.ts';
 import { lockSubmissions } from './submissions.ts';
@@ -87,10 +88,13 @@ export function ownerHandlers(deps: TriageDependencies) {
     body: { ownerId: string | null };
   }>): Promise<OwnerAnswer> {
     const { ownerId } = input.body;
-    await assign(tx, context, [input.params.submissionId], ownerId);
-    if (ownerId === null) return { owner: null };
+    const { submissionId } = input.params;
+    await assign(tx, context, [submissionId], ownerId);
+    const updatedAt = await partUpdatedAt(tx, 'owner', submissionId);
+    if (ownerId === null) return { owner: null, updatedAt };
     return {
       owner: { membershipId: ownerId, name: (await namesOf(tx, [ownerId])).get(ownerId) ?? null },
+      updatedAt,
     };
   }
 

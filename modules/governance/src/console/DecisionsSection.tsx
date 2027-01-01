@@ -121,6 +121,8 @@ function DecisionDialog({
   /** Named votes set the counts, so the count boxes are for a vote nobody named. */
   const named = namedVotes.length > 0;
 
+  /** The group was asked it in the portal, so only the outcome and the date are the reader's to correct. */
+  const proposed = decision?.proposed === true;
   const opened = useOpened(decision);
   const form = useSubmit(
     FIELDS,
@@ -204,14 +206,22 @@ function DecisionDialog({
           </Select>
         </FormField>
       )}
-      <FormField id="title" label="What was decided" error={form.errorFor('title')}>
-        <Input
-          value={title}
-          onChange={(event) => {
-            setTitle(event.currentTarget.value);
-          }}
-        />
-      </FormField>
+      {proposed ? (
+        <p className="text-body text-ink">
+          The group was asked this in the portal, so its wording, votes and who it is about stay as
+          they were. If any of those is wrong, remove the decision: the question opens again, and
+          you can record what came of it afresh.
+        </p>
+      ) : (
+        <FormField id="title" label="What was decided" error={form.errorFor('title')}>
+          <Input
+            value={title}
+            onChange={(event) => {
+              setTitle(event.currentTarget.value);
+            }}
+          />
+        </FormField>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           id="outcome"
@@ -242,90 +252,98 @@ function DecisionDialog({
           <option key={suggestion} value={suggestion} />
         ))}
       </datalist>
-      <FormField
-        id="text"
-        label="Wording"
-        optional
-        hint="The resolution as agreed, with any conditions."
-        error={form.errorFor('text')}
-      >
-        <Textarea
-          rows={4}
-          value={text}
-          onChange={(event) => {
-            setText(event.currentTarget.value);
-          }}
-        />
-      </FormField>
-      <SubjectsField
-        legend="Who the decision is about"
-        subjects={subjects}
-        onChange={setSubjects}
-        error={form.errorFor('subjectIds')}
-      />
-      {voters.length > 0 && (
-        <fieldset id="namedVotes" tabIndex={-1} className="flex flex-col gap-2">
-          <legend className="text-body font-semibold text-ink">How each member voted</legend>
-          {form.errorFor('namedVotes') !== undefined && (
-            <p className="font-medium text-danger">{form.errorFor('namedVotes')}</p>
-          )}
-          <p className="text-sm text-muted">
-            Optional. Choose Took no part for a member who stepped back because of an interest. The
-            counts are worked out from what you choose here.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {voters.map(({ personId, name }) => (
-              <FormField key={personId} id={`vote-${personId}`} label={name}>
-                <Select
-                  value={choices[personId] ?? NOT_RECORDED}
-                  onChange={(event) => {
-                    const chosen = voteChoices.find((value) => value === event.currentTarget.value);
-                    const others = Object.fromEntries(
-                      Object.entries(choices).filter(([id]) => id !== personId),
-                    );
-                    setChoices(chosen === undefined ? others : { ...others, [personId]: chosen });
-                  }}
-                >
-                  <option value={NOT_RECORDED}>Not recorded</option>
-                  {voteChoices.map((value) => (
-                    <option key={value} value={value}>
-                      {voteChoiceLabels[value]}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-            ))}
-          </div>
-          {subjects.length > 0 && named && (
-            <div id="conflictsConfirmed" tabIndex={-1} className="flex flex-col gap-1">
-              {form.errorFor('conflictsConfirmed') !== undefined && (
-                <p className="font-medium text-danger">{form.errorFor('conflictsConfirmed')}</p>
+      {!proposed && (
+        <>
+          <FormField
+            id="text"
+            label="Wording"
+            optional
+            hint="The resolution as agreed, with any conditions."
+            error={form.errorFor('text')}
+          >
+            <Textarea
+              rows={4}
+              value={text}
+              onChange={(event) => {
+                setText(event.currentTarget.value);
+              }}
+            />
+          </FormField>
+          <SubjectsField
+            legend="Who the decision is about"
+            subjects={subjects}
+            onChange={setSubjects}
+            error={form.errorFor('subjectIds')}
+          />
+          {voters.length > 0 && (
+            <fieldset id="namedVotes" tabIndex={-1} className="flex flex-col gap-2">
+              <legend className="text-body font-semibold text-ink">How each member voted</legend>
+              {form.errorFor('namedVotes') !== undefined && (
+                <p className="font-medium text-danger">{form.errorFor('namedVotes')}</p>
               )}
-              <Checkbox
-                label="Record votes from members with a declared interest"
-                checked={confirmed}
-                onCheckedChange={setConfirmed}
-                className="justify-start"
-              />
               <p className="text-sm text-muted">
-                Tick this only if a member with an interest in one of these organisations did vote,
-                and your rules allow it.
+                Optional. Choose Took no part for a member who stepped back because of an interest.
+                The counts are worked out from what you choose here.
               </p>
-            </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {voters.map(({ personId, name }) => (
+                  <FormField key={personId} id={`vote-${personId}`} label={name}>
+                    <Select
+                      value={choices[personId] ?? NOT_RECORDED}
+                      onChange={(event) => {
+                        const chosen = voteChoices.find(
+                          (value) => value === event.currentTarget.value,
+                        );
+                        const others = Object.fromEntries(
+                          Object.entries(choices).filter(([id]) => id !== personId),
+                        );
+                        setChoices(
+                          chosen === undefined ? others : { ...others, [personId]: chosen },
+                        );
+                      }}
+                    >
+                      <option value={NOT_RECORDED}>Not recorded</option>
+                      {voteChoices.map((value) => (
+                        <option key={value} value={value}>
+                          {voteChoiceLabels[value]}
+                        </option>
+                      ))}
+                    </Select>
+                  </FormField>
+                ))}
+              </div>
+              {subjects.length > 0 && named && (
+                <div id="conflictsConfirmed" tabIndex={-1} className="flex flex-col gap-1">
+                  {form.errorFor('conflictsConfirmed') !== undefined && (
+                    <p className="font-medium text-danger">{form.errorFor('conflictsConfirmed')}</p>
+                  )}
+                  <Checkbox
+                    label="Record votes from members with a declared interest"
+                    checked={confirmed}
+                    onCheckedChange={setConfirmed}
+                    className="justify-start"
+                  />
+                  <p className="text-sm text-muted">
+                    Tick this only if a member with an interest in one of these organisations did
+                    vote, and your rules allow it.
+                  </p>
+                </div>
+              )}
+            </fieldset>
           )}
-        </fieldset>
-      )}
-      {!named && (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-body font-semibold text-ink">
-            {voters.length > 0 ? 'Or the counts alone' : 'Votes, if one was taken'}
-          </legend>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {vote('for', 'For', votesFor, setVotesFor)}
-            {vote('against', 'Against', against, setAgainst)}
-            {vote('abstained', 'Abstained', abstained, setAbstained)}
-          </div>
-        </fieldset>
+          {!named && (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="text-body font-semibold text-ink">
+                {voters.length > 0 ? 'Or the counts alone' : 'Votes, if one was taken'}
+              </legend>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {vote('for', 'For', votesFor, setVotesFor)}
+                {vote('against', 'Against', against, setAgainst)}
+                {vote('abstained', 'Abstained', abstained, setAbstained)}
+              </div>
+            </fieldset>
+          )}
+        </>
       )}
     </FormDialog>
   );
@@ -477,7 +495,7 @@ export function DecisionsSection({
       {open !== null && open !== 'new' && 'remove' in open && (
         <RemoveDialog
           title="Remove this decision?"
-          description={`${open.remove.title}. Remove a decision only if it was recorded by mistake.`}
+          description={`${open.remove.title}. Remove a decision only if it was recorded by mistake.${open.remove.proposed ? ' The question put to the group opens again.' : ''}`}
           submit="Remove decision"
           onClose={close}
           action={async () => {

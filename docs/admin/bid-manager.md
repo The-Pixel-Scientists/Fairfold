@@ -77,7 +77,8 @@ Fairfold does not send a bid. Send it the way the funder asks, then choose
 changing, because they are now what the funder has.
 
 When you hear, choose **Move to another stage** again and say what you were
-awarded, the main reason, what the funder said and what to do differently. For
+awarded, the main reason, what the funder said and what to do differently. If the
+award is more than you asked for, the page says so before you save it. For
 a bid you won, add each report the funder expects under **Reports to the
 funder**.
 
@@ -119,4 +120,6 @@ it. Whoever signs off reads the Organisation Profile. You can make roles of your
 own in [Team and roles](team-and-roles.md).
 
 Every change is in the [audit log](audit-log.md), and each bid, fund and funder
-has its own history.
+has its own history. A history keeps what was there before a change, such as an
+answer, a budget, what a funder said or your notes on a funder, with who changed
+it and when. To put something back, copy it from there.

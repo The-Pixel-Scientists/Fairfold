@@ -244,6 +244,8 @@ export const repaymentInputSchema = z.strictObject({
     .nullable()
     .default(null),
   note: writing(2000, null, awardMessages.noteTooLong).default(''),
+  /** Set once somebody has said this is more money, not one recorded already with the same amount, day and reference. */
+  another: z.boolean().optional(),
 });
 
 export type RepaymentInput = z.input<typeof repaymentInputSchema>;
@@ -273,6 +275,14 @@ export const approvalSummarySchema = z.object({
 });
 
 export type ApprovalSummary = z.infer<typeof approvalSummarySchema>;
+
+/** A variation's amount may be governed by the organisation's delegated authority as well (#1187). */
+const variationApprovalSchema = approvalSummarySchema.extend({
+  /** Whether all that stops the member deciding is that authority, which they do not hold. */
+  needsAuthority: z.boolean(),
+});
+
+export type VariationApproval = z.infer<typeof variationApprovalSchema>;
 
 export const conditionSchema = z.object({
   id: idSchema,
@@ -328,9 +338,22 @@ export const variationSchema = z.object({
   createdAt: z.iso.datetime(),
   /** Whether the caller asked for it, and so may withdraw or apply it. */
   mine: z.boolean(),
-  approval: approvalSummarySchema.nullable(),
+  approval: variationApprovalSchema.nullable(),
   /** The message it was asked for in, where one led to it. */
   askedIn: askedInSchema.nullable().default(null),
+  /**
+   * What a raise that waits for approval would go past (#1074): the round's
+   * largest award, its budget with every award counted, and the reader's own
+   * authority, where awards have rules and variations none. Left out where it
+   * goes past nothing.
+   */
+  past: z
+    .object({
+      maximumMinor: z.int().nullable(),
+      budget: z.object({ budgetMinor: z.int(), awardedMinor: z.int() }).nullable(),
+      authority: z.boolean(),
+    })
+    .optional(),
 });
 
 export type Variation = z.infer<typeof variationSchema>;
@@ -379,12 +402,17 @@ export const awardSchema = z.object({
   financeReference: z.string().nullable(),
   /** Whether the decision has been released to the applicant. */
   released: z.boolean(),
+  /** Whether its status today says that the offer has been withdrawn (#1129). */
+  offerWithdrawn: z.boolean().default(false),
   paidMinor: z.int(),
   /** What the grantee has paid back, voided repayments left out. */
   repaidMinor: z.int(),
   /** What the funder no longer owes: applied writebacks, and what closing released. */
   writtenBackMinor: z.int(),
-  /** What is still to pay: the award less what was paid, or nothing once closed. */
+  /**
+   * What is still to pay: the award less what was paid. Once closed, or its
+   * offer withdrawn, only what is still with Payments (#1132).
+   */
   stillToPayMinor: z.int(),
   /** The underspend the budget shows, to start a closeout from. */
   budgetUnderspendMinor: z.int(),
@@ -426,6 +454,16 @@ export const awardSchema = z.object({
   closeout: closeoutSchema.nullable(),
   /** What stands in the way of closing it now; empty when it can be closed. */
   closeBlockers: z.array(z.enum(Object.keys(closeBlockers) as [CloseBlocker, ...CloseBlocker[]])),
+  /** Follow-ups from visits not done yet. They do not stop it closing: whoever closes it is told. */
+  visitFollowUps: z.int().min(0).default(0),
+  /** When each part that is saved on its own last changed (ADR 0089). Absent from an older server. */
+  changed: z
+    .object({
+      agreement: z.iso.datetime(),
+      conditions: z.iso.datetime(),
+      financeReference: z.iso.datetime(),
+    })
+    .optional(),
 });
 
 export type Award = z.infer<typeof awardSchema>;
@@ -434,6 +472,10 @@ export type Award = z.infer<typeof awardSchema>;
 export const applicantAgreementSchema = z.object({
   currency: currencySchema,
   awardMinor: z.int(),
+  /** Whether the funder has withdrawn the offer of the grant (#1129). */
+  offerWithdrawn: z.boolean().default(false),
+  /** What the grantee has paid back, voided repayments left out. */
+  repaidMinor: z.int().default(0),
   agreement: agreementSchema.omit({ id: true }).nullable(),
   /** How the caller stands on it: whether they may sign, have signed, and have given their name. */
   you: z
@@ -544,6 +586,8 @@ export type SpendReportLine = z.infer<typeof spendReportLineSchema>;
 export const spendReportSchema = z.object({
   periodEnd: z.iso.date(),
   reportedAt: z.iso.datetime(),
+  /** When the first report for this date was sent, if a later one has replaced it. Otherwise null. */
+  replacedFrom: z.iso.datetime().nullable(),
   actualMinor: z.int(),
   committedMinor: z.int(),
   lines: z.array(spendReportLineSchema),
@@ -573,8 +617,12 @@ export type SpendHistory = z.infer<typeof spendHistorySchema>;
  * is closed, and every spending report so far, earliest first.
  */
 export const applicantSpendSchema = budgetSchema.extend({
+  /** When a budget line or a spending report last changed (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
   closed: z.boolean(),
   work: workDatesSchema,
+  /** The day the grant was agreed to start, before which no spending is taken. Null for no such day. */
+  agreedStart: z.iso.date().nullable(),
   history: z.array(spendReportSchema),
 });
 
@@ -610,6 +658,7 @@ export const setAgreement = defineRoute({
   ...change,
   method: 'PUT',
   path: '/console/submissions/:submissionId/agreement',
+  refusesStale: true,
   summary: "Write or change an award's agreement while it is not offered",
   params: submission,
   body: agreementInputSchema,
@@ -638,6 +687,7 @@ export const setConditions = defineRoute({
   ...change,
   method: 'PUT',
   path: '/console/submissions/:submissionId/conditions',
+  refusesStale: true,
   summary: "Replace an award's conditions",
   params: submission,
   body: conditionsInputSchema,
@@ -745,6 +795,7 @@ export const setGrantFinanceReference = defineRoute({
   ...change,
   method: 'PUT',
   path: '/console/submissions/:submissionId/finance-reference',
+  refusesStale: true,
   summary: "Set or take away the code the funder's finance system knows a grant by",
   params: submission,
   body: grantFinanceReferenceSchema,
@@ -798,6 +849,7 @@ export const reportApplicantSpend = defineRoute({
   ...own,
   method: 'PUT',
   path: '/portal/applications/:applicationId/spend',
+  refusesStale: true,
   summary: "Report what has been spent on each line of one of the caller's awards",
   body: spendInputSchema,
   responses: { 200: applicantSpendSchema },

@@ -14,7 +14,7 @@ import { teamTables, type TeamRow } from './tables.ts';
 export function findTeam(tx: TenantTransaction, id: string, options: { lock: boolean }) {
   const query = teamTables(tx)
     .selectFrom('app.team')
-    .select(['id', 'name', 'archived_at'])
+    .select(['id', 'name', 'archived_at', 'updated_at'])
     .where('id', '=', id);
   return options.lock ? query.forNoKeyUpdate().executeTakeFirst() : query.executeTakeFirst();
 }
@@ -42,6 +42,7 @@ const summary = (team: TeamRow, memberCount: number): TeamSummary => ({
   name: team.name,
   memberCount,
   archivedAt: team.archived_at?.toISOString() ?? null,
+  updatedAt: team.updated_at.toISOString(),
 });
 
 /** Every team of the tenant, archived ones included, by name. */
@@ -49,7 +50,7 @@ export async function listTeamSummaries(tx: TenantTransaction): Promise<TeamSumm
   const [teams, members] = await Promise.all([
     teamTables(tx)
       .selectFrom('app.team')
-      .select(['id', 'name', 'archived_at'])
+      .select(['id', 'name', 'archived_at', 'updated_at'])
       .orderBy('name')
       .orderBy('id')
       .execute(),

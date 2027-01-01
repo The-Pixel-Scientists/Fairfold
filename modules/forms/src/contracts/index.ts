@@ -169,6 +169,7 @@ export {
   type SpamReason,
   type TrendUnit,
   type ResponseTotals,
+  type FormWatch,
   type WatchChoice,
   watchChoices,
 } from './responses.ts';

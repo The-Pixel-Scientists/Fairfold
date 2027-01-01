@@ -16,6 +16,7 @@ import {
   type PeopleDependencies,
   type Tx,
 } from './context.ts';
+import { appliedJobs } from './blind.ts';
 import { readCriteria, readSheets, usedAt } from './scores.ts';
 import { readRules, type StageRow } from './settings.ts';
 
@@ -108,6 +109,24 @@ export function moving(deps: PeopleDependencies) {
     return row;
   }
 
+  /** The jobs the caller has applied for. A list leaves their candidates out. */
+  async function jobsAppliedFor(tx: Tx, context: PeopleContext): Promise<readonly string[]> {
+    return (await appliedJobs(tx, await deps.personFor(tx, context.session.userId))).vacancies;
+  }
+
+  /**
+   * Refuses a member who has applied for the job. They read and decide nothing
+   * about their own application, or about anybody they are up against.
+   */
+  async function notApplied(
+    tx: Tx,
+    context: PeopleContext,
+    rows: readonly Pick<CandidateRow, 'vacancy_id'>[],
+  ): Promise<void> {
+    const applied = await jobsAppliedFor(tx, context);
+    if (rows.some((row) => applied.includes(row.vacancy_id))) throw refuse('appliedHere');
+  }
+
   /**
    * Emails a candidate that there is news, and nothing of what it is. Only
    * someone who applied on the portal has a page there to read it on.
@@ -188,5 +207,5 @@ export function moving(deps: PeopleDependencies) {
     }
   }
 
-  return { hold, move, tell };
+  return { hold, jobsAppliedFor, notApplied, move, tell };
 }

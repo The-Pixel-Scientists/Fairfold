@@ -123,7 +123,11 @@ function OwedForm({ loaded, from }: { loaded: Loaded; from: string }) {
               hint={
                 grant === undefined
                   ? 'Choose it, and what comes in is recorded on the grant as well.'
-                  : `${pounds(grant.paidMinor - grant.repaidMinor, grant.currency)} was paid and has not come back.`
+                  : `${pounds(grant.paidMinor - grant.repaidMinor, grant.currency)} was paid and has not come back.${
+                      grant.owedMinor === 0
+                        ? ''
+                        : ` ${pounds(grant.owedMinor, grant.currency)} of it is already recorded as owed.`
+                    }`
               }
               error={form.errorFor('grantId')}
             >

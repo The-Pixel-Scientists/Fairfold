@@ -202,6 +202,7 @@ export const grants = {
     submitted_by: internal,
     // Values of the funder's own fields on the grant (migration 0261): facts about it, never a person.
     custom: internal,
+    custom_changed_at: internal,
     external_reference: internal,
     applicant_kind: internal,
     host_organisation_id: internal,
@@ -260,6 +261,7 @@ export const grants = {
     field_id: internal,
     created_by: internal,
     created_at: internal,
+    removed_at: internal,
   },
   'grants.reviewer': {
     tenant_id: internal,
@@ -527,6 +529,7 @@ export const grants = {
     position: internal,
     created_at: internal,
     created_by: internal,
+    updated_at: internal,
   },
   'grants.application_country': {
     tenant_id: internal,
@@ -552,6 +555,7 @@ export const grants = {
     created_by: internal,
     requested_at: internal,
     requested_by: internal,
+    updated_at: internal,
   },
   // The reason a report was sent back is a message (app.message), as a report's
   // text was before report forms (migration 0231). Its answers are the
@@ -599,6 +603,17 @@ export const grants = {
     offer: internal,
     agreed: internal,
   },
+  // The terms of each offer of an agreement (0601), the funder's own words.
+  'grants.agreement_offer': {
+    tenant_id: internal,
+    id: internal,
+    agreement_id: internal,
+    offer: internal,
+    terms: internal,
+    signatures_needed: internal,
+    offered_at: internal,
+    offered_by: internal,
+  },
   // Who signed an agreement for the grantee (0540). Their name that day and
   // the role they gave are cleared when they are erased.
   'grants.agreement_signature': {
@@ -632,6 +647,7 @@ export const grants = {
     position: internal,
     created_at: internal,
     created_by: internal,
+    updated_at: internal,
   },
   // A variation's reason is staff's account of the change to the award, written as configuration is.
   'grants.variation': {
@@ -786,6 +802,17 @@ export const grants = {
     closed_by: internal,
     answers_version_after: internal,
   },
+  // What the application said before it was changed, classified as the most
+  // any answer can be, as an application's answers are.
+  'grants.submitted_answers': {
+    tenant_id: internal,
+    id: internal,
+    application_id: internal,
+    revision_id: internal,
+    answers_version: internal,
+    answers: special,
+    kept_at: internal,
+  },
   // Colleagues on an application (0381): a waiting invitation's address is
   // personal and is cleared once it is accepted or ended; from then on the
   // person's id names who it was. Handovers and a grantee's variation
@@ -804,6 +831,7 @@ export const grants = {
     ending: internal,
     ended_at: internal,
     ended_by: internal,
+    updated_at: internal,
   },
   'grants.application_handover': {
     tenant_id: internal,
@@ -1435,6 +1463,11 @@ export const grantsSubjects: SubjectPathRegistry = {
   'grants.payment': throughApplication,
   'grants.progress_report': throughApplication,
   'grants.agreement': throughApplication,
+  'grants.agreement_offer': {
+    kind: 'join',
+    column: 'agreement_id',
+    table: 'grants.agreement',
+  },
   'grants.agreement_signature': { kind: 'party', column: 'person_id' },
   'grants.award_condition': throughApplication,
   'grants.variation': throughApplication,
@@ -1463,6 +1496,7 @@ export const grantsSubjects: SubjectPathRegistry = {
   // grants.history_import and grants.history_form are configuration.
   // grants.document_host and grants.historic_import are configuration too.
   'grants.application_revision': throughApplication,
+  'grants.submitted_answers': throughApplication,
   'grants.finance_reference': throughApplication,
   'grants.repayment': throughApplication,
   'grants.application_task': throughApplication,
@@ -1630,6 +1664,7 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
     article9Condition: 'explicit_consent',
   },
   'grants.agreement': application('decisions', 'contract'),
+  'grants.agreement_offer': application('decisions', 'contract'),
   'grants.agreement_signature': application('decisions', 'contract', [
     'applicant',
     'applicant_contact',
@@ -1655,6 +1690,10 @@ export const grantsProcessing: ProcessingRegistry<typeof grants> = {
     'applicant_contact',
   ]),
   'grants.application_revision': application('grant_applications', 'contract'),
+  'grants.submitted_answers': {
+    ...application('grant_applications', 'contract'),
+    article9Condition: 'explicit_consent',
+  },
   'grants.finance_reference': application('grant_monitoring', 'contract'),
   'grants.repayment': application('grant_monitoring', 'contract'),
   'grants.application_task': application('grant_applications', 'contract'),

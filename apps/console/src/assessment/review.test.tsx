@@ -4,7 +4,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { problem, stubApi } from '../testing/api.ts';
+import { staleProblem } from '@pixel-scientists/domain/api';
+
+import { SAVE_DELAY } from '../../../../modules/grants/src/console/assessment/useReviewScores.ts';
+import { openedAts } from '../programme/fixtures.ts';
+import { problem, stale, stubApi } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 import { api, criteria, ids, ok, review, reviewer, summary, uuid } from './fixtures.ts';
 
@@ -75,6 +79,25 @@ describe('the scoring workspace', () => {
     ).toBeTruthy();
     expect(within(panel()).getByText('Check that what you gave still fits: Need.')).toBeTruthy();
     expect(within(panel()).getAllByText('Changed since you scored it')).toHaveLength(1);
+  });
+
+  it('says when the applicant changed their answers after the scores were given (#1115)', async () => {
+    stubApi(reads(review({ ...started, answersChangedAt: '2026-10-25T10:00:00.000Z' })));
+    openConsole(PATH);
+
+    await heading();
+    expect(screen.getByText('Answers changed since this review')).toBeTruthy();
+    expect(screen.getByText(/changed their answers on 25 October 2026/)).toBeTruthy();
+  });
+
+  it('takes no scores once the applicant has been told the decision (#1133)', async () => {
+    stubApi(reads(review({ ...started, closed: true })));
+    openConsole(PATH);
+
+    await heading();
+    expect(screen.getByText('This review is closed')).toBeTruthy();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Submit review' })).toBeNull();
   });
 
   it('says when the wording changed while the page was open, once a score is saved (#965)', async () => {
@@ -193,6 +216,66 @@ describe('the scoring workspace', () => {
 
     expect(await within(panel()).findByText(/^Saved at /)).toBeTruthy();
     expect(tries).toBe(2);
+  });
+
+  it('says that the review was saved somewhere else, and waits to be asked before it replaces that', async () => {
+    const user = userEvent.setup();
+    const read = '2026-10-13T09:00:00.000Z';
+    let theirs = true;
+    const save = api.save(started.id);
+    stubApi(
+      reads(review({ ...started, updatedAt: read }), {
+        [save]: (body: unknown) =>
+          theirs ? stale : ok({ scores: (body as { scores: unknown[] }).scores }),
+      }),
+    );
+    openConsole(PATH);
+    await heading();
+
+    await user.click(score('Value for money', 5));
+    expect((await within(panel()).findByRole('alert')).textContent).toBe(
+      `Not saved. ${staleProblem.detail}`,
+    );
+    theirs = false;
+    // Longer than a change waits to be saved.
+    await user.type(comment('Need'), ' And a survey.');
+    await new Promise((done) => {
+      setTimeout(done, SAVE_DELAY + 200);
+    });
+    expect(openedAts(save)).toEqual([read]);
+
+    await user.click(within(panel()).getByRole('button', { name: 'Try saving again' }));
+    expect(await within(panel()).findByText(/^Saved at /)).toBeTruthy();
+    expect(openedAts(save)).toEqual([read, null]);
+  });
+
+  it('does not submit over a review saved somewhere else until asked again', async () => {
+    const user = userEvent.setup();
+    let theirs = true;
+    const all = review({
+      ...started,
+      scores: criteria.map(({ id }) => ({ criterionId: id, score: 4, comment: '' })),
+      updatedAt: '2026-10-13T09:00:00.000Z',
+    });
+    const submit = api.submit(started.id);
+    const sent = stubApi(
+      reads(all, {
+        [api.save(started.id)]: (body: unknown) =>
+          theirs ? stale : ok({ scores: (body as { scores: unknown[] }).scores }),
+        [submit]: ok(summary(1, { status: 'submitted', submittedAt: '2026-10-13T10:00:00.000Z' })),
+      }),
+    );
+    openConsole(PATH);
+    await heading();
+    await user.click(score('Need', 5));
+
+    await user.click(within(panel()).getByRole('button', { name: 'Submit review' }));
+    expect((await within(panel()).findByRole('alert')).textContent).toContain(staleProblem.detail);
+    expect(sent.some(({ key }) => key === submit)).toBe(false);
+
+    theirs = false;
+    await user.click(within(panel()).getByRole('button', { name: 'Submit review' }));
+    expect(await within(panel()).findByText(/^You submitted your review/)).toBeTruthy();
   });
 
   it('says why, and does not blame the connection, when the rubric has changed since it was opened', async () => {

@@ -59,6 +59,7 @@ export const getProfile = defineRoute({
 export const updateProfile = defineRoute({
   ...ownPerson,
   method: 'PUT',
+  refusesStale: true,
   path: '/portal/profile',
   summary: 'Change your name and phone number',
   body: profileInputSchema,
@@ -104,6 +105,7 @@ export const getMyOrganisation = defineRoute({
 export const updateMyOrganisation = defineRoute({
   ...ownOrganisation,
   method: 'PUT',
+  refusesStale: true,
   path: '/portal/organisations/:organisationId',
   summary: "Change one of your organisation's details",
   body: organisationInputSchema,

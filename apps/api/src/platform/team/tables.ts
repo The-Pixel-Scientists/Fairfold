@@ -13,6 +13,7 @@ export interface MembershipRow {
   readonly user_id: string;
   readonly roles: string[];
   readonly status: MembershipStatus;
+  readonly updated_at: Date;
 }
 
 type TeamTables = {
@@ -24,6 +25,7 @@ type TeamTables = {
     status: string;
     expires_at: Date;
     created_at: Date;
+    created_by: string | null;
   };
 };
 

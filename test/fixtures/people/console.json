@@ -26,6 +26,8 @@
       "name": "Kasia Owusu",
       "current": true
     },
+    "appliedBefore": false,
+    "otherApplications": [],
     "source": "staff",
     "heard": {
       "id": "00000000-0000-4000-8000-000000000013",
@@ -205,14 +207,16 @@
         "name": "Right to work",
         "level": "",
         "seenOn": "2026-12-21",
-        "seenBy": "Callum Armstrong"
+        "seenBy": "Callum Armstrong",
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       },
       {
         "itemId": "00000000-0000-4000-8000-000000000024",
         "name": "Two references",
         "level": "",
         "seenOn": null,
-        "seenBy": null
+        "seenBy": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       }
     ],
     "moves": [
@@ -273,6 +277,8 @@
       "name": "Tegan Gill",
       "current": true
     },
+    "appliedBefore": false,
+    "otherApplications": [],
     "source": "portal",
     "heard": {
       "id": "00000000-0000-4000-8000-000000000030",
@@ -445,6 +451,8 @@
     "average": null,
     "documentsMissing": 0,
     "person": null,
+    "appliedBefore": false,
+    "otherApplications": [],
     "source": "portal",
     "heard": {
       "id": "00000000-0000-4000-8000-000000000041",
@@ -828,7 +836,8 @@
           "number": 6,
           "name": "Tegan Gill"
         },
-        "outcome": null
+        "outcome": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000051",
@@ -848,7 +857,8 @@
           "number": 11,
           "name": "Zara Price"
         },
-        "outcome": null
+        "outcome": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000053",
@@ -868,7 +878,8 @@
           "number": 14,
           "name": "Megan Mensah"
         },
-        "outcome": null
+        "outcome": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000055",
@@ -884,7 +895,8 @@
         "endsAt": "2026-12-28T14:15:00.000Z",
         "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
         "candidate": null,
-        "outcome": null
+        "outcome": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000056",
@@ -900,7 +912,8 @@
         "endsAt": "2026-12-28T15:15:00.000Z",
         "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
         "candidate": null,
-        "outcome": null
+        "outcome": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000057",
@@ -916,7 +929,8 @@
         "endsAt": "2026-12-28T16:15:00.000Z",
         "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
         "candidate": null,
-        "outcome": null
+        "outcome": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000058",
@@ -932,7 +946,8 @@
         "endsAt": "2026-12-28T17:15:00.000Z",
         "place": "Ropewalk Yard, first floor. There is a lift, and tea.",
         "candidate": null,
-        "outcome": null
+        "outcome": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       }
     ],
     "waiting": [
@@ -1245,7 +1260,8 @@
           "number": 6,
           "name": "Tegan Gill"
         },
-        "outcome": null
+        "outcome": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000051",
@@ -1265,7 +1281,8 @@
           "number": 11,
           "name": "Zara Price"
         },
-        "outcome": null
+        "outcome": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000053",
@@ -1285,7 +1302,8 @@
           "number": 14,
           "name": "Megan Mensah"
         },
-        "outcome": null
+        "outcome": null,
+        "updatedAt": "2026-12-18T12:00:00.000Z"
       }
     ]
   },
@@ -1664,7 +1682,8 @@
         "comment": "Says what they would do rather than what they have done."
       }
     ],
-    "nextId": null
+    "nextId": null,
+    "updatedAt": "2026-12-18T12:00:00.000Z"
   },
   "GET /console/recruitment/scoring/00000000-0000-4000-8000-000000000006": {
     "id": "00000000-0000-4000-8000-000000000006",
@@ -1781,7 +1800,8 @@
       "comment": ""
     },
     "others": [],
-    "nextId": "00000000-0000-4000-8000-000000000064"
+    "nextId": "00000000-0000-4000-8000-000000000064",
+    "updatedAt": "1970-01-01T00:00:00.000Z"
   },
   "GET /console/recruitment/settings": {
     "updatedAt": "2026-12-01T09:00:00.000Z",
@@ -2326,6 +2346,7 @@
         "criterionId": "00000000-0000-4000-8000-000000000033"
       }
     ],
+    "questionsUpdatedAt": "2026-11-25T12:00:00.000Z",
     "stages": [
       {
         "id": "00000000-0000-4000-8000-000000000040",
@@ -2634,6 +2655,7 @@
         "criterionId": "00000000-0000-4000-8000-000000000016"
       }
     ],
+    "questionsUpdatedAt": "2026-10-27T12:00:00.000Z",
     "stages": [
       {
         "id": "00000000-0000-4000-8000-000000000040",
@@ -2937,6 +2959,7 @@
       }
     ],
     "questions": [],
+    "questionsUpdatedAt": "1970-01-01T00:00:00.000Z",
     "stages": [
       {
         "id": "00000000-0000-4000-8000-000000000040",
@@ -3306,6 +3329,7 @@
       }
     ],
     "questions": [],
+    "questionsUpdatedAt": "1970-01-01T00:00:00.000Z",
     "stages": [
       {
         "id": "00000000-0000-4000-8000-000000000040",
@@ -3840,6 +3864,7 @@
         "answers": []
       }
     ],
+    "sameName": [],
     "questions": [
       "How do you know them, and for how long?",
       "What was their role, and what were they responsible for?",
@@ -3852,6 +3877,7 @@
   },
   "GET /console/recruitment/candidates/00000000-0000-4000-8000-000000000008/references": {
     "references": [],
+    "sameName": [],
     "questions": [
       "How do you know them, and for how long?",
       "What was their role, and what were they responsible for?",

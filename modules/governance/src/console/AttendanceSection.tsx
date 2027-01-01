@@ -7,6 +7,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import { asProblem, Button, DataTable, Notice, Select, Tag } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { attendanceStatuses, attendanceWords, setMeetingAttendance } from '../contracts/index.ts';
@@ -42,6 +43,7 @@ export function AttendanceSection({
   /** Whether the member runs meetings and the minutes are not yet approved. */
   canChange: boolean;
 }) {
+  const opened = useOpened(initial);
   const [people, setPeople] = useState(initial.people);
   const [status, setStatus] = useState('');
   const [problem, setProblem] = useState('');
@@ -64,14 +66,22 @@ export function AttendanceSection({
     setSaving(true);
     setProblem('');
     try {
-      const saved = await call(setMeetingAttendance, {
-        params: { meetingId },
-        body: {
-          attendance: people.flatMap((person) =>
-            person.status === null ? [] : [{ personId: person.personId, status: person.status }],
-          ),
-        },
-      });
+      const saved = await opened((options) =>
+        call(
+          setMeetingAttendance,
+          {
+            params: { meetingId },
+            body: {
+              attendance: people.flatMap((person) =>
+                person.status === null
+                  ? []
+                  : [{ personId: person.personId, status: person.status }],
+              ),
+            },
+          },
+          options,
+        ),
+      );
       setPeople(saved.people);
       setStatus('Attendance saved.');
     } catch (error) {

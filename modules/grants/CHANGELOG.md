@@ -4,6 +4,68 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- An application sent back for changes keeps its answers and files as they were
+  submitted. Staff read them until the changes are sent, and see each change
+  before and after.
+- A review says when the answers changed after it was given. Reviews close when
+  the decision is released, and the score a decision was made on stays beside the
+  score today.
+- A draft is checked against its round again when it is submitted: the invitation,
+  the wait after an earlier application, and whether the round is taking
+  applications.
+- **Late** is worked out from the round's own deadline, so extending the round
+  clears it. Closing reminders go out again when a deadline moves.
+- Staff see which questions an application was never asked, and each time a
+  question stopped somebody.
+- Staff are warned when another organisation has the same registered number, and
+  see what else the same person sent in the round.
+- **Asked for** adds up what each application asks for, not its budget, and says
+  where the two differ.
+- A second referee with the same mailbox as the first is refused.
+- A vote can finish when a submission on its ballot is withdrawn. Staff see each
+  decision beside its result before they publish, and a voter is told that the
+  postcode is checked and not kept.
+- A programme's set-up file carries who can apply and the day reviews are due.
+- The release page says that a waiting list decision is final.
+- No payment is sent while the schedule is more than the award, or once the offer
+  is withdrawn. With Payments on, an instalment can't be marked paid by hand.
+- Totals on Home, the ledger and exports count an award as it stands after
+  variations, repayments and withdrawn offers. The grants CSV file has a **Paid
+  back** column.
+- A repayment like one recorded already asks first, and one can't be dated before
+  the first payment.
+- A grant's status applies from its own day, here, in 360Giving and on the public
+  funding page.
+- An approver is told when a raise passes the round's largest award or its budget.
+  One past their own authority needs an administrator, or somebody whose
+  authority covers it.
+- The history keeps what each budget line and instalment said before, and the
+  terms of every offer of an agreement (migration 0601).
+- A budget or payment schedule can't be saved from an older copy.
+- An ask for more time must give more time, and a grant can't end after 2100.
+- A spending report for an earlier date no longer changes the running total, and
+  spending before the grant's agreed start is refused.
+- A fellow is told when their fellowship is paused, extended or ended early, and
+  reviews due after an early end are called off.
+- A grant's page shows its visits, and closing it says when a follow-up is not
+  done.
+- Unsaved answers on one device ask before they replace newer ones from another.
+- The person who gave out a review is told when the reviewer declares an interest
+  later.
+- Writing to applicants and sending them reminders has its own permission, which
+  **Programme manager** gives. Tick it in a role you have made or changed.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: every part of setting up a round, each part of a
+  submission and its grant, reviewers' scores, votes, labels and saved views.
+- A variation is offered for approval only to somebody whose delegated authority
+  covers it.
+- Tabs, buttons and the link to an organisation's current record show only to
+  somebody who can open what they lead to.
+
 ## v1.2.2
 
 ### Added

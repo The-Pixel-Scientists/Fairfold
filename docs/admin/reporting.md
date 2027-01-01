@@ -6,10 +6,10 @@ a report again.
 
 ## Who can do what
 
-| Task                                                                                      | Permission           |
-| ----------------------------------------------------------------------------------------- | -------------------- |
-| Run reports, open dashboards shared with you, and email a report to yourself or your team | Run and view reports |
-| Create and change reports and dashboards                                                  | Set up reports       |
+| Task                                                                                      | Permission                          |
+| ----------------------------------------------------------------------------------------- | ----------------------------------- |
+| Run reports, open dashboards shared with you, and email a report to yourself or your team | Run and view reports and dashboards |
+| Create and change reports and dashboards                                                  | Set up reports and dashboards       |
 
 The **Analyst** role has both. **Programme manager** can run and view
 reports.
@@ -129,7 +129,7 @@ questions these answer:
 These tables count people and never say who: a row about a person carries no
 name and no id. Anyone who reads reports sees their counts, including those
 of rights requests, breaches and risk ratings by organisation, so give
-**Run and view reports** to people who may know them.
+**Run and view reports and dashboards** to people who may know them.
 
 Every change to a report is kept. Its history shows what changed, by whom and
 when.
@@ -243,7 +243,9 @@ On a report's page, choose **Email this report**.
 The email names the report and links to it. It holds no figures: the person
 signs in and sees the report with their own access. Fairfold checks each
 recipient again every time it sends, so someone who has left, or who can no
-longer run reports, stops getting it.
+longer run reports, stops getting it. Only the person who set the email up can
+change or stop it, so nothing is sent while they are suspended, or once they have
+left. A colleague can set up their own.
 
 To pause it, tick **Pause it for now**. To end it, choose **Stop emailing**.
 

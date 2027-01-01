@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, expectRecordChanged, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -85,6 +86,7 @@ interface Rule {
   holderName: string;
   endsOn: string | null;
   daysLeft: number | null;
+  updatedAt: string;
 }
 
 interface Answer {
@@ -420,7 +422,25 @@ describe('meetings and decisions', () => {
       'governance.decision_record.outcome': { before: 'Carried', after: 'Carried as amended' },
     });
 
+    // The group's history shows what the wording said (ADR 0141).
+    await answer(send('PUT', url, wording({ ...carried, text: 'Other words.' })));
+    const said = async () =>
+      (
+        await answer<{ events: { changes: Record<string, { before?: unknown }> }[] }>(
+          send('GET', `${BOARDS}/${board.id}/history`),
+        )
+      ).events.flatMap(({ changes }) => changes['governance.decision_record.body']?.before ?? []);
+    expect(await said()).toEqual([body.text]);
+
+    // The words before a correction go with the decision. What it said last stays with its removal.
     expect((await send('DELETE', url)).statusCode).toBe(204);
+    expect(
+      await rowsOf(
+        t.tenantA,
+        'SELECT field_id, value FROM app.earlier_value WHERE entity_id = $1 ORDER BY field_id',
+        [made.id],
+      ),
+    ).toEqual([{ field_id: 'governance.decision_record.body', value: 'Other words.' }]);
     const listed = await answer<{ decisions: Decision[] }>(
       send('GET', `${BOARDS}/${board.id}/decisions`),
     );
@@ -494,6 +514,42 @@ describe('delegated authority', () => {
     await answer<Board>(send('POST', `${BOARDS}/${board.id}/archive`));
   });
 
+  it('is held by a role the organisation made itself, by name (#1186)', async () => {
+    const key = `custom_${randomUUID().slice(0, 8)}`;
+    const role = await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(client, 'app.tenant_role', {
+        tenant_id: t.tenantA.id,
+        key,
+        name: 'Payment signatory',
+        description: '',
+        permissions: ['finance.payment_runs.approve'],
+        created_by: t.adminA.membershipId,
+        updated_by: t.adminA.membershipId,
+      }),
+    );
+    const holders = await answer<{ roles: { id: string; name: string; approves: string[] }[] }>(
+      send('GET', '/console/delegation-holders'),
+    );
+    expect(holders.roles.find(({ id }) => id === key)).toEqual({
+      id: key,
+      name: 'Payment signatory',
+      approves: ['payment'],
+    });
+    const body = ruleBody({ action: null, holderKind: 'role', holder: key });
+    const made = await answer<Rule>(send('POST', RULES, body), 201);
+    expect(made).toMatchObject({ holder: key, holderName: 'Payment signatory' });
+    // Another organisation has no such role.
+    await answer<Problem>(t.send(t.managerB, 'POST', RULES, body), 403);
+
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query('DELETE FROM app.tenant_role WHERE id = $1', [role]),
+    );
+    const { rules } = await answer<{ rules: Rule[] }>(send('GET', RULES));
+    expect(rules.find(({ id }) => id === made.id)?.holderName).toBe('A role no longer on record');
+    await answer<Problem>(send('POST', RULES, body), 400);
+    expect((await send('DELETE', `${RULES}/${made.id}`)).statusCode).toBe(204);
+  });
+
   it('answers the rules whose ceiling covers the amount, and none above every ceiling', async () => {
     const board = await aBoard();
     const small = await answer<Rule>(
@@ -543,6 +599,20 @@ describe('delegated authority', () => {
     expect(event?.changes).toEqual({
       'governance.delegation_rule.ceiling_minor': { before: 1_000_000, after: null },
     });
+  });
+
+  it('refuses a change made from a rule somebody else has changed since (#1123)', async () => {
+    const rule = await answer<Rule>(send('POST', RULES, ruleBody({ approvers: 2 })), 201);
+    const save = (change: object) =>
+      t.send(t.adminA, 'PUT', `${RULES}/${rule.id}`, ruleBody(change), 'console', null, undefined, {
+        'opened-at': rule.updatedAt,
+      });
+    expect((await answer<Rule>(save({ approvers: 3 }))).approvers).toBe(3);
+
+    const refused = await answer<Problem & { type: string }>(save({ note: 'An older page' }), 409);
+    expect(refused.type).toBe('/problems/record-changed');
+    const { rules } = await answer<{ rules: Rule[] }>(send('GET', RULES));
+    expect(rules.find(({ id }) => id === rule.id)?.approvers).toBe(3);
   });
 
   it('stops counting a rule after its last day, and lists the ones ending in the overview', async () => {
@@ -786,6 +856,18 @@ describe('the people in governance', () => {
       (row) => row.entity_id === made.id,
     );
     expect(corrected?.changes['governance.vote.choice']).toEqual({});
+    // The log says that the votes changed. The group's history says what they were, by name.
+    const history = await answer<{
+      events: { action: string; changes: Record<string, { before?: string }> }[];
+    }>(send('GET', `${BOARDS}/${board.id}/history`));
+    const before = history.events.find(
+      ({ action }) => action === 'governance.decision_record.corrected',
+    )?.changes['governance.vote.choice']?.before;
+    expect(before?.split('\n').toSorted()).toEqual([
+      'Ada Byron for',
+      'Grace Hopper against',
+      'Hedy Lamarr recused',
+    ]);
 
     const listed = await answer<{ decisions: Decision[] }>(
       send('GET', `${BOARDS}/${board.id}/decisions`),
@@ -793,6 +875,13 @@ describe('the people in governance', () => {
     );
     expect(listed.decisions.find(({ id }) => id === made.id)?.namedVotes).toHaveLength(1);
     expect((await send('DELETE', `${DECISIONS}/${made.id}`)).statusCode).toBe(204);
+    expect(
+      await rowsOf(
+        t.tenantA,
+        "SELECT value FROM app.earlier_value WHERE entity_id = $1 AND field_id = 'governance.vote.choice'",
+        [made.id],
+      ),
+    ).toEqual([{ value: `${chair} abstained` }]);
   });
 
   it("checks named votes against interests in the organisations a decision is about, by the group's rule", async () => {
@@ -1041,6 +1130,54 @@ describe('governance across every group', () => {
       (row) => row.entity_id === meeting.id,
     );
     expect(event).toBeDefined();
+
+    // Saved from a copy that is out of date, it is refused, and the history says who was what.
+    const statuses = ['absent', 'apologies', 'present'];
+    await expectChecksItsCopy<{ updatedAt: string }>({
+      read: () => answer(send('GET', url)),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          t.managerA,
+          url,
+        )(
+          { attendance: [body.attendance[0], { personId: member, status: statuses[turn - 1] }] },
+          openedAt,
+        ),
+    });
+    const recorded = (await events(t.tenantA, 'governance.meeting.attendance_recorded')).filter(
+      (row) => row.entity_id === meeting.id,
+    );
+    expect(recorded.map(({ changes }) => changes)).toContainEqual({
+      'governance.meeting_attendance.status': {
+        before: [`${member}: absent`],
+        after: [`${member}: present`],
+      },
+    });
+    expect(JSON.stringify(recorded)).not.toContain('Elizabeth Garrett');
+    // Taking everybody out counts as a change as well.
+    const full = await answer<{ updatedAt: string }>(send('GET', url));
+    await answer(send('PUT', url, { attendance: [] }));
+    await expectRecordChanged(savingFrom(t, t.managerA, url)(body, full.updatedAt));
+    await answer(send('PUT', url, body, t.managerA));
+
+    const [first] = (
+      await answer<{ members: { id: string }[] }>(send('GET', `${BOARDS}/${board.id}/members`))
+    ).members;
+    await expectChecksItsCopy<{ members: { updatedAt: string }[] }>({
+      read: () => answer(send('GET', `${BOARDS}/${board.id}/members`)),
+      at: ({ members }) => members[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          t.adminA,
+          `${SEATS}/${first?.id ?? ''}`,
+        )(
+          { role: `Chair ${String(turn)}`, startedOn: null, endedOn: null, termEndsOn: null },
+          openedAt,
+        ),
+    });
 
     const twice = await answer<Problem>(
       send('PUT', url, { attendance: [body.attendance[0], body.attendance[0]] }),

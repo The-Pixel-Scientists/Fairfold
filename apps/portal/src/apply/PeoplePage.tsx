@@ -39,6 +39,7 @@ import {
   useNavigate,
   useParams,
 } from '@pixel-scientists/ui';
+import { hasChanged } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -244,6 +245,22 @@ function Person({
   const who = colleague.name ?? colleague.email ?? 'This colleague';
   const params = { applicationId, colleagueId: colleague.id };
   const working = colleague.state === 'working';
+  /** Lets them submit, or stops them. If that was changed elsewhere, the list is read again to show it. */
+  async function setMaySubmit(maySubmit: boolean) {
+    try {
+      return await callApi(
+        changeColleague,
+        { params, body: { maySubmit } },
+        colleague.updatedAt === undefined ? {} : { openedAt: colleague.updatedAt },
+      );
+    } catch (error) {
+      if (hasChanged(error)) {
+        const now = await callApi(getApplicationColleagues, { params: { applicationId } });
+        onDone(now, '');
+      }
+      throw error;
+    }
+  }
   return (
     <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
@@ -273,11 +290,7 @@ function Person({
             className="w-full sm:w-auto"
             onClick={() =>
               void run(
-                () =>
-                  callApi(changeColleague, {
-                    params,
-                    body: { maySubmit: !colleague.maySubmit },
-                  }),
+                () => setMaySubmit(!colleague.maySubmit),
                 colleague.maySubmit
                   ? `${who} can no longer submit for the organisation.`
                   : `${who} can now submit for the organisation.`,
@@ -470,8 +483,7 @@ function People({ application, people: first }: Loaded) {
         <Block title="Invite a colleague">
           <p className="max-w-prose text-body text-ink [overflow-wrap:anywhere]">
             Invite someone at {application.organisation.name} to work on this with their own
-            sign-in. Everyone sees who changed what. Only you, and anyone you let submit, can send
-            it to the funder.
+            sign-in. Only you, and anyone you let submit, can send it to the funder.
           </p>
           <Invite applicationId={application.id} onDone={onDone} />
         </Block>

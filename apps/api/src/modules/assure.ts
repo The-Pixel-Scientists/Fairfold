@@ -82,11 +82,12 @@ import { z } from 'zod';
 import { recordAudit, type JobActor } from '../audit/writer.ts';
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
+import { recordHistory } from '../platform/audit-log/record-history.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { route, type Route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import type { ModuleJob } from '../worker/registry.ts';
-import { settingsChange } from './last-changes.ts';
+import { checklistResponseChange, settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 /**
@@ -274,7 +275,23 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     }),
     route(assureRoutes.listApplicationChecklists, responses.listApplicationChecklists),
     route(assureRoutes.getChecklistResponse, responses.getChecklistResponse),
-    route(assureRoutes.saveChecklistResponse, responses.saveChecklistResponse),
+    route(assureRoutes.getChecklistResponseHistory, async ({ tx, context, input }) => {
+      const responseId = await responses.savedResponseId(tx, input.params);
+      if (responseId === null) return { events: [], nextCursor: null };
+      return recordHistory(
+        'assure.checklist_response',
+        'responseId',
+      )({
+        tx,
+        context,
+        input: { params: { responseId }, query: input.query },
+      });
+    }),
+    route(
+      assureRoutes.saveChecklistResponse,
+      responses.saveChecklistResponse,
+      checklistResponseChange,
+    ),
     route(assureRoutes.uploadChecklistFile, storeFile, { replay: replayUpload }),
     route(assureRoutes.downloadChecklistFile, async ({ tx, context, input }) => {
       const { fileId, ...key } = input.params;
@@ -287,6 +304,7 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
       replay: ({ tx, id }) => visits.replayVisit({ tx, id: platform.created(id) }),
     }),
     route(assureRoutes.getVisit, visits.getVisit),
+    route(assureRoutes.getVisitHistory, recordHistory('assure.monitoring_visit', 'visitId')),
     route(assureRoutes.updateVisit, visits.updateVisit, {
       proposal: visitProposal(visits.holdVisitRecord),
       ...changeOf('assure.monitoring_visit', 'visitId'),

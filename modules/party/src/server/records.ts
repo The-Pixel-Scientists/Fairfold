@@ -77,20 +77,21 @@ export async function changeOrganisation(
 }
 
 /**
- * Change a person's name and phone number, or null where it would replace an
- * email address. One can be added where there is none. After that it is the
+ * Change a person's name, phone number and email address, or null where it
+ * would replace the address they sign in with: with an account it is the
  * person's own, and like the account link is not staff's to change.
  */
 export async function changePerson(tx: Tx, memberId: string, id: string, input: PersonChange) {
   const db = partyDb(tx);
   const current = await db
     .selectFrom('party.person')
-    .select(['given_name', 'family_name', 'phone', 'email'])
+    .select(['given_name', 'family_name', 'phone', 'email', 'user_id'])
     .where('id', '=', id)
     .forUpdate()
     .executeTakeFirstOrThrow();
   const email = input.email ?? current.email;
-  if (current.email !== null && email !== current.email) return null;
+  const signsIn = current.user_id !== null;
+  if (signsIn && current.email !== null && email !== current.email) return null;
   const next = {
     given_name: input.givenName,
     family_name: input.familyName,
@@ -109,7 +110,7 @@ export async function changePerson(tx: Tx, memberId: string, id: string, input: 
 }
 
 /** The identifier as its register writes it, as value history keeps it. */
-const orgIdForm = (scheme: string, identifier: string) => `${scheme}-${identifier}`;
+export const orgIdForm = (scheme: string, identifier: string) => `${scheme}-${identifier}`;
 
 /** Add an unverified identifier: its id, or null when the organisation has that scheme already. */
 export async function addIdentifier(
@@ -296,7 +297,7 @@ async function consoleIdentifiers(
     .leftJoin('app.membership as m', 'm.id', 'i.verified_by')
     .leftJoin('party.person as p', 'p.user_id', 'm.user_id')
     .select(['i.id', 'i.scheme', 'i.identifier', 'i.verified_at', 'i.verified_by'])
-    .select(['p.given_name', 'p.family_name'])
+    .select(['i.updated_at', 'p.given_name', 'p.family_name'])
     .where('i.organisation_id', '=', organisationId)
     .orderBy('i.scheme');
   if (identifierId !== undefined) select = select.where('i.id', '=', identifierId);
@@ -312,6 +313,7 @@ async function consoleIdentifiers(
             verifiedBy: row.verified_by,
             verifiedByName: fullName(row.given_name, row.family_name),
           },
+    updatedAt: row.updated_at.toISOString(),
   }));
 }
 
@@ -431,10 +433,12 @@ export async function endRelationship(
     endsOn,
   })[0];
   if (refused !== undefined) return { refused };
-  await db
+  // Two people may end it at the same moment: the second is told, and the first date stays.
+  const ended = await db
     .updateTable('party.relationship')
     .set({ ends_on: endsOn, updated_by: memberId })
     .where('id', '=', relationshipId)
-    .execute();
-  return 'ended';
+    .where('ends_on', 'is', null)
+    .executeTakeFirst();
+  return ended.numUpdatedRows === 0n ? 'over' : 'ended';
 }

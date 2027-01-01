@@ -653,7 +653,7 @@ function FundRecord({ loaded }: { loaded: Awaited<ReturnType<typeof loadFund>> }
         params={{ fundId: fund.id }}
         record="this fund"
       />
-      <RecordHistory load={loadHistory} what="this fund" />
+      <RecordHistory load={loadHistory} what="this fund" currency={fund.currency} />
     </>
   );
 }

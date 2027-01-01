@@ -47,6 +47,7 @@ const project = {
   team: [],
   partners: [],
   budget: [],
+  budgetSetAt: null,
   categories: [],
   months: [],
   documents: [],
@@ -221,6 +222,7 @@ describe("a project's page", () => {
         closed: false,
         funds: [],
         undatedMinor: 0,
+        updatedAt: stamp,
         payments: [],
       }),
     };

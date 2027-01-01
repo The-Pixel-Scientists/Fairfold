@@ -154,6 +154,7 @@ export function EvidenceDialog({
   const requirement = choices.settings.requirements.find(({ id }) => id === draft.requirementId);
   const validMonths = requirement?.validMonths ?? null;
   const seen = draft.status !== 'asked';
+  const opened = useOpened(evidence);
   const form = useSubmit(
     ['requirementId', 'status', 'level', 'seenOn', 'expiresOn', 'detail'],
     naming(topField, async () => {
@@ -169,10 +170,13 @@ export function EvidenceDialog({
       onSaved(
         evidence === undefined
           ? await call(recordEvidence, { params, body })
-          : await call(changeEvidence, {
-              params: { ...params, evidenceId: evidence.id },
-              body,
-            }),
+          : await opened((options) =>
+              call(
+                changeEvidence,
+                { params: { ...params, evidenceId: evidence.id }, body },
+                options,
+              ),
+            ),
       );
     }),
   );

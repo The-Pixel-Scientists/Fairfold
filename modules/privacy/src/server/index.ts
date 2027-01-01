@@ -28,6 +28,7 @@ import { rightsHandlers } from './rights/handlers.ts';
 
 export type { PortalContext, PrivacyContext, PrivacyDependencies } from './context.ts';
 export type { RightsContext, SubjectRights } from './rights/subject-rights.ts';
+export { openRightsRequests, recordErasureElsewhere } from './rights/erased-elsewhere.ts';
 export { privacySubjectRules } from './audit.ts';
 export { privacyErasure } from './erasure.ts';
 export { privacyHold } from './holds/open.ts';

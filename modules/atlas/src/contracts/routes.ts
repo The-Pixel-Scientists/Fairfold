@@ -207,6 +207,7 @@ export const getOrganisationGrantsFile = defineRoute({
 export const answerRecipient = defineRoute({
   ...matches,
   method: 'PUT',
+  refusesStale: true,
   path: `${at}/organisations/:organisationId/matches`,
   summary: 'Say whether a published recipient is this organisation',
   ...organisation,
@@ -243,6 +244,7 @@ export const listUnplaced = defineRoute({
 export const choosePlace = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: `${at}/unplaced`,
   summary: 'Say where a place belongs, or take that back',
   body: placeChoiceSchema,
@@ -365,6 +367,7 @@ export const addTheme = defineRoute({
 export const updateTheme = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: `${at}/themes/:themeId`,
   summary: 'Change, archive or bring back a theme',
   ...theme,
@@ -393,6 +396,7 @@ export const addStage = defineRoute({
 export const updateStage = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: `${at}/stages/:stageId`,
   summary: 'Change, archive or bring back a stage',
   ...stage,

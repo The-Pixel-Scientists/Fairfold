@@ -2,8 +2,8 @@
 //
 // The organisation's profile: its details, the questions it adds, its
 // people, its yearly figures and evidence of its bank account. An audit
-// event names the fields that changed and never repeats what they say, but
-// for a year's figures, which are the organisation's published accounts.
+// event says what each short fact was and is now. What personal and long
+// text said before shows on the profile's own history alone (ADR 0141).
 
 import { funderFormats } from '@pixel-scientists/db';
 import { countryOf, LANGUAGE } from '@pixel-scientists/domain/platform';
@@ -32,6 +32,7 @@ import {
 import {
   blank,
   changesBetween,
+  earlierWords,
   fieldProblem,
   iso,
   isoOrNull,
@@ -122,20 +123,55 @@ const detailValues = (body: ProfileInput) => ({
   address_country_code: body.country,
 });
 
+/** What the profile's own history says of these and the audit log does not: how to reach it, and its long text. */
+const ownWords = [
+  'purpose',
+  'activities',
+  'beneficiaries',
+  'email',
+  'phone',
+  'address_line1',
+  'address_line2',
+  'address_town',
+  'address_postcode',
+] as const;
+
+/** Everything else about it, whose values an event keeps. */
+const keptDetails = [
+  'name',
+  'other_name',
+  'legal_form',
+  'charity_number',
+  'company_number',
+  'founded_on',
+  'works_in',
+  'website',
+  'address_country_code',
+] as const;
+
 export async function readDetails(tx: Tx): Promise<ProfileDetails | null> {
   const row = await selectDetails(tx).executeTakeFirst();
   return row === undefined ? null : toDetails(row);
 }
 
-const extraDetailColumns = ['id', 'label', 'answer'] as const;
+const extraDetailColumns = ['id', 'label', 'answer', 'updated_at'] as const;
+
+const toExtraDetail = ({
+  updated_at,
+  ...row
+}: Omit<ExtraDetail, 'updatedAt'> & { updated_at: Date }): ExtraDetail => ({
+  ...row,
+  updatedAt: iso(updated_at),
+});
 
 export async function readExtraDetails(tx: Tx): Promise<ExtraDetail[]> {
-  return passportDb(tx)
+  const rows = await passportDb(tx)
     .selectFrom('passport.extra_detail')
     .select(extraDetailColumns)
     .orderBy('position')
     .orderBy('label')
     .execute();
+  return rows.map(toExtraDetail);
 }
 
 const selectPeople = (tx: Tx) =>
@@ -150,6 +186,7 @@ const selectPeople = (tx: Tx) =>
       'is_signatory',
       eb.cast<string | null>('started_on', 'text').as('started_on'),
       eb.cast<string | null>('ended_on', 'text').as('ended_on'),
+      'updated_at',
     ]);
 
 type PersonRow = Awaited<ReturnType<ReturnType<typeof selectPeople>['executeTakeFirstOrThrow']>>;
@@ -170,6 +207,7 @@ async function toPeople(
     isSignatory: row.is_signatory,
     startedOn: row.started_on,
     endedOn: row.ended_on,
+    updatedAt: iso(row.updated_at),
   }));
 }
 
@@ -203,6 +241,7 @@ const selectYears = (tx: Tx) =>
       'volunteers',
       'accounts_checked',
       'document_id',
+      'updated_at',
     ]);
 
 type YearRow = Awaited<ReturnType<ReturnType<typeof selectYears>['executeTakeFirstOrThrow']>>;
@@ -218,6 +257,7 @@ const toYear = (row: YearRow): ProfileYear => ({
   volunteers: row.volunteers,
   accountsChecked: accountsChecks.find((check) => check === row.accounts_checked) ?? 'not_checked',
   documentId: row.document_id,
+  updatedAt: iso(row.updated_at),
 });
 
 /** Newest first. */
@@ -228,7 +268,7 @@ export async function readYears(tx: Tx): Promise<ProfileYear[]> {
 const selectAccounts = (tx: Tx) =>
   passportDb(tx)
     .selectFrom('passport.bank_evidence')
-    .select(['id', 'account_name', 'bank_name', 'last_four', 'document_id']);
+    .select(['id', 'account_name', 'bank_name', 'last_four', 'document_id', 'updated_at']);
 
 type AccountRow = Awaited<ReturnType<ReturnType<typeof selectAccounts>['executeTakeFirstOrThrow']>>;
 
@@ -238,6 +278,7 @@ const toAccount = (row: AccountRow): BankEvidence => ({
   bankName: row.bank_name,
   lastFour: row.last_four,
   documentId: row.document_id,
+  updatedAt: iso(row.updated_at),
 });
 
 export async function readAccounts(tx: Tx): Promise<BankEvidence[]> {
@@ -343,7 +384,7 @@ export function profileHandlers(
     const found = await selectDetails(tx).forUpdate().executeTakeFirst();
     if (found === undefined) throw deps.notFound();
     const values = detailValues(input.body);
-    const changes = changesBetween('passport.profile', found, values);
+    const changes = changesBetween('passport.profile', found, values, keptDetails);
     if (Object.keys(changes).length > 0) {
       await passportDb(tx)
         .updateTable('passport.profile')
@@ -354,6 +395,7 @@ export function profileHandlers(
         action: 'passport.profile.changed',
         entityId: found.id,
         changes,
+        earlier: earlierWords('passport.profile', found, values, ownWords),
       });
     }
     return readStarted(tx);
@@ -384,7 +426,7 @@ export function profileHandlers(
       .where('id', '=', id)
       .executeTakeFirst();
     if (row === undefined) throw deps.notFound();
-    return row;
+    return toExtraDetail(row);
   }
 
   async function detailTaken(tx: Tx, label: string, except?: string): Promise<boolean> {
@@ -440,7 +482,7 @@ export function profileHandlers(
     if (await detailTaken(tx, values.label, detailId)) {
       throw deps.refuse(409, passportRefusals.detailTaken);
     }
-    const changes = changesBetween('passport.extra_detail', { ...found }, values);
+    const changes = changesBetween('passport.extra_detail', { ...found }, values, ['label']);
     if (Object.keys(changes).length > 0) {
       await passportDb(tx)
         .updateTable('passport.extra_detail')
@@ -451,10 +493,19 @@ export function profileHandlers(
         action: 'passport.extra_detail.changed',
         entityId: detailId,
         changes,
+        earlier: earlierWords('passport.extra_detail', { ...found }, values, ['answer']),
       });
     }
     return readExtraDetail(tx, detailId);
   }
+
+  /** What the record of a removal says went: the year, the person, or the row's own label. */
+  const removedAs = {
+    extra_detail: ['label'],
+    profile_person: ['person_id', 'role'],
+    profile_year: ['ended_on'],
+    bank_evidence: ['bank_name'],
+  } as const;
 
   /**
    * Deletes one row of a part that no share points at, since a share keeps
@@ -469,12 +520,27 @@ export function profileHandlers(
     const db = passportDb(tx);
     const found = await db
       .selectFrom(`passport.${table}`)
-      .select('id')
+      .select((eb) => [
+        'id',
+        ...removedAs[table].map((column) =>
+          eb.cast<string | null>(eb.ref(column as 'id'), 'text').as(column),
+        ),
+      ])
       .where('id', '=', id)
       .forUpdate()
       .executeTakeFirst();
     if (found === undefined) throw deps.notFound();
-    await context.audit.record({ action: `passport.${table}.removed`, entityId: id });
+    const row: Readonly<Record<string, string | null>> = found;
+    await context.audit.record({
+      action: `passport.${table}.removed`,
+      entityId: id,
+      changes: Object.fromEntries(
+        removedAs[table].map((column) => [
+          `passport.${table}.${column}`,
+          { before: row[column] ?? null, after: null },
+        ]),
+      ),
+    });
     await db.deleteFrom(`passport.${table}`).where('id', '=', id).execute();
   }
 
@@ -565,7 +631,7 @@ export function profileHandlers(
     const found = await selectPeople(tx).where('id', '=', entryId).forUpdate().executeTakeFirst();
     if (found === undefined) throw deps.notFound();
     const values = seatValues(input.body);
-    const changes = changesBetween('passport.profile_person', found, values);
+    const changes = changesBetween('passport.profile_person', found, values, Object.keys(values));
     if (Object.keys(changes).length > 0) {
       await passportDb(tx)
         .updateTable('passport.profile_person')
@@ -744,7 +810,10 @@ export function profileHandlers(
     if (found === undefined) throw deps.notFound();
     await checkDocument(tx, input.body.documentId);
     const values = accountValues(input.body);
-    const changes = changesBetween('passport.bank_evidence', found, values);
+    const changes = changesBetween('passport.bank_evidence', found, values, [
+      'bank_name',
+      'document_id',
+    ]);
     if (Object.keys(changes).length > 0) {
       await passportDb(tx)
         .updateTable('passport.bank_evidence')
@@ -755,6 +824,10 @@ export function profileHandlers(
         action: 'passport.bank_evidence.changed',
         entityId: accountId,
         changes,
+        earlier: earlierWords('passport.bank_evidence', found, values, [
+          'account_name',
+          'last_four',
+        ]),
       });
     }
     return readAccount(tx, accountId);

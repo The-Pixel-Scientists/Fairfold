@@ -31,6 +31,7 @@ import {
 import {
   applicationKinds,
   applicationStatuses,
+  leavingSchema,
   MAX_MESSAGE,
   partyKinds,
   standings,
@@ -93,10 +94,17 @@ export const myMembershipSchema = z.object({
   terms: z.array(termSchema),
   canChangeGrade: z.boolean(),
   canLeave: z.boolean(),
+  leaving: leavingSchema,
   /** Whether they can download a certificate now. */
   certificate: z.boolean(),
   /** Their line in the directory, or null where the organisation has none. */
-  directory: directoryEntryInputSchema.nullable(),
+  directory: z
+    .strictObject({
+      ...directoryEntryInputSchema.shape,
+      /** When it last changed (ADR 0089), or null before they have saved one. */
+      updatedAt: timestampSchema.nullable(),
+    })
+    .nullable(),
 });
 
 export type MyMembership = z.infer<typeof myMembershipSchema>;
@@ -327,6 +335,7 @@ export const saveMyDirectoryEntry = defineRoute({
   ...own,
   ...mine,
   method: 'PUT',
+  refusesStale: true,
   path: '/portal/membership/:memberId/directory',
   summary: 'Change what the directory says, or come out of it',
   body: directoryEntryInputSchema,
@@ -382,6 +391,7 @@ export const saveMyPlan = defineRoute({
   ...own,
   ...year,
   method: 'PUT',
+  refusesStale: true,
   path: '/portal/membership/development/plan',
   summary: "Change the caller's plan for a year",
   body: planInputSchema,
@@ -402,6 +412,7 @@ export const saveMyGoal = defineRoute({
   ...own,
   ...goal,
   method: 'PUT',
+  refusesStale: true,
   path: '/portal/membership/development/goals/:goalId',
   summary: 'Change a goal, or say it is done',
   body: goalInputSchema,
@@ -430,6 +441,7 @@ export const saveMyActivity = defineRoute({
   ...own,
   ...activity,
   method: 'PUT',
+  refusesStale: true,
   path: '/portal/membership/development/activities/:activityId',
   summary: 'Change an activity',
   body: activityInputSchema,

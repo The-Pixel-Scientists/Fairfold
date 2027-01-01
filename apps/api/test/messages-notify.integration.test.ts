@@ -145,7 +145,10 @@ describe('queueing the notification', () => {
     const context = {
       requestId: randomUUID(),
       session: { userId: t.managerA.userId },
-      membership: { id: t.managerA.membershipId },
+      membership: {
+        id: t.managerA.membershipId,
+        permissions: new Set(['grants.applications.read']),
+      },
       audit: { record: () => Promise.resolve(), read: () => Promise.resolve() },
     };
 

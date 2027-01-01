@@ -19,23 +19,24 @@ import {
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
 import {
-  AreaField,
-  ChoiceField,
-  ConfirmDialog,
-  FilterSelect,
-  FormDialog,
-  PagedTable,
-  TextField,
   aDay,
   anId,
+  AreaField,
+  ChoiceField,
   chosen,
+  ConfirmDialog,
   counted,
+  FilterSelect,
+  FormDialog,
   naming,
   oneOf,
+  PagedTable,
   refuseFields,
+  TextField,
   titled,
   topField,
   useFilters,
+  useOpened,
   usePaged,
 } from '@pixel-scientists/ui/tool';
 import type { Paged } from '@pixel-scientists/ui/tool';
@@ -102,6 +103,7 @@ function HoursDialog({
   };
   const theirIds = volunteer?.roleIds ?? null;
   const theirs = theirIds === null ? roles : roles.filter(({ id }) => theirIds.includes(id));
+  const opened = useOpened(entry);
   const form = useSubmit(
     ['volunteerId', 'roleId', 'workedOn', 'minutes', 'note'],
     naming(topField, async () => {
@@ -119,7 +121,11 @@ function HoursDialog({
         ]);
       }
       if (entry === undefined) await call(logVolunteerHours, { body });
-      else await call(changeVolunteerHours, { params: { hoursId: entry.id }, body });
+      else {
+        await opened((options) =>
+          call(changeVolunteerHours, { params: { hoursId: entry.id }, body }, options),
+        );
+      }
       onSaved();
     }),
   );
@@ -288,6 +294,16 @@ function Table({
           )}
           {row.waitsFor !== null && (
             <span className="text-sm text-muted">{`${row.waitsFor.name} confirms these`}</span>
+          )}
+          {row.shiftMinutes !== null && (
+            <span className="text-sm font-medium text-warning">
+              {`${hoursText(row.shiftMinutes)} from a shift that day is already recorded. Check this is not the same time.`}
+            </span>
+          )}
+          {row.beforeStart && (
+            <span className="text-sm font-medium text-warning">
+              This is before the day they started in this role.
+            </span>
           )}
         </span>
       ),

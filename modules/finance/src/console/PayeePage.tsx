@@ -50,6 +50,7 @@ import type {
   BankDetailsReveal,
   BankDetailsStatus,
   BankDetailsVersion,
+  ReferenceAnswer,
 } from '../contracts/index.ts';
 import {
   approveDetails,
@@ -410,12 +411,30 @@ function Reveal({ version, action }: { version: BankDetailsVersion; action: Acti
   );
 }
 
-function Version({ version, refresh, action, stepUp }: Shared & { version: BankDetailsVersion }) {
+/** A name as the check reads it: without capitals, spaces, marks or how a company is ended. */
+const plainName = (name: string): string =>
+  name
+    .normalize('NFKD')
+    .toLowerCase()
+    .replaceAll('&', ' and ')
+    .replaceAll(/\p{M}/gu, '')
+    .replaceAll(/[^\p{L}\p{N}]+/gu, ' ')
+    .replaceAll(/\blimited\b/g, 'ltd')
+    .replaceAll(' ', '');
+
+function Version({
+  version,
+  payeeName,
+  refresh,
+  action,
+  stepUp,
+}: Shared & { version: BankDetailsVersion; payeeName: string }) {
   const { state } = useSession();
   const me = state.status === 'ready' ? state.session.activeMembership?.id : undefined;
   const canPropose = useCan('finance.bank_details.propose');
   const canApprove = useCan('finance.bank_details.approve');
   const canReveal = useCan('finance.bank_details.reveal');
+  const canSeeName = useCan('finance.account_names.read');
   const { status } = version;
   const [stopping, setStopping] = useState<keyof typeof closeReasons | null>(null);
 
@@ -425,7 +444,10 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
     action.say(said);
   };
 
+  const { accountName } = version;
+  const namesDiffer = accountName !== null && plainName(accountName) !== plainName(payeeName);
   const facts: SummaryItem[] = [
+    ...(accountName === null ? [] : [{ term: 'Name on the account', value: accountName }]),
     ...(version.kind === 'uk'
       ? []
       : [
@@ -480,10 +502,27 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
             it can be a sign of fraud. Find out which before these details are used.
           </Notice>
         )}
+        {namesDiffer && (
+          <Notice tone="warning" title="The name on the account is not the payee’s name">
+            The account is in the name {accountName}, and the payee is {payeeName}. Ask the payee
+            why before you approve these details.
+          </Notice>
+        )}
         <SummaryList items={facts} />
         {canReveal && version.accountLast4 !== null && <Reveal version={version} action={action} />}
         {status === 'proposed' && canApprove && version.approval?.canDecide === true && (
           <>
+            {!canSeeName && (
+              <Notice tone="info" title="Your role does not show the name on the account">
+                Nobody has compared it with the payee’s name for you. Ask somebody whose role shows
+                it, or ask an administrator to add it to yours.
+              </Notice>
+            )}
+            <p className="text-body text-ink">
+              Fairfold does not tell the payee that their bank details are changing. Ring them on a
+              number you already held before you approve, so that they can say if they did not ask
+              for this.
+            </p>
             <ChoiceForm
               label="How did you check these details with the payee?"
               hint="Use contact details you already held, never ones that came with the request to change."
@@ -511,8 +550,9 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
         )}
         {status === 'proposed' && canApprove && version.approval?.canDecide !== true && (
           <p className="text-body text-muted">
-            These details are waiting for another approver: you entered them, or you have already
-            approved them.
+            {version.approval?.needsAuthority === true
+              ? 'These details need the approval of someone who holds the delegated authority for bank details, which you do not.'
+              : 'These details are waiting for another approver: you entered them, or you have already approved them.'}
           </p>
         )}
         {status === 'proposed' && canPropose && version.proposedBy === me && (
@@ -570,7 +610,7 @@ function Version({ version, refresh, action, stepUp }: Shared & { version: BankD
 /** The payee's finance system reference, such as a supplier number. */
 function PayeeReference({ partyId }: { partyId: string }) {
   const { state, retry } = useLoad(loadPayeeReference, partyId);
-  const [saved, setSaved] = useState<{ reference: string | null } | null>(null);
+  const [saved, setSaved] = useState<ReferenceAnswer | null>(null);
   return (
     <Panel title="Finance system reference">
       <WhenLoaded state={state} label="Loading the reference" retry={retry}>
@@ -583,11 +623,9 @@ function PayeeReference({ partyId }: { partyId: string }) {
             <ReferenceEditor
               subject="payee"
               subjectId={partyId}
-              reference={(saved ?? loaded).reference}
+              saved={saved ?? loaded}
               label="this payee"
-              onSaved={(reference) => {
-                setSaved({ reference });
-              }}
+              onSaved={setSaved}
             />
           </div>
         )}
@@ -627,7 +665,9 @@ function Details({ loaded }: { loaded: BankDetailsList }) {
             No bank details yet. This payee cannot be paid until details are entered and approved.
           </p>
         ) : (
-          list.versions.map((version) => <Version key={version.id} version={version} {...shared} />)
+          list.versions.map((version) => (
+            <Version key={version.id} version={version} payeeName={list.payeeName} {...shared} />
+          ))
         )}
       </section>
       {canPropose && (

@@ -30,7 +30,7 @@ import { useEffect, useState } from 'react';
 
 import { drawDevelopmentReview } from '../contracts/index.ts';
 import type { MemberChoices } from '../contracts/index.ts';
-import { NotRecorded, yearLabel, yearsTo } from './development.tsx';
+import { NotRecorded, useReadsDevelopment, yearLabel, yearsTo } from './development.tsx';
 import { loadChoices, loadPool } from './loaders.ts';
 import { Gate } from './Page.tsx';
 import { DEVELOPMENT_PATH, MEMBERSHIP_PATH, reviewPath, REVIEWS_PATH } from './paths.ts';
@@ -215,13 +215,14 @@ function Body() {
 }
 
 export default function NewReviewPage() {
+  const reads = useReadsDevelopment();
   return (
     <Gate permission="membership.development.manage" title="Start a review">
       <PageHeader
         title="Start a review"
         breadcrumbs={[
           { label: 'Membership', to: MEMBERSHIP_PATH },
-          { label: 'Development', to: DEVELOPMENT_PATH },
+          { label: 'Development', ...(reads && { to: DEVELOPMENT_PATH }) },
           { label: 'Reviews', to: REVIEWS_PATH },
           { label: 'Start a review' },
         ]}

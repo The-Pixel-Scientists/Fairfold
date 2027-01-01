@@ -9,8 +9,10 @@ import '@pixel-scientists/domain/jitless';
 export { assureAuditActions, type AssureAuditAction } from './audit.ts';
 export { visitEntry } from './calendar.ts';
 export {
+  answerConcerns,
   answerKinds,
   applicationChecklistListSchema,
+  asksWhenItRunsOut,
   checklistInputSchema,
   checklistListSchema,
   checklistResponseInputSchema,
@@ -25,12 +27,14 @@ export {
   listChecklists,
   MAX_CHECKLIST_ITEMS,
   publishChecklistVersion,
+  getChecklistResponseHistory,
   saveChecklistResponse,
   uploadChecklistFile,
   downloadChecklistFile,
   visitAnswersInputSchema,
   visitAnswersSchema,
   yesNoValues,
+  type AnswerConcerns,
   type Checklist,
   type ChecklistInput,
   type ChecklistResponse,
@@ -161,6 +165,7 @@ export { assureRoutes } from './routes.ts';
 export {
   getScreeningRun,
   listScreeningRuns,
+  type MatchCounts,
   listVersionSchema,
   screeningRoutes,
   screeningRunListSchema,
@@ -174,6 +179,7 @@ export {
   listVisits,
   createVisit,
   getVisit,
+  getVisitHistory,
   getVisitChoices,
   MAX_VISIT_FILES,
   MAX_VISIT_MEMBERS,

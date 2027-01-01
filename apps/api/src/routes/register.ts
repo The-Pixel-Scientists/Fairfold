@@ -265,9 +265,11 @@ const noWorkflow: WorkflowService = () => ({
   withdraw: withoutWorkflow,
   state: withoutWorkflow,
   read: withoutWorkflow,
+  standing: withoutWorkflow,
   list: withoutWorkflow,
   authority: withoutWorkflow,
   holds: withoutWorkflow,
+  holdersAmong: withoutWorkflow,
   describeAuthority: withoutWorkflow,
   settings: withoutWorkflow,
   setApprovers: withoutWorkflow,
@@ -685,7 +687,11 @@ export function registerRoutes(
               const member = { ...caller, files, workflow };
               const act = async (): Promise<unknown> => {
                 if (lastChange !== undefined) {
-                  await refuseStale(tx, lastChange, input.params, openedAt(request.headers));
+                  const by = {
+                    session: caller.session,
+                    membershipId: caller.membership.id,
+                  };
+                  await refuseStale(tx, lastChange, input, by, openedAt(request.headers));
                 }
                 return handler({ tx, context: member, input });
               };

@@ -78,6 +78,7 @@ export const setRoundFlow = defineRoute({
   ...manage,
   ...round,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/rounds/:roundId/flow',
   summary: "Replace a round's flow, or clear it so applications move freely",
   body: z.strictObject({ flow: flowSchema.nullable() }),

@@ -13,6 +13,7 @@ import {
   changesBetween,
   constraintOf,
   fundsDb,
+  iso,
   isoOrNull,
   type Args,
   type FundsDependencies,
@@ -29,6 +30,7 @@ export async function readPeriods(tx: Tx, today: string): Promise<Period[]> {
       eb.cast<string>('starts_on', 'text').as('starts_on'),
       eb.cast<string>('ends_on', 'text').as('ends_on'),
       'closed_at',
+      'updated_at',
     ])
     .orderBy('funds.period.starts_on', 'desc')
     .execute();
@@ -38,6 +40,7 @@ export async function readPeriods(tx: Tx, today: string): Promise<Period[]> {
     startsOn: row.starts_on,
     endsOn: row.ends_on,
     closedAt: isoOrNull(row.closed_at),
+    updatedAt: iso(row.updated_at),
     current: row.starts_on <= today && today <= row.ends_on,
   }));
 }

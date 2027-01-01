@@ -29,6 +29,7 @@ type TriageTables = {
     archived: Generated<boolean>;
     created_by: string;
     updated_by: string;
+    updated_at: Generated<Date>;
   };
   'grants.application_label': {
     tenant_id: string;

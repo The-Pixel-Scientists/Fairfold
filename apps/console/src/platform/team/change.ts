@@ -4,7 +4,7 @@
 // it, the words that confirm it, and its effect on the list on screen.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
-import { roles } from '@pixel-scientists/domain/platform';
+import { permissionsFor, roles } from '@pixel-scientists/domain/platform';
 import type { Role } from '@pixel-scientists/domain/platform';
 import {
   changeMemberRoles,
@@ -15,12 +15,13 @@ import {
   suspendMember,
 } from '@pixel-scientists/domain/platform/team';
 import type { Invitation, Member, Team } from '@pixel-scientists/domain/platform/team';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import { callApi } from '../../api.ts';
 
 export type Change =
   | { kind: 'invite'; email: string; roles: readonly Role[] }
-  | { kind: 'roles'; member: Member; roles: readonly Role[] }
+  | { kind: 'roles'; member: Member; roles: readonly Role[]; opened: OpenedAt }
   | { kind: 'suspend' | 'reinstate' | 'remove'; member: Member }
   | { kind: 'revoke'; invitation: Invitation };
 
@@ -45,9 +46,32 @@ export interface Outcome {
   team: (current: Team) => Team;
 }
 
+/** The roles let whoever holds them invite people, and keep the invitations they sent working. */
+export const letsInvite = (held: readonly string[]): boolean =>
+  permissionsFor(held, 'console').includes('platform.members.manage');
+
+/** The invitations still waiting that a member sent. They end when the member can no longer invite. */
+export const sentBy = (invitations: readonly Invitation[], member: Member): Invitation[] =>
+  invitations.filter(({ invitedBy, ended }) => invitedBy === member.id && ended !== true);
+
+/** The invitations after their sender changed: ended once `works` is false, and back when it is true. */
+const afterSender = (current: Team, id: string, works: boolean): Invitation[] =>
+  current.invitations.map((invitation) => {
+    if (invitation.invitedBy !== id) return invitation;
+    if (!works) return { ...invitation, ended: true };
+    const working = { ...invitation };
+    delete working.ended;
+    return working;
+  });
+
 const replaceMember = (updated: Member) => (current: Team) => ({
   ...current,
   members: current.members.map((member) => (member.id === updated.id ? updated : member)),
+  invitations: afterSender(
+    current,
+    updated.id,
+    updated.status === 'active' && letsInvite(updated.roles),
+  ),
 });
 
 /**
@@ -78,10 +102,14 @@ export async function perform(
       };
     }
     case 'roles': {
-      const updated = await callApi(changeMemberRoles, {
-        params: { membershipId: change.member.id },
-        body: { roles: [...change.roles] },
-      });
+      const updated = await callApi(
+        changeMemberRoles,
+        {
+          params: { membershipId: change.member.id },
+          body: { roles: [...change.roles] },
+        },
+        change.opened,
+      );
       return {
         message: `Roles changed for ${displayName(updated)}: ${updated.roles.map(roleLabel).join(', ')}.`,
         team: replaceMember(updated),
@@ -110,6 +138,7 @@ export async function perform(
         team: (current) => ({
           ...current,
           members: current.members.filter((member) => member.id !== change.member.id),
+          invitations: afterSender(current, change.member.id, false),
         }),
       };
     case 'revoke':

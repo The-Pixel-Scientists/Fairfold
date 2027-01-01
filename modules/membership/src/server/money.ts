@@ -43,6 +43,7 @@ import {
   type Tx,
 } from './context.ts';
 import { payerIndex, shareOut, takeOut, type Owed, type Share } from './matching.ts';
+import { aboutCaller } from './own.ts';
 import { memberReads } from './rows.ts';
 import { inUse, readLists, readRules } from './settings.ts';
 
@@ -99,6 +100,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
         'c.write_off_reason_id',
         'c.created_at',
         'c.created_by',
+        'c.updated_at',
         eb.cast<string>('c.due_on', 'text').as('due_on'),
         eb.cast<string | null>('c.settled_on', 'text').as('settled_on'),
         eb.cast<string | null>('c.covers_from', 'text').as('covers_from'),
@@ -106,6 +108,22 @@ export function moneyHandlers(deps: MembershipDependencies) {
         eb.fn.coalesce('got.paid', eb.val('0')).as('paid'),
       ])
       .$narrowType<{ kind: ChargeKind; status: ChargeStatus }>();
+
+  /**
+   * Money towards a term its member left before it began. It waits here until
+   * it is refunded, or until they come back and are given the term.
+   */
+  const paidAhead = (rows: ReturnType<typeof chargeRows>) =>
+    rows
+      .where('c.kind', '=', 'subscription')
+      .where('got.paid', '>', '0')
+      .where('c.member_id', 'in', (eb) =>
+        eb
+          .selectFrom('membership.member as gone')
+          .select('gone.id')
+          .where('gone.status', 'in', ['left', 'lapsed'])
+          .whereRef('c.covers_from', '>', 'gone.ended_on'),
+      );
 
   type ChargeRow = Awaited<ReturnType<ReturnType<typeof chargeRows>['executeTakeFirstOrThrow']>>;
 
@@ -207,6 +225,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
         row.created_by === null
           ? null
           : ((await deps.memberNames(tx, [row.created_by])).get(row.created_by) ?? null),
+      updatedAt: iso(row.updated_at),
     };
   }
 
@@ -238,7 +257,8 @@ export function moneyHandlers(deps: MembershipDependencies) {
     if (kind !== undefined) query = query.where('c.kind', '=', kind);
     if (status === 'overdue') {
       query = query.where('c.status', '=', 'open').where('c.due_on', '<', today);
-    } else if (status !== undefined) query = query.where('c.status', '=', status);
+    } else if (status === 'ahead') query = paidAhead(query);
+    else if (status !== undefined) query = query.where('c.status', '=', status);
     // What is still to come reads longest due first, and everything else newest first.
     const order = status === 'open' || status === 'overdue' ? 'oldest' : 'newest';
     const totals = await query
@@ -300,9 +320,13 @@ export function moneyHandlers(deps: MembershipDependencies) {
   /**
    * Amounts held for a change, with the members they are for: always the
    * members first, as every other change to a membership does, so two
-   * requests cannot wait on each other.
+   * requests cannot wait on each other. Refused where one is the caller's own.
    */
-  async function hold(tx: Tx, chargeIds: readonly string[]): Promise<HeldCharge[]> {
+  async function hold(
+    tx: Tx,
+    context: MembershipContext,
+    chargeIds: readonly string[],
+  ): Promise<HeldCharge[]> {
     const members = await membershipDb(tx)
       .selectFrom('membership.charge')
       .select('member_id')
@@ -310,15 +334,20 @@ export function moneyHandlers(deps: MembershipDependencies) {
       .where('id', 'in', unique(chargeIds))
       .execute();
     if (members.length === 0) return [];
-    await reads.holdAll(
+    const held = await reads.holdAll(
       tx,
       members.map((row) => row.member_id),
     );
+    if ((await aboutCaller(deps)(tx, context, held)).size > 0) throw refuse('ownRecord');
     return holdCharges(tx, chargeIds);
   }
 
-  async function holdOne(tx: Tx, chargeId: string): Promise<HeldCharge & { paid: number }> {
-    const [charge] = await hold(tx, [chargeId]);
+  async function holdOne(
+    tx: Tx,
+    context: MembershipContext,
+    chargeId: string,
+  ): Promise<HeldCharge & { paid: number }> {
+    const [charge] = await hold(tx, context, [chargeId]);
     if (charge === undefined) throw deps.notFound();
     return { ...charge, paid: (await paidTowards(tx, [chargeId])).get(chargeId) ?? 0 };
   }
@@ -430,7 +459,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
   }: Args<{ body: PayCharges }>): Promise<Done> {
     const { chargeIds, ...how } = input.body;
     await checkPaid(tx, how);
-    const charges = await hold(tx, chargeIds);
+    const charges = await hold(tx, context, chargeIds);
     const paid = await paidTowards(tx, chargeIds);
     let done = 0;
     for (const charge of charges) {
@@ -454,7 +483,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
     }
     const today = await todayFor(tx);
     let done = 0;
-    for (const charge of await hold(tx, chargeIds)) {
+    for (const charge of await hold(tx, context, chargeIds)) {
       if (charge.status !== 'open') continue;
       await setStatus(tx, context, charge, 'written_off', today, reasonId);
       if (countsAsPaid) {
@@ -474,7 +503,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
     input,
   }: Args<OnCharge & { body: ChargeChange }>): Promise<Charge> {
     const { words, amountMinor, dueOn } = input.body;
-    const charge = await holdOne(tx, input.params.chargeId);
+    const charge = await holdOne(tx, context, input.params.chargeId);
     if (charge.status !== 'open') throw refuse('settled');
     if (amountMinor < charge.paid) throw field('amountMinor', 'tooLittle');
     await membershipDb(tx)
@@ -491,8 +520,15 @@ export function moneyHandlers(deps: MembershipDependencies) {
       action: 'membership.charge.changed',
       entityId: charge.id,
       changes: {
-        'membership.charge.amount_minor': { before: charge.amount, after: amountMinor },
+        ...(amountMinor === charge.amount
+          ? {}
+          : { 'membership.charge.amount_minor': { before: charge.amount, after: amountMinor } }),
+        ...(dueOn === charge.due_on
+          ? {}
+          : { 'membership.charge.due_on': { before: charge.due_on, after: dueOn } }),
+        ...(words === charge.words ? {} : { 'membership.charge.words': {} }),
       },
+      ...(words === charge.words ? {} : { earlier: { 'membership.charge.words': charge.words } }),
     });
     // Brought down to what they have paid already, so nothing is left to pay.
     if (amountMinor === charge.paid) await settle(tx, context, charge, await todayFor(tx));
@@ -500,7 +536,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
   }
 
   async function cancelMembershipCharge({ tx, context, input }: Args<OnCharge>): Promise<Charge> {
-    const charge = await holdOne(tx, input.params.chargeId);
+    const charge = await holdOne(tx, context, input.params.chargeId);
     if (charge.status !== 'open') throw refuse('settled');
     if (charge.paid > 0) throw refuse('paidPart');
     await setStatus(tx, context, charge, 'cancelled', await todayFor(tx));
@@ -662,7 +698,11 @@ export function moneyHandlers(deps: MembershipDependencies) {
     const late = rows.findIndex(({ paidOn }) => paidOn > today);
     if (late !== -1) throw field(`rows.${String(late)}.paidOn`, 'paidAhead');
     const memberIds = unique(rows.map(({ memberId }) => memberId));
-    if ((await reads.holdAll(tx, memberIds)).length !== memberIds.length) throw deps.notFound();
+    const members = await reads.holdAll(tx, memberIds);
+    if (members.length !== memberIds.length) throw deps.notFound();
+    const own = await aboutCaller(deps)(tx, context, members);
+    const mine = rows.findIndex(({ memberId }) => own.has(memberId));
+    if (mine !== -1) throw field(`rows.${String(mine)}.memberId`, 'ownRecord');
     const open = [...(await owedNow(tx, memberIds)).values()].flat();
     const held = new Map(
       (
@@ -703,7 +743,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
   }: Args<OnCharge & { body: PaymentInput }>): Promise<Charge> {
     const { amountMinor, ...how } = input.body;
     await checkPaid(tx, how);
-    const charge = await holdOne(tx, input.params.chargeId);
+    const charge = await holdOne(tx, context, input.params.chargeId);
     if (charge.status !== 'open') throw refuse('settled');
     const left = charge.amount - charge.paid;
     if (amountMinor > left) throw field('amountMinor', 'tooMuch');
@@ -719,7 +759,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
   }: Args<OnCharge & { body: PaymentInput }>): Promise<Charge> {
     const { amountMinor, ...how } = input.body;
     await checkPaid(tx, how);
-    const charge = await holdOne(tx, input.params.chargeId);
+    const charge = await holdOne(tx, context, input.params.chargeId);
     if (amountMinor > charge.paid) throw field('amountMinor', 'refundTooMuch');
     await enter(tx, context, charge.id, { ...how, kind: 'refund', amount: -amountMinor });
     // Paid and then given back in full asks for nothing more. Part of it back leaves it settled.
@@ -735,7 +775,7 @@ export function moneyHandlers(deps: MembershipDependencies) {
     input,
   }: Args<OnCharge<{ paymentId: string }>>): Promise<Charge> {
     const { chargeId, paymentId } = input.params;
-    const charge = await holdOne(tx, chargeId);
+    const charge = await holdOne(tx, context, chargeId);
     const entries = await paymentsOf(tx, chargeId);
     const entry = entries.find((payment) => payment.id === paymentId);
     if (entry === undefined || entry.kind === 'correction') throw deps.notFound();

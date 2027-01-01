@@ -39,6 +39,8 @@ const HANDLERS = [
   // Reads alone: the approvals a version or a run has, and the types they are read with.
   'modules/finance/src/server/approvals.ts',
   'modules/finance/src/server/context.ts',
+  // And who has approved a run or its bank details, to say who still could (#1138).
+  'modules/finance/src/server/independence.ts',
   // Subject access lists the column that names a version's request, and reads it alone.
   'modules/finance/src/server/subject-data.ts',
   // Money owed (ADR 0073): a member asks to write off what is left, approves,

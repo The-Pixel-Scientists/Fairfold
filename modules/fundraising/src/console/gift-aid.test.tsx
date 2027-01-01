@@ -222,6 +222,7 @@ const declaration: Declaration = {
   endedOn: null,
   keepUntil: null,
   recordedAt: '2026-12-01T09:00:00.000Z',
+  updatedAt: '2026-12-01T09:00:00.000Z',
 };
 
 const supporter = (change: Partial<Supporter> = {}): Supporter => ({

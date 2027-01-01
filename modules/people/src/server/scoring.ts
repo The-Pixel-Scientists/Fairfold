@@ -30,6 +30,7 @@ import {
   type PeopleDependencies,
   type Tx,
 } from './context.ts';
+import { NEVER } from './last-changes.ts';
 import { candidateRows, moving, type CandidateRow } from './moves.ts';
 import {
   doesStep,
@@ -68,7 +69,7 @@ export const isToScore = ({ standing }: MyScoring['candidates'][number]): boolea
 
 export function scoringHandlers(deps: PeopleDependencies) {
   const { refuse, field } = helpers(deps);
-  const { hold } = moving(deps);
+  const { hold, jobsAppliedFor, notApplied } = moving(deps);
   const { toCandidate } = candidateHandlers(deps);
 
   async function listMyScoring({ tx, context }: Args<unknown>): Promise<MyScoringList> {
@@ -80,7 +81,10 @@ export function scoringHandlers(deps: PeopleDependencies) {
       .where('p.membership_id', '=', context.membership.id)
       .where('v.status', 'in', ['open', 'closed'])
       .execute();
-    const vacancyIds = mine.map((row) => row.vacancy_id);
+    const applied = await jobsAppliedFor(tx, context);
+    const vacancyIds = mine.flatMap((row) =>
+      applied.includes(row.vacancy_id) ? [] : [row.vacancy_id],
+    );
     if (vacancyIds.length === 0) return { scoring: [] };
     const vacancies = await readVacancies(tx, vacancyIds);
     const candidates = await candidateRows(tx)
@@ -180,6 +184,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
     if (vacancy === undefined || member === undefined || !doesStep(member, step)) {
       throw deps.notFound();
     }
+    await notApplied(tx, context, [row]);
     // A candidate not at the step yet is not the panel's to read.
     const own = (await readSheets(tx, [row.id])).get(row.id) ?? [];
     if (
@@ -276,6 +281,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
               comment: sheet.comment,
             })),
       nextId: (left?.find((one) => one.number > row.number) ?? left?.[0])?.id ?? null,
+      updatedAt: iso(mine?.changedAt ?? NEVER),
     };
     return page;
   }
@@ -394,6 +400,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
     const member = ((await readPanels(tx, [row.vacancy_id])).get(row.vacancy_id) ?? []).find(
       (one) => one.membership_id === context.membership.id,
     );
+    await notApplied(tx, context, [row]);
     const reads =
       vacancy !== undefined &&
       (['sift', 'interview'] as const).some(
@@ -412,6 +419,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
   }: Args<{ params: { candidateId: string; sheetId: string } }>): Promise<Candidate> {
     const { candidateId, sheetId } = input.params;
     const row = await hold(tx, candidateId);
+    await notApplied(tx, context, [row]);
     const sheet = ((await readSheets(tx, [candidateId])).get(candidateId) ?? []).find(
       (one) => one.id === sheetId,
     );
@@ -441,6 +449,7 @@ export function scoringHandlers(deps: PeopleDependencies) {
     const { step } = input.query;
     const vacancy = (await readVacancies(tx, [vacancyId])).get(vacancyId);
     if (vacancy === undefined) throw deps.notFound();
+    await notApplied(tx, context, [{ vacancy_id: vacancyId }]);
     const criteria = usedAt((await readCriteria(tx, [vacancyId])).get(vacancyId) ?? [], step);
     const panel = (await readPanels(tx, [vacancyId])).get(vacancyId) ?? [];
     const at = await candidateRows(tx)

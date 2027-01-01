@@ -127,6 +127,10 @@
         ],
         "canChangeGrade": true,
         "canLeave": true,
+        "leaving": {
+          "paid": [],
+          "places": []
+        },
         "certificate": true,
         "directory": {
           "shown": true,
@@ -138,7 +142,8 @@
           "interestIds": [
             "00000000-0000-4000-8000-000000000189",
             "00000000-0000-4000-8000-000000000270"
-          ]
+          ],
+          "updatedAt": "2026-12-01T09:00:00.000Z"
         }
       },
       {
@@ -229,6 +234,10 @@
         ],
         "canChangeGrade": true,
         "canLeave": true,
+        "leaving": {
+          "paid": [],
+          "places": []
+        },
         "certificate": true,
         "directory": {
           "shown": true,
@@ -240,7 +249,8 @@
           "interestIds": [
             "00000000-0000-4000-8000-000000000270",
             "00000000-0000-4000-8000-000000000274"
-          ]
+          ],
+          "updatedAt": "2026-12-01T09:00:00.000Z"
         }
       }
     ],
@@ -352,9 +362,11 @@
             "dueOn": "2026-09-28",
             "doneOn": null,
             "cameOfIt": "",
-            "id": "00000000-0000-4000-8000-000000000279"
+            "id": "00000000-0000-4000-8000-000000000279",
+            "updatedAt": "2026-12-01T09:00:00.000Z"
           }
-        ]
+        ],
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       "activities": [
         {
@@ -369,7 +381,8 @@
           "learned": "They let people choose for themselves, and waste half of what we do.",
           "goalId": "00000000-0000-4000-8000-000000000279",
           "fromEvent": false,
-          "files": []
+          "files": [],
+          "updatedAt": "2026-12-01T09:00:00.000Z"
         },
         {
           "id": "00000000-0000-4000-8000-000000000281",
@@ -383,7 +396,8 @@
           "learned": "Headings are not decoration. I have redone our two busiest leaflets.",
           "goalId": null,
           "fromEvent": false,
-          "files": []
+          "files": [],
+          "updatedAt": "2026-12-01T09:00:00.000Z"
         },
         {
           "id": "00000000-0000-4000-8000-000000000282",
@@ -397,7 +411,8 @@
           "learned": "Chairing is mostly deciding what not to talk about.",
           "goalId": null,
           "fromEvent": false,
-          "files": []
+          "files": [],
+          "updatedAt": "2026-12-01T09:00:00.000Z"
         },
         {
           "id": "00000000-0000-4000-8000-000000000283",
@@ -411,7 +426,8 @@
           "learned": "",
           "goalId": "00000000-0000-4000-8000-000000000279",
           "fromEvent": false,
-          "files": []
+          "files": [],
+          "updatedAt": "2026-12-01T09:00:00.000Z"
         }
       ]
     },

@@ -11,12 +11,16 @@ import type { ReviewStatus } from '../contracts/index.ts';
 import { DEVELOPMENT_PATH, MEMBERSHIP_SETTINGS_PATH, REVIEWS_PATH } from './paths.ts';
 import { reviewWords } from './words.ts';
 
+/** What members logged is read from their records, and the reviews are not. */
+export const useReadsDevelopment = () => useCan('membership.records.read');
+
 export function DevelopmentNav() {
+  const reads = useReadsDevelopment();
   return (
     <SectionTabs
       label="Development pages"
       sections={[
-        { to: DEVELOPMENT_PATH, label: 'What members logged' },
+        ...(reads ? [{ to: DEVELOPMENT_PATH, label: 'What members logged' }] : []),
         { to: REVIEWS_PATH, label: 'Reviews' },
       ]}
     />

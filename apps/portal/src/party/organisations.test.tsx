@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { identifierSchemeIds, partyMessages } from '@pixel-scientists/party/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { problem, stubApi } from '../testing/api.ts';
+import { changedSince, openedAts, problem, stubApi } from '../testing/api.ts';
 import {
   ORGANISATION_ID,
   OTHER_ORGANISATION_ID,
+  SAVED_AT,
   created,
   ok,
   organisation,
@@ -360,6 +362,29 @@ describe('adding an organisation', () => {
 });
 
 describe('changing an organisation', () => {
+  it('says that only the funder can take a saved number away, and offers no button that would not', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      ...signedIn,
+      ...free,
+      [`GET ${ONE}`]: ok(
+        organisation({ identifiers: [{ scheme: 'GB-CHC', identifier: '1234567' }] }),
+      ),
+    });
+    openPortal(`/northfield/organisations/${ORGANISATION_ID}`);
+
+    const first = within(await screen.findByRole('group', { name: 'Number 1' }));
+    expect(first.getByText('Registered charity in England and Wales')).toBeTruthy();
+    expect(first.getByText(/To take it away, ask the funder\./)).toBeTruthy();
+    expect(first.queryByRole('button')).toBeNull();
+    expect(first.queryByRole('combobox')).toBeNull();
+    expect(first.getByRole<HTMLInputElement>('textbox', { name: 'Number' }).value).toBe('1234567');
+
+    // One added here and not saved yet can still be taken off.
+    await user.click(screen.getByRole('button', { name: 'Add another number' }));
+    expect(screen.getByRole('button', { name: 'Remove number 2' })).toBeTruthy();
+  });
+
   it('shows what is saved, with its numbers, and saves a change', async () => {
     const user = userEvent.setup();
     const sent = stubApi({
@@ -377,9 +402,7 @@ describe('changing an organisation', () => {
     ).toBe('Eastmere Community Garden');
     expect((choice('Type of organisation') as HTMLSelectElement).value).toBe('registered_charity');
     const group = screen.getByRole('group', { name: 'Number 1' });
-    expect(
-      within(group).getByRole<HTMLSelectElement>('combobox', { name: 'Type of number' }).value,
-    ).toBe('GB-CHC');
+    expect(within(group).getByText('Registered charity in England and Wales')).toBeTruthy();
     expect(within(group).getByRole<HTMLInputElement>('textbox', { name: 'Number' }).value).toBe(
       '1187654',
     );
@@ -399,6 +422,33 @@ describe('changing an organisation', () => {
       identifiers: [{ scheme: 'GB-CHC', identifier: '1187654' }],
     });
     expect(await screen.findByText('Your organisation details are saved.')).toBeTruthy();
+  });
+
+  it('says so when the funder changed it first, keeps what was typed, and saves on a second press', async () => {
+    const user = userEvent.setup();
+    let tries = 0;
+    stubApi({
+      ...signedIn,
+      ...free,
+      [`GET ${ONE}`]: ok(organisation()),
+      [`PUT ${ONE}`]: () => {
+        tries += 1;
+        return tries === 1 ? changedSince : ok(organisation());
+      },
+      [LIST]: organisationList(organisation()),
+    });
+    openPortal(`/northfield/organisations/${ORGANISATION_ID}`);
+
+    await user.type(await screen.findByRole('textbox', { name: 'Organisation name' }), ' Trust');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect((box('Organisation name') as HTMLInputElement).value).toBe(
+      'Eastmere Community Garden Trust',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await heading('Your organisations');
+    expect(openedAts(`PUT ${ONE}`)).toEqual([SAVED_AT, null]);
   });
 
   it('says it cannot find an organisation that is not the person’s, and offers the list', async () => {

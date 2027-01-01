@@ -165,7 +165,7 @@ function Warnings({ view, fellowship, today }: PartProps) {
 }
 
 function Figures({ view, fellowship }: PartProps) {
-  const next = fellowship.reviews.find((review) => review.held === null);
+  const next = fellowship.reviews.find((review) => review.held === null && !review.calledOff);
   const moved = fellowship.endsOn !== fellowship.firstEndsOn;
   return (
     <Stats
@@ -225,8 +225,8 @@ function ReviewsPanel({ fellowship, open, setOpen, form, canChange, today }: Par
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <strong className="font-medium text-ink">{review.title}</strong>
                   {review.held === null ? (
-                    <Tag tone={review.overdue ? 'danger' : 'info'}>
-                      {review.overdue ? 'Overdue' : 'Planned'}
+                    <Tag tone={review.calledOff ? 'neutral' : review.overdue ? 'danger' : 'info'}>
+                      {review.calledOff ? 'Called off' : review.overdue ? 'Overdue' : 'Planned'}
                     </Tag>
                   ) : (
                     <Tag tone={outcomeTones[review.held.outcome] ?? 'neutral'}>
@@ -236,7 +236,9 @@ function ReviewsPanel({ fellowship, open, setOpen, form, canChange, today }: Par
                 </span>
                 <span className="text-sm text-muted">
                   {review.held === null
-                    ? `Due ${formatDate(review.dueOn)}`
+                    ? review.calledOff
+                      ? `Was due ${formatDate(review.dueOn)}, after the last day`
+                      : `Due ${formatDate(review.dueOn)}`
                     : `Held ${formatDate(review.held.on)}, recorded by ${nameOf(review.held.recordedBy.name)}`}
                 </span>
                 {review.held !== null && review.held.note !== '' && (
@@ -449,10 +451,14 @@ function ChangesPanel({ fellowship, open, setOpen, form, canChange, today }: Par
       cell: (change) => (
         <span className="block min-w-28 whitespace-normal">
           {formatDate(change.effectiveOn)}
-          {change.expectedBackOn !== null && (
-            <span className="block text-sm text-muted">
-              Expected back {formatDate(change.expectedBackOn)}
-            </span>
+          {change.kind === 'pause' && ended && change.effectiveOn > fellowship.endsOn ? (
+            <span className="block text-sm text-muted">Called off by the early end</span>
+          ) : (
+            change.expectedBackOn !== null && (
+              <span className="block text-sm text-muted">
+                Expected back {formatDate(change.expectedBackOn)}
+              </span>
+            )
           )}
         </span>
       ),
@@ -571,12 +577,12 @@ function DetailsPanel({ view, fellowship, open, setOpen, form, canChange }: Part
   );
 }
 
-function History({ submissionId }: { submissionId: string }) {
+function History({ submissionId, currency }: { submissionId: string; currency: string }) {
   const load = useCallback(
     (query: RecordHistoryQuery) => call(getSubmissionHistory, { params: { submissionId }, query }),
     [submissionId],
   );
-  return <RecordHistory load={load} what="this fellowship" />;
+  return <RecordHistory load={load} what="this fellowship" currency={currency} />;
 }
 
 function Whole({ submissionId, loaded }: { submissionId: string; loaded: FellowshipView }) {
@@ -686,7 +692,7 @@ function Whole({ submissionId, loaded }: { submissionId: string; loaded: Fellows
         <div className="flex flex-col gap-6">
           <DetailsPanel {...props} />
           <PeoplePanel {...props} />
-          <History key={saves} submissionId={submissionId} />
+          <History key={saves} submissionId={submissionId} currency={view.stipend.currency} />
         </div>
       </div>
     </div>

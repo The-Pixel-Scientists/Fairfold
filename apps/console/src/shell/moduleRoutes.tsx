@@ -2,14 +2,21 @@
 
 import { modules } from '@pixel-scientists/domain/platform';
 import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
-import { EmptyState, NotFoundPage, PageHeading, useSession } from '@pixel-scientists/ui';
+import {
+  EmptyState,
+  LoadingState,
+  NotFoundPage,
+  PageHeading,
+  useNavigate,
+  useSession,
+} from '@pixel-scientists/ui';
 import type { RouteDefinition } from '@pixel-scientists/ui';
 import { lazy, useEffect } from 'react';
 
 import { consoleModules } from '../modules.ts';
 import type { ConsoleModule } from '../modules.ts';
 import { titleSuffix } from '../product.ts';
-import { moduleItem, visibleItems } from './navigation.ts';
+import { hasTool, moduleItem, visibleItems } from './navigation.ts';
 import { screens } from './screens.ts';
 
 function NoScreens({ label }: { label: string }) {
@@ -37,6 +44,25 @@ function Hidden() {
   return <NotFoundPage />;
 }
 
+/**
+ * For a member who may not read the tool's first page and may read another:
+ * an address typed, or a link above a page inside the tool, still opens the
+ * tool on a page that is theirs (#1188).
+ */
+function GoOn({ to, label }: { to: string; label: string }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    // After the router has shown this address, so the one that replaces it is the last it hears of.
+    const timer = setTimeout(() => {
+      navigate(to, { replace: true });
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [navigate, to]);
+  return <LoadingState label={`Opening ${label}`} />;
+}
+
 /** The tool's code is fetched only once the session shows the tool to this member. */
 function pageFor(entry: ConsoleModule, load: NonNullable<ConsoleModule['load']>) {
   const item = moduleItem(entry);
@@ -51,10 +77,12 @@ function pageFor(entry: ConsoleModule, load: NonNullable<ConsoleModule['load']>)
   });
   return function ModulePage() {
     const { state } = useSession();
-    return state.status === 'ready' && visibleItems(state.session, [item]).length > 0 ? (
+    if (state.status !== 'ready' || !hasTool(state.session, entry.id)) return <Hidden />;
+    const [link] = visibleItems(state.session, [item]);
+    return link === undefined || link.to === entry.path ? (
       <Entry />
     ) : (
-      <Hidden />
+      <GoOn to={link.to} label={label} />
     );
   };
 }
@@ -90,7 +118,6 @@ export function toolRoutes(
 ): RouteDefinition[] {
   const entry = consoleModules.find((module) => module.id === id);
   if (entry === undefined) throw new Error(`The ${id} module has no console entry.`);
-  const item = moduleItem(entry);
   return routes
     .filter((route) => route.path !== entry.path)
     .map(({ component, load, ...route }) => {
@@ -98,11 +125,7 @@ export function toolRoutes(
       const Page = load === undefined ? component : lazy(load);
       function ToolPage() {
         const { state } = useSession();
-        return state.status === 'ready' && visibleItems(state.session, [item]).length > 0 ? (
-          <Page />
-        ) : (
-          <Hidden />
-        );
+        return state.status === 'ready' && hasTool(state.session, id) ? <Page /> : <Hidden />;
       }
       return { ...route, load: () => Promise.resolve({ default: ToolPage }) };
     });

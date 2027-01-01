@@ -9,6 +9,7 @@
 
 import {
   clockRefusalMessages,
+  privacyMessages,
   rightsRequestClock,
   type ClockEvent,
   type ClockRefusal,
@@ -45,6 +46,7 @@ export interface Change {
   readonly on: string;
   readonly reason: string;
   readonly months?: 1 | 2;
+  readonly stopMarketing?: boolean | undefined;
 }
 
 const TABLE = 'privacy.rights_request';
@@ -58,7 +60,7 @@ export function clockHandlers(deps: PrivacyDependencies) {
       input,
     }: Args<RequestParams & { body: Change }>): Promise<RightsRequest> => {
       const { requestId } = input.params;
-      const { on, reason, months } = input.body;
+      const { on, reason, months, stopMarketing } = input.body;
       const found = await readRequestRow(tx, requestId, 'update');
       if (found === undefined) throw deps.notFound();
 
@@ -82,6 +84,13 @@ export function clockHandlers(deps: PrivacyDependencies) {
         throw dateRefusals.has(clock.refusal)
           ? deps.refuse(400, message, [{ field: 'body.on', message }])
           : deps.refuse(409, message);
+      }
+
+      // The law gives an objection to marketing no exceptions, so closing one says whether it was.
+      const objection = kind === 'closed' && reason === 'completed' && found.kind === 'objection';
+      if (objection && stopMarketing === undefined) {
+        const message = privacyMessages.stopMarketing;
+        throw deps.refuse(400, message, [{ field: 'body.stopMarketing', message }]);
       }
 
       const db = privacyDb(tx);
@@ -122,6 +131,9 @@ export function clockHandlers(deps: PrivacyDependencies) {
           [`${TABLE}.due_on`]: { before: found.due_on, after: clock.dueOn },
         },
       });
+      if (objection && stopMarketing === true) {
+        await deps.stopMarketing(tx, context, found.subject_person_id);
+      }
       // Whoever sent it from the portal hears that its dates have changed, unless they did it.
       if (found.sent_by !== null && found.sent_by !== context.membership.id) {
         await tellSender(deps, tx, context, { requestId, sentBy: found.sent_by, today: env.today });

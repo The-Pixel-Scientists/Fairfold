@@ -66,6 +66,8 @@ export interface FinderContext {
       readonly action: FinderAuditAction | 'party.person.created';
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
       readonly subjectPartyId?: string;
     }): Promise<void>;
   };
@@ -208,6 +210,26 @@ export function changesBetween(
   }
   return changes;
 }
+
+/** What long text said before, for a record's own history (ADR 0141): only what changed, and had words. */
+export function earlierWords(
+  table: string,
+  before: Readonly<Record<string, unknown>>,
+  after: Readonly<Record<string, unknown>>,
+  columns: readonly string[],
+): Record<string, string> {
+  return Object.fromEntries(
+    columns.flatMap((column) => {
+      const said = before[column];
+      return typeof said === 'string' && said !== after[column]
+        ? [[`${table}.${column}`, said]]
+        : [];
+    }),
+  );
+}
+
+/** When something nobody has saved yet last changed, so that the first save is checked too (ADR 0089). */
+export const NEVER = new Date(0);
 
 const DAY_MS = 86_400_000;
 /** Whole days from `from` to `to`, below 0 where `to` has passed. */

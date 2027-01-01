@@ -61,7 +61,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
   const receipts = receiptRules(deps);
 
   /** The caller's own volunteer row, or null for someone who has never volunteered. */
-  async function me(tx: Tx, context: VolunteersContext) {
+  async function me(tx: Tx, context: Pick<VolunteersContext, 'session'>) {
     const personId = await deps.personFor(tx, context.session.userId);
     if (personId === null) return null;
     const row = await volunteersDb(tx)
@@ -489,6 +489,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
         'h.status',
         'h.return_note',
         'h.booking_id',
+        'h.updated_at',
       ])
       .where('h.volunteer_id', '=', volunteerId)
       .orderBy('h.worked_on', 'desc')
@@ -514,6 +515,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
         status: row.status as MyHours['entries'][number]['status'],
         returnNote: row.return_note,
         fromShift: row.booking_id !== null,
+        updatedAt: iso(row.updated_at),
       })),
       minutes: total('confirmed'),
       minutesWaiting: total('logged'),
@@ -555,7 +557,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
   }: Args<{ params: { hoursId: string } }>): Promise<MyHours> {
     const volunteerId = await mine(tx, context);
     const row = await hours.open(tx, input.params.hoursId, volunteerId);
-    await hours.remove(tx, context, row.id);
+    await hours.remove(tx, context, row);
     return toHours(tx, volunteerId);
   }
 
@@ -585,6 +587,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
         eb.cast<string | null>('paid_on', 'text').as('paid_on'),
         'note',
         'return_note',
+        'updated_at',
       ])
       .where('volunteer_id', '=', volunteerId)
       .orderBy('created_at', 'desc')
@@ -614,6 +617,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
           amountMinor: line.amountMinor,
         })),
         receipts: [...(files.get(row.id) ?? [])],
+        updatedAt: iso(row.updated_at),
       })),
     };
   }
@@ -655,6 +659,29 @@ export function portalHandlers(deps: VolunteersDependencies) {
     return toClaims(tx, volunteerId);
   }
 
+  /**
+   * When hours or a claim of the caller's own last changed, held for the save
+   * (ADR 0089). Anybody else's reads as missing, as it does to the save.
+   */
+  const changeOfMine =
+    (table: 'volunteers.hours' | 'volunteers.expense_claim') =>
+    async (tx: Tx, session: VolunteersContext['session'], id: string): Promise<Date | null> => {
+      const own = await me(tx, { session });
+      if (own === null) return null;
+      const row = await volunteersDb(tx)
+        .selectFrom(table)
+        .select('updated_at')
+        .where('id', '=', id)
+        .where('volunteer_id', '=', own.id)
+        .forUpdate()
+        .executeTakeFirst();
+      return row?.updated_at ?? null;
+    };
+  const changed = {
+    hours: changeOfMine('volunteers.hours'),
+    claim: changeOfMine('volunteers.expense_claim'),
+  };
+
   /** A claim of the caller's own, held for change, or the answer a missing one gets. */
   const myClaim = async (tx: Tx, context: VolunteersContext, claimId: string) =>
     claims.lock(tx, claimId, await mine(tx, context));
@@ -695,6 +722,7 @@ export function portalHandlers(deps: VolunteersDependencies) {
   }
 
   return {
+    changed,
     getMyVolunteering,
     getApplyState,
     applyToVolunteer,

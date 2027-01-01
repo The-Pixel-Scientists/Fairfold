@@ -38,6 +38,7 @@ import { cameAs } from './event-reads.ts';
 import { ownMemberships } from './own.ts';
 import { portalHandlers } from './portal.ts';
 import { memberReads, type MemberRow } from './rows.ts';
+import { activityChanges, evidenceChange } from './sent-back.ts';
 import { inUse, readLists, type RulesRow } from './settings.ts';
 import { developmentYear, developmentYearFrom, yearOf } from './terms.ts';
 
@@ -319,6 +320,15 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
     goal_id: body.goalId,
   });
 
+  /** The figures of an activity, with its kind by name, for the audit log. */
+  async function figuresOf(
+    tx: Tx,
+    { kindId, doneOn, amount }: Pick<ActivityInput, 'kindId' | 'doneOn' | 'amount'>,
+  ) {
+    const kind = (await readLists(tx)).find(({ id }) => id === kindId)?.name ?? null;
+    return { kind, doneOn, amount };
+  }
+
   /** Checks an activity comes from an event the caller was at, and has not logged. */
   async function checkBooking(tx: Tx, own: Mine, bookingId: string): Promise<void> {
     const db = membershipDb(tx);
@@ -364,7 +374,11 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
       }))
       .returning('id')
       .executeTakeFirstOrThrow();
-    await context.audit.record({ action: 'membership.activity.logged', entityId: id });
+    await context.audit.record({
+      action: 'membership.activity.logged',
+      entityId: id,
+      changes: activityChanges(null, await figuresOf(tx, body)),
+    });
     return toMine(tx, own, own.year);
   }
 
@@ -373,13 +387,18 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
     const { row } = await mine(tx, context);
     const activity = await membershipDb(tx)
       .selectFrom('membership.activity')
-      .select((eb) => ['id', 'kind_id', eb.cast<string>('done_on', 'text').as('done_on')])
+      .select((eb) => ['id', 'kind_id', 'amount', eb.cast<string>('done_on', 'text').as('done_on')])
       .where('id', '=', activityId)
       .where('member_id', '=', row.id)
       .executeTakeFirst();
     if (activity === undefined) throw deps.notFound();
     const own = await change(tx, context, yearHolding(activity.done_on));
-    return { ...own, activity };
+    const was = await figuresOf(tx, {
+      kindId: activity.kind_id,
+      doneOn: activity.done_on,
+      amount: Number(activity.amount),
+    });
+    return { ...own, activity, was };
   }
 
   async function saveMyActivity({
@@ -389,7 +408,7 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
   }: Args<OnActivity & { body: ActivityInput }>): Promise<MyDevelopment> {
     const { activityId } = input.params;
     const { body } = input;
-    const { activity } = await holdActivity(tx, context, activityId);
+    const { activity, was } = await holdActivity(tx, context, activityId);
     // It may move to another year, which has to be open too.
     const own = await change(tx, context, yearHolding(body.doneOn));
     await checkActivity(tx, own, own.year, body, activity.kind_id);
@@ -398,7 +417,11 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
       .set({ ...activityValues(body), updated_by: context.membership.id })
       .where('id', '=', activityId)
       .execute();
-    await context.audit.record({ action: 'membership.activity.changed', entityId: activityId });
+    await context.audit.record({
+      action: 'membership.activity.changed',
+      entityId: activityId,
+      changes: activityChanges(was, await figuresOf(tx, body)),
+    });
     return toMine(tx, own, own.year);
   }
 
@@ -410,21 +433,26 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
     const { activityId } = input.params;
     const own = await holdActivity(tx, context, activityId);
     const db = membershipDb(tx);
-    await context.audit.record({ action: 'membership.activity.removed', entityId: activityId });
+    await context.audit.record({
+      action: 'membership.activity.removed',
+      entityId: activityId,
+      changes: activityChanges(own.was, null),
+    });
     await db.deleteFrom('membership.evidence').where('activity_id', '=', activityId).execute();
     await db.deleteFrom('membership.activity').where('id', '=', activityId).execute();
     return toMine(tx, own, own.year);
   }
 
+  /** The day of the activity, where there is room for another file with it. */
   async function checkRoom(
     tx: Tx,
     context: MembershipContext,
     activityId: string,
-  ): Promise<MemberRow> {
-    const { row } = await holdActivity(tx, context, activityId);
+  ): Promise<string> {
+    const { activity } = await holdActivity(tx, context, activityId);
     const files = (await evidenceOf(tx, [activityId])).get(activityId) ?? [];
     if (files.length >= MAX_EVIDENCE) throw refuse('evidenceFull');
-    return row;
+    return activity.done_on;
   }
 
   async function addMyEvidence({
@@ -434,7 +462,7 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
   }: Args<OnActivity & { body: { name: string; bytes: Uint8Array } }>): Promise<FileView> {
     const { activityId } = input.params;
     const { name, bytes } = input.body;
-    await checkRoom(tx, context, activityId);
+    const doneOn = await checkRoom(tx, context, activityId);
     const result = await context.files.store({
       name,
       bytes,
@@ -463,7 +491,11 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
       }))
       .returning('id')
       .executeTakeFirstOrThrow();
-    await context.audit.record({ action: 'membership.evidence.added', entityId: id });
+    await context.audit.record({
+      action: 'membership.evidence.added',
+      entityId: id,
+      changes: evidenceChange(doneOn, true),
+    });
     return result.file;
   }
 
@@ -510,8 +542,12 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
     input,
   }: Args<OnActivity<{ fileId: string }>>): Promise<undefined> {
     const id = await ownEvidence(tx, context, input.params);
-    await holdActivity(tx, context, input.params.activityId);
-    await context.audit.record({ action: 'membership.evidence.removed', entityId: id });
+    const { activity } = await holdActivity(tx, context, input.params.activityId);
+    await context.audit.record({
+      action: 'membership.evidence.removed',
+      entityId: id,
+      changes: evidenceChange(activity.done_on, false),
+    });
     await membershipDb(tx).deleteFrom('membership.evidence').where('id', '=', id).execute();
     return undefined;
   }

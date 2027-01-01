@@ -8,6 +8,11 @@ settings** above the page to see the list. Modules have their
 [own page](modules.md). [Single sign-on](single-sign-on.md) joins the list
 once this version serves it.
 
+Somebody who may record exchange rates, such as a person who prepares or
+approves payments, finds **Settings** in their menu too. It opens
+**Currencies**, where they can record a rate. Only an administrator can choose
+the currencies you award in.
+
 ## Change your funder's details
 
 1. Choose **Settings**, then **General**.
@@ -55,8 +60,12 @@ Each person can choose their own for the screens they see:
 
 Bank holidays and any other day your organisation is closed. A deadline
 counted in working days moves past them as it moves past a weekend: today
-that is a data protection request's deadline. Fairfold has no country's
-holidays built in, so add your own a year or two ahead.
+that is a data protection request's deadline, and the wait before a payee's
+new bank details can be used. A day off added later does not change a wait
+that has already begun. Fairfold does not tell the payee that their bank
+details are changing, so whoever approves the change rings them first, on a
+number you already held. Fairfold has no country's holidays built in, so add
+your own a year or two ahead.
 
 1. Choose **Settings**, then **General**.
 2. Under **Days off**, enter a date in **Add a day off** and choose **Add day
@@ -64,7 +73,20 @@ holidays built in, so add your own a year or two ahead.
 3. To take one off the list, choose **Remove** beside it.
 
 Days that have passed stay on the list, so a deadline already counted across
-one does not move. A funder keeps at most 400 days off.
+one does not move. A funder keeps at most 400 days off, none before 2000.
+
+## Choose how many people must approve
+
+In **Settings**, **Approvals**, choose how many people must approve each
+thing, such as a payment run. A change applies to approvals asked for from
+then on. If fewer people than that have a role that lets them approve it, the
+page says so, because nothing could be approved. Approving takes two
+permissions, and only people who have both count. See
+[What goes with what](team-and-roles.md#what-goes-with-what).
+
+If you keep **Delegated authority** in Governance, a rule there for the same
+kind of approval decides instead of the number here. The page says so beside
+each one, with what the rules ask at each amount.
 
 ## Use your own words
 
@@ -79,7 +101,7 @@ organisation names these differently, so you can replace any of them.
    do. Leave a box empty to keep the shipped word.
    - **Roles**: what you call the people who use Fairfold, such as "Grants
      officer" in place of "Programme manager". A role keeps its permissions
-     whatever you call it.
+     whatever you call it. It cannot take the name of a role you made yourself.
    - **Decisions**: what your team calls each outcome of an application.
    - **What applicants are told**: the status an applicant sees beside their
      application, such as "Funded" in place of "Awarded".

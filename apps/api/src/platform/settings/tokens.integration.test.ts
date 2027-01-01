@@ -167,6 +167,7 @@ describe('saving tokens', () => {
       preset: 'standard',
       hasLogo: false,
       tokens: rounder,
+      updatedAt: expect.any(String) as string,
     });
 
     const [version] = await versions(tenantA, 'platform.theme');
@@ -221,6 +222,7 @@ describe('going back to the preset', () => {
       preset: 'rounded',
       hasLogo: false,
       tokens: null,
+      updatedAt: expect.any(String) as string,
     });
     expect(await storedTokens(tenantA)).toEqual([null]);
     const all = await versions(tenantA, 'platform.theme');

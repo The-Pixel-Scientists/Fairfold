@@ -53,7 +53,9 @@ import {
   submitRun,
   undoReturn,
 } from './loaders.ts';
-import { PAYMENTS_PATH, payeePath, remittancePath } from './paths.ts';
+import { leftOutOf } from './left-out.ts';
+import { PayeeLink } from './owed-parts.tsx';
+import { PAYMENTS_PATH, remittancePath, runPath } from './paths.ts';
 import { runTones } from './PaymentsPage.tsx';
 import { ChoiceForm, Said } from './Said.tsx';
 import { useAction } from './useAction.ts';
@@ -105,6 +107,8 @@ const itemColumnsIn = (
   returns: Returns | null,
   /** Takes a payment out of the run, where the run is a draft and the member prepares runs. */
   leaveOut: ((item: PaymentRunItem) => void) | null,
+  /** Whether the run is still to be paid, so what is wrong with a payment can be put right. */
+  open: boolean,
 ): readonly Column<PaymentRunItem>[] => [
   {
     key: 'payee',
@@ -113,14 +117,38 @@ const itemColumnsIn = (
     cell: (item) => (
       <>
         <span className="flex max-w-96 min-w-40 flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal @4xl:max-w-140">
-          <Link to={payeePath(item.payeePartyId)} className="min-w-0 wrap-break-word">
+          <PayeeLink partyId={item.payeePartyId} className="min-w-0 wrap-break-word">
             {item.payeeName}
-          </Link>
+          </PayeeLink>
+          {open && item.sanctions !== null && (
+            <Tag tone={item.sanctions === 'confirmed' ? 'danger' : 'warning'}>
+              {item.sanctions === 'confirmed'
+                ? 'Confirmed sanctions match'
+                : 'Possible sanctions match'}
+            </Tag>
+          )}
+          {open && item.offerWithdrawn && <Tag tone="danger">Offer withdrawn</Tag>}
           {item.newAccount && <Tag tone="warning">First payment to this account</Tag>}
+          {item.sameDetailsElsewhere && (
+            <Tag tone="warning">Another payee has used this account</Tag>
+          )}
           {item.paysAgain?.sameDetails === true && (
             <Tag tone="warning">Same details it came back from</Tag>
           )}
+          {item.earlierFile !== null && <Tag tone="warning">In an earlier payment file</Tag>}
+          {item.changeWaiting && <Tag tone="warning">New details waiting for approval</Tag>}
         </span>
+        {item.payeeNameNow !== null && (
+          <span className="block max-w-80 text-sm wrap-break-word whitespace-normal text-muted">
+            Now called {item.payeeNameNow}.
+          </span>
+        )}
+        {item.earlierFile !== null && (
+          <span className="block max-w-80 text-sm whitespace-normal text-muted">
+            Was in a payment file saved on {formatTime(item.earlierFile.savedAt)}, for{' '}
+            <Link to={runPath(item.earlierFile.runId)}>a run that was cancelled</Link>.
+          </span>
+        )}
         {item.paysAgain !== null && (
           <span className="block max-w-80 text-sm whitespace-normal text-muted">
             Pays again what came back on {formatDate(item.paysAgain.cameBackOn)}:{' '}
@@ -519,9 +547,11 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
           </>
         ) : (
           <p className="text-body text-muted">
-            {canApprove
-              ? 'This run is waiting for another approver: you made it, or you have already approved it.'
-              : 'This run is waiting for its approvers.'}
+            {!canApprove
+              ? 'This run is waiting for its approvers.'
+              : run.approval?.needsAuthority === true
+                ? 'This run needs the approval of someone who holds the delegated authority for its total, which you do not.'
+                : 'This run is waiting for another approver: you made it, or you have already approved it.'}
           </p>
         )}
         {cancel}
@@ -533,7 +563,13 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
     const again = run.status === 'released';
     return (
       <>
-        {run.releaseProblem !== null ? null : canRelease ? (
+        {run.releaseProblem !== null ? (
+          !canPrepare && (
+            <p className="text-body text-muted">
+              Someone who prepares payments has to cancel this run and make it again.
+            </p>
+          )
+        ) : canRelease ? (
           <>
             <p className="text-body text-ink">
               {again
@@ -579,6 +615,8 @@ function NextStep({ run, setRun, action, stepUp }: StepProps) {
   return (
     <p className="text-body text-muted">
       This run was cancelled. Its payments went back to waiting.
+      {run.items.length === 0 &&
+        ' The payments it held are not listed, because runs cancelled before version 1.2.3 did not keep them.'}
     </p>
   );
 }
@@ -589,12 +627,64 @@ const listOf = (names: readonly string[]): string =>
     ? (names[0] ?? '')
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 
+/** "Ann", "Ann or Bea", "Ann, Bea or Cal". */
+const eitherOf = (names: readonly string[]): string =>
+  names.length <= 1
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} or ${names.at(-1) ?? ''}`;
+
+/**
+ * Which payees hold the run up, who could approve it instead, and what to do
+ * where nobody can (#1138). Payees with the same answer share a sentence.
+ */
+function HeldUp({ run }: { run: PaymentRun }) {
+  const again = run.status === 'draft' ? '' : 'cancel this run, make it again and ';
+  const answers = Map.groupBy(run.heldUpBy, ({ approvers }) => eitherOf(approvers));
+  return [...answers].map(([approvers, held]) => {
+    const payees = listOf(held.map(({ payeeName }) => payeeName));
+    return (
+      <p key={approvers}>
+        {approvers === '' ? (
+          <>
+            {payees}: nobody else can approve a run that pays them. Everyone with that duty entered
+            or approved their bank details, made this run or has approved it already. To pay the
+            rest, {again}leave them out. To pay them too, give one more person a role that approves
+            payments.
+          </>
+        ) : run.status === 'approved' ? (
+          <>
+            {payees}: everyone who approved this run approved their bank details too. Cancel this
+            run, make it again and ask {approvers} to be one of its approvers. Or leave them out, so
+            that the rest can be paid.
+          </>
+        ) : (
+          <>
+            {payees}: the last approval has to come from {approvers}, who did not enter or approve
+            their bank details. Otherwise the run cannot be released.
+          </>
+        )}
+      </p>
+    );
+  });
+}
+
 function Run({ loaded }: { loaded: PaymentRun }) {
   const [run, setRun] = useState(loaded);
   const stepUp = useStepUp();
   const action = useAction(stepUp);
   const newAccounts = run.items.filter((item) => item.newAccount).length;
+  const withdrawn = run.items.filter((item) => item.offerWithdrawn).length;
   const sameDetails = run.items.filter((item) => item.paysAgain?.sameDetails === true).length;
+  const inEarlierFile = run.items.filter((item) => item.earlierFile !== null).length;
+  const changing = [
+    ...new Set(run.items.flatMap((item) => (item.changeWaiting ? [item.payeeName] : []))),
+  ];
+  const sanctioned = (standing: PaymentRunItem['sanctions']) => [
+    ...new Set(run.items.flatMap((item) => (item.sanctions === standing ? [item.payeeName] : []))),
+  ];
+  const [confirmed, possible] = [sanctioned('confirmed'), sanctioned('possible')];
+  const leftOut = leftOutOf(run.id);
+  const renamed = run.items.filter((item) => item.payeeNameNow !== null);
   const open = run.status !== 'paid' && run.status !== 'cancelled';
   const canRelease = useCan('finance.payment_runs.release');
   const canPrepare = useCan('finance.payment_runs.prepare');
@@ -710,7 +800,81 @@ function Run({ loaded }: { loaded: PaymentRun }) {
               : 'This run cannot be released'
           }
         >
-          {releaseProblemWords[run.releaseProblem]}
+          {run.releaseProblem === 'approvers_not_independent' && run.heldUpBy.length > 0 ? (
+            <HeldUp run={run} />
+          ) : (
+            releaseProblemWords[run.releaseProblem]
+          )}
+        </Notice>
+      )}
+      {(run.status === 'draft' || run.status === 'submitted') && run.heldUpBy.length > 0 && (
+        <Notice tone="warning" title="Who approves this run matters">
+          <HeldUp run={run} />
+        </Notice>
+      )}
+      {open && confirmed.length > 0 && (
+        <Notice tone="danger" title="A payee is confirmed as a sanctions match">
+          Due Diligence has confirmed that {listOf(confirmed)}{' '}
+          {confirmed.length === 1 ? 'matches' : 'match'} the sanctions list. Paying somebody under
+          sanctions can be an offence. Do not approve this run until whoever leads on due diligence
+          says that you may.
+        </Notice>
+      )}
+      {open && possible.length > 0 && (
+        <Notice tone="warning" title="A possible sanctions match is not settled">
+          {listOf(possible)} may match the sanctions list, and nobody has decided yet. Ask whoever
+          leads on due diligence to settle it before this run goes any further.
+        </Notice>
+      )}
+      {open && changing.length > 0 && (
+        <Notice tone="warning" title="New bank details are waiting for approval">
+          Someone has entered new bank details for {listOf(changing)}, and nobody has settled them
+          yet. This run pays the details in use now. Find out which are right before it goes any
+          further.
+        </Notice>
+      )}
+      {leftOut.length > 0 && (
+        <Notice tone="info" title={`${paymentsCount(leftOut.length)} left out of this run`}>
+          <p>They are still waiting. To pay those in another currency, make another run.</p>
+          <ul role="list" className="mt-2 flex flex-col gap-1">
+            {leftOut.map(({ id, payment, why }) => (
+              <li key={id}>
+                {payment === null
+                  ? 'A payment'
+                  : `${payment.payeeName}, ${pounds(payment.amountMinor, payment.currency)}`}
+                : {why.charAt(0).toLowerCase()}
+                {why.slice(1)}.
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      )}
+      {open && inEarlierFile > 0 && (
+        <Notice tone="warning" title="Already in an earlier payment file">
+          {paymentsCount(inEarlierFile)} in this run {inEarlierFile === 1 ? 'was' : 'were'} in the
+          payment file of a run that was cancelled. If that file reached your bank, paying this run
+          pays {inEarlierFile === 1 ? 'it' : 'them'} twice. Check with your bank before this run
+          goes any further.
+        </Notice>
+      )}
+      {open && renamed.length > 0 && (
+        <Notice tone="warning" title="A payee’s name has changed">
+          {renamed
+            .map((item) => `${item.payeeName} is now called ${String(item.payeeNameNow)}.`)
+            .filter((words, index, all) => all.indexOf(words) === index)
+            .join(' ')}{' '}
+          Check that this is still who you mean to pay.
+        </Notice>
+      )}
+      {open && withdrawn > 0 && (
+        <Notice tone="danger" title="A grant offer has been withdrawn">
+          {paymentsCount(withdrawn)} in this run {withdrawn === 1 ? 'is' : 'are'} for a grant whose
+          offer was withdrawn after the payment was asked for.{' '}
+          {run.status === 'released'
+            ? 'The payment file is already saved. Do not send it to your bank until you know whether the grantee should still be paid.'
+            : leaveOut === null
+              ? 'Cancel the run unless the grantee should still be paid.'
+              : 'Leave the payment out of this run unless the grantee should still be paid.'}
         </Notice>
       )}
       {open && newAccounts > 0 && (
@@ -759,7 +923,7 @@ function Run({ loaded }: { loaded: PaymentRun }) {
         <DataTable
           caption="What this run pays"
           captionHidden
-          columns={itemColumnsIn(run.currency, returns, leaveOut)}
+          columns={itemColumnsIn(run.currency, returns, leaveOut, open)}
           rows={run.items}
           rowKey={(item) => item.requestId}
         />

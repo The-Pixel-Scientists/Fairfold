@@ -77,6 +77,9 @@ Option 3.
   are whole pence and add up to the payment exactly: each part is rounded
   against the running total, so nothing is lost or made. A payment may be
   given funds of its own, which must add up to it.
+- Where the funds cover only part of an award, they cover what has been paid
+  first, then what is due soonest, and the rest has no fund. So raising an
+  award leaves what a fund has spent as it was.
 - Only an award that has been released is shown, so this tool cannot be used
   to learn of a decision early. A closed award counts for what was paid.
   A repayment is taken off what was spent.

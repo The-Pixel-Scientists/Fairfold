@@ -7,13 +7,22 @@
 import {
   erasureReasons,
   erasureRequestSchema,
+  keepBases,
+  keptByReason,
+  readErasurePreview,
   requestErasure,
 } from '@pixel-scientists/domain/platform/subject-access';
-import type { ErasureReason } from '@pixel-scientists/domain/platform/subject-access';
+import type {
+  ErasureReason,
+  OpenRightsRequest,
+  PersonErasurePreview,
+} from '@pixel-scientists/domain/platform/subject-access';
+import { formatDay } from '@pixel-scientists/domain/platform';
 import {
   Button,
   Checkbox,
   ErrorSummary,
+  Link,
   LoadingState,
   Notice,
   PageHeader,
@@ -26,11 +35,13 @@ import {
 import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../../api.ts';
+import { useMay } from '../../shell/onlyWhen.tsx';
 import { SettingsLayout } from '../settings/SettingsFrame.tsx';
 import { useStepUp } from '../team/useStepUp.tsx';
 import type { StepUp } from '../team/useStepUp.tsx';
 import { NotFound, useIdParam } from './common.tsx';
 import { loadPerson } from './person.ts';
+import { LiveGrants } from './LiveGrants.tsx';
 import { SUBJECT_ACCESS_PATH, erasureStatusPath, personPath } from './paths.ts';
 
 const reasonLabels: Record<ErasureReason, string> = {
@@ -38,14 +49,92 @@ const reasonLabels: Record<ErasureReason, string> = {
   tenant_instruction: 'Your organisation has decided to erase it',
 };
 
+const loadPreview = (personId: string) => callApi(readErasurePreview, { params: { personId } });
+
 const consequences = [
-  'Their personal data is removed or anonymised in every tool, including tools that are switched off.',
+  'Their personal data is removed or anonymised in every tool, including tools that are switched off, except what the law says to keep.',
   'Every email kept in CRM that they are in is emptied for everyone, even one they were only copied in on. Emails are kept as they are where the person works, or worked, for you.',
   'Their record is kept but marked as erased.',
   'Applications, scores, decisions and the audit trail are kept, with ids and codes only. No outcome changes.',
   'The erasure is recorded, so restoring a backup does not bring the data back.',
   'It cannot be undone.',
 ];
+
+const requestKinds: Record<OpenRightsRequest['kind'], string> = {
+  access: 'A copy of their data',
+  rectification: 'A correction',
+  erasure: 'Erasure',
+  restriction: 'A limit on how their data is used',
+  portability: 'Their data to take elsewhere',
+  objection: 'An objection',
+  automated_decision: 'A review of an automated decision',
+  complaint: 'A complaint',
+};
+
+function OpenRequests({ requests }: { requests: readonly OpenRightsRequest[] }) {
+  const may = useMay('privacy', 'privacy.requests.manage');
+  if (requests.length === 0) return null;
+  return (
+    <Notice tone="danger" title="They are still waiting for an answer from you">
+      <p>
+        Answer these first. Once their data is erased you can&apos;t, because there is nothing left
+        to send, correct or look into. The erasure is recorded on each request.
+      </p>
+      <ul className="list-disc pl-5">
+        {requests.map(({ id, kind, receivedOn, dueOn }) => {
+          const words = `${requestKinds[kind]}, asked for on ${formatDay(receivedOn)}`;
+          return (
+            <li key={id}>
+              {may ? <Link to={`/privacy?view=request&id=${id}`}>{words}</Link> : words}
+              {dueOn === null ? '' : `, due by ${formatDay(dueOn)}`}
+            </li>
+          );
+        })}
+      </ul>
+    </Notice>
+  );
+}
+
+function Kept({ kept }: { kept: PersonErasurePreview['kept'] }) {
+  if (kept.length === 0) return null;
+  return (
+    <Notice tone="info" title="What stays">
+      <ul className="list-disc pl-5">
+        {keptByReason(kept).map(({ basis, until }) => (
+          <li key={basis}>
+            {keepBases[basis].label}
+            {until === null ? '' : `, until ${formatDay(until)}`}. {keepBases[basis].why} (
+            {keepBases[basis].source})
+          </li>
+        ))}
+      </ul>
+    </Notice>
+  );
+}
+
+/** What this person's own records say about an erasure, then the form, unless a legal hold stops it. */
+function Before(props: { partyId: string; name: string; stepUp: StepUp }) {
+  const { state, retry } = useLoad(loadPreview, props.partyId);
+  return (
+    <WhenLoaded state={state} label="Checking what they have with you" retry={retry}>
+      {({ onHold, kept, openRequests }) => (
+        <div className="flex flex-col gap-5">
+          <OpenRequests requests={openRequests} />
+          {onHold && (
+            <Notice tone="warning" title="A legal hold stops this erasure">
+              <p>
+                Nobody can erase this person until the hold is lifted in Data Protection. If they
+                asked, tell them you cannot erase their data yet, and why.
+              </p>
+            </Notice>
+          )}
+          <Kept kept={kept} />
+          {!onHold && <Confirm {...props} />}
+        </div>
+      )}
+    </WhenLoaded>
+  );
+}
 
 function Confirm({ partyId, name, stepUp }: { partyId: string; name: string; stepUp: StepUp }) {
   const navigate = useNavigate();
@@ -65,6 +154,7 @@ function Confirm({ partyId, name, stepUp }: { partyId: string; name: string; ste
       className="flex flex-col gap-5"
     >
       <ErrorSummary key={form.attempt} errors={form.errors} />
+      <LiveGrants partyId={partyId} name={name} />
       <Notice tone="warning" title={`What happens when you erase ${name}`}>
         <ul role="list" className="list-disc pl-5">
           {consequences.map((line) => (
@@ -130,7 +220,7 @@ function Erasure({ partyId }: { partyId: string }) {
         <WhenLoaded state={state} label="Loading this person" retry={retry}>
           {(person) =>
             person.status === 'found' ? (
-              <Confirm partyId={partyId} name={person.name} stepUp={stepUp} />
+              <Before partyId={partyId} name={person.name} stepUp={stepUp} />
             ) : (
               <NotFound />
             )

@@ -3,14 +3,17 @@
 // The screening store (ADR 0031): the only place the list, runs, matches and
 // decisions are read and written. Columns are the ones the classification map
 // lists; the tenant is the transaction's own and times are the database's.
-// Nothing here reads or writes a party or grants table, and nothing writes a
+// Nothing here reads or writes a party or grants table, but for asking party
+// which records were merged into one, and nothing writes a
 // decision but insertDecision(), which only a named member's request calls.
 
 import type { Transaction } from '@pixel-scientists/db';
 import type { DB } from '@pixel-scientists/db/generated/assure';
+import { partyMergeSet } from '@pixel-scientists/party/server';
 
 import type {
   Match,
+  MatchCounts,
   MatchDecision,
   MatchOutcome,
   MatchQuery,
@@ -409,6 +412,47 @@ export async function dismissedDesignations(
   );
 }
 
+const noMatches = (): Counts => ({ open: 0, needsInformation: 0, confirmed: 0, cleared: 0 });
+
+type Counts = { -readonly [Standing in keyof MatchCounts]: number };
+
+/** How a party's matches stand, one for each name and designation, by the newest decision. */
+export const matchCounts = async (tx: Tx, partyId: string): Promise<MatchCounts> =>
+  (await matchCountsOf(tx, [partyId])).get(partyId) ?? noMatches();
+
+/** The same for several parties at once. One with no match at all is left out. */
+export async function matchCountsOf(
+  tx: Tx,
+  partyIds: readonly string[],
+): Promise<ReadonlyMap<string, MatchCounts>> {
+  const found = new Map<string, Counts>();
+  if (partyIds.length === 0) return found;
+  const matches = await assureDb(tx)
+    .selectFrom('assure.screening_match')
+    .select(['id', 'party_id', 'designation_id', 'screened_name'])
+    .where('party_id', 'in', [...new Set(partyIds)])
+    .execute();
+  if (matches.length === 0) return found;
+  const about = new Map(
+    matches.map((row) => [
+      row.id,
+      JSON.stringify([row.party_id, row.designation_id, row.screened_name]),
+    ]),
+  );
+  const decided = await decisionsOf(tx, [...about.keys()]);
+  const newest = new Map(decided.map((row) => [about.get(row.match_id), row.outcome]));
+  for (const [key, partyId] of new Map(matches.map((row) => [about.get(row.id), row.party_id]))) {
+    const counts = found.get(partyId) ?? noMatches();
+    found.set(partyId, counts);
+    const outcome = newest.get(key);
+    if (outcome === undefined) counts.open += 1;
+    else if (outcome === 'confirmed') counts.confirmed += 1;
+    else if (outcome === 'not_a_match') counts.cleared += 1;
+    else counts.needsInformation += 1;
+  }
+  return found;
+}
+
 const runColumns = (tx: Tx) =>
   assureDb(tx)
     .selectFrom('assure.screening_run as r')
@@ -457,10 +501,10 @@ export async function readRun(tx: Tx, runId: string): Promise<ScreeningRun | nul
   return row === undefined ? null : toRun(row);
 }
 
-/** A party's newest runs, newest first. */
+/** A party's newest runs, newest first, with those of parties merged into it: a merge moves none. */
 export async function partyRuns(tx: Tx, partyId: string, limit: number): Promise<ScreeningRun[]> {
   const rows = await runColumns(tx)
-    .where('r.party_id', '=', partyId)
+    .where('r.party_id', 'in', await partyMergeSet(tx, partyId))
     .orderBy('r.created_at', 'desc')
     .orderBy('r.id')
     .limit(limit)
@@ -512,7 +556,10 @@ export async function matchPage(
     .orderBy('m.created_at')
     .orderBy('m.id')
     .limit(PAGE_SIZE + 1);
-  if (query.partyId !== undefined) select = select.where('m.party_id', '=', query.partyId);
+  // A party's matches are also those of the parties merged into it, so a merge hides none.
+  if (query.partyId !== undefined) {
+    select = select.where('m.party_id', 'in', await partyMergeSet(tx, query.partyId));
+  }
   if (query.raisedBefore !== undefined) {
     const before = query.raisedBefore;
     select = select.where((eb) =>

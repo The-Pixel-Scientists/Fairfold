@@ -30,6 +30,7 @@ export { engageSubjectRules } from './audit.ts';
 export { engageErasure } from './erasure.ts';
 export { SEND_BATCH, mailingSender, type SendChecked, type SendOutcome } from './job.ts';
 export { ServiceFailure, type OpenService, type ServiceClient } from './mailing-service/client.ts';
+export { serviceKeyChange } from './mailing-service/rows.ts';
 export { openServices } from './mailing-service/services.ts';
 export {
   serviceToSync,

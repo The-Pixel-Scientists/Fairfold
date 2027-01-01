@@ -10,7 +10,14 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { applicantSession, problem, signedOut, stubApi } from '../testing/api.ts';
+import {
+  applicantSession,
+  changedSince,
+  openedAts,
+  problem,
+  signedOut,
+  stubApi,
+} from '../testing/api.ts';
 import { APPLICATION_ID, application, applicationServer } from '../testing/apply.ts';
 import { ok, signedIn } from '../testing/party.ts';
 import { openPortal, setUpPortalTests } from '../testing/render.tsx';
@@ -140,7 +147,7 @@ describe('a progress report page', () => {
     expect(sent.find(({ key }) => key === `PUT ${route}/${one}/draft`)?.body).toEqual({
       answers: { f_report: 'The hall roof is mended.' },
     });
-    expect(await screen.findByText(/^Saved on 20 June 2027 at/)).toBeTruthy();
+    expect(await screen.findByText(/^Saved on 20 June( 2027)? at/)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /Send report/ }));
     expect(await screen.findByText(/Year 1 report sent to the funder/)).toBeTruthy();
@@ -210,10 +217,40 @@ describe('a progress report page', () => {
     expect(
       screen.getByText('We kept what you typed last time. We are saving it now.'),
     ).toBeTruthy();
-    expect(await screen.findByText(/^Saved on 20 June 2027 at/)).toBeTruthy();
+    expect(await screen.findByText(/^Saved on 20 June( 2027)? at/)).toBeTruthy();
     expect(sent.filter(({ key }) => key === `PUT ${route}/${one}/draft`).at(-1)?.body).toEqual({
       answers: { f_report: 'The hall roof is mended.' },
     });
+  });
+
+  it('stops saving by itself once the report is saved from somewhere else, until it is asked', async () => {
+    const user = userEvent.setup();
+    const put = `PUT ${route}/${one}/draft`;
+    const opened = '2027-06-19T09:00:00.000Z';
+    const savedAt = '2027-06-20T09:00:00.000Z';
+    let saves = 0;
+    open(`${home}/progress-reports/${one}`, {
+      [`GET ${route}/${one}`]: ok(detail(1, { updatedAt: opened })),
+      [put]: () => ((saves += 1) === 1 ? changedSince : ok({ savedAt, updatedAt: savedAt })),
+    });
+    const box = await screen.findByRole('textbox', { name: /How is the work going/ });
+    await user.type(box, 'The hall roof');
+    const words = /^This has been changed since you opened it/;
+    expect(await screen.findByText(words, {}, { timeout: REPORT_SAVE_DELAY_MS * 3 })).toBeTruthy();
+    await user.type(box, ' is mended.');
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, REPORT_SAVE_DELAY_MS + 200));
+    });
+    expect(openedAts(put)).toEqual([opened]);
+
+    await user.click(screen.getByRole('button', { name: 'Save and come back later' }));
+    expect(await screen.findByText(/^Saved on 20 June( 2027)? at/)).toBeTruthy();
+    expect(screen.queryByText(words)).toBeNull();
+    await user.type(box, ' Twice.');
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, REPORT_SAVE_DELAY_MS + 200));
+    });
+    expect(openedAts(put)).toEqual([opened, null, savedAt]);
   });
 
   describe('when the report was saved from somewhere else since', () => {
@@ -290,7 +327,7 @@ describe('a progress report page', () => {
       expect((await box()).value).toBe(typed);
       const said = screen.getByText('We kept what you typed last time. We are saving it now.');
       expect(document.activeElement).toBe(said);
-      expect(await screen.findByText(/^Saved on 21 June 2027 at/)).toBeTruthy();
+      expect(await screen.findByText(/^Saved on 21 June( 2027)? at/)).toBeTruthy();
       expect(saves().map(({ body }) => body)).toEqual([{ answers: { f_report: typed } }]);
     });
 
@@ -347,7 +384,7 @@ describe('a progress report page', () => {
         { timeout: REPORT_SAVE_DELAY_MS * 3 },
       ),
     ).toBeTruthy();
-    await screen.findByText(/^Saved on 20 June 2027 at/);
+    await screen.findByText(/^Saved on 20 June( 2027)? at/);
     expect(saved).toMatchObject({ answers: { f_report: 'The hall roof is mended.' } });
 
     await user.click(screen.getByRole('link', { name: 'Back to your progress reports' }));

@@ -84,6 +84,12 @@ beforeAll(async () => {
       'party.value_history',
       history(person, 'person', 'person.given_name', staff),
     );
+    // One of the funder's own fields (migration 0641).
+    await insertRow(client, 'party.value_history', {
+      ...history(person, 'person', 'person.custom.access_needs', staff),
+      old_value: 'Large print',
+      new_value: null,
+    });
     await insertRow(client, 'party.consent', {
       tenant_id: tenant.id,
       person_id: person,
@@ -214,9 +220,15 @@ describe('party.erase_party on a person', { timeout: 30_000 }, () => {
     ]);
     const [party] = await rowsOf(tenant, 'party.party', 'id', person);
     expect(party).toMatchObject({ status: 'erased', erased_at: expect.any(Date) as Date });
-    expect(await rowsOf(tenant, 'party.value_history', 'party_id', person)).toMatchObject([
-      { field_id: 'person.given_name', old_value: null, new_value: null, changed_by: staff },
-    ]);
+    const kept = await rowsOf(tenant, 'party.value_history', 'party_id', person);
+    expect(kept).toHaveLength(2);
+    for (const field of ['person.given_name', 'person.custom.access_needs']) {
+      expect(kept.find((row) => row.field_id === field)).toMatchObject({
+        old_value: null,
+        new_value: null,
+        changed_by: staff,
+      });
+    }
     expect(await rowsOf(tenant, 'party.consent', 'person_id', person)).toEqual(consents);
     expect(await rowsOf(tenant, 'grants.application', 'id', application)).toMatchObject([
       { applicant_person_id: person },
@@ -253,7 +265,10 @@ describe('party.erase_party on a person', { timeout: 30_000 }, () => {
           'SELECT old_value, new_value FROM party.value_history WHERE party_id = $1',
           [person],
         );
-        expect(rows).toEqual([{ old_value: null, new_value: null }]);
+        expect(rows).toEqual([
+          { old_value: null, new_value: null },
+          { old_value: null, new_value: null },
+        ]);
       });
     },
   );

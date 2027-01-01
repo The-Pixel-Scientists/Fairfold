@@ -4,6 +4,7 @@
 // again only when the page asks it to.
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   estimateAudience,
@@ -118,8 +119,8 @@ export async function loadMailingService() {
 export const linkService = (body: ServiceLinkInput) =>
   call(mailingServiceRoutes.linkMailingService, { body });
 
-export const setServiceKey = (body: ServiceKeyInput) =>
-  call(mailingServiceRoutes.setMailingServiceKey, { body });
+export const setServiceKey = (body: ServiceKeyInput, options: OpenedAt) =>
+  call(mailingServiceRoutes.setMailingServiceKey, { body }, options);
 
 export const chooseServiceAudience = (body: ServiceAudienceInput) =>
   call(mailingServiceRoutes.setMailingServiceAudience, { body });

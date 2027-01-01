@@ -18,7 +18,7 @@ import {
   useWording,
 } from '@pixel-scientists/ui';
 import type { UseSubmit } from '@pixel-scientists/ui';
-import { refuseFields } from '@pixel-scientists/ui/tool';
+import { refuseFields, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -215,21 +215,21 @@ export function DetailsForm({
   const [endsOn, setEndsOn] = useState<string | null>(before?.endsOn ?? null);
   const [timePercent, setTimePercent] = useState(String(before?.timePercent ?? 100));
   const [cohort, setCohort] = useState(before?.cohort ?? '');
+  const opened = useOpened({ updatedAt: view.updatedAt ?? null });
   const datesFixed = (before?.changes.length ?? 0) > 0;
   const form = useFellowshipForm(
     ['title', 'hostOrganisationId', 'startsOn', 'endsOn', 'timePercent', 'cohort'],
-    () =>
-      call(setFellowship, {
-        params: { submissionId },
-        body: {
-          title,
-          hostOrganisationId: hostOrganisation?.id ?? null,
-          startsOn: startsOn ?? '',
-          endsOn: endsOn ?? '',
-          timePercent: Number(timePercent),
-          cohort,
-        },
-      }),
+    () => {
+      const body = {
+        title,
+        hostOrganisationId: hostOrganisation?.id ?? null,
+        startsOn: startsOn ?? '',
+        endsOn: endsOn ?? '',
+        timePercent: Number(timePercent),
+        cohort,
+      };
+      return opened((options) => call(setFellowship, { params: { submissionId }, body }, options));
+    },
     onSaved,
     before === null ? 'The fellowship is set up.' : 'The details are saved.',
   );
@@ -331,6 +331,7 @@ export function PersonForm({
   const [startsOn, setStartsOn] = useState<string | null>(person?.startsOn ?? fellowship.startsOn);
   const [endsOn, setEndsOn] = useState<string | null>(person?.endsOn ?? null);
   const known = role as (typeof fellowshipRoleKeys)[number];
+  const opened = useOpened(person && { updatedAt: person.updatedAt ?? null });
   const form = useFellowshipForm(
     ['personId', 'role', 'startsOn', 'endsOn'],
     () => {
@@ -342,10 +343,20 @@ export function PersonForm({
             params: { submissionId },
             body: { personId: chosen?.id ?? '', role: known, startsOn: startsOn ?? '' },
           })
-        : call(changeFellowshipPerson, {
-            params: { submissionId, fellowshipPersonId: person.id },
-            body: { role: known, startsOn: startsOn ?? '', endsOn: endsOn === '' ? null : endsOn },
-          });
+        : opened((options) =>
+            call(
+              changeFellowshipPerson,
+              {
+                params: { submissionId, fellowshipPersonId: person.id },
+                body: {
+                  role: known,
+                  startsOn: startsOn ?? '',
+                  endsOn: endsOn === '' ? null : endsOn,
+                },
+              },
+              options,
+            ),
+          );
     },
     onSaved,
     person === null ? 'The person is added.' : 'The change is saved.',
@@ -650,6 +661,10 @@ export function ChangeForm({
           onChange={setTypedEnd}
         />
       )}
+      <p className="text-body text-muted">
+        The fellow gets an email with the new dates, without the reason.
+        {kind === 'early_end' && ' Reviews planned for after the new last day are called off.'}
+      </p>
       <WordSelect
         field="reason"
         label="Reason"

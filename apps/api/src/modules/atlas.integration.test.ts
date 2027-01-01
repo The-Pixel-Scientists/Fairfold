@@ -28,6 +28,7 @@ import {
   type SourceList,
   type Stage,
   type Theme,
+  type Unplaced,
   type UnplacedList,
 } from '@pixel-scientists/atlas/contracts';
 import {
@@ -270,6 +271,7 @@ const send = (
   path: string,
   body?: object,
   key: string = randomUUID(),
+  openedAt?: string,
 ) =>
   api.inject({
     method,
@@ -280,6 +282,7 @@ const send = (
         session: testSession({ app: member.app, userId: member.userId, tenant: member.tenant.id }),
       }),
       ...(method === 'POST' ? { 'idempotency-key': key } : {}),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
     },
     ...(body === undefined ? {} : { payload: body }),
   });
@@ -293,6 +296,31 @@ async function ok<T>(
   const response = await send(member, method, path, body);
   expect([200, 201, 204], `${method} ${path}: ${response.body}`).toContain(response.statusCode);
   return (response.body === '' ? undefined : response.json()) as T;
+}
+
+/** When something nobody has saved yet last changed. */
+const NEVER = new Date(0).toISOString();
+
+/** Two saves from one copy: the second is refused and changes nothing, then goes through from the new one. */
+async function refusesStale<T extends { updatedAt: string }>(
+  path: string,
+  opened: string,
+  [first, second]: readonly [object, object],
+  now: () => Promise<T>,
+  member: Member = admin,
+): Promise<void> {
+  const save = (body: object, openedAt: string) =>
+    send(member, 'PUT', `${AT}${path}`, body, undefined, openedAt);
+  const saved = await save(first, opened);
+  expect(saved.statusCode, `${path}: ${saved.body}`).toBe(200);
+  const held = await now();
+  const refused = await save(second, opened);
+  expect(refused.statusCode, `${path}: ${refused.body}`).toBe(409);
+  expect(refused.json<{ type: string }>().type).toBe('/problems/record-changed');
+  expect(await now()).toEqual(held);
+  const again = await save(second, held.updatedAt);
+  expect(again.statusCode, `${path}: ${again.body}`).toBe(200);
+  expect((await now()).updatedAt).not.toBe(held.updatedAt);
 }
 
 const read = <T>(path = '', member?: Member) => ok<T>('GET', `${AT}${path}`, undefined, member);
@@ -574,7 +602,7 @@ describe('the map and its table', () => {
   it('puts a place on the map once staff say where it belongs, for that workspace alone', async () => {
     const before = await read<UnplacedList>('/unplaced');
     expect(before.places).toEqual([
-      { key: 'nowhereshire', name: 'Nowhereshire', grants: 1, place: null },
+      { key: 'nowhereshire', name: 'Nowhereshire', grants: 1, place: null, updatedAt: NEVER },
     ]);
     const choice = { key: 'nowhereshire', place: 'E12000009' };
     await ok('PUT', `${AT}/unplaced`, choice);
@@ -589,6 +617,21 @@ describe('the map and its table', () => {
     expect((await send(admin, 'PUT', `${AT}/unplaced`, { ...choice, key: 'x' })).statusCode).toBe(
       404,
     );
+
+    // Two people can find it off the map at once. The second is told what the first said.
+    const held = async () => {
+      const [place] = (await read<UnplacedList>('/unplaced')).places;
+      if (place === undefined) throw new Error('There is no such place.');
+      return place;
+    };
+    await refusesStale('/unplaced', NEVER, [choice, { ...choice, place: 'E12000007' }], held);
+    const { updatedAt } = await held();
+    await ok('PUT', `${AT}/unplaced`, { ...choice, place: null });
+    const late = await send(admin, 'PUT', `${AT}/unplaced`, choice, undefined, updatedAt);
+    expect(late.statusCode).toBe(409);
+    expect(await held()).toEqual(before.places[0]);
+    const taken = JSON.stringify(await events(tenant, 'atlas.place_choice.removed'));
+    expect(taken).toContain('E12000007');
   });
 
   it("places the workspace's own grants by postcode, and by what staff say of one it cannot", async () => {
@@ -598,10 +641,18 @@ describe('the map and its table', () => {
       await addReleased(client, tenant);
       await client.query("UPDATE party.organisation SET address_postcode = 'NF1 0AA'");
     });
-    const nf1 = { key: 'postcode nf1', name: 'Postcodes in NF1', grants: 1, place: null };
+    const nf1 = {
+      key: 'postcode nf1',
+      name: 'Postcodes in NF1',
+      grants: 1,
+      place: null,
+      updatedAt: NEVER,
+    };
     expect((await read<UnplacedList>('/unplaced')).own).toEqual({ places: [nf1], silent: 0 });
     expect(row(await facts('place'), 'Place not known')).toMatchObject({ ownGrants: 1 });
-    await ok('PUT', `${AT}/unplaced`, { key: nf1.key, place: 'E12000001' });
+    const said = await ok<Unplaced>('PUT', `${AT}/unplaced`, { key: nf1.key, place: 'E12000001' });
+    expect((await read<UnplacedList>('/unplaced')).own?.places).toEqual([said]);
+    expect(said.updatedAt).not.toBe(NEVER);
     expect(row(await facts('place'), 'North East')).toMatchObject({ grants: 1, ownGrants: 1 });
     await ok('PUT', `${AT}/unplaced`, { key: nf1.key, place: null });
     expect(row(await facts('place'), 'North East')).toMatchObject({ grants: 1, ownGrants: 0 });
@@ -777,6 +828,43 @@ describe('themes, stages and views', () => {
     await ok('PUT', `${AT}/stages/${used.id}`, { ...turned, closes: used.closes });
   });
 
+  it('are not changed from a copy that is out of date, and keep what they said before', async () => {
+    const words = { name: 'Allotments', description: 'Growing food.', words: ['allotment'] };
+    const theme = await ok<Theme>('POST', `${AT}/themes`, words);
+    const themeNow = async () => {
+      const { themes } = await read<{ themes: Theme[] }>('/themes');
+      return themes.find(({ id }) => id === theme.id) ?? theme;
+    };
+    await refusesStale(
+      `/themes/${theme.id}`,
+      theme.updatedAt,
+      [
+        { ...words, words: ['allotment', 'growing'], archived: false },
+        { ...words, name: 'Gardens', archived: true },
+      ],
+      themeNow,
+    );
+    const stage = await ok<Stage>('POST', `${AT}/stages`, { name: 'Waiting', closes: false });
+    const stageNow = async () => {
+      const { stages } = await read<{ stages: Stage[] }>('/stages');
+      return stages.find(({ id }) => id === stage.id) ?? stage;
+    };
+    const named = (name: string) => ({ name, closes: false, archived: false });
+    await refusesStale(
+      `/stages/${stage.id}`,
+      stage.updatedAt,
+      [named('On hold'), named('Parked')],
+      stageNow,
+    );
+    const recorded = JSON.stringify([
+      ...(await events(tenant, 'atlas.theme.changed')),
+      ...(await events(tenant, 'atlas.gap_stage.changed')),
+    ]);
+    for (const said of ['Allotments', 'allotment\\ngrowing', 'Waiting', 'On hold']) {
+      expect(recorded).toContain(said);
+    }
+  });
+
   it("are each member's own unless shared, and theirs to remove", async () => {
     const input = { name: 'Small grants', filters: { size: 0 }, shared: false };
     const mine = await ok<SavedView>('POST', `${AT}/views`, input);
@@ -941,6 +1029,21 @@ describe('who else funds an organisation', () => {
     expect((await fundingOf(id)).grants).toBe(5);
 
     for (const { id: match } of back.answers) {
+      await ok('DELETE', `${AT}${PAGE}/${id}/matches/${match}`, undefined, manager);
+    }
+    // Two people can find it unanswered at once. The second is told what the first said.
+    const held = async () => ({ updatedAt: (await fundingOf(id)).answers[0]?.at ?? NEVER });
+    await refusesStale(
+      `${PAGE}/${id}/matches`,
+      suggestions[0]?.updatedAt ?? '',
+      [
+        { grantId: nameless, same: true },
+        { grantId: nameless, same: false },
+      ],
+      held,
+      manager,
+    );
+    for (const { id: match } of (await fundingOf(id)).answers) {
       await ok('DELETE', `${AT}${PAGE}/${id}/matches/${match}`, undefined, manager);
     }
     const undone = await fundingOf(id);

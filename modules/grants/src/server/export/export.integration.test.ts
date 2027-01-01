@@ -244,6 +244,11 @@ describe('a 360Giving export after an offer was taken back', { timeout: 60_000 }
     await status('under_offer', '2026-11-01');
     expect((await download(made)).summary.grants).toBe(1);
 
+    // A status from a later day changes nothing until then, and hides nothing (#1134).
+    await status('completed', '2999-06-30');
+    await status('offer_withdrawn', '2999-01-01');
+    expect((await download(made)).summary.grants).toBe(1);
+
     await status('offer_withdrawn', '2026-12-01');
     const { file, summary, events } = await download(made);
 

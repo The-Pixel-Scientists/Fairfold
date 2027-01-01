@@ -82,6 +82,7 @@ export const funding: OrganisationFunding = {
       firstAwardedOn: '2024-02-01',
       lastAwardedOn: '2025-02-01',
       places: ['E12000009'],
+      updatedAt: '1970-01-01T00:00:00.000Z',
     },
   ],
   moreSuggestions: 0,

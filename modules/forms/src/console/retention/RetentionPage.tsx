@@ -2,8 +2,10 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { NotFoundPage, PageHeader, useLoad, WhenLoaded } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 
 import { ANONYMOUS_RETENTION_MONTHS, getFormRetention } from '../../contracts/index.ts';
+import type { FormRetention } from '../../contracts/index.ts';
 import { FormsPage, orMissing, useParam } from '../Page.tsx';
 import { forgetPage } from '../pages.ts';
 import { RETENTION_PATH } from '../paths.ts';
@@ -11,6 +13,18 @@ import { Retention } from '../settings/Retention.tsx';
 import { monthsWords, respondentWords } from '../words.ts';
 
 const loadForm = (formId: string) => orMissing(call(getFormRetention, { params: { formId } }));
+
+function Box({ form }: { form: FormRetention }) {
+  return (
+    <Retention
+      form={form}
+      opened={useOpened(form)}
+      onChanged={() => {
+        forgetPage('forms:retention');
+      }}
+    />
+  );
+}
 
 function Loader({ formId }: { formId: string }) {
   const { state, retry } = useLoad(loadForm, formId);
@@ -35,12 +49,7 @@ function Loader({ formId }: { formId: string }) {
                     : `Who can answer: ${respondentWords[form.respondents]}. A form that takes answers without a sign-in keeps them for ${monthsWords(ANONYMOUS_RETENTION_MONTHS)} at most.`
                 }
               />
-              <Retention
-                form={form}
-                onChanged={() => {
-                  forgetPage('forms:retention');
-                }}
-              />
+              <Box form={form} />
             </>
           )
         }

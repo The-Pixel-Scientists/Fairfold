@@ -43,11 +43,23 @@ describe('buying', () => {
     const cheap = quote('a', 80_000);
     const dear = quote('b', 120_000, '2026-06-14');
     const find = (chosen: typeof cheap, quotes: number) =>
-      purchaseProblems([cheap, dear], chosen, { quotes }, 100_000, TODAY);
+      purchaseProblems([cheap, dear], chosen, { quotes, approval: false }, 100_000, TODAY);
     expect(find(cheap, 2)).toEqual([]);
     expect(find(dear, 3)).toEqual(['few_quotes', 'not_cheapest', 'expired', 'over_estimate']);
     // The last day a quote holds still counts.
-    expect(purchaseProblems([], quote('c', 1, TODAY), { quotes: 0 }, 1, TODAY)).toEqual([]);
+    expect(
+      purchaseProblems([], quote('c', 1, TODAY), { quotes: 0, approval: false }, 1, TODAY),
+    ).toEqual([]);
+  });
+
+  it('says when the supplier passes a limit with what else it has had (#1109)', () => {
+    const only = quote('a', 99_999);
+    const find = (total: { quotes: number; approval: boolean }, approval = false) =>
+      purchaseProblems([only], only, { quotes: 1, approval }, 99_999, TODAY, total);
+    expect(find({ quotes: 1, approval: false })).toEqual([]);
+    expect(find({ quotes: 3, approval: false })).toEqual(['supplier_total']);
+    expect(find({ quotes: 1, approval: true })).toEqual(['supplier_total']);
+    expect(find({ quotes: 1, approval: true }, true)).toEqual([]);
   });
 
   it('needs at least one quote before a supplier can be chosen, whatever the rule', () => {
@@ -77,6 +89,9 @@ describe('a contract', () => {
       contractProblems({ ...facts, valueMinor: 101, supplierId: 'b', leftAfterMinor: -1 }),
     ).toEqual(['over_approved', 'other_supplier', 'over_budget']);
     expect(contractProblems({ ...facts, leftAfterMinor: null })).toEqual([]);
+    const split = { ...facts, needsApproval: false, needsApprovalInTotal: true };
+    expect(contractProblems({ ...split, approved: null })).toEqual(['supplier_total']);
+    expect(contractProblems(split)).toEqual([]);
   });
 
   const contract = {

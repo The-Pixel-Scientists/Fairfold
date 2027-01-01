@@ -153,6 +153,7 @@ const award: Award = {
   financeReference: null,
   standardTerms: '',
   released: true,
+  offerWithdrawn: false,
   paidMinor: 0,
   repaidMinor: 0,
   writtenBackMinor: 0,
@@ -166,6 +167,7 @@ const award: Award = {
   repayments: [],
   closeout: null,
   closeBlockers: [],
+  visitFollowUps: 0,
 };
 
 const reads = (extra: Record<string, unknown> = {}, awarded = true) =>

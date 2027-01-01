@@ -26,6 +26,10 @@ import { colleagueOf, standingsOf, type Standing } from '../colleagues/standing.
 import { definitionOf } from '../forms/read.ts';
 import { closingTime, withClosing, type Closing } from './closing.ts';
 import type { ApplicationDependencies } from './context.ts';
+import { withdrawnOffers } from '../award/status.ts';
+import { variedAwards } from '../export/awards.ts';
+import { stillLate } from './late.ts';
+import { closing as closingOf, whyStopped } from './stopped.ts';
 import { grantsDb, type Tx } from '../programme/tables.ts';
 import { localAt } from '../programme/time.ts';
 import { applicationsDb, type ApplicationsDb } from './tables.ts';
@@ -119,18 +123,29 @@ async function releasedDecisions(
         .execute()
     ).map((row) => row.application_id),
   );
+  const awards = rows.filter((row) => row.outcome === 'accepted').map((row) => row.application_id);
+  const varied = await variedAwards(tx, awards);
+  const takenBack = await withdrawnOffers(tx, awards);
+  const amountOf = (row: (typeof rows)[number], amountMinor: string) => ({
+    amountMinor: Number(amountMinor),
+    currency: currencyOf(row.currency ?? 'GBP'),
+  });
   return new Map(
     rows.map((row) => [
       row.application_id,
       {
         outcome: row.outcome,
+        // What the award is worth now, as the funder's own pages give it (#1080).
         amount:
           row.amount_minor === null
             ? null
-            : {
-                amountMinor: Number(row.amount_minor),
-                currency: currencyOf(row.currency ?? 'GBP'),
-              },
+            : amountOf(row, varied.get(row.application_id)?.amountMinor ?? row.amount_minor),
+        ...(row.amount_minor !== null &&
+        Number(varied.get(row.application_id)?.amountMinor ?? row.amount_minor) !==
+          Number(row.amount_minor)
+          ? { firstAmount: amountOf(row, row.amount_minor) }
+          : {}),
+        offerWithdrawn: takenBack.has(row.application_id),
         released: true,
         closed: closed.has(row.application_id),
         feedback: row.feedback ?? '',
@@ -224,6 +239,7 @@ export async function answersWithFiles(
     .selectFrom('grants.application_file')
     .select(['field_id', 'file_id'])
     .where('application_id', '=', applicationId)
+    .where('removed_at', 'is', null)
     .orderBy('created_at')
     .orderBy('id')
     .execute();
@@ -263,6 +279,7 @@ export async function readApplication(
   const row = await summaryRows(db)
     .innerJoin('grants.form_version as f', 'f.id', 'a.form_version_id')
     .select(['a.answers', 'a.answers_version', 'a.withdrawn_at', 'f.id as form_id', 'f.definition'])
+    .select((eb) => stillLate(eb).as('late'))
     .where('a.id', '=', applicationId)
     .where((eb) =>
       eb.or([
@@ -284,6 +301,10 @@ export async function readApplication(
     applicationId: row.id,
   });
   const standing = (await standingsOf(tx, [row], personId)).get(row.id);
+  const draft = { id: row.id, roundId: row.round_id, organisationId: row.organisation_id };
+  const round = row.status === 'draft' ? await closingOf(tx, draft) : undefined;
+  const stopped =
+    round === undefined ? null : await whyStopped(tx, draft, round, row.submission_route);
   return {
     ...toSummary(row, first, names, decision, closing, standing),
     form: { id: row.form_id, definition },
@@ -302,6 +323,8 @@ export async function readApplication(
       row.status === 'submitted' && row.revision_requested_at !== null
         ? { requestedAt: new Date(row.revision_requested_at).toISOString() }
         : null,
+    ...(stopped === null ? {} : { stopped }),
+    ...((round === undefined ? row.late : stopped === null && round.closed) ? { late: true } : {}),
   };
 }
 

@@ -24,7 +24,7 @@ import type {
 } from '../../contracts/index.ts';
 import { applicantNames, applicantParty } from '../applicants.ts';
 import type { Args } from '../programme/context.ts';
-import { changesOf, fellowshipDb, fellowshipsOf, reviewsOf } from './tables.ts';
+import { changesOf, fellowshipDb, fellowshipsOf, isCalledOff, reviewsOf } from './tables.ts';
 
 function groupBy<T>(rows: readonly T[], key: (row: T) => string): Map<string, T[]> {
   const groups = new Map<string, T[]>();
@@ -168,7 +168,9 @@ export async function listFellowships({
       own,
       today,
     );
-    const next = (reviewsBy.get(record.id) ?? []).find((review) => review.held_on === null);
+    const next = (reviewsBy.get(record.id) ?? []).find(
+      (review) => review.held_on === null && !isCalledOff(review, own),
+    );
     const running = standing === 'active' || standing === 'paused';
     const back = openPause(own, today)?.expectedBackOn ?? null;
     const lateBack = standing === 'paused' && back !== null && back < today;

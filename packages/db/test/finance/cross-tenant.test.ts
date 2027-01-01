@@ -113,6 +113,22 @@ const FACTORIES: Readonly<Record<string, RowFactory>> = {
     keep(run, maker);
     return { tenant_id: tenant.id, run_id: run, request_id: request };
   },
+  'finance.payment_run_cancelled_item': async (_client, tenant) => {
+    const { maker, request } = await payable(tenant);
+    const run = await addRun(tenant, maker, [request]);
+    keep(run, maker);
+    // Cancelled with its item still in it, as it is just before the item leaves.
+    return committedAs(tenant.id, maker, async (client) => {
+      await client.query(`UPDATE finance.payment_run SET status = 'cancelled' WHERE id = $1`, [
+        run,
+      ]);
+      const { rows } = await client.query<Row>(
+        'SELECT * FROM finance.payment_run_item WHERE run_id = $1',
+        [run],
+      );
+      return rows[0] ?? {};
+    });
+  },
   'finance.payment_run_approval': async (_client, tenant) => {
     const { workflows, maker, request } = await payable(tenant);
     const run = await addRun(tenant, maker, [request]);

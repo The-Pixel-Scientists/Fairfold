@@ -81,6 +81,8 @@ export const stagePatternsSchema = z.object({
   stage: z.object({ id: idSchema, name: z.string() }),
   /** Whether the funder has chosen to use adjusted scores at this stage. */
   adjusting: z.boolean(),
+  /** When the stage last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
   /** Whether there are enough scores for an adjustment to mean anything. */
   enough: z.boolean(),
   /** Whether there are too many reviewers to work one out, which also leaves `enough` false. */

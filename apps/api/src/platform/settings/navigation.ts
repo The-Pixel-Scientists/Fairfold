@@ -27,10 +27,10 @@ const MAX_AUDIT_ENTRIES = 20;
 async function readStored(tx: TenantTransaction, tenant: string, lock = false) {
   const query = settingsTables(tx)
     .selectFrom('app.tenant')
-    .select(['navigation'])
+    .select(['navigation', 'updated_at'])
     .where('id', '=', tenant);
   const row = await (lock ? query.forUpdate() : query).executeTakeFirstOrThrow();
-  return readNavigation(row.navigation);
+  return { layout: readNavigation(row.navigation), updatedAt: row.updated_at.toISOString() };
 }
 
 /** The tenant's menu layout, for the session. */
@@ -38,7 +38,7 @@ export async function tenantNavigation(
   tx: TenantTransaction,
   tenant: string,
 ): Promise<NavigationLayout> {
-  return readStored(tx, tenant);
+  return (await readStored(tx, tenant)).layout;
 }
 
 /** A layout as `section key: name` and `page key: section` lines, every page placed. */
@@ -50,8 +50,10 @@ function lines(layout: NavigationLayout): string[] {
   ];
 }
 
-export const getNavigationHandler: Handler<typeof getNavigation> = async ({ tx, context }) =>
-  placedLayout(await readStored(tx, context.session.tenant));
+export const getNavigationHandler: Handler<typeof getNavigation> = async ({ tx, context }) => {
+  const { layout, updatedAt } = await readStored(tx, context.session.tenant);
+  return { ...placedLayout(layout), updatedAt };
+};
 
 export const updateNavigationHandler: Handler<typeof updateNavigation> = async ({
   tx,
@@ -59,7 +61,7 @@ export const updateNavigationHandler: Handler<typeof updateNavigation> = async (
   input,
 }) => {
   const tenant = context.session.tenant;
-  const was = await readStored(tx, tenant, true);
+  const { layout: was, updatedAt } = await readStored(tx, tenant, true);
   const now: NavigationLayout = {
     sections: input.body.sections.map(({ key, name }) => ({ key, name })),
     pages: input.body.pages.map(({ page, section }) => ({ page, section })),
@@ -70,17 +72,18 @@ export const updateNavigationHandler: Handler<typeof updateNavigation> = async (
   const removed = before.filter((line) => !after.includes(line));
   const added = after.filter((line) => !before.includes(line));
   if (removed.length === 0 && added.length === 0 && order(was) === order(now)) {
-    return placedLayout(was);
+    return { ...placedLayout(was), updatedAt };
   }
 
   const diff: ConfigDiff<'platform.tenant'> = [
     { field: 'navigation', from: before.slice(0, 40), to: after.slice(0, 40) },
   ];
-  await settingsTables(tx)
+  const { updated_at: at } = await settingsTables(tx)
     .updateTable('app.tenant')
     .set({ navigation: JSON.stringify(now) })
     .where('id', '=', tenant)
-    .execute();
+    .returning('updated_at')
+    .executeTakeFirstOrThrow();
   await context.config.record('platform.tenant', tenant, diff);
   await context.audit.record({
     action: 'platform.tenant.updated',
@@ -92,5 +95,5 @@ export const updateNavigationHandler: Handler<typeof updateNavigation> = async (
       },
     },
   });
-  return placedLayout(now);
+  return { ...placedLayout(now), updatedAt: at.toISOString() };
 };

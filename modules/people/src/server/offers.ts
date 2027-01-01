@@ -65,7 +65,7 @@ export async function answerOffer(
 
 export function offerHandlers(deps: PeopleDependencies) {
   const { refuse, field, now } = helpers(deps);
-  const { hold, move, tell } = moving(deps);
+  const { hold, notApplied, move, tell } = moving(deps);
   const { toCandidate, requireNamed } = candidateHandlers(deps);
 
   async function makeOffer({
@@ -79,6 +79,7 @@ export function offerHandlers(deps: PeopleDependencies) {
     // Nobody offers a job to someone they are still shortlisting blind.
     await requireNamed(tx, context, candidateId);
     const row = await hold(tx, candidateId);
+    await notApplied(tx, context, [row]);
     if (row.ended_at !== null) throw refuse('ended');
     if ((await openOffer(tx, candidateId)) !== undefined) throw refuse('offerOpen');
     const stage = firstStage(await readStages(tx), 'offer');
@@ -134,7 +135,7 @@ export function offerHandlers(deps: PeopleDependencies) {
   }: Args<CandidateParams & { body: OfferStatusInput }>): Promise<Candidate> {
     const { candidateId } = input.params;
     const { status, note } = input.body;
-    await hold(tx, candidateId);
+    await notApplied(tx, context, [await hold(tx, candidateId)]);
     const offer = await openOffer(tx, candidateId);
     if (offer === undefined) throw refuse('offerDone');
     if (status === 'withdrawn') {
@@ -170,28 +171,46 @@ export function offerHandlers(deps: PeopleDependencies) {
   }>): Promise<Candidate> {
     const { candidateId, itemId } = input.params;
     const { seenOn, level } = input.body;
-    await hold(tx, candidateId);
+    await notApplied(tx, context, [await hold(tx, candidateId)]);
     if (seenOn !== null && seenOn > (await funderToday(tx, now()))) {
       throw field('seenOn', 'futureDay');
     }
     const by = context.membership.id;
+    // The candidate is held, so nobody else changes it between this read and the save.
+    const before = await peopleDb(tx)
+      .selectFrom('people.offer_check')
+      .select((eb) => ['level', 'seen_by', eb.cast<string | null>('seen_on', 'text').as('seen_on')])
+      .where('candidate_id', '=', candidateId)
+      .where('item_id', '=', itemId)
+      .executeTakeFirst();
+    const after = {
+      seen_on: seenOn,
+      seen_by: seenOn === null ? null : by,
+      level: seenOn === null ? '' : level,
+    };
     const row = await peopleDb(tx)
       .updateTable('people.offer_check')
-      .set({
-        seen_on: seenOn,
-        seen_by: seenOn === null ? null : by,
-        level: seenOn === null ? '' : level,
-        updated_by: by,
-      })
+      .set({ ...after, updated_by: by })
       .where('candidate_id', '=', candidateId)
       .where('item_id', '=', itemId)
       .returning('id')
       .executeTakeFirst();
-    if (row === undefined) throw deps.notFound();
+    if (row === undefined || before === undefined) throw deps.notFound();
     await context.audit.record({
       action: 'people.offer_check.recorded',
       entityId: row.id,
-      changes: { 'people.offer_check.seen_on': { after: seenOn } },
+      changes: Object.fromEntries(
+        (['seen_on', 'seen_by', 'level'] as const).flatMap((column) =>
+          before[column] === after[column]
+            ? []
+            : [
+                [
+                  `people.offer_check.${column}`,
+                  { before: before[column] || null, after: after[column] || null },
+                ],
+              ],
+        ),
+      ),
     });
     return toCandidate(tx, context, candidateId);
   }

@@ -15,6 +15,7 @@ import {
   WhenLoaded,
   SaidNotice,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
@@ -30,7 +31,7 @@ import { formatMoment } from './format.ts';
 
 async function loadChoice(roundId: string) {
   const params = { roundId };
-  const [{ formVersionId }, { versions }] = await Promise.all([
+  const [{ formVersionId, updatedAt }, { versions }] = await Promise.all([
     call(getRoundMonitoringForm, { params }),
     call(listFormVersions, { params }),
   ]);
@@ -43,7 +44,7 @@ async function loadChoice(roundId: string) {
     ({ definition }) =>
       definition !== null && monitoringDefinitionProblems(definition).length === 0,
   );
-  return { chosen: formVersionId, offered };
+  return { chosen: formVersionId, offered, updatedAt: updatedAt ?? null };
 }
 
 type Choice = Awaited<ReturnType<typeof loadChoice>>;
@@ -62,6 +63,7 @@ function ChoiceForm({
   const [failure, setFailure] = useState<string[]>([]);
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState(false);
+  const opened = useOpened(initial);
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,10 +72,10 @@ function ChoiceForm({
     setFailure([]);
     setNotice('');
     try {
-      const result = await call(setRoundMonitoringForm, {
-        params: { roundId },
-        body: { formVersionId: chosen === '' ? null : chosen },
-      });
+      const body = { formVersionId: chosen === '' ? null : chosen };
+      const result = await opened((options) =>
+        call(setRoundMonitoringForm, { params: { roundId }, body }, options),
+      );
       setSaved(result.formVersionId ?? '');
       setNotice(
         result.formVersionId === null

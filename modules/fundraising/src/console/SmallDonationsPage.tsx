@@ -19,6 +19,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -102,6 +103,7 @@ const columns: readonly Column<SmallYear>[] = [
 function Years({ small: { years, draft } }: { small: SmallDonations }) {
   const navigate = useNavigate();
   const step = useStepUp();
+  const opened = useOpened(draft ?? { updatedAt: null });
   const canClaim = useCan('fundraising.claims.manage');
   const [starting, setStarting] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(
@@ -114,9 +116,12 @@ function Years({ small: { years, draft } }: { small: SmallDonations }) {
   const form = useSubmit(['taxYears'], async () => {
     if (draft === null) return;
     const claim = await step.run(() =>
-      chooseSmallDonations(
-        draft.id,
-        chosen.map(({ taxYear }) => taxYear),
+      opened((options) =>
+        chooseSmallDonations(
+          draft.id,
+          chosen.map(({ taxYear }) => taxYear),
+          options,
+        ),
       ),
     );
     if (claim !== null) navigate(claimPath(claim.id));

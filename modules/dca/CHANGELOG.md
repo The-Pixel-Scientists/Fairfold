@@ -4,6 +4,20 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- A project's and a contract's history keeps the budget lines, milestones, people,
+  partners, suppliers and recalled payments as they were.
+- What one supplier has had without approval in the last 12 months is added up
+  against the buying limits, and a contract above what was approved shows under
+  **What needs doing**.
+- A cost dated before its project starts is refused.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: budgets, milestones, shared costs, supplier payments
+  and help given to a grantee.
+
 ## Up to v1.2.0
 
 - First version: projects with their team, partners, milestones, budget and

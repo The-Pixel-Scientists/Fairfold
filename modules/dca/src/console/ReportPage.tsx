@@ -29,6 +29,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Action, Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { dcaMessages, sharedBases, sharedBasisLabels } from '../contracts/index.ts';
@@ -124,6 +125,7 @@ function SharedDialog({
   const [name, setName] = useState(cost?.name ?? '');
   const [amount, setAmount] = useState<unknown>(amountOf(cost?.amountMinor, report.currency));
   const [basis, setBasis] = useState<string>(cost?.basis ?? 'all');
+  const opened = useOpened(cost);
   const form = useSubmit(['name', 'amountMinor', 'basis'], async () => {
     const body = {
       name,
@@ -133,7 +135,7 @@ function SharedDialog({
     onSaved(
       await (cost === null
         ? addSharedCost({ year: report.year.startsOn, ...body })
-        : changeSharedCost(cost.id, body)),
+        : opened((options) => changeSharedCost(cost.id, body, options))),
     );
   });
   return (

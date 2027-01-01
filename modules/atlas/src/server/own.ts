@@ -9,7 +9,7 @@
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
 import { PLACE_UNKNOWN, type RegionCode, type Unplaced } from '../contracts/index.ts';
-import { atlasDb, type AtlasDependencies, type OwnGrant, type Tx } from './context.ts';
+import { atlasDb, iso, NEVER, type AtlasDependencies, type OwnGrant, type Tx } from './context.ts';
 import { districtOfPostcode, regionOfPostcode } from './places.ts';
 import { sizeOf, yearOf, type View } from './view.ts';
 
@@ -44,23 +44,32 @@ async function themesOf(
 /** What staff place a grant by where its postcode gives no region: `postcode nf1`. */
 const keyOf = (district: string) => `postcode ${district.toLowerCase()}`;
 
-type Placer = (grant: OwnGrant) => { place: RegionCode | null; district: string | null };
+type Placer = (grant: OwnGrant) => {
+  place: RegionCode | null;
+  district: string | null;
+  /** When staff last said where the district belongs. */
+  said: Date;
+};
 
 /** Puts own grants on the map, by postcode and then by what staff have said. */
 async function placer(tx: Tx): Promise<Placer> {
   const rows = await atlasDb(tx)
     .selectFrom('atlas.place_choice')
-    .select(['place_key', 'region_code'])
+    .select(['place_key', 'region_code', 'updated_at'])
     .where('place_key', 'like', 'postcode %')
     .execute();
-  const said = new Map(rows.map((row) => [row.place_key, row.region_code as RegionCode]));
+  const choices = new Map(rows.map((row) => [row.place_key, row]));
   return ({ postcode }) => {
     const region = postcode === null ? null : regionOfPostcode(postcode);
-    if (postcode === null || region !== null) return { place: region, district: null };
+    if (postcode === null || region !== null) {
+      return { place: region, district: null, said: NEVER };
+    }
     const district = districtOfPostcode(postcode);
+    const choice = district === null ? undefined : choices.get(keyOf(district));
     return {
-      place: district === null ? null : (said.get(keyOf(district)) ?? null),
+      place: (choice?.region_code ?? null) as RegionCode | null,
       district,
+      said: choice?.updated_at ?? NEVER,
     };
   };
 }
@@ -76,14 +85,20 @@ export async function ownUnplaced(
   const found = new Map<string, Unplaced>();
   let silent = 0;
   for (const grant of grants) {
-    const { place, district } = placeOf(grant);
+    const { place, district, said } = placeOf(grant);
     if (district === null) {
       if (place === null) silent += 1;
       continue;
     }
     const key = keyOf(district);
     const before = found.get(key)?.grants ?? 0;
-    found.set(key, { key, name: `Postcodes in ${district}`, grants: before + 1, place });
+    found.set(key, {
+      key,
+      name: `Postcodes in ${district}`,
+      grants: before + 1,
+      place,
+      updatedAt: iso(said),
+    });
   }
   const places = [...found.values()].sort(
     (a, b) => b.grants - a.grants || a.name.localeCompare(b.name, LANGUAGE, { numeric: true }),

@@ -199,7 +199,7 @@ export interface ReviewConflicts {
 }
 
 /**
- * Which of these members have an interest, holding today, in one of these
+ * Which of these members have an interest, holding today or ending today, in one of these
  * organisations. `personOf` names each member's own person; a trustee's
  * access may name another record of the same person, so both are checked.
  */
@@ -234,7 +234,7 @@ export async function reviewConflicts(
     .where('person_id', 'in', [...new Set(pairs.map(([, personId]) => personId))])
     .where('organisation_id', 'in', [...new Set(input.organisationIds)])
     .where('declared_on', '<=', input.today)
-    .where((eb) => eb.or([eb('ended_on', 'is', null), eb('ended_on', '>', input.today)]))
+    .where((eb) => eb.or([eb('ended_on', 'is', null), eb('ended_on', '>=', input.today)]))
     .execute();
   return {
     rule,

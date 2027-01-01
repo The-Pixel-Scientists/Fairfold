@@ -5,32 +5,35 @@
 // a payee or a payment by. The ledger export puts it in its own column.
 
 import { asProblem, Button, FormField, Input, useCan } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 import type { SubmitEvent } from 'react';
 
-import type { ReferenceSubject } from '../contracts/index.ts';
+import type { ReferenceAnswer, ReferenceSubject } from '../contracts/index.ts';
 import { saveReference } from './loaders.ts';
 
-export function ReferenceEditor({
-  subject,
-  subjectId,
-  reference,
-  label,
-  onSaved,
-}: {
+interface ReferenceProps {
   subject: ReferenceSubject;
   subjectId: string;
-  reference: string | null;
+  /** As it was read, with when it was last set. */
+  saved: { readonly reference: string | null; readonly updatedAt: string | null };
   /** What the reference is for, for a screen reader: "the payee", "this payment". */
   label: string;
-  onSaved: (reference: string | null) => void;
-}) {
-  const canChange = useCan('finance.payment_runs.prepare');
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState('');
+  onSaved: (saved: ReferenceAnswer) => void;
+}
+
+function ReferenceForm({
+  subject,
+  subjectId,
+  saved,
+  label,
+  onSaved,
+  onClose,
+}: ReferenceProps & { onClose: () => void }) {
+  const [value, setValue] = useState(saved.reference ?? '');
   const [problem, setProblem] = useState<string | null>(null);
   const pending = useRef(false);
-  const id = `reference-${subjectId}`;
+  const opened = useOpened(saved);
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,10 +41,11 @@ export function ReferenceEditor({
     pending.current = true;
     const trimmed = value.trim();
     try {
-      const saved = await saveReference(subject, subjectId, trimmed === '' ? null : trimmed);
-      setEditing(false);
-      setProblem(null);
-      onSaved(saved.reference);
+      const answer = await opened((options) =>
+        saveReference(subject, subjectId, trimmed === '' ? null : trimmed, options),
+      );
+      onClose();
+      onSaved(answer);
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
     } finally {
@@ -49,43 +53,53 @@ export function ReferenceEditor({
     }
   }
 
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        void submit(event);
+      }}
+      className="flex flex-wrap items-end gap-2"
+    >
+      <FormField
+        id={`reference-${subjectId}`}
+        label={`Reference for ${label}`}
+        hint="Leave it empty to take it away."
+        error={problem ?? undefined}
+        className="w-full max-w-xs"
+      >
+        <Input
+          value={value}
+          autoComplete="off"
+          maxLength={60}
+          onChange={(event) => {
+            setValue(event.currentTarget.value);
+          }}
+        />
+      </FormField>
+      <Button type="submit" variant="primary">
+        Save
+      </Button>
+      <Button onClick={onClose}>Cancel</Button>
+    </form>
+  );
+}
+
+export function ReferenceEditor(props: ReferenceProps) {
+  const {
+    saved: { reference },
+    label,
+  } = props;
+  const canChange = useCan('finance.payment_runs.prepare');
+  const [editing, setEditing] = useState(false);
   if (editing) {
     return (
-      <form
-        noValidate
-        onSubmit={(event) => {
-          void submit(event);
+      <ReferenceForm
+        {...props}
+        onClose={() => {
+          setEditing(false);
         }}
-        className="flex flex-wrap items-end gap-2"
-      >
-        <FormField
-          id={id}
-          label={`Reference for ${label}`}
-          hint="Leave it empty to take it away."
-          error={problem ?? undefined}
-          className="w-full max-w-xs"
-        >
-          <Input
-            value={value}
-            autoComplete="off"
-            maxLength={60}
-            onChange={(event) => {
-              setValue(event.currentTarget.value);
-            }}
-          />
-        </FormField>
-        <Button type="submit" variant="primary">
-          Save
-        </Button>
-        <Button
-          onClick={() => {
-            setEditing(false);
-            setProblem(null);
-          }}
-        >
-          Cancel
-        </Button>
-      </form>
+      />
     );
   }
   return (
@@ -94,7 +108,6 @@ export function ReferenceEditor({
       {canChange && (
         <Button
           onClick={() => {
-            setValue(reference ?? '');
             setEditing(true);
           }}
         >

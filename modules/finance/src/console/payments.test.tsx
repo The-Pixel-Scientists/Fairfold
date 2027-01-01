@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { todayIn } from '@pixel-scientists/domain/platform';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,6 +27,8 @@ const preparer = session(['finance.payment_runs.prepare']);
 const approver = session(['finance.payment_runs.approve']);
 const releaser = session(['finance.payment_runs.release']);
 const reader = session([]);
+/** Somebody who reads payments and not payees. */
+const paymentsOnly = { ...reader, permissions: ['finance.payments.read'] };
 
 /** A run as the list answers it: without its payments, approval and file. */
 const summary = (whole: ReturnType<typeof run>) =>
@@ -91,6 +93,20 @@ describe('the payments page', () => {
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Cancel/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Make a payment run' })).toBeNull();
+  });
+
+  it('shows a payee as plain text to somebody who may not open payees (#1193)', async () => {
+    stubFetch(listApi([request(10)]));
+    open('/payments', paymentsOnly);
+    const waiting = await screen.findByRole('table', { name: 'Payments waiting to be paid' });
+    expect(within(waiting).getByText('Riverside Trust')).toBeTruthy();
+    expect(within(waiting).queryByRole('link', { name: 'Riverside Trust' })).toBeNull();
+
+    cleanup();
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: run() } });
+    open(`/payments/runs/${RUN}`, paymentsOnly);
+    expect(await screen.findByText('Riverside Trust')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Riverside Trust' })).toBeNull();
   });
 
   it('heads the page with figures and the steps waiting on the reader', async () => {
@@ -352,6 +368,40 @@ describe('the payments page', () => {
     expect(window.location.pathname).toBe(`/payments/runs/${RUN}`);
   });
 
+  it('asks which currency to pay, and says what the run left out and why (#1141)', async () => {
+    const yen = { currency: 'JPY', amountMinor: 125_000 };
+    const sent = stubFetch({
+      ...listApi([
+        request(10),
+        request(11, { payeeName: 'Kyoto Trust', dueOn: '2027-01-05', ...yen }),
+        request(12, { payeeName: 'No Details Yet', payable: false }),
+      ]),
+      'POST /runs': {
+        status: 201,
+        body: {
+          ...run(),
+          skipped: [
+            { requestId: id(12), reason: 'no_bank_details' },
+            { requestId: id(11), reason: 'other_currency' },
+          ],
+        },
+      },
+      [`GET /runs/${RUN}`]: { status: 200, body: run() },
+    });
+    open('/payments', preparer);
+    const user = userEvent.setup();
+    const choice = await screen.findByLabelText('Currency to pay');
+    expect(screen.getByText(/A run pays one currency.*1 in JPY, 1 in GBP/)).toBeTruthy();
+    // The soonest due goes first unless the member says otherwise.
+    expect((choice as HTMLSelectElement).value).toBe('JPY');
+    await user.selectOptions(choice, 'GBP');
+    await user.click(screen.getByRole('button', { name: 'Make a payment run' }));
+    expect(await screen.findByText('2 payments left out of this run')).toBeTruthy();
+    expect(sent.find(({ key }) => key === 'POST /runs')?.body).toEqual({ currency: 'GBP' });
+    expect(screen.getByText(/^No Details Yet, .*: no approved bank details\.$/)).toBeTruthy();
+    expect(screen.getByText(/^Kyoto Trust, .*: in another currency/)).toBeTruthy();
+  });
+
   it('leaves the payments ticked out of the run it makes (#731)', async () => {
     const sent = stubFetch({
       ...listApi([
@@ -416,6 +466,7 @@ describe('a payment run', () => {
         items: run().items.map((item) => ({
           ...item,
           newAccount: false,
+          sameDetailsElsewhere: false,
           paysAgain: { ...paysAgain, sameDetails },
         })),
       });
@@ -432,6 +483,108 @@ describe('a payment run', () => {
     expect(screen.getByText(/Check with the payee before the run goes any further\./)).toBeTruthy();
   });
 
+  it('says who was in an earlier payment file, and what a payee is called now (#1130, #1142)', async () => {
+    const items = run().items.map((item) => ({
+      ...item,
+      payeeNameNow: 'Riverside Trading Ltd',
+      earlierFile: { runId: id(21), savedAt: '2026-11-20T09:00:00.000Z' },
+    }));
+    stubFetch({
+      [`GET /runs/${RUN}`]: {
+        status: 200,
+        body: run({ status: 'submitted', approval: approval(), items }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByText('Already in an earlier payment file')).toBeTruthy();
+    expect(screen.getByText(/paying this run pays it twice/)).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'a run that was cancelled' }).getAttribute('href'),
+    ).toContain(`/payments/runs/${id(21)}`);
+    expect(
+      screen.getByText(/^Riverside Trust is now called Riverside Trading Ltd\. Check that/),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
+  });
+
+  it('warns whoever approves of a payee on the sanctions list, confirmed or not settled', async () => {
+    const shows = async (sanctions: string | null, status = 'submitted') => {
+      cleanup();
+      const items = run().items.map((item) => ({ ...item, sanctions }));
+      stubFetch({
+        [`GET /runs/${RUN}`]: {
+          status: 200,
+          body: run({ items, status, approval: approval({ approvals: 1 }) }),
+        },
+      });
+      open(`/payments/runs/${RUN}`, approver);
+      expect((await screen.findAllByText('Riverside Trust')).length).toBeGreaterThan(0);
+    };
+    await shows('confirmed');
+    expect(screen.getAllByText('Confirmed sanctions match').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Riverside Trust matches the sanctions list/)).toBeTruthy();
+    await shows('possible');
+    expect(screen.getAllByText('Possible sanctions match').length).toBeGreaterThan(0);
+    expect(screen.getByText(/nobody has decided yet/)).toBeTruthy();
+    await shows(null);
+    expect(screen.queryByText(/sanctions/)).toBeNull();
+  });
+
+  it('says that new bank details wait for approval, and who else has to approve (#1136, #1138)', async () => {
+    const items = run().items.map((item) => ({ ...item, changeWaiting: true }));
+    const held = (approvers: string[]) => [
+      { payeePartyId: id(1), payeeName: 'Riverside Trust', approvers },
+    ];
+    const at = (change: object) => ({
+      [`GET /runs/${RUN}`]: { status: 200, body: run({ items, ...change }) },
+    });
+    const waiting = { status: 'submitted', approval: approval({ approvals: 1 }) };
+    stubFetch(at({ ...waiting, heldUpBy: held(['Bea Example', 'Cal Example']) }));
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByText('New bank details are waiting for approval')).toBeTruthy();
+    expect(screen.getByText('Who approves this run matters')).toBeTruthy();
+    expect(
+      screen.getByText(/last approval has to come from Bea Example or Cal Example/),
+    ).toBeTruthy();
+    cleanup();
+
+    stubFetch(at({ ...waiting, heldUpBy: held([]) }));
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByText(/nobody else can approve a run that pays them/)).toBeTruthy();
+    cleanup();
+
+    stubFetch(
+      at({
+        status: 'approved',
+        releaseProblem: 'approvers_not_independent',
+        heldUpBy: held(['Bea Example']),
+      }),
+    );
+    open(
+      `/payments/runs/${RUN}`,
+      session(['finance.payments.read', 'finance.payment_runs.release']),
+    );
+    expect(await screen.findByText('This run cannot be released')).toBeTruthy();
+    expect(screen.getByText(/ask Bea Example to be one of its approvers/)).toBeTruthy();
+    expect(screen.getByText(/has to cancel this run and make it again/)).toBeTruthy();
+  });
+
+  it('keeps what a cancelled run held, and says so where an old one kept nothing', async () => {
+    stubFetch({
+      [`GET /runs/${RUN}`]: { status: 200, body: run({ status: 'cancelled' }) },
+      [`GET /runs/${id(21)}`]: {
+        status: 200,
+        body: run({ id: id(21), status: 'cancelled', items: [], itemCount: 0, totalMinor: 0 }),
+      },
+    });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(await screen.findByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
+    expect(screen.queryByText(/The payments it held are not listed/)).toBeNull();
+    cleanup();
+    open(`/payments/runs/${id(21)}`, approver);
+    expect(await screen.findByText(/The payments it held are not listed/)).toBeTruthy();
+  });
+
   it('does not tell someone to stop a run going further once its file is released', async () => {
     const released = run({
       status: 'released',
@@ -440,6 +593,7 @@ describe('a payment run', () => {
       items: run().items.map((item) => ({
         ...item,
         newAccount: false,
+        sameDetailsElsewhere: false,
         paysAgain: { ...paysAgain, sameDetails: true },
       })),
     });
@@ -517,6 +671,7 @@ describe('a payment run', () => {
       payeeName: 'Hilltop Club',
       amountMinor: 220_000,
       newAccount: false,
+      sameDetailsElsewhere: false,
     };
     const two = run({ itemCount: 2, totalMinor: 470_000, items: [...run().items, second] });
     const sent = stubFetch({
@@ -589,6 +744,19 @@ describe('a payment run', () => {
     expect(screen.getByText('1 of 2')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Approve this run' })).toBeNull();
     expect(sent.map(({ key }) => key)).toEqual([`GET /runs/${RUN}`, `POST /runs/${RUN}/approve`]);
+  });
+
+  it('says it needs somebody who holds the authority, with no button, where the approver does not (#1187)', async () => {
+    const waiting = approval({ canDecide: false, needsAuthority: true });
+    const submitted = run({ status: 'submitted', createdBy: id(901), approval: waiting });
+    stubFetch({ [`GET /runs/${RUN}`]: { status: 200, body: submitted } });
+    open(`/payments/runs/${RUN}`, approver);
+    expect(
+      await screen.findByText(
+        'This run needs the approval of someone who holds the delegated authority for its total, which you do not.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve this run' })).toBeNull();
   });
 
   it('saves the payment file on release and is then recorded as paid', async () => {
@@ -948,6 +1116,49 @@ describe("a payee's bank details", () => {
       method: 'phone_on_record',
     });
     expect(screen.getByRole('button', { name: 'Stop using these details' })).toBeTruthy();
+  });
+
+  it('say so to whoever approves without the permission to see the name', async () => {
+    const opens = async (permissions: Parameters<typeof session>[0]) => {
+      cleanup();
+      stubFetch({
+        [`GET ${detailsPath}`]: {
+          status: 200,
+          body: list([version({ approval: approval(), accountName: null })]),
+        },
+      });
+      open(`/payments/payees/${PAYEE}`, session(permissions));
+      expect(await screen.findByText(/Fairfold does not tell the payee/)).toBeTruthy();
+    };
+    const hidden = 'Your role does not show the name on the account';
+    await opens(['finance.bank_details.approve']);
+    expect(screen.getByText(hidden)).toBeTruthy();
+    await opens(['finance.bank_details.approve', 'finance.account_names.read']);
+    expect(screen.queryByText(hidden)).toBeNull();
+  });
+
+  it('show the name on the account to whoever approves, and say when it is not the payee’s (#1145, #1140)', async () => {
+    const opens = async (accountName: string | null) => {
+      cleanup();
+      stubFetch({
+        [`GET ${detailsPath}`]: {
+          status: 200,
+          body: list([version({ approval: approval(), accountName })]),
+        },
+      });
+      open(`/payments/payees/${PAYEE}`, session(['finance.bank_details.approve']));
+      expect(await screen.findByText(/Fairfold does not tell the payee/)).toBeTruthy();
+    };
+    const differs = 'The name on the account is not the payee’s name';
+    await opens('Insider Ltd');
+    expect(screen.getByText(differs)).toBeTruthy();
+    expect(screen.getByText('Insider Ltd')).toBeTruthy();
+    // Capitals and marks are no difference.
+    await opens('RIVERSIDE  TRUST.');
+    expect(screen.getByText('RIVERSIDE TRUST.')).toBeTruthy();
+    expect(screen.queryByText(differs)).toBeNull();
+    await opens(null);
+    expect(screen.queryByText('Name on the account')).toBeNull();
   });
 
   it('can be stopped while they are in use, with what to do about a payment already sent (#472)', async () => {

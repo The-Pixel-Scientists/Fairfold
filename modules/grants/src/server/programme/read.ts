@@ -7,6 +7,7 @@
 import { currencyOf } from '@pixel-scientists/domain/platform';
 import {
   defaultEmailTemplates,
+  outcomeIds,
   type Criterion,
   type ReviewQuestion,
   type EmailTemplates,
@@ -65,6 +66,25 @@ export function toRound(row: RoundRow): Round {
     countriesRequest: row.countries_request,
     updatedAt: row.updated_at.toISOString(),
   };
+}
+
+/** How many applications to a round, or to any round of a programme, are started and not sent. Staff see no more of them. */
+export async function draftsStarted(
+  tx: Tx,
+  of: { readonly roundId: string } | { readonly programmeId: string },
+): Promise<{ draftsStarted?: number }> {
+  const query = grantsDb(tx)
+    .$extendTables<{ 'grants.application': { round_id: string; status: string } }>()
+    .selectFrom('grants.application as a')
+    .innerJoin('grants.round as r', 'r.id', 'a.round_id')
+    .select((eb) => eb.fn.countAll<string>().as('drafts'))
+    .where('a.status', '=', 'draft');
+  const { drafts } = await (
+    'roundId' in of
+      ? query.where('r.id', '=', of.roundId)
+      : query.where('r.programme_id', '=', of.programmeId)
+  ).executeTakeFirstOrThrow();
+  return Number(drafts) === 0 ? {} : { draftsStarted: Number(drafts) };
 }
 
 /** The rounds of one programme, or of every programme, the latest opening first. */
@@ -230,18 +250,26 @@ export async function readCriteria(
 export async function readTemplates(tx: Tx, programmeId: string): Promise<EmailTemplates> {
   const rows = await grantsDb(tx)
     .selectFrom('grants.email_template_version')
-    .select(['id', 'outcome', 'subject', 'body', 'version'])
+    .select(['id', 'outcome', 'subject', 'body', 'version', 'created_at'])
     .distinctOn('outcome')
     .where('programme_id', '=', programmeId)
     .orderBy('outcome')
     .orderBy('version', 'desc')
     .execute();
-  const latest = new Map(rows.map(({ outcome, ...template }) => [outcome, template]));
+  const latest = new Map(
+    rows.map(({ outcome, created_at, ...template }) => [outcome, { template, at: created_at }]),
+  );
   const template = (outcome: Outcome) =>
-    latest.get(outcome) ?? { id: null, ...defaultEmailTemplates[outcome], version: 0 };
+    latest.get(outcome)?.template ?? { id: null, ...defaultEmailTemplates[outcome], version: 0 };
+  // The table holds the wording of a round's reminders too, which is saved apart from these.
+  const saved = outcomeIds.flatMap((outcome) => latest.get(outcome)?.at ?? []);
   return {
     accepted: template('accepted'),
     waitlisted: template('waitlisted'),
     declined: template('declined'),
+    updatedAt:
+      saved.length === 0
+        ? null
+        : new Date(Math.max(...saved.map((at) => at.getTime()))).toISOString(),
   };
 }

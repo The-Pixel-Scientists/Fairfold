@@ -30,6 +30,7 @@ import {
 } from './context.ts';
 import { applicationReads, OPEN, type ApplicationRow } from './application-rows.ts';
 import { memberHandlers } from './members.ts';
+import { aboutCaller } from './own.ts';
 import { memberReads, memberRows, partyIdOf, type MemberRow } from './rows.ts';
 import { gradesById, suits, type GradeRow } from './settings.ts';
 import { withdrawing } from './withdrawing.ts';
@@ -341,10 +342,7 @@ export function applicationHandlers(deps: MembershipDependencies) {
     if (!OPEN.includes(row.status)) throw refuse('decided');
     const member = await reads.hold(tx, row.member_id);
     // Nobody decides for themselves, or for an organisation whose membership they look after.
-    const self = await deps.personFor(tx, context.session.userId);
-    if (self !== null && (member.person_id === self || (await looksAfter(tx, member.id, self)))) {
-      throw refuse('ownApplication');
-    }
+    if ((await aboutCaller(deps)(tx, context, [member])).size > 0) throw refuse('ownApplication');
     let accepted = outcome === 'accept';
     if (row.status === 'asked' && row.approval_request_id !== null) {
       const decided = await context.workflow.decide(
@@ -370,16 +368,6 @@ export function applicationHandlers(deps: MembershipDependencies) {
     });
     await bills.tell(tx, context, member, 'application');
     return toApplication(tx, context, row.id);
-  }
-
-  async function looksAfter(tx: Tx, memberId: string, personId: string): Promise<boolean> {
-    const row = await membershipDb(tx)
-      .selectFrom('membership.contact')
-      .select('id')
-      .where('member_id', '=', memberId)
-      .where('person_id', '=', personId)
-      .executeTakeFirst();
-    return row !== undefined;
   }
 
   /** Withdraws the open application on a member row, and says whether there was one. */

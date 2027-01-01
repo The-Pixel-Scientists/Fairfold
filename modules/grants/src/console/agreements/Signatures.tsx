@@ -4,13 +4,14 @@
 // (ADR 0121).
 
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
-import { Notice, Tag, useTenantTimeZone } from '@pixel-scientists/ui';
+import { Disclosure, Notice, Tag, useTenantTimeZone } from '@pixel-scientists/ui';
 
 import { signaturesToCome } from '../../contracts/index.ts';
 import type {
   Agreement,
   AgreementSignature,
   Award,
+  EarlierOffer,
   SignedCondition,
 } from '../../contracts/index.ts';
 import { formatDate } from '../assessment/words.ts';
@@ -96,6 +97,29 @@ function WhoCan({ signing, toCome }: { signing: Award['signing']; toCome: number
   );
 }
 
+/** What an offer that was taken back said, and who had signed it. */
+function EarlierTerms({ offer }: { offer: EarlierOffer }) {
+  const timeZone = useTenantTimeZone();
+  return (
+    <Disclosure label={`Terms offered ${formatMoment(offer.offeredAt, timeZone)}, then taken back`}>
+      <div className="mt-2 flex flex-col gap-2 text-body text-ink">
+        <div className="whitespace-pre-line rounded border border-divider p-4">{offer.terms}</div>
+        {offer.signatures.length === 0 ? (
+          <p className="text-sm text-muted">Nobody had signed it.</p>
+        ) : (
+          <ul aria-label="Who signed these terms" className="list-disc pl-5 text-sm text-muted">
+            {offer.signatures.map((signature) => (
+              <li key={signature.id}>
+                <Signed {...signature} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Disclosure>
+  );
+}
+
 export function Signatures({
   agreement,
   signing,
@@ -106,15 +130,22 @@ export function Signatures({
   currency: string;
 }) {
   const { maySign } = signing;
-  const { signaturesNeeded, signatures, state, conditionsSigned, earlier, conditionsKept } =
-    agreement;
+  const {
+    signaturesNeeded,
+    signatures,
+    state,
+    conditionsSigned,
+    earlier,
+    earlierOffers,
+    conditionsKept,
+  } = agreement;
   const fingerprint = signatures.find(({ counts }) => counts)?.fingerprint ?? '';
   const toCome = signaturesToCome(agreement);
   const lapsed = signatures.filter(({ counts }) => !counts).length;
   // One signature, asked of whoever answers, needs no list until it is there.
   if (
     signaturesNeeded === 1 &&
-    signatures.length + earlier.length === 0 &&
+    signatures.length + earlier.length + earlierOffers.length === 0 &&
     conditionsSigned === null &&
     conditionsKept
   ) {
@@ -163,6 +194,9 @@ export function Signatures({
           </ul>
         </div>
       )}
+      {earlierOffers.map((offer) => (
+        <EarlierTerms key={offer.offer} offer={offer} />
+      ))}
       {fingerprint !== '' && (
         <p className="text-sm text-muted">
           Fingerprint of what was signed (SHA-256):{' '}

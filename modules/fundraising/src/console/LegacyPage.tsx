@@ -112,7 +112,7 @@ function LegacyRecord({ legacy }: { legacy: Legacy }) {
           ]}
         />
       </Panel>
-      <RecordHistory load={loadHistory} what="this legacy" />
+      <RecordHistory load={loadHistory} what="this legacy" currency={currency} />
     </>
   );
 }

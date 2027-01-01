@@ -145,6 +145,7 @@ export const subjectTables: Readonly<
       ...internal(
         'status',
         'tenant_id',
+        'thanks_due_since',
         'thanks_wanted',
         'updated_at',
         'updated_by',

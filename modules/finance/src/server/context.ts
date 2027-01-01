@@ -66,6 +66,8 @@ export interface FinanceContext {
       readonly action: FinanceAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
       readonly subjectPartyId?: string;
     }): Promise<void>;
     read(entity: {
@@ -99,6 +101,10 @@ export interface FinanceContext {
       requestId: string,
       reasonCode: 'no_longer_needed' | 'made_in_error' | 'changes_needed',
     ): Promise<ApprovalRequestDetail>;
+    /** Whether the member may decide each pending request now, or why not (#1187). */
+    standing(requestIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
+    /** Which of these members hold a request's delegated authority: all of them where it has none. */
+    holdersAmong(requestId: string, membershipIds: readonly string[]): Promise<readonly string[]>;
   };
 }
 
@@ -156,6 +162,8 @@ export interface LedgerCommitment extends LedgerGrant {
   /** The grant's currency, an ISO 4217 code such as GBP. */
   readonly currency: string;
   readonly basis: 'liability' | 'contingent';
+  /** Whether its grant is over, so that it is owed only while a request to pay it is live (#1132). */
+  readonly over: boolean;
 }
 
 /** Money paid back on a grant (issue 207), which the export of payments made shows as a negative line. */
@@ -173,6 +181,8 @@ export interface LedgerRepayment extends LedgerGrant {
 export interface LedgerSources {
   /** The grant of each source that is a grant's instalment, by source id. */
   grantsOf(tx: Tx, sources: readonly PaymentSource[]): Promise<ReadonlyMap<string, LedgerGrant>>;
+  /** The ids of the sources that are of a grant whose offer has since been withdrawn (#1129). */
+  withdrawn(tx: Tx, sources: readonly PaymentSource[]): Promise<ReadonlySet<string>>;
   /** Instalments not yet paid, due between two dates, soonest first, at most `limit`. */
   commitments(
     tx: Tx,
@@ -184,8 +194,8 @@ export interface LedgerSources {
   repayments(tx: Tx, from: string, to: string, limit: number): Promise<readonly LedgerRepayment[]>;
 }
 
-/** A grant that money is owed back from, as the grant tool tells it. */
-export type OwedGrantFacts = OwedChoices['grants'][number];
+/** A grant that money is owed back from, as the grant tool tells it: what is owed on it is Payments' own. */
+export type OwedGrantFacts = Omit<OwedChoices['grants'][number], 'owedMinor'>;
 
 /** The grant tool, as money owed back uses it. Each change is in the request's own transaction. */
 export interface GrantsOwed {
@@ -378,6 +388,20 @@ export interface FinanceDependencies {
   readonly grants: GrantsOwed;
   readonly people: OwedPeople;
   readonly accounts: AccountsParts;
+  /** The ids of the active members who hold a permission. */
+  readonly membersWith: (
+    tx: Tx,
+    permission: 'finance.payment_runs.approve' | 'platform.approvals.decide',
+  ) => Promise<readonly string[]>;
+  /**
+   * Which of `partyIds` may be on a sanctions list, as Due Diligence found:
+   * `confirmed` by somebody, or `possible` while nobody has settled it. None
+   * where the organisation does not use Due Diligence.
+   */
+  readonly sanctionsMatches: (
+    tx: Tx,
+    partyIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, 'confirmed' | 'possible'>>;
   /** Members' names by membership id. */
   readonly memberNames: (
     tx: Tx,
@@ -392,6 +416,17 @@ export interface Args<I> {
   readonly context: FinanceContext;
   readonly input: I;
 }
+
+/** Which of these requests, by source id, are for a grant whose offer has since been withdrawn. */
+export const withdrawnSources = async (
+  tx: Tx,
+  deps: Pick<FinanceDependencies, 'ledger'>,
+  rows: readonly { source_module: string; source_kind: string; source_id: string }[],
+): Promise<ReadonlySet<string>> =>
+  (await deps.ledger?.withdrawn(
+    tx,
+    rows.map((row) => ({ module: row.source_module, kind: row.source_kind, id: row.source_id })),
+  )) ?? new Set();
 
 export const iso = (time: Date): string => time.toISOString();
 

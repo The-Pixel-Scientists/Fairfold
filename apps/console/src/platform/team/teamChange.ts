@@ -10,8 +10,10 @@ import {
   createTeam,
   removeTeamMember,
   renameTeam,
+  restoreTeam,
 } from '@pixel-scientists/domain/platform/team';
 import type { TeamSummary } from '@pixel-scientists/domain/platform/team';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import { callApi } from '../../api.ts';
 
@@ -22,8 +24,8 @@ export interface Person {
 
 export type TeamChange =
   | { kind: 'create'; name: string }
-  | { kind: 'rename'; team: TeamSummary; name: string }
-  | { kind: 'archive'; team: TeamSummary }
+  | { kind: 'rename'; team: TeamSummary; name: string; opened: OpenedAt }
+  | { kind: 'archive' | 'restore'; team: TeamSummary }
   | { kind: 'add'; team: TeamSummary; person: Person }
   | { kind: 'remove'; team: TeamSummary; person: Person };
 
@@ -46,15 +48,20 @@ export async function performTeamChange(change: TeamChange): Promise<TeamOutcome
       return { message: `Team ${team.name} created. It has no members yet.`, team, change };
     }
     case 'rename': {
-      const team = await callApi(renameTeam, {
-        params: { teamId: change.team.id },
-        body: { name: change.name },
-      });
+      const team = await callApi(
+        renameTeam,
+        { params: { teamId: change.team.id }, body: { name: change.name } },
+        change.opened,
+      );
       return { message: `Team renamed to ${team.name}.`, team, change };
     }
     case 'archive': {
       const team = await callApi(archiveTeam, { params: { teamId: change.team.id } });
       return { message: `Team ${team.name} is archived.`, team, change };
+    }
+    case 'restore': {
+      const team = await callApi(restoreTeam, { params: { teamId: change.team.id } });
+      return { message: `Team ${team.name} is restored.`, team, change };
     }
     case 'add':
       await callApi(addTeamMember, {

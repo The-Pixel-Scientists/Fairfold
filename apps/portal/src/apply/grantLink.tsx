@@ -41,8 +41,9 @@ export const reportWaiting = ({ state, step }: Pick<ApplicantReport, 'state' | '
 export const toSign = ({
   agreement,
   you,
-}: Pick<ApplicantAgreement, 'agreement' | 'you'>): boolean =>
-  agreement?.state === 'offered' && you.maySign && !you.signed;
+  offerWithdrawn,
+}: Pick<ApplicantAgreement, 'agreement' | 'you' | 'offerWithdrawn'>): boolean =>
+  !offerWithdrawn && agreement?.state === 'offered' && you.maySign && !you.signed;
 
 export interface GrantLinkProps {
   applicationId: string;

@@ -39,8 +39,8 @@ export const makeList = (name: string, description: string, idempotencyKey: stri
     { idempotencyKey },
   );
 
-export const renameList = (listId: string, name: string) =>
-  call(updateList, { params: { listId }, body: { name } });
+export const renameList = (listId: string, name: string, options: OpenedAt) =>
+  call(updateList, { params: { listId }, body: { name } }, options);
 
 export const archive = (listId: string) => call(archiveList, { params: { listId } });
 

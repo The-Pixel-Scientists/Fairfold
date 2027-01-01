@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { addPerson } from '../../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, createTestTenant, insertRow } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectChecksItsCopy } from '../../test/opened-at.ts';
 import { rowsOf } from '../../test/programme-api.ts';
 import { addMember, events, type Member } from '../../test/settings-api.ts';
 import { expectLooksMissing, smtpTestSettings, testAuth, testSession } from '../../test/support.ts';
@@ -87,13 +88,18 @@ const send = (
   method: Method,
   url: string,
   payload?: unknown,
-  { key = randomUUID(), recent = false } = {},
+  {
+    key = randomUUID(),
+    recent = false,
+    openedAt,
+  }: { key?: string; recent?: boolean; openedAt?: string | undefined } = {},
 ) =>
   api.inject({
     method,
     url: `/api${url}`,
     headers: {
       ...(method === 'POST' ? { 'idempotency-key': key } : {}),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
       ...auth.as({
         app: member.app,
         session: testSession({
@@ -182,6 +188,12 @@ describe('who may reach the privacy routes', () => {
       201,
     );
     const rights = `/console/rights-requests/${access.id}`;
+    // What staff wrote of a request can be put right, and the event never says what it was (#1124).
+    const { kind, channel, identityCheck } = requestBody(subject);
+    const summary = 'Synthetic request for the emails held';
+    expect(
+      await answer(send(leadA, 'PUT', rights, { kind, channel, identityCheck, summary })),
+    ).toMatchObject({ summary });
     await answer(send(leadA, 'POST', `${rights}/export`, undefined, { recent: true }), 202);
     await answer(send(leadA, 'GET', `${rights}/export`));
     await answer(send(leadA, 'GET', `/console/people/${subject}/consent-history`));
@@ -335,6 +347,39 @@ describe('rights requests', () => {
     ]);
   });
 
+  it('refuses a change to a task from a copy that is out of date, and keeps what it was called', async () => {
+    const subject = await person(tenantA);
+    const { id } = await answer<Created>(
+      send(adminA, 'POST', '/console/rights-requests', requestBody(subject)),
+      201,
+    );
+    const tasks = `/console/rights-requests/${id}/tasks`;
+    const task = { title: 'First', assigneeMembershipId: null, moduleId: null, dueOn: null };
+    const made = await answer<Created>(send(adminA, 'POST', tasks, task), 201);
+    await expectChecksItsCopy<{ tasks: { updatedAt: string }[] }>({
+      read: () => answer(send(adminA, 'GET', tasks)),
+      at: (read) => read.tasks[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        send(
+          adminA,
+          'PUT',
+          `${tasks}/${made.id}`,
+          { ...task, title: `Title ${String(turn)}` },
+          { openedAt },
+        ),
+    });
+    expect(
+      await rowsOf(
+        tenantA,
+        'SELECT value, subject_party_id FROM app.earlier_value WHERE entity_id = $1 ORDER BY value',
+        [made.id],
+      ),
+    ).toEqual([
+      { value: 'First', subject_party_id: subject },
+      { value: 'Title 1', subject_party_id: subject },
+    ]);
+  });
+
   it('keeps a request, its tasks and its list out of other tenants', async () => {
     const subject = await person(tenantA);
     const { id } = await answer<Created>(
@@ -462,6 +507,182 @@ describe('erasure from a request', () => {
         subject,
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('erasure from Settings, for a person with requests open (#1181)', () => {
+  const preview = (member: Member, id: string) =>
+    send(member, 'GET', `/console/people/${id}/erasure-preview`);
+
+  it('shows the open requests first, and keeps the erasure on each and on no closed one', async () => {
+    const subject = await person(tenantA);
+    const log = (change: Record<string, unknown> = {}) =>
+      answer<Created>(
+        send(adminA, 'POST', '/console/rights-requests', requestBody(subject, change)),
+        201,
+      );
+    const asked = await log();
+    const over = await log({ kind: 'complaint' });
+    await answer(
+      send(adminA, 'POST', `/console/rights-requests/${over.id}/closure`, {
+        on: '2026-11-17',
+        reason: 'withdrawn',
+      }),
+    );
+
+    expect(await answer(preview(adminA, subject))).toEqual({
+      onHold: false,
+      kept: [expect.objectContaining({ basis: 'request_records' })],
+      openRequests: [
+        { id: asked.id, kind: 'access', receivedOn: '2026-11-10', dueOn: '2026-12-10' },
+      ],
+    });
+
+    const { requestId } = await answer<{ requestId: string }>(
+      send(
+        adminA,
+        'POST',
+        '/console/erasure-requests',
+        { partyId: subject, reason: 'tenant_instruction', confirm: true },
+        { recent: true },
+      ),
+      202,
+    );
+    const shown = (id: string) =>
+      answer<{ erasureRequestId: string | null }>(
+        send(adminA, 'GET', `/console/rights-requests/${id}`),
+      );
+    expect((await shown(asked.id)).erasureRequestId).toBe(requestId);
+    expect((await shown(over.id)).erasureRequestId).toBeNull();
+    expect(await audited(tenantA, 'privacy.rights_request.erasure_started', asked.id)).toEqual([
+      { subject_party_id: subject },
+    ]);
+  });
+
+  it('is for whoever may erase, and answers another tenant’s person as a missing one', async () => {
+    const subject = await person(tenantA);
+    expect((await preview(managerA, subject)).statusCode).toBe(403);
+    expectLooksMissing(await preview(adminB, subject), await preview(adminB, randomUUID()));
+  });
+});
+
+describe('somebody who asks you to stop (#1178)', () => {
+  const stops = (id: string) => `/console/people/${id}/contact-stops`;
+  /** Somebody who agreed to hear about funding by email and by phone. */
+  const agreed = async () => {
+    const subject = await person(tenantA);
+    await asMigratorIn(tenantA.id, async (client) => {
+      for (const channel of ['email', 'phone']) {
+        await insertRow(client, 'party.consent', {
+          tenant_id: tenantA.id,
+          person_id: subject,
+          purpose: 'future_funding',
+          channel,
+          state: 'given',
+          privacy_notice_version: '2026-11',
+          source: 'portal',
+          recorded_by: adminA.membershipId,
+        });
+      }
+    });
+    return subject;
+  };
+  const allowed = (id: string) =>
+    rowsOf<{ channel: string }>(
+      tenantA,
+      `SELECT channel FROM party.current_consent
+        WHERE person_id = $1 AND state = 'given' AND NOT suppressed ORDER BY channel`,
+      [id],
+    ).then((rows) => rows.map(({ channel }) => channel));
+  const everything = {
+    reason: 'staff_entry',
+    purpose: null,
+    channels: ['email', 'sms', 'phone', 'post'],
+  };
+
+  it('stops the one channel they named, then everything, once however often it is sent', async () => {
+    const subject = await agreed();
+    expect(await allowed(subject)).toEqual(['email', 'phone']);
+
+    const first = await answer<{ stops: unknown[]; choices: { channel: string }[] }>(
+      send(managerA, 'POST', stops(subject), {
+        reason: 'staff_entry',
+        purpose: 'future_funding',
+        channels: ['phone'],
+      }),
+      201,
+    );
+    expect(first.stops).toEqual([
+      expect.objectContaining({ channel: 'phone', reason: 'staff_entry' }),
+    ]);
+    expect(await allowed(subject)).toEqual(['email']);
+
+    await answer(send(managerA, 'POST', stops(subject), everything), 201);
+    const again = await answer<{ stops: unknown[] }>(
+      send(managerA, 'POST', stops(subject), everything),
+      201,
+    );
+    expect(again.stops).toHaveLength(5);
+    expect(await allowed(subject)).toEqual([]);
+    // The consent history says it ended, as it does when they unsubscribe.
+    expect(
+      await rowsOf(
+        tenantA,
+        `SELECT channel, source FROM party.consent
+          WHERE person_id = $1 AND state = 'withdrawn' ORDER BY channel`,
+        [subject],
+      ),
+    ).toEqual([
+      { channel: 'email', source: 'staff' },
+      { channel: 'phone', source: 'staff' },
+    ]);
+    expect(
+      await rowsOf(
+        tenantA,
+        `SELECT 1 FROM app.audit_event
+          WHERE action = 'party.suppression.added' AND subject_party_id = $1`,
+        [subject],
+      ),
+    ).toHaveLength(5);
+  });
+
+  it('refuses a Preference Service request for one purpose, no channel, and a member who may not', async () => {
+    const subject = await agreed();
+    for (const change of [{ reason: 'fps_request', purpose: 'future_funding' }, { channels: [] }]) {
+      expect(
+        (await send(managerA, 'POST', stops(subject), { ...everything, ...change })).statusCode,
+      ).toBe(400);
+    }
+    const reviewer = await addMember(tenantA, 'console', 'reviewer');
+    expect((await send(reviewer, 'POST', stops(subject), everything)).statusCode).toBe(403);
+    const managerB = await addMember(tenantB, 'console', 'programme_manager');
+    expectLooksMissing(
+      await send(managerB, 'POST', stops(subject), everything),
+      await send(managerB, 'POST', stops(randomUUID()), everything),
+    );
+    expect(await allowed(subject)).toEqual(['email', 'phone']);
+  });
+
+  it('stops all marketing when an objection to it is closed as completed, and not before that is said', async () => {
+    const subject = await agreed();
+    const { id } = await answer<Created>(
+      send(adminA, 'POST', '/console/rights-requests', requestBody(subject, { kind: 'objection' })),
+      201,
+    );
+    const close = (change: Record<string, unknown> = {}) =>
+      send(adminA, 'POST', `/console/rights-requests/${id}/closure`, {
+        on: '2026-11-17',
+        reason: 'completed',
+        ...change,
+      });
+
+    const refused = await close();
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json()).toMatchObject({ errors: [{ field: 'body.stopMarketing' }] });
+    expect(await allowed(subject)).toEqual(['email', 'phone']);
+
+    await answer(close({ stopMarketing: true }));
+    expect(await allowed(subject)).toEqual([]);
   });
 });
 

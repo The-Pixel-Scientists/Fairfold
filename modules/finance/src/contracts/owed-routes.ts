@@ -111,6 +111,7 @@ const changeOwed = defineRoute({
   ...manage,
   ...owed,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/payments/owed/:owedId',
   summary: 'Put right what money owed is for, its reference or the date it was agreed',
   body: owedChangeSchema,

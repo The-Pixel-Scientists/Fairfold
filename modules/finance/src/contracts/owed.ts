@@ -408,6 +408,11 @@ export const owedSummarySchema = z.object({
   lastChasedOn: dateSchema.nullable(),
   /** Late, and long enough since the last reminder to send another. */
   readyToChase: z.boolean(),
+  /** Who wrote it off or cancelled it, when and why. Null while it is open. */
+  closed: z
+    .object({ at: timestampSchema, by: z.string().nullable(), reason: z.string() })
+    .nullable()
+    .default(null),
   /** Writing off what is left waits for approval. */
   writeOffWaiting: z.boolean(),
 });
@@ -528,6 +533,8 @@ export const owedDetailSchema = owedSummarySchema.extend({
   closedBy: z.string().nullable(),
   createdAt: timestampSchema,
   createdBy: z.string().nullable(),
+  /** When its details were last changed, or it was closed or opened again. */
+  updatedAt: timestampSchema,
   grant: grantSchema.nullable(),
   /** The dates agreed now first, then those they replaced. */
   plans: z.array(planSchema),
@@ -568,6 +575,8 @@ export const owedChoicesSchema = z.object({
       paidMinor: z.int(),
       /** What has already come back on it. */
       repaidMinor: z.int(),
+      /** What is recorded as owed on it already, and has not come in. */
+      owedMinor: z.int().default(0),
     }),
   ),
 });

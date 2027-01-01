@@ -21,6 +21,7 @@ import {
   optionalLine,
   pageOf,
   paragraphs,
+  timestampSchema,
 } from './schemas.ts';
 import { MAX_GRADES } from './settings.ts';
 
@@ -101,6 +102,8 @@ export const memberEventSchema = z.object({
   joiningWords: z.string(),
   prices: z.array(z.object({ ...priceSchema.shape, grade: z.string() })),
   bookings: z.array(eventBookingSchema),
+  /** When it last changed, for a save made from an older copy (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type MemberEvent = z.infer<typeof memberEventSchema>;

@@ -41,6 +41,12 @@ const request: Columns = internal(
   'updated_at',
 );
 
+/** What a field about the person said before somebody changed it (ADR 0141). */
+const earlier: Columns = [
+  ...internal('tenant_id', 'id', 'audit_event_id', 'entity_id', 'subject_party_id', 'field_id'),
+  ['value', 'personal'],
+];
+
 type Tables = Record<string, Record<string, unknown>>;
 
 const cellValue = (value: unknown): SubjectDataRow[string]['value'] =>
@@ -64,6 +70,12 @@ export const documentsSubjectData: SubjectDataContribution<'platform', Transacti
       .where('person_id', '=', subjectPartyId)
       .orderBy('id')
       .execute();
+    const said = await db
+      .selectFrom('app.earlier_value')
+      .select(earlier.map(([name]) => name))
+      .where('subject_party_id', '=', subjectPartyId)
+      .orderBy('id')
+      .execute();
     const requestIds = signers.map((row) => String(row['signature_request_id']));
     const requests =
       requestIds.length === 0
@@ -77,6 +89,7 @@ export const documentsSubjectData: SubjectDataContribution<'platform', Transacti
     const data: SubjectData = {
       'app.signature_request': requests.map((row) => toRow('app.signature_request', request, row)),
       'app.signature_signer': signers.map((row) => toRow('app.signature_signer', signer, row)),
+      'app.earlier_value': said.map((row) => toRow('app.earlier_value', earlier, row)),
     };
     return data;
   },

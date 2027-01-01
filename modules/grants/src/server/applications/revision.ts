@@ -4,13 +4,20 @@
 // 181, migration 0300), matched with its contracts in apps/api/src/modules.ts.
 // Staff send it back with a reason, which starts a conversation with everyone
 // on the application and is emailed to them (ADR 0033, ADR 0096). The application stays submitted and in its stage; while
-// the request is open its answers and files change as a draft's do (draft.ts
-// collects the ids of the questions that changed). The applicant sends their
+// the request is open its answers and files change as a draft's do (kept.ts
+// keeps what they said before, and the ids of the questions that changed). The applicant sends their
 // changes, checked as a submission is, or staff take the request back. Every
 // change locks the application's row first. The audit records the request's
 // id and the changed field ids, never the reason or an answer.
 
-import { checkEligibility, questionsOf, validateAnswers } from '@pixel-scientists/domain/forms';
+import { projectedAnswersSchemas } from '@pixel-scientists/domain/api';
+import {
+  checkEligibility,
+  projectAnswers,
+  questionsOf,
+  validateAnswers,
+  type Answers,
+} from '@pixel-scientists/domain/forms';
 import { messages } from '@pixel-scientists/domain/platform';
 
 import type {
@@ -30,6 +37,8 @@ import type { Tx } from '../programme/tables.ts';
 import { fullName, peopleByMembership } from '../submissions/read.ts';
 import type { ApplicationArgs, ApplicationDependencies, ApplicationParams } from './context.ts';
 import { requireMaySubmit } from '../colleagues/standing.ts';
+import { readAttachments } from '../attachments/read.ts';
+import { changedFieldIds, keptAnswers } from './kept.ts';
 import { lockOwn, refusals } from './lock.ts';
 import { answersWithFiles, ownApplication } from './read.ts';
 import { applicationsDb } from './tables.ts';
@@ -49,7 +58,7 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
     const db = applicationsDb(tx);
     const query = db
       .selectFrom('grants.application')
-      .select(['id', 'status', 'answers_version', 'form_version_id'])
+      .select(['id', 'status', 'answers', 'answers_version', 'form_version_id'])
       .where('id', '=', id)
       .where('status', '<>', 'draft');
     const row = await (lock ? query.forNoKeyUpdate() : query).executeTakeFirst();
@@ -65,8 +74,11 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
   async function readList(
     tx: Tx,
     context: NoteArgs<unknown>['context'],
-    applicationId: string,
-    definition: unknown,
+    {
+      id: applicationId,
+      answers,
+      definition,
+    }: { id: string; answers: unknown; definition: unknown },
   ): Promise<RevisionList> {
     const rows = await applicationsDb(tx)
       .selectFrom('grants.application_revision')
@@ -93,6 +105,7 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
     const labels = new Map(
       form === null ? [] : questionsOf(form).map((field) => [field.id, field.label] as const),
     );
+    const said = await saidBefore(tx, applicationId, answers, form, rows);
     const member = (id: string) => ({ membershipId: id, name: fullName(people.get(id)) });
     const revisions: Revision[] = rows.map((row) => ({
       id: row.id,
@@ -105,14 +118,63 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
       closedAt: row.closed_at?.toISOString() ?? null,
       closedBy: row.closed_by === null ? null : member(row.closed_by),
       answersVersionAfter: row.answers_version_after,
+      ...(said.has(row.id) ? { answers: said.get(row.id) } : {}),
     }));
     return { open: revisions.find((revision) => revision.closing === null) ?? null, revisions };
+  }
+
+  /**
+   * What each closed request's questions said before the change and after it, as staff may see
+   * them. After one request comes the version the next one kept, and after the last what the
+   * application says now. One made before migration 0610 kept nothing, and has none.
+   */
+  async function saidBefore(
+    tx: Tx,
+    applicationId: string,
+    saved: unknown,
+    form: ReturnType<typeof definitionOf>,
+    rows: readonly { id: string; closing: string | null; changed_fields: string[] }[],
+  ): Promise<ReadonlyMap<string, Revision['answers']>> {
+    const kept = await keptAnswers(tx, applicationId);
+    const said = new Map<string, Revision['answers']>();
+    if (form === null || kept.size === 0) return said;
+    const files = await readAttachments(tx, applicationId, true);
+    let after = await answersWithFiles(tx, applicationId, saved);
+    // Latest first, so each request's `after` is what the one after it started from.
+    for (const row of rows) {
+      const before = kept.get(row.id);
+      if (before !== undefined && row.closing !== null) {
+        const changed = new Set(row.changed_fields);
+        const only = (answers: Answers) =>
+          Object.fromEntries(
+            Object.entries(projectAnswers(form, answers, 'staff')).filter(([id]) =>
+              changed.has(id),
+            ),
+          );
+        const [was, now] = [only(before), only(after)];
+        const named = new Set([was, now].flatMap((answers) => Object.values(answers).flat()));
+        said.set(row.id, {
+          before: projectedAnswersSchemas.staff.parse(was),
+          after: projectedAnswersSchemas.staff.parse(now),
+          files: files.filter((file) => named.has(file.id)),
+        });
+      }
+      after = before ?? after;
+    }
+    return said;
+  }
+
+  /** The questions a request changed, leaving out any put back as they were before it. */
+  async function changedBy(tx: Tx, applicationId: string, saved: unknown, id: string) {
+    const before = (await keptAnswers(tx, applicationId)).get(id);
+    if (before === undefined) return undefined;
+    return changedFieldIds(before, await answersWithFiles(tx, applicationId, saved)).slice(0, 500);
   }
 
   async function listRevisions(args: NoteArgs<Submission>): Promise<RevisionList> {
     const { tx, context, input } = args;
     const application = await staffApplication(tx, input.params.submissionId);
-    return readList(tx, context, application.id, application.definition);
+    return readList(tx, context, application);
   }
 
   async function requestRevision(
@@ -167,7 +229,7 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
       entityId: application.id,
       changes: { 'grants.application_revision.id': { after: revision.id } },
     });
-    return readList(tx, context, application.id, application.definition);
+    return readList(tx, context, application);
   }
 
   async function cancelRevision(args: NoteArgs<SubmissionRevision>): Promise<RevisionList> {
@@ -182,9 +244,11 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
       .where('closing', 'is', null)
       .executeTakeFirst();
     if (open === undefined) throw deps.refuse(409, revisionMessages.notOpen);
+    const changed = await changedBy(tx, application.id, application.answers, open.id);
     await db
       .updateTable('grants.application_revision')
       .set({
+        ...(changed === undefined ? {} : { changed_fields: changed }),
         closing: 'cancelled',
         closed_by: context.membership.id,
         answers_version_after: application.answers_version,
@@ -206,7 +270,7 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
       body: TAKEN_BACK,
       authorId: context.membership.id,
     });
-    return readList(tx, context, application.id, application.definition);
+    return readList(tx, context, application);
   }
 
   /**
@@ -237,15 +301,22 @@ export function revisionHandlers(deps: MessageDependencies & ApplicationDependen
     }
     if (eligibility.status === 'incomplete') throw deps.refuse(400, refusals.notEligible);
 
+    const open = await applicationsDb(tx)
+      .selectFrom('grants.application_revision')
+      .select('id')
+      .where('application_id', '=', applicationId)
+      .where('closing', 'is', null)
+      .executeTakeFirstOrThrow();
+    const changed = await changedBy(tx, applicationId, application.answers, open.id);
     const closed = await applicationsDb(tx)
       .updateTable('grants.application_revision')
       .set({
+        ...(changed === undefined ? {} : { changed_fields: changed }),
         closing: 'resubmitted',
         closed_by: context.membership.id,
         answers_version_after: application.answersVersion,
       })
-      .where('application_id', '=', applicationId)
-      .where('closing', 'is', null)
+      .where('id', '=', open.id)
       .returning(['id', 'changed_fields'])
       .executeTakeFirstOrThrow();
     await context.audit.record({

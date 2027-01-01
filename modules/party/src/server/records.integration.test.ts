@@ -17,6 +17,7 @@ import {
   addMember,
   asMigratorIn,
   createTestTenant,
+  createTestUser,
   insertRow,
   type TestTenant,
 } from '../../../../packages/db/test/tenants.ts';
@@ -359,7 +360,7 @@ describe('updatePerson, for an email address', () => {
     ).then((person) => ({ person, events }));
   };
 
-  it('adds one where there is none, and then leaves it to the person', async () => {
+  it('adds one where there is none, corrects it while they have no account, and then leaves it to the person (#1182)', async () => {
     const edna = await asMigratorIn(a.tenant.id, (client) =>
       addPerson(client, a.tenant, { given_name: 'Edna', family_name: 'Moss', email: null }),
     );
@@ -371,8 +372,23 @@ describe('updatePerson, for an email address', () => {
     expect(await history(a, edna)).toMatchObject([
       { field_id: 'person.email', old_value: null, new_value: 'edna@example.test' },
     ]);
-    // Sent as it is, it changes nothing. Any other is refused.
+    // Sent as it is, it changes nothing.
     expect((await change(edna, 'edna@example.test')).events).toEqual([]);
+
+    // A slip in typing is put right, and the address it replaced is kept.
+    expect((await change(edna, 'e.moss@example.test')).person.email).toBe('e.moss@example.test');
+    expect(await history(a, edna)).toContainEqual(
+      expect.objectContaining({
+        field_id: 'person.email',
+        old_value: 'edna@example.test',
+        new_value: 'e.moss@example.test',
+      }),
+    );
+
+    const userId = await createTestUser();
+    await asMigratorIn(a.tenant.id, (client) =>
+      client.query('UPDATE party.person SET user_id = $1 WHERE id = $2', [userId, edna]),
+    );
     await expect(change(edna, 'other@example.test')).rejects.toMatchObject({ status: 409 });
   });
 });
@@ -783,6 +799,43 @@ describe('value history reads', () => {
       ),
     ).rejects.toMatchObject({ status: 404 });
     expect(events).toHaveLength(2);
+  });
+
+  it('names who made each change, and says when it was an import (#1184)', async () => {
+    const organisation = await asMigratorIn(a.tenant.id, async (client) => {
+      const id = await addOrganisation(client, a.tenant);
+      await addPerson(client, a.tenant, {
+        given_name: 'Noor',
+        family_name: 'Hale',
+        user_id: (
+          await client.query<{ user_id: string }>(
+            'SELECT user_id FROM app.membership WHERE id = $1',
+            [a.member],
+          )
+        ).rows[0]?.user_id,
+      });
+      for (const [value, imported] of [
+        ['https://file.example.org', true],
+        ['https://hand.example.org', false],
+      ]) {
+        await client.query(
+          `INSERT INTO party.value_history
+             (tenant_id, party_id, party_kind, field_id, new_value, changed_by, by_import)
+           VALUES ($1, $2, 'organisation', 'organisation.website', $3, $4, $5)`,
+          [a.tenant.id, id, value, a.member, imported],
+        );
+      }
+      return id;
+    });
+    const { context } = request(a);
+    const input = { params: { organisationId: organisation }, query: {} };
+    const { entries } = await inTenant(a, (tx) =>
+      handlers.getOrganisationHistory({ tx, context, input }),
+    );
+    expect(entries.map((entry) => [entry.newValue, entry.changedByName, entry.byImport])).toEqual([
+      ['https://hand.example.org', 'Noor Hale', false],
+      ['https://file.example.org', 'Noor Hale', true],
+    ]);
   });
 
   it('continues from a cursor and refuses a cursor from nowhere', async () => {

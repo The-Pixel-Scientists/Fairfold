@@ -73,6 +73,12 @@ export const reviewSchema = reviewSummarySchema.extend({
    * an answer on them, by id, in a review still open. Absent when none has.
    */
   changedSince: z.array(idSchema).optional(),
+  /** The applicant was told the decision while this review was open, so it takes no more scores. Absent when not. */
+  closed: z.boolean().optional(),
+  /** When the applicant changed their answers, where that was after these scores were given. */
+  answersChangedAt: z.iso.datetime().optional(),
+  /** When the caller last saved their scores, or was assigned (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Review = z.infer<typeof reviewSchema>;
@@ -83,6 +89,8 @@ export const reviewScoresSchema = z.object({
   replies: z.array(replySchema).optional(),
   /** The mark of the rubric as it is now, so a page can tell that the one it shows is out of date. */
   rubric: z.string().optional(),
+  /** When the caller last saved their scores, or was assigned (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type ReviewScores = z.infer<typeof reviewScoresSchema>;
@@ -123,6 +131,7 @@ export const declareConflict = defineRoute({
 export const saveReviewScores = defineRoute({
   ...review,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/reviews/:assignmentId/scores',
   summary: "Save a review's scores as a draft",
   body: scoresInputSchema,

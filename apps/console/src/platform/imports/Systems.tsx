@@ -19,6 +19,7 @@ import {
   useSubmit,
   SaidNotice,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -36,6 +37,7 @@ function NameForm({
   onCancel: () => void;
 }) {
   const [name, setName] = useState(editing?.name ?? '');
+  const opened = useOpened(editing && { updatedAt: editing.updatedAt ?? null });
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (editing !== null) field.current?.focus();
@@ -44,10 +46,13 @@ function NameForm({
     const saved =
       editing === null
         ? await callApi(importRoutes.addImportSource, { body: { name } })
-        : await callApi(importRoutes.renameImportSource, {
-            params: { sourceId: editing.id },
-            body: { name },
-          });
+        : await opened((options) =>
+            callApi(
+              importRoutes.renameImportSource,
+              { params: { sourceId: editing.id }, body: { name } },
+              options,
+            ),
+          );
     setName('');
     onSaved(saved);
   });

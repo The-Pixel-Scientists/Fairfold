@@ -20,8 +20,37 @@ export interface Reach {
   readonly rows: readonly MemberRow[];
 }
 
+/**
+ * Which of these memberships are the caller's own, or an organisation's they
+ * look after. Nobody decides those, or records money towards them.
+ */
+export const aboutCaller =
+  (deps: Pick<MembershipDependencies, 'personFor'>) =>
+  async (
+    tx: Tx,
+    context: Pick<MembershipContext, 'session'>,
+    members: readonly Pick<MemberRow, 'id' | 'person_id'>[],
+  ): Promise<ReadonlySet<string>> => {
+    const self = await deps.personFor(tx, context.session.userId);
+    if (self === null || members.length === 0) return new Set();
+    const looksAfter = await membershipDb(tx)
+      .selectFrom('membership.contact')
+      .select('member_id')
+      .where('person_id', '=', self)
+      .where(
+        'member_id',
+        'in',
+        members.map(({ id }) => id),
+      )
+      .execute();
+    return new Set([
+      ...members.filter(({ person_id }) => person_id === self).map(({ id }) => id),
+      ...looksAfter.map(({ member_id }) => member_id),
+    ]);
+  };
+
 export function ownMemberships(deps: MembershipDependencies) {
-  async function reach(tx: Tx, context: MembershipContext): Promise<Reach> {
+  async function reach(tx: Tx, context: Pick<MembershipContext, 'session'>): Promise<Reach> {
     const personId = await deps.personFor(tx, context.session.userId);
     if (personId === null) return { personId, rows: [] };
     const looksAfter = await membershipDb(tx)
@@ -63,7 +92,10 @@ export function ownMemberships(deps: MembershipDependencies) {
   }
 
   /** The caller's own personal membership, or null for someone who has none. */
-  async function personal(tx: Tx, context: MembershipContext): Promise<MemberRow | null> {
+  async function personal(
+    tx: Tx,
+    context: Pick<MembershipContext, 'session'>,
+  ): Promise<MemberRow | null> {
     return (await reach(tx, context)).rows.find((row) => row.person_id !== null) ?? null;
   }
 

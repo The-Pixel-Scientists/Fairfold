@@ -76,7 +76,8 @@ export const updatePerson = defineRoute({
   refusesStale: true,
   path: '/console/people/:personId',
   outside: { carries: 'personal' },
-  summary: "Change a person's name and phone number, or add an email address where there is none",
+  summary:
+    "Change a person's name and phone number, or the email address of someone with no account",
   body: personChangeSchema,
   // An agent proposes one, for a person to decide on (ADR 0082).
   proposes: {
@@ -114,6 +115,7 @@ export const verifyIdentifier = defineRoute({
   ...manage,
   ...identifier,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/organisations/:organisationId/identifiers/:identifierId/verification',
   summary: 'Record that you checked an identifier against its register',
   responses: { 200: consoleIdentifierSchema },
@@ -167,6 +169,7 @@ export const updateOrganisationFields = defineRoute({
   ...manage,
   ...organisation,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/organisations/:organisationId/fields',
   outside: { carries: 'personal' },
   summary: "Change an organisation's values for the funder's own fields",
@@ -179,6 +182,7 @@ export const updatePersonFields = defineRoute({
   ...manage,
   ...person,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/people/:personId/fields',
   outside: { carries: 'personal' },
   summary: "Change a person's values for the funder's own fields",

@@ -8,6 +8,7 @@ export {
   changeCount,
   entityLabel,
   entityModule,
+  eventCurrency,
   fieldLabel,
   formatWhen,
   moduleLabel,

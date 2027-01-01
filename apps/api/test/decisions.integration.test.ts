@@ -262,6 +262,8 @@ describe('the round decision list', () => {
     const listed = await t.list(round.open.round.id);
     const asked = new Map(listed.submissions.map((row) => [row.submissionId, row.amountAsked]));
     expect(asked.get(asks)).toEqual({ amountMinor: 620_050, currency: 'GBP' });
+    const row = listed.submissions.find(({ submissionId }) => submissionId === asks);
+    expect(row?.budget).toEqual(row?.amountAsked);
     expect(asked.get(silent)).toBeNull();
   });
 

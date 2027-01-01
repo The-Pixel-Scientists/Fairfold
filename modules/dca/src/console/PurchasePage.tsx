@@ -290,7 +290,7 @@ function Quotes({
             header: 'Change',
             cell: (quote: Quote) => (
               <span className="flex flex-wrap gap-1">
-                {purchase.rule.approval ? (
+                {(purchase.rule.approval || quote.warnings.includes('supplier_total')) && (
                   <Button
                     variant="quiet"
                     onClick={() => {
@@ -299,7 +299,8 @@ function Quotes({
                   >
                     Put forward<span className="sr-only"> {quote.supplier.name}</span>
                   </Button>
-                ) : (
+                )}
+                {!purchase.rule.approval && (
                   <Link to={newContract(purchase, quote)}>
                     Record contract<span className="sr-only"> with {quote.supplier.name}</span>
                   </Link>
@@ -594,7 +595,7 @@ function PurchaseRecord({ loaded }: { loaded: Purchase }) {
         documents={purchase.documents}
         editable={!purchase.project.closed}
       />
-      <RecordHistory load={loadHistory} what="this purchase" />
+      <RecordHistory load={loadHistory} what="this purchase" currency={purchase.currency} />
       {asking !== null && (
         <AskDialog
           purchase={purchase}

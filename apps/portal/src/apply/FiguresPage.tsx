@@ -42,6 +42,7 @@ import {
   buttonLook,
   useParams,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useId, useState } from 'react';
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
 
@@ -170,6 +171,7 @@ function SentFigure({
   const [note, setNote] = useState(figure.note);
   const [problems, setProblems] = useState<Problem[]>([]);
   const [attempt, setAttempt] = useState(0);
+  const opened = useOpened(figure);
   const [pending, setPending] = useState(false);
   const [fileProblem, setFileProblem] = useState('');
   const fileId = useId();
@@ -190,7 +192,11 @@ function SentFigure({
     }
     setPending(true);
     try {
-      onChanged(await callApi(changeFigure, { params, body: { value: parsed.value, note } }));
+      onChanged(
+        await opened((options) =>
+          callApi(changeFigure, { params, body: { value: parsed.value, note } }, options),
+        ),
+      );
       setProblems([]);
       setEditing(false);
     } catch (error) {
@@ -419,11 +425,9 @@ function NewFigure({
       setNote('');
       setProblems([]);
     } catch (error) {
-      const box =
-        error instanceof ProblemError &&
-        error.errors.some(({ field }) => field === 'body.periodEnd')
-          ? 'end'
-          : 'value';
+      const about = (name: string) =>
+        error instanceof ProblemError && error.errors.some(({ field }) => field === `body.${name}`);
+      const box = about('periodStart') ? 'start' : about('periodEnd') ? 'end' : 'value';
       setProblems([{ fieldId: `${prefix}-${box}`, message: failed(error, notSent) }]);
       setAttempt((count) => count + 1);
     } finally {

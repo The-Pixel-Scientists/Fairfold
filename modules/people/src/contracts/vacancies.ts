@@ -289,6 +289,8 @@ export const vacancySchema = z.object({
   criteria: z.array(criterionSchema),
   panel: z.array(panelMemberSchema),
   questions: z.array(questionSchema),
+  /** When the questions last changed. The rest of the vacancy has a time of its own. */
+  questionsUpdatedAt: timestampSchema,
   /** How many candidates are at each stage, in the settings' order. */
   stages: z.array(
     z.object({ id: idSchema, name: z.string(), kind: z.enum(stageKinds), candidates: countSchema }),

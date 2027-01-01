@@ -338,6 +338,21 @@ async function addFixture(): Promise<Fixture> {
     await spokenFor(other);
     const feedback = await told(applications[1] ?? '');
     const otherFeedback = await told(other);
+    // What the first application said before a change (migration 0610).
+    const revision = await insertRow(client, 'grants.application_revision', {
+      tenant_id: tenant.id,
+      application_id: applications[1],
+      message_id: messages[0],
+      answers_version_before: 1,
+      requested_by: parts.member,
+    });
+    await insertRow(client, 'grants.submitted_answers', {
+      tenant_id: tenant.id,
+      application_id: applications[1],
+      revision_id: revision,
+      answers_version: 1,
+      answers: JSON.stringify(ANSWERS),
+    });
     // They signed the agreement of their first application (migration 0540).
     const agreement = await insertRow(client, 'grants.agreement', {
       tenant_id: tenant.id,
@@ -549,6 +564,7 @@ describe('grantsErasure', () => {
   it('does nothing in tenant B for tenant A’s applicant', async () => {
     expect(await inTenant(b, (tx) => grantsErasure.erase(tx, subjectsOf(a)))).toEqual({
       'grants.application': 0,
+      'grants.submitted_answers': 0,
       'app.file': 0,
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,
@@ -576,6 +592,7 @@ describe('grantsErasure', () => {
 
     expect(counts).toEqual({
       'grants.application': 2,
+      'grants.submitted_answers': 1,
       'app.file': 1,
       'grants.monitoring_response': 1,
       'grants.progress_report': 1,
@@ -744,6 +761,7 @@ describe('grantsErasure', () => {
   it('changes nothing the second time', async () => {
     expect(await inTenant(a, (tx) => grantsErasure.erase(tx, subjectsOf(a)))).toEqual({
       'grants.application': 0,
+      'grants.submitted_answers': 0,
       'app.file': 0,
       'grants.monitoring_response': 0,
       'grants.progress_report': 0,

@@ -88,15 +88,6 @@ const comparable = (values: Record<string, unknown>) =>
     ]),
   );
 
-const LISTS = [
-  'likelihood_words',
-  'impact_words',
-  'severity_words',
-  'risk_categories',
-  'policy_categories',
-  'incident_kinds',
-] as const;
-
 export function choiceHandlers(deps: GovernanceDependencies) {
   const listChoices =
     (withRisks: boolean) =>
@@ -149,7 +140,6 @@ export function settingsHandlers() {
       'governance.register_setting',
       comparable(found === undefined ? written(registerDefaults) : { ...found }),
       comparable(values),
-      LISTS,
     );
     if (Object.keys(changes).length === 0) return readSettings(tx);
     const by = { ...values, updated_by: context.membership.id };

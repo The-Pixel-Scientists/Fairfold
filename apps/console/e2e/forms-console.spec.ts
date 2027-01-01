@@ -117,6 +117,7 @@ const responseSummary = (over: object = {}) => ({
   followUp: 'new',
   assignedTo: null,
   followedUpAt: null,
+  updatedAt: '2027-03-02T10:00:00Z',
   ...over,
 });
 
@@ -152,7 +153,10 @@ const existing: Record<string, Handler> = {
       { from: '2027-03-02', received: 7 },
     ],
   }),
-  [`GET /console/forms/${formId}/watch`]: ok({ howOften: 'off' }),
+  [`GET /console/forms/${formId}/watch`]: ok({
+    howOften: 'off',
+    updatedAt: '1970-01-01T00:00:00.000Z',
+  }),
   [`GET /console/form-responses/${responseId}/notes`]: ok({
     notes: [
       {

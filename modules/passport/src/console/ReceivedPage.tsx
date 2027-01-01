@@ -15,6 +15,7 @@ import {
   PageHeader,
   Panel,
   SummaryList,
+  Tag,
   useCan,
   useLoad,
   useNavigate,
@@ -22,12 +23,18 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { PersonField } from '@pixel-scientists/ui/tool';
+import { PersonField, useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { askAgain, linkReceivedPerson, passportMessages } from '../contracts/index.ts';
-import type { ReceivedDocument, ReceivedPerson, ReceivedProfile } from '../contracts/index.ts';
+import type {
+  EarlierCopy,
+  ReceivedDocument,
+  ReceivedPerson,
+  ReceivedProfile,
+} from '../contracts/index.ts';
+import { changesSince, type Change } from './changes.ts';
 import { loadReceived } from './loaders.ts';
 import { OtherOrganisationNotice } from './OtherOrganisation.tsx';
 import { FormDialog, Gate, LinkButton, None, RowButton, Said, useParam } from './Page.tsx';
@@ -91,6 +98,60 @@ const documentColumns = (receivedId: string): readonly Column<ReceivedDocument>[
   },
 ];
 
+const changeColumns: readonly Column<Change>[] = [
+  {
+    key: 'what',
+    header: 'What',
+    rowHeader: true,
+    cell: (row) => (
+      <span className="block min-w-40 wrap-anywhere whitespace-normal">{row.what}</span>
+    ),
+  },
+  {
+    key: 'before',
+    header: 'It said',
+    cell: (row) => (
+      <span className="block max-w-96 min-w-40 wrap-anywhere whitespace-pre-line">
+        {row.before}
+      </span>
+    ),
+  },
+  {
+    key: 'now',
+    header: 'It says now',
+    cell: (row) => (
+      <span className="block max-w-96 min-w-40 wrap-anywhere whitespace-pre-line">
+        {row.now}
+        {row.sameFile && (
+          <span className="mt-1 block">
+            <Tag tone="warning">Same file as before</Tag>
+          </span>
+        )}
+      </span>
+    ),
+  },
+];
+
+/** What a second copy says differently from the first, so nobody has to lay the two side by side. */
+function ChangedSince({ received, earlier }: { received: ReceivedProfile; earlier: EarlierCopy }) {
+  const changes = changesSince(received, earlier);
+  return (
+    <Panel
+      title={`Changed since the copy of ${formatDay(earlier.receivedAt)}`}
+      actions={<LinkButton to={receivedPath(earlier.id)}>Read the earlier copy</LinkButton>}
+    >
+      <DataTable
+        caption="What this copy says differently"
+        captionHidden
+        columns={changeColumns}
+        rows={changes}
+        rowKey={(row) => row.what}
+        empty="Nothing that both copies cover has changed."
+      />
+    </Panel>
+  );
+}
+
 function MatchDialog({
   receivedId,
   person,
@@ -104,16 +165,23 @@ function MatchDialog({
 }) {
   const [found, setFound] = useState<FoundPerson | null>(null);
   const undo = person.personId !== null;
+  const opened = useOpened(person);
   const form = useSubmit(
     ['personId'],
     naming(topField, async () => {
       if (!undo && found === null) {
         refuse([{ field: 'personId', message: passportMessages.person }]);
       }
-      await call(linkReceivedPerson, {
-        params: { receivedId, entryId: person.id },
-        body: { personId: undo ? null : (found?.id ?? null) },
-      });
+      await opened((options) =>
+        call(
+          linkReceivedPerson,
+          {
+            params: { receivedId, entryId: person.id },
+            body: { personId: undo ? null : (found?.id ?? null) },
+          },
+          options,
+        ),
+      );
       onDone(undo ? 'Match undone.' : 'Matched.');
     }),
   );
@@ -292,6 +360,7 @@ function Received({
           ]}
         />
       </Panel>
+      {received.earlier !== null && <ChangedSince received={received} earlier={received.earlier} />}
       <SharedProfile
         content={received.content}
         people={received.people}

@@ -425,7 +425,7 @@ describe('a route’s own body limit', () => {
         route(
           updateSettings,
           () => Promise.resolve({ name: 'n', timeZone: 'Europe/London', fiscalYearStartMonth: 4 }),
-          { bodyLimit: 200_000 },
+          { bodyLimit: 200_000, lastChange: () => Promise.resolve(null) },
         ),
         route(authRoutes.completeSignUp, () => Promise.resolve(undefined)),
       ],
@@ -542,15 +542,14 @@ describe('start-up', () => {
   });
 
   it('stops for a route that refuses a stale save and does not say of what, or the reverse', async () => {
-    const guarded = defineRoute({ ...updateSettings, refusesStale: true });
     const changed = { lastChange: () => Promise.resolve(null) };
     const words = /says when its record last changed/;
 
-    await expect(buildApp({ ...quiet, routes: [route(guarded, ok as never)] })).rejects.toThrow(
-      words,
-    );
     await expect(
-      buildApp({ ...quiet, routes: [route(updateSettings, ok as never, changed)] }),
+      buildApp({ ...quiet, routes: [route(updateSettings, ok as never)] }),
+    ).rejects.toThrow(words);
+    await expect(
+      buildApp({ ...quiet, routes: [route(settings, ok as never, changed)] }),
     ).rejects.toThrow(words);
   });
 

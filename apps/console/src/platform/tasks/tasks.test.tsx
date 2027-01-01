@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { consoleSession, stubApi } from '../../testing/api.ts';
+import { consoleSession, stale, stubApi } from '../../testing/api.ts';
 import { expectTitle, openConsole, setUpConsoleTests } from '../../testing/render.tsx';
-import { SESSION, ok } from '../settings/testing.ts';
+import { SESSION, ok, openedAts } from '../settings/testing.ts';
 
 setUpConsoleTests();
 
@@ -84,6 +85,37 @@ describe('My tasks', () => {
     await waitFor(() => {
       expect(screen.queryByRole('row', { name: /Send the panel papers/ })).toBeNull();
     });
+  });
+
+  it('shows a task as a colleague has left it since, before it can be marked done', async () => {
+    const at = (title: string, updatedAt: string) =>
+      ok({
+        tasks: [task(LATE, { title, updatedAt })],
+        counts: { open: 1, overdue: 0, dueThisWeek: 1, noDate: 0 },
+      });
+    const [read, changed] = ['2027-01-04T09:00:00.000Z', '2027-01-04T09:05:00.000Z'];
+    let reads = 0;
+    let saves = 0;
+    stubApi({
+      [SESSION]: ok(consoleSession()),
+      [MINE]: () =>
+        reads++ === 0
+          ? at('Send the panel papers', read)
+          : at('Send the panel papers by post', changed),
+      [`PUT /console/tasks/${LATE}`]: () =>
+        saves++ === 0 ? stale : ok(task(LATE, { status: 'done', overdueDays: null })),
+    });
+    openConsole('/northfield/tasks');
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Mark as done: Send the panel papers' }),
+    );
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Mark as done: Send the panel papers by post' }),
+    );
+    await screen.findByText('Task marked as done. It no longer shows here.');
+    expect(openedAts('PUT')).toEqual([read, changed]);
   });
 
   it('says there is nothing to do when nothing is given to the member', async () => {

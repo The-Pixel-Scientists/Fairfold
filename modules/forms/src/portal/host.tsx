@@ -26,8 +26,12 @@ export interface KeptDraft<T> {
   change: (values: T) => void;
   /** True when the page opened with what the person had typed before. */
   restored: boolean;
+  /** True when what was kept was typed on top of a saved draft that has been saved again since. */
+  moved: boolean;
   /** Call once the values are saved. */
   discard: () => void;
+  /** Says which saved draft the values now follow. */
+  follow: (basis: string) => void;
 }
 
 export interface FormsHost {
@@ -36,14 +40,24 @@ export interface FormsHost {
   slug: string;
   /** True when the page is in a frame on another website. */
   embedded: boolean;
-  /** Keeps what a signed-in person has typed and not yet saved, so a session that ends does not lose it. */
-  useDraft: <T>(form: string, saved: T) => KeptDraft<T>;
+  /**
+   * Keeps what a signed-in person has typed and not yet saved, so a session
+   * that ends does not lose it. `basis` names the saved draft it starts from.
+   */
+  useDraft: <T>(form: string, saved: T, basis: string) => KeptDraft<T>;
 }
 
 /** Keeps the values for as long as the page is open. For a host with no longer-lived place to keep them. */
 export function useMemoryDraft<T>(_form: string, saved: T): KeptDraft<T> {
   const [values, setValues] = useState<T>(saved);
-  return { values, change: setValues, restored: false, discard: () => undefined };
+  return {
+    values,
+    change: setValues,
+    restored: false,
+    moved: false,
+    discard: () => undefined,
+    follow: () => undefined,
+  };
 }
 
 const HostContext = createContext<FormsHost | null>(null);

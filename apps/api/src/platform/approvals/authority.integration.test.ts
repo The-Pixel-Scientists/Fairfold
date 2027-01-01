@@ -52,7 +52,11 @@ const stand: DelegatedAuthority = {
       new Map(ids.flatMap((id) => (boards.has(id) ? [[id, boards.get(id) ?? '']] : []))),
     ),
 };
-const service = createWorkflowService([kindOf(signOff, links)], () => Promise.resolve(), stand);
+const service = createWorkflowService(
+  [{ ...kindOf(signOff, links), governs: 'payment' }],
+  () => Promise.resolve(),
+  stand,
+);
 
 let tenant: TestTenant;
 let requester: Actor;
@@ -148,6 +152,25 @@ describe('a request under delegated authority', () => {
     expect(detail).toMatchObject({ status: 'approved', authority: null });
   });
 
+  it('is on the settings page, as what decides instead of the number there (#1154)', async () => {
+    const step = async () =>
+      (await asActor(service, requester, (workflow) => workflow.settings())).workflows[0]?.steps[0];
+    expect(await step()).not.toHaveProperty('authority');
+
+    answer = {
+      source: 'rules',
+      rules: [rule({ holderKind: 'team', holder: team, approvers: 2, ceilingMinor: 1_000_000 })],
+    };
+    expect(await step()).toMatchObject({
+      approvers: 1,
+      authority: { currency: 'GBP', bands: [{ upToMinor: 1_000_000, approvers: 2 }] },
+    });
+
+    await switchModule(tenant, 'governance', false);
+    expect(await step()).not.toHaveProperty('authority');
+    await switchModule(tenant, 'governance');
+  });
+
   it('takes its count from the narrowest rule and lets only the holders decide', async () => {
     const narrow = rule({
       holderKind: 'role',
@@ -195,6 +218,50 @@ describe('a request under delegated authority', () => {
       workflow.decide(id, { outcome: 'approve' }),
     );
     expect(second).toMatchObject({ status: 'approved', approvals: 2 });
+  });
+
+  it('may be held by a role the organisation made, and says who may decide each (#1186, #1187)', async () => {
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'app.tenant_role', {
+        tenant_id: tenant.id,
+        key: 'custom_signatory',
+        name: 'Signatory',
+        description: '',
+        permissions: ['grants.data.export'],
+        created_by: byRole.id,
+        updated_by: byRole.id,
+      }),
+    );
+    const signatory = await addActor(tenant, [...APPROVER_ROLES, 'custom_signatory']);
+    answer = {
+      source: 'rules',
+      rules: [
+        rule({ holderKind: 'role', holder: 'custom_signatory' }),
+        rule({ holderKind: 'role', holder: 'custom_removed' }),
+      ],
+    };
+    const id = await ask();
+    const standing = (actor: Actor) =>
+      asActor(service, actor, async (workflow) => (await workflow.standing([id])).get(id));
+    expect(await standing(signatory)).toBe('may_decide');
+    expect(await standing(outsider)).toBe('not_holder');
+    expect(await standing(requester)).not.toBe('may_decide');
+    expect(
+      await asActor(service, requester, (workflow) =>
+        workflow.holdersAmong(id, [outsider.id, signatory.id]),
+      ),
+    ).toEqual([signatory.id]);
+
+    const decided = await asActor(service, signatory, (workflow) =>
+      workflow.decide(id, { outcome: 'approve' }),
+    );
+    expect(decided).toMatchObject({
+      status: 'approved',
+      authority: {
+        roles: expect.arrayContaining(['Signatory', 'A role no longer on record']) as string[],
+      },
+    });
+    expect(await standing(signatory)).toBeUndefined();
   });
 
   it('is held to its authority by the database, whatever the server does', async () => {

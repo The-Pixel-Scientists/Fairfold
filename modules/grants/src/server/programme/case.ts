@@ -69,12 +69,37 @@ type CaseTables = {
 
 const caseDb = (tx: Tx) => tx.$extendTables<CaseTables>();
 
+/** A board's decision with what says whether it can approve one award. */
+export interface BoardDecisionFacts extends BoardDecisionChoice {
+  /** False for a refusal, a deferral or a lost vote. */
+  readonly approves: boolean;
+  /** The organisations it is about; empty when it names none. */
+  readonly organisationIds: readonly string[];
+}
+
+/** The decision as a page shows it. */
+export const asBoardChoice = ({
+  id,
+  title,
+  outcome,
+  decidedOn,
+  board,
+  boardId,
+}: BoardDecisionChoice): BoardDecisionChoice => ({
+  id,
+  title,
+  outcome,
+  decidedOn,
+  board,
+  boardId,
+});
+
 /** Board decisions, read through Governance's own server, composed in the API. */
 export interface BoardDecisions {
   /** Recent decisions to pick from; none where Governance is off. */
-  choices(tx: Tx): Promise<readonly BoardDecisionChoice[]>;
+  choices(tx: Tx): Promise<readonly BoardDecisionFacts[]>;
   /** The named decisions that still exist. */
-  byIds(tx: Tx, ids: readonly string[]): Promise<readonly BoardDecisionChoice[]>;
+  byIds(tx: Tx, ids: readonly string[]): Promise<readonly BoardDecisionFacts[]>;
 }
 
 export interface CaseDependencies {
@@ -234,7 +259,7 @@ export function programmeCaseHandlers(
       sponsor: person(row.sponsor_id),
       budgetHolder: person(row.budget_holder_id),
       budgetMinor: asMinor(row.budget_minor),
-      boardDecision: decisions[0] ?? null,
+      boardDecision: decisions[0] === undefined ? null : asBoardChoice(decisions[0]),
       approval: summary ?? null,
       requestedBy: person(requestedBy),
       mine: requestedBy === member.id,
@@ -280,7 +305,7 @@ export function programmeCaseHandlers(
           (a.name ?? '').localeCompare(b.name ?? '', LANGUAGE) ||
           a.membershipId.localeCompare(b.membershipId),
       );
-    return { members, boardDecisions: [...boardDecisions] };
+    return { members, boardDecisions: boardDecisions.map(asBoardChoice) };
   }
 
   async function saveProgrammeCase({

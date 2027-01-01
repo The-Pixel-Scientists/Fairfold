@@ -3,12 +3,13 @@
 // What someone has typed and not saved is not lost when they leave the page or
 // their session ends, and is not shown to anyone else.
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { applicantSession, stubApi } from '../testing/api.ts';
-import { ok, organisationList, profile, signedIn } from '../testing/party.ts';
+import { applicantSession, changedSince, openedAts, stubApi } from '../testing/api.ts';
+import { SAVED_AT, ok, organisationList, profile, signedIn } from '../testing/party.ts';
 import { openPortal, setUpPortalTests } from '../testing/render.tsx';
 
 setUpPortalTests();
@@ -42,6 +43,32 @@ describe('leaving a form without saving', () => {
 
     expect((await firstName()).value).toBe('Ada Augusta');
     expect(screen.getByText(restored)).toBeTruthy();
+  });
+
+  it('saves what was kept as typed on the copy it was typed on, however often the page opens', async () => {
+    const user = userEvent.setup();
+    let updatedAt = SAVED_AT;
+    stubApi({
+      ...signedIn,
+      ...reads,
+      'GET /portal/profile': () => ok(profile({ updatedAt })),
+      'PUT /portal/profile': changedSince,
+    });
+    openPortal('/northfield/profile');
+    await user.type(await firstName(), ' Augusta');
+    updatedAt = '2026-10-06T12:00:00.000Z';
+    for (const more of [' King', ' Noel']) {
+      await user.click(screen.getByRole('link', { name: 'Apply for a grant' }));
+      await heading('Apply for a grant');
+      await user.click(await screen.findByRole('link', { name: 'Your details' }));
+      await user.type(await firstName(), more);
+    }
+
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
+
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect((await firstName()).value).toBe('Ada Augusta King Noel');
+    expect(openedAts('PUT /portal/profile')).toEqual([SAVED_AT]);
   });
 
   it('shows what is saved, with no notice, when nothing was typed', async () => {

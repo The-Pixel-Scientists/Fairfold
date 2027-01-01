@@ -13,7 +13,7 @@ import {
   useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { PersonField } from '@pixel-scientists/ui/tool';
+import { PersonField, useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useId, useState } from 'react';
 
@@ -83,6 +83,7 @@ function MemberDialog({
   const [endedOn, setEndedOn] = useState(member?.endedOn ?? '');
   const [termEndsOn, setTermEndsOn] = useState(member?.termEndsOn ?? '');
 
+  const opened = useOpened(member);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -98,7 +99,9 @@ function MemberDialog({
         termEndsOn: termEndsOn === '' ? null : termEndsOn,
       };
       if (member !== undefined) {
-        await call(updateMember, { params: { memberId: member.id }, body: term });
+        await opened((options) =>
+          call(updateMember, { params: { memberId: member.id }, body: term }, options),
+        );
       } else if (person !== null) {
         await call(addMember, { params: { boardId }, body: { personId: person.id, ...term } });
       }

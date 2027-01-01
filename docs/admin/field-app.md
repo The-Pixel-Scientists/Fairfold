@@ -122,7 +122,8 @@ may be signed in as them.
 
 **Everything sent** lists each send: who, from which phone, when it was
 finished and when it arrived, which questions it changed, and how any clash
-was settled. The answers themselves are on the record and are not kept twice.
+was settled. If a phone's clock is ahead, the time it arrived is kept as the time
+it was finished, and the audit log says what the phone gave. The answers themselves are on the record and are not kept twice.
 Sends are part of a person's
 [subject access export](retention-and-subject-access.md), and are erased with
 them. Setting up, taking out, sending, settling and stopping are all in the

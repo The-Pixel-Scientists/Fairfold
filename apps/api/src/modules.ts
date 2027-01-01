@@ -23,7 +23,7 @@ import {
   readSubjectAccessRequest,
   requestSubjectAccess,
 } from '@pixel-scientists/domain/platform/subject-access';
-import { searchTerm } from '@pixel-scientists/domain/platform/search';
+import { findParty, searchTerm } from '@pixel-scientists/domain/platform/search';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
 import {
   adjustmentRoutes,
@@ -80,6 +80,13 @@ import {
   voteRoutes,
 } from '@pixel-scientists/grants/contracts';
 import {
+  auditResultChange,
+  documentHostsChange,
+  emailTemplatesChange,
+  reviewKindChange,
+  reviewScoresChange,
+  voteOrderChange,
+  roundPartChange,
   applicationTasksAbout,
   boardPackRequestHandlers,
   csvExportHandlers,
@@ -100,6 +107,12 @@ import {
   ownGrant,
   submissionProgramme,
   triageProposals,
+  colleagueChange,
+  ownApplicationChange,
+  reportDraftChange,
+  reportDueDateChange,
+  submissionChange,
+  submissionFieldsChange,
 } from '@pixel-scientists/grants/server';
 import {
   delegatedActions,
@@ -124,6 +137,7 @@ import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import { impactHandlers, impactWarehouse } from '@pixel-scientists/impact/server';
 import {
   partyChangeRoutes,
+  partyContactStopRoutes,
   partyRecordRoutes,
   partyRoutes,
 } from '@pixel-scientists/party/contracts';
@@ -131,6 +145,7 @@ import {
   organisationNames,
   partyErasure,
   partyHandlers,
+  partyLastChanges,
   partyProposals,
   partyRecordHandlers,
   changeRequestHandlers,
@@ -141,6 +156,7 @@ import {
   partyWarehouse,
   peopleByIds,
 } from '@pixel-scientists/party/server';
+import { openRightsRequests, recordErasureElsewhere } from '@pixel-scientists/privacy/server';
 
 import type { SubjectRules } from './audit/writer.ts';
 import { meetingPackHandler } from './modules/governance-pack.ts';
@@ -191,13 +207,14 @@ import { calendarFeed } from './calendar/feed.ts';
 import { auditFor } from './context.ts';
 import { recordTaskRouteList, taskRoutes, tasksPlatform } from './platform/tasks/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
-import { searchHandler } from './platform/search/index.ts';
+import { findPartyHandler, searchHandler } from './platform/search/index.ts';
 import { addCustomFields } from './platform/settings/fields.ts';
 import { settingsRoutes } from './platform/settings/index.ts';
 import { settingsTables } from './platform/settings/tables.ts';
 import { tenantWording } from './platform/settings/wording.ts';
 import { ssoAdminRoutes, type SsoAuth } from './platform/sso/index.ts';
 import { teamRoutes, type TeamAuth } from './platform/team/index.ts';
+import { listOwnRoles } from './platform/team/own-roles.ts';
 import { funderRoles } from './platform/team/roles.ts';
 import { listTeamNames } from './platform/teams/read.ts';
 import { listRoutes } from './platform/lists/index.ts';
@@ -219,14 +236,14 @@ import {
 } from './modules/governance-platform.ts';
 import { governanceJobs } from './modules/governance-emails.ts';
 import { programmeBoardDecisions } from './modules/grants-board-decisions.ts';
-import { indicatorsHere, takeReportFigures } from './modules/grants-outcomes.ts';
+import { indicatorsHere, takeReportFigures, visitFollowUps } from './modules/grants-outcomes.ts';
 import { caseServiceNames, caseworkCounts } from './modules/impact-cases.ts';
 import { formAnswers, formTitles } from './modules/impact-forms.ts';
 import { grantsPayments } from './modules/grants-payments.ts';
 import { grantsWarehouseWithPayments } from './modules/grants-warehouse.ts';
 import { casesComposition } from './modules/cases.ts';
 import { connectComposition } from './modules/connect.ts';
-import { consentComposition } from './modules/consent.ts';
+import { consentComposition, stopHasher } from './modules/consent.ts';
 import { crmComposition } from './modules/crm.ts';
 import { dcaComposition } from './modules/dca.ts';
 import { engageComposition } from './modules/engage.ts';
@@ -246,6 +263,7 @@ import {
   programmeTermsChange,
   programmeCaseChange,
   decisionChange,
+  reminderSettingChange,
   rubricChange,
   settingsChange,
 } from './modules/last-changes.ts';
@@ -269,6 +287,7 @@ import { queueCsvExport } from './csv-exports.ts';
 import { pinnedFetch } from './outbound/pinned.ts';
 import type { ScopeResolvers } from './policy/index.ts';
 import { reachResolvers } from './policy/reach.ts';
+import { alsoNeeds } from './policy/also-needs.ts';
 import { ApiError } from './problems.ts';
 import { publicRoutes } from './public/index.ts';
 import type { PublicLog } from './public/tenants.ts';
@@ -326,6 +345,10 @@ const created = (id: string | null): string => id ?? missing();
 /** A member's own action refused, with no reason beyond the status. */
 const forbidden = (): Error => new ApiError(403, undefined, { reason: 'not_allowed' });
 
+/** Writing to an applicant shows the application they wrote about, so it takes reading it too. */
+const readsToo = <H extends (args: never) => Promise<unknown>>(handler: H): H =>
+  alsoNeeds('grants.applications.read', handler);
+
 /** More test emails than a member may send in an hour. */
 const slowDown = (retryAfterSeconds: number): Error =>
   new ApiError(429, undefined, {
@@ -374,7 +397,7 @@ async function approvesByRole(tx: TenantTransaction, roles: readonly string[]) {
 export const delegatedAuthority: DelegatedAuthority = {
   async answer(tx, action, amountMinor) {
     const answer = await delegationFor(
-      { teams: listTeamNames, today: tenantToday },
+      { teams: listTeamNames, ownRoles: listOwnRoles, today: tenantToday },
       tx,
       action,
       amountMinor,
@@ -431,6 +454,8 @@ const noSso: SsoAuth = {
     },
     add: missingAuth,
     change: missingAuth,
+    // There are no providers to have changed.
+    lastChange: () => Promise.resolve(null),
     remove: missingAuth,
     addDomain: missingAuth,
     verifyDomain: missingAuth,
@@ -715,7 +740,11 @@ export function composeModules(
   const deps = moduleDependencies(inputs);
   const composed = composedFor(inputs, factories, () => modules.routes);
   const party = partyHandlers({ notFound, refuse });
-  const records = partyRecordHandlers({ notFound, refuse });
+  const records = partyRecordHandlers({
+    notFound,
+    refuse,
+    hashAddress: stopHasher(deps),
+  });
   const partyChanges = partyProposals({ notFound });
   const triageChanges = triageProposals({ notFound });
   const changes = changeRequestHandlers({ notFound, refuse });
@@ -746,11 +775,13 @@ export function composeModules(
     payments: grantsPayments,
     takeReportFigures,
     indicatorsHere,
+    visitFollowUps,
     // The context is the request's own, as the settings route gets it.
     referees: refereeLinks(deps.mail, 'applicantReference', 'applicant-reference'),
     addCustomFields: (tx, context, fields) =>
       addCustomFields(tx, context as Parameters<typeof addCustomFields>[1], fields),
     ...deps.mail,
+    consoleBase: deps.agents.consoleBase,
   });
   const impact = impactHandlers({
     notFound,
@@ -773,6 +804,7 @@ export function composeModules(
     notFound,
     refuse,
     teams: listTeamNames,
+    ownRoles: listOwnRoles,
     approvesByRole,
     people: peopleByIds,
     organisations: organisationNames,
@@ -808,6 +840,7 @@ export function composeModules(
       route(downloadJobFile, downloadJobFileHandler),
       route(readSubjectAccessDocument, readSubjectAccessDocumentHandler),
       route(searchTerm, searchHandler()),
+      route(findParty, findPartyHandler),
       ...inboxRoutes,
       ...teamRoutes(inputs.auth ?? noAuth),
       ...ssoAdminRoutes(inputs.auth?.sso === undefined ? noSso : { sso: inputs.auth.sso }),
@@ -828,7 +861,10 @@ export function composeModules(
         portalOrigin: deps.mail.portalOrigin,
       }),
       ...retentionRoutes,
-      ...erasureRoutes(deps.jobs, heldBy(composed.holds), deps.auth),
+      ...erasureRoutes(deps.jobs, heldBy(composed.holds), deps.auth, () => composed.erasure, {
+        open: openRightsRequests,
+        erased: recordErasureElsewhere,
+      }),
       route(
         getWarehouseSnapshot,
         warehouseSnapshotHandler({
@@ -859,7 +895,9 @@ export function composeModules(
         inputs.demo,
       ),
       route(partyRoutes.getProfile, party.getProfile),
-      route(partyRoutes.updateProfile, party.updateProfile),
+      route(partyRoutes.updateProfile, party.updateProfile, {
+        lastChange: partyLastChanges.profile,
+      }),
       route(partyRoutes.recordConsent, party.recordConsent, {
         // A consent has no id: replay answers the person's current consent for the same purpose and channel.
         replay: async ({ tx, context, input }) => {
@@ -883,7 +921,9 @@ export function composeModules(
         },
       }),
       route(partyRoutes.getMyOrganisation, party.getMyOrganisation),
-      route(partyRoutes.updateMyOrganisation, party.updateMyOrganisation),
+      route(partyRoutes.updateMyOrganisation, party.updateMyOrganisation, {
+        lastChange: partyLastChanges.myOrganisation,
+      }),
       route(partyRoutes.listOrganisations, party.listOrganisations),
       route(partyRoutes.getOrganisation, party.getOrganisation),
       route(partyRoutes.getPerson, party.getPerson),
@@ -905,7 +945,9 @@ export function composeModules(
           records.replayIdentifier({ tx, context, input, id: created(id) }),
       }),
       route(partyRecordRoutes.removeIdentifier, records.removeIdentifier),
-      route(partyRecordRoutes.verifyIdentifier, records.verifyIdentifier),
+      route(partyRecordRoutes.verifyIdentifier, records.verifyIdentifier, {
+        lastChange: partyLastChanges.identifier,
+      }),
       route(partyRecordRoutes.addRelationship, records.addRelationship, {
         replay: ({ tx, id }) => records.replayRelationship({ tx, id: created(id) }),
       }),
@@ -917,9 +959,15 @@ export function composeModules(
       route(partyRecordRoutes.getPersonHistory, records.getPersonHistory),
       route(partyRecordRoutes.updateOrganisationFields, records.updateOrganisationFields, {
         replay: records.getOrganisationFields,
+        lastChange: partyLastChanges.organisationFields,
       }),
       route(partyRecordRoutes.updatePersonFields, records.updatePersonFields, {
         replay: records.getPersonFields,
+        lastChange: partyLastChanges.personFields,
+      }),
+      route(partyContactStopRoutes.getContactStops, records.getContactStops),
+      route(partyContactStopRoutes.recordContactStop, records.recordContactStop, {
+        replay: records.getContactStops,
       }),
       route(partyChangeRoutes.getMyOrganisationChange, changes.getMyOrganisationChange),
       route(partyChangeRoutes.askForOrganisationChange, changes.askForOrganisationChange),
@@ -948,14 +996,20 @@ export function composeModules(
       route(programmeRoutes.getRound, grants.getRound),
       route(programmeRoutes.updateRound, grants.updateRound, changeOf('grants.round', 'roundId')),
       route(programmeRoutes.listStages, grants.listStages),
-      route(programmeRoutes.setStages, grants.setStages),
+      route(programmeRoutes.setStages, grants.setStages, {
+        lastChange: roundPartChange('grants.stage'),
+      }),
       route(programmeRoutes.setRubric, grants.setRubric, rubricChange),
       route(programmeRoutes.listRubrics, grants.listRubrics),
-      route(programmeRoutes.setAdjustedScores, grants.setAdjustedScores),
+      route(programmeRoutes.setAdjustedScores, grants.setAdjustedScores, rubricChange),
       route(programmeRoutes.listReviewKindNames, grants.listReviewKindNames),
-      route(programmeRoutes.nameReviewKind, grants.nameReviewKind),
+      route(programmeRoutes.nameReviewKind, grants.nameReviewKind, {
+        lastChange: reviewKindChange,
+      }),
       route(programmeRoutes.getEmailTemplates, grants.getEmailTemplates),
-      route(programmeRoutes.setEmailTemplates, grants.setEmailTemplates),
+      route(programmeRoutes.setEmailTemplates, grants.setEmailTemplates, {
+        lastChange: emailTemplatesChange,
+      }),
       route(programmeRoutes.getProgrammeHistory, grants.getProgrammeHistory),
       route(programmeRoutes.getRoundHistory, grants.getRoundHistory),
       route(programmeFileRoutes.exportProgrammeFile, grants.exportProgrammeFile),
@@ -1045,9 +1099,13 @@ export function composeModules(
       route(assistedRoutes.checkAssistedEligibility, grants.checkAssistedEligibility),
       route(assistedRoutes.submitAssistedApplication, grants.submitAssistedApplication),
       route(financeRoutes.getBudget, grants.getBudget),
-      route(financeRoutes.setBudget, grants.setBudget),
+      route(financeRoutes.setBudget, grants.setBudget, {
+        lastChange: submissionChange('budget'),
+      }),
       route(financeRoutes.getPayments, grants.getPayments),
-      route(financeRoutes.setPayments, grants.setPayments),
+      route(financeRoutes.setPayments, grants.setPayments, {
+        lastChange: submissionChange('payments'),
+      }),
       route(financeRoutes.sendPayment, grants.sendPayment),
       route(financeRoutes.takeBackPayment, grants.takeBackPayment),
       route(financeRoutes.getCommitments, grants.getCommitments),
@@ -1061,26 +1119,45 @@ export function composeModules(
       route(financeRoutes.getRoundDashboard, grants.getRoundDashboard),
       route(financeRoutes.getProgrammeDashboard, grants.getProgrammeDashboard),
       route(financeRoutes.getApplicantBudget, grants.getApplicantBudget),
-      route(financeRoutes.setApplicantBudget, grants.setApplicantBudget),
+      route(financeRoutes.setApplicantBudget, grants.setApplicantBudget, {
+        lastChange: ownApplicationChange('budget'),
+      }),
       route(financeRoutes.getSubmissionCountries, grants.getSubmissionCountries),
-      route(financeRoutes.setSubmissionCountries, grants.setSubmissionCountries),
+      route(financeRoutes.setSubmissionCountries, grants.setSubmissionCountries, {
+        lastChange: submissionChange('countries'),
+      }),
       route(financeRoutes.getApplicantCountries, grants.getApplicantCountries),
-      route(financeRoutes.setApplicantCountries, grants.setApplicantCountries),
+      route(financeRoutes.setApplicantCountries, grants.setApplicantCountries, {
+        lastChange: ownApplicationChange('countries'),
+      }),
       route(lifecycleRoutes.getLifecycle, grants.getLifecycle),
       route(
         lifecycleRoutes.getSubmissionHistory,
-        recordHistory('grants.application', 'submissionId'),
+        recordHistory('grants.application', 'submissionId', {
+          // Its decision's events are on the decision (#1076). Only who records one sees it before its release.
+          parts: {
+            table: 'grants.decision',
+            column: 'application_id',
+            until: { column: 'released_at', permission: 'grants.decisions.record' },
+          },
+        }),
       ),
       route(lifecycleRoutes.setGrantStatus, grants.setGrantStatus),
       route(lifecycleRoutes.giveGrantRole, grants.giveGrantRole),
       route(lifecycleRoutes.endGrantRole, grants.endGrantRole),
       route(submissionFieldRoutes.getSubmissionFields, grants.getSubmissionFields),
-      route(submissionFieldRoutes.updateSubmissionFields, grants.updateSubmissionFields),
+      route(submissionFieldRoutes.updateSubmissionFields, grants.updateSubmissionFields, {
+        lastChange: submissionFieldsChange,
+      }),
       route(submissionFieldRoutes.getProgrammeFields, grants.getProgrammeFields),
       route(submissionFieldRoutes.getFormFieldLibrary, grants.getFormFieldLibrary),
-      route(submissionFieldRoutes.updateProgrammeFields, grants.updateProgrammeFields),
+      route(
+        submissionFieldRoutes.updateProgrammeFields,
+        grants.updateProgrammeFields,
+        changeOf('grants.programme', 'programmeId'),
+      ),
       route(flowRoutes.getRoundFlow, grants.getRoundFlow),
-      route(flowRoutes.setRoundFlow, grants.setRoundFlow),
+      route(flowRoutes.setRoundFlow, grants.setRoundFlow, changeOf('grants.round', 'roundId')),
       route(flowRoutes.getFlowOptions, grants.getFlowOptions),
       route(flowRoutes.getSubmissionFlow, grants.getSubmissionFlow),
       route(flowRoutes.approveStageMove, grants.approveStageMove),
@@ -1105,7 +1182,9 @@ export function composeModules(
       route(riskRoutes.getRiskRegister, grants.getRiskRegister),
       route(ratingRoutes.getScorecard, grants.getScorecard),
       route(ratingRoutes.getGrantRating, grants.getGrantRating),
-      route(ratingRoutes.setGrantRating, grants.setGrantRating),
+      route(ratingRoutes.setGrantRating, grants.setGrantRating, {
+        lastChange: submissionChange('rating'),
+      }),
       route(ratingRoutes.clearGrantRating, grants.clearGrantRating),
       route(ratingRoutes.getRatingRules, grants.getRatingRules),
       route(
@@ -1120,11 +1199,17 @@ export function composeModules(
           grants.getAuditSample({ tx, context, input: { params: { sampleId: created(id) } } }),
       }),
       route(auditSampleRoutes.getAuditSample, grants.getAuditSample),
-      route(auditSampleRoutes.recordAuditResult, grants.recordAuditResult),
+      route(auditSampleRoutes.recordAuditResult, grants.recordAuditResult, {
+        lastChange: auditResultChange,
+      }),
       route(auditSampleRoutes.listGrantAudits, grants.listGrantAudits),
       route(partnerRoutes.listPartners, grants.listPartners),
       route(partnerRoutes.addPartner, grants.addPartner),
-      route(partnerRoutes.changePartner, grants.changePartner),
+      route(
+        partnerRoutes.changePartner,
+        grants.changePartner,
+        partOf(['grants.application', 'submissionId'], ['grants.application_partner', 'partnerId']),
+      ),
       route(partnerRoutes.removePartner, grants.removePartner),
       route(partnerRoutes.listPartnerships, grants.listPartnerships),
       route(programmeAreaRoutes.getProgrammeArea, grants.getProgrammeArea),
@@ -1143,7 +1228,9 @@ export function composeModules(
       route(programmeCaseRoutes.approveProgrammeCase, grants.approveProgrammeCase),
       route(programmeCaseRoutes.rejectProgrammeCase, grants.rejectProgrammeCase),
       route(roundEntryRoutes.getRoundEntry, grants.getRoundEntry),
-      route(roundEntryRoutes.setRoundEntry, grants.setRoundEntry),
+      route(roundEntryRoutes.setRoundEntry, grants.setRoundEntry, {
+        lastChange: roundPartChange('grants.round_entry'),
+      }),
       route(roundEntryRoutes.inviteToRound, grants.inviteToRound),
       route(roundEntryRoutes.revokeInvitation, grants.revokeInvitation),
       route(roundEntryRoutes.getEntryLinks, grants.getEntryLinks),
@@ -1152,7 +1239,9 @@ export function composeModules(
       route(documentRoutes.removeDocumentLink, grants.removeDocumentLink),
       route(documentRoutes.downloadHistoricFile, grants.downloadHistoricFile),
       route(documentRoutes.getDocumentHosts, grants.getDocumentHosts),
-      route(documentRoutes.setDocumentHosts, grants.setDocumentHosts),
+      route(documentRoutes.setDocumentHosts, grants.setDocumentHosts, {
+        lastChange: documentHostsChange,
+      }),
       route(documentRoutes.listHistoricImports, grants.listHistoricImports),
       route(documentRoutes.startHistoricImport, grants.startHistoricImport, {
         replay: ({ tx, id }) => grants.replayHistoricImport(tx, created(id)),
@@ -1170,7 +1259,11 @@ export function composeModules(
         replay: ({ tx, id }) => grants.replayHistoryImport(tx, created(id)),
       }),
       route(historyRoutes.getHistoryImport, grants.getHistoryImport),
-      route(historyRoutes.setHistoryMapping, grants.setHistoryMapping),
+      route(
+        historyRoutes.setHistoryMapping,
+        grants.setHistoryMapping,
+        changeOf('grants.history_import', 'importId'),
+      ),
       route(historyRoutes.checkHistoryRows, grants.checkHistoryRows, {
         bodyLimit: HISTORY_PAGE_BYTES,
       }),
@@ -1185,7 +1278,9 @@ export function composeModules(
         replay: ({ tx, context, input }) => grants.listApplicationTasks({ tx, context, input }),
       }),
       route(grantsTaskRoutes.getTaskTemplates, grants.getTaskTemplates),
-      route(grantsTaskRoutes.setTaskTemplates, grants.setTaskTemplates),
+      route(grantsTaskRoutes.setTaskTemplates, grants.setTaskTemplates, {
+        lastChange: roundPartChange('grants.task_template'),
+      }),
       route(messageRoutes.listApplicantConversations, grants.listApplicantConversations),
       route(messageRoutes.startApplicantConversation, grants.startApplicantConversation, {
         replay: ({ tx, context, input, id }) =>
@@ -1205,7 +1300,7 @@ export function composeModules(
         grants.downloadApplicantConversationFile,
       ),
       route(messageRoutes.listStaffConversations, grants.listStaffConversations),
-      route(messageRoutes.startStaffConversation, grants.startStaffConversation, {
+      route(messageRoutes.startStaffConversation, readsToo(grants.startStaffConversation), {
         replay: ({ tx, context, input, id }) =>
           grants.getStaffConversation({
             tx,
@@ -1214,18 +1309,18 @@ export function composeModules(
           }),
       }),
       route(messageRoutes.getStaffConversation, grants.getStaffConversation),
-      route(messageRoutes.sendStaffMessage, grants.sendStaffMessage, {
+      route(messageRoutes.sendStaffMessage, readsToo(grants.sendStaffMessage), {
         replay: ({ tx, context, input }) => grants.getStaffConversation({ tx, context, input }),
       }),
       route(messageRoutes.markStaffConversationRead, grants.markStaffConversationRead),
       route(messageRoutes.downloadStaffConversationFile, grants.downloadStaffConversationFile),
-      route(messageRoutes.decideHeldEmail, grants.decideHeldEmail),
-      route(messageRoutes.readConversationEmail, grants.readConversationEmail),
-      route(messageRoutes.addConversationEmail, grants.addConversationEmail, {
+      route(messageRoutes.decideHeldEmail, readsToo(grants.decideHeldEmail)),
+      route(messageRoutes.readConversationEmail, readsToo(grants.readConversationEmail)),
+      route(messageRoutes.addConversationEmail, readsToo(grants.addConversationEmail), {
         replay: ({ tx, context, input }) =>
           grants.getStaffConversation({ tx, context, input: { params: input.params } }),
       }),
-      route(messageRoutes.startConversationFromEmail, grants.startConversationFromEmail, {
+      route(messageRoutes.startConversationFromEmail, readsToo(grants.startConversationFromEmail), {
         replay: ({ tx, context, input, id }) =>
           grants.getStaffConversation({
             tx,
@@ -1236,7 +1331,9 @@ export function composeModules(
       route(messageRoutes.listWaitingConversations, grants.listWaitingConversations),
       route(colleagueRoutes.getApplicationColleagues, grants.getApplicationColleagues),
       route(colleagueRoutes.inviteColleague, grants.inviteColleague),
-      route(colleagueRoutes.changeColleague, grants.changeColleague),
+      route(colleagueRoutes.changeColleague, grants.changeColleague, {
+        lastChange: colleagueChange,
+      }),
       route(colleagueRoutes.removeColleague, grants.removeColleague),
       route(colleagueRoutes.handOverApplication, grants.handOverApplication),
       route(colleagueRoutes.askToTakeOver, grants.askToTakeOver),
@@ -1280,9 +1377,18 @@ export function composeModules(
       ),
       route(fellowshipRoutes.listFellowships, grants.listFellowships),
       route(fellowshipRoutes.getFellowship, grants.getFellowship),
-      route(fellowshipRoutes.setFellowship, grants.setFellowship),
+      route(fellowshipRoutes.setFellowship, grants.setFellowship, {
+        lastChange: submissionChange('fellowship'),
+      }),
       route(fellowshipRoutes.addFellowshipPerson, grants.addFellowshipPerson),
-      route(fellowshipRoutes.changeFellowshipPerson, grants.changeFellowshipPerson),
+      route(
+        fellowshipRoutes.changeFellowshipPerson,
+        grants.changeFellowshipPerson,
+        partOf(
+          ['grants.application', 'submissionId'],
+          ['grants.fellowship_person', 'fellowshipPersonId'],
+        ),
+      ),
       route(fellowshipRoutes.removeFellowshipPerson, grants.removeFellowshipPerson),
       route(fellowshipRoutes.planFellowshipReviews, grants.planFellowshipReviews),
       route(fellowshipRoutes.recordFellowshipReview, grants.recordFellowshipReview),
@@ -1295,13 +1401,17 @@ export function composeModules(
         replay: ({ tx, id }) => grants.getVote({ tx, input: { params: { voteId: created(id) } } }),
       }),
       route(voteRoutes.getVote, grants.getVote),
-      route(voteRoutes.updateVote, grants.updateVote),
+      route(voteRoutes.updateVote, grants.updateVote, changeOf('grants.vote', 'voteId')),
       route(voteRoutes.moveVote, grants.moveVote),
       route(voteRoutes.getVoteHistory, recordHistory('grants.vote', 'voteId')),
       route(voteRoutes.listVoteCandidates, grants.listVoteCandidates),
       route(voteRoutes.addVoteOption, grants.addVoteOption),
-      route(voteRoutes.orderVoteOptions, grants.orderVoteOptions),
-      route(voteRoutes.changeVoteOption, grants.changeVoteOption),
+      route(voteRoutes.orderVoteOptions, grants.orderVoteOptions, { lastChange: voteOrderChange }),
+      route(
+        voteRoutes.changeVoteOption,
+        grants.changeVoteOption,
+        partOf(['grants.vote', 'voteId'], ['grants.vote_option', 'voteOptionId']),
+      ),
       route(voteRoutes.removeVoteOption, grants.removeVoteOption),
       route(voteRoutes.listVoters, grants.listVoters),
       route(voteRoutes.addVoters, grants.addVoters),
@@ -1309,7 +1419,7 @@ export function composeModules(
       route(voteRoutes.removeVoter, grants.removeVoter),
       route(voteRoutes.sendVoteLinks, grants.sendVoteLinks),
       route(voteRoutes.countVote, grants.countVote),
-      route(voteRoutes.confirmVote, grants.confirmVote),
+      route(voteRoutes.confirmVote, grants.confirmVote, changeOf('grants.vote', 'voteId')),
       route(voteRoutes.publishVote, grants.publishVote),
       ...applicantReferencePublicRoutes(deps),
       ...votePublicRoutes(deps, inputs.limitKey),
@@ -1326,7 +1436,7 @@ export function composeModules(
           (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
           missing(),
       }),
-      route(reportRoutes.remindReport, grants.remindReport, {
+      route(reportRoutes.remindReport, readsToo(grants.remindReport), {
         replay: async ({ tx, context, input, id }) =>
           (await grants.listReports({ tx, context, input })).reports.find((r) => r.id === id) ??
           missing(),
@@ -1334,7 +1444,9 @@ export function composeModules(
       route(reportRoutes.getLadder, grants.getLadder),
       route(reportRoutes.listApplicantReports, grants.listApplicantReports),
       route(reportRoutes.getApplicantReport, grants.getApplicantReport),
-      route(reportRoutes.saveReportDraft, grants.saveReportDraft),
+      route(reportRoutes.saveReportDraft, grants.saveReportDraft, {
+        lastChange: reportDraftChange,
+      }),
       route(reportRoutes.submitReport, grants.submitReport, {
         replay: async ({ tx, context, input, id }) =>
           (await grants.listApplicantReports({ tx, context, input })).reports.find(
@@ -1342,7 +1454,11 @@ export function composeModules(
           ) ?? missing(),
       }),
       route(reportRoutes.getReportForm, grants.getReportForm),
-      route(reportRoutes.saveReportForm, grants.saveReportForm),
+      route(
+        reportRoutes.saveReportForm,
+        grants.saveReportForm,
+        changeOf('grants.round', 'roundId'),
+      ),
       route(awardRoutes.getAward, grants.getAward),
       route(awardRoutes.getSigningSetting, grants.getSigningSetting),
       route(
@@ -1350,10 +1466,14 @@ export function composeModules(
         grants.setSigningSetting,
         settingsChange('grants.agreement_setting'),
       ),
-      route(awardRoutes.setAgreement, grants.setAgreement),
+      route(awardRoutes.setAgreement, grants.setAgreement, {
+        lastChange: submissionChange('agreement'),
+      }),
       route(awardRoutes.offerAgreement, grants.offerAgreement),
       route(awardRoutes.takeBackAgreement, grants.takeBackAgreement),
-      route(awardRoutes.setConditions, grants.setConditions),
+      route(awardRoutes.setConditions, grants.setConditions, {
+        lastChange: submissionChange('conditions'),
+      }),
       route(awardRoutes.decideCondition, grants.decideCondition),
       route(awardRoutes.reopenCondition, grants.reopenCondition),
       route(awardRoutes.requestVariation, grants.requestVariation, {
@@ -1368,19 +1488,28 @@ export function composeModules(
         replay: ({ tx, context, input }) => grants.getAward({ tx, context, input }),
       }),
       route(awardRoutes.voidRepayment, grants.voidRepayment),
-      route(awardRoutes.setGrantFinanceReference, grants.setGrantFinanceReference),
+      route(awardRoutes.setGrantFinanceReference, grants.setGrantFinanceReference, {
+        lastChange: submissionChange('financeReference'),
+      }),
       route(awardRoutes.getSpendHistory, grants.getSpendHistory),
       route(awardRoutes.getApplicantAgreement, grants.getApplicantAgreement),
       route(awardRoutes.acceptApplicantAgreement, grants.acceptApplicantAgreement),
       route(awardRoutes.getApplicantSpend, grants.getApplicantSpend),
-      route(awardRoutes.reportApplicantSpend, grants.reportApplicantSpend),
+      route(awardRoutes.reportApplicantSpend, grants.reportApplicantSpend, {
+        lastChange: ownApplicationChange('spend'),
+      }),
       route(termsRoutes.getTerms, grants.getTerms),
       route(termsRoutes.setGrantDates, grants.setGrantDates, grantDatesChange),
       route(termsRoutes.requestNewDates, grants.requestNewDates, {
         replay: ({ tx, context, input }) => grants.getAward({ tx, context, input }),
       }),
-      route(termsRoutes.moveReportDueDate, grants.moveReportDueDate),
-      route(triageRoutes.setOwner, grants.setOwner, { proposal: triageChanges.owner }),
+      route(termsRoutes.moveReportDueDate, grants.moveReportDueDate, {
+        lastChange: reportDueDateChange,
+      }),
+      route(triageRoutes.setOwner, grants.setOwner, {
+        proposal: triageChanges.owner,
+        lastChange: submissionChange('owner'),
+      }),
       route(triageRoutes.setOwners, grants.setOwners),
       route(triageRoutes.changeLabels, grants.changeLabels, { proposal: triageChanges.labels }),
       route(triageRoutes.changeLabelsInBulk, grants.changeLabelsInBulk),
@@ -1388,7 +1517,7 @@ export function composeModules(
       route(triageRoutes.createLabel, grants.createLabel, {
         replay: ({ tx, id }) => grants.replayLabel({ tx, id: created(id) }),
       }),
-      route(triageRoutes.updateLabel, grants.updateLabel),
+      route(triageRoutes.updateLabel, grants.updateLabel, changeOf('grants.label', 'labelId')),
       route(triageRoutes.archiveLabel, grants.archiveLabel),
       route(savedViewRoutes.listSavedViews, grants.listSavedViews),
       route(savedViewRoutes.getSavedView, grants.getSavedView),
@@ -1396,7 +1525,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           grants.getSavedView({ tx, context, input: { params: { viewId: created(id) } } }),
       }),
-      route(savedViewRoutes.updateSavedView, grants.updateSavedView),
+      route(
+        savedViewRoutes.updateSavedView,
+        grants.updateSavedView,
+        changeOf('grants.saved_view', 'viewId'),
+      ),
       route(savedViewRoutes.deleteSavedView, grants.deleteSavedView),
       route(exportJobRoutes.requestCsvExport, csvExports.requestCsvExport, {
         replay: csvExports.replayCsvExport,
@@ -1417,7 +1550,11 @@ export function composeModules(
       route(monitoringRoutes.saveMonitoringResponse, grants.saveMonitoringResponse),
       route(monitoringRoutes.withdrawMonitoringResponse, grants.withdrawMonitoringResponse),
       route(monitoringRoutes.getRoundMonitoringForm, grants.getRoundMonitoringForm),
-      route(monitoringRoutes.setRoundMonitoringForm, grants.setRoundMonitoringForm),
+      route(
+        monitoringRoutes.setRoundMonitoringForm,
+        grants.setRoundMonitoringForm,
+        changeOf('grants.round', 'roundId'),
+      ),
       route(assessmentRoutes.getReviewerPool, grants.getReviewerPool),
       route(assessmentRoutes.listReviewerCandidates, grants.listReviewerCandidates),
       route(assessmentRoutes.addReviewers, grants.addReviewers),
@@ -1433,7 +1570,9 @@ export function composeModules(
       route(reviewRoutes.listReviews, grants.listReviews),
       route(reviewRoutes.getReview, grants.getReview),
       route(reviewRoutes.declareConflict, grants.declareConflict),
-      route(reviewRoutes.saveReviewScores, grants.saveReviewScores),
+      route(reviewRoutes.saveReviewScores, grants.saveReviewScores, {
+        lastChange: reviewScoresChange,
+      }),
       route(reviewRoutes.submitReview, grants.submitReview),
       route(decisionRoutes.listDecisions, grants.listDecisions),
       route(decisionRoutes.recordDecision, grants.recordDecision, decisionChange),
@@ -1444,7 +1583,7 @@ export function composeModules(
       route(decisionRoutes.sendDecisionEmails, grants.sendDecisionEmails),
       route(decisionRoutes.askAwardApproval, grants.askAwardApproval),
       route(decisionRoutes.listAwardBoardDecisions, grants.listAwardBoardDecisions),
-      route(decisionRoutes.linkAwardBoardDecision, grants.linkAwardBoardDecision),
+      route(decisionRoutes.linkAwardBoardDecision, grants.linkAwardBoardDecision, decisionChange),
       route(decisionRoutes.getDecisionReasons, grants.getDecisionReasons),
       route(
         decisionRoutes.setDecisionReasons,
@@ -1471,12 +1610,16 @@ export function composeModules(
       route(referenceRoutes.nameReferee, grants.nameReferee),
       route(referenceRoutes.removeReferee, grants.removeReferee),
       route(exportRoutes.getPublisherSetting, grants.getPublisherSetting),
-      route(exportRoutes.savePublisherSetting, grants.savePublisherSetting),
+      route(
+        exportRoutes.savePublisherSetting,
+        grants.savePublisherSetting,
+        settingsChange('grants.publisher_setting'),
+      ),
       // The same list as the programme pages, for a member who exports but does not manage programmes.
       route(exportRoutes.list360GivingScopes, grants.listProgrammes),
       route(exportRoutes.get360GivingExport, grants.get360GivingExport),
       route(reminderRoutes.getReminderSetting, grants.getReminderSetting),
-      route(reminderRoutes.saveReminderSetting, grants.saveReminderSetting),
+      route(reminderRoutes.saveReminderSetting, grants.saveReminderSetting, reminderSettingChange),
       route(reminderRoutes.listSubmissionReminders, grants.listSubmissionReminders),
       route(reminderRoutes.listAssignmentReminders, grants.listAssignmentReminders),
       route(impactRoutes.listFrameworks, impact.listFrameworks),
@@ -1504,7 +1647,7 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           impact.getTarget({ tx, context, input: { params: { targetId: created(id) } } }),
       }),
-      route(impactRoutes.updateTarget, impact.updateTarget),
+      route(impactRoutes.updateTarget, impact.updateTarget, changeOf('impact.target', 'targetId')),
       route(impactRoutes.removeTarget, impact.removeTarget),
       route(impactRoutes.listResults, impact.listResults),
       route(impactRoutes.exportResults, impact.exportResults),
@@ -1533,7 +1676,10 @@ export function composeModules(
       route(impactRoutes.reportFigure, impact.reportFigure, {
         replay: ({ tx, id }) => impact.replayFigure(tx, created(id)),
       }),
-      route(impactRoutes.changeFigure, impact.changeFigure),
+      route(impactRoutes.changeFigure, impact.changeFigure, {
+        lastChange: (tx, { applicationId = '', figureId = '' }, _, { session }) =>
+          impact.figureChanged(tx, session.userId, applicationId, figureId),
+      }),
       route(impactRoutes.withdrawFigure, impact.withdrawFigure),
       route(impactRoutes.addFigureEvidence, impact.addFigureEvidence, {
         replay: async ({ tx, input, id }) =>
@@ -1559,7 +1705,12 @@ export function composeModules(
       route(impactRoutes.downloadReportedEvidence, impact.downloadReportedEvidence),
       route(governanceRoutes.listBoards, governance.listBoards),
       route(governanceRoutes.getBoard, governance.getBoard),
-      route(governanceRoutes.getBoardHistory, recordHistory('governance.board', 'boardId')),
+      route(
+        governanceRoutes.getBoardHistory,
+        recordHistory('governance.board', 'boardId', {
+          parts: { table: 'governance.decision_record', column: 'board_id' },
+        }),
+      ),
       route(governanceRoutes.createBoard, governance.createBoard, {
         replay: ({ tx, context, id }) =>
           governance.getBoard({ tx, context, input: { params: { boardId: created(id) } } }),
@@ -1590,7 +1741,11 @@ export function composeModules(
         changeOf('governance.meeting', 'meetingId'),
       ),
       // Approving twice answers the approved meeting, so the route needs no key.
-      route(governanceRoutes.approveMinutes, governance.approveMinutes),
+      route(
+        governanceRoutes.approveMinutes,
+        governance.approveMinutes,
+        changeOf('governance.meeting', 'meetingId'),
+      ),
       route(governanceRoutes.listDecisions, governance.listDecisions),
       route(governanceRoutes.listDecisionsAbout, governance.listDecisionsAbout),
       route(governanceRoutes.createDecision, governance.createDecision, {
@@ -1609,7 +1764,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getDelegationRule({ tx, context, input: { params: { ruleId: created(id) } } }),
       }),
-      route(governanceRoutes.updateDelegationRule, governance.updateDelegationRule),
+      route(
+        governanceRoutes.updateDelegationRule,
+        governance.updateDelegationRule,
+        changeOf('governance.delegation_rule', 'ruleId'),
+      ),
       route(governanceRoutes.removeDelegationRule, governance.removeDelegationRule),
       route(governanceRoutes.checkDelegation, governance.checkDelegation),
       route(governanceRoutes.listMembers, governance.listMembers),
@@ -1618,7 +1777,11 @@ export function composeModules(
         replay: ({ tx, context, id }) =>
           governance.getMember({ tx, context, input: { params: { memberId: created(id) } } }),
       }),
-      route(governanceRoutes.updateMember, governance.updateMember),
+      route(
+        governanceRoutes.updateMember,
+        governance.updateMember,
+        changeOf('governance.board_member', 'memberId'),
+      ),
       route(governanceRoutes.removeMember, governance.removeMember),
       route(governanceRoutes.listInterests, governance.listInterests),
       route(governanceRoutes.createInterest, governance.createInterest, {
@@ -1633,7 +1796,9 @@ export function composeModules(
       route(governanceRoutes.removeInterest, governance.removeInterest),
       route(governanceRoutes.getDecisionRegister, governance.getDecisionRegister),
       route(governanceRoutes.getMeetingAttendance, governance.getMeetingAttendance),
-      route(governanceRoutes.setMeetingAttendance, governance.setMeetingAttendance),
+      route(governanceRoutes.setMeetingAttendance, governance.setMeetingAttendance, {
+        lastChange: (tx, { meetingId = '' }) => governance.attendanceChanged(tx, meetingId),
+      }),
       route(governanceRoutes.getBoardAttendance, governance.getBoardAttendance),
       route(governanceRoutes.listTermsEnding, governance.listTermsEnding),
       route(governanceRoutes.getGovernanceOverview, governance.getGovernanceOverview),
@@ -1677,7 +1842,7 @@ export function composeModules(
       ),
       route(governanceRoutes.savePolicyDraft, governance.savePolicyDraft, policyDraftChange),
       route(governanceRoutes.discardPolicyDraft, governance.discardPolicyDraft),
-      route(governanceRoutes.approvePolicy, governance.approvePolicy),
+      route(governanceRoutes.approvePolicy, governance.approvePolicy, policyDraftChange),
       route(governanceRoutes.retirePolicy, governance.retirePolicy),
       route(governanceRoutes.listPolicyDecisions, governance.listPolicyDecisions),
       route(governanceRoutes.uploadPolicyFile, governance.uploadPolicyFile, {
@@ -1746,7 +1911,10 @@ export function composeModules(
       route(governanceRoutes.decideProposal, governance.decideProposal),
       route(governanceRoutes.listTrusteeProposals, governance.listTrusteeProposals),
       route(governanceRoutes.getTrusteeProposal, governance.getTrusteeProposal),
-      route(governanceRoutes.answerProposal, governance.answerProposal),
+      route(governanceRoutes.answerProposal, governance.answerProposal, {
+        lastChange: (tx, { proposalId = '' }, _, { membershipId }) =>
+          governance.answerChanged(tx, membershipId, proposalId),
+      }),
       route(governanceRoutes.commentAsTrustee, governance.commentAsTrustee),
       route(governanceRoutes.joinBoard, governance.joinBoard),
       route(governanceRoutes.getTrusteeHome, governance.getTrusteeHome),

@@ -97,3 +97,6 @@ export {
 /** Due diligence on an organisation, with each check's age, for its record in CRM. */
 export { OrganisationChecksPanel } from './OrganisationChecks.tsx';
 export type { OrganisationChecksProps } from './OrganisationChecks.tsx';
+
+/** The visits made for one grant, for its own page. */
+export { GrantVisitsPanel } from './visits/GrantVisitsPanel.tsx';

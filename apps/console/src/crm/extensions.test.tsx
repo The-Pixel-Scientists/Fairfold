@@ -268,7 +268,10 @@ describe("an organisation's record in CRM", () => {
         neverLookedUp: [],
         notSetUp: [],
       }),
-      [`GET /console/parties/${ORGANISATION}/screening-runs`]: ok({ runs: [] }),
+      [`GET /console/parties/${ORGANISATION}/screening-runs`]: ok({
+        runs: [],
+        matches: { open: 0, needsInformation: 0, confirmed: 0, cleared: 0 },
+      }),
       [`GET /console/screening-matches?status=open&partyId=${ORGANISATION}`]: ok({
         matches: [],
         nextCursor: null,
@@ -320,7 +323,8 @@ describe("an organisation's record in CRM", () => {
         neverLookedUp: [],
         notSetUp: [],
       }),
-      [`GET /console/parties/${ORGANISATION}/screening-runs`]: () => ok({ runs }),
+      [`GET /console/parties/${ORGANISATION}/screening-runs`]: () =>
+        ok({ runs, matches: { open: 0, needsInformation: 0, confirmed: 0, cleared: 0 } }),
       [`POST /console/parties/${ORGANISATION}/screening-runs`]: () => {
         runs = [run];
         return { status: 201, body: run };
@@ -428,7 +432,7 @@ describe("the funder's own fields on an organisation", () => {
       [timelineKey]: ok({ interactions: [], nextCursor: null }),
       [fieldsKey]: fields,
       [saveKey]: (body) => {
-        ({ values } = body as { values: unknown });
+        values = { ...(values as object), ...(body as { values: object }).values };
         return fields();
       },
     });
@@ -443,9 +447,8 @@ describe("the funder's own fields on an organisation", () => {
     await user.click(within(panel).getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('Further details saved.')).toBeTruthy();
-    expect(sent.find(({ key }) => key === saveKey)?.body).toEqual({
-      values: { region: 'south', founded: '1998-04-01' },
-    });
+    // Only what was changed is sent, so the rest stays as it is (#1153).
+    expect(sent.find(({ key }) => key === saveKey)?.body).toEqual({ values: { region: 'south' } });
     const after = await screen.findByRole('region', { name: 'Further details' });
     expect(after.textContent).toContain('RegionSouth');
     // The record's own form goes on from the copy this save left, not the one before it.

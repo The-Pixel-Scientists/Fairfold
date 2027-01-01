@@ -30,6 +30,9 @@ export type ReportRow = {
   definition: FormDefinition | null;
   answers: Answers;
   answers_saved_at: Date | null;
+  created_at: Date;
+  /** When its due date last moved, if it has. */
+  moved_at: Date | null;
   return_notes: unknown;
   due_soon_days: number;
   escalate_after_days: number;
@@ -102,6 +105,12 @@ export function selectReports(tx: Tx) {
       'p.definition',
       'p.answers',
       'p.answers_saved_at',
+      'p.created_at',
+      eb
+        .selectFrom('grants.report_date_change as m')
+        .select((m) => m.fn.max('m.created_at').as('moved_at'))
+        .whereRef('m.report_id', '=', 'p.id')
+        .as('moved_at'),
       'p.return_notes',
       'o.report_due_soon_days as due_soon_days',
       'o.report_escalate_after_days as escalate_after_days',

@@ -90,6 +90,21 @@ function Done({ title, words }: { title: string; words: string }) {
   );
 }
 
+/** What a referee has typed, and for which reference. */
+interface Typed {
+  readonly reference: string;
+  readonly answers: readonly string[];
+}
+
+/** Keeps what is typed while a newer link to the same reference is opened over the page. */
+interface Keeping {
+  readonly typed: Typed | null;
+  readonly onTyped: (typed: Typed) => void;
+}
+
+/** What is asked and about whom, whichever link asks it. */
+const referenceOf = (asked: Asked) => JSON.stringify({ ...asked, linkEndsAt: '' });
+
 function Answers<T extends Asked>({
   asked,
   linkKey,
@@ -100,10 +115,14 @@ function Answers<T extends Asked>({
   why,
   project,
   readers,
-}: Omit<ReferencePageProps<T>, 'read'> & { asked: T; linkKey: RefereeLink }) {
+  typed,
+  onTyped,
+}: Omit<ReferencePageProps<T>, 'read'> & { asked: T; linkKey: RefereeLink } & Keeping) {
   const { organisation, referee, questions, linkEndsAt, timeZone } = asked;
   const about = project?.(asked) ?? '';
-  const [answers, setAnswers] = useState<readonly string[]>(() => questions.map(() => ''));
+  const [answers, setAnswers] = useState<readonly string[]>(() =>
+    typed?.reference === referenceOf(asked) ? typed.answers : questions.map(() => ''),
+  );
   const [done, setDone] = useState<'given' | 'declined' | null>(null);
   const [sure, setSure] = useState(false);
   const [gone, setGone] = useState(false);
@@ -212,7 +231,9 @@ function Answers<T extends Asked>({
               value={answers[index] ?? ''}
               onChange={(event) => {
                 const { value } = event.currentTarget;
-                setAnswers((before) => before.map((words, at) => (at === index ? value : words)));
+                const next = answers.map((words, at) => (at === index ? value : words));
+                setAnswers(next);
+                onTyped({ reference: referenceOf(asked), answers: next });
               }}
             />
           </FormField>
@@ -301,8 +322,17 @@ function NoLink() {
   );
 }
 
-export function ReferencePage<T extends Asked>({ read: ask, ...page }: ReferencePageProps<T>) {
-  const key = useFragmentToken() ?? '';
+export function ReferencePage<T extends Asked>(props: ReferencePageProps<T>) {
+  const token = useFragmentToken() ?? '';
+  const [typed, setTyped] = useState<Typed | null>(null);
+  return <Reference key={token} {...props} token={token} typed={typed} onTyped={setTyped} />;
+}
+
+function Reference<T extends Asked>({
+  read: ask,
+  token: key,
+  ...page
+}: ReferencePageProps<T> & { token: string } & Keeping) {
   const slug = useTenantSlug();
   const linkKey = useMemo(() => ({ key, openedOn: slug }), [key, slug]);
   const readPage = useCallback(() => ask(linkKey), [ask, linkKey]);

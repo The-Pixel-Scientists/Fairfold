@@ -25,7 +25,7 @@ export function roundFormHandlers(
   async function readRound(tx: Tx, roundId: string, lock = false) {
     const query = monitoringDb(tx)
       .selectFrom('grants.round')
-      .select('monitoring_form_version_id')
+      .select(['monitoring_form_version_id', 'updated_at'])
       .where('id', '=', roundId);
     return (lock ? query.forUpdate() : query).executeTakeFirst();
   }
@@ -36,7 +36,10 @@ export function roundFormHandlers(
   }: Args<RoundParams>): Promise<RoundMonitoringForm> {
     const round = await readRound(tx, input.params.roundId);
     if (round === undefined) throw deps.notFound();
-    return { formVersionId: round.monitoring_form_version_id };
+    return {
+      formVersionId: round.monitoring_form_version_id,
+      updatedAt: round.updated_at.toISOString(),
+    };
   }
 
   /** The reasons a version cannot be the round's monitoring form: refused with a 400. */
@@ -78,21 +81,22 @@ export function roundFormHandlers(
       { monitoringFormVersionId: before },
       { monitoringFormVersionId: formVersionId },
     );
-    if (diff.length === 0) return { formVersionId };
+    if (diff.length === 0) return { formVersionId, updatedAt: round.updated_at.toISOString() };
 
     if (formVersionId !== null) await checkVersion(tx, roundId, formVersionId);
-    await monitoringDb(tx)
+    const { updated_at } = await monitoringDb(tx)
       .updateTable('grants.round')
       .set({ monitoring_form_version_id: formVersionId, updated_by: context.membership.id })
       .where('id', '=', roundId)
-      .execute();
+      .returning('updated_at')
+      .executeTakeFirstOrThrow();
     await recordConfig(deps, tx, context, 'grants.round', roundId, diff);
     await context.audit.record({
       action: 'grants.round.updated',
       entityId: roundId,
       changes: { 'grants.round.monitoring_form_version_id': { before, after: formVersionId } },
     });
-    return { formVersionId };
+    return { formVersionId, updatedAt: updated_at.toISOString() };
   }
 
   return { getRoundMonitoringForm, setRoundMonitoringForm };

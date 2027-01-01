@@ -2,29 +2,37 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { asProblem, FormField, Select, useLoad } from '@pixel-scientists/ui';
+import { hasChanged, orReadAgain } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { getFormWatch, setFormWatch, watchChoices } from '../../contracts/index.ts';
-import type { WatchChoice } from '../../contracts/index.ts';
+import type { FormWatch, WatchChoice } from '../../contracts/index.ts';
 import { watchWords } from '../words.ts';
 
-const load = async (formId: string) => (await call(getFormWatch, { params: { formId } })).howOften;
+const load = (formId: string) => call(getFormWatch, { params: { formId } });
 
-function Choice({ formId, initial }: { formId: string; initial: WatchChoice }) {
-  const [howOften, setHowOften] = useState(initial);
+function Choice({ formId, loaded }: { formId: string; loaded: FormWatch }) {
+  const [chosen, setChosen] = useState(loaded);
+  const [howOften, setHowOften] = useState(loaded.howOften);
   const [said, setSaid] = useState('');
   const [problem, setProblem] = useState('');
 
   async function choose(next: WatchChoice) {
-    const before = howOften;
     setHowOften(next);
     setSaid('');
     setProblem('');
     try {
-      await call(setFormWatch, { params: { formId }, body: { howOften: next } });
+      const choice = { params: { formId }, body: { howOften: next } };
+      setChosen(
+        await orReadAgain(call(setFormWatch, choice, { openedAt: chosen.updatedAt }), async () => {
+          const now = await load(formId);
+          setChosen(now);
+          setHowOften(now.howOften);
+        }),
+      );
       setSaid('Saved.');
     } catch (error) {
-      setHowOften(before);
+      if (!hasChanged(error)) setHowOften(chosen.howOften);
       setProblem(asProblem(error)?.detail ?? 'We could not save that. Try again.');
     }
   }
@@ -58,5 +66,5 @@ function Choice({ formId, initial }: { formId: string; initial: WatchChoice }) {
 /** Whether the person reading is emailed about this form. It is theirs alone, so a failure to read it hides only itself. */
 export function Watch({ formId }: { formId: string }) {
   const { state } = useLoad(load, formId);
-  return state.status === 'ready' ? <Choice formId={formId} initial={state.value} /> : null;
+  return state.status === 'ready' ? <Choice formId={formId} loaded={state.value} /> : null;
 }

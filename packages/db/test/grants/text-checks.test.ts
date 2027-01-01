@@ -41,6 +41,7 @@ const LINE_CHECKS = [
   'task_template_title_text',
 ];
 const TEXT_CHECKS = [
+  'agreement_offer_terms_text',
   'agreement_terms_text',
   'closeout_note_text',
   'decision_feedback_text',

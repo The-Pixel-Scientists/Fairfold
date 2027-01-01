@@ -18,6 +18,7 @@ import {
 import type { PictureChange, PictureInput, Story, StoryPicture } from '../contracts/index.ts';
 import { engageRefusals, MAX_PICTURE_BYTES, MAX_STORY_PICTURES } from '../contracts/index.ts';
 import {
+  changesTo,
   engageDb,
   iso,
   type Args,
@@ -40,6 +41,7 @@ const pictureColumns = [
   'usage_right',
   'shows_people',
   'removed_at',
+  'updated_at',
 ] as const;
 
 /** Whether a consent covers the person's picture and still holds. */
@@ -91,6 +93,7 @@ export async function picturesOf(
         !row.shows_people ||
         (consentIds.length > 0 && consentIds.every((id) => agrees(byId.get(id), people))),
       removedAt: row.removed_at === null ? null : iso(row.removed_at),
+      updatedAt: iso(row.updated_at),
     };
   });
 }
@@ -292,18 +295,29 @@ export function pictureHandlers(deps: EngageDependencies, stories: StoryReads) {
       .set({ ...next, updated_by: context.membership.id })
       .where('id', '=', pictureId)
       .execute();
-    await db
+    const named = await db
       .deleteFrom('engage.story_picture_person')
       .where('picture_id', '=', pictureId)
+      .returning('consent_id')
       .execute();
     await savePeople(tx, storyId, pictureId, shown);
-    const changed = (Object.keys(next) as (keyof typeof next)[]).filter(
-      (key) => before[key] !== next[key],
-    );
+    const { changes, earlier } = changesTo('engage.story_picture', { ...before }, next, {
+      words: ['alt_text', 'caption', 'credit'],
+    });
+    const people = {
+      before: named.map((person) => person.consent_id).sort(),
+      after: [...shown].sort(),
+    };
     await context.audit.record({
       action: 'engage.story_picture.changed',
       entityId: pictureId,
-      changes: Object.fromEntries(changed.map((key) => [`engage.story_picture.${key}`, {}])),
+      changes: {
+        ...changes,
+        ...(people.before.join() === people.after.join()
+          ? {}
+          : { 'engage.story_picture_person.consent_id': people }),
+      },
+      earlier,
     });
     return stories.toStory(tx, story);
   }

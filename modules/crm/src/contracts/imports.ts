@@ -203,6 +203,8 @@ export const importResultSchema = z.strictObject({
   same: z.int().nonnegative(),
   /** Left alone because someone changed the record after the check. */
   movedOn: z.int().nonnegative(),
+  /** Rows that would have changed a record, left out by staff. */
+  leftOut: z.int().nonnegative(),
   skippedDuplicates: z.int().nonnegative(),
   skippedErrors: z.int().nonnegative(),
 });
@@ -275,7 +277,13 @@ export const importRowSchema = z.strictObject({
    */
   changes: personal(
     z.array(
-      z.strictObject({ field: importColumnFieldSchema, before: z.string(), after: z.string() }),
+      z.strictObject({
+        field: importColumnFieldSchema,
+        before: z.string(),
+        after: z.string(),
+        /** When the value was changed by hand, for one no import has written since. */
+        changedHereAt: timestampSchema.optional(),
+      }),
     ),
   ),
   /** The fields that change, kept once confirmed. */
@@ -301,7 +309,7 @@ export const duplicateRowChoices = ['skip', 'create', 'use'] as const;
 
 export type DuplicateRowChoice = (typeof duplicateRowChoices)[number];
 
-/** Rows with errors are always skipped. */
+/** Rows with errors are always skipped. A row that would change a record is changed unless it is named with `skip`. */
 export const importConfirmSchema = z.strictObject({
   /** For every likely duplicate that `rows` does not name. */
   duplicates: choice(duplicateRowChoices, crmMessages.duplicateChoice),

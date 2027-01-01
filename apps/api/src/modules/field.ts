@@ -31,6 +31,7 @@ import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { route, type Route } from '../routes/register.ts';
+import { settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** A photo leaves the phone as one of these: the page saves its own as JPEG. */
@@ -148,7 +149,7 @@ export const fieldComposition: ModuleFactory = ({ platform, fieldSources }) => {
     route(fieldRoutes.settleSubmission, handlers.settleSubmission),
     route(fieldRoutes.discardSubmission, handlers.discardSubmission),
     route(fieldRoutes.getFieldSettings, handlers.getFieldSettings),
-    route(fieldRoutes.setFieldSettings, handlers.setFieldSettings),
+    route(fieldRoutes.setFieldSettings, handlers.setFieldSettings, settingsChange('field.setting')),
   ];
 
   return {

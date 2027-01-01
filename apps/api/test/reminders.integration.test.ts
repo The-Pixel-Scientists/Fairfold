@@ -508,6 +508,34 @@ describe('the draft reminder', () => {
     await scan(t.tenantA, beforeClosing(extended, 7));
     expect(await outbox(t.tenantA, 'application_id', draft.id)).toHaveLength(1);
   });
+
+  it('is sent again before a new deadline to an applicant reminded about the old one (#1174)', async () => {
+    const r = await reminderRound();
+    await saved(r, { draft: { daysBefore: [2] } });
+    const { draft } = await draftOf(r);
+    const closes = await closesOf(r.roundId);
+    await scan(t.tenantA, beforeClosing(closes, 2));
+    await scan(t.tenantA, beforeClosing(closes, 1));
+    const occurrences = async () =>
+      (await outbox(t.tenantA, 'application_id', draft.id)).map(({ occurrence }) => occurrence);
+    expect(await occurrences()).toEqual([2]);
+
+    const extended = new Date(closes.getTime() + 7 * DAY);
+    await answer(
+      t.send(t.managerA, 'POST', `/console/rounds/${r.roundId}/adjustments`, {
+        kind: 'deadline_extension',
+        organisationId: draft.organisation.id,
+        reasonCode: 'access_needs',
+        closesAt: extended.toISOString().slice(0, 16),
+      }),
+      201,
+    );
+    await scan(t.tenantA, beforeClosing(extended, 3));
+    expect(await occurrences()).toEqual([2]);
+    await scan(t.tenantA, beforeClosing(extended, 2));
+    await scan(t.tenantA, beforeClosing(extended, 1));
+    expect(await occurrences()).toEqual([2, 2]);
+  });
 });
 
 describe('the review reminder', () => {

@@ -15,14 +15,18 @@ import { idSchema } from '@pixel-scientists/domain';
 import {
   convert,
   currencyOf,
+  DECIDING,
+  isCustomRole,
   moduleOn,
   roles,
+  type Currency,
   type ModuleId,
   type Permission,
 } from '@pixel-scientists/domain/platform';
 import {
   approvalsReceived,
   approverFloor,
+  authorityBands,
   checkApprovalDecision,
   holdsAuthority,
   MAX_APPROVERS,
@@ -38,6 +42,7 @@ import {
   type ApprovalRequestDetail,
   type ApprovalSettings,
   type ApprovalStep,
+  type ApprovalStepSetting,
   type AuthorityAnswer,
   type DecisionState,
   type Governed,
@@ -53,12 +58,46 @@ import type { RequestAudit, RequestSession } from '../../context.ts';
 import type { TenantTransaction } from '../../database.ts';
 import { STEP_UP_WINDOW_MS } from '../../policy/index.ts';
 import { insertConfigVersion } from '../config-versions.ts';
+import { membersWith } from '../members.ts';
 import { memberNames } from '../members/names.ts';
+import { listOwnRoles } from '../team/own-roles.ts';
 import { listTeamNames } from '../teams/read.ts';
 import { ApiError } from '../../problems.ts';
+import { AS_SHIPPED, type LastChange } from '../../routes/stale.ts';
 import type { ApprovalKind, Reader } from './kinds.ts';
 import { databaseRefusal, refusal, type Refusal } from './problems.ts';
 import type { ApprovalTables } from './tables.ts';
+
+/**
+ * When an organisation last changed how many approvers a workflow needs, from
+ * its newest version. Version 1 is the workflow as shipped, which is stored
+ * when somebody first asks for an approval, not when anyone changes a number.
+ */
+const approversChangedAt = (
+  newest: { readonly version: number; readonly created_at: Date } | undefined,
+): Date => (newest === undefined || newest.version === 1 ? AS_SHIPPED : newest.created_at);
+
+/**
+ * The same for the workflow the body names. A version is never changed, so
+ * there is no row to hold: two saves at once both write the next version, and
+ * the database takes only one.
+ */
+export const approversChange: { lastChange: LastChange } = {
+  lastChange: async (tx, _params, body) =>
+    approversChangedAt(
+      await tx
+        .$extendTables<ApprovalTables>()
+        .selectFrom('app.workflow_definition_version as v')
+        .innerJoin('app.workflow_definition as d', (join) =>
+          join.onRef('d.id', '=', 'v.definition_id').onRef('d.tenant_id', '=', 'v.tenant_id'),
+        )
+        .select(['v.version', 'v.created_at'])
+        .where('d.key', '=', (body as { readonly key: string }).key)
+        .orderBy('v.version', 'desc')
+        .limit(1)
+        .executeTakeFirst(),
+    ),
+};
 
 /** Most requests on a page, and how many the inbox reads and filters at once. */
 const PAGE_SIZE = 50;
@@ -145,6 +184,12 @@ export interface RequestWorkflow {
   state(requestId: string): Promise<ApprovalRequestDetail>;
   /** state(), and a `platform.approval.viewed` event where the definition makes reading sensitive. */
   read(requestId: string): Promise<ApprovalRequestDetail>;
+  /**
+   * Whether the member may decide each pending request now, by id, and why
+   * not: the same answer `decide` and the inbox give, for a tool's own
+   * pages (#1187). One that is closed, or that they don't reach, is left out.
+   */
+  standing(requestIds: readonly string[]): Promise<ReadonlyMap<string, 'may_decide' | Refusal>>;
   /** The pending requests the member may decide, or made, oldest first. */
   list(view: 'to_decide' | 'mine', cursor?: string): Promise<ApprovalPage>;
   /** Each step of the workflows that are on, with the count the organisation has set. */
@@ -159,6 +204,8 @@ export interface RequestWorkflow {
   authority(governed: Governed): Promise<RequestAuthority | null | 'none'>;
   /** Whether a member holds an authority now, by their roles and teams. */
   holds(membershipId: string, authority: RequestAuthority): Promise<boolean>;
+  /** Which of these members hold a request's authority now: all of them where it has none. */
+  holdersAmong(requestId: string, membershipIds: readonly string[]): Promise<readonly string[]>;
   /** Who holds an authority, by name as each reads now, for the screens. */
   describeAuthority(authority: RequestAuthority): Promise<NonNullable<AuthorityNames>>;
   settings(): Promise<ApprovalSettings>;
@@ -319,12 +366,38 @@ export function createWorkflowService(
     const authorityOf = (row: RequestRow): RequestAuthority | null =>
       row.authority === null ? null : requestAuthoritySchema.parse(row.authority);
 
-    /** Whether the member may decide the request, by its step and its delegated authority. */
-    const mayDecide = async (
-      step: ApprovalStep,
-      row: RequestRow,
-      decisions: readonly DecisionRow[],
-    ): Promise<{ allowed: true } | { allowed: false; reason: Refusal }> => {
+    /** The session member's own person record, read once. */
+    let self: Promise<string | null> | undefined;
+    const ownParty = (): Promise<string | null> =>
+      (self ??= db
+        .selectFrom('party.person')
+        .select('id')
+        .where('user_id', '=', session.userId)
+        .executeTakeFirst()
+        .then((row) => row?.id ?? null));
+
+    /** Whether the subject is about the member, or pays them. */
+    async function concernsSelf(kind: ApprovalKind, subjectId: string): Promise<boolean> {
+      const { subjects } = kind;
+      if (!('partyId' in subjects) && !('pays' in subjects)) return false;
+      const own = await ownParty();
+      if (own === null) return false;
+      if ((await subjects.partyId?.(tx, subjectId)) === own) return true;
+      return (await subjects.pays?.(tx, subjectId, own)) ?? false;
+    }
+
+    /**
+     * Whether the member may decide the request, by its step and its
+     * delegated authority. Nobody decides what is about themselves, whoever
+     * asked for it.
+     */
+    const mayDecide = async ({
+      kind,
+      step,
+      row,
+      subjectId,
+      decisions,
+    }: Loaded): Promise<{ allowed: true } | { allowed: false; reason: Refusal }> => {
       const checked = checkApprovalDecision(
         step,
         requestState(row),
@@ -332,9 +405,12 @@ export function createWorkflowService(
         member,
       );
       if (!checked.allowed) return checked;
-      return holdsAuthority(authorityOf(row), await holdings())
-        ? { allowed: true }
-        : { allowed: false, reason: 'not_holder' };
+      if (!holdsAuthority(authorityOf(row), await holdings())) {
+        return { allowed: false, reason: 'not_holder' };
+      }
+      return (await concernsSelf(kind, subjectId))
+        ? { allowed: false, reason: 'own_interest' }
+        : { allowed: true };
     };
 
     /**
@@ -348,6 +424,16 @@ export function createWorkflowService(
       return pinned;
     }
 
+    /** The organisation's base currency, which its rules' ceilings are in. */
+    async function baseCurrency(): Promise<Currency> {
+      const tenant = await db
+        .selectFrom('app.tenant')
+        .select('base_currency')
+        .where('id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
+        .executeTakeFirst();
+      return currencyOf(tenant?.base_currency ?? 'GBP');
+    }
+
     /** As authorityFor(), with `none` answered rather than refused. */
     async function answerFor(governed: Governed): Promise<RequestAuthority | null | 'none'> {
       if (
@@ -356,12 +442,7 @@ export function createWorkflowService(
       ) {
         return null;
       }
-      const tenant = await db
-        .selectFrom('app.tenant')
-        .select('base_currency')
-        .where('id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
-        .executeTakeFirst();
-      const base = currencyOf(tenant?.base_currency ?? 'GBP');
+      const base = await baseCurrency();
       const currency = governed.currency === undefined ? base : currencyOf(governed.currency);
       let amountMinor = governed.amountMinor;
       if (currency !== base) {
@@ -396,8 +477,13 @@ export function createWorkflowService(
         authority.boards.length === 0 || delegated === undefined
           ? new Map<string, string>()
           : await delegated.boardNames(tx, authority.boards);
+      const own = authority.roles.some(isCustomRole)
+        ? new Map((await listOwnRoles(tx)).map(({ id, name }) => [id, name]))
+        : new Map<string, string>();
       const roleName = (code: string) =>
-        code in roles ? roles[code as keyof typeof roles].label : code;
+        Object.hasOwn(roles, code)
+          ? roles[code as keyof typeof roles].label
+          : (own.get(code) ?? 'A role no longer on record');
       return {
         approvers: authority.approvers,
         roles: authority.roles.map(roleName),
@@ -468,12 +554,8 @@ export function createWorkflowService(
         closeReason: row.close_reason,
       }) satisfies ApprovalRequest;
 
-    const detail = async ({
-      row,
-      step,
-      subjectId,
-      decisions,
-    }: Loaded): Promise<ApprovalRequestDetail> => {
+    const detail = async (loaded: Loaded): Promise<ApprovalRequestDetail> => {
+      const { row, subjectId, decisions } = loaded;
       const names = await memberNames(tx, [
         row.requested_by,
         ...decisions.map((d) => d.decided_by),
@@ -487,7 +569,7 @@ export function createWorkflowService(
           reasonCode: d.reason_code,
           decidedAt: d.decided_at.toISOString(),
         })),
-        canDecide: (await mayDecide(step, row, decisions)).allowed,
+        canDecide: (await mayDecide(loaded)).allowed,
         canWithdraw: row.status === 'pending' && row.requested_by === membership.id,
         authority: await authorityNames(authorityOf(row)),
       };
@@ -523,7 +605,7 @@ export function createWorkflowService(
         .innerJoin('app.workflow_definition as d', (join) =>
           join.onRef('d.id', '=', 'v.definition_id').onRef('d.tenant_id', '=', 'v.tenant_id'),
         )
-        .select(['v.id', 'v.document', 'v.definition_id'])
+        .select(['v.id', 'v.document', 'v.definition_id', 'v.version', 'v.created_at'])
         .where('d.key', '=', key)
         .orderBy('v.version', 'desc')
         .limit(1)
@@ -590,16 +672,51 @@ export function createWorkflowService(
       return reached;
     }
 
+    /** What the rules ask for a step's requests instead of its own number (#1154). */
+    async function governedBy(
+      action: GovernedAction | undefined,
+    ): Promise<Pick<ApprovalStepSetting, 'authority'>> {
+      if (
+        action === undefined ||
+        delegated === undefined ||
+        !moduleOn('governance', (await switches()).get('governance'))
+      ) {
+        return {};
+      }
+      const bands = authorityBands(await delegated.answer(tx, action, 0));
+      if (bands === null) return {};
+      const [first] = bands;
+      return {
+        authority: {
+          currency: await baseCurrency(),
+          // A change of payment details has no amount, so the first band is all of it.
+          bands:
+            action === 'payment_details' && first !== undefined
+              ? [{ ...first, upToMinor: null }]
+              : bands,
+        },
+      };
+    }
+
     async function settings(): Promise<ApprovalSettings> {
       const workflows: ApprovalSettings['workflows'] = [];
+      // The step's own permission decides nothing without this one (#1190).
+      const deciders = new Set(await membersWith(tx, DECIDING));
       for (const key of await keysOn()) {
         const shipped = workflowDefinitionSchema.parse(byKey.get(key)?.definition);
         const stored = await latestVersion(key);
         const current =
           stored === undefined ? shipped : workflowDefinitionSchema.parse(stored.document);
+        const authority = await governedBy(byKey.get(key)?.governs);
+        const holders = new Map<string, number>();
+        for (const { id, permission } of shipped.approvalSteps) {
+          const members = await membersWith(tx, permission);
+          holders.set(id, members.filter((member) => deciders.has(member)).length);
+        }
         workflows.push({
           key,
           version: current.version,
+          updatedAt: approversChangedAt(stored).toISOString(),
           steps: shipped.approvalSteps.map((step) => ({
             id: step.id,
             label: step.label,
@@ -609,6 +726,8 @@ export function createWorkflowService(
             maxApprovers: MAX_APPROVERS,
             shippedApprovers: step.approvers,
             movesMoney: step.movesMoney,
+            holders: holders.get(step.id) ?? 0,
+            ...authority,
           })),
         });
       }
@@ -667,8 +786,8 @@ export function createWorkflowService(
         if (options?.inbox === true && loaded.kind.decidedInTool === true) {
           throw refusal('decide_in_tool');
         }
-        const { row, step, decisions } = loaded;
-        const checked = await mayDecide(step, row, decisions);
+        const { row, decisions } = loaded;
+        const checked = await mayDecide(loaded);
         if (!checked.allowed) throw refusal(refusedAs(checked.reason, row.status));
         const signedInAt = session.recentAuthAt?.getTime();
         const now = Date.now();
@@ -748,6 +867,16 @@ export function createWorkflowService(
         return holdsAuthority(authority, await holdingsOf(membershipId));
       },
 
+      async holdersAmong(requestId, membershipIds) {
+        const { row } = await loadOrThrow(requestId);
+        const authority = authorityOf(row);
+        const found: string[] = [];
+        for (const id of membershipIds) {
+          if (holdsAuthority(authority, await holdingsOf(id))) found.push(id);
+        }
+        return found;
+      },
+
       async describeAuthority(authority) {
         const names = await authorityNames(authority);
         if (names === null) throw new Error('An authority always has names.');
@@ -799,6 +928,15 @@ export function createWorkflowService(
             { field: `${stepId}.approvers`, from: before, to: approvers },
           ],
         );
+        await audit.record({
+          action: 'platform.approvers_needed.changed',
+          entityId: version.definition_id,
+          changes: {
+            'app.workflow_definition.key': { after: key },
+            'app.approval_request.step_id': { after: stepId },
+            'app.approval_request.required_approvals': { before, after: approvers },
+          },
+        });
         return settings();
       },
 
@@ -814,6 +952,31 @@ export function createWorkflowService(
           });
         }
         return detail(loaded);
+      },
+
+      async standing(requestIds) {
+        const found = new Map<string, 'may_decide' | Refusal>();
+        const keys = await keysOn();
+        if (requestIds.length === 0 || keys.length === 0) return found;
+        const rows = await db
+          .selectFrom('app.approval_request')
+          .select(REQUEST_COLUMNS)
+          .where('id', 'in', [...new Set(requestIds)])
+          .where('status', '=', 'pending')
+          .where('definition_key', 'in', keys)
+          .execute();
+        const reached = await reachedBy(rows);
+        const decisions = await decisionsOf(rows.map(({ id }) => id));
+        for (const row of rows) {
+          const subjectId = reached.get(row.id);
+          const step = stepOf(row.definition_key, row.step_id);
+          const kind = byKey.get(row.definition_key);
+          if (subjectId === undefined || step === undefined || kind === undefined) continue;
+          const own = decisions.filter(({ request_id }) => request_id === row.id);
+          const answer = await mayDecide({ kind, step, row, subjectId, decisions: own });
+          found.set(row.id, answer.allowed ? 'may_decide' : answer.reason);
+        }
+        return found;
       },
 
       async list(view, cursor) {
@@ -859,11 +1022,14 @@ export function createWorkflowService(
             scanned = [cursor_at, row.id];
             const subjectId = reached.get(row.id);
             const step = stepOf(row.definition_key, row.step_id);
+            const kind = byKey.get(row.definition_key);
             const own = decisions.filter(({ request_id }) => request_id === row.id);
             const shown =
               subjectId !== undefined &&
               step !== undefined &&
-              (view === 'mine' || (await mayDecide(step, row, own)).allowed);
+              kind !== undefined &&
+              (view === 'mine' ||
+                (await mayDecide({ kind, step, row, subjectId, decisions: own })).allowed);
             if (shown) found.push([row, subjectId, own]);
             if (found.length === PAGE_SIZE) return page(writeCursor(scanned));
           }

@@ -91,7 +91,7 @@ you want that before you send a list. New people may get it.
 | --- | --- |
 | They unsubscribe from a Mailchimp email | Ends their consent here within the hour, so no mailing from Fairfold on that subject reaches them either |
 | They unsubscribe here, or take their consent back | Unsubscribes them in Mailchimp within the hour |
-| Somebody rings and asks you to stop | Unsubscribe them in Mailchimp. Fairfold finds it and ends their consent here |
+| Somebody rings and asks you to stop | Record it on their page in CRM, under **Marketing**. Their consent ends here at once, and Fairfold unsubscribes them in Mailchimp within the hour |
 | Their email bounces for good | Marks them “Email bounced”. Their consent stands, because they did not ask to leave |
 | You archive or delete them in Mailchimp | Leaves them out there. If Mailchimp says they had unsubscribed first, their consent here ends. If it can't say, their consent stands, but no mailing from Fairfold on that subject reaches them either |
 | Their email address changes here | Archives the old one in Mailchimp and sends the new one |

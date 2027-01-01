@@ -14,6 +14,7 @@ import {
   updateOrganisationFields,
   updatePersonFields,
 } from '@pixel-scientists/party/contracts';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   getCrmOverview,
@@ -53,14 +54,17 @@ export const loadOrganisation = (organisationId: string) =>
 export const loadOrganisationFields = (organisationId: string) =>
   call(getOrganisationFields, { params: { organisationId } });
 
-export const saveOrganisationFields = (organisationId: string, values: CustomValues) =>
-  call(updateOrganisationFields, { params: { organisationId }, body: { values } });
+export const saveOrganisationFields = (
+  organisationId: string,
+  values: CustomValues,
+  options: OpenedAt,
+) => call(updateOrganisationFields, { params: { organisationId }, body: { values } }, options);
 
 export const loadPersonFields = (personId: string) =>
   call(getPersonFields, { params: { personId } });
 
-export const savePersonFields = (personId: string, values: CustomValues) =>
-  call(updatePersonFields, { params: { personId }, body: { values } });
+export const savePersonFields = (personId: string, values: CustomValues, options: OpenedAt) =>
+  call(updatePersonFields, { params: { personId }, body: { values } }, options);
 
 export const loadPerson = (personId: string) =>
   orNotFound(() => call(getPersonRecord, { params: { personId } }));

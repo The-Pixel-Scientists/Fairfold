@@ -19,6 +19,7 @@ import {
   useSubmit,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useEffect, useState } from 'react';
 
 import { updateProfile } from '../contracts/index.ts';
@@ -133,10 +134,11 @@ function EditForm({ details }: { details: ProfileDetails }) {
     if (saved) navigate(PROFILE_PATH);
   }, [saved, navigate]);
 
+  const opened = useOpened(details);
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
-      await call(updateProfile, { body: draft });
+      await opened((options) => call(updateProfile, { body: draft }, options));
       setSaved(true);
     }),
   );

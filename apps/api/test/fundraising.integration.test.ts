@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
 
 import { asWarehouseReader, createDatabase, withTenant } from '@pixel-scientists/db';
+import { formatDay } from '@pixel-scientists/domain/platform';
 import {
   benefitLimit,
   fundraisingMessages,
@@ -63,7 +64,14 @@ import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
-import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
+import { expectChecksItsCopy, savingFrom } from './opened-at.ts';
+import {
+  answer,
+  rowsOf,
+  startProgrammeApi,
+  type Problem,
+  type ProgrammeApi,
+} from './programme-api.ts';
 import type { Member } from './settings-api.ts';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
@@ -434,6 +442,17 @@ describe('a gift', () => {
       'fundraising.gift.changed',
       'fundraising.gift.recorded',
     ]);
+    // Moved to another donor, it says who each was (#1076).
+    const other = await aPerson();
+    const moved = await aGift(donor.id);
+    await put<Gift>(`/gifts/${moved.id}`, giftBody(other.id));
+    const { events } = await get<{ events: { changes: Record<string, unknown> }[] }>(
+      `/gifts/${moved.id}/history`,
+    );
+    expect(events[0]?.changes['fundraising.gift.donor_party_id']).toEqual({
+      before: donor.name,
+      after: other.name,
+    });
     // What was written about someone is named in the log and never copied to it.
     expect(JSON.stringify(history)).not.toContain('By phone.');
   });
@@ -594,6 +613,26 @@ describe('regular gifts, pledges and legacies', () => {
       fundraisingMessages.promise,
       400,
     );
+
+    // What was first promised is in its history, each amount with its day (#1106).
+    await put<PromiseRecord>(
+      `/promised-gifts/${pledge.id}`,
+      promiseBody(donor.id, {
+        kind: 'pledge',
+        frequency: null,
+        amountMinor: 45_050,
+        dates: [{ dueOn: inDays(10), amountMinor: 45_050 }],
+      }),
+    );
+    const { events: said } = await get<{ events: { changes: object }[] }>(
+      `/promised-gifts/${pledge.id}/history`,
+    );
+    expect(said[0]?.changes).toMatchObject({
+      'fundraising.promise_date.amount_minor': {
+        before: [`${formatDay(inDays(-40))}: £300`, `${formatDay(inDays(10))}: £600`],
+        after: [`${formatDay(inDays(10))}: £450.50`],
+      },
+    });
   });
 
   it('counts towards an ask only in the currency of that ask', async () => {
@@ -1115,6 +1154,36 @@ describe('saying thank you', () => {
     expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
   });
 
+  it('puts back a gift moved to another donor, or for another amount (#1108)', async () => {
+    const [first, second] = [await aPerson(), await aPerson()];
+    const gift = await aGift(first.id);
+    const thank = async (donorId: string) => {
+      await post('/supporter-thanks', {
+        way: 'print',
+        templateKey: 'thank_you',
+        letters: [letter(donorId, [gift.id], null)],
+      });
+      expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
+    };
+    const waiting = async (donorId: string) =>
+      (await get<ThanksList>(`/supporter-thanks?donor=${donorId}`)).total;
+    await thank(first.id);
+
+    // A new note leaves it thanked for.
+    await put<Gift>(`/gifts/${gift.id}`, giftBody(first.id, { note: 'By hand.' }));
+    expect((await get<Gift>(`/gifts/${gift.id}`)).thanked).toBe(true);
+    const moved = await put<Gift>(`/gifts/${gift.id}`, giftBody(second.id));
+    expect(moved.thanked).toBe(false);
+    expect(moved.letters).toHaveLength(1);
+    expect([await waiting(first.id), await waiting(second.id)]).toEqual([0, 1]);
+
+    await thank(second.id);
+    const more = await put<Gift>(`/gifts/${gift.id}`, giftBody(second.id, { amountMinor: 25_000 }));
+    expect(more.thanked).toBe(false);
+    expect(more.letters).toHaveLength(2);
+    expect(await waiting(second.id)).toBe(1);
+  });
+
   it('puts an email on the queue for every donor thanked at once', async () => {
     const donors = [await aPerson(), await aPerson(), await aPerson()];
     const letters = [];
@@ -1262,6 +1331,51 @@ describe('saying thank you', () => {
     });
     expect((await get<ThanksList>(`/supporter-thanks?donor=${trust}`)).total).toBe(0);
   });
+});
+
+it('refuses a declaration put right from an old copy, and keeps what it said until it is emptied', async () => {
+  const donor = await aPerson();
+  const made = await aDeclaration(donor.id);
+  const person = {
+    title: 'Mx',
+    firstName: 'Robin',
+    lastName: 'Synthetic',
+    address: 'Example Street, Exampleton',
+    postcode: 'ZZ1 1ZZ',
+    overseas: false,
+    confirmedOn: null,
+  };
+  const url = `/console/gift-aid-declarations/${made.id}`;
+  await answer(savingFrom(t, fundraiser, url)({ ...person, house: '1' }, undefined));
+  await expectChecksItsCopy<Supporter>({
+    read: () => get(`/supporters/${donor.id}`),
+    at: ({ declarations }) => declarations[0]?.updatedAt,
+    save: (openedAt, turn) =>
+      savingFrom(t, fundraiser, url)({ ...person, house: `${String(turn)}0` }, openedAt),
+  });
+  const kept = () =>
+    rowsOf<{ value: string; subject_party_id: string }>(
+      t.tenantA,
+      `SELECT value, subject_party_id FROM app.earlier_value
+          WHERE entity_id = $1 AND field_id = 'fundraising.declaration.house' ORDER BY value`,
+      [made.id],
+    );
+  expect(await kept()).toEqual(
+    expect.arrayContaining([
+      { value: '1', subject_party_id: donor.id },
+      { value: '10', subject_party_id: donor.id },
+    ]),
+  );
+  await asMigratorIn(t.tenantA.id, (client) =>
+    client.query(
+      `UPDATE fundraising.declaration
+            SET title = NULL, first_name = NULL, last_name = NULL, house = NULL, address = NULL,
+                postcode = NULL, emptied_at = now()
+          WHERE id = $1`,
+      [made.id],
+    ),
+  );
+  expect(await kept()).toEqual([]);
 });
 
 describe('Gift Aid', () => {

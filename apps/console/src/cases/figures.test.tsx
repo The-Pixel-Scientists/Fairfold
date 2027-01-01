@@ -4,7 +4,7 @@
 // recorded as a result.
 
 import { defaultCaseLists } from '@pixel-scientists/cases/contracts';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -188,5 +188,33 @@ describe('the results on the case figures page', () => {
       expect(sent.some(({ key }) => key.includes('casework-figures'))).toBe(false);
       unmount();
     }
+  });
+});
+
+describe('Case Management for a role that opens no case', () => {
+  const permitted = (permissions: string[]) => ({
+    'GET /auth/session': ok({
+      ...consoleSession({ roles: ['case_manager'], modules: ['grants', 'cases'] }),
+      permissions,
+    }),
+  });
+
+  it('says so and who to ask, where the role has no page of its own (#1194)', async () => {
+    stubApi(permitted(['cases.cases.allocate']));
+    openConsole('/northfield/cases');
+
+    expect(await screen.findByRole('heading', { name: 'You cannot open a case' })).toBeTruthy();
+    expect(screen.getByText(/Ask an administrator/)).toBeTruthy();
+  });
+
+  it.each([
+    ['cases.settings.manage', '/northfield/cases/settings/services'],
+    ['cases.figures.read', '/northfield/cases/figures'],
+  ])('takes %s to its own page (#1188)', async (permission, path) => {
+    stubApi(permitted([permission]));
+    openConsole('/northfield/cases');
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(path);
+    });
   });
 });

@@ -14,6 +14,7 @@ import { createDatabase, withTenant } from '@pixel-scientists/db';
 import type { FormResponse, ResponseExport } from '@pixel-scientists/forms/contracts';
 import { todayIn } from '@pixel-scientists/domain/platform';
 import {
+  formatSalary,
   peopleRefusals,
   shortOfScores,
   suggestedSettings,
@@ -68,6 +69,7 @@ import { createFileService, loadFileSettings } from '../src/platform/files/index
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused, sending } from './older-copy.ts';
 import {
   answer,
   rowsOf,
@@ -454,6 +456,18 @@ describe('a vacancy', () => {
       send('PUT', path, vacancyBody({ title: draft.title, salaryToMinor: 4_000_000 })),
     );
     expect(again.status).toBe('draft');
+    const { events: seen } = await get<{
+      events: { changes: Record<string, { before?: unknown; after?: unknown }> }[];
+    }>(`${path}/history`);
+    const pay = seen.flatMap(({ changes }) => changes['people.vacancy.salary_from_minor'] ?? []);
+    const { salaryFromMinor, salaryToMinor, salaryPer, currency } = draft;
+    const paid = { salaryFromMinor, salaryPer, currency };
+    expect(pay).toEqual([
+      {
+        before: formatSalary({ ...paid, salaryToMinor }),
+        after: formatSalary({ ...paid, salaryToMinor: 4_000_000 }),
+      },
+    ]);
     await answer(send('POST', `${path}/approval`));
     await answer(send('POST', `${path}/decision`, { outcome: 'approve' }, approver));
     expect((await answer<Vacancy>(open())).status).toBe('open');
@@ -501,6 +515,42 @@ describe('a vacancy', () => {
     expect((await send('GET', `/vacancies/${copy.id}`)).statusCode).toBe(404);
   });
 
+  it('takes no selection or questions from a copy somebody has changed since (ADR 0089)', async () => {
+    const { id } = await answer<Vacancy>(send('POST', '/vacancies', vacancyBody()), 201);
+    const url = `${BASE}/vacancies/${id}`;
+    const chosen = { criteria: [], panel: [] };
+    await expectOlderCopyRefused<Vacancy>(sending(t, recruiter), {
+      url: `${url}/selection`,
+      read: url,
+      bodies: [selection(chosen), selection({ ...chosen, scorersNeeded: 3 })],
+    });
+
+    const asks = (...questions: string[]) => ({
+      questions: questions.map((words) => ({ id: null, words, listenFor: '', criterionId: null })),
+    });
+    const saves = {
+      url: `${url}/questions`,
+      read: url,
+      timeOf: (read: Vacancy) => read.questionsUpdatedAt,
+    };
+    // The first questions of all, and the last one taken out, are changes like any other.
+    await expectOlderCopyRefused<Vacancy>(sending(t, recruiter), {
+      ...saves,
+      bodies: [asks('Why us?'), asks('Why now?', 'Why us?')],
+    });
+    await expectOlderCopyRefused<Vacancy>(sending(t, recruiter), {
+      ...saves,
+      bodies: [asks(), asks('Why you?')],
+    });
+    // Changing the questions is no reason to refuse the advert, nor the other way round.
+    const before = await get<Vacancy>(`/vacancies/${id}`);
+    await answer(send('PUT', `/vacancies/${id}`, vacancyBody({ place: 'Leeds' })));
+    const after = await get<Vacancy>(`/vacancies/${id}`);
+    expect(after.questionsUpdatedAt).toBe(before.questionsUpdatedAt);
+    await answer(send('PUT', `/vacancies/${id}/questions`, asks('Why not?')));
+    expect((await get<Vacancy>(`/vacancies/${id}`)).updatedAt).toBe(after.updatedAt);
+  });
+
   it('offers only what it can use, and refuses the rest by field', async () => {
     const choices = await get<VacancyChoices>('/vacancy-choices');
     expect(choices.scorers.map(({ name }) => name)).toEqual(
@@ -533,6 +583,7 @@ describe('naming referees on the portal', () => {
   type References = {
     references: { id: string }[];
     named: { id: string; name: string; askFirst: boolean }[];
+    sameName: string[];
   };
 
   it('asks for as many as the job wants, emails nobody, and shows staff who they are', async () => {
@@ -574,6 +625,17 @@ describe('naming referees on the portal', () => {
       'Rowan Referee',
       'Second Referee',
     ]);
+
+    // Another address does not hide that a referee has the candidate's own name.
+    expect((await get<References>(list)).sameName).toEqual([]);
+    const renamed = (name: string) =>
+      rowsOf(t.tenantA, 'UPDATE people.named_referee SET name = $2 WHERE id = $1', [
+        second?.id ?? '',
+        name,
+      ]);
+    await renamed('PORTAL Applicant, my manager');
+    expect((await get<References>(list)).sameName).toEqual(['PORTAL Applicant, my manager']);
+    await renamed('Second Referee');
 
     // Once a reference is asked for, that one is no longer waiting and cannot be taken out.
     await asMigratorIn(t.tenantA.id, (client) =>
@@ -687,6 +749,43 @@ describe('applying on the portal', () => {
     ).toBe(409);
   });
 
+  it('says that someone has applied before, links the two once names show, and counts them once', async () => {
+    const vacancy = await anOpenJob(
+      {},
+      {
+        panel: [recruiter, ann].map(({ membershipId }) => ({
+          membershipId,
+          sifts: true,
+          interviews: true,
+        })),
+      },
+    );
+    const applicant = await anAccount('Rosa');
+    const first = await applies(vacancy, applicant);
+    await answer(send('POST', `/applications/${first.id}/withdraw`, undefined, applicant));
+    const again = await applies(vacancy, applicant);
+    // Whoever shortlists without names is not told which number they were.
+    const blind = await get<Candidate>(`/candidates/${again.id}`);
+    expect(blind).toMatchObject({ hidden: true, appliedBefore: true, otherApplications: [] });
+    const shown = await get<Candidate>(`/candidates/${again.id}`, approver);
+    expect(shown).toMatchObject({
+      hidden: false,
+      appliedBefore: true,
+      otherApplications: [{ id: first.id, number: shown.number - 1 }],
+    });
+    expect(await get<Candidate>(`/candidates/${first.id}`, approver)).toMatchObject({
+      appliedBefore: false,
+      otherApplications: [{ id: again.id, number: shown.number }],
+    });
+    await applies(vacancy, await anAccount());
+    expect((await get<Vacancy>(`/vacancies/${vacancy.id}`)).applied).toBe(2);
+    const figures = await get<Figures>(`/figures?vacancy=${vacancy.id}`);
+    expect(figures.months.at(-1)?.applied).toBe(2);
+    expect(figures.vacancies[0]?.applied).toBe(2);
+    // The first application's end still counts among how far people got.
+    expect(figures.reached).toContainEqual({ kind: 'withdrawn', candidates: 1 });
+  });
+
   it('asks for the form’s answers first, and shows the panel only what it may see', async () => {
     await switchModule(t.tenantA, 'forms');
     const applicant = await anAccount('Zebedee');
@@ -741,6 +840,31 @@ describe('applying on the portal', () => {
     const zebedee = { name: 'Zebedee Applicant', email: applicant.email };
     expect(await sentBy(reader)).toEqual([zebedee, [zebedee]]);
     expect(await sentBy(sifter)).toEqual([null, [null]]);
+
+    // Whoever has applied for the job reads none of them, whatever their role.
+    const rival = await signedMember(t.tenantA, 'programme_manager', 'Remi', 'recruiter');
+    const [person] = await rowsOf<{ id: string }>(
+      t.tenantA,
+      `SELECT id FROM party.person WHERE user_id = '${rival.userId}'`,
+    );
+    expect(await sentBy(rival)).toEqual([zebedee, [zebedee]]);
+    await answer(
+      send('POST', '/candidates', {
+        vacancyId: vacancy.id,
+        personId: person?.id,
+        heardId: null,
+        message: 'I would like to.',
+      }),
+      201,
+    );
+    for (const url of [
+      `/console/form-responses/${responseId}`,
+      `/console/forms/${parts.form}/responses`,
+      `/console/forms/${parts.form}/response-export`,
+      `/console/forms/${parts.form}/answer-summary`,
+    ]) {
+      await refused(t.send(rival, 'GET', url), 'appliedHere');
+    }
   });
 
   it('reads a job that is not advertised as a missing one', async () => {
@@ -880,6 +1004,18 @@ describe('shortlisting', () => {
     expect((await get<Candidate>(`/candidates/${candidate.id}`)).sheets).toHaveLength(1);
   });
 
+  it('takes no scores from an older copy of the scorer’s own, whatever the others do (ADR 0089)', async () => {
+    const candidate = await aCandidate(await anOpenJob());
+    const path = `/scoring/${candidate.id}?step=sift`;
+    const page = await get<ScoringPage>(path, ann);
+    await answer(send('PUT', path, scores(page, 1), ben));
+    expect((await get<ScoringPage>(path, ann)).updatedAt).toBe(page.updatedAt);
+    await expectOlderCopyRefused<ScoringPage>(sending(t, ann), {
+      url: `${BASE}${path}`,
+      bodies: [scores(page, 2, { send: false }), scores(page, 3)],
+    });
+  });
+
   it('asks nobody for more scores than the job wants, though they may still give them', async () => {
     const vacancy = await anOpenJob({}, { scorersNeeded: 1 });
     const [one, two] = [await aCandidate(vacancy), await aCandidate(vacancy)];
@@ -957,6 +1093,21 @@ describe('interviews and offers', () => {
       at(5 + 1 / 24),
       at(5 + 2 / 24),
     ]);
+    const last = times.slots[2]?.id ?? '';
+    const lasts = { startsAt: at(5 + 2 / 24), minutes: 45, place: 'Room 2' };
+    await expectOlderCopyRefused<SlotList>(sending(t, recruiter), {
+      url: `${BASE}/interviews/${last}`,
+      read: `${BASE}/interviews?vacancy=${vacancy.id}`,
+      bodies: [{ startsAt: at(6), minutes: 30, place: 'Room 9' }, lasts],
+      timeOf: ({ slots }) => slots.find(({ id }) => id === last)?.updatedAt,
+    });
+    const retimed = (await events(t.tenantA, 'people.slot.changed')).filter(
+      (event) => event.entity_id === last,
+    );
+    expect(retimed.map(({ changes }) => changes['people.slot.place'])).toEqual([
+      { before: 'Room 2', after: 'Room 9' },
+      { before: 'Room 9', after: 'Room 2' },
+    ]);
     const choosing = await get<MyApplication>(`/applications/${mine.id}`, applicant);
     expect(choosing).toMatchObject({ toDo: ['interview'], interview: null });
     expect(choosing.slots).toHaveLength(3);
@@ -1008,6 +1159,15 @@ describe('interviews and offers', () => {
     await refused(send('POST', offerPath, yes, applicant), 'offerDone');
 
     const check = item('Criminal record check');
+    await expectOlderCopyRefused<Candidate>(sending(t, recruiter), {
+      url: `${BASE}/candidates/${mine.id}/checks/${check}`,
+      read: `${BASE}/candidates/${mine.id}`,
+      bodies: [
+        { seenOn: day(0), level: 'Basic' },
+        { seenOn: null, level: '' },
+      ],
+      timeOf: ({ checks }) => checks.find(({ itemId }) => itemId === check)?.updatedAt,
+    });
     await refused(
       send('PUT', `/candidates/${mine.id}/checks/${check}`, { seenOn: day(2), level: '' }),
       'futureDay',
@@ -1020,6 +1180,18 @@ describe('interviews and offers', () => {
       seenOn: day(0),
       seenBy: 'Rhea Panellist',
       level: 'Enhanced',
+    });
+    // Cleared, the history still says when it was seen, by whom and at what level.
+    await answer(
+      send('PUT', `/candidates/${mine.id}/checks/${check}`, { seenOn: null, level: '' }),
+    );
+    const cleared = (await events(t.tenantA, 'people.offer_check.recorded')).map(
+      (event) => event.changes,
+    );
+    expect(cleared).toContainEqual({
+      'people.offer_check.seen_on': { before: day(0), after: null },
+      'people.offer_check.seen_by': { before: recruiter.membershipId, after: null },
+      'people.offer_check.level': { before: 'Enhanced', after: null },
     });
     await answer(move([mine.id], 'Hired'));
     expect((await get<Vacancy>(`/vacancies/${vacancy.id}`)).hired).toBe(1);
@@ -1311,5 +1483,163 @@ describe('the person behind it', () => {
       send('POST', '/people/search', { person: loserId }),
     );
     expect(back.candidates.map(({ id }) => id)).toEqual([candidate.id]);
+  });
+});
+
+describe('an application of their own', () => {
+  it('is left to somebody else at every step', async () => {
+    const own = await signedMember(t.tenantA, 'recruiter', 'Orla', 'reviewer');
+    const [person] = await rowsOf<{ id: string }>(
+      t.tenantA,
+      `SELECT id FROM party.person WHERE user_id = '${own.userId}'`,
+    );
+    const personId = person?.id ?? '';
+    const vacancy = await anOpenJob(
+      {},
+      {
+        scorersNeeded: 1,
+        panel: [{ membershipId: own.membershipId, sifts: true, interviews: true }],
+      },
+    );
+    const add = (member: Member) =>
+      send(
+        'POST',
+        '/candidates',
+        { vacancyId: vacancy.id, personId, heardId: null, message: 'I would like to.' },
+        member,
+      );
+    await refused(add(own), 'ownRecord');
+    const { id } = await answer<Candidate>(add(recruiter), 201);
+
+    const path = `/scoring/${id}?step=sift`;
+    await refused(send('GET', path, undefined, own), 'appliedHere');
+    expect((await get<MyScoringList>('/scoring', own)).scoring).toEqual([]);
+    await refused(
+      send('PUT', `/candidates/${id}`, { heardId: null, note: 'Good.' }, own),
+      'appliedHere',
+    );
+
+    const moveTo = (name: string, member: Member) =>
+      send(
+        'POST',
+        '/candidates/moves',
+        {
+          candidateIds: [id],
+          stageId: stage(name),
+          reasonId: null,
+          note: '',
+          tell: false,
+          goAhead: true,
+        },
+        member,
+      );
+    const hired = settings.stages.find(({ kind }) => kind === 'hired')?.name ?? '';
+    await refused(moveTo(hired, own), 'appliedHere');
+
+    await close(vacancy);
+    await answer(send('POST', `/vacancies/${vacancy.id}/sift`, { goAhead: true }));
+    const offer = {
+      salaryMinor: 9_000_000,
+      salaryPer: 'year',
+      startsOn: null,
+      replyBy: null,
+      terms: '',
+      why: 'The best of them.',
+      tell: false,
+    };
+    await refused(send('POST', `/candidates/${id}/offers`, offer, own), 'appliedHere');
+    await answer(send('POST', `/candidates/${id}/offers`, offer), 201);
+    await refused(
+      send('POST', `/candidates/${id}/offer`, { status: 'accepted', note: '' }, own),
+      'appliedHere',
+    );
+    const check = item('Criminal record check');
+    const seen = { seenOn: day(0), level: '' };
+    await refused(send('PUT', `/candidates/${id}/checks/${check}`, seen, own), 'appliedHere');
+    await answer(send('PUT', `/candidates/${id}/checks/${check}`, seen));
+    await answer(send('POST', `/candidates/${id}/offer`, { status: 'accepted', note: '' }));
+    await answer(moveTo(hired, recruiter));
+  });
+
+  it('stops them scoring and moving the people they are up against, and undoes what they sent', async () => {
+    const own = {
+      ...(await signedMember(t.tenantA, 'recruiter', 'Orla', 'reviewer', 'applicant')),
+      email: `synthetic-${randomUUID()}@example.org`,
+    };
+    const vacancy = await anOpenJob(
+      {},
+      {
+        scorersNeeded: 1,
+        panel: [own, ann].map(({ membershipId }) => ({
+          membershipId,
+          sifts: true,
+          interviews: true,
+        })),
+      },
+    );
+    const rival = await aCandidate(vacancy, 'Rival');
+    await score(rival.id, own, 0);
+    await score(rival.id, ann, 4);
+    const sent = async () =>
+      (await get<Vacancy>(`/vacancies/${vacancy.id}`)).panel.map(({ siftSent }) => siftSent);
+    expect(await sent()).toEqual([1, 1]);
+
+    const { total } = await answer<CandidatePage>(send('POST', '/candidates/search', {}, own));
+    await applies(vacancy, { ...own, app: 'portal' });
+    expect((await sent()).sort()).toEqual([0, 1]);
+
+    // Nor do they read about them: the page, a list, a reference, a score or an interview.
+    for (const url of [
+      `/candidates/${rival.id}`,
+      `/candidates/${rival.id}/references`,
+      `/candidates/${rival.id}/history`,
+      `/vacancies/${vacancy.id}/scores?step=sift`,
+      `/interviews?vacancy=${vacancy.id}`,
+    ]) {
+      await refused(send('GET', url, undefined, own), 'appliedHere');
+    }
+    await refused(send('POST', '/candidates/search', { vacancy: vacancy.id }, own), 'appliedHere');
+    const left = await answer<CandidatePage>(send('POST', '/candidates/search', {}, own));
+    expect(left.total).toBe(total - 1);
+    expect(left.items.map(({ id }) => id)).not.toContain(rival.id);
+    expect((await get<Overview>('/overview', own)).candidates.map(({ id }) => id)).not.toContain(
+      rival.id,
+    );
+    expect(
+      await answer<PersonRecruitment>(
+        send('POST', '/people/search', { person: rival.person?.personId }, own),
+      ),
+    ).toEqual({ candidates: [], heldBack: true });
+
+    const path = `/scoring/${rival.id}?step=sift`;
+    await refused(send('GET', path, undefined, own), 'appliedHere');
+    await refused(send('PUT', path, { scores: [], comment: '', send: false }, own), 'appliedHere');
+    expect((await get<MyScoringList>('/scoring', own)).scoring).toEqual([]);
+    const turnedDown = {
+      candidateIds: [rival.id],
+      stageId: stage('Interview'),
+      reasonId: null,
+      note: '',
+      tell: false,
+      goAhead: true,
+    };
+    await refused(send('POST', '/candidates/moves', turnedDown, own), 'appliedHere');
+    await refused(
+      send('PUT', `/vacancies/${vacancy.id}/selection`, selection(), own),
+      'appliedHere',
+    );
+    await close(vacancy);
+    await refused(
+      send('POST', `/vacancies/${vacancy.id}/sift`, { goAhead: true }, own),
+      'appliedHere',
+    );
+    await answer(send('POST', '/candidates/moves', turnedDown));
+
+    // Another job is no business of theirs to stay out of.
+    const other = await anOpenJob();
+    const stranger = await aCandidate(other);
+    await answer(
+      send('POST', '/candidates/moves', { ...turnedDown, candidateIds: [stranger.id] }, own),
+    );
   });
 });

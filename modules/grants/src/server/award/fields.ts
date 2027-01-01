@@ -11,9 +11,11 @@ import { figureGroups } from '@pixel-scientists/db';
 import {
   currencyOf,
   CustomValueError,
+  customValueWords,
   fieldsFor,
   mergeCustomValues,
   readCustomFields,
+  readCustomValues,
   shownCustomValues,
   type CustomFieldValues,
   type CustomValues,
@@ -23,9 +25,11 @@ import { savedValues, type Answers, type FormDefinition } from '@pixel-scientist
 import { saveAnsweredFields } from '@pixel-scientists/party/server';
 
 import type { ActingContext } from '../applications/context.ts';
+import { fieldsChanged } from '../last-change.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs } from '../notes/context.ts';
 import type { MessageDependencies } from '../messages/context.ts';
+import { earlierWords } from '../changed-lines.ts';
 import type { Tx } from '../programme/tables.ts';
 
 type FieldTables = {
@@ -39,6 +43,7 @@ type FieldTables = {
   'grants.programme': {
     id: string;
     custom: { __select__: unknown; __insert__: never; __update__: string };
+    updated_at: Date;
   };
 };
 
@@ -46,6 +51,7 @@ const fieldsDb = (tx: Tx) => tx.$extendTables<FieldTables>();
 
 type Submission = { params: { submissionId: string } };
 type Programme = { params: { programmeId: string } };
+type ProgrammeView = Pick<CustomFieldValues, 'fields' | 'currency'> & { readonly stored: unknown };
 
 /** The database keeps a withdrawn application exactly as it was. */
 const WITHDRAWN = "This application was withdrawn, so its fields can't change.";
@@ -66,6 +72,23 @@ export async function baseCurrency(tx: Tx) {
     .select('base_currency')
     .executeTakeFirst();
   return currencyOf(row?.base_currency ?? 'GBP');
+}
+
+/**
+ * What the fields that change said, each on its own line, for the
+ * application's own history alone (ADR 0141): the values are one column,
+ * and the change writes over it.
+ */
+export async function earlierGrantFields(tx: Tx, stored: unknown, next: CustomValues) {
+  const before = readCustomValues(stored);
+  const currency = await baseCurrency(tx);
+  const said = fieldsFor(await tenantFields(tx), 'grant').flatMap((field) => {
+    const was = customValueWords(field, before[field.key], currency);
+    return was === '' || was === customValueWords(field, next[field.key], currency)
+      ? []
+      : [`${field.label}: ${was}`];
+  });
+  return { 'grants.application.custom': said.join('\n') };
 }
 
 export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFound' | 'refuse'>) {
@@ -101,6 +124,7 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
         ...(await figureGroups(tx, 'grant', id)),
         ...(organisationId === null ? [] : await figureGroups(tx, 'organisation', organisationId)),
       ],
+      updatedAt: (await fieldsChanged(tx, id))?.toISOString(),
     };
   }
 
@@ -137,7 +161,7 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
       await context.audit.record({
         action: 'grants.application.fields_changed',
         entityId: application.id,
-        changes: { 'grants.application.custom': {} },
+        earlier: await earlierGrantFields(tx, application.custom, next),
       });
     }
     return view(tx, application, next);
@@ -146,7 +170,7 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
   async function programmeView(tx: Tx, programmeId: string, lock = false) {
     const query = fieldsDb(tx)
       .selectFrom('grants.programme')
-      .select('custom')
+      .select(['custom', 'updated_at'])
       .where('id', '=', programmeId);
     const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
@@ -157,15 +181,30 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
       values: shownCustomValues(all, 'programme', row.custom),
       currency: await baseCurrency(tx),
       figures: [],
+      updatedAt: row.updated_at.toISOString(),
     };
+  }
+
+  /** What each field that changes said, as the values are one column that is written over. */
+  function said({ fields, stored, currency }: ProgrammeView, next: CustomValues): string {
+    const before = readCustomValues(stored);
+    return fields
+      .flatMap((field) => {
+        const was = customValueWords(field, before[field.key], currency);
+        return was === customValueWords(field, next[field.key], currency)
+          ? []
+          : [`${field.label}: ${was === '' ? 'Not recorded' : was}`];
+      })
+      .join('\n');
   }
 
   async function getProgrammeFields({
     tx,
     input,
   }: NoteArgs<Programme>): Promise<CustomFieldValues> {
-    const { fields, values, currency, figures } = await programmeView(tx, input.params.programmeId);
-    return { fields, values, currency, figures };
+    const current = await programmeView(tx, input.params.programmeId);
+    const { fields, values, currency, figures, updatedAt } = current;
+    return { fields, values, currency, figures, updatedAt };
   }
 
   async function updateProgrammeFields({
@@ -191,11 +230,12 @@ export function submissionFieldHandlers(deps: Pick<MessageDependencies, 'notFoun
       await context.audit.record({
         action: 'grants.programme.updated',
         entityId: programmeId,
-        changes: { 'grants.programme.custom': {} },
+        earlier: { 'grants.programme.custom': earlierWords(said(current, next)) },
       });
     }
-    const { fields, values, currency, figures } = await programmeView(tx, programmeId);
-    return { fields, values, currency, figures };
+    const saved = await programmeView(tx, programmeId);
+    const { fields, values, currency, figures, updatedAt } = saved;
+    return { fields, values, currency, figures, updatedAt };
   }
 
   async function getFormFieldLibrary({ tx }: NoteArgs<object>) {
@@ -263,7 +303,7 @@ export async function saveFormAnswers(
       await context.audit.record({
         action: 'grants.application.fields_changed',
         entityId: sent.applicationId,
-        changes: { 'grants.application.custom': {} },
+        earlier: await earlierGrantFields(tx, row.custom, next),
       });
     }
   }

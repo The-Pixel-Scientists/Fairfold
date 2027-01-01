@@ -4,6 +4,7 @@
 // application's (#364). Grants cannot import them, so the console, which
 // may, hands their parts to Grants' pages.
 
+import { GrantVisitsPanel } from '@pixel-scientists/assure/console';
 import { ApplicationFundingPanel } from '@pixel-scientists/atlas/console';
 import { EmailsPanel } from '@pixel-scientists/crm/console';
 import { GrantSupportPanel } from '@pixel-scientists/dca/console';
@@ -49,6 +50,10 @@ export const grantExtensions: readonly GrantExtension[] = [
   {
     key: 'impact',
     Panels: onlyWhen('impact', 'impact.frameworks.read', GrantFiguresPanel),
+  },
+  {
+    key: 'visits',
+    Panels: onlyWhen('assure', 'assure.visits.manage', GrantVisitsPanel),
   },
   {
     key: 'support',

@@ -109,6 +109,8 @@ export interface GovernanceContext {
       readonly action: GovernanceAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
     /** Record a sensitive read. */
     read(entity: {
@@ -215,6 +217,8 @@ export interface GovernanceDependencies {
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   /** The tenant's teams, archived ones included, through the platform (ADR 0016). */
   readonly teams: (tx: Tx) => Promise<readonly TeamName[]>;
+  /** The roles the organisation has made itself, which it may give authority to as it does a shipped one (#1186). */
+  readonly ownRoles: (tx: Tx) => Promise<readonly { readonly id: string; readonly name: string }[]>;
   /** What each of these roles may approve, with the organisation's own changes to its roles. */
   readonly approvesByRole: (
     tx: Tx,
@@ -262,6 +266,21 @@ export interface GovernanceDependencies {
     context: PersonalContext,
     record: CommentedRecord,
     readers: readonly CommentReader[],
+  ) => Promise<void>;
+  /**
+   * Tells whoever gave this person a review of an application this
+   * organisation is part of that an interest is now declared in it. Left out,
+   * nobody is told.
+   */
+  readonly tellOfReviews?: (
+    tx: Tx,
+    context: PersonalContext,
+    declared: {
+      readonly personId: string;
+      /** Memberships known to be theirs besides the one on their record. */
+      readonly membershipIds: readonly string[];
+      readonly organisationId: string;
+    },
   ) => Promise<void>;
   /** Today's date, `YYYY-MM-DD`, in the tenant's time zone; UTC's when left out. */
   readonly today?: (tx: Tx) => Promise<string>;

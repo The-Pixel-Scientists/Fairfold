@@ -27,11 +27,21 @@ can change the dates, the payments and the budget freely.
   save.
 - **After the grantee accepts:** choose **Ask for new dates**, and say why.
   Somebody else approves them, as they do any variation.
+
+  If the variation raises the award past what your **Delegated authority** rules
+  let that person approve, they cannot approve it. It needs somebody whose
+  authority covers the new amount, or an administrator who also has a role that
+  approves variations, such as **Programme manager**. Anyone who approves
+  variations can still turn it down.
+
 - **A report's due date:** open the application, then **Progress reports**, and
   choose **Change the due date**. Give a reason. It changes at once. The grantee
   is not told, so send them a message if they need to know. A report cannot be
   due before the grant starts: the agreed start, or the day the work did start
   where that is earlier.
+
+A grant's start and end cannot be after 2100. A grantee who asks for more time in
+the portal has to give a day later than the one the grant finishes on now.
 
 Record the days the work did start and end in **Record the dates** as they
 happen.

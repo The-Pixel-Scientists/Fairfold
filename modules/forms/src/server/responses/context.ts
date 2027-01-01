@@ -38,6 +38,7 @@ export interface SummaryRow {
   /** The membership of whoever has it. */
   readonly assignedTo: string | null;
   readonly followedUpAt: Date | null;
+  readonly updatedAt: Date;
 }
 
 /** A submitted response with the pinned version's definition and the answers as stored. */
@@ -222,8 +223,11 @@ export interface ResponseStore {
   notes(responseId: string): Promise<NoteRow[]>;
   /** The new note's id, or null where the person who answered has been erased. */
   addNote(responseId: string, body: string, actor: string): Promise<string | null>;
-  /** How often the member hears about the form, or null where they do not. */
-  watch(formId: string, membershipId: string): Promise<'soon' | 'daily' | null>;
+  /** How often the member hears about the form, or null where they do not, and when they last chose. */
+  watch(
+    formId: string,
+    membershipId: string,
+  ): Promise<{ readonly howOften: 'soon' | 'daily' | null; readonly updatedAt: Date }>;
   setWatch(formId: string, membershipId: string, howOften: 'soon' | 'daily' | null): Promise<void>;
 
   /** The person this account is, if it has one here. */
@@ -232,6 +236,8 @@ export interface ResponseStore {
   /** The version, if it is a published version of the form taking signed-in answers. */
   signedInVersion(formId: string, versionId: string): Promise<SignedInVersion | undefined>;
   draft(formId: string, personId: string): Promise<DraftRow | undefined>;
+  /** When the person's draft was last saved, holding it still until the transaction ends. Null for none. */
+  lockDraft(formId: string, personId: string): Promise<Date | null>;
   /** The person's one draft of the form, made or moved to the version. */
   saveDraft(
     formId: string,
@@ -268,6 +274,8 @@ export interface ResponseDependencies<Tx> {
   readonly refuse: (status: 400 | 409, detail: string, errors?: readonly FieldProblem[]) => Error;
   /** The form-changed problem (409), for a version that is not one the form takes. */
   readonly formChanged: () => Error;
+  /** The problem (409) for answers based on a draft that has been saved again since. */
+  readonly draftChanged: () => Error;
   /** The problem for a form that takes nothing from the caller now. */
   readonly cannotAnswer: (why: 'closed' | 'full' | 'answered') => Error;
   readonly store: (tx: Tx) => ResponseStore;

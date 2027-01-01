@@ -8,12 +8,12 @@ beyond the [control mapping](../control-mapping.md).
 ## Personal data it holds
 
 From the records of processing (`packages/db/src/records-of-processing.ts`),
-at v1.2.2:
+at v1.2.3:
 
 | Schema | Tables | What they hold | Highest sensitivity |
 | --- | --- | --- | --- |
 | `auth` | 13 | Users, sessions, authenticator and passkey data, single sign-on settings, rate-limit counters, and the auth audit events | Personal |
-| `app` | 57 | Tenants, memberships, invitations, settings, files, notes, messages, tasks, approvals, signatures, emergency access, warehouse feeds, figures brought back from a warehouse, the audit log, the erasure ledger, repeat-request keys | Personal |
+| `app` | 58 | Tenants, memberships, invitations, settings, files, notes, messages, tasks, approvals, signatures, emergency access, warehouse feeds, figures brought back from a warehouse, the audit log and what a field said before it was changed, the erasure ledger, repeat-request keys | Personal |
 | `pgboss` | 9 | The job schema: ids and codes only | Internal |
 
 A session holds an IP address and browser details. Both go with the session, at

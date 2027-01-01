@@ -20,6 +20,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -96,6 +97,8 @@ function RuleDialog({
   const role = holderKind === 'role' ? holders.roles.find(({ id }) => id === holder) : undefined;
   const cannot = role !== undefined && action !== NO_ACTION && !role.approves.includes(action);
 
+  const opened = useOpened(rule);
+
   const form = useSubmit(
     FIELDS,
     naming(topField, async () => {
@@ -124,7 +127,11 @@ function RuleDialog({
         endsOn: endsOn === '' ? null : endsOn,
       };
       if (rule === undefined) await call(createDelegationRule, { body });
-      else await call(updateDelegationRule, { params: { ruleId: rule.id }, body });
+      else {
+        await opened((options) =>
+          call(updateDelegationRule, { params: { ruleId: rule.id }, body }, options),
+        );
+      }
       onSaved();
     }),
   );
@@ -420,6 +427,14 @@ function Delegations({ initial, manage }: { initial: DelegationsData; manage: bo
         that has ended no longer counts, and once every rule for an approval has ended, no one may
         approve it until you renew one.
       </Notice>
+      {rules.some((rule) => rule.action === 'award') &&
+        !rules.some((rule) => rule.action === 'variation') && (
+          <Notice tone="warning" title="Changes to an award have no rule">
+            Your rules cover awards when they are made, and not a change to one afterwards. Any{' '}
+            {String(DEFAULT_APPROVERS)} people who are allowed to approve a change can raise an
+            award to any size. Add a rule that applies to “{delegatedActionLabels.variation}”.
+          </Notice>
+        )}
       {rules.length === 0 ? (
         <EmptyState title="No rules yet">
           <p>

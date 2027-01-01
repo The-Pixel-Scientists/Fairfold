@@ -222,7 +222,7 @@ export function candidateReads(deps: PeopleDependencies) {
 export function candidateHandlers(deps: PeopleDependencies) {
   const { refuse, field, place, personOf } = helpers(deps);
   const { summaries } = candidateReads(deps);
-  const { hold, move, tell } = moving(deps);
+  const { hold, jobsAppliedFor, notApplied, move, tell } = moving(deps);
 
   async function sheetsFor(
     tx: Tx,
@@ -284,6 +284,16 @@ export function candidateHandlers(deps: PeopleDependencies) {
       row.response_id === null ? null : await deps.forms.response(tx, row.response_id);
     const documents = (await readDocuments(tx, [row.id])).get(row.id) ?? [];
     const wanted = (await readWanted(tx, [row.vacancy_id])).get(row.vacancy_id) ?? [];
+    const others =
+      row.person_id === null
+        ? []
+        : await candidateRows(tx)
+            .where('c.vacancy_id', '=', row.vacancy_id)
+            .where('c.person_id', '=', row.person_id)
+            .where('c.id', '!=', row.id)
+            .orderBy('c.number')
+            .execute();
+    const blind = await blindTo(tx, context);
     const criteria = (await readCriteria(tx, [row.vacancy_id])).get(row.vacancy_id) ?? [];
 
     const moves = await db
@@ -340,6 +350,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
         'k.level',
         eb.cast<string | null>('k.seen_on', 'text').as('seen_on'),
         'k.seen_by',
+        'k.updated_at',
       ])
       .where('k.candidate_id', '=', row.id)
       .orderBy('i.position')
@@ -362,6 +373,13 @@ export function candidateHandlers(deps: PeopleDependencies) {
     return {
       ...summary,
       person: row.person_id === null || hidden ? null : personOf(names, row.person_id),
+      appliedBefore: others.some((other) => other.number < row.number),
+      // A link from one to the other would say who a candidate still hidden is.
+      otherApplications: hidden
+        ? []
+        : others
+            .filter((other) => !hiddenFrom(blind, other))
+            .map(({ id, number }) => ({ id, number })),
       source: row.source as Candidate['source'],
       heard: heard === undefined ? null : { id: heard.id, name: heard.name },
       message: row.message,
@@ -413,6 +431,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
         level: check.level,
         seenOn: check.seen_on,
         seenBy: by(check.seen_by),
+        updatedAt: iso(check.updated_at),
       })),
       moves: moves.map((line) => ({
         id: line.id,
@@ -440,9 +459,12 @@ export function candidateHandlers(deps: PeopleDependencies) {
   }: Args<{ body: CandidateQuery }>): Promise<CandidatePage> {
     const { words, vacancy, stage, standing, cursor } = input.body;
     const after = place(cursor);
+    if (vacancy !== undefined) await notApplied(tx, context, [{ vacancy_id: vacancy }]);
+    const applied = await jobsAppliedFor(tx, context);
     let query = peopleDb(tx)
       .selectFrom('people.candidate as c')
-      .innerJoin('people.stage as s', 's.id', 'c.stage_id');
+      .innerJoin('people.stage as s', 's.id', 'c.stage_id')
+      .$if(applied.length > 0, (rows) => rows.where('c.vacancy_id', 'not in', [...applied]));
     if (words !== undefined && words !== '') {
       const found = await deps.peopleMatching(tx, words);
       if (found.length === 0) return { items: [], total: 0, nextCursor: null };
@@ -518,6 +540,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
 
   async function getCandidate({ tx, context, input }: Args<CandidateParams>): Promise<Candidate> {
     const candidate = await toCandidate(tx, context, input.params.candidateId);
+    await notApplied(tx, context, [{ vacancy_id: candidate.vacancy.id }]);
     // A cleared record is about nobody any more, so reading it is no read of a person.
     if (candidate.clearedAt === null) {
       await context.audit.read({ action: 'people.candidate.read', entityId: candidate.id });
@@ -525,10 +548,11 @@ export function candidateHandlers(deps: PeopleDependencies) {
     return candidate;
   }
 
-  /** The caller may read who a candidate is, or the refusal a blind panel gets. */
+  /** The caller may read who a candidate is, or the refusal a blind panel or a rival gets. */
   async function requireNamed(tx: Tx, context: PeopleContext, candidateId: string): Promise<void> {
     const row = await candidateRows(tx).where('c.id', '=', candidateId).executeTakeFirst();
     if (row === undefined) throw deps.notFound();
+    await notApplied(tx, context, [row]);
     if (hiddenFrom(await blindTo(tx, context), row)) throw refuse('siftGoing');
   }
 
@@ -552,6 +576,44 @@ export function candidateHandlers(deps: PeopleDependencies) {
       .where('vacancy_id', '=', vacancyId)
       .executeTakeFirstOrThrow();
     return ((last as number | null) ?? 0) + 1;
+  }
+
+  /**
+   * Sends back what someone scored before they applied for the job themselves,
+   * so it no longer counts for or against the people they are up against.
+   */
+  async function returnTheirScores(
+    tx: Tx,
+    context: PeopleContext,
+    { vacancyId, personId }: { readonly vacancyId: string; readonly personId: string },
+  ): Promise<void> {
+    const db = peopleDb(tx);
+    const panel = await db
+      .selectFrom('people.panel_member as p')
+      .innerJoin('app.membership as m', 'm.id', 'p.membership_id')
+      .select(['p.id', 'm.user_id'])
+      .where('p.vacancy_id', '=', vacancyId)
+      .execute();
+    for (const member of panel) {
+      if ((await deps.personFor(tx, member.user_id)) !== personId) continue;
+      const sheets = await db
+        .updateTable('people.sheet')
+        .set({ submitted_at: null, updated_by: context.membership.id })
+        .where('panel_member_id', '=', member.id)
+        .where('submitted_at', 'is not', null)
+        .where('candidate_id', 'in', (eb) =>
+          eb
+            .selectFrom('people.candidate')
+            .select('id')
+            .where('vacancy_id', '=', vacancyId)
+            .where('ended_at', 'is', null),
+        )
+        .returning('id')
+        .execute();
+      for (const { id } of sheets) {
+        await context.audit.record({ action: 'people.sheet.returned', entityId: id });
+      }
+    }
   }
 
   /** Adds someone to a held vacancy at its first stage, with the first line of their record. */
@@ -614,6 +676,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
         created_by: by,
       }))
       .execute();
+    await returnTheirScores(tx, context, values);
     return id;
   }
 
@@ -631,6 +694,9 @@ export function candidateHandlers(deps: PeopleDependencies) {
     if (vacancy.sift_finished_at !== null) throw refuse('siftOver');
     const person = (await deps.people(tx, [personId])).get(personId);
     if (person?.current !== true) throw field('personId', 'noPerson');
+    // They apply on the portal, as anyone does.
+    if ((await deps.personFor(tx, context.session.userId)) === personId) throw refuse('ownRecord');
+    await notApplied(tx, context, [{ vacancy_id: vacancyId }]);
     const id = await add(tx, context, {
       vacancyId,
       personId,
@@ -652,6 +718,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
     const { candidateId } = input.params;
     const { heardId, note } = input.body;
     const row = await hold(tx, candidateId);
+    await notApplied(tx, context, [row]);
     // The page they read shows no note, so what they send back would wipe it.
     if (hiddenFrom(await blindTo(tx, context), row)) throw refuse('siftGoing');
     if (
@@ -690,6 +757,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
     const rows = await holdCandidates(tx, candidateIds);
     if (rows.length !== candidateIds.length) throw deps.notFound();
     if (rows.some((row) => row.cleared_at !== null)) throw refuse('cleared');
+    await notApplied(tx, context, rows);
     const to = (await readStages(tx)).find((stage) => stage.id === stageId);
     if (to === undefined || to.archived_at !== null) throw field('stageId', 'stageGone');
     if (rows.some((row) => row.stage_id === stageId)) throw field('stageId', 'sameStage');
@@ -725,6 +793,7 @@ export function candidateHandlers(deps: PeopleDependencies) {
     input,
   }: Args<{ body: { person: string } }>): Promise<PersonRecruitment> {
     const blind = await blindTo(tx, context);
+    const applied = await jobsAppliedFor(tx, context);
     const rows = await candidateRows(tx)
       .where('c.person_id', '=', input.body.person)
       .orderBy('c.applied_at', 'desc')
@@ -734,9 +803,9 @@ export function candidateHandlers(deps: PeopleDependencies) {
       candidates: await summaries(
         tx,
         context,
-        rows.filter((row) => !hiddenFrom(blind, row)),
+        rows.filter((row) => !hiddenFrom(blind, row) && !applied.includes(row.vacancy_id)),
       ),
-      heldBack: blind.size > 0,
+      heldBack: blind.size > 0 || applied.length > 0,
     };
   }
 

@@ -94,6 +94,9 @@ export async function reviewerWorkload(
     .innerJoin('grants.stage as s', 's.id', 'a.stage_id')
     .innerJoin('grants.round as r', 'r.id', 'a.round_id')
     .innerJoin('grants.programme as g', 'g.id', 'r.programme_id')
+    .leftJoin('grants.decision as d', (join) =>
+      join.onRef('d.application_id', '=', 'p.id').on('d.released_at', 'is not', null),
+    )
     .select((eb) => [
       'a.id',
       'a.application_id',
@@ -105,7 +108,9 @@ export async function reviewerWorkload(
       'a.status',
       eb.cast<string | null>('s.reviews_due_on', 'text').as('due_on'),
     ])
-    .where('p.status', '=', 'submitted');
+    .where('p.status', '=', 'submitted')
+    // One still open when the applicant was told the decision is closed.
+    .where((eb) => eb.or([eb('a.status', '<>', 'assigned'), eb('d.id', 'is', null)]));
   if (filter.programmeId !== undefined) {
     select = select.where('r.programme_id', '=', filter.programmeId);
   }

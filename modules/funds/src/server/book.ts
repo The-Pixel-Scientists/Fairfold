@@ -119,12 +119,15 @@ export interface ViewRecord {
 export interface Allocation extends UseShare {
   readonly sourceKind: string;
   readonly sourceId: string;
+  /** When it was chosen. A change of amount is a new row. */
+  readonly chosenAt: Date;
 }
 
 export interface BudgetRecord {
   readonly setMinor: number;
   readonly movedMinor: number;
   readonly note: string;
+  readonly updatedAt: Date;
 }
 
 /** A use with every part of every payment, by the fund it draws on. */
@@ -218,7 +221,15 @@ async function readAllocations(
 ): Promise<Allocation[]> {
   const rows = await fundsDb(tx)
     .selectFrom('funds.allocation')
-    .select(['fund_id', 'source_kind', 'source_id', 'amount_minor', 'warnings', 'reason'])
+    .select([
+      'fund_id',
+      'source_kind',
+      'source_id',
+      'amount_minor',
+      'warnings',
+      'reason',
+      'created_at',
+    ])
     // The order the parts were saved in, which is who a penny left over goes to first.
     .orderBy('created_at')
     .orderBy('amount_minor', 'desc')
@@ -234,6 +245,7 @@ async function readAllocations(
     reason: row.reason,
     sourceKind: row.source_kind,
     sourceId: row.source_id,
+    chosenAt: row.created_at,
   }));
 }
 
@@ -244,7 +256,7 @@ async function readBudgets(tx: Tx): Promise<ReadonlyMap<string, BudgetRecord>> {
   const [budgets, moves] = [
     await db
       .selectFrom('funds.budget')
-      .select(['fund_id', 'period_id', 'amount_minor', 'note'])
+      .select(['fund_id', 'period_id', 'amount_minor', 'note', 'updated_at'])
       .execute(),
     await db
       .selectFrom('funds.budget_move')
@@ -263,7 +275,12 @@ async function readBudgets(tx: Tx): Promise<ReadonlyMap<string, BudgetRecord>> {
       const key = cell(row.fund_id, row.period_id);
       return [
         key,
-        { setMinor: Number(row.amount_minor), movedMinor: moved.get(key) ?? 0, note: row.note },
+        {
+          setMinor: Number(row.amount_minor),
+          movedMinor: moved.get(key) ?? 0,
+          note: row.note,
+          updatedAt: row.updated_at,
+        },
       ];
     }),
   );

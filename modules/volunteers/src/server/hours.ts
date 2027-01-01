@@ -30,22 +30,115 @@ import { hoursRows, readHoursLeads, type HoursLeads } from './hours-leads.ts';
 
 type HoursFields = Omit<HoursInput, 'volunteerId'>;
 
+interface OpenHours {
+  readonly id: string;
+  readonly volunteer_id: string;
+  readonly role_id: string;
+  readonly status: string;
+  readonly minutes: number;
+  readonly worked_on: string;
+  readonly note: string;
+  readonly return_note: string;
+}
+
+export const DAY_MINUTES = 1440;
+
+/** A role's title, which says more in a history than its id. */
+async function titleOf(tx: Tx, roleId: string): Promise<string> {
+  const { title } = await volunteersDb(tx)
+    .selectFrom('volunteers.role')
+    .select('title')
+    .where('id', '=', roleId)
+    .executeTakeFirstOrThrow();
+  return title;
+}
+
+/** Deletes an entry, once the audit log holds the time it was for. */
+export async function removeHours(
+  tx: Tx,
+  context: VolunteersContext,
+  row: Pick<OpenHours, 'id' | 'role_id' | 'status' | 'minutes' | 'worked_on'>,
+): Promise<void> {
+  await context.audit.record({
+    action: 'volunteers.hours.removed',
+    entityId: row.id,
+    changes: {
+      'volunteers.role.title': { before: await titleOf(tx, row.role_id) },
+      'volunteers.hours.worked_on': { before: row.worked_on },
+      'volunteers.hours.minutes': { before: row.minutes },
+      'volunteers.hours.status': { before: row.status },
+    },
+  });
+  await volunteersDb(tx).deleteFrom('volunteers.hours').where('id', '=', row.id).execute();
+}
+
+/** The time already down for someone on a day, but for what was sent back and one entry being changed. */
+export async function minutesOn(
+  tx: Tx,
+  volunteerId: string,
+  day: string,
+  but: string | null,
+  statuses: readonly string[] = ['logged', 'confirmed'],
+): Promise<number> {
+  const db = volunteersDb(tx);
+  // Two entries at one moment must not each fit in what is left of the day.
+  await db
+    .selectFrom('volunteers.volunteer')
+    .select('id')
+    .where('id', '=', volunteerId)
+    .forUpdate()
+    .execute();
+  const { minutes } = await db
+    .selectFrom('volunteers.hours')
+    .select((eb) => eb.fn.coalesce(eb.fn.sum<string>('minutes'), eb.val('0')).as('minutes'))
+    .where('volunteer_id', '=', volunteerId)
+    .where('worked_on', '=', day)
+    .where('status', 'in', statuses)
+    .$if(but !== null, (query) => query.where('id', '!=', but))
+    .executeTakeFirstOrThrow();
+  return Number(minutes);
+}
+
+/** The first day someone started in a role, or null if they never have. */
+async function startIn(tx: Tx, volunteerId: string, roleId: string): Promise<string | null> {
+  const { started } = await volunteersDb(tx)
+    .selectFrom('volunteers.involvement')
+    .select((eb) => eb.cast<string | null>(eb.fn.min('started_on'), 'text').as('started'))
+    .where('volunteer_id', '=', volunteerId)
+    .where('role_id', '=', roleId)
+    .executeTakeFirstOrThrow();
+  return started;
+}
+
 /** The rules that hold whoever logs the hours. */
 export function hoursRules(deps: VolunteersDependencies) {
   const { refuse, field, now } = helpers(deps);
 
-  /** Hours count in a role someone has started in, on a day that has come. */
-  async function check(tx: Tx, volunteerId: string, input: HoursFields): Promise<void> {
+  /**
+   * Hours count in a role someone has started in, from the day they started to
+   * today, and a day holds 24 of them. What an older entry already said is
+   * held against nobody who changes the rest of it.
+   */
+  async function check(
+    tx: Tx,
+    volunteerId: string,
+    input: HoursFields,
+    was: Pick<OpenHours, 'id' | 'role_id' | 'worked_on' | 'minutes'> | null = null,
+  ): Promise<void> {
     if (input.workedOn > (await funderToday(tx, now()))) throw field('workedOn', 'futureDay');
-    const started = await volunteersDb(tx)
-      .selectFrom('volunteers.involvement')
-      .select('id')
-      .where('volunteer_id', '=', volunteerId)
-      .where('role_id', '=', input.roleId)
-      .where('started_on', 'is not', null)
-      .limit(1)
-      .executeTakeFirst();
-    if (started === undefined) throw field('roleId', 'notInRole');
+    const started = await startIn(tx, volunteerId, input.roleId);
+    if (started === null) throw field('roleId', 'notInRole');
+    const sameDay = was?.worked_on === input.workedOn;
+    if (input.workedOn < started && !(sameDay && was.role_id === input.roleId)) {
+      throw field('workedOn', 'beforeStart');
+    }
+    if (
+      !(sameDay && input.minutes <= was.minutes) &&
+      (await minutesOn(tx, volunteerId, input.workedOn, was?.id ?? null)) + input.minutes >
+        DAY_MINUTES
+    ) {
+      throw field('minutes', 'dayFull');
+    }
   }
 
   async function log(
@@ -78,6 +171,7 @@ export function hoursRules(deps: VolunteersDependencies) {
       action: 'volunteers.hours.logged',
       entityId: id,
       changes: {
+        'volunteers.role.title': { after: await titleOf(tx, input.roleId) },
         'volunteers.hours.worked_on': { after: input.workedOn },
         'volunteers.hours.minutes': { after: input.minutes },
         'volunteers.hours.status': { after: confirmed ? 'confirmed' : 'logged' },
@@ -87,14 +181,17 @@ export function hoursRules(deps: VolunteersDependencies) {
   }
 
   /** Hours that may still change: those nobody has confirmed. */
-  async function open(tx: Tx, hoursId: string, volunteerId?: string) {
+  async function open(tx: Tx, hoursId: string, volunteerId?: string): Promise<OpenHours> {
     const row = await volunteersDb(tx)
       .selectFrom('volunteers.hours')
       .select((eb) => [
         'id',
         'volunteer_id',
+        'role_id',
         'status',
         'minutes',
+        'note',
+        'return_note',
         eb.cast<string>('worked_on', 'text').as('worked_on'),
       ])
       .where('id', '=', hoursId)
@@ -112,11 +209,11 @@ export function hoursRules(deps: VolunteersDependencies) {
   async function change(
     tx: Tx,
     context: VolunteersContext,
-    row: Awaited<ReturnType<typeof open>>,
+    row: OpenHours,
     input: HoursFields,
     confirmed: boolean,
   ): Promise<void> {
-    await check(tx, row.volunteer_id, input);
+    await check(tx, row.volunteer_id, input, row);
     const by = context.membership.id;
     await volunteersDb(tx)
       .updateTable('volunteers.hours')
@@ -137,6 +234,14 @@ export function hoursRules(deps: VolunteersDependencies) {
       action: 'volunteers.hours.changed',
       entityId: row.id,
       changes: {
+        ...(row.role_id === input.roleId
+          ? {}
+          : {
+              'volunteers.role.title': {
+                before: await titleOf(tx, row.role_id),
+                after: await titleOf(tx, input.roleId),
+              },
+            }),
         'volunteers.hours.worked_on': { before: row.worked_on, after: input.workedOn },
         'volunteers.hours.minutes': { before: row.minutes, after: input.minutes },
         'volunteers.hours.status': {
@@ -144,13 +249,15 @@ export function hoursRules(deps: VolunteersDependencies) {
           after: confirmed ? 'confirmed' : 'logged',
         },
       },
+      earlier: {
+        ...(row.note === input.note ? {} : { 'volunteers.hours.note': row.note }),
+        ...(row.return_note === '' ? {} : { 'volunteers.hours.return_note': row.return_note }),
+      },
     });
   }
 
-  async function remove(tx: Tx, context: VolunteersContext, hoursId: string): Promise<void> {
-    await context.audit.record({ action: 'volunteers.hours.removed', entityId: hoursId });
-    await volunteersDb(tx).deleteFrom('volunteers.hours').where('id', '=', hoursId).execute();
-  }
+  const remove = (tx: Tx, context: VolunteersContext, row: OpenHours) =>
+    removeHours(tx, context, row);
 
   return { log, open, change, remove };
 }
@@ -192,6 +299,20 @@ export function hoursHandlers(deps: VolunteersDependencies) {
         'h.return_note',
         'h.booking_id',
         'h.updated_at',
+        // Neither says the hours are wrong, only that they are worth a look before they count.
+        eb
+          .selectFrom('volunteers.hours as s')
+          .select((sum) => sum.fn.sum<string>('s.minutes').as('minutes'))
+          .whereRef('s.volunteer_id', '=', 'h.volunteer_id')
+          .whereRef('s.worked_on', '=', 'h.worked_on')
+          .where('s.booking_id', 'is not', null)
+          .as('shift_minutes'),
+        eb
+          .selectFrom('volunteers.involvement as i')
+          .select((min) => min.cast<string | null>(min.fn.min('i.started_on'), 'text').as('on'))
+          .whereRef('i.volunteer_id', '=', 'h.volunteer_id')
+          .whereRef('i.role_id', '=', 'h.role_id')
+          .as('started_on'),
       ])
       .orderBy('h.worked_on', 'desc')
       .orderBy('h.id')
@@ -209,6 +330,12 @@ export function hoursHandlers(deps: VolunteersDependencies) {
       status: row.status as HoursEntry['status'],
       returnNote: row.return_note,
       fromShift: row.booking_id !== null,
+      shiftMinutes:
+        row.status === 'confirmed' || row.booking_id !== null || row.shift_minutes === null
+          ? null
+          : Number(row.shift_minutes),
+      beforeStart:
+        row.status !== 'confirmed' && row.started_on !== null && row.worked_on < row.started_on,
       waitsFor: row.status === 'logged' ? leads.waitsFor(row.role_id, row.volunteer_id) : null,
       updatedAt: iso(row.updated_at),
     }));
@@ -302,7 +429,7 @@ export function hoursHandlers(deps: VolunteersDependencies) {
     input,
   }: Args<{ params: { hoursId: string } }>): Promise<undefined> {
     const row = await rules.open(tx, input.params.hoursId);
-    await rules.remove(tx, context, row.id);
+    await rules.remove(tx, context, row);
     return undefined;
   }
 
@@ -313,7 +440,14 @@ export function hoursHandlers(deps: VolunteersDependencies) {
     const rows = await db
       .selectFrom('volunteers.hours as h')
       .innerJoin('volunteers.volunteer as v', 'v.id', 'h.volunteer_id')
-      .select(['h.id', 'h.role_id', 'h.volunteer_id', 'v.person_id'])
+      .select((eb) => [
+        'h.id',
+        'h.role_id',
+        'h.volunteer_id',
+        'v.person_id',
+        'h.minutes',
+        eb.cast<string>('h.worked_on', 'text').as('worked_on'),
+      ])
       .where('h.id', 'in', unique(ids))
       .where('h.status', '=', 'logged')
       .forUpdate('h')
@@ -323,6 +457,19 @@ export function hoursHandlers(deps: VolunteersDependencies) {
     const leads = await readHoursLeads(deps, tx, context);
     if (rows.some((row) => leads.waitsFor(row.role_id, row.volunteer_id) !== null)) {
       throw refuse('hoursLead');
+    }
+    // Entries from before a day was held to 24 hours can still be sent back.
+    if (outcome === 'confirm') {
+      const days = new Map<string, { volunteerId: string; day: string; minutes: number }>();
+      for (const row of rows) {
+        const key = `${row.volunteer_id} ${row.worked_on}`;
+        const minutes = (days.get(key)?.minutes ?? 0) + row.minutes;
+        days.set(key, { volunteerId: row.volunteer_id, day: row.worked_on, minutes });
+      }
+      for (const { volunteerId, day, minutes } of days.values()) {
+        const already = await minutesOn(tx, volunteerId, day, null, ['confirmed']);
+        if (already + minutes > DAY_MINUTES) throw refuse('dayTooLong');
+      }
     }
     const status = outcome === 'confirm' ? 'confirmed' : 'returned';
     await db

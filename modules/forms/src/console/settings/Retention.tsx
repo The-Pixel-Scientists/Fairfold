@@ -9,6 +9,7 @@ import {
   Input,
   SaidNotice,
 } from '@pixel-scientists/ui';
+import type { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { SyntheticEvent } from 'react';
 
@@ -26,9 +27,12 @@ const UNEXPECTED = 'Something went wrong. Try again.';
  */
 export function Retention({
   form,
+  opened,
   onChanged,
 }: {
   form: Pick<FormRetention, 'id' | 'retentionMonths'>;
+  /** Runs the save with when the page's copy of the form was last changed. */
+  opened: ReturnType<typeof useOpened>;
   /** Called once a change is saved. */
   onChanged?: () => void;
 }) {
@@ -45,10 +49,13 @@ export function Retention({
     setSaved('');
     try {
       const changed = await step.run(() =>
-        call(updateFormRetention, {
-          params: { formId: form.id },
-          body: { retentionMonths: Number(months) },
-        }),
+        opened((options) =>
+          call(
+            updateFormRetention,
+            { params: { formId: form.id }, body: { retentionMonths: Number(months) } },
+            options,
+          ),
+        ),
       );
       if (changed !== null) {
         setProblem(({ count }) => ({ message: '', count }));

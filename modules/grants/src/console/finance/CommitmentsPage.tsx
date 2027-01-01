@@ -259,6 +259,17 @@ function MonthDetail({
   );
 }
 
+/** What is awarded and in no payment yet, which no figure here counts (#1077). */
+function Unscheduled({ schedule: { unscheduled, currency } }: { schedule: CommitmentSchedule }) {
+  if (unscheduled.awards === 0) return null;
+  return (
+    <p className="text-body text-muted">
+      Not counted here: {pounds(unscheduled.amountMinor, currency)} with no payment scheduled for it
+      yet, on {unscheduled.awards === 1 ? '1 award' : `${String(unscheduled.awards)} awards`}.
+    </p>
+  );
+}
+
 function Schedule({
   schedule,
   period,
@@ -284,6 +295,7 @@ function Schedule({
   if (total((row) => row.payments) === 0 && paid === 0 && schedule.missingRates.length === 0) {
     return (
       <EmptyState title="Nothing is committed yet">
+        <Unscheduled schedule={schedule} />
         <p>
           A payment counts here from the moment it is scheduled on an awarded grant until it is
           paid. Open a grant and add its payments to see what you owe, month by month.
@@ -327,6 +339,7 @@ function Schedule({
             : []),
         ]}
       />
+      <Unscheduled schedule={schedule} />
       <Panel>
         <MonthColumns
           title={showsHistory ? 'Paid and still to pay, by month' : 'Still to pay, by month'}

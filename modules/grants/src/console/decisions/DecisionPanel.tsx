@@ -6,6 +6,7 @@ import {
   buttonClassName,
   Link,
   LoadingState,
+  Notice,
   Panel,
   useCan,
   useLoad,
@@ -68,13 +69,34 @@ function Body({
         <div className="flex flex-col items-start gap-1">
           <OutcomeTag decision={decision} />
           {decision.amount && (
-            <p className="text-body text-ink">Award of {formatMoney(decision.amount)}</p>
+            <p className="text-body text-ink">
+              Award of {formatMoney(decision.amount)}
+              {decision.amountNow && `, since changed to ${formatMoney(decision.amountNow)}`}
+            </p>
           )}
           <p className="text-sm text-muted">
-            {releasedAt === null
-              ? 'Private: the applicant sees nothing until decisions are released.'
-              : `Released on ${formatMoment(releasedAt)}.`}
+            {releasedAt === null && submission.status === 'withdrawn'
+              ? 'The applicant withdrew before this was released, so it counts in no figure and pays nothing.'
+              : releasedAt === null
+                ? 'Private: the applicant sees nothing until decisions are released.'
+                : `Released on ${formatMoment(releasedAt)}.`}
           </p>
+          {decision.overScheduled && (
+            <Notice
+              tone="warning"
+              title={
+                decision.amount
+                  ? `The payments scheduled add up to ${formatMoney(decision.overScheduled)}, more than this award`
+                  : `Payments of ${formatMoney(decision.overScheduled)} are still scheduled`
+              }
+            >
+              <p>
+                {decision.amount
+                  ? 'Lower them under Budget, countries and payments. None can be sent to be paid until they fit the award.'
+                  : 'This decision makes no award, so none of them can be sent to be paid.'}
+              </p>
+            </Notice>
+          )}
           {releasedAt !== null && <DecisionConversation submissionId={submission.id} />}
         </div>
       )}
@@ -102,6 +124,7 @@ function Body({
       {row?.authority && (
         <AwardAuthority
           submissionId={row.submissionId}
+          updatedAt={row.decision?.updatedAt ?? null}
           organisation={row.organisation.name}
           standing={row.authority}
           onChanged={(changed) => {

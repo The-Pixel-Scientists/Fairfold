@@ -4,6 +4,7 @@
 // reads again only when the page asks it to.
 
 import { call } from '@pixel-scientists/domain/api';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   get360GivingExport,
@@ -15,7 +16,8 @@ import type { PublisherSettingInput, ThreeSixtyGivingQuery } from '../../contrac
 
 export const loadPublisher = () => call(getPublisherSetting, {}).then((answer) => answer.publisher);
 
-export const savePublisher = (body: PublisherSettingInput) => call(savePublisherSetting, { body });
+export const savePublisher = (body: PublisherSettingInput, options: OpenedAt) =>
+  call(savePublisherSetting, { body }, options);
 
 export const loadExport = (query: ThreeSixtyGivingQuery) => call(get360GivingExport, { query });
 

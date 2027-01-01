@@ -148,11 +148,18 @@ whether you must keep some of the data.
 1. Choose **Settings**, then **Subject access and erasure**.
 2. Search for the person and choose their name.
 3. Under **Erasure**, choose the button to continue. The next page lists what
-   will happen.
+   will happen, what the law says to keep, and any request about their data
+   that they are still waiting for you to answer. Answer those first: you can't
+   once their data is gone.
 4. Under **Why is this data being erased?**, choose **The person asked for
    their data to be erased** or **Your funder has decided to erase it**.
-5. Tick **I understand this cannot be undone**.
-6. Choose the button to erase. Confirm it is you if asked.
+5. If the page lists grants the person is the contact for, agree who takes each
+   one over. A colleague who works on the grant can be made its applicant on the
+   grant's page. If nobody else works on it, ask the person to invite a colleague
+   in the portal. Do this first: once the person is erased, nobody can take their
+   place on the grant.
+6. Tick **I understand this cannot be undone**.
+7. Choose the button to erase. Confirm it is you if asked.
 
 The next page says the erasure is waiting to start or running, and updates by itself.
 When it finishes it says "The personal data is erased" and lists the rows
@@ -177,6 +184,8 @@ What happens:
   details a payment went to are kept, with the payment, as the record of where
   the money went: the law expects that record for at least 6 years, and
   Fairfold keeps payments for 7. With the person erased, they name nobody.
+- If they have requests open in Data Protection, the erasure is recorded on each
+  one. Close them there.
 - If Data Protection holds a [legal hold](../../modules/privacy/docs/legal-holds.md)
   on the person, the erasure is refused until somebody lifts it.
 - The erasure is recorded. If the operator restores a backup, the restore

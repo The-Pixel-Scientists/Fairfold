@@ -87,6 +87,7 @@ async function readRules(tx: Tx, funds: Funds): Promise<Rule[]> {
       'from_capital',
       'to_fund_id',
       'archived_at',
+      'updated_at',
     ])
     .orderBy((eb) => eb('archived_at', 'is not', null))
     .orderBy((eb) => eb.fn('lower', ['name']))
@@ -108,6 +109,7 @@ async function readRules(tx: Tx, funds: Funds): Promise<Rule[]> {
         ? null
         : { id: row.to_fund_id, name: funds.get(row.to_fund_id)?.name ?? '' },
     archived: row.archived_at !== null,
+    updatedAt: iso(row.updated_at),
   }));
 }
 

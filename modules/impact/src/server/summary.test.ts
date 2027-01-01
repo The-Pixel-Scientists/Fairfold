@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { auditChanges } from './frameworks.ts';
 import { decodeCursor, encodeCursor } from './results.ts';
-import { combine, type Figure } from './summary.ts';
+import { combine, towardsTarget, type Figure, type PeriodFigure } from './summary.ts';
 
 const figure = (value: number, periodEnd: string, writtenAt = '2026-11-01T10:00:00Z'): Figure => ({
   value,
@@ -39,6 +39,41 @@ describe('combine', () => {
   it('takes the figure whose period ends last, and of those the one written last', () => {
     expect(combine('latest', figures)).toBe(0.7);
     expect(combine('latest', [...figures].reverse())).toBe(0.7);
+  });
+});
+
+describe('towardsTarget', () => {
+  const fund = 'a';
+  const of = (
+    value: number,
+    periodStart: string,
+    periodEnd: string,
+    programmeId: string | null = fund,
+  ): PeriodFigure => ({ ...figure(value, periodEnd), periodStart, programmeId });
+  const target = of(400, '2026-04-01', '2027-03-31');
+  const results = [
+    of(75, '2025-04-01', '2026-03-31'),
+    of(20, '2026-04-01', '2026-12-31'),
+    of(3, '2027-01-01', '2027-03-31'),
+    of(319, '2026-04-01', '2027-03-31', 'b'),
+    of(8, '2026-10-01', '2027-06-30'),
+  ];
+
+  it("counts the results inside the target's dates, for the programme it was set for", () => {
+    expect(towardsTarget('sum', [target], results)).toBe(23);
+    expect(towardsTarget('sum', [{ ...target, programmeId: null }], results)).toBe(342);
+  });
+
+  it('counts a result once where two targets cover it, and nothing where there is no target', () => {
+    const quarter = of(100, '2027-01-01', '2027-03-31', null);
+    expect(towardsTarget('sum', [target, quarter], results)).toBe(23);
+    expect(towardsTarget('sum', [], results)).toBeNull();
+  });
+
+  it('measures the latest result against the latest target alone', () => {
+    const later = of(500, '2027-04-01', '2028-03-31');
+    expect(towardsTarget('latest', [target], results)).toBe(3);
+    expect(towardsTarget('latest', [target, later], results)).toBeNull();
   });
 });
 

@@ -29,6 +29,7 @@ import { addOrganisation, addPerson } from '../../../packages/db/test/party/fixt
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -304,6 +305,27 @@ describe('answering in the portal', () => {
     await answer(reply(group.mary, id, 'against'));
     const changed = await answer<TrusteeProposal>(reply(group.mary, id, 'for'));
     expect(changed).toMatchObject({ choice: 'for', answered: 1, asked: 3, votes: null });
+    const kept = await rowsOf(
+      t.tenantA,
+      `SELECT v.value FROM app.earlier_value v
+         JOIN governance.proposal_answer a ON a.id = v.entity_id
+        WHERE a.proposal_id = $1`,
+      [id],
+    );
+    expect(kept).toEqual([{ value: 'against' }]);
+
+    // An answer changed in another window is not written over by an older page.
+    const { reading } = changed;
+    await expectChecksItsCopy<TrusteeProposal>({
+      read: () => see(group.mary, id),
+      at: ({ answeredAt }) => answeredAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          group.mary.account,
+          `${PORTAL}/${id}/answer`,
+        )({ choice: turn === 1 ? 'abstained' : 'for', reading }, openedAt),
+    });
 
     const others = await see(group.noor, id);
     expect(others).toMatchObject({ choice: null, answered: 1, open: true });
@@ -500,6 +522,15 @@ describe('changing a proposal', () => {
     expect(await answer<Proposal>(send('PUT', `${PROPOSALS}/${id}`, body))).toMatchObject({
       title: 'Renew the hall lease',
     });
+    const [changed] = (await events(t.tenantA, 'governance.proposal.changed')).filter(
+      (row) => row.entity_id === id,
+    );
+    expect(changed?.changes).toEqual({
+      'governance.proposal.title': {
+        before: proposalBody(group.board).title,
+        after: 'Renew the hall lease',
+      },
+    });
 
     await answer(reply(group.mary, id, 'for'));
     const refused = await answer<Problem>(
@@ -645,6 +676,85 @@ describe('recording what came of it', () => {
     );
     expect(proposals).toMatchObject([{ id, status: 'open', decision: null, answered: 1 }]);
     await answer(decide(id, { outcome: 'Not approved' }));
+  });
+
+  it('keeps the wording and the votes as the group gave them, and corrects the outcome (#1085)', async () => {
+    const group = await aGroup();
+    const { id } = await propose(group.board);
+    await answer(reply(group.mary, id, 'for'));
+    await answer(reply(group.noor, id, 'against'));
+    await answer(decide(id));
+    const listed = async () => {
+      const { decisions } = await answer<DecisionList>(
+        send('GET', `/console/boards/${group.board}/decisions`),
+      );
+      return decisions[0];
+    };
+    const made = await listed();
+    expect(made?.proposed).toBe(true);
+    const url = `/console/board-decisions/${made?.id ?? ''}`;
+    const as = (change: object = {}) => ({
+      title: made?.title,
+      text: made?.text,
+      outcome: made?.outcome,
+      decidedOn: made?.decidedOn,
+      votes: null,
+      namedVotes: made?.namedVotes.map(({ personId, choice }) => ({ personId, choice })),
+      subjectIds: [],
+      ...change,
+    });
+    const swapped = made?.namedVotes.map(({ personId, choice }) => ({
+      personId,
+      choice: choice === 'for' ? 'against' : 'for',
+    }));
+    for (const change of [{ namedVotes: swapped }, { namedVotes: [] }, { text: 'Four years.' }]) {
+      const refused = await answer<Problem>(send('PUT', url, as(change)), 409);
+      expect(refused.detail).toBe(governanceRefusals.decisionProposed);
+    }
+    expect(await listed()).toEqual(made);
+    await answer(send('PUT', url, as({ outcome: 'Deferred', decidedOn: dayFrom(-1) })));
+    expect(await listed()).toMatchObject({ outcome: 'Deferred', namedVotes: made?.namedVotes });
+  });
+
+  it('keeps the interest somebody had when they answered with their vote (#1086)', async () => {
+    const group = await aGroup();
+    const about = await asMigratorIn(t.tenantA.id, (client) => addOrganisation(client, t.tenantA));
+    const interestId = await asMigratorIn(t.tenantA.id, (client) =>
+      insertRow(
+        client,
+        'governance.declared_interest',
+        interestRow(t.tenantA, t.adminA.membershipId, group.mary.person, {
+          organisation_id: about,
+          declared_on: dayFrom(-1),
+        }),
+      ),
+    );
+    const { id } = await propose(group.board, { subjectIds: [about] });
+    await answer(reply(group.mary, id, 'for', { conflictConfirmed: true }));
+    await rowsOf(t.tenantA, 'UPDATE governance.declared_interest SET ended_on = $2 WHERE id = $1', [
+      interestId,
+      dayFrom(0),
+    ]);
+    // It holds on neither day, and she had it when she answered.
+    for (const decidedOn of [dayFrom(-3), dayFrom(3)]) {
+      const warned = await answer<Problem>(decide(id, { decidedOn }), 400);
+      expect(warned.errors?.[0]?.field).toBe('body.conflictsConfirmed');
+    }
+    expect(
+      (
+        await answer<Problem>(
+          send('DELETE', `/console/declared-interests/${interestId}`, undefined, t.adminA),
+          409,
+        )
+      ).detail,
+    ).toBe(governanceRefusals.interestWeighed);
+    await answer(decide(id, { decidedOn: dayFrom(3), conflictsConfirmed: true }));
+    const { decisions } = await answer<DecisionList>(
+      send('GET', `/console/boards/${group.board}/decisions`),
+    );
+    expect(decisions[0]?.namedVotes).toMatchObject([
+      { personId: group.mary.person, declaredInterest: true },
+    ]);
   });
 
   it('holds back a vote the rule of the group would stop, declared since they answered', async () => {

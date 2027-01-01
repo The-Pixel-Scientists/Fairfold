@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { partyMessages } from '@pixel-scientists/party/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -138,7 +139,13 @@ describe('changing an organisation', () => {
       ...organisationApi(),
       [`POST /console/organisations/${ORG}/identifiers`]: {
         status: 201,
-        body: { id: id(50), scheme: 'GB-CHC', identifier: '1000003', verification: null },
+        body: {
+          id: id(50),
+          scheme: 'GB-CHC',
+          identifier: '1000003',
+          verification: null,
+          updatedAt: '2026-12-06T10:00:00.000Z',
+        },
       },
     });
     const user = userEvent.setup();
@@ -163,8 +170,20 @@ describe("an organisation's identifiers", () => {
       organisation: {
         ...record.organisation,
         identifiers: [
-          { id: id(60), scheme: 'GB-CHC', identifier: '1234567', verified: true },
-          { id: id(61), scheme: 'GB-COH', identifier: '01234567', verified: false },
+          {
+            id: id(60),
+            scheme: 'GB-CHC',
+            identifier: '1234567',
+            verified: true,
+            updatedAt: '2026-10-01T09:00:00.000Z',
+          },
+          {
+            id: id(61),
+            scheme: 'GB-COH',
+            identifier: '01234567',
+            verified: false,
+            updatedAt: '2026-10-01T09:00:00.000Z',
+          },
         ],
       },
     };
@@ -240,17 +259,58 @@ describe("an organisation's identifiers", () => {
           verifiedBy: id(900),
           verifiedByName: null,
         },
+        updatedAt: '2026-12-06T10:00:00.000Z',
       },
     };
     await user.click(within(dialog).getByRole('button', { name: 'Yes, I checked it' }));
     expect(await screen.findByText('Identifier verified.')).toBeTruthy();
+  });
+
+  it('verifies nothing when the number has changed, and shows the new one to check', async () => {
+    let number = '01234567';
+    const sent = stubFetch({
+      ...api,
+      [`GET /console/crm/organisations/${ORG}`]: () => {
+        const record = withIdentifiers();
+        const identifiers = record.organisation.identifiers.map((one) =>
+          one.verified ? one : { ...one, identifier: number },
+        );
+        return {
+          status: 200,
+          body: { ...record, organisation: { ...record.organisation, identifiers } },
+        };
+      },
+      [`PUT /console/organisations/${ORG}/identifiers/${id(61)}/verification`]: () => {
+        number = '07654321';
+        return {
+          status: staleProblem.status,
+          body: { ...staleProblem, requestId: 'req_test' },
+        };
+      },
+    });
+    const user = userEvent.setup();
+    open(`/crm/organisations/${ORG}`, manager);
+
+    await user.click(await screen.findByRole('button', { name: 'Verify 01234567' }));
+    const dialog = screen.getByRole('dialog', { name: 'Verify this number' });
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, I checked it' }));
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('is not verified');
+    expect(within(dialog).queryByRole('button', { name: 'Yes, I checked it' })).toBeNull();
+    const put = sent.find(({ key }) => key.startsWith('PUT'));
+    expect(new Headers(put?.headers).get(openedAtHeader)).toBe('2026-10-01T09:00:00.000Z');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Show the new number' }));
+    expect(await screen.findByRole('button', { name: 'Verify 07654321' })).toBeTruthy();
   });
 });
 
 describe('changing a person', () => {
   it('sends the name and phone number, never the email address', async () => {
     const sent = stubFetch({
-      [`GET /console/crm/people/${PERSON}`]: { status: 200, body: personRecord },
+      [`GET /console/crm/people/${PERSON}`]: {
+        status: 200,
+        body: { ...personRecord, person: { ...personRecord.person, hasAccount: true } },
+      },
       [`GET /console/crm/parties/${PERSON}/timeline`]: { status: 200, body: timeline },
       [`GET /console/people/${PERSON}/history`]: { status: 200, body: history },
       [`PUT /console/people/${PERSON}`]: {
@@ -269,6 +329,7 @@ describe('changing a person', () => {
     open(`/crm/people/${PERSON}`, manager);
 
     await user.click(await screen.findByRole('button', { name: 'Change details' }));
+    expect(screen.queryByLabelText(/^Email address/)).toBeNull();
     await user.type(screen.getByLabelText(/Phone number/), '01632 960001');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
@@ -279,6 +340,104 @@ describe('changing a person', () => {
         familyName: 'Patel',
         phone: '01632 960001',
       });
+    });
+  });
+
+  it('corrects the address of somebody with no account (#1182)', async () => {
+    const without = {
+      ...personRecord,
+      person: { ...personRecord.person, email: 'smaptel@example.org', hasAccount: false },
+    };
+    const sent = stubFetch({
+      [`GET /console/crm/people/${PERSON}`]: { status: 200, body: without },
+      [`GET /console/crm/parties/${PERSON}/timeline`]: { status: 200, body: timeline },
+      [`GET /console/people/${PERSON}/history`]: { status: 200, body: history },
+      [`PUT /console/people/${PERSON}`]: {
+        status: 200,
+        body: {
+          id: PERSON,
+          givenName: 'Sam',
+          familyName: 'Patel',
+          email: 'sam@example.org',
+          phone: null,
+          relationships: [],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    open(`/crm/people/${PERSON}`, manager);
+
+    await user.click(await screen.findByRole('button', { name: 'Change details' }));
+    const email = screen.getByLabelText(/^Email address/);
+    expect((email as HTMLInputElement).value).toBe('smaptel@example.org');
+    await user.clear(email);
+    await user.type(email, 'sam@example.org');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Details saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === `PUT /console/people/${PERSON}`)?.body).toEqual({
+      givenName: 'Sam',
+      familyName: 'Patel',
+      email: 'sam@example.org',
+    });
+  });
+
+  it('records that they rang and asked you to stop', async () => {
+    const STOPS = `/console/people/${PERSON}/contact-stops`;
+    const agreed = {
+      purposes: [{ key: 'future_funding', label: 'Future funding', archived: false }],
+      choices: [
+        {
+          purpose: 'future_funding',
+          purposeLabel: 'Future funding',
+          channel: 'email',
+          allowed: true,
+          recordedAt: '2026-10-01T09:00:00.000Z',
+        },
+      ],
+      stops: [],
+    };
+    const stopped = {
+      ...agreed,
+      choices: agreed.choices.map((choice) => ({ ...choice, allowed: false })),
+      stops: [
+        {
+          id: id(70),
+          channel: 'email',
+          purposeLabel: null,
+          reason: 'staff_entry',
+          recordedAt: '2026-12-06T10:00:00.000Z',
+        },
+      ],
+    };
+    let now: unknown = agreed;
+    const sent = stubFetch({
+      [`GET /console/crm/people/${PERSON}`]: { status: 200, body: personRecord },
+      [`GET /console/crm/parties/${PERSON}/timeline`]: { status: 200, body: timeline },
+      [`GET /console/people/${PERSON}/history`]: { status: 200, body: history },
+      [`GET ${STOPS}`]: () => ({ status: 200, body: now }),
+      [`POST ${STOPS}`]: () => {
+        now = stopped;
+        return { status: 201, body: stopped };
+      },
+    });
+    const user = userEvent.setup();
+    open(`/crm/people/${PERSON}`, {
+      ...manager,
+      permissions: [...manager.permissions, 'party.records.read'],
+    });
+
+    expect(await screen.findByText('Allowed')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Record that they asked you to stop' }));
+    await user.click(screen.getByRole('button', { name: 'Stop marketing to them' }));
+
+    expect(await screen.findByText('Recorded. Marketing to them has stopped.')).toBeTruthy();
+    expect(await screen.findByText('Not allowed')).toBeTruthy();
+    expect(screen.getByText(/All marketing, by email, on 6 December 2026/)).toBeTruthy();
+    expect(sent.find(({ key }) => key === `POST ${STOPS}`)?.body).toEqual({
+      reason: 'staff_entry',
+      purpose: null,
+      channels: ['email', 'sms', 'phone', 'post'],
     });
   });
 

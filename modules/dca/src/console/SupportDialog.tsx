@@ -17,6 +17,7 @@ import {
   useTenantToday,
 } from '@pixel-scientists/ui';
 import type { FoundParty } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { dcaMessages } from '../contracts/index.ts';
@@ -85,18 +86,25 @@ function Fields({
       : [{ value: had.id, label: had.name }]),
   ];
 
+  const opened = useOpened(support);
   const form = useSubmit(FIELDS, async () => {
     onSaved(
-      await saveSupport(support?.id ?? null, {
-        granteeId: grantee?.id ?? refuse('granteeId', dcaMessages.grantee),
-        grantId: grantId === '' ? null : grantId,
-        projectId: projectId === '' ? null : projectId,
-        kindKey,
-        givenOn: givenOn ?? '',
-        minutes: wholeOf('minutes', minutes, dcaMessages.minutes),
-        givenById: givenById === '' ? refuse('givenById', dcaMessages.member) : givenById,
-        note,
-      }),
+      await opened((options) =>
+        saveSupport(
+          support?.id ?? null,
+          {
+            granteeId: grantee?.id ?? refuse('granteeId', dcaMessages.grantee),
+            grantId: grantId === '' ? null : grantId,
+            projectId: projectId === '' ? null : projectId,
+            kindKey,
+            givenOn: givenOn ?? '',
+            minutes: wholeOf('minutes', minutes, dcaMessages.minutes),
+            givenById: givenById === '' ? refuse('givenById', dcaMessages.member) : givenById,
+            note,
+          },
+          options,
+        ),
+      ),
     );
   });
   return (

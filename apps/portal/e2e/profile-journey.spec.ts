@@ -89,7 +89,11 @@ test.describe('an applicant getting ready, against the real API', () => {
     await tasks(page).getByRole('link', { name: 'Your organisations' }).click();
     await page.getByRole('link', { name: 'Change details for Eastmere Community Garden' }).click();
     await expect(page.getByRole('textbox', { name: 'Number', exact: true })).toHaveValue('1187654');
-    await expect(page.getByRole('combobox', { name: 'Type of number' })).toHaveValue('GB-CHC');
+    // Only the funder can change which register a saved number is from (#1121), so it is words, not a choice.
+    await expect(
+      page.getByText('Registered charity in England and Wales', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Type of number' })).toHaveCount(0);
     await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('EA1 2ST');
     await page.getByRole('link', { name: 'Apply for a grant' }).click();
     await tasks(page).getByRole('link', { name: 'How we contact you' }).click();

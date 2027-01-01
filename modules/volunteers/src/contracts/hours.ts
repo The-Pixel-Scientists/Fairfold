@@ -62,6 +62,10 @@ export const hoursEntrySchema = z.object({
   returnNote: z.string(),
   /** Whether they came from a shift. */
   fromShift: z.boolean(),
+  /** Until they are confirmed, the time already down from a shift that day, which these may count twice. */
+  shiftMinutes: z.int().nullable(),
+  /** Until they are confirmed, whether the day is before they started in the role. */
+  beforeStart: z.boolean(),
   /** Who has to confirm them, where that is somebody other than the caller. */
   waitsFor: namedSchema.nullable(),
   updatedAt: timestampSchema,

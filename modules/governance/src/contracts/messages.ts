@@ -144,6 +144,8 @@ export const governanceRefusals = {
     'Somebody has answered, or something here has changed, since you opened this page. Reload it and look again before you record the outcome.',
   proposalAnswered:
     'Somebody has answered, so the wording stays as they read it. Change the day to answer by, or withdraw it and ask again.',
+  decisionProposed:
+    'The group was asked this in the portal, so its wording, votes and who it is about stay as they were. Correct the outcome or the date here. If anything else is wrong, remove this decision: the question opens again, and you can record what came of it afresh.',
   proposalConflict:
     "Somebody who voted has declared an interest in an organisation this is about, and this group's rule is that they then take no part. Ask them to change their answer to Take no part first.",
   nobodyToRemind: 'Nobody who can answer in the portal is still to answer.',

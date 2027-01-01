@@ -114,7 +114,9 @@ const states: State[] = [
         .nth(1)
         .getByRole('button', { name: /^View details/ })
         .click();
-      await expect(page.getByRole('dialog')).toContainText('This event did not change any fields.');
+      await expect(page.getByRole('dialog')).toContainText(
+        'The log holds no details of what changed.',
+      );
     },
   },
   {

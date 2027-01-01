@@ -14,6 +14,8 @@ import {
   useLeaveGuard,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 import { useRef, useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -45,14 +47,24 @@ function isPreset(value: string): value is Preset {
   return presets.some((preset) => preset === value);
 }
 
+/**
+ * Sends a change to the look with when the one on the page last changed, so
+ * that one from an older page is refused (ADR 0089). The whole look is one
+ * record: its colour, preset, stylesheet and logo.
+ */
+export type SaveLook = (
+  send: (options: OpenedAt) => Promise<ThemeSettings>,
+) => Promise<ThemeSettings>;
+
 interface LookFormProps {
   /** The look as it is saved. */
   theme: ThemeSettings;
   name: string;
+  save: SaveLook;
   onSaved: (theme: ThemeSettings) => void;
 }
 
-function LookForm({ theme, name, onSaved }: LookFormProps) {
+function LookForm({ theme, name, save, onSaved }: LookFormProps) {
   const slug = useTenantSlug();
   const { refresh } = useTenantLook();
   const input = useRef<HTMLInputElement>(null);
@@ -72,7 +84,9 @@ function LookForm({ theme, name, onSaved }: LookFormProps) {
 
   const form = useSubmit(FIELDS, async () => {
     try {
-      const saved = await callApi(updateTheme, { body: { brandColour: colour, preset } });
+      const saved = await save((options) =>
+        callApi(updateTheme, { body: { brandColour: colour, preset } }, options),
+      );
       onSaved(saved);
       setColour(saved.brandColour);
       setDone(true);
@@ -240,6 +254,19 @@ function LookEditor({ initial }: { initial: ThemeSettings }) {
   const slug = useTenantSlug();
   const { tenant } = useTenantLook();
   const [theme, setTheme] = useState(initial);
+  const save = useOpened({ updatedAt: initial.updatedAt ?? null });
+
+  /**
+   * Taking something away is never refused, so its answer can bring in a
+   * colour or preset a colleague has saved, which the form does not show. The
+   * next save is then still refused, and says so.
+   */
+  const takeAway: SaveLook = (send) =>
+    save(async (options) => {
+      const answer = await send(options);
+      const seen = answer.brandColour === theme.brandColour && answer.preset === theme.preset;
+      return seen ? answer : { ...answer, updatedAt: theme.updatedAt };
+    });
 
   return (
     <>
@@ -249,9 +276,21 @@ function LookEditor({ initial }: { initial: ThemeSettings }) {
           use until you go back to a preset.
         </p>
       )}
-      <LookForm theme={theme} name={tenant?.name ?? slug} onSaved={setTheme} />
-      <StylesheetSection theme={theme} name={tenant?.name ?? slug} onChanged={setTheme} />
-      <LogoSection theme={theme} name={tenant?.name ?? slug} onChanged={setTheme} />
+      <LookForm theme={theme} name={tenant?.name ?? slug} save={save} onSaved={setTheme} />
+      <StylesheetSection
+        theme={theme}
+        name={tenant?.name ?? slug}
+        save={save}
+        takeAway={takeAway}
+        onChanged={setTheme}
+      />
+      <LogoSection
+        theme={theme}
+        name={tenant?.name ?? slug}
+        save={save}
+        takeAway={takeAway}
+        onChanged={setTheme}
+      />
       <PortalCssSection />
     </>
   );

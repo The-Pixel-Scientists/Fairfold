@@ -15,6 +15,7 @@ import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { addMember } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -39,11 +40,19 @@ interface Budget {
     actualMinor: number | null;
   }[];
   totals: Record<string, number>;
+  updatedAt?: string;
 }
 
 interface Schedule {
   awardMinor: number | null;
-  payments: { id: string; dueOn: string; basis: string; paidOn: string | null }[];
+  payments: {
+    id: string;
+    dueOn: string;
+    amountMinor: number;
+    basis: string;
+    condition: string;
+    paidOn: string | null;
+  }[];
   totals: { scheduledMinor: number; paidMinor: number; unscheduledMinor: number | null };
 }
 
@@ -58,6 +67,7 @@ interface Commitments {
   later: { liabilityMinor: number; contingentMinor: number; payments: number };
   thisMonth: string;
   carriedForward: { yearEnd: string; liabilityMinor: number; contingentMinor: number };
+  unscheduled: { awards: number; amountMinor: number };
 }
 
 interface CommitmentMonth {
@@ -95,13 +105,27 @@ const payment = (dueOn: string, amountMinor: number, change: object = {}) => ({
   ...change,
 });
 
+/** A save that says when the copy it was made from was last changed. */
+const saveOpened = (path: string, body: object, openedAt: string | undefined) =>
+  t.send(
+    t.managerA,
+    'PUT',
+    path,
+    body,
+    'console',
+    null,
+    undefined,
+    openedAt === undefined ? {} : { 'opened-at': openedAt },
+  );
+
 describe('a budget', () => {
-  it('starts empty, is replaced whole in order, adds up, and audits no amounts', async () => {
+  it('starts empty, is replaced whole in order, adds up, and audits each line that changed', async () => {
     const { id } = await t.submitted();
     expect(await answer<Budget>(t.send(t.managerA, 'GET', budgetPath(id)))).toEqual({
       currency: 'GBP',
       lines: [],
       totals: { plannedMinor: 0, contractedMinor: 0, actualMinor: 0, underspendMinor: 0 },
+      updatedAt: expect.any(String) as string,
     });
 
     const saved = await answer<Budget>(
@@ -131,9 +155,36 @@ describe('a budget', () => {
     expect(await answer<Budget>(t.send(t.managerA, 'GET', budgetPath(id)))).toEqual(saved);
 
     const [event] = await t.eventsOf<{ changes: object }>('grants.application.budget_changed', id);
-    expect(event?.changes).toEqual({ 'grants.budget_line.id': { before: 0, after: 4 } });
-    expect(JSON.stringify(event)).not.toContain('500000');
+    expect(event?.changes).toMatchObject({
+      'grants.budget_line.id': { before: 0, after: 4 },
+      'grants.budget_line.category': {
+        before: [null, null, null, null],
+        after: ['Staff', 'Staff', 'Equipment', 'Travel'],
+      },
+    });
 
+    // A raised actual keeps what it was, with the line it is on, and nothing of the rest (#1071).
+    const equipment = saved.lines.find(({ category }) => category === 'Equipment');
+    await answer<Budget>(
+      t.send(t.managerA, 'PUT', budgetPath(id), {
+        lines: saved.lines.map(({ id, ...rest }) =>
+          id === equipment?.id ? { ...rest, actualMinor: 130_000 } : rest,
+        ),
+      }),
+    );
+    const raised = (
+      await t.eventsOf<{ changes: object }>('grants.application.budget_changed', id)
+    ).map(({ changes }) => changes);
+    expect(raised).toHaveLength(2);
+    expect(raised).toContainEqual({
+      'grants.budget_line.id': { before: 4, after: 4 },
+      'grants.budget_line.category': { before: ['Equipment'], after: ['Equipment'] },
+      'grants.budget_line.year': { before: [2027], after: [2027] },
+      'grants.budget_line.quarter': { before: [null], after: [null] },
+      'grants.budget_line.actual_minor': { before: [120_050], after: [130_000] },
+    });
+
+    // Saving it as it stands writes nothing.
     await answer(
       t.send(t.managerA, 'PUT', budgetPath(id), {
         lines: saved.lines.map((saved) => ({
@@ -142,11 +193,29 @@ describe('a budget', () => {
           quarter: saved.quarter,
           plannedMinor: saved.plannedMinor,
           contractedMinor: saved.contractedMinor,
-          actualMinor: saved.actualMinor,
+          actualMinor: saved.category === 'Equipment' ? 130_000 : saved.actualMinor,
         })),
       }),
     );
-    expect(await t.eventsOf('grants.application.budget_changed', id)).toHaveLength(1);
+    expect(await t.eventsOf('grants.application.budget_changed', id)).toHaveLength(2);
+  });
+
+  it('refuses a save from a page opened before somebody else’s, the first save included (#1123)', async () => {
+    const { id } = await t.submitted();
+    const save = (spent: number, openedAt: string | undefined) =>
+      saveOpened(budgetPath(id), { lines: [line('Equipment', { actualMinor: spent })] }, openedAt);
+    const empty = await answer<Budget>(t.send(t.managerA, 'GET', budgetPath(id)));
+
+    const first = await answer<Budget>(save(81_300, empty.updatedAt));
+    expect((await save(0, empty.updatedAt)).statusCode).toBe(409);
+    const second = await answer<Budget>(save(410_000, first.updatedAt));
+
+    const stale = await save(90_000, first.updatedAt);
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json<{ type: string }>().type).toBe('/problems/record-changed');
+    expect(await answer<Budget>(t.send(t.managerA, 'GET', budgetPath(id)))).toEqual(second);
+    // Told once, they may save it anyway.
+    expect((await save(90_000, undefined)).statusCode).toBe(200);
   });
 
   it('refuses a category twice in one period, a bad quarter and a blank category', async () => {
@@ -181,15 +250,17 @@ describe('the countries of a submission', () => {
 
   it('starts empty, keeps each list in order, refuses an unknown or repeated country, and stays in its tenant', async () => {
     const { id } = await t.submitted();
+    const updatedAt = expect.any(String) as string;
     expect(await answer(t.send(t.managerA, 'GET', countriesPath(id)))).toEqual({
       work: [],
       benefit: [],
+      updatedAt,
     });
 
     const saved = await answer(
       t.send(t.managerA, 'PUT', countriesPath(id), { work: ['KE', 'GB'], benefit: ['UG', 'KE'] }),
     );
-    expect(saved).toEqual({ work: ['KE', 'GB'], benefit: ['UG', 'KE'] });
+    expect(saved).toEqual({ work: ['KE', 'GB'], benefit: ['UG', 'KE'], updatedAt });
     expect(await answer(t.send(t.managerA, 'GET', countriesPath(id)))).toEqual(saved);
 
     for (const body of [
@@ -211,7 +282,7 @@ describe('the countries of a submission', () => {
     const cleared = await answer(
       t.send(t.managerA, 'PUT', countriesPath(id), { work: [], benefit: [] }),
     );
-    expect(cleared).toEqual({ work: [], benefit: [] });
+    expect(cleared).toEqual({ work: [], benefit: [], updatedAt });
 
     // Each change keeps the countries taken off and added, named with their list.
     await answer(t.send(t.managerA, 'PUT', countriesPath(id), { work: ['GB'], benefit: ['GB'] }));
@@ -228,6 +299,18 @@ describe('the countries of a submission', () => {
       { before: [], after: ['work GB', 'benefit GB'] },
       { before: ['benefit GB'], after: ['benefit KE'] },
     ]);
+  });
+
+  it('refuses a list made from an older copy, and notices one that was emptied', async () => {
+    const { id } = await t.submitted();
+    const kenya = { work: ['KE'], benefit: ['KE'] };
+    const none = { work: [], benefit: [] };
+    for (const bodies of [
+      [kenya, { work: ['GB'], benefit: [] }],
+      [none, kenya],
+    ] as const) {
+      await expectOlderCopyRefused(t, { member: t.managerA, url: countriesPath(id), bodies });
+    }
   });
 });
 
@@ -272,7 +355,32 @@ describe('a payment schedule', () => {
       'grants.application.payments_changed',
       id,
     );
-    expect(event?.changes).toEqual({ 'grants.payment.id': { before: 0, after: 2 } });
+    expect(event?.changes).toMatchObject({ 'grants.payment.id': { before: 0, after: 2 } });
+
+    // A changed instalment keeps the day and amount it had (#1071).
+    const [first, second] = saved.payments;
+    await answer<Schedule>(
+      t.send(t.managerA, 'PUT', paymentsPath(id), {
+        payments: [first, second].map((row) => ({
+          id: row?.id,
+          basis: row?.basis,
+          condition: row?.condition,
+          paidOn: row?.paidOn,
+          ...(row === second
+            ? { dueOn: '2027-12-01', amountMinor: 500_000 }
+            : { dueOn: row?.dueOn, amountMinor: row?.amountMinor }),
+        })),
+      }),
+    );
+    expect(
+      (await t.eventsOf<{ changes: object }>('grants.application.payments_changed', id)).map(
+        ({ changes }) => changes,
+      ),
+    ).toContainEqual({
+      'grants.payment.id': { before: 2, after: 2 },
+      'grants.payment.due_on': { before: ['2027-10-15'], after: ['2027-12-01'] },
+      'grants.payment.amount_minor': { before: [600_000], after: [500_000] },
+    });
   });
 
   it('refuses a payment said to be paid on a day that has not come', async () => {
@@ -335,6 +443,11 @@ describe('the commitment schedule', () => {
       { month: '2031-03', liabilityMinor: 0, contingentMinor: 0 },
     ]);
     expect(after.later.liabilityMinor - before.later.liabilityMinor).toBe(400_000);
+    // The rest of the award is in no payment, which the figures say (#1077).
+    expect(after.unscheduled).toEqual({
+      awards: before.unscheduled.awards + 1,
+      amountMinor: before.unscheduled.amountMinor + 1_100_000,
+    });
 
     // A decision changed away from an award takes its payments out.
     await t.recorded(id, declined);

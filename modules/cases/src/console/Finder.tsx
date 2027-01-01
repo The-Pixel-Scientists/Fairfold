@@ -6,9 +6,9 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  findParty,
   normaliseSearchTerm,
   SEARCH_TERM_MIN_CHARACTERS,
-  searchTerm,
 } from '@pixel-scientists/domain/platform/search';
 import { asProblem, Button, Combobox, PickerFrame } from '@pixel-scientists/ui';
 import { useEffect, useState } from 'react';
@@ -30,8 +30,7 @@ const DEBOUNCE_MS = 250;
 const inShared =
   (kind: 'party.person' | 'party.organisation') =>
   async (term: string): Promise<readonly Found[]> => {
-    const found = await call(searchTerm, { body: { term, modules: ['party'] } });
-    if (found.audience !== 'staff') return [];
+    const found = await call(findParty, { body: { term } });
     return found.groups.flatMap((group) => group.results).filter((result) => result.kind === kind);
   };
 

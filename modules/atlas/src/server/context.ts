@@ -27,6 +27,8 @@ export interface AtlasContext {
       readonly action: AtlasAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
   };
   readonly membership: { readonly id: string; readonly permissions: ReadonlySet<string> };
@@ -97,6 +99,8 @@ export function takenBy(error: unknown): string | null {
 }
 
 export const iso = (time: Date): string => time.toISOString();
+/** When something nobody has saved yet last changed, so that the first save of it is checked too (ADR 0089). */
+export const NEVER = new Date(0);
 export const isoOrNull = (time: Date | null): string | null => (time === null ? null : iso(time));
 /** A count or an amount in minor units, which pg reads as text. */
 export const num = (value: string | number | bigint | null | undefined): number =>

@@ -16,6 +16,15 @@ export const countryName = (code: string): string => regions.of(code) ?? code;
 
 function Detail({ signal }: { signal: Signal }) {
   switch (signal.kind) {
+    case 'screening':
+      return (
+        <p>
+          {signal.confirmed === 1
+            ? 'A colleague confirmed 1 match with the sanctions list.'
+            : `Colleagues confirmed ${String(signal.confirmed)} matches with the sanctions list.`}{' '}
+          Take advice before you fund or pay them.
+        </p>
+      );
     case 'country': {
       if (signal.countries.length === 0) {
         return <p className="text-muted">No countries of delivery recorded yet.</p>;
@@ -94,7 +103,7 @@ export function SignalList({ signals }: { signals: readonly Signal[] }) {
           <div className="text-body text-ink">
             <Detail signal={signal} />
           </div>
-          {signal.raised && signal.kind !== 'reports' && signal.action !== '' && (
+          {'action' in signal && signal.raised && signal.action !== '' && (
             <p className="text-body text-ink">
               <span className="font-medium">Next: </span>
               {signal.action}

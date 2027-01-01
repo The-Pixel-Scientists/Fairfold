@@ -253,6 +253,18 @@ describe('createInvitation', { timeout: 60_000 }, () => {
     expect(await statusOf(invitation.id)).toBe('revoked');
   });
 
+  it('replaces an invitation that ended when whoever sent it left (#1158)', async () => {
+    const leaver = await addMembership(tenant, (await addAccount()).userId, ['tenant_admin']);
+    const email = `${testSlug()}@example.test`;
+    const { invitation } = await invite(tenant, leaver, email, ['tenant_admin']);
+    await asMigratorIn(tenant.id, (client) =>
+      client.query("UPDATE app.membership SET status = 'removed' WHERE id = $1", [leaver]),
+    );
+    const again = await invite(tenant, admin, email, ['tenant_admin']);
+    expect(await statusOf(invitation.id)).toBe('revoked');
+    expect(await statusOf(again.invitation.id)).toBe('pending');
+  });
+
   it('keeps nothing when the email cannot be sent', async () => {
     const email = `${testSlug()}@example.test`;
     result = { sent: false, code: 'rejected' };
@@ -349,6 +361,34 @@ describe('acceptInvitation', { timeout: 60_000 }, () => {
         'invitation_accepted',
       ]),
     ).toEqual([{ tenant_id: tenant.id }]);
+  });
+
+  it('adds the invited roles to the account of an applicant or a trustee (#1155)', async () => {
+    const person = await addAccount();
+    const membership = await addMembership(tenant, person.userId, ['applicant', 'trustee']);
+    const { token } = await invite(tenant, admin, person.email, ['reviewer']);
+    const response = await accept(token, await sessionFor(person.userId, tenant));
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ activeMembership: { roles: ['reviewer'] } });
+    const roles = ['applicant', 'trustee', 'reviewer'];
+    expect(
+      await rowsIn(tenant, 'SELECT status, roles FROM app.membership WHERE id = $1', [membership]),
+    ).toEqual([{ status: 'active', roles }]);
+    expect(
+      await rowsIn(
+        tenant,
+        `SELECT action, changes FROM app.audit_event
+          WHERE entity_id = $1 AND action LIKE 'platform.membership.%'`,
+        [membership],
+      ),
+    ).toEqual([
+      {
+        action: 'platform.membership.roles_changed',
+        changes: { 'app.membership.roles': { before: ['applicant', 'trustee'], after: roles } },
+      },
+    ]);
+    // Now they are in the team, so they are not invited again.
+    await expect(invite(tenant, admin, person.email)).rejects.toMatchObject({ status: 409 });
   });
 
   it('reinstates a removed membership with the invited roles', async () => {

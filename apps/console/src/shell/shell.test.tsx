@@ -20,9 +20,13 @@ const SWITCH = 'POST /auth/switch-tenant';
 
 describe('visibleItems', () => {
   const items = [
-    { to: '/', label: 'Programmes', permission: 'grants.programmes.manage' },
-    { to: '/team', label: 'Team', permission: 'platform.members.manage' },
-    { to: '/reviews', label: 'Reviews', permission: 'grants.reviews.score' },
+    { to: '/', label: 'Programmes', opens: [{ to: '/', any: ['grants.programmes.manage'] }] },
+    { to: '/team', label: 'Team', opens: [{ to: '/team', any: ['platform.members.manage'] }] },
+    {
+      to: '/reviews',
+      label: 'Reviews',
+      opens: [{ to: '/reviews', any: ['grants.reviews.score'] }],
+    },
   ] as const;
 
   it('keeps only the items whose permission the session holds', () => {
@@ -34,13 +38,39 @@ describe('visibleItems', () => {
     expect(visibleItems({ permissions: [] }, items)).toEqual([]);
   });
 
+  it('leads to the first page the member may read, and says what it is where that helps', () => {
+    const team = [
+      {
+        to: '/team',
+        label: 'Team',
+        opens: [
+          { to: '/team', any: ['platform.members.manage'] },
+          { to: '/teams', any: ['platform.teams.manage'], label: 'Teams' },
+          { to: '/team/roles', any: ['platform.audit.read'], also: 'platform.tasks.use' },
+        ],
+      },
+    ] as const;
+    const first = (...permissions: string[]) =>
+      visibleItems({ permissions }, team).map(({ to, label, section }) => ({ to, label, section }));
+    expect(first('platform.teams.manage', 'platform.members.manage')).toEqual([
+      { to: '/team', label: 'Team', section: '/team' },
+    ]);
+    expect(first('platform.teams.manage')).toEqual([
+      { to: '/teams', label: 'Teams', section: '/teams' },
+    ]);
+    expect(first('platform.audit.read')).toEqual([]);
+    // A page inside the tool still marks the tool's link on every page of it.
+    expect(first('platform.audit.read', 'platform.tasks.use')).toEqual([
+      { to: '/team/roles', label: 'Team', section: '/team' },
+    ]);
+  });
+
   it('keeps an item that has two permissions for a session that holds either', () => {
     const data = [
       {
         to: '/data',
         label: 'Data',
-        permission: 'platform.warehouse.export',
-        or: 'grants.data.export',
+        opens: [{ to: '/data', any: ['platform.warehouse.export', 'grants.data.export'] }],
       },
     ] as const;
     for (const permissions of [['platform.warehouse.export'], ['grants.data.export']]) {
@@ -50,13 +80,16 @@ describe('visibleItems', () => {
   });
 
   it('gives every console page the permission that opens it', () => {
-    for (const item of navigationItems) expect(item.permission).toMatch(/^[a-z]+\.[a-z]+\.[a-z]+$/);
+    for (const { opens } of navigationItems) {
+      expect(opens.length).toBeGreaterThan(0);
+      for (const { any } of opens) expect(any.length).toBeGreaterThan(0);
+    }
   });
 });
 
 describe('groupedItems', () => {
   const all = {
-    permissions: navigationItems.map((item) => item.permission),
+    permissions: navigationItems.flatMap(({ opens }) => opens.flatMap(({ any }) => any)),
     modules: readyModuleIds,
   };
 

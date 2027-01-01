@@ -4,6 +4,28 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- Any two records can be compared and merged from either one's page.
+- A merge that moved only a partner, a host or a linked document can be undone.
+- Importing a file again marks each value corrected by hand since, and a row can
+  be left out (migration 0644).
+- A person's page in CRM records that they asked you to stop contacting them, and
+  mailings leave them out. The stop holds when their record is merged into another
+  (migration 0646).
+- What somebody changes in their own details, and in your own fields, is kept in
+  the value history.
+- Saving further details keeps the values nobody changed. Before a choice is
+  removed, Settings says how many records use it.
+- Staff can correct the email address of somebody with no account.
+- An organisation's saved registration number stays until the funder removes it,
+  and the portal says so.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: a contact list, the grants on a logged email, and email
+  logging.
+
 ## v1.2.2
 
 ### Changed

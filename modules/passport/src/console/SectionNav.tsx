@@ -17,6 +17,8 @@ import {
 export function SectionNav() {
   const own = useCan('passport.profile.read');
   const received = useCan('passport.received.read');
+  const configure = useCan('passport.settings.manage');
+  const ask = useCan('passport.requests.manage');
   const sections = [
     { label: 'Overview', to: PASSPORT_PATH, shown: own || received },
     { label: 'Our profile', to: PROFILE_PATH, shown: own },
@@ -26,13 +28,13 @@ export function SectionNav() {
     {
       label: 'Kinds of document',
       to: KINDS_PATH,
-      shown: useCan('passport.settings.manage'),
+      shown: own && configure,
     },
     { label: 'Profiles we asked for', to: REQUESTS_PATH, shown: received },
     {
       label: 'Question sets',
       to: TEMPLATES_PATH,
-      shown: useCan('passport.requests.manage'),
+      shown: received && ask,
     },
   ];
   return (

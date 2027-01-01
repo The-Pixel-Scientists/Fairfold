@@ -22,6 +22,7 @@ import { addPerson } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn } from '../../../packages/db/test/tenants.ts';
 import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { answer, type Problem } from './programme-api.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -135,6 +136,28 @@ describe("a grant's rating", () => {
     expect(JSON.stringify(events)).not.toContain('Synthetic');
   });
 
+  it('refuses one set from an older copy, and notices one given back', async () => {
+    const { id } = await liveGrant(0);
+    const set = (rating: string) => ({
+      rating,
+      reason: 'Synthetic reason.',
+      until: inDays(30),
+    });
+    const url = ratingPath(id);
+    await expectOlderCopyRefused(t, {
+      member: t.managerA,
+      url,
+      bodies: [set('red'), set('amber')],
+    });
+    const { updatedAt } = await read(id);
+    await answer(t.send(t.managerA, 'DELETE', url));
+    const late = await t.send(t.managerA, 'PUT', url, set('red'), 'console', null, undefined, {
+      'opened-at': updatedAt ?? '',
+    });
+    expect(late.statusCode, late.body).toBe(409);
+    expect((await read(id)).current?.byHand).toBeNull();
+  });
+
   it('counts by hand only to its last day', async () => {
     const { id } = await liveGrant(0);
     const red = { rating: 'red', reason: 'Synthetic reason.', until: inDays(0) };
@@ -195,7 +218,7 @@ describe("a grant's rating", () => {
       expect(refused.json<Problem>().errors).toEqual([{ field: 'body.until', message }]);
     }
     const undecided = await t.submission(await t.reviewRound());
-    expect(await read(undecided)).toEqual({ current: null, history: [] });
+    expect(await read(undecided)).toMatchObject({ current: null, history: [] });
     const early = await set(t.managerA, undecided, inDays(1));
     expect(early.statusCode).toBe(409);
     expect(early.json<Problem>().detail).toBe(ratingMessages.notLive);

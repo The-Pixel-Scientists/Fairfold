@@ -95,6 +95,7 @@ function storyStub() {
         consentIds: [consentId],
         agreed: !consentWithdrawn,
         removedAt: null,
+        updatedAt: STAMP,
       },
     ],
   });
@@ -234,6 +235,7 @@ function serviceStub() {
         purpose: null,
         status: 'working',
         problem: null,
+        keyChangedAt: STAMP,
         syncedAt: null,
         createdAt: STAMP,
         endedAt: null,

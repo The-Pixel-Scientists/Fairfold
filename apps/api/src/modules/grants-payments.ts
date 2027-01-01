@@ -8,7 +8,7 @@
 import { financeOwed, financePayments, type LedgerSources } from '@pixel-scientists/finance/server';
 import { grantsLedger, type GrantsPayments } from '@pixel-scientists/grants/server';
 
-import { switchedOn } from './switched-on.ts';
+import { switchedOn, switchedOnSince } from './switched-on.ts';
 
 const SOURCE = { module: 'grants', kind: 'award_payment' } as const;
 
@@ -16,6 +16,7 @@ type Caller = Parameters<typeof financePayments.request>[1];
 
 export const grantsPayments: GrantsPayments = {
   on: (tx) => switchedOn(tx, 'finance'),
+  since: (tx) => switchedOnSince(tx, 'finance'),
 
   // The context is the request's own, whose audit takes any module's
   // actions; each module sees it narrowed to its own.
@@ -51,16 +52,23 @@ export const grantsPayments: GrantsPayments = {
     (await switchedOn(tx, 'finance')) && (await financeOwed.holds(tx, repaymentId)),
 };
 
+/** The instalments among the sources of some requests. */
+const instalmentsIn = (sources: Parameters<LedgerSources['grantsOf']>[1]): string[] =>
+  sources
+    .filter((source) => source.module === SOURCE.module && source.kind === SOURCE.kind)
+    .map((source) => source.id);
+
 /**
  * What grants tells Payments' ledger export (issue 206): the grant of each
  * instalment Payments was asked to pay, and the instalments still to pay.
  */
 export const grantsLedgerSources: LedgerSources = {
   async grantsOf(tx, sources) {
-    const ids = sources
-      .filter((source) => source.module === SOURCE.module && source.kind === SOURCE.kind)
-      .map((source) => source.id);
-    return grantsLedger.grants(tx, ids);
+    return grantsLedger.grants(tx, instalmentsIn(sources));
+  },
+
+  withdrawn(tx, sources) {
+    return grantsLedger.withdrawn(tx, instalmentsIn(sources));
   },
 
   async commitments(tx, from, to, limit) {
@@ -73,6 +81,7 @@ export const grantsLedgerSources: LedgerSources = {
       amountMinor: row.amountMinor,
       currency: row.currency,
       basis: row.basis,
+      over: row.over,
       source: { ...SOURCE, id: row.instalmentId },
     }));
   },

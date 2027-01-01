@@ -12,9 +12,12 @@ import type {
   AwardAuthority,
   BoardDecisionChoice,
   BoardDecisionLink,
+  NamedBoardDecision,
 } from '../../contracts/index.ts';
+import { asBoardChoice } from '../programme/case.ts';
 import {
   askApproval,
+  boardDecisionProblem,
   boardDecisionsOf,
   describeStanding,
   heldBackWords,
@@ -23,7 +26,7 @@ import {
   type AwardRow,
 } from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
-import { money } from './read.ts';
+import { money, readDecision } from './read.ts';
 import { decisionsDb } from './tables.ts';
 
 const refusals = {
@@ -39,6 +42,10 @@ const refusals = {
   notRecorder: 'Only the person who recorded this award can ask again for its approval.',
   notBoard:
     'A board does not decide awards of this size, so the award names no board decision. Ask for approval instead.',
+  notApproved:
+    'That decision did not approve anything: it was refused, put off or lost its vote. Choose the one that approved this award.',
+  aboutOthers:
+    'That decision is about another organisation. Choose the one that approved this award, or correct in Governance whom the decision is about.',
   gone: 'That decision is no longer in Governance. Choose another.',
 } as const;
 
@@ -56,7 +63,7 @@ export function awardAuthorityHandlers(deps: DecisionDependencies) {
     const db = decisionsDb(tx);
     const application = await db
       .selectFrom('grants.application')
-      .select('id')
+      .select(['id', 'organisation_id'])
       .where('id', '=', submissionId)
       .where('status', '<>', 'draft')
       .executeTakeFirst();
@@ -84,7 +91,11 @@ export function awardAuthorityHandlers(deps: DecisionDependencies) {
     ) {
       throw deps.refuse(409, refusals.notAward);
     }
-    const award: AwardRow & { id: string } = { ...row, amount_minor: row.amount_minor };
+    const award: AwardRow & { id: string } = {
+      ...row,
+      amount_minor: row.amount_minor,
+      organisation_id: application.organisation_id,
+    };
     return award;
   }
 
@@ -177,9 +188,13 @@ export function awardAuthorityHandlers(deps: DecisionDependencies) {
       return { cameInOn, boardDecisions: [] };
     }
     const boards = new Set(answer.boards);
-    const choices = (await deps.boardDecisions.choices(tx)).filter((choice) =>
-      boards.has(choice.boardId),
-    );
+    const choices = (await deps.boardDecisions.choices(tx))
+      .filter(
+        (choice) =>
+          boards.has(choice.boardId) &&
+          boardDecisionProblem(choice, award.organisation_id) === null,
+      )
+      .map(asBoardChoice);
     // A decision made before the application came in is seldom the one that
     // approved it (#734), so those made since come first. The earlier ones
     // stay: an application may be entered after the board met.
@@ -194,7 +209,7 @@ export function awardAuthorityHandlers(deps: DecisionDependencies) {
     tx,
     context,
     input,
-  }: DecisionArgs<One & { body: BoardDecisionLink }>): Promise<AwardAuthority> {
+  }: DecisionArgs<One & { body: BoardDecisionLink }>): Promise<NamedBoardDecision> {
     const award = await awardOf(tx, input.params.submissionId);
     const { boardDecisionId } = input.body;
     if (boardDecisionId !== null) {
@@ -210,6 +225,11 @@ export function awardAuthorityHandlers(deps: DecisionDependencies) {
       if (!answer.boards.includes(found.boardId)) {
         const { boards } = await context.workflow.describeAuthority(answer);
         const message = `That is a decision of the ${found.board}. Awards of this size are for ${boards.join(' or ')}: choose one of their decisions.`;
+        throw deps.refuse(409, message, [{ field: 'body.boardDecisionId', message }]);
+      }
+      const problem = boardDecisionProblem(found, award.organisation_id);
+      if (problem !== null) {
+        const message = problem === 'not_approved' ? refusals.notApproved : refusals.aboutOthers;
         throw deps.refuse(409, message, [{ field: 'body.boardDecisionId', message }]);
       }
     }
@@ -230,7 +250,10 @@ export function awardAuthorityHandlers(deps: DecisionDependencies) {
         },
       });
     }
-    return standing({ tx, context }, { ...award, board_decision_id: boardDecisionId });
+    return {
+      ...(await standing({ tx, context }, { ...award, board_decision_id: boardDecisionId })),
+      updatedAt: (await readDecision(tx, input.params.submissionId)).updatedAt,
+    };
   }
 
   return { askAwardApproval, listAwardBoardDecisions, linkAwardBoardDecision };

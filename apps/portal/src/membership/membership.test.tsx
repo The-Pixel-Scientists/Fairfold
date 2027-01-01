@@ -3,6 +3,7 @@
 // Membership on the portal, over answers captured from the demo funder
 // (test/fixtures/membership), which apps/api checks against the contracts.
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -153,6 +154,20 @@ describe('my membership', () => {
     expect(await screen.findByText('You have renewed. There is £60 to pay.')).toBeTruthy();
   });
 
+  it('says what is paid ahead and booked before it ends', async () => {
+    const user = userEvent.setup();
+    const paid = { words: 'Practitioner subscription', coversFrom: '2027-05-01', paidMinor: 6000 };
+    const places = [{ title: 'Spring workshop', startsOn: '2027-03-03', person: null }];
+    stub({
+      [`GET ${OWN}`]: ok({ ...all, memberships: [{ ...me, leaving: { paid: [paid], places } }] }),
+    });
+    openPortal('/northfield/my-membership');
+    await user.click(await screen.findByRole('button', { name: /^Leave/ }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'End this membership?' }));
+    expect(dialog.getByText(/^You have paid £60 for Practitioner subscription/)).toBeTruthy();
+    expect(dialog.getByText('Spring workshop, 3 March 2027')).toBeTruthy();
+  });
+
   it('leaves for an organisation without touching the person’s own', async () => {
     const user = userEvent.setup();
     const leave = `POST ${OWN}/${den?.id ?? ''}/leaving`;
@@ -197,7 +212,8 @@ describe('the directory entry', () => {
     await user.click(await screen.findByRole('radio', { name: 'No' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await heading('Your membership');
-    expect(sent.find(({ key }) => key === save)?.body).toEqual({ ...me?.directory, shown: false });
+    const entry = { ...me?.directory, updatedAt: undefined, shown: false };
+    expect(sent.find(({ key }) => key === save)?.body).toEqual(entry);
   });
 });
 
@@ -227,6 +243,36 @@ describe('events', () => {
 });
 
 describe('professional development', () => {
+  it('says when the plan was changed somewhere else, keeps the words, and saves them on a second press', async () => {
+    const user = userEvent.setup();
+    const save = `PUT ${OWN}/development/plan?year=${year.year.startsOn.slice(0, 4)}`;
+    let tries = 0;
+    stub({
+      [save]: () => {
+        tries += 1;
+        return tries === 1
+          ? { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } }
+          : ok(year);
+      },
+    });
+    openPortal('/northfield/my-membership/development');
+    await user.click(await screen.findByRole('button', { name: 'Change your plan' }));
+    const aims = screen.getByLabelText('What do you want to get better at this year?');
+    await user.clear(aims);
+    await user.type(aims, 'Listening.');
+    await user.click(screen.getByRole('button', { name: 'Save plan' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect((aims as HTMLTextAreaElement).value).toBe('Listening.');
+    await user.click(screen.getByRole('button', { name: 'Save plan' }));
+    expect(await screen.findByText('Your plan is saved.')).toBeTruthy();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, init]) => init?.method === 'PUT')
+        .map(([, init]) => new Headers(init?.headers).get(openedAtHeader)),
+    ).toEqual([year.year.plan.updatedAt, null]);
+  });
+
   const log = `POST ${OWN}/development/activities`;
 
   it('asks for the kind and a number before sending, then logs it', async () => {

@@ -17,7 +17,7 @@ const outcomeTones: Readonly<Record<Outcome, TagTone>> = {
   declined: 'danger',
 };
 
-export function OutcomeTag({ decision }: { decision: DecisionRow['decision'] }) {
+export function OutcomeTag({ decision }: { decision: { readonly outcome: Outcome } | null }) {
   const outcomeWord = useOutcomeWord();
   return decision === null ? (
     <span className="text-muted">No decision yet</span>
@@ -84,7 +84,7 @@ export function authorityWords(authority: AwardAuthority): {
       return {
         tone: 'warning',
         tag: 'Board decides',
-        detail: `${boards} decides awards of this size. Name its decision before release.`,
+        detail: `${boards} decides awards of this size. Name the decision that approved it before release.`,
       };
     case 'board_linked': {
       const decision = authority.boardDecision;

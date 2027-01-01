@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import type { DecisionRow } from '../../contracts/index.ts';
 import { withheldWords } from '../assessment/words.ts';
 import { submissionPath } from '../submissions/paths.ts';
-import { countOf, saidWords } from './totals.ts';
+import { beforeChangeWords, countOf, saidWords, whenDecidedWords } from './totals.ts';
 import { Missing, OutcomeTag, ReleaseState } from './words.tsx';
 
 const isReleased = (row: DecisionRow) => (row.decision?.releasedAt ?? null) !== null;
@@ -22,7 +22,8 @@ const sortKeys = {
   score: (row: DecisionRow) => row.meanScore ?? -1,
   adjusted: (row: DecisionRow) => row.adjustedScore ?? -1,
   outcome: (row: DecisionRow) => row.decision?.outcome ?? '',
-  amount: (row: DecisionRow) => row.decision?.amount?.amountMinor ?? -1,
+  amount: (row: DecisionRow) =>
+    (row.decision?.amountNow ?? row.decision?.amount)?.amountMinor ?? -1,
   release: (row: DecisionRow) => (isReleased(row) ? 1 : 0),
 };
 
@@ -60,6 +61,11 @@ export function DecisionsTable({
         <span className="flex min-w-40 max-w-80 flex-col wrap-anywhere whitespace-normal">
           <Link to={submissionPath(row.submissionId)}>{row.organisation.name}</Link>
           <span className="text-sm font-normal text-muted">{row.stage.name}</span>
+          {row.sameNumber && (
+            <span className="text-sm font-normal text-warning">
+              Same number as {row.sameNumber.map(({ name }) => name).join(', ')}
+            </span>
+          )}
         </span>
       ),
     },
@@ -77,6 +83,14 @@ export function DecisionsTable({
           <span className="flex flex-col items-end">
             <span>{twoPlaces(row.meanScore)}</span>
             <span className="text-sm text-muted">{countOf(row.reviews, 'review')}</span>
+            {row.whenDecided && (
+              <span className="text-sm text-warning">{whenDecidedWords(row.whenDecided)}</span>
+            )}
+            {(row.reviewsBeforeChange ?? 0) > 0 && (
+              <span className="text-sm text-warning">
+                {beforeChangeWords(row.reviewsBeforeChange ?? 0, row.reviews)}
+              </span>
+            )}
           </span>
         ),
     },
@@ -117,8 +131,25 @@ export function DecisionsTable({
       header: 'Amount',
       align: 'end',
       sortable: true,
-      cell: (row) =>
-        row.decision?.amount ? formatMoney(row.decision.amount) : <Missing>No amount</Missing>,
+      cell: (row) => (
+        <>
+          {row.decision?.amount ? (
+            formatMoney(row.decision.amountNow ?? row.decision.amount)
+          ) : (
+            <Missing>No amount</Missing>
+          )}
+          {row.decision?.amount && row.decision.amountNow && (
+            <span className="block text-sm text-muted">
+              First awarded {formatMoney(row.decision.amount)}
+            </span>
+          )}
+          {row.decision?.overScheduled && (
+            <span className="block text-sm text-danger">
+              {formatMoney(row.decision.overScheduled)} scheduled
+            </span>
+          )}
+        </>
+      ),
     },
     {
       key: 'release',

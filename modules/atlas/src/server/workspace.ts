@@ -34,6 +34,7 @@ import {
   fieldProblem,
   iso,
   isoOrNull,
+  NEVER,
   num,
   takenBy,
   type Args,
@@ -47,6 +48,21 @@ import { ownUnplaced } from './own.ts';
 import { openGrants, readSettings } from './view.ts';
 
 const MOST_VIEWS = 50;
+
+/** When staff last said where the place the body names belongs (ADR 0089). */
+export async function placeChange(
+  tx: Tx,
+  _params: Readonly<Record<string, string>>,
+  body: unknown,
+): Promise<Date> {
+  const row = await atlasDb(tx)
+    .selectFrom('atlas.place_choice')
+    .select('updated_at')
+    .where('place_key', '=', (body as PlaceChoice).key)
+    .forUpdate()
+    .executeTakeFirst();
+  return row?.updated_at ?? NEVER;
+}
 
 /** Whether somebody has set the tool up: the first settings row is that mark. */
 export async function isSetUp(tx: Tx): Promise<boolean> {
@@ -71,7 +87,7 @@ export function workspaceHandlers(deps: AtlasDependencies) {
   async function themes(tx: Tx, only?: string): Promise<Theme[]> {
     let query = atlasDb(tx)
       .selectFrom('atlas.theme')
-      .select(['id', 'name', 'description', 'words', 'archived_at'])
+      .select(['id', 'name', 'description', 'words', 'archived_at', 'updated_at'])
       .orderBy('position')
       .orderBy('name');
     if (only !== undefined) query = query.where('id', '=', only);
@@ -87,6 +103,7 @@ export function workspaceHandlers(deps: AtlasDependencies) {
         description: row.description,
         words: row.words,
         archived: row.archived_at !== null,
+        updatedAt: iso(row.updated_at),
         grants: num(grants),
       });
     }
@@ -101,6 +118,7 @@ export function workspaceHandlers(deps: AtlasDependencies) {
         's.name',
         's.closes',
         's.archived_at',
+        's.updated_at',
         eb
           .selectFrom('atlas.gap as g')
           .select((inner) => inner.fn.countAll<string>().as('gaps'))
@@ -115,6 +133,7 @@ export function workspaceHandlers(deps: AtlasDependencies) {
       name: row.name,
       closes: row.closes,
       archived: row.archived_at !== null,
+      updatedAt: iso(row.updated_at),
       gaps: num(row.gaps),
     }));
   }
@@ -247,14 +266,16 @@ export function workspaceHandlers(deps: AtlasDependencies) {
       .select((eb) => [
         'g.place_key',
         'c.region_code',
+        'c.updated_at',
         eb.fn.max('g.place_name').as('name'),
         eb.fn.countAll<string>().as('grants'),
       ])
-      .groupBy(['g.place_key', 'c.region_code']);
+      .groupBy(['g.place_key', 'c.region_code', 'c.updated_at']);
 
   const unplacedOf = (row: {
     place_key: string | null;
     region_code: string | null;
+    updated_at: Date | null;
     name: string | null;
     grants: string;
   }): Unplaced => ({
@@ -262,6 +283,7 @@ export function workspaceHandlers(deps: AtlasDependencies) {
     name: row.name ?? row.place_key ?? '',
     grants: num(row.grants),
     place: row.region_code,
+    updatedAt: iso(row.updated_at ?? NEVER),
   });
 
   const views = async (
@@ -383,10 +405,11 @@ export function workspaceHandlers(deps: AtlasDependencies) {
         {
           name: before.name,
           description: before.description,
-          words: before.words,
+          words: before.words.join('\n'),
           archived_at: before.archived,
         },
-        { name, description: blank(description), words, archived_at: archived },
+        { name, description: blank(description), words: words.join('\n'), archived_at: archived },
+        ['name', 'description', 'words'],
       );
       if (Object.keys(changes).length > 0) {
         await context.audit.record({ action: 'atlas.theme.changed', entityId: themeId, changes });
@@ -440,7 +463,7 @@ export function workspaceHandlers(deps: AtlasDependencies) {
         'atlas.gap_stage',
         { name: before.name, closes: before.closes, archived_at: before.archived },
         { name, closes, archived_at: archived },
-        ['closes'],
+        ['name', 'closes'],
       );
       if (Object.keys(changes).length > 0) {
         await context.audit.record({
@@ -553,7 +576,11 @@ export function workspaceHandlers(deps: AtlasDependencies) {
           .where('place_key', '=', key)
           .returning('id')
           .executeTakeFirstOrThrow();
-        await context.audit.record({ action: 'atlas.place_choice.removed', entityId: id });
+        await context.audit.record({
+          action: 'atlas.place_choice.removed',
+          entityId: id,
+          changes: { 'atlas.place_choice.region_code': { before: before.place, after: null } },
+        });
       } else {
         const values = {
           region_code: place satisfies RegionCode,
@@ -579,7 +606,7 @@ export function workspaceHandlers(deps: AtlasDependencies) {
           changes: { 'atlas.place_choice.region_code': { before: before.place, after: place } },
         });
       }
-      return { ...before, place };
+      return (await readUnplaced(tx, key)) ?? { ...before, place };
     },
 
     listSavedViews: async ({ tx, context }: Pick<Args<unknown>, 'tx' | 'context'>) => ({

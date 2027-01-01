@@ -49,6 +49,8 @@ export const goalSchema = z.object({
   words: z.string(),
   dueOn: daySchema.nullable(),
   doneOn: daySchema.nullable(),
+  /** When it last changed, for a save made from an older copy (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type Goal = z.infer<typeof goalSchema>;
@@ -86,6 +88,8 @@ export const activitySchema = z.object({
   goalId: idSchema.nullable(),
   fromEvent: z.boolean(),
   files: z.array(evidenceSchema),
+  /** When it last changed, for a save made from an older copy (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type Activity = z.infer<typeof activitySchema>;
@@ -99,7 +103,13 @@ export const developmentYearSchema = z.object({
   target: z.number().nullable(),
   byKind: z.array(z.object({ kind: z.string(), amount: z.number() })),
   plan: z
-    .object({ aims: z.string(), lookingBack: z.string(), goals: z.array(goalSchema) })
+    .object({
+      aims: z.string(),
+      lookingBack: z.string(),
+      goals: z.array(goalSchema),
+      /** When the plan's own words last changed. Each goal has its own time. */
+      updatedAt: timestampSchema,
+    })
     .nullable(),
   activities: z.array(activitySchema),
 });
@@ -185,6 +195,12 @@ export const reviewMemberSchema = z.object({
   note: z.string(),
   decidedBy: z.string().nullable(),
   decidedAt: timestampSchema.nullable(),
+  /** For a record that was sent back and has come in again: what was asked, and what changed since. */
+  sentBack: z
+    .object({ at: timestampSchema, question: z.string(), changes: z.array(z.string()) })
+    .nullable(),
+  /** What in the record is worth a second look, in words. */
+  pointedOut: z.array(z.string()),
 });
 
 export type ReviewMember = z.infer<typeof reviewMemberSchema>;

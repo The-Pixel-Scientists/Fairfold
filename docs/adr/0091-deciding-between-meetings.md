@@ -43,8 +43,14 @@ Option 3 (migration 0471).
 - Nobody votes on wording they have not read: an answer is refused where the
   question changed after the member opened it. An outcome is refused the same way
   where an answer came in, or changed, after staff read them.
-- A declared interest counts as it does at a meeting: the group's own rule warns
+- A decision recorded from a proposal keeps its wording and votes. Only its
+  outcome and date are corrected; anything else means removing it, which opens
+  the proposal again.
+- A declared interest counts as it does at a meeting, and one a member had when
+  they answered stays with their vote: the group's own rule warns
   the member or leaves them only the choice to take no part.
+- A member can change their answer until it closes. The one before is kept
+  (ADR 0141), and no page shows it.
 - An email goes to each member who can answer, and a reminder to those who have
   not, once a day at most. Neither says what the question is, because an inbox
   may be shared.

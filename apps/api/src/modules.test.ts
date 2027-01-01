@@ -13,11 +13,13 @@ import {
 import { importRoutes } from '@pixel-scientists/domain/platform';
 import { retentionRoutes } from '@pixel-scientists/domain/platform/retention';
 import { taskRoutes as platformTaskRoutes } from '@pixel-scientists/domain/tasks';
-import { searchTerm } from '@pixel-scientists/domain/platform/search';
+import { findParty, searchTerm } from '@pixel-scientists/domain/platform/search';
 import {
+  readContactGrants,
   readErasureRequest,
   readSubjectAccessDocument,
   readSubjectAccessRequest,
+  readErasurePreview,
   requestErasure,
   requestSubjectAccess,
 } from '@pixel-scientists/domain/platform/subject-access';
@@ -59,6 +61,7 @@ import {
   readTeam,
   removeTeamMember,
   renameTeam,
+  restoreTeam,
   teamRoleRoutes,
   teamRoutes,
 } from '@pixel-scientists/domain/platform/team';
@@ -178,6 +181,7 @@ import { impactRoutes } from '@pixel-scientists/impact/contracts';
 import {
   partyPreferenceRoutes,
   partyChangeRoutes,
+  partyContactStopRoutes,
   partyRecordRoutes,
   partyRoutes,
 } from '@pixel-scientists/party/contracts';
@@ -251,6 +255,7 @@ describe('composeModules', () => {
       downloadJobFile,
       readSubjectAccessDocument,
       searchTerm,
+      findParty,
       ...Object.values(approvalRoutes),
       ...Object.values(approvalSettingsRoutes),
       ...Object.values(teamRoutes),
@@ -261,6 +266,7 @@ describe('composeModules', () => {
       createTeam,
       renameTeam,
       archiveTeam,
+      restoreTeam,
       addTeamMember,
       removeTeamMember,
       ...Object.values(breakGlassRoutes),
@@ -289,8 +295,10 @@ describe('composeModules', () => {
       addEmbedOrigin,
       removeEmbedOrigin,
       ...Object.values(retentionRoutes),
+      readErasurePreview,
       requestErasure,
       readErasureRequest,
+      readContactGrants,
       getWarehouseSnapshot,
       ...Object.values(warehouseFeedRoutes),
       ...Object.values(warehouseSourceRoutes),
@@ -309,6 +317,7 @@ describe('composeModules', () => {
       getPublicEmbedOrigins,
       ...Object.values(partyRoutes),
       ...Object.values(partyRecordRoutes),
+      ...Object.values(partyContactStopRoutes),
       ...Object.values(partyChangeRoutes),
     ];
     const grants: readonly RouteContract[] = [

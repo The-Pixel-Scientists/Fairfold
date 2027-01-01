@@ -63,6 +63,8 @@ export interface ImpactContext {
       readonly action: ImpactAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
     /** A read worth recording, such as an export. */
     read(entity: { readonly action: ImpactAuditAction; readonly entityId: string }): Promise<void>;
@@ -148,8 +150,8 @@ export interface ImpactDependencies {
    */
   readonly submissionProgramme: (tx: Tx, applicationId: string) => Promise<string | null>;
   /**
-   * The caller's own application with a released award, its programme and
-   * whether it is closed, or null, through grants' own server (ADR 0016).
+   * The caller's own application with a released award, its programme,
+   * whether it is closed and the day it was agreed to start, or null, through grants' own server (ADR 0016).
    * With `lock` the application is held until the transaction ends.
    */
   readonly ownGrant: (
@@ -157,7 +159,12 @@ export interface ImpactDependencies {
     userId: string,
     applicationId: string,
     lock?: boolean,
-  ) => Promise<{ id: string; programmeId: string; closed: boolean } | null>;
+  ) => Promise<{
+    id: string;
+    programmeId: string;
+    closed: boolean;
+    startsOn: string | null;
+  } | null>;
   /** Each grant's name for staff, through grants' own server (ADR 0016). */
   readonly grantLabels: (
     tx: Tx,

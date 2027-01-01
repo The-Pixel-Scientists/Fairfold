@@ -5,6 +5,7 @@ import {
   ErrorSummary,
   Tag,
   useAnnounce,
+  useCan,
   useLeaveGuard,
   useLoad,
   useLocation,
@@ -101,6 +102,7 @@ function Open({
     () => initial.messages.find(({ id }) => messageAnchor(id) === asked)?.id ?? null,
   );
   const announce = useAnnounce();
+  const canWrite = useCan('grants.applications.message');
   const readers = readersOf(detail, list.people);
 
   // A separate call, made once the messages are on screen; the other side is untouched.
@@ -204,7 +206,7 @@ function Open({
           </ul>
         </section>
       )}
-      {readers.length > 0 && (
+      {canWrite && readers.length > 0 && (
         <section aria-labelledby="add-email" className="flex flex-col gap-3">
           <h3 id="add-email" className="text-lg font-semibold tracking-tight text-ink">
             Did they email you instead?
@@ -226,7 +228,7 @@ function Open({
           />
         </section>
       )}
-      {readers.length === 0 ? (
+      {!canWrite ? null : readers.length === 0 ? (
         <p className="border-t border-divider pt-5 text-body text-muted">
           {personName(detail.with?.name ?? null)} no longer works on this, so nobody would read a
           reply here. Start a conversation with somebody else instead.

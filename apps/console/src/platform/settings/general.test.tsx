@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { messages } from '@pixel-scientists/domain/platform';
 import { timeZones } from '@pixel-scientists/domain/platform/settings';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -118,6 +119,52 @@ describe('the general settings page', { timeout: 20_000 }, () => {
       expect(
         within(screen.getByRole('banner')).getByText('Northfield Community Trust'),
       ).toBeTruthy();
+    });
+  });
+
+  it('keeps what a colleague saved while the page was open, and a day off they added (#1123)', async () => {
+    const user = userEvent.setup();
+    const before = '2026-12-01T09:00:00.000Z';
+    const after = '2026-12-01T09:05:00.000Z';
+    const stale = { status: staleProblem.status, body: { ...staleProblem, requestId: 'req_test' } };
+    /** What the API has: as opened at first, then as the colleague left it. */
+    const reads = (first: object, then: object) => {
+      let read = 0;
+      return () => ok((read += 1) === 1 ? first : then);
+    };
+    const refuseOnce = () => {
+      let calls = 0;
+      return (body: unknown) =>
+        (calls += 1) === 1 ? stale : ok({ ...(body as object), updatedAt: after });
+    };
+    const sent = await openGeneral({
+      [SETTINGS]: reads(
+        { ...saved, updatedAt: before },
+        { ...saved, fiscalYearStartMonth: 9, updatedAt: after },
+      ),
+      [SAVE]: refuseOnce(),
+      [DAYS_OFF]: reads(
+        { dates: ['2099-12-25'], updatedAt: before },
+        { dates: ['2099-12-25', '2099-12-28'], updatedAt: after },
+      ),
+      [SAVE_DAYS_OFF]: refuseOnce(),
+      [PUBLIC]: ok(publicTenant({}, 'Northfield Foundation')),
+    });
+
+    await user.selectOptions(zoneField(), 'Europe/Paris');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('Settings saved.')).toBeTruthy();
+    expect(sent.filter(({ key }) => key === SAVE).at(-1)?.body).toMatchObject({
+      timeZone: 'Europe/Paris',
+      fiscalYearStartMonth: 9,
+    });
+    expect(monthField().value).toBe('9');
+
+    await user.click(await screen.findByRole('button', { name: 'Remove Friday 25 December 2099' }));
+    await waitFor(() => {
+      expect(sent.filter(({ key }) => key === SAVE_DAYS_OFF).at(-1)?.body).toEqual({
+        dates: ['2099-12-28'],
+      });
     });
   });
 

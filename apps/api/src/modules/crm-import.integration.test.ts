@@ -286,6 +286,7 @@ const nothing = {
   linked: 0,
   same: 0,
   movedOn: 0,
+  leftOut: 0,
   skippedDuplicates: 0,
   skippedErrors: 0,
 };

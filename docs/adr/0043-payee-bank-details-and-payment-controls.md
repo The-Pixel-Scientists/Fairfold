@@ -118,7 +118,7 @@ wave 2, and no finance code, schema or contract is added by this ADR.
   worker decrypts only for a Confirmation of Payee request, a payment file,
   a payment sent to a payment initiation provider at release, and the key
   rotation command. Nothing decrypts to fill a screen, list, export, email,
-  event or the warehouse.
+  event or the warehouse, but for the account name below.
 - Two values are kept beside the ciphertext so that the details are rarely
   decrypted: the last four digits of the account number, for display, and
   an HMAC-SHA-256 of the normalised sort code and account number, under a
@@ -136,6 +136,15 @@ wave 2, and no finance code, schema or contract is added by this ADR.
   search, a filter, an export, the warehouse or a response by default.
   Emails show the last four digits only, and events carry ids only
   ([ADR 0034](0034-event-outbox.md)).
+- The account name of a version that waits for approval is the exception. The
+  payee's own page shows it beside the payee's name to a member who can
+  approve or reject that version and whose role gives the named permission
+  `finance.account_names.read`, and to nobody else, with a warning where the
+  two differ. The shipped Approve payments role gives it. A funder can take it
+  out of that role or put it in one of its own. An approver without it is told
+  that nobody has compared the names for them. It is the easiest thing to check by eye, and behind the
+  reveal nobody looked. It opens no other value and is not logged as a
+  reveal.
 - A named permission, `finance.bank_details.reveal`, with step-up within
   5 minutes, reveals one version's full details, the account name included,
   on that version's own page, for 60 seconds, never in a list. For a close
@@ -177,7 +186,13 @@ wave 2, and no finance code, schema or contract is added by this ADR.
   3 working days from the second approval by default. A tenant may lengthen
   it but never shorten it below 2 working days, a platform minimum. A
   payee's first account, with no earlier version to replace, has the same
-  period.
+  period. The days a funder has recorded as days off are not working days
+  (migration 0632).
+- **Not built yet:** no notice is sent today, so nobody tells the payee that
+  their details changed. The approver's page says so and asks them to ring
+  the payee first. Until the notice is built, the cases below that count on
+  it rest on that call, the independent approver and the cooling-off period.
+  What it is to do:
 - At approval, `finance` sends a notice to the payee's existing contacts,
   read through the party contract: the contacts on record before the change
   was requested, never an address entered with the change. It is a
@@ -204,6 +219,12 @@ wave 2, and no finance code, schema or contract is added by this ADR.
   held in the same way, and releasing the run's payment file is refused
   until a person takes them out of the run or remakes it. A run never pays
   a version its approvers did not see.
+- **Cancelled runs.** A cancelled run gives its payments back for another
+  run and keeps a record of what it held (migration 0630). A payment that
+  was in a cancelled run's saved payment file says so in any later run, with
+  the day and a link, since the bank may have been given that file. A run
+  also keeps the name each payee had when they were put in it, and says so
+  where they have been renamed since.
 
 ### Confirmation of Payee
 
@@ -303,14 +324,14 @@ rotation. Values are ids, statuses, codes and hashes only.
 
 ### Abuse cases
 
-| Case                                                   | What stops it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A compromised staff account changes bank details       | MFA and step-up to enter (ADR 0010); it cannot approve its own change; two other people must approve with step-up; the payee's existing contacts are told; the cooling-off period gives them time to answer; every step is audited                                                                                                                                                                                                                                                                                                                                                                                     |
-| A spoofed payee email asks for a change                | Approvers must verify through a contact already on record, never the email; Confirmation of Payee often shows the new name does not match; the notice goes to the existing contacts, who did not ask for it                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Two members of staff collude                           | Two colluding approvers can approve a change that an honest member entered from a spoofed request, with a false verification code. They cannot pay it alone: the run needs an approver who neither entered nor approved the change, and who sees the payment marked as a new account. The payee's existing contacts are told and the cooling-off period gives them time to answer; the reused-details check may show the account elsewhere; the change, its verification codes and its approvers are in the audit log. Three colluding members can still pay it, stopped only by the notice and the cooling-off period |
-| A change made just before a payment run                | The run pays only `active` versions; a change during the run holds that payee's payments; the payment file is refused until a person deals with them                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| A stolen database backup                               | The details are encrypted with a key that is not in the database or the backup                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| A member who may see payees tries to read full details | Only the reveal permission with step-up shows them, one version at a time, audited                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Case                                                   | What stops it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A compromised staff account changes bank details       | MFA and step-up to enter (ADR 0010); it cannot approve its own change; two other people must approve with step-up; the payee's existing contacts are to be told (not built yet); the cooling-off period gives time to answer; every step is audited                                                                                                                                                                                                                                                                                                                                                                                      |
+| A spoofed payee email asks for a change                | Approvers must verify through a contact already on record, never the email; Confirmation of Payee often shows the new name does not match; the notice is to go to the existing contacts, who did not ask for it (not built yet)                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Two members of staff collude                           | Two colluding approvers can approve a change that an honest member entered from a spoofed request, with a false verification code. They cannot pay it alone: the run needs an approver who neither entered nor approved the change, and who sees the payment marked as a new account. The payee's existing contacts are to be told (not built yet), and the cooling-off period gives time to answer; the reused-details check may show the account elsewhere; the change, its verification codes and its approvers are in the audit log. Three colluding members can still pay it, stopped only by the notice and the cooling-off period |
+| A change made just before a payment run                | The run pays only `active` versions; a change approved during the run holds that payee's payments, and one still waiting for approval is shown on the run; the payment file is refused until a person deals with them                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| A stolen database backup                               | The details are encrypted with a key that is not in the database or the backup                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| A member who may see payees tries to read full details | Only the reveal permission with step-up shows them, one version at a time, audited                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 These cases are the starting point for `finance`'s wave 2 threat model and
 for the pen test of its surface.

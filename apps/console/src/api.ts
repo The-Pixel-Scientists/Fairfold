@@ -4,7 +4,12 @@
 // words for a refused request and the two session calls the provider needs.
 
 import { call, ProblemError } from '@pixel-scientists/domain/api';
-import type { CallInput, CallResult, JsonRouteContract } from '@pixel-scientists/domain/api';
+import type {
+  CallInput,
+  CallOptions,
+  CallResult,
+  JsonRouteContract,
+} from '@pixel-scientists/domain/api';
 import { getSession, signOut } from '@pixel-scientists/domain/auth';
 import type { Session } from '@pixel-scientists/domain/auth';
 
@@ -34,10 +39,13 @@ export function tooManyAttempts(seconds: number | null): string {
 export async function callApi<const C extends JsonRouteContract>(
   route: C,
   input: CallInput<C>,
+  /** For a route that refuses a stale save: when the copy being changed was last changed (ADR 0089). */
+  { openedAt }: { readonly openedAt?: CallOptions['openedAt'] } = {},
 ): Promise<CallResult<C>> {
   let wait: number | null = null;
   try {
     return await call(route, input, {
+      openedAt,
       fetch: async (url, init) => {
         const response = await fetch(url, init);
         if (response.status === 429) wait = retryAfterSeconds(response.headers.get('retry-after'));

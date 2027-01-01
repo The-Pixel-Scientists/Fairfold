@@ -5,7 +5,7 @@
 // permissions. The administrator and data protection lead roles stay as
 // shipped. Every change asks the person to confirm it is them.
 
-import { formatNumber, permissions as catalogue } from '@pixel-scientists/domain/platform';
+import { formatNumber } from '@pixel-scientists/domain/platform';
 import type { Permission } from '@pixel-scientists/domain/platform';
 import {
   changeShippedRole,
@@ -22,7 +22,6 @@ import type {
 import {
   AccessAdvice,
   Button,
-  CheckboxGroup,
   Dialog,
   Disclosure,
   EmptyState,
@@ -39,22 +38,18 @@ import {
   WhenLoaded,
   SaidNotice,
 } from '@pixel-scientists/ui';
-import type { CheckboxOption } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { callApi } from '../../api.ts';
 import { TEAM_PATH } from './paths.ts';
+import { PermissionChoices, permissionLabel } from './PermissionChoices.tsx';
 import { roleDescription, useRoleLabel } from './roleChoices.tsx';
 import type { OwnRole } from './roleChoices.tsx';
 import { useStepUp } from './useStepUp.tsx';
 
 const loadRoles = () => callApi(listTeamRoles, {});
-
-const permissionLabel = (permission: string): string =>
-  Object.hasOwn(catalogue, permission)
-    ? catalogue[permission as Permission].label
-    : 'A permission that was removed';
 
 const plural = (count: number, one: string, many: string) =>
   `${formatNumber(count)} ${count === 1 ? one : many}`;
@@ -357,11 +352,8 @@ function RoleDialog({ role, label, grantable, hidden, onClose, run }: RoleDialog
     (role?.permissions ?? []).filter((permission) => grantable.includes(permission)),
   );
   const fields = named ? ['name', 'description', 'permissions'] : ['permissions'];
-  const options: CheckboxOption[] = useMemo(
-    () =>
-      grantable.map((permission) => ({ value: permission, label: permissionLabel(permission) })),
-    [grantable],
-  );
+
+  const opened = useOpened(role && { updatedAt: role.updatedAt ?? null });
 
   const form = useSubmit(fields, () =>
     run(async () => {
@@ -374,21 +366,32 @@ function RoleDialog({ role, label, grantable, hidden, onClose, run }: RoleDialog
         };
       }
       if (role.kind === 'own' && role.id !== null) {
-        const saved = await callApi(updateTeamRole, { params: { roleId: role.id }, body });
+        const params = { roleId: role.id };
+        const saved = await opened((options) => callApi(updateTeamRole, { params, body }, options));
         return {
           message: `${saved.name ?? name.trim()} was saved.`,
           answer: replaced(saved),
         };
       }
-      const saved = await callApi(changeShippedRole, {
-        body: { key: role.key as ShippedRoleChange['key'], permissions: chosen as Permission[] },
-      });
+      const saved = await opened((options) =>
+        callApi(
+          changeShippedRole,
+          {
+            body: {
+              key: role.key as ShippedRoleChange['key'],
+              permissions: chosen as Permission[],
+            },
+          },
+          options,
+        ),
+      );
       return { message: `${label ?? role.key} was saved.`, answer: replaced(saved) };
     }),
   );
 
   return (
     <Dialog
+      wide
       open={!hidden}
       onOpenChange={(open) => {
         if (!open && !form.pending) onClose();
@@ -445,14 +448,10 @@ function RoleDialog({ role, label, grantable, hidden, onClose, run }: RoleDialog
             </FormField>
           </>
         )}
-        <CheckboxGroup
-          legend="Permissions"
-          id="permissions"
-          name="permissions"
-          hint="Choose at least one."
-          values={chosen}
-          onValuesChange={setChosen}
-          options={options}
+        <PermissionChoices
+          grantable={grantable}
+          chosen={chosen}
+          onChosenChange={setChosen}
           error={form.errorFor('permissions')}
         />
       </form>

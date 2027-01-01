@@ -5,6 +5,7 @@
 // own lists. Whatever is taken out keeps its history.
 
 import { call } from '@pixel-scientists/domain/api';
+import { formatMoney, type Currency } from '@pixel-scientists/domain/platform';
 import {
   Button,
   Checkbox,
@@ -15,6 +16,7 @@ import {
   PageHeader,
   Panel,
   SaidNotice,
+  useCan,
   useLeaveGuard,
   useLoad,
   useSubmit,
@@ -96,6 +98,16 @@ const listWords: Readonly<Record<ListName, { title: string; about: string; one: 
   },
 };
 
+/** More than this for a mile or a kilometre is more likely a slipped decimal point than a rate. */
+const HIGH_RATE = 100;
+
+const isHighRate = ({ unit, rate }: ItemDraft): boolean =>
+  /^(?:miles?|km|kilomet(?:re|er)s?)$/i.test(unit.trim()) &&
+  typeof rate === 'object' &&
+  rate !== null &&
+  'amountMinor' in rate &&
+  Number(rate.amountMinor) > HIGH_RATE;
+
 type StageDraft = Kept<SettingsInput['stages'][number]> & { readonly people: number };
 type RequirementDraft = Kept<
   Omit<SettingsInput['requirements'][number], 'levels' | 'quantity' | 'validMonths'>
@@ -114,6 +126,7 @@ interface Draft {
     intro: string;
     hoursNeedConfirming: boolean;
     leadConfirmsHours: boolean;
+    ownMoves: boolean;
     cancelNoticeHours: string;
     remindDays: string;
     takesExpenses: boolean;
@@ -242,6 +255,7 @@ function Form({
   const [initial] = useState(() => draftOf(settings));
   const [draft, setDraft] = useState(initial);
   const [done, setDone] = useState(false);
+  const administers = useCan('platform.settings.manage');
   useLeaveGuard(!done && draft !== initial);
   const formElement = useRef<HTMLFormElement>(null);
   const clearing = useAskBeforeClearing(formElement, settings.rules.keepYears, findToClear);
@@ -319,6 +333,22 @@ function Form({
                   rule({ leadConfirmsHours });
                 }}
               />
+            )}
+            {administers ? (
+              <Checkbox
+                label="Staff who volunteer can add themselves to a role and move their own applications on"
+                checked={draft.rules.ownMoves}
+                onCheckedChange={(ownMoves) => {
+                  rule({ ownMoves });
+                }}
+              />
+            ) : (
+              <p className="max-w-prose text-body text-muted">
+                {draft.rules.ownMoves
+                  ? 'Staff who volunteer can add themselves to a role and move their own applications on.'
+                  : 'Staff who volunteer cannot add themselves to a role or move their own applications on.'}
+                {' An administrator can change this.'}
+              </p>
             )}
             <Checkbox
               label="Volunteers can claim expenses"
@@ -652,6 +682,9 @@ function Form({
                             <FormField
                               id={box('rateMinor')}
                               label="Rate for one (optional)"
+                              {...(isHighRate(each) && {
+                                hint: `This is more than ${formatMoney({ amountMinor: HIGH_RATE, currency: settings.currency as Currency })} for each ${each.unit.trim()}. Check the decimal point.`,
+                              })}
                               error={form.errorFor(box('rateMinor'))}
                             >
                               <CurrencyInput

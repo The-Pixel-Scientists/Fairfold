@@ -38,6 +38,7 @@ import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { decisionRow } from '../../../packages/db/test/grants/decision-fixtures.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectOlderCopyRefused, sending } from './older-copy.ts';
 import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
 import { events, type Member } from './settings-api.ts';
 
@@ -266,8 +267,7 @@ describe('a fund', () => {
     const [event] = await events(t.tenantA, 'funds.fund.changed');
     expect(event?.changes).toEqual({
       'funds.fund.spend_by': { before: '2028-06-30', after: '2028-07-31' },
-      // What the donor asked for is named and never copied.
-      'funds.fund.restriction': {},
+      'funds.fund.restriction': { before: body.restriction, after: 'Only for halls.' },
     });
     const history = await get<{ events: { action: string }[] }>(`/funds/${fund.id}/history`);
     expect(history.events.map(({ action }) => action)).toEqual([
@@ -407,8 +407,74 @@ describe('the funds an award draws on', () => {
     expect(event?.entity_id).toBe(award.id);
     expect(JSON.stringify(event?.changes)).not.toContain('donor');
 
+    // The fund's own history has it by name, with the amount and the reason (#1110).
+    interface History {
+      events: { action: string; changes: Record<string, { before?: unknown; after?: unknown }> }[];
+    }
+    const latest = async () => (await get<History>(`/funds/${fund.id}/history`)).events[0];
+    const name = (await get<UseDetail>(`/award-funds/${award.id}`)).name;
+    expect(await latest()).toMatchObject({
+      action: 'funds.fund.award_added',
+      changes: {
+        'funds.allocation.source_id': { after: name },
+        'funds.allocation.amount_minor': { after: 1_500_000 },
+        'funds.allocation.reason': { after: reason },
+      },
+    });
+    expect(
+      JSON.stringify((await events(t.tenantA, 'funds.fund.award_added')).map((e) => e.changes)),
+    ).not.toContain('donor');
+    await put<UseDetail>(`/award-funds/${award.id}`, split([]));
+    expect(await latest()).toMatchObject({
+      action: 'funds.fund.award_removed',
+      changes: {
+        'funds.allocation.source_id': { before: name },
+        'funds.allocation.amount_minor': { before: 1_500_000 },
+        'funds.allocation.reason': { before: reason },
+      },
+    });
+    await put<UseDetail>(`/award-funds/${award.id}`, { ...all, reason });
+
     const over = await get<FundList>('/funds?show=over&period=' + year.id);
     expect(over.funds.map(({ id }) => id)).toContain(fund.id);
+  });
+
+  it('stay as they were in a year that is closed (#1103)', async () => {
+    const [first, second] = [await aFund(), await aFund()];
+    const past = await post<Period>('/fund-periods', {
+      name: '2022 to 2023',
+      startsOn: '2022-04-01',
+      endsOn: '2023-03-31',
+    });
+    await Promise.all([setBudget(first, past, 2_000_000), setBudget(second, past, 2_000_000)]);
+    const award = await anAward('2022-06-01', '2027-11-01', '2027-12-01');
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query(
+        "UPDATE grants.payment SET paid_on = '2022-06-01' WHERE application_id = $1 AND due_on = '2022-06-01'",
+        [award.id],
+      ),
+    );
+    const reason = 'No budget is set for the later year.';
+    const on = (fund: Fund) => split([[fund, 1_500_000]], reason);
+    await put<UseDetail>(`/award-funds/${award.id}`, on(first));
+    await post<Period>(`/fund-periods/${past.id}/close`, undefined, 200);
+    await refused(
+      call(manager, 'PUT', `/award-funds/${award.id}`, on(second)),
+      fundsRefusals.yearClosed,
+    );
+    // What is not yet paid can still come from somewhere else.
+    const next = (await get<UseDetail>(`/award-funds/${award.id}`)).payments[1]?.id ?? '';
+    await post<Period>(`/fund-periods/${past.id}/reopen`, undefined, 200);
+    await put<UseDetail>(`/award-funds/${award.id}`, on(second));
+    await post<Period>(`/fund-periods/${past.id}/close`, undefined, 200);
+    expect(
+      (
+        await put<UseDetail>(
+          `/award-funds/${award.id}/payments/${next}`,
+          split([[second, 500_000]], reason),
+        )
+      ).payments[1]?.own,
+    ).toBe(true);
   });
 
   it('never add up to more than the award, and are open funds in its currency', async () => {
@@ -506,6 +572,40 @@ describe('a move between budgets', () => {
     );
   });
 
+  it('is checked again on the day, and confirmed when it has become worse (#1107)', async () => {
+    const [short, other] = [await aFund({ typeKey: 'unrestricted' }), await aFund()];
+    await setBudget(short, year, 1_000_000);
+    const { id } = await post<Move>(
+      '/fund-moves',
+      ask({ fromFundId: short.id, toFundId: other.id }),
+    );
+    const read = () => get<Move>(`/fund-moves/${id}`, approver);
+    expect(await read()).toMatchObject({
+      warnings: [],
+      now: { warnings: [], freeAfterMinor: 750_000, worse: false },
+    });
+    // £10,000 of an award is put on the fund while the move waits.
+    const award = await anAward('2027-05-01', '2027-11-01');
+    await put<UseDetail>(
+      `/award-funds/${award.id}`,
+      split([[short, 1_000_000]], 'It is all this fund has.'),
+    );
+    expect(await read()).toMatchObject({
+      warnings: [],
+      now: { warnings: ['leaves_short'], freeAfterMinor: -250_000, worse: true },
+    });
+    const approve = (query = '') =>
+      call(approver, 'POST', `/fund-moves/${id}/approve${query}`, undefined, true);
+    await refused(approve(), fundsRefusals.moveWorse);
+    expect((await read()).approval.approvals).toBe(0);
+    expect(await answer<Move>(approve('?confirmed=yes'))).toMatchObject({
+      status: 'applied',
+      now: null,
+    });
+    const [event] = (await events(t.tenantA, 'funds.budget_move.applied')).slice(-1);
+    expect(event?.changes).toEqual({ 'funds.budget_move.warnings': { after: ['leaves_short'] } });
+  });
+
   it('is rejected or withdrawn with no change, and never takes more than the budget', async () => {
     const first = await post<Move>('/fund-moves', ask());
     const rejected = await answer<Move>(
@@ -569,6 +669,84 @@ describe("the landing page and the year's budgets", () => {
     expect(next.budgets.some(({ previousFigures }) => previousFigures?.spentMinor !== 0)).toBe(
       true,
     );
+  });
+});
+
+describe('a save from a copy somebody has changed since (ADR 0089)', () => {
+  const sendIt = () => sending(t, manager);
+  const url = (path: string) => `/console${path}`;
+
+  it('is refused for a period', async () => {
+    const dates = { startsOn: '2040-04-01', endsOn: '2041-03-31' };
+    const made = await post<Period>('/fund-periods', { name: '2040 to 2041', ...dates });
+    await expectOlderCopyRefused<{ periods: Period[] }, Period>(sendIt(), {
+      url: url(`/fund-periods/${made.id}`),
+      read: url('/fund-periods'),
+      bodies: [
+        { name: 'Forty', ...dates },
+        { name: 'Forty-one', ...dates },
+      ],
+      timeOf: ({ periods }) => periods.find(({ id }) => id === made.id)?.updatedAt,
+      savedAt: ({ updatedAt }) => updatedAt,
+    });
+  });
+
+  it('is refused for a budget, the first one too, and its history keeps the note it had', async () => {
+    const fund = await aFund();
+    const bodies = [
+      { amountMinor: 100, note: 'Agreed by trustees.' },
+      { amountMinor: 200, note: 'Agreed by nobody.' },
+    ] as const;
+    await expectOlderCopyRefused<FundBudgets>(sendIt(), {
+      url: url(`/funds/${fund.id}/budgets/${year.id}`),
+      read: url(`/funds/${fund.id}/budgets`),
+      bodies,
+      timeOf: ({ budgets }) => budgets.find(({ period }) => period.id === year.id)?.updatedAt,
+    });
+    const history = await get<object>(`/funds/${fund.id}/history`);
+    expect(JSON.stringify(history)).toContain('Agreed by trustees.');
+  });
+
+  it('is refused for the funds of an award and of one payment, also where one was only taken off', async () => {
+    const award = await anAward('2026-10-01');
+    const [kept, other] = [await aFund(), await aFund()];
+    const path = `/award-funds/${award.id}`;
+    await expectOlderCopyRefused<UseDetail>(sendIt(), {
+      url: url(path),
+      bodies: [
+        split(
+          [
+            [kept, 100],
+            [other, 200],
+          ],
+          'Synthetic reason.',
+        ),
+        split([[kept, 100]], 'Synthetic reason.'),
+      ],
+    });
+    const both = split(
+      [
+        [kept, 100],
+        [other, 200],
+      ],
+      'Synthetic reason.',
+    );
+    await put(path, both);
+    // A closed fund keeps its part as it was, so only the other's going says that anything changed.
+    await post(`/funds/${kept.id}/close`, undefined, 200);
+    await expectOlderCopyRefused<UseDetail>(sendIt(), {
+      url: url(path),
+      bodies: [split([[kept, 100]], 'Synthetic reason.'), split([])],
+    });
+
+    const { payments } = await get<UseDetail>(path);
+    const payment = payments[0];
+    await expectOlderCopyRefused<UseDetail>(sendIt(), {
+      url: url(`${path}/payments/${payment?.id ?? ''}`),
+      read: url(path),
+      bodies: [split([[other, 500_000]], 'Synthetic reason.'), split([])],
+      timeOf: (detail) => detail.payments[0]?.updatedAt,
+    });
   });
 });
 

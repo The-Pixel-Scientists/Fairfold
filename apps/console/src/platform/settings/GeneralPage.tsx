@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { formatCountryOf, type FormatCountry } from '@pixel-scientists/domain/platform';
-import { getSettings, timeZones, updateSettings } from '@pixel-scientists/domain/platform/settings';
+import {
+  getSettings,
+  timeZones,
+  updateSettings,
+  type Settings,
+} from '@pixel-scientists/domain/platform/settings';
 import {
   Button,
   ErrorSummary,
@@ -14,6 +19,7 @@ import {
   useSession,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -51,7 +57,21 @@ interface Saved {
   timeZone: string;
   fiscalYearStartMonth: number;
   formats?: FormatCountry | undefined;
+  updatedAt?: string | undefined;
 }
+
+const loadSettings = () => callApi(getSettings, {});
+
+const saveSettings = keepingOthers<Saved, Settings>({
+  load: loadSettings,
+  input: ({ name, timeZone, fiscalYearStartMonth, formats }) => ({
+    name,
+    timeZone,
+    fiscalYearStartMonth,
+    formats,
+  }),
+  send: (body, options) => callApi(updateSettings, { body }, options),
+});
 
 function GeneralForm({ initial }: { initial: Saved }) {
   const { refresh } = useTenantLook();
@@ -71,8 +91,11 @@ function GeneralForm({ initial }: { initial: Saved }) {
   useLeaveGuard(dirty);
 
   const form = useSubmit(FIELDS, async () => {
-    const result = await callApi(updateSettings, {
-      body: { name, timeZone, fiscalYearStartMonth: Number(month), formats },
+    const result = await saveSettings(saved, {
+      name,
+      timeZone,
+      fiscalYearStartMonth: Number(month),
+      formats,
     });
     setSaved(result);
     setName(result.name);
@@ -182,8 +205,6 @@ function GeneralForm({ initial }: { initial: Saved }) {
     </SettingsCard>
   );
 }
-
-const loadSettings = () => callApi(getSettings, {});
 
 function General() {
   const { state, retry } = useLoad(loadSettings);

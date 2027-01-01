@@ -19,6 +19,7 @@ const heading = [
   'Programme',
   'Combined figure',
   'Target',
+  'Counts towards the target',
   'Baseline',
   'Progress (%)',
   'Grants reporting',
@@ -28,6 +29,7 @@ const heading = [
 interface Figures {
   readonly value: number | null;
   readonly target: number | null;
+  readonly towardsTarget: number | null;
   readonly baseline: number | null;
   readonly grantCount: number;
   readonly resultCount: number;
@@ -52,10 +54,7 @@ export function rollupCsv(
     const outcome = framework.outcomes[indicator.outcomeId]?.name ?? '';
     const figure = (value: number | null) => (value === null ? null : figureText(indicator, value));
     const line = (programme: string, figures: Figures): CsvCell[] => {
-      const percent = progressPercent(
-        { indicatorId: entry.indicatorId, latestPeriodEnd: null, ...figures },
-        indicator.direction,
-      );
+      const percent = progressPercent(figures, indicator.direction);
       return [
         outcome,
         indicator.name,
@@ -63,6 +62,7 @@ export function rollupCsv(
         programme,
         figure(figures.value),
         figure(figures.target),
+        figure(figures.towardsTarget),
         figure(figures.baseline),
         percent === null ? null : Math.round(percent),
         figures.grantCount,

@@ -29,12 +29,14 @@ import {
   constraintOf,
   fieldProblem,
   financeDb,
+  iso,
   tenantOf,
   type Args,
   type FinanceContext,
   type FinanceDependencies,
   type Tx,
 } from '../context.ts';
+import { NEVER } from '../last-changes.ts';
 import { readOwedSettings } from '../owed-settings.ts';
 import { currenciesOf } from '../requests.ts';
 import type { PackageItem } from './coding.ts';
@@ -76,6 +78,12 @@ const columnsOf = (settings: AccountsLinkSettings) => ({
   fund_category_id: settings.fundCategoryId,
   journal_id: settings.journalId,
 });
+
+/** The account chosen for each purpose, a line for each, as the log can keep them: "bank: 1200". */
+const accountLines = (chosen: AccountsLinkSettings['accounts']): string[] =>
+  Object.entries(chosen).flatMap(([purpose, code]) =>
+    code === null ? [] : [`${purpose}: ${code}`],
+  );
 
 /** The company in the name an app signs in as, and the entity in it, where a package has one. */
 const companyIn = (signInAs: string | null): string => {
@@ -451,7 +459,11 @@ export function linkHandlers(deps: FinanceDependencies) {
       ],
     ];
     for (const [fine, name, message] of checks) if (!fine) throw field(name, message);
-    const changes = changesBetween(LINK, columnsOf(link.settings), columnsOf(body));
+    const logged = (settings: AccountsLinkSettings) => ({
+      ...columnsOf(settings),
+      accounts: accountLines(settings.accounts),
+    });
+    const changes = changesBetween(LINK, logged(link.settings), logged(body));
     if (Object.keys(changes).length > 0) {
       const { accounts: chosen, ...columns } = columnsOf(body);
       await financeDb(tx)
@@ -546,9 +558,11 @@ export function linkHandlers(deps: FinanceDependencies) {
         accountCode: found?.accountCode ?? null,
         incomeAccountCode: found?.incomeAccountCode ?? null,
         optionId: found?.optionId ?? null,
+        updatedAt: found?.updatedAt ?? iso(NEVER),
       };
     };
     return {
+      updatedAt: link.refreshedAt ?? link.createdAt,
       accounts: of('account'),
       banks: of('bank'),
       journals: of('journal'),

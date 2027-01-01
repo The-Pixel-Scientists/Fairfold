@@ -23,9 +23,11 @@ import {
 import type { Auth } from '../../auth/index.ts';
 import { ApiError } from '../../problems.ts';
 import { route, type Handler, type Route } from '../../routes/register.ts';
+import { changeOf } from '../../routes/stale.ts';
 import { inviteMemberHandler, revokeInvitationHandler } from './invitations.ts';
 import {
   changeMemberRolesHandler,
+  memberChange,
   reinstateMemberHandler,
   removeMemberHandler,
   suspendMemberHandler,
@@ -37,6 +39,7 @@ import {
   listTeamRolesHandler,
   ownRoleById,
   removeTeamRoleHandler,
+  shippedRoleChange,
   updateTeamRoleHandler,
 } from './roles.ts';
 
@@ -58,7 +61,7 @@ export function teamRoutes(auth: TeamAuth): readonly Route[] {
         Promise.reject(new ApiError(404, undefined, { reason: 'not_found' })),
     }),
     route(revokeInvitation, revokeInvitationHandler),
-    route(changeMemberRoles, changeMemberRolesHandler(auth)),
+    route(changeMemberRoles, changeMemberRolesHandler(auth), memberChange),
     route(suspendMember, suspendMemberHandler(auth)),
     route(reinstateMember, reinstateMemberHandler(auth)),
     route(removeMember, removeMemberHandler(auth)),
@@ -66,8 +69,8 @@ export function teamRoutes(auth: TeamAuth): readonly Route[] {
     route(createTeamRole, createTeamRoleHandler, {
       replay: ({ tx, id }) => ownRoleById(tx, id),
     }),
-    route(updateTeamRole, updateTeamRoleHandler),
-    route(changeShippedRole, changeShippedRoleHandler),
+    route(updateTeamRole, updateTeamRoleHandler, changeOf('app.tenant_role', 'roleId')),
+    route(changeShippedRole, changeShippedRoleHandler, shippedRoleChange),
     route(removeTeamRole, removeTeamRoleHandler),
   ];
 }

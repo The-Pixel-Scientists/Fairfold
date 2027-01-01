@@ -46,6 +46,7 @@ const TABLES: Readonly<Record<string, string>> = {
   'party.consent': 'Choice about being contacted',
   'party.suppression': 'Address we do not write to',
   'party.value_history': 'Earlier detail',
+  'app.earlier_value': 'What a record said before it was changed',
   'app.membership': 'Account',
   'app.message': 'Message',
   'app.file': 'File',

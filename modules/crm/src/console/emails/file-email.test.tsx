@@ -69,6 +69,7 @@ const filed = {
   files: [],
   parties: [],
   grants: [],
+  grantsUpdatedAt: '2026-12-02T10:05:00.000Z',
 };
 
 const summary = {

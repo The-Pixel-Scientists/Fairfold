@@ -2,19 +2,23 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { Button, FormField, Input, Panel, Select } from '@pixel-scientists/ui';
+import { GO_AHEAD, GoAhead } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
   closeRightsRequest,
   extendRightsRequest,
+  listRequestFiles,
   pauseRightsRequest,
   resumeRightsRequest,
 } from '../../contracts/index.ts';
 import type { RightsRequest } from '../../contracts/index.ts';
-import { useNow, useZone } from '../hooks.ts';
-import { ActionDialog, Options, text } from '../parts.tsx';
+import { useNow, useRead, useZone } from '../hooks.ts';
+import { loadMembers } from '../loaders.ts';
+import { ActionDialog, Options, refuse, text } from '../parts.tsx';
 import {
   closeWords,
+  enteredText,
   extensionWords,
   formatDate,
   pauseWords,
@@ -80,13 +84,38 @@ interface Props {
 
 /** Each change to the clock is its own action with a reason, recorded against the member who makes it. */
 export function ClockPanel({ request, onChange }: Props) {
-  const today = todayIn(useNow(), useZone());
+  const zone = useZone();
+  const today = todayIn(useNow(), zone);
+  const team = useRead(loadMembers);
+  const members = team.state.status === 'ready' ? team.state.value : null;
+  const [goAhead, setGoAhead] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
   const [last, setLast] = useState<Action>('pause');
   const { state } = request.clock;
   const shown = config[action ?? last];
 
+  /** Who entered a change and when, where that is not the day given for it. */
+  const entered = (event: RightsRequest['clockEvents'][number]) =>
+    enteredText(
+      {
+        ...event,
+        deadline: event.kind === 'closed' ? request.clock.dueOn : null,
+        by: members?.find(({ id }) => id === event.membershipId)?.name ?? 'a team member',
+      },
+      zone,
+    );
+
+  /** Whether these kinds of request end with something done here, and nothing has been. */
+  async function nothingDone(): Promise<boolean> {
+    if (!['access', 'portability', 'erasure'].includes(request.kind)) return false;
+    if (request.exportRequestId !== null || request.erasureRequestId !== null) return false;
+    if (request.channel !== 'portal') return true;
+    const { files } = await call(listRequestFiles, { params: { requestId: request.id } });
+    return files.length === 0;
+  }
+
   const start = (next: Action) => () => {
+    setGoAhead(false);
     setLast(next);
     setAction(next);
   };
@@ -96,7 +125,14 @@ export function ClockPanel({ request, onChange }: Props) {
     const params = { requestId: request.id };
     const on = text(data, 'on');
     const reason = text(data, 'reason');
+    const stopping = text(data, 'stopMarketing');
     const key = idempotencyKey === undefined ? {} : { idempotencyKey };
+    if (action === 'close' && reason === 'completed' && !goAhead && (await nothingDone())) {
+      throw refuse(
+        GO_AHEAD,
+        'Nothing has been exported, handed over or erased for this request. Close it only if you answered it another way.',
+      );
+    }
     switch (action) {
       case 'pause':
         onChange(await call(pauseRightsRequest, { params, body: { on, reason }, ...key }));
@@ -105,7 +141,17 @@ export function ClockPanel({ request, onChange }: Props) {
         onChange(await call(resumeRightsRequest, { params, body: { on, reason }, ...key }));
         break;
       case 'close':
-        onChange(await call(closeRightsRequest, { params, body: { on, reason }, ...key }));
+        onChange(
+          await call(closeRightsRequest, {
+            params,
+            body: {
+              on,
+              reason,
+              ...(stopping === '' ? {} : { stopMarketing: stopping === 'yes' }),
+            },
+            ...key,
+          }),
+        );
         break;
       case 'extend':
         onChange(
@@ -146,6 +192,9 @@ export function ClockPanel({ request, onChange }: Props) {
           {request.clockEvents.map((event) => (
             <li key={`${event.kind}-${event.recordedAt}`}>
               <span className="font-medium">{formatDate(event.on)}</span> {describe(event)}
+              {entered(event) !== null && (
+                <span className="block text-muted">{entered(event)}.</span>
+              )}
             </li>
           ))}
         </ol>
@@ -159,7 +208,7 @@ export function ClockPanel({ request, onChange }: Props) {
         description={shown.description}
         submit={shown.title}
         variant={action === 'close' ? 'danger' : 'primary'}
-        fields={['on', 'months', 'reason']}
+        fields={['on', 'months', 'reason', 'stopMarketing', GO_AHEAD]}
         action={send}
       >
         {(errorFor) => (
@@ -180,6 +229,32 @@ export function ClockPanel({ request, onChange }: Props) {
                 <Options words={shown.reasons} />
               </Select>
             </FormField>
+            {action === 'close' && request.kind === 'objection' && (
+              <FormField
+                label="Did they object to marketing?"
+                id="stopMarketing"
+                hint="If they did, all marketing to them stops when you close the request as completed. Only they can start it again."
+                error={errorFor('stopMarketing')}
+              >
+                <Select name="stopMarketing" defaultValue="">
+                  <Options
+                    blank="Choose one"
+                    words={{
+                      yes: 'Yes, stop all marketing to them',
+                      no: 'No, they objected to something else',
+                    }}
+                  />
+                </Select>
+              </FormField>
+            )}
+            {action === 'close' && (
+              <GoAhead
+                form={{ errorFor }}
+                label="Close it as completed anyway"
+                checked={goAhead}
+                onChange={setGoAhead}
+              />
+            )}
           </>
         )}
       </ActionDialog>

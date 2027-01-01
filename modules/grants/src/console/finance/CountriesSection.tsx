@@ -13,6 +13,7 @@ import {
   WhenLoaded,
   SaidNotice,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useMemo, useState } from 'react';
 import { LANGUAGE } from '@pixel-scientists/domain/platform';
 
@@ -20,7 +21,7 @@ import { MAX_COUNTRIES } from '../../contracts/index.ts';
 import type { SubmissionCountries } from '../../contracts/index.ts';
 import { loadCountries, saveCountries } from './loaders.ts';
 
-type Role = keyof SubmissionCountries;
+type Role = 'work' | 'benefit';
 
 const ROLES: readonly { role: Role; title: string; hint: string; none: string }[] = [
   {
@@ -90,6 +91,7 @@ function CountriesEditor({
   onDone: (countries: SubmissionCountries | null) => void;
 }) {
   const [lists, setLists] = useState(saved);
+  const opened = useOpened({ updatedAt: saved.updatedAt ?? null });
   const [adding, setAdding] = useState<Record<Role, string>>({ work: '', benefit: '' });
   const [announcement, setAnnouncement] = useState('');
   const nameOf = useCountryNames();
@@ -103,7 +105,8 @@ function CountriesEditor({
         ? lists[role]
         : [...lists[role], code];
     };
-    onDone(await saveCountries(submissionId, { work: chosen('work'), benefit: chosen('benefit') }));
+    const body = { work: chosen('work'), benefit: chosen('benefit') };
+    onDone(await opened((options) => saveCountries(submissionId, body, options)));
   });
 
   function add(role: Role) {

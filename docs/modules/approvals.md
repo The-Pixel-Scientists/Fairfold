@@ -173,6 +173,10 @@ covering the amount, `request` refuses with a 409, and the route's
 transaction rolls back with it. With no rule for the action,
 or Governance off, the step's own count applies as before.
 
+A page that offers the decision asks `context.workflow.standing(requestIds)`,
+which answers `may_decide` or why not, by the same checks as `decide`. Don't
+work it out from permissions: they know nothing of the authority.
+
 When the request closes as approved or rejected, the service publishes
 `platform.approval_decided.v1` in the same transaction. Your module can
 subscribe. See [Events and the outbox](events-and-outbox.md).

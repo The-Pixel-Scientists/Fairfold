@@ -37,6 +37,12 @@ export const indicatorSummarySchema = z.object({
   latestPeriodEnd: dateSchema.nullable(),
   /** The targets and baselines in range, combined by the same rule; null when none is set. */
   target: z.number().nullable(),
+  /**
+   * The results inside the dates and the programme of a target in range,
+   * combined the same way: what progress towards the target counts. Null when
+   * no target is set, or nothing counts towards one yet.
+   */
+  towardsTarget: z.number().nullable(),
   baseline: z.number().nullable(),
 });
 

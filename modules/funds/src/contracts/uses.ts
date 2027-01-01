@@ -15,7 +15,14 @@ import { z } from 'zod';
 
 import { fundUses } from './funds.ts';
 import { fundsMessages, says } from './messages.ts';
-import { amount, dateSchema, pageSchema, paragraphs, searchSchema } from './schemas.ts';
+import {
+  amount,
+  dateSchema,
+  pageSchema,
+  paragraphs,
+  searchSchema,
+  timestampSchema,
+} from './schemas.ts';
 
 export const USES_PAGE_SIZE = 25;
 export const MAX_SPLIT = 20;
@@ -158,6 +165,8 @@ export const usePaymentSchema = z.object({
   state: z.enum(['spent', 'promised', 'returned']),
   /** Whether it was given funds of its own, and not its award's. */
   own: z.boolean(),
+  /** When those were last chosen; the start of 1970 where it has none of its own. */
+  updatedAt: timestampSchema,
   funds: z.array(useShareSchema),
 });
 
@@ -166,6 +175,8 @@ export type UsePayment = z.infer<typeof usePaymentSchema>;
 export const useDetailSchema = useSchema.extend({
   /** Awarded with no payment date yet. */
   undatedMinor: z.int(),
+  /** When its own funds were last chosen; the start of 1970 where it has none. */
+  updatedAt: timestampSchema,
   payments: z.array(usePaymentSchema),
 });
 

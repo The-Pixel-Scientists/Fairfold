@@ -3,7 +3,7 @@
 // The Volunteers screens, over answers captured from the demo funder
 // (test/fixtures/volunteers), which apps/api checks against the contracts.
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -397,6 +397,20 @@ describe('hours', () => {
     });
   });
 
+  it('point out a shift that day and a day before they started', async () => {
+    const page = answers[`GET ${BASE}/hours`];
+    const [first] = page.items;
+    stub({
+      [`${read}/hours`]: ok({
+        ...page,
+        items: [{ ...first, shiftMinutes: 120, beforeStart: true }],
+      }),
+    });
+    openConsole('/northfield/volunteers/hours');
+    expect(await screen.findByText(/^2 hours from a shift that day is already/)).toBeTruthy();
+    expect(screen.getByText(/^This is before the day they started/)).toBeTruthy();
+  });
+
   it('say who confirms them, and leave out of the choice what waits for a colleague', async () => {
     const page = answers[`GET ${BASE}/hours`];
     const waiting = page.items.filter(({ status }) => status === 'logged');
@@ -467,6 +481,31 @@ describe('an expense claim', () => {
     await waitFor(() => {
       expect(sent.find(({ key }) => key === decide)?.body).toEqual({ outcome: 'approve' });
     });
+  });
+
+  it('says what to look at twice, and what it said before it was sent back', async () => {
+    stub({
+      [`${read}/claims/${CLAIM}`]: ok({
+        ...claim,
+        warnings: [
+          { kind: 'repeated', line: 'Travel, 12 December 2026: £18' },
+          { kind: 'above_usual', line: null },
+        ],
+        before: {
+          changedAt: '2026-12-20T10:00:00.000Z',
+          lines: ['Mileage, 600 miles, 12 December 2026: £270'],
+          returnNote: 'Which road did you take?',
+        },
+      }),
+    });
+    openConsole(`/northfield/volunteers/expenses/${CLAIM}`);
+    expect(await screen.findByText(/^Travel, 12 December 2026: £18. The same amount/)).toBeTruthy();
+    expect(screen.getByText(/more than four times what they usually claim/)).toBeTruthy();
+    const before = within(
+      screen.getByRole('region', { name: 'What it said before it was sent back' }),
+    );
+    expect(before.getByText('Mileage, 600 miles, 12 December 2026: £270')).toBeTruthy();
+    expect(before.getByText(/Which road did you take\?$/)).toBeTruthy();
   });
 
   it('asks about receipts only for what comes with one (#490)', async () => {
@@ -569,6 +608,19 @@ describe('settings', () => {
     expect(body.stages[3]).toMatchObject({ name: 'Volunteering', gate: 'warn' });
   });
 
+  it('points out a mileage rate that looks like a slipped decimal point (#1091)', async () => {
+    const user = userEvent.setup();
+    stub({}, ['tenant_admin']);
+    openConsole('/northfield/volunteers/settings');
+    // Mileage is the first of the kinds of expense.
+    const [rate] = await screen.findAllByLabelText('Rate for one (optional)');
+    if (rate === undefined) throw new Error('No rate to change.');
+    expect(screen.queryByText(/Check the decimal point/)).toBeNull();
+    await user.clear(rate);
+    await user.type(rate, '45');
+    expect(screen.getByText(/^This is more than £1 for each mile/)).toBeTruthy();
+  });
+
   it('opens an entry the API refused, so its error can be read and reached', async () => {
     const user = userEvent.setup();
     stub(
@@ -613,6 +665,23 @@ describe('settings', () => {
     await user.click(await screen.findByRole('button', { name: 'Save and clear them' }));
     expect(await screen.findByText('The settings are saved.')).toBeTruthy();
     expect(sent.find(({ key }) => key === save)?.body).toMatchObject({ rules: { keepYears: 6 } });
+  });
+
+  it('leave it to an administrator to say whether staff may place themselves', async () => {
+    const label = /^Staff who volunteer can add themselves/;
+    stub({}, ['volunteer_coordinator']);
+    openConsole('/northfield/volunteers/settings');
+    expect(await screen.findByText(/An administrator can change this\.$/)).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: label })).toBeNull();
+    cleanup();
+
+    const user = userEvent.setup();
+    const sent = stub({ [save]: ok(settings) }, ['tenant_admin']);
+    openConsole('/northfield/volunteers/settings');
+    await user.click(await screen.findByRole('checkbox', { name: label }));
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('The settings are saved.')).toBeTruthy();
+    expect(sent.find(({ key }) => key === save)?.body).toMatchObject({ rules: { ownMoves: true } });
   });
 
   it('are not shown to someone who may not change them', async () => {

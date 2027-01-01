@@ -9,7 +9,7 @@
 // anything but the spam mark and the follow-up. Only submitted responses are read for staff;
 // a person's reads are bound to their own person id.
 
-import type { Expression, ExpressionBuilder } from '@pixel-scientists/db';
+import { theMember, type Expression, type ExpressionBuilder } from '@pixel-scientists/db';
 import type { DB, FormsResponse } from '@pixel-scientists/db/generated/forms';
 import type {
   After,
@@ -28,6 +28,7 @@ import type {
 import { personIdForUser } from '@pixel-scientists/party/server';
 
 import type { TenantTransaction } from '../database.ts';
+import { takeTurns, type LastChange } from '../routes/stale.ts';
 
 /** A jsonb column, which pg reads as a value and takes as text. */
 type Json = {
@@ -94,6 +95,7 @@ const SUMMARY = [
   'forms.response.follow_up as follow_up',
   'forms.response.assigned_to as assigned_to',
   'forms.response.followed_up_at as followed_up_at',
+  'forms.response.updated_at as updated_at',
 ] as const;
 
 /** A response's summary, with its version's number and whether it was sent without the check. */
@@ -133,6 +135,7 @@ const toSummary = (row: Stored): SummaryRow => ({
   followUp: row.follow_up as FollowUpState,
   assignedTo: row.assigned_to,
   followedUpAt: row.followed_up_at,
+  updatedAt: row.updated_at,
 });
 
 const toDetail = (row: Stored & { definition: unknown; answers: unknown }): DetailRow => ({
@@ -142,6 +145,23 @@ const toDetail = (row: Stored & { definition: unknown; answers: unknown }): Deta
 });
 
 const SIGNED_IN = ['signed_in', 'both'];
+
+/** What has no row yet: the time no change can have, so that a first choice is checked too (ADR 0089). */
+const NEVER = new Date(0);
+
+/** How often the member making the request is emailed about the form the path names. */
+export const watchChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { formId = '' }) => {
+    const row = await db(tx)
+      .selectFrom('forms.form_watcher')
+      .select('updated_at')
+      .where('form_id', '=', formId)
+      .where('membership_id', '=', theMember)
+      .forUpdate()
+      .executeTakeFirst();
+    return row?.updated_at ?? NEVER;
+  },
+};
 
 /** SQLSTATE for a change to what is kept about an erased person. */
 const ERASED = '55000';
@@ -566,11 +586,14 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
     async watch(formId, membershipId) {
       const row = await d
         .selectFrom('forms.form_watcher')
-        .select('how_often')
+        .select(['how_often', 'updated_at'])
         .where('form_id', '=', formId)
         .where('membership_id', '=', membershipId)
         .executeTakeFirst();
-      return (row?.how_often as 'soon' | 'daily' | undefined) ?? null;
+      return {
+        howOften: (row?.how_often as 'soon' | 'daily' | undefined) ?? null,
+        updatedAt: row?.updated_at ?? NEVER,
+      };
     },
 
     async setWatch(formId, membershipId, howOften) {
@@ -670,6 +693,20 @@ export function formsResponseStore(tx: TenantTransaction): ResponseStore {
     },
 
     draft: readDraft,
+
+    async lockDraft(formId, personId) {
+      // With no draft yet there is no row to hold, and two first saves would both find none.
+      await takeTurns(tx, `forms.draft:${formId}:${personId}`);
+      const row = await d
+        .selectFrom('forms.response')
+        .select('updated_at')
+        .where('form_id', '=', formId)
+        .where('respondent_person_id', '=', personId)
+        .where('status', '=', 'draft')
+        .forUpdate()
+        .executeTakeFirst();
+      return row?.updated_at ?? null;
+    },
 
     async saveDraft(formId, personId, versionId, answers, actor) {
       await d

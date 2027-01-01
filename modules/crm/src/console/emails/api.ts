@@ -4,6 +4,7 @@
 
 import { apiBasePath, call, upload } from '@pixel-scientists/domain/api';
 import { dateFormatOf } from '@pixel-scientists/domain/platform';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import {
   changeMailLog,
@@ -27,7 +28,8 @@ export const emailFilePath = (emailId: string, fileId: string) =>
   `${apiBasePath}/console/crm/emails/${emailId}/files/${fileId}`;
 
 export const loadMailLog = () => call(getMailLog, {});
-export const saveMailLog = (body: MailLogChange) => call(changeMailLog, { body });
+export const saveMailLog = (body: MailLogChange, options: OpenedAt) =>
+  call(changeMailLog, { body }, options);
 export const loadPartyEmails = (partyId: string, cursor?: string) =>
   call(listPartyEmails, { params: { partyId }, query: cursor === undefined ? {} : { cursor } });
 export const loadGrantEmails = (applicationId: string, cursor?: string) =>
@@ -36,11 +38,15 @@ export const loadGrantEmails = (applicationId: string, cursor?: string) =>
     query: cursor === undefined ? {} : { cursor },
   });
 export const loadEmail = (emailId: string) => call(getLoggedEmail, { params: { emailId } });
-export const saveEmailGrants = (emailId: string, applicationIds: readonly string[]) =>
-  call(setLoggedEmailGrants, {
-    params: { emailId },
-    body: { applicationIds: [...applicationIds] },
-  });
+export const saveEmailGrants = (
+  { id, grantsUpdatedAt }: Pick<LoggedEmail, 'id' | 'grantsUpdatedAt'>,
+  applicationIds: readonly string[],
+) =>
+  call(
+    setLoggedEmailGrants,
+    { params: { emailId: id }, body: { applicationIds: [...applicationIds] } },
+    { openedAt: grantsUpdatedAt },
+  );
 
 /** What emails are listed against, or filed on: a person or an organisation, or a grant. */
 export type Of = { readonly party: string } | { readonly application: string };

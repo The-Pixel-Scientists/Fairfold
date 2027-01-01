@@ -51,6 +51,8 @@ export const settingsResponseSchema = z.object({
   fiscalYearStartMonth: z.int(),
   /** Left out by a server that does not report them. */
   formats: formatCountrySchema.optional(),
+  /** When any of the organisation's own settings last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 const hexColour = z.string().regex(/^#[0-9a-f]{6}$/);
@@ -71,6 +73,8 @@ export type ThemeTokens = z.infer<typeof themeTokensSchema>;
  */
 export const themeSettingsSchema = themeTokensSchema.extend({
   tokens: tokenSetSchema.nullable().optional(),
+  /** When any part of the look last changed (ADR 0089), null until some is saved. Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().nullable().optional(),
 });
 
 export type ThemeSettings = z.infer<typeof themeSettingsSchema>;
@@ -103,7 +107,16 @@ export const moduleStateSchema = z.strictObject({
   enabled: z.boolean(),
 });
 
-export const moduleListSchema = z.object({ modules: z.array(moduleStateSchema) });
+export const moduleListSchema = z.object({
+  modules: z.array(
+    moduleStateSchema.extend({
+      /** When it was last switched (ADR 0089), null until it first is. Left out by a server that does not report it. */
+      updatedAt: z.iso.datetime().nullable().optional(),
+    }),
+  ),
+});
+
+export type ModuleSwitch = z.infer<typeof moduleListSchema>['modules'][number];
 
 export const publicTenantSchema = z.object({
   name: z.string(),

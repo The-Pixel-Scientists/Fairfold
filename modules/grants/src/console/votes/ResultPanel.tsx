@@ -24,6 +24,7 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -34,9 +35,10 @@ import {
   publishVote,
   voteMessages,
 } from '../../contracts/index.ts';
-import type { VoteCount, VoteDetail } from '../../contracts/index.ts';
+import type { VoteCount, VoteDetail, VoteOption } from '../../contracts/index.ts';
 import { countOf, nameOf } from '../assessment/words.ts';
 import { decisionsPath } from '../decisions/paths.ts';
+import { OutcomeTag } from '../decisions/words.tsx';
 import { useStepUp } from '../decisions/useStepUp.tsx';
 import { pounds } from '../finance/drafts.ts';
 import { formatMoment } from '../programme/format.ts';
@@ -53,6 +55,7 @@ interface ResultRow {
   readonly votes: number;
   readonly score: number;
   readonly costMinor: number | null;
+  readonly withdrawn: boolean;
 }
 
 function rowsOf(vote: VoteDetail, count: VoteCount): ResultRow[] {
@@ -61,12 +64,17 @@ function rowsOf(vote: VoteDetail, count: VoteCount): ResultRow[] {
     id: result.optionId,
     title: options.get(result.optionId)?.title ?? 'Taken off',
     costMinor: options.get(result.optionId)?.costMinor ?? null,
+    withdrawn: options.get(result.optionId)?.withdrawn === true,
     place: result.place,
     tied: result.tied,
     votes: result.votes,
     score: result.score,
   }));
 }
+
+/** A project whose place on the results differs from what its applicant was told. */
+const disagrees = ({ outcome, decision }: VoteOption) =>
+  decision !== undefined && (outcome?.goesForward === true) !== (decision === 'accepted');
 
 const placeWords = (row: ResultRow) => `${String(row.place)}${row.tied ? ' (tied)' : ''}`;
 
@@ -188,16 +196,23 @@ function OutcomeForm({
   onSaved,
   onCancel,
 }: Pick<PartProps, 'vote' | 'onSaved'> & { count: VoteCount; onCancel: () => void }) {
+  const opened = useOpened(vote);
   const rows = rowsOf(vote, count);
   const before = new Map(vote.options.map(({ id, outcome }) => [id, outcome]));
   const [forward, setForward] = useState<ReadonlySet<string>>(
-    () => new Set(vote.options.filter(({ outcome }) => outcome?.goesForward).map(({ id }) => id)),
+    () =>
+      new Set(
+        vote.options
+          .filter(({ outcome, withdrawn }) => outcome?.goesForward && withdrawn !== true)
+          .map(({ id }) => id),
+      ),
   );
   const [reasons, setReasons] = useState<Readonly<Record<string, string>>>(() =>
     Object.fromEntries(vote.options.map(({ id }) => [id, before.get(id)?.reason ?? ''])),
   );
   const [note, setNote] = useState(vote.outcomeNote);
-  const over = new Set(passedOver(count.results, forward));
+  const gone = new Set(rows.filter(({ withdrawn }) => withdrawn).map(({ id }) => id));
+  const over = new Set(passedOver(count.results, forward).filter((id) => !gone.has(id)));
   const cost = rows
     .filter(({ id }) => forward.has(id))
     .reduce((sum, { costMinor }) => sum + (costMinor ?? 0), 0);
@@ -209,17 +224,17 @@ function OutcomeForm({
         return at === undefined ? NOTE : reasonBox(rows[Number(at)]?.id ?? '');
       },
       async () => {
-        const saved = await call(confirmVote, {
-          params: { voteId: vote.id },
-          body: {
-            options: rows.map(({ id }) => ({
-              optionId: id,
-              goesForward: forward.has(id),
-              reason: over.has(id) ? (reasons[id] ?? '') : '',
-            })),
-            note,
-          },
-        });
+        const body = {
+          options: rows.map(({ id }) => ({
+            optionId: id,
+            goesForward: forward.has(id),
+            reason: over.has(id) ? (reasons[id] ?? '') : '',
+          })),
+          note,
+        };
+        const saved = await opened((options) =>
+          call(confirmVote, { params: { voteId: vote.id }, body }, options),
+        );
         onSaved(saved, 'The outcome is confirmed. No decision has been recorded.');
       },
     ),
@@ -234,23 +249,28 @@ function OutcomeForm({
         {rows.map((row) => (
           <li key={row.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
             <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Checkbox
-                label={`${placeWords(row)}. ${row.title}`}
-                className="justify-start"
-                checked={forward.has(row.id)}
-                onCheckedChange={(ticked) => {
-                  setForward((current) => {
-                    const next = new Set(current);
-                    if (ticked) next.add(row.id);
-                    else next.delete(row.id);
-                    return next;
-                  });
-                }}
-              />
+              {row.withdrawn ? (
+                <span className="text-body text-ink">{`${placeWords(row)}. ${row.title}`}</span>
+              ) : (
+                <Checkbox
+                  label={`${placeWords(row)}. ${row.title}`}
+                  className="justify-start"
+                  checked={forward.has(row.id)}
+                  onCheckedChange={(ticked) => {
+                    setForward((current) => {
+                      const next = new Set(current);
+                      if (ticked) next.add(row.id);
+                      else next.delete(row.id);
+                      return next;
+                    });
+                  }}
+                />
+              )}
               <span className="text-sm text-muted tabular-nums">
                 {countOf(row.score, vote.kind === 'ranked' ? 'point' : 'vote')}
                 {row.costMinor !== null && `, ${pounds(row.costMinor, vote.currency)}`}
               </span>
+              {row.withdrawn && <Tag tone="warning">Withdrawn, so it cannot go forward</Tag>}
             </span>
             {over.has(row.id) && (
               <FormField
@@ -284,7 +304,7 @@ function OutcomeForm({
         id={NOTE}
         label="A note to publish with the results"
         optional
-        hint="Such as what happens next, or thanks to everybody who voted."
+        hint="Such as what happens next, thanks to everybody who voted, or why a decision differs from the vote."
         error={form.errorFor(NOTE)}
       >
         <Textarea
@@ -301,6 +321,7 @@ function OutcomeForm({
 
 function Outcome({ vote }: { vote: VoteDetail }) {
   const forward = vote.options.filter(({ outcome }) => outcome?.goesForward === true);
+  const withdrawn = vote.options.filter((option) => option.withdrawn === true);
   const reasons = vote.options.filter(({ outcome }) => (outcome?.reason ?? '') !== '');
   return (
     <div className="flex flex-col gap-4">
@@ -314,9 +335,13 @@ function Outcome({ vote }: { vote: VoteDetail }) {
               className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0"
             >
               <span className="text-body text-ink">{option.title}</span>
-              <Tag tone={option.decisionReleased ? 'success' : 'neutral'}>
-                {option.decisionReleased ? 'Decision released' : 'No decision released yet'}
-              </Tag>
+              {option.withdrawn === true ? (
+                <Tag tone="warning">Withdrawn</Tag>
+              ) : (
+                <Tag tone={option.decisionReleased ? 'success' : 'neutral'}>
+                  {option.decisionReleased ? 'Decision released' : 'No decision released yet'}
+                </Tag>
+              )}
             </li>
           ))}
         </ul>
@@ -326,6 +351,13 @@ function Outcome({ vote }: { vote: VoteDetail }) {
           {option.title} does not go forward: {option.outcome?.reason}
         </p>
       ))}
+      {withdrawn
+        .filter(({ outcome }) => outcome?.goesForward !== true)
+        .map((option) => (
+          <p key={option.id} className="max-w-prose text-body text-muted">
+            {option.title} was withdrawn, so it cannot go forward and needs no decision.
+          </p>
+        ))}
       {vote.outcomeNote !== '' && (
         <p className="max-w-prose text-body text-ink">
           Published with the results: {vote.outcomeNote}
@@ -340,7 +372,15 @@ function Publish({ vote, onSaved }: Pick<PartProps, 'vote' | 'onSaved'>) {
   const mayDecide = useCan('grants.decisions.record');
   const stepUp = useStepUp();
   const [problem, setProblem] = useState('');
-  const undecided = vote.options.filter(({ decisionReleased }) => !decisionReleased);
+  const standing = vote.options.filter(({ withdrawn }) => withdrawn !== true);
+  const undecided = standing.filter(({ decisionReleased }) => !decisionReleased);
+  if (vote.options.some(({ outcome, withdrawn }) => withdrawn === true && outcome?.goesForward)) {
+    return (
+      <Notice tone="warning" title="A submission that goes forward has been withdrawn">
+        {voteMessages.withdrawnSince}
+      </Notice>
+    );
+  }
   if (undecided.length > 0) {
     return (
       <Notice
@@ -362,8 +402,36 @@ function Publish({ vote, onSaved }: Pick<PartProps, 'vote' | 'onSaved'>) {
       </p>
     );
   }
+  const differ = standing.filter(disagrees);
   return (
     <div className="flex flex-col items-start gap-3">
+      <DataTable
+        caption="The results beside the decisions"
+        columns={[
+          { key: 'title', header: 'Submission', rowHeader: true, cell: ({ title }) => title },
+          {
+            key: 'forward',
+            header: 'Goes forward',
+            cell: ({ outcome }) => (outcome?.goesForward === true ? 'Yes' : 'No'),
+          },
+          {
+            key: 'decision',
+            header: 'Decision',
+            cell: ({ decision }) =>
+              decision === undefined ? '' : <OutcomeTag decision={{ outcome: decision }} />,
+          },
+        ]}
+        rows={standing}
+        rowKey={({ id }) => id}
+      />
+      {differ.length > 0 && (
+        <Notice
+          tone="warning"
+          title={`The results and the decisions disagree about ${countOf(differ.length, 'submission')}`}
+        >
+          {`${differ.map(({ title }) => title).join(', ')}. The voting page will say what goes forward, and the public can compare that with what you fund. Choose “Change the outcome” to put it right, or to say why in the note published with the results.`}
+        </Notice>
+      )}
       <p className="max-w-prose text-body text-ink">
         Everybody on the ballot has their decision, so the results can go on the voting page:
         turnout, every submission&rsquo;s votes and which ones go forward.
@@ -383,6 +451,10 @@ function Publish({ vote, onSaved }: Pick<PartProps, 'vote' | 'onSaved'>) {
           if (saved !== null) onSaved(saved, 'The results are published.');
         }}
       >
+        {differ.length > 0 &&
+          (vote.outcomeNote === ''
+            ? 'The results and the decisions disagree, and there is no note to say why. '
+            : 'The results and the decisions disagree. Check that your note says why. ')}
         Anybody with the address of the voting page can read them, and you cannot take them back.
       </AskFirst>
       {problem !== '' && (

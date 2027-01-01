@@ -121,6 +121,7 @@ export const subjectTables: Readonly<
         'field_id',
         'changed_by',
         'client_id',
+        'by_import',
         'changed_at',
       ),
       ...columns('personal', 'old_value', 'new_value'),
@@ -160,6 +161,27 @@ export async function partyMergeSet(tx: Tx, partyId: string): Promise<string[]> 
     .orderBy('id')
     .execute();
   return [survivor, ...merged.map((row) => String(row['id']))];
+}
+
+/** The parties merged into each party named, by survivor: for a list that reads many at once. */
+export async function partiesMergedInto(
+  tx: Tx,
+  survivorIds: readonly string[],
+): Promise<ReadonlyMap<string, readonly string[]>> {
+  if (survivorIds.length === 0) return new Map();
+  const rows = await tx
+    .$extendTables<Tables>()
+    .selectFrom('party.party')
+    .select(['id', 'merged_into'])
+    .where('merged_into', 'in', [...new Set(survivorIds)])
+    .orderBy('id')
+    .execute();
+  const merged = new Map<string, string[]>();
+  for (const row of rows) {
+    const survivor = String(row['merged_into']);
+    merged.set(survivor, [...(merged.get(survivor) ?? []), String(row['id'])]);
+  }
+  return merged;
 }
 
 export const partySubjectData: SubjectDataContribution<'party', Tx> = {

@@ -25,10 +25,13 @@ import {
   changeRequestMessages,
   partyMessages,
 } from '../contracts/index.ts';
+import { fieldChanges, writeHistory } from './history.ts';
+import { partChanged } from './last-changes.ts';
 import {
   consoleOrganisation,
   createOrganisation as insertOrganisation,
   listOrganisations as findOrganisations,
+  organisationColumns,
   survivorOf,
   organisationsOfContact,
   portalOrganisation,
@@ -42,6 +45,7 @@ import {
 } from './people.ts';
 import { changesNeedApproval } from './change-requests.ts';
 import { consentPurposesIn, purposeAllows } from './purposes.ts';
+import { orgIdForm } from './records.ts';
 import { partyDb, type Tx } from './tables.ts';
 
 /** What the platform gives a handler for audit, bound to the request's transaction and actor. */
@@ -50,6 +54,8 @@ export interface PartyAudit {
     readonly action: PartyAuditAction;
     readonly entityId: string;
     readonly changes?: AuditChanges;
+    /** What personal or free text said before, by field id (ADR 0141). */
+    readonly earlier?: Readonly<Record<string, string | null>>;
   }): Promise<void>;
   read(entity: { readonly action: PartyAuditAction; readonly entityId: string }): Promise<void>;
 }
@@ -130,6 +136,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
       email: person.email ?? '',
       phone: person.phone,
       consents: await currentConsents(db, personId),
+      updatedAt: (await partChanged(tx, { id: personId, kind: 'person' }, 'details')).toISOString(),
     };
   }
 
@@ -148,16 +155,29 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
   }: Args<{ body: ProfileInput }>): Promise<Profile> {
     const personId = await ownPerson(tx, context);
     const { givenName, familyName, phone } = input.body;
-    await partyDb(tx)
+    const db = partyDb(tx);
+    const next = {
+      given_name: givenName,
+      family_name: familyName,
+      phone: phone === undefined || phone === '' ? null : phone,
+    };
+    const current = await db
+      .selectFrom('party.person')
+      .select(['given_name', 'family_name', 'phone'])
+      .where('id', '=', personId)
+      .forUpdate()
+      .executeTakeFirstOrThrow();
+    await db
       .updateTable('party.person')
-      .set({
-        given_name: givenName,
-        family_name: familyName,
-        phone: phone === undefined || phone === '' ? null : phone,
-        updated_by: context.membership.id,
-      })
+      .set({ ...next, updated_by: context.membership.id })
       .where('id', '=', personId)
       .execute();
+    await writeHistory(
+      db,
+      { id: personId, kind: 'person' },
+      context.membership.id,
+      fieldChanges('person', current, next),
+    );
     await context.audit.record({
       action: 'party.person.updated',
       entityId: personId,
@@ -256,6 +276,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
     if (await changesNeedApproval(tx, organisationId)) {
       throw refuse?.(409, changeRequestMessages.needsApproval) ?? notFound();
     }
+    const before = await ownOrganisation(tx, organisationId);
     const found = await updateOrganisation(
       tx,
       { membershipId: context.membership.id },
@@ -263,6 +284,36 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
       input.body,
     );
     if (!found) throw notFound();
+    const held = new Map(before.identifiers.map((one) => [one.scheme, one.identifier]));
+    await writeHistory(
+      partyDb(tx),
+      { id: organisationId, kind: 'organisation' },
+      context.membership.id,
+      [
+        ...fieldChanges(
+          'organisation',
+          organisationColumns({
+            ...before,
+            registeredAddress: {
+              ...before.registeredAddress,
+              line2: before.registeredAddress.line2 ?? '',
+            },
+            website: before.website ?? '',
+          }),
+          organisationColumns(input.body),
+        ),
+        ...input.body.identifiers
+          .filter(({ scheme, identifier }) => held.get(scheme) !== identifier)
+          .map(({ scheme, identifier }) => {
+            const old = held.get(scheme);
+            return {
+              field: 'organisation.identifier' as const,
+              before: old === undefined ? null : orgIdForm(scheme, old),
+              after: orgIdForm(scheme, identifier),
+            };
+          }),
+      ],
+    );
     await context.audit.record({
       action: 'party.organisation.updated',
       entityId: organisationId,
@@ -299,7 +350,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
     const db = partyDb(tx);
     const person = await db
       .selectFrom('party.person')
-      .select(['id', 'given_name', 'family_name', 'email', 'phone', 'updated_at'])
+      .select(['id', 'given_name', 'family_name', 'email', 'phone', 'updated_at', 'user_id'])
       .where('id', '=', personId)
       .executeTakeFirst();
     if (person === undefined) throw notFound();
@@ -311,6 +362,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
       familyName: person.family_name,
       email: person.email,
       phone: person.phone,
+      hasAccount: person.user_id !== null,
       organisations: (await organisationsOfContact(tx, personId)).map(({ id, name }) => ({
         id,
         name,

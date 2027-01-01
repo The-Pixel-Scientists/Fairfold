@@ -30,6 +30,8 @@ export interface GrantsContext {
       readonly action: GrantsAuditAction;
       readonly entityId: string;
       readonly changes?: AuditChanges;
+      /** What personal or free text said before, by field id (ADR 0141). */
+      readonly earlier?: Readonly<Record<string, string | null>>;
     }): Promise<void>;
   };
   readonly session: { readonly tenant: string };
@@ -81,6 +83,8 @@ export interface ReportFigures {
 export interface GrantsPayments {
   /** Whether Payments is switched on for the tenant. */
   on(tx: Tx): Promise<boolean>;
+  /** The funder's day Payments was last switched on; null where it is off. */
+  since(tx: Tx): Promise<string | null>;
   /** Asks Payments to pay the instalment, once however often it is asked. */
   request(
     tx: Tx,
@@ -122,6 +126,8 @@ export interface GrantsDependencies {
    */
   readonly indicatorsHere?:
     ((tx: Tx, asked: readonly Measures[]) => Promise<ReadonlySet<string>>) | undefined;
+  /** How many follow-ups from visits to an application are not done yet. Left out, none are known of. */
+  readonly visitFollowUps?: ((tx: Tx, applicationId: string) => Promise<number>) | undefined;
   /**
    * Adds fields to the funder's own, in the request's transaction and as the
    * member who asked, once grants has checked that they may change the

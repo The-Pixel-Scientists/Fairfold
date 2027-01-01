@@ -22,7 +22,8 @@
 // built ends `failed` with a code, and then nothing is stored.
 
 import { classification } from '@pixel-scientists/db/classification';
-import { tenantRoleRows } from '@pixel-scientists/db';
+import { tenantRoleRows, theMember, type Transaction } from '@pixel-scientists/db';
+import type { DB as InsightTables } from '@pixel-scientists/db/generated/insight';
 import { defineQueue, JobError, sendJob } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import { insightRoutes as routes } from '@pixel-scientists/insight/contracts';
@@ -93,13 +94,42 @@ import { settingsTables } from '../platform/settings/tables.ts';
 import { tenantWording } from '../platform/settings/wording.ts';
 import type { Contribution } from '../platform/warehouse/snapshot.ts';
 import { route } from '../routes/register.ts';
-import { changeOf } from '../routes/stale.ts';
+import { changeOf, type LastChange } from '../routes/stale.ts';
 import { jobActor } from '../worker/job-actor.ts';
 import { memberNames } from '../platform/members/names.ts';
 import type { ModuleJob } from '../worker/registry.ts';
 import { formsWarehouse } from './forms-warehouse.ts';
 import { grantsWarehouseWithPayments } from './grants-warehouse.ts';
+import { settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
+
+/** A dashboard, which only the member who made it changes. Anybody else's save is the handler's to answer. */
+const dashboardChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { dashboardId = '' }) => {
+    const row = await (tx as unknown as Transaction<InsightTables>)
+      .selectFrom('insight.dashboard')
+      .select('updated_at')
+      .where('id', '=', dashboardId)
+      .where('created_by', '=', theMember)
+      .forUpdate()
+      .executeTakeFirst();
+    return row?.updated_at ?? null;
+  },
+};
+
+/** The member's own schedule for emailing a report. */
+const scheduleChange: { lastChange: LastChange } = {
+  lastChange: async (tx, { reportId = '' }) => {
+    const row = await (tx as unknown as Transaction<InsightTables>)
+      .selectFrom('insight.report_schedule')
+      .select('updated_at')
+      .where('report_id', '=', reportId)
+      .where('created_by', '=', theMember)
+      .forUpdate()
+      .executeTakeFirst();
+    return row?.updated_at ?? null;
+  },
+};
 
 /** What a report may read, from each tool that feeds the warehouse. */
 export const reportContributions: readonly Contribution[] = [
@@ -410,7 +440,11 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
         context.files.sendOutput(await publications.publicationRunOutput(tx, input.params.runId)),
       ),
       route(routes.getDisclosureRule, insight.getDisclosureRule),
-      route(routes.updateDisclosureRule, insight.updateDisclosureRule),
+      route(
+        routes.updateDisclosureRule,
+        insight.updateDisclosureRule,
+        settingsChange('insight.disclosure_rule'),
+      ),
       route(routes.listDataContracts, insight.listDataContracts),
       route(routes.listDashboards, insight.listDashboards),
       route(routes.listDashboardTeams, insight.listDashboardTeams),
@@ -423,7 +457,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
             input: { params: { dashboardId: platform.created(id) } },
           }),
       }),
-      route(routes.updateDashboard, insight.updateDashboard),
+      route(routes.updateDashboard, insight.updateDashboard, dashboardChange),
       route(routes.removeDashboard, insight.removeDashboard),
       route(routes.listReadyMadeDashboards, insight.listReadyMadeDashboards),
       route(routes.openReadyMadeDashboard, insight.openReadyMadeDashboard),
@@ -437,7 +471,7 @@ export const insightComposition: ModuleFactory = ({ jobOutputs, jobs, mail, plat
       }),
       route(routes.listColumnValues, insight.listColumnValues),
       route(routes.getReportSchedule, insight.getReportSchedule),
-      route(routes.saveReportSchedule, insight.saveReportSchedule),
+      route(routes.saveReportSchedule, insight.saveReportSchedule, scheduleChange),
       route(routes.removeReportSchedule, insight.removeReportSchedule),
     ],
     jobs: [publicationJob, scheduleScanJob, emailSendJob],

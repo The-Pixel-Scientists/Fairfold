@@ -45,7 +45,7 @@ const states: State[] = [
     open: async (page) => {
       await openTeams(page);
       await page.getByRole('checkbox', { name: 'Show archived teams' }).check();
-      await expect(page.getByText('Legacy panel')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Legacy panel' })).toBeVisible();
     },
   },
   {

@@ -85,6 +85,8 @@ export const themeSchema = z.strictObject({
   description: z.string().nullable(),
   words: z.array(z.string()),
   archived: z.boolean(),
+  /** When it was last changed (ADR 0089). */
+  updatedAt: timestampSchema,
   /** Open grants whose words match, over every year held. */
   grants: count,
 });
@@ -109,6 +111,8 @@ export const stageSchema = z.strictObject({
   name: z.string(),
   closes: z.boolean(),
   archived: z.boolean(),
+  /** When it was last changed (ADR 0089). */
+  updatedAt: timestampSchema,
   gaps: count,
 });
 export type Stage = z.infer<typeof stageSchema>;
@@ -123,6 +127,8 @@ export const unplacedSchema = z.strictObject({
   grants: count,
   /** Where staff said it belongs, or null. */
   place: z.string().nullable(),
+  /** When they last said so, or 1970 where nobody has, so that the first answer is checked too (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 export type Unplaced = z.infer<typeof unplacedSchema>;
 

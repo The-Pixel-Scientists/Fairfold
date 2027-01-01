@@ -31,10 +31,13 @@ const MAX_AUDIT_ENTRIES = 20;
 async function readStored(tx: TenantTransaction, tenant: string, lock = false) {
   const query = settingsTables(tx)
     .selectFrom('app.tenant')
-    .select(['consent_purposes'])
+    .select(['consent_purposes', 'updated_at'])
     .where('id', '=', tenant);
   const row = await (lock ? query.forUpdate() : query).executeTakeFirstOrThrow();
-  return readConsentPurposes(row.consent_purposes);
+  return {
+    purposes: readConsentPurposes(row.consent_purposes),
+    updatedAt: row.updated_at.toISOString(),
+  };
 }
 
 /** A purpose in one line: `purpose key: Label (archived)`. */
@@ -46,7 +49,7 @@ const fingerprint = (purpose: ConsentPurposeDefinition) => JSON.stringify(purpos
 export const getConsentPurposesHandler: Handler<typeof getConsentPurposes> = async ({
   tx,
   context,
-}) => ({ purposes: await readStored(tx, context.session.tenant) });
+}) => readStored(tx, context.session.tenant);
 
 export const updateConsentPurposesHandler: Handler<typeof updateConsentPurposes> = async ({
   tx,
@@ -54,7 +57,8 @@ export const updateConsentPurposesHandler: Handler<typeof updateConsentPurposes>
   input,
 }) => {
   const tenant = context.session.tenant;
-  const was = await readStored(tx, tenant, true);
+  const stored = await readStored(tx, tenant, true);
+  const was = stored.purposes;
   const now = input.body.purposes;
   const problem = consentPurposesChangeProblem(was, now);
   if (problem !== null) {
@@ -75,17 +79,18 @@ export const updateConsentPurposesHandler: Handler<typeof updateConsentPurposes>
   const order = (purposes: readonly ConsentPurposeDefinition[]) =>
     purposes.map(({ key }) => key).join(',');
   if (removed.length === 0 && added.length === 0 && order(was) === order(now)) {
-    return { purposes: was };
+    return stored;
   }
 
   const diff: ConfigDiff<'platform.tenant'> = [
     { field: 'consentPurposes', from: was.map(line), to: now.map(line) },
   ];
-  await settingsTables(tx)
+  const { updated_at: at } = await settingsTables(tx)
     .updateTable('app.tenant')
     .set({ consent_purposes: JSON.stringify({ purposes: now }) })
     .where('id', '=', tenant)
-    .execute();
+    .returning('updated_at')
+    .executeTakeFirstOrThrow();
   await context.config.record('platform.tenant', tenant, diff);
   await context.audit.record({
     action: 'platform.tenant.updated',
@@ -97,5 +102,5 @@ export const updateConsentPurposesHandler: Handler<typeof updateConsentPurposes>
       },
     },
   });
-  return { purposes: now };
+  return { purposes: now, updatedAt: at.toISOString() };
 };

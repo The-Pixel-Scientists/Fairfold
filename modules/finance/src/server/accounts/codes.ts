@@ -39,6 +39,59 @@ const ITEMS_AT_ONCE = 2000;
 const categoriesOf = (items: readonly PackageItem[]) =>
   items.filter((item) => item.kind === 'category');
 
+/** The most lines an audit event keeps of a list. */
+const LOG_LINES = 20;
+
+/** Lines for the log, which says how many more there were where it cannot keep them all. */
+const logLines = (lines: readonly string[]): readonly string[] =>
+  lines.length <= LOG_LINES
+    ? lines
+    : [...lines.slice(0, LOG_LINES - 1), `and ${String(lines.length - LOG_LINES + 1)} more`];
+
+/** Each item that only one of the lists has, by what it is, its code and its name: "account 4000 Grants". */
+function itemChange(
+  before: readonly PackageItem[],
+  after: readonly PackageItem[],
+): Readonly<Record<string, { before: readonly string[]; after: readonly string[] }>> {
+  const line = ({ kind, id, name, code }: PackageItem) =>
+    kind === 'category' ? `category ${name}` : `${kind} ${code ?? id} ${name}`;
+  const was = new Set(before.map(line));
+  const now = new Set(after.map(line));
+  const changes = {
+    before: logLines([...was].filter((each) => !now.has(each))),
+    after: logLines([...now].filter((each) => !was.has(each))),
+  };
+  return changes.before.length + changes.after.length === 0
+    ? {}
+    : { [`${ITEM}.external_id`]: changes };
+}
+
+/** A layout as the log can keep it: how a file is written, then its columns in order. */
+function layoutLines(layout: FileLayout): readonly string[] {
+  const { columns, header, dates, separator, debitWord, creditWord } = layout;
+  const lines = [
+    `dates ${dates}, separator ${separator}, ${header ? 'headings' : 'no headings'}`,
+    `debit ${debitWord}, credit ${creditWord}`,
+  ];
+  const each = columns.map(({ heading, holds, text, categoryId, most, first }) =>
+    [
+      `${heading}: ${holds}`,
+      text === '' ? null : `"${text}"`,
+      categoryId,
+      most === null ? null : `up to ${String(most)}`,
+      first ? 'first line only' : null,
+    ]
+      .filter((part) => part !== null)
+      .join(', '),
+  );
+  // Two or three columns share a line where there are more columns than lines.
+  const together = Math.ceil(each.length / (LOG_LINES - lines.length));
+  for (let from = 0; from < each.length; from += together) {
+    lines.push(each.slice(from, from + together).join('; '));
+  }
+  return lines;
+}
+
 /**
  * A layout nobody has changed yet gets its columns for the categories as
  * they are now. Both lists are as read, since the order they come in counts.
@@ -154,8 +207,14 @@ export function codeHandlers(
     await context.audit.record({
       action: 'finance.accounts_link.codes_changed',
       entityId: link.id,
-      // The list can run to thousands, so the event says that it changed and no more.
-      changes: { ...changesBetween(LINK, was, now), [`${ITEM}.external_id`]: {} },
+      changes: {
+        ...changesBetween(
+          LINK,
+          { ...was, file_layout: layoutLines(was.file_layout) },
+          { ...now, file_layout: layoutLines(now.file_layout) },
+        ),
+        ...itemChange(before, after),
+      },
     });
     return choices(tx, await linked(tx));
   }
@@ -181,7 +240,9 @@ export function codeHandlers(
       await context.audit.record({
         action: 'finance.accounts_link.changed',
         entityId: link.id,
-        changes: changesBetween(LINK, { file_layout: link.layout }, { file_layout: body }),
+        changes: {
+          [`${LINK}.file_layout`]: { before: layoutLines(link.layout), after: layoutLines(body) },
+        },
       });
     }
     return overview(tx);

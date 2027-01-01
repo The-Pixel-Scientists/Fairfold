@@ -15,7 +15,7 @@ import {
   Textarea,
   useSubmit,
 } from '@pixel-scientists/ui';
-import { AddFile } from '@pixel-scientists/ui/tool';
+import { AddFile, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -268,21 +268,33 @@ export function EditDocumentDialog({
   const [kindId, setKindId] = useState(document.kindId);
   const [title, setTitle] = useState(document.title);
   const [expiresOn, setExpiresOn] = useState(document.expiresOn);
+  const inUse = ({ versions }: ProfileDocument) =>
+    versions.find(({ id }) => id === document.versionId);
+  const opened = useOpened(document);
+  const openedVersion = useOpened(inUse(document));
   const form = useSubmit(
     ['kindId', 'title', 'expiresOn'],
     naming(topField, async () => {
       const params = { documentId: document.id };
       // The day first: it is the part that can be refused.
       if (expiresOn !== document.expiresOn) {
-        await call(setVersionExpiry, {
-          params: { ...params, versionId: document.versionId },
-          body: { expiresOn },
-        });
+        await openedVersion(async (options) =>
+          inUse(
+            await call(
+              setVersionExpiry,
+              { params: { ...params, versionId: document.versionId }, body: { expiresOn } },
+              options,
+            ),
+          ),
+        );
       }
-      await call(updateDocument, {
-        params,
-        body: { kindId, title, archived: document.archived },
-      });
+      await opened((options) =>
+        call(
+          updateDocument,
+          { params, body: { kindId, title, archived: document.archived } },
+          options,
+        ),
+      );
       onSaved('Document saved.');
     }),
   );

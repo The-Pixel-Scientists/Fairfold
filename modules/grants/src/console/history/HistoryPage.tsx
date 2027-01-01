@@ -26,11 +26,11 @@ import {
   PageHeader,
   Panel,
   RadioGroup,
-  saveMatching,
   SaveMatchingField,
   Select,
   Stats,
   useImportSetup,
+  useSaveMatching,
   useLocation,
   useLoad,
   useNavigate,
@@ -430,6 +430,7 @@ function StartImport({
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const [saveAs, setSaveAs] = useState<string | null>(null);
   const { allowed, problem: setupProblem, retry, setup } = useImportSetup(kind);
+  const saveMatching = useSaveMatching(setup.matchings);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const sameKind = earlier.filter((item) => item.kind === kind);

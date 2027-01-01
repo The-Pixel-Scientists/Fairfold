@@ -77,7 +77,7 @@ or [v1.0](https://github.com/The-Pixel-Scientists/Fairfold/blob/v1.0.0/docs/demo
   breakdown hides most of its figures.
 - **Payments.** It links to Xero, QuickBooks Online and Sage Intacct. Other
   accounts packages are linked by a file to import. Matching payments to the bank
-  looks only at money going out. Money owed cannot be paid online. Confirmation of Payee waits for a provider. Bank details
+  looks only at money going out. Money owed cannot be paid online. Confirmation of Payee waits for a provider. A payee is not told when their bank details change, so approvers ring first. Bank details
   that paid someone are kept through erasure, as the record of where the
   money went, until seven years after the last payment. No funder can change
   that period.

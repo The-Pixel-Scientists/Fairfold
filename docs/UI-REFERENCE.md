@@ -202,7 +202,11 @@ so the console is compact; the portal asks for `comfortable`. Outside an
 | `--density-stack` | `gap-stack` | `1.5rem` (24px) | `1rem` (16px) |
 | `--density-field-gap` | `gap-field-gap` | `0.375rem` (6px) | `0.25rem` (4px) |
 
-The test checks that both control heights are at least 24px.
+On a touch screen (`pointer: coarse`) compact takes the comfortable control
+height, text size and leading, and keeps its own spacing. iOS Safari zooms in on
+a field whose text is under 16px.
+
+The test checks that every control height is at least 24px.
 
 `--sidebar-width` is `14rem` (224px).
 

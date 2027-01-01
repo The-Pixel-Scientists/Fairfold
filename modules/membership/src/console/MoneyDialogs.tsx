@@ -22,6 +22,7 @@ import {
   refuseFields,
   TextField,
   topField,
+  useOpened,
 } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
@@ -253,14 +254,21 @@ export function ChangeDialog({ charge, onSaved, onClose }: Omit<OneProps, 'choic
   const [words, setWords] = useState(charge.words);
   const [amount, setAmount] = useState(inCurrency(charge.amountMinor, charge.currency));
   const [dueOn, setDueOn] = useState(charge.dueOn);
+  const opened = useOpened(charge);
   const form = useSubmit(
     ['words', 'amountMinor', 'dueOn'],
     naming(topField, async () => {
       onSaved(
-        await call(changeMembershipCharge, {
-          params: { chargeId: charge.id },
-          body: { words, amountMinor: needed('amountMinor', amount), dueOn },
-        }),
+        await opened((options) =>
+          call(
+            changeMembershipCharge,
+            {
+              params: { chargeId: charge.id },
+              body: { words, amountMinor: needed('amountMinor', amount), dueOn },
+            },
+            options,
+          ),
+        ),
       );
     }),
   );

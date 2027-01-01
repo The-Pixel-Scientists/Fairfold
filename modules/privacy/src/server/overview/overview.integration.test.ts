@@ -67,7 +67,11 @@ beforeAll(async () => {
       became_aware_at: '2026-11-17T12:00:00Z',
       discovered_at: '2026-11-17T11:00:00Z',
     });
-    const told = await breach({});
+    const told = await breach({
+      became_aware_at: '2026-11-08T12:00:00Z',
+      discovered_at: '2026-11-08T11:00:00Z',
+    });
+    ids['late'] = told;
     await insertRow(client, 'privacy.breach_assessment', assessmentRow(a.tenant, told, a.member));
     const unlikely = await breach({});
     await insertRow(
@@ -163,12 +167,19 @@ describe('the data protection overview', () => {
     expect(events).toEqual([]);
   });
 
-  it('puts each breach on the step it waits for, with those whose 72 hours still run', async () => {
+  it('puts each breach on the step it waits for, with those the ICO may still need to hear of', async () => {
     const { result } = await as(a, a.member, (tx, context) =>
       overview.getBreachOverview({ tx, context, input: {} }),
     );
     expect(result.steps).toEqual({ assess: 1, tell_ico: 1, tell_people: 0, done: 1 });
     expect(result.clockRunning).toEqual([
+      // Past its 72 hours with nobody told, so it comes first.
+      {
+        id: ids['late'],
+        becameAwareAt: '2026-11-08T12:00:00.000Z',
+        step: 'tell_ico',
+        hoursRemaining: -168,
+      },
       {
         id: ids['fresh'],
         becameAwareAt: '2026-11-17T12:00:00.000Z',

@@ -24,7 +24,7 @@ import {
   useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { PersonField } from '@pixel-scientists/ui/tool';
+import { PersonField, useOpened } from '@pixel-scientists/ui/tool';
 import type { FoundPerson } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
@@ -184,14 +184,21 @@ function ChangeAttendee({
       : { id: attendee.organisationId, label: attendee.organisationName ?? 'Unnamed organisation' },
   );
   const [status, setStatus] = useState<string>(attendee.status);
+  const opened = useOpened(attendee);
   const form = useSubmit(
     ['organisationId', 'status'],
     naming(topField, async () => {
       onSaved(
-        await call(changeAttendee, {
-          params: { eventId: event.id, attendeeId: attendee.id },
-          body: { organisationId: organisation?.id ?? null, status: chooseStatus(status) },
-        }),
+        await opened((options) =>
+          call(
+            changeAttendee,
+            {
+              params: { eventId: event.id, attendeeId: attendee.id },
+              body: { organisationId: organisation?.id ?? null, status: chooseStatus(status) },
+            },
+            options,
+          ),
+        ),
       );
     }),
   );

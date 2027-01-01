@@ -236,7 +236,8 @@ export function webhookHandlers(deps: ConnectDependencies, clients: ClientHandle
     checkEvents(eventTypes, client.permissions);
     const switchOn = !paused && row.disabled_at !== null;
     const changes = {
-      // An address may hold a path only its owner should know, so the event says only that it changed.
+      // An address may hold a path only its owner should know, so the event says only that it changed,
+      // and what it was is kept beside it for those who may read the webhook (ADR 0141).
       ...(row.url === url ? {} : { [`${WEBHOOK}.url`]: {} }),
       ...(sorted(row.event_types).join() === sorted(eventTypes).join()
         ? {}
@@ -269,6 +270,7 @@ export function webhookHandlers(deps: ConnectDependencies, clients: ClientHandle
       action: 'connect.webhook.changed',
       entityId: webhookId,
       changes,
+      earlier: row.url === url ? {} : { [`${WEBHOOK}.url`]: row.url },
     });
     return toWebhook(await readRow(tx, webhookId));
   }

@@ -123,7 +123,8 @@
       }
     ],
     "askedAt": "2026-05-21T11:00:00.000Z",
-    "askedBy": "Callum Armstrong"
+    "askedBy": "Callum Armstrong",
+    "updatedAt": "2026-12-01T09:00:00.000Z"
   },
   "GET /console/membership/choices": {
     "grades": [
@@ -606,7 +607,8 @@
         "chargeId": "00000000-0000-4000-8000-000000000092",
         "owedMinor": 0
       }
-    ]
+    ],
+    "updatedAt": "2026-12-01T09:00:00.000Z"
   },
   "GET /console/membership/events/00000000-0000-4000-8000-000000000005": {
     "id": "00000000-0000-4000-8000-000000000005",
@@ -870,7 +872,8 @@
         "chargeId": "00000000-0000-4000-8000-000000000124",
         "owedMinor": 0
       }
-    ]
+    ],
+    "updatedAt": "2026-12-01T09:00:00.000Z"
   },
   "GET /console/membership/figures": {
     "currency": "GBP",
@@ -1124,6 +1127,10 @@
     ],
     "renewalAsked": false,
     "canRenew": false,
+    "leaving": {
+      "paid": [],
+      "places": []
+    },
     "places": [
       {
         "id": "00000000-0000-4000-8000-000000000129",
@@ -1182,7 +1189,8 @@
         "learned": "",
         "goalId": null,
         "fromEvent": false,
-        "files": []
+        "files": [],
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000132",
@@ -1196,7 +1204,8 @@
         "learned": "Two groups up the coast share a minibus. I have asked whether we could too.",
         "goalId": null,
         "fromEvent": false,
-        "files": []
+        "files": [],
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000133",
@@ -1210,7 +1219,8 @@
         "learned": "Explaining our rota made me see how much of it lives in my head. We wrote it down together.",
         "goalId": null,
         "fromEvent": false,
-        "files": []
+        "files": [],
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000134",
@@ -1224,7 +1234,8 @@
         "learned": "",
         "goalId": null,
         "fromEvent": false,
-        "files": []
+        "files": [],
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000135",
@@ -1238,7 +1249,8 @@
         "learned": "They let people choose for themselves, and waste half of what we do.",
         "goalId": null,
         "fromEvent": false,
-        "files": []
+        "files": [],
+        "updatedAt": "2026-12-01T09:00:00.000Z"
       }
     ]
   },
@@ -1335,6 +1347,10 @@
     ],
     "renewalAsked": false,
     "canRenew": false,
+    "leaving": {
+      "paid": [],
+      "places": []
+    },
     "places": [
       {
         "id": "00000000-0000-4000-8000-000000000141",
@@ -1445,6 +1461,10 @@
     ],
     "renewalAsked": true,
     "canRenew": false,
+    "leaving": {
+      "paid": [],
+      "places": []
+    },
     "places": [],
     "listed": true,
     "certificate": true,
@@ -1476,6 +1496,7 @@
       "late": 6,
       "over": 3,
       "overdue": 21,
+      "paidAhead": 0,
       "attendance": 0,
       "reviews": 5,
       "noContact": 0
@@ -1819,7 +1840,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000164",
@@ -1842,7 +1865,9 @@
         "answer": "",
         "note": "",
         "decidedBy": "Callum Armstrong",
-        "decidedAt": "2026-12-13T12:00:00.000Z"
+        "decidedAt": "2026-12-13T12:00:00.000Z",
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000165",
@@ -1865,7 +1890,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000166",
@@ -1888,7 +1915,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000169",
@@ -1911,7 +1940,9 @@
         "answer": "Could you add a line on what you took from the conference? The hours are fine.",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000170",
@@ -1934,7 +1965,9 @@
         "answer": "",
         "note": "",
         "decidedBy": "Callum Armstrong",
-        "decidedAt": "2026-12-13T12:00:00.000Z"
+        "decidedAt": "2026-12-13T12:00:00.000Z",
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000173",
@@ -1957,7 +1990,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000174",
@@ -1980,7 +2015,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000177",
@@ -2003,7 +2040,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000180",
@@ -2026,7 +2065,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000183",
@@ -2049,7 +2090,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       },
       {
         "id": "00000000-0000-4000-8000-000000000186",
@@ -2072,7 +2115,9 @@
         "answer": "",
         "note": "",
         "decidedBy": null,
-        "decidedAt": null
+        "decidedAt": null,
+        "sentBack": null,
+        "pointedOut": []
       }
     ]
   },

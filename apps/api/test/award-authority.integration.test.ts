@@ -7,15 +7,22 @@
 // approves, one a board decides that names the board's decision, one no
 // rule covers, and a change that sends an award back for approval.
 
-import type { DecisionList, ReleaseResult } from '@pixel-scientists/grants/contracts';
+import {
+  awardMessages,
+  type Award,
+  type DecisionList,
+  type ReleaseResult,
+} from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { addOrganisation } from '../../../packages/db/test/party/fixtures.ts';
 import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { addActor } from './approvals-support.ts';
 import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { switchModule } from './modules-on.ts';
 import { answer, type Problem } from './programme-api.ts';
 import type { Member } from './settings-api.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -32,8 +39,8 @@ let trustees: string;
 type Authority = NonNullable<DecisionList['submissions'][number]['authority']>;
 
 /** A programme manager of tenant A with a session the database knows. */
-async function signedIn(): Promise<Member> {
-  const actor = await addActor(t.tenantA, ['programme_manager']);
+async function signedIn(roles: readonly string[] = ['programme_manager']): Promise<Member> {
+  const actor = await addActor(t.tenantA, roles);
   return {
     userId: actor.userId,
     membershipId: actor.id,
@@ -62,6 +69,7 @@ async function aBoardDecision(
   boardId: string,
   title: string,
   decidedOn = '2026-12-01',
+  more: Record<string, unknown> = {},
 ): Promise<string> {
   return asMigrator((client) =>
     insertRow(client, 'governance.decision_record', {
@@ -72,6 +80,7 @@ async function aBoardDecision(
       decided_on: decidedOn,
       created_by: t.managerA.membershipId,
       updated_by: t.managerA.membershipId,
+      ...more,
     }),
   );
 }
@@ -345,6 +354,19 @@ describe('an award under delegated authority', () => {
     expect(mismatch.statusCode).toBe(409);
     expect(mismatch.json<Problem>().detail).toMatch(/decision of the Trustees/);
 
+    await expectOlderCopyRefused<
+      { submissions: { submissionId: string; decision: { updatedAt: string } | null }[] },
+      { updatedAt?: string }
+    >(t, {
+      member: recorder,
+      url: `${path}/board-decision`,
+      read: `/console/rounds/${roundId}/decisions`,
+      bodies: [{ boardDecisionId: since }, { boardDecisionId: null }],
+      timeOf: ({ submissions }) =>
+        submissions.find(({ submissionId }) => submissionId === a)?.decision?.updatedAt,
+      savedAt: ({ updatedAt }) => updatedAt,
+    });
+
     const linked = await answer<Authority>(
       t.send(recorder, 'PUT', `${path}/board-decision`, { boardDecisionId: theirs }),
     );
@@ -353,14 +375,73 @@ describe('an award under delegated authority', () => {
       ready: true,
       boardDecision: { id: theirs, board: 'Grants committee' },
     });
-    const [event] = await t.events<{ changes: Record<string, { after: unknown }> }>(
+    const named = await t.events<{ changes: Record<string, { after: unknown }> }>(
       'grants.decision.board_decision_named',
       [(await t.decisions<{ id: string }>('application_id = $1', [a]))[0]?.id ?? ''],
     );
-    expect(event?.changes['grants.decision.board_decision_id']?.after).toBe(theirs);
+    expect(named.at(-1)?.changes['grants.decision.board_decision_id']?.after).toBe(theirs);
 
     const released = await answer<ReleaseResult>(t.release(roundId, chosen(a), recorder));
     expect(released.released).toBe(1);
+  });
+
+  it('is not released on a decision that approved nothing, or is about somebody else', async () => {
+    const { roundId, a } = await aRound();
+    await answer(t.record(a, accepted(12_000), recorder));
+    const path = `/console/submissions/${a}/decision`;
+    const { rows } = await asMigrator((client) =>
+      client.query<{ organisation_id: string }>(
+        'SELECT organisation_id FROM grants.application WHERE id = $1',
+        [a],
+      ),
+    );
+    const applicant = rows[0]?.organisation_id;
+    const another = await asMigrator((client) => addOrganisation(client, t.tenantA));
+    const about = async (decisionId: string, organisationId?: string) => {
+      await asMigrator((client) =>
+        insertRow(client, 'governance.decision_subject', {
+          tenant_id: t.tenantA.id,
+          decision_id: decisionId,
+          organisation_id: organisationId,
+        }),
+      );
+      return decisionId;
+    };
+    const deferred = await aBoardDecision(committee, 'Put off', undefined, { outcome: 'Deferred' });
+    const lost = await aBoardDecision(committee, 'Lost', undefined, {
+      votes_for: 1,
+      votes_against: 4,
+      votes_abstained: 0,
+    });
+    const others = await about(await aBoardDecision(committee, 'For another applicant'), another);
+    const theirs = await about(await aBoardDecision(committee, 'For this applicant'), applicant);
+
+    const { boardDecisions } = await answer<{ boardDecisions: { id: string }[] }>(
+      t.send(recorder, 'GET', `${path}/board-decisions`),
+    );
+    const listed = boardDecisions.map(({ id }) => id);
+    expect(listed).toContain(theirs);
+    for (const id of [deferred, lost, others]) {
+      expect(listed).not.toContain(id);
+      const refused = await t.send(recorder, 'PUT', `${path}/board-decision`, {
+        boardDecisionId: id,
+      });
+      expect(refused.statusCode).toBe(409);
+    }
+    expect(
+      await answer<Authority>(
+        t.send(recorder, 'PUT', `${path}/board-decision`, { boardDecisionId: theirs }),
+      ),
+    ).toMatchObject({ state: 'board_linked', ready: true });
+
+    // Corrected in Governance since it was named, it no longer approves the award.
+    await asMigrator((client) =>
+      client.query("UPDATE governance.decision_record SET outcome = 'Not approved' WHERE id = $1", [
+        theirs,
+      ]),
+    );
+    expect(await authorityOf(roundId, a)).toMatchObject({ state: 'board', ready: false });
+    expect((await t.release(roundId, chosen(a), recorder)).statusCode).toBe(409);
   });
 
   it('is not released where no rule in force covers the amount', async () => {
@@ -401,6 +482,61 @@ describe('an award under delegated authority', () => {
     const again = await answer<Authority>(t.send(recorder, 'POST', path));
     expect(again).toMatchObject({ state: 'waiting' });
     expect(again.requestId).not.toBe(requestId);
+  });
+
+  it('tells whoever reads a raise that it is past what they may approve (#1074)', async () => {
+    const { a } = await aRound();
+    await answer(t.record(a, accepted(4_000), recorder));
+    // The rules are for awards, and none is for variations.
+    const asked = await answer<Award>(
+      t.send(recorder, 'POST', `/console/submissions/${a}/variations`, {
+        reason: 'Synthetic: a raise.',
+        awardMinor: 8_000_00,
+        payments: [],
+      }),
+    );
+    expect(asked.variations[0]?.past).toMatchObject({ authority: true });
+    // The panel holds the authority for £8,000.
+    const seen = await answer<Award>(t.send(panel, 'GET', `/console/submissions/${a}/award`));
+    expect(seen.variations[0]?.past?.authority ?? false).toBe(false);
+  });
+
+  it('stops a raise being approved past the authority of whoever approves, but for an administrator', async () => {
+    const raised = async () => {
+      const { a } = await aRound();
+      await answer(t.record(a, accepted(4_000), recorder));
+      const { variations } = await answer<Award>(
+        t.send(recorder, 'POST', `/console/submissions/${a}/variations`, {
+          reason: 'Synthetic: a raise.',
+          awardMinor: 8_000_00,
+          payments: [],
+        }),
+      );
+      return (member: Member, action = 'approve') =>
+        t.send(
+          member,
+          'POST',
+          `/console/submissions/${a}/variations/${variations[0]?.id ?? ''}/${action}`,
+          action === 'approve' ? undefined : { reasonCode: 'outside_policy' },
+          'console',
+          new Date(),
+        );
+    };
+    const settle = await raised();
+    // Programme managers hold the authority for £5,000, and no more.
+    const beyond = await signedIn();
+    const refused = await settle(beyond);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json<{ detail: string }>().detail).toBe(awardMessages.raisePastAuthority);
+    // The panel holds the authority for £8,000.
+    expect((await answer<Award>(settle(panel))).awardMinor).toBe(8_000_00);
+
+    const administrator = await signedIn(['tenant_admin', 'programme_manager']);
+    const again = await raised();
+    expect((await answer<Award>(again(administrator))).awardMinor).toBe(8_000_00);
+    // Turning one down is anybody's who approves variations.
+    const third = await raised();
+    expect((await answer<Award>(third(beyond, 'reject'))).awardMinor).toBe(4_000_00);
   });
 
   it('the database refuses to release an award whose request is not approved', async () => {

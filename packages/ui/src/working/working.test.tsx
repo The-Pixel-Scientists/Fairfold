@@ -344,7 +344,7 @@ describe('PartyField', () => {
     await userEvent.type(await screen.findByRole('combobox', { name: 'Donor' }), 'tide');
     await userEvent.click(await screen.findByRole('option', { name: /Tideline Trust/ }));
     expect(screen.queryByRole('combobox')).toBeNull();
-    expect(asked).toEqual([{ term: 'tide', modules: ['party'] }]);
+    expect(asked).toEqual([{ term: 'tide' }]);
     await userEvent.click(screen.getByRole('button', { name: /^Change/ }));
     expect(screen.getByRole('combobox', { name: 'Donor' })).toBeTruthy();
   });

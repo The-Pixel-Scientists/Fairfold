@@ -297,7 +297,7 @@ function PromiseView({ loaded }: { loaded: PromiseRecord }) {
           </p>
         )}
       </Panel>
-      <RecordHistory load={loadHistory} what="this promise" />
+      <RecordHistory load={loadHistory} what="this promise" currency={promise.currency} />
       {stopping && (
         <StopDialog
           promise={promise}

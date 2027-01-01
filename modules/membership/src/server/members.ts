@@ -22,6 +22,7 @@ import type {
   PartyMembership,
   Term,
 } from '../contracts/index.ts';
+import { formatWhen } from '../contracts/index.ts';
 import { applicationReads } from './application-rows.ts';
 import { eventReads } from './event-reads.ts';
 import { billing } from './billing.ts';
@@ -43,6 +44,8 @@ import {
 } from './context.ts';
 import { certificates, hasCertificate } from './certificates.ts';
 import { doneIn } from './development-reads.ts';
+import { leavingReads } from './leaving.ts';
+import { aboutCaller } from './own.ts';
 import {
   atStanding,
   dueToRenew,
@@ -101,6 +104,7 @@ export function memberHandlers(deps: MembershipDependencies) {
   const reads = memberReads(deps);
   const certificate = certificates(deps);
   const events = eventReads(deps);
+  const leaving = leavingReads(deps);
   const bills = billing(deps);
   const { summaries: applicationSummaries, applicationRows } = applicationReads(deps);
   const { withdrawOpen } = withdrawing(deps);
@@ -181,6 +185,7 @@ export function memberHandlers(deps: MembershipDependencies) {
         !renewalAsked &&
         canRenewNow(latestOf(row), at.today, rules?.renew_days ?? 0),
       places: await events.placesOf(tx, deps.people, memberId, 20),
+      leaving: await leaving(tx, memberId, at.today),
       listed: listed?.shown ?? false,
       certificate: summary.party.current && hasCertificate(row, rules, at.today),
       development:
@@ -451,6 +456,11 @@ export function memberHandlers(deps: MembershipDependencies) {
     await gradeFor(tx, body.gradeId, body.kind);
     await checkParty(tx, body);
     checkTerm(await todayFor(tx), body);
+    // They apply on the portal, as anyone does, and somebody else answers.
+    const self = await deps.personFor(tx, context.session.userId);
+    if (self !== null && (body.partyId === self || body.contactIds.includes(self))) {
+      throw refuse('ownRecord');
+    }
     if ((await heldFor(tx, body.kind, body.partyId)) !== null) {
       throw field('partyId', 'alreadyMember');
     }
@@ -584,6 +594,7 @@ export function memberHandlers(deps: MembershipDependencies) {
   }: Args<OnMember & { body: { gradeId: string } }>): Promise<Member> {
     const row = await reads.hold(tx, input.params.memberId);
     if (row.status !== 'member') throw refuse('notMember');
+    if ((await aboutCaller(deps)(tx, context, [row])).size > 0) throw refuse('ownRecord');
     const grade = await gradeFor(tx, input.body.gradeId, partyIdOf(row).kind);
     if (grade.id === row.grade_id) throw field('gradeId', 'sameGrade');
     await changeGrade(tx, context, row, grade);
@@ -606,10 +617,22 @@ export function memberHandlers(deps: MembershipDependencies) {
     // A term still to come goes. What was paid for it stays on the record, for staff to refund.
     const ahead = await db
       .selectFrom('membership.term')
-      .select('id')
+      .select((eb) => [
+        'id',
+        eb.cast<string>('starts_on', 'text').as('starts'),
+        eb.cast<string | null>('ends_on', 'text').as('ends'),
+      ])
       .where('member_id', '=', row.id)
       .where('starts_on', '>', how.on)
+      .orderBy('starts_on')
       .execute();
+    const ending = await db
+      .selectFrom('membership.term')
+      .select((eb) => eb.cast<string | null>('ends_on', 'text').as('ends'))
+      .where('member_id', '=', row.id)
+      .where('starts_on', '<=', how.on)
+      .where((eb) => eb.or([eb('ends_on', 'is', null), eb('ends_on', '>', how.on)]))
+      .executeTakeFirst();
     if (ahead.length > 0) {
       const ids = ahead.map((term) => term.id);
       await db
@@ -647,7 +670,23 @@ export function memberHandlers(deps: MembershipDependencies) {
     await context.audit.record({
       action: how.status === 'left' ? 'membership.member.left' : 'membership.member.lapsed',
       entityId: row.id,
-      changes: { 'membership.member.status': { before: row.status, after: how.status } },
+      changes: {
+        'membership.member.status': { before: row.status, after: how.status },
+        'membership.member.ended_on': { after: how.on },
+        ...(ending === undefined
+          ? {}
+          : { 'membership.term.ends_on': { before: ending.ends ?? 'For life', after: how.on } }),
+        ...(ahead.length === 0
+          ? {}
+          : {
+              'membership.term.starts_on': {
+                before: ahead.map(({ starts, ends }) =>
+                  formatWhen({ startsOn: starts, endsOn: ends, startsTime: null, endsTime: null }),
+                ),
+                after: null,
+              },
+            }),
+      },
     });
   }
 

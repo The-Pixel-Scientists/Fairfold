@@ -802,6 +802,8 @@ export type WordingSettings = z.infer<typeof wordingSettingsSchema>;
 export const wordingSettingsResponseSchema = z.object({
   words: z.array(z.object({ key: wordingKeySchema, text: z.string() })),
   defaultStages: z.array(z.string()),
+  /** When any of the organisation's own settings last changed (ADR 0089). Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 /** A tenant's own words by key; a key it has not set is absent. */

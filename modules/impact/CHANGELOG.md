@@ -4,6 +4,17 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.3
+
+### Fixed
+
+- Progress counts only the results in a target's own dates and programme, so some
+  percentages will be lower than before.
+- A grantee's figure for dates already reported, or before the grant's agreed
+  start, is refused.
+- A page left open while a colleague saved the same record is told so before its
+  own save goes through: an outcome's target and the figures a grantee reports.
+
 ## Up to v1.2.0
 
 ### Added

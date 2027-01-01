@@ -17,6 +17,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -150,6 +151,7 @@ function ServiceDialog({
   const [fields, setFields] = useState<FormFields>(service?.formFields ?? noFormFields);
   const [inUse, setInUse] = useState(service?.inUse ?? true);
   const questions = choices.forms.find(({ id }) => id === formId)?.questions ?? [];
+  const opened = useOpened(service);
   const form = useSubmit(
     FIELDS,
     naming(lastField, async () => {
@@ -169,7 +171,11 @@ function ServiceDialog({
         inUse,
       };
       if (service === null) await call(createCaseService, { body });
-      else await call(updateCaseService, { params: { serviceId: service.id }, body });
+      else {
+        await opened((options) =>
+          call(updateCaseService, { params: { serviceId: service.id }, body }, options),
+        );
+      }
       onSaved();
     }),
   );

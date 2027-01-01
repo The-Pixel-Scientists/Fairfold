@@ -56,6 +56,7 @@ describe('engage routes', () => {
       'getStory',
       'getStoryHistory',
       'getStoryPicture',
+      'getTemplateHistory',
       'listAttendance',
       'listAudienceOptions',
       'listDeliveries',

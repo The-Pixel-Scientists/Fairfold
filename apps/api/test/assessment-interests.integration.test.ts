@@ -6,7 +6,7 @@
 // so; never chosen automatically; and nothing checked where Governance is off.
 
 import { registerDefaults } from '@pixel-scientists/governance/contracts';
-import type { Assigned, ReviewerPool } from '@pixel-scientists/grants/contracts';
+import type { Assigned, AssignmentList, ReviewerPool } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { interestRow } from '../../../packages/db/test/governance/fixtures.ts';
@@ -115,5 +115,54 @@ describe('a declared interest', () => {
       reviewersPerSubmission: 1,
     });
     expect([...(await t.assignmentsOf(submissionId)).keys()]).toEqual([t.alan.membershipId]);
+  });
+
+  it('counts through its last day (#1086)', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const { round, submissionId } = await interested({ ended_on: today });
+    await answer<Problem>(assign(round.review.id, submissionId), 409);
+  });
+
+  it('tells whoever chose the reviewer when it is declared afterwards (#1086)', async () => {
+    const { round, submissionId } = await interested({ organisation_id: null });
+    await answer<Assigned>(assign(round.review.id, submissionId));
+    const list = async () =>
+      (
+        await answer<AssignmentList>(
+          t.send(t.managerA, 'GET', `/console/submissions/${submissionId}/assignments`),
+        )
+      ).assignments.map(({ reviewer, interest }) => [reviewer.membershipId, interest]);
+    expect((await list()).map(([, interest]) => interest)).toEqual([false, false]);
+
+    const [person] = await rowsOf<{ id: string; organisation_id: string }>(
+      t.tenantA,
+      `SELECT p.id, a.organisation_id FROM party.person p, grants.application a
+        WHERE p.user_id = $1 AND a.id = $2`,
+      [t.grace.userId, submissionId],
+    );
+    await answer(
+      t.send(t.adminA, 'POST', '/console/declared-interests', {
+        personId: person?.id,
+        organisationId: person?.organisation_id,
+        nature: 'Trustee',
+        summary: 'Synthetic, and never repeated.',
+        declaredOn: new Date().toISOString().slice(0, 10),
+        endedOn: null,
+      }),
+      201,
+    );
+    expect(new Map((await list()) as [string, boolean][]).get(t.grace.membershipId)).toBe(true);
+    const tasks = await rowsOf<{ title: string; assignee_id: string }>(
+      t.tenantA,
+      `SELECT t.title, t.assignee_id FROM app.task t
+         JOIN grants.application_task a ON a.task_id = t.id WHERE a.application_id = $1`,
+      [submissionId],
+    );
+    expect(tasks).toEqual([
+      {
+        title: 'Check who reviews this: a reviewer has declared an interest',
+        assignee_id: t.managerA.membershipId,
+      },
+    ]);
   });
 });

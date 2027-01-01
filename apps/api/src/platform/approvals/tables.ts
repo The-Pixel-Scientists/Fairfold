@@ -21,6 +21,7 @@ export type ApprovalTables = {
     version: number;
     document: { __select__: unknown; __insert__: string; __update__: never };
     created_by: string;
+    created_at: Generated<Date>;
   };
   'app.workflow_definition': {
     tenant_id: string;
@@ -64,5 +65,6 @@ export type ApprovalTables = {
     created_at: Date;
   };
   'app.membership': { id: string; roles: string[] };
+  'party.person': { id: string; user_id: string | null };
   'app.team_member': { team_id: string; membership_id: string; removed_at: Date | null };
 };

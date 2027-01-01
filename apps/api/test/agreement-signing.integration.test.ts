@@ -185,7 +185,13 @@ describe('an agreement two people sign', () => {
     expect(done.agreement?.state).toBe('accepted');
     // Whoever offered it hears that it can be paid (#801).
     expect(told()).toMatchObject([
-      { subject: expect.stringContaining('has accepted its grant agreement') as string },
+      {
+        subject: expect.stringContaining('has accepted its grant agreement') as string,
+        // The submission is where its payments are (#1151).
+        text: expect.stringMatching(
+          new RegExp(`https://console\\.invalid/[a-z0-9-]+/submissions/${id}$`),
+        ) as string,
+      },
     ]);
     expect(done.agreement?.signatures.map(({ role, counts }) => [role, counts])).toEqual([
       ['Chair of trustees', true],
@@ -307,8 +313,33 @@ describe('an agreement two people sign', () => {
       signatures: [],
       earlier: [{ role: 'Chair' }],
     });
+    const first = back.agreement?.terms ?? '';
+    await answer(
+      t.send(t.managerA, 'PUT', staff(other.id, '/agreement'), {
+        terms: 'Synthetic: other terms.',
+        signaturesNeeded: 1,
+      }),
+    );
     const anew = await answer<Award>(post(other.id, '/agreement/offer'));
     expect(anew.agreement?.signatures).toEqual([]);
+    // What was offered and signed first is kept, for staff and for the grantee (#1075).
+    const before = [
+      { offer: 1, terms: first, signaturesNeeded: 2, signatures: [{ role: 'Chair' }] },
+    ];
+    expect(anew.agreement?.earlierOffers).toMatchObject(before);
+    expect((await agreementFor(t.ann, other.id)).agreement?.earlierOffers).toMatchObject(before);
+    expect(
+      (await t.applicantMessages(other.id)).filter(({ body }) =>
+        body.includes('Its terms have changed since we last offered it.'),
+      ),
+    ).toHaveLength(1);
+    const saved = await t.rows<{ changes: object }>(
+      `SELECT changes FROM app.audit_event
+        WHERE entity_id = $1 AND action = 'grants.application.agreement_saved'
+          AND changes ? 'grants.agreement.terms'`,
+      [other.id],
+    );
+    expect(saved).toHaveLength(1);
   });
 
   it('is given to what each payment depends on and what each condition holds back (#800)', async () => {
@@ -522,5 +553,30 @@ describe('how many people sign a new agreement', () => {
     ).toBe(3);
     // Left out, it stays as it was written.
     expect((await written({ terms: 'Three.' })).agreement?.signaturesNeeded).toBe(3);
+  });
+});
+
+describe('one mailbox', () => {
+  it('takes one signature from one mailbox, whichever account signs', async () => {
+    const { id } = await offered(2);
+    await withBea(id, true);
+    await nameBea();
+    await signAsShown(t.ann, id, 'Chair');
+    const setBea = (email: string) =>
+      t.rows('UPDATE party.person SET email = $1 WHERE tenant_id = $2 AND user_id = $3', [
+        email,
+        t.tenantA.id,
+        bea.userId,
+      ]);
+    const [ann] = await t.rows<{ email: string }>(
+      'SELECT email FROM party.person WHERE tenant_id = $1 AND user_id = $2',
+      [t.tenantA.id, t.ann.userId],
+    );
+    await setBea((ann?.email ?? '').replace('@', '+bea@'));
+    const { reads } = await agreementFor(bea, id);
+    await refused(sign(bea, id, { role: 'Treasurer', reads }), awardMessages.alreadySigned);
+    await setBea(bea.email ?? '');
+    const signed = await signAsShown(bea, id, 'Treasurer');
+    expect(signed.agreement?.state).toBe('accepted');
   });
 });

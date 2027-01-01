@@ -59,7 +59,7 @@ import { Gate } from './Page.tsx';
 import { CLAIMS_PATH, VOLUNTEERS_PATH } from './paths.ts';
 import { nameOf, VolunteerLink } from './PersonName.tsx';
 import { ReceiptLink, Receipts } from './Receipts.tsx';
-import { claimWords } from './words.ts';
+import { claimWarningWords, claimWords } from './words.ts';
 
 interface DialogProps {
   claim: Claim;
@@ -250,12 +250,12 @@ const columnsIn = (currency: string): readonly Column<ClaimItem>[] => [
   },
 ];
 
-function History({ claimId }: { claimId: string }) {
+function History({ claimId, currency }: { claimId: string; currency: string }) {
   const load = useCallback(
     (query: RecordHistoryQuery) => call(getExpenseClaimHistory, { params: { claimId }, query }),
     [claimId],
   );
-  return <RecordHistory load={load} what="this claim" />;
+  return <RecordHistory load={load} what="this claim" currency={currency} />;
 }
 
 type Asking = 'check' | 'return' | 'pay' | 'approve' | 'refuse' | 'take-back';
@@ -367,6 +367,17 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
           )}
         </Notice>
       )}
+      {!changing && claim.warnings.length > 0 && (
+        <Notice tone="warning" title="Look at these before you go on">
+          <ul className="list-disc pl-5">
+            {claim.warnings.map(({ kind, line }, index) => (
+              <li key={index}>
+                {line === null ? claimWarningWords[kind] : `${line}. ${claimWarningWords[kind]}`}
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      )}
       {changing ? (
         <Panel title="Change the claim">
           <ClaimForm
@@ -390,6 +401,27 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
           {claim.note !== '' && (
             <p className="mt-4 max-w-prose whitespace-pre-line text-ink">{claim.note}</p>
           )}
+        </Panel>
+      )}
+      {claim.before !== null && (
+        <Panel title="What it said before it was sent back">
+          <div className="flex max-w-prose flex-col gap-2 text-ink">
+            {claim.before.lines.length === 0 ? (
+              <p>The items are as they were.</p>
+            ) : (
+              <ul className="list-disc pl-5">
+                {claim.before.lines.map((line, index) => (
+                  <li key={index}>{line}</li>
+                ))}
+              </ul>
+            )}
+            {claim.before.returnNote !== '' && (
+              <p className="whitespace-pre-line">{`Why it was sent back: ${claim.before.returnNote}`}</p>
+            )}
+            <p className="text-sm text-muted">
+              {`Changed on ${formatInstantDay(claim.before.changedAt, timeZone)}`}
+            </p>
+          </div>
         </Panel>
       )}
       <Receipts
@@ -432,7 +464,7 @@ function ClaimView({ initial, settings }: { initial: Claim; settings: Settings }
           ]}
         />
       </Panel>
-      <History key={claim.updatedAt} claimId={claim.id} />
+      <History key={claim.updatedAt} claimId={claim.id} currency={claim.currency} />
       {asking === 'check' && (
         <CheckDialog {...dialog} onSaved={saved('Checked. Someone else can approve it now.')} />
       )}

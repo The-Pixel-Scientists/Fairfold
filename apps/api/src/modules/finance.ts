@@ -17,6 +17,9 @@ import { randomUUID } from 'node:crypto';
 
 import { financeRoutes } from '@pixel-scientists/finance/contracts';
 import {
+  accountsCodesChange,
+  accountsLinkChange,
+  accountsMappingChange,
   financeErasure,
   financeHandlers,
   financeSubjectData,
@@ -24,13 +27,16 @@ import {
   financeWarehouse,
   owedTasks,
   paymentTasks,
+  referenceChange,
 } from '@pixel-scientists/finance/server';
 
 import type { ModuleSettings } from '../config.ts';
 import { recordHistory } from '../platform/audit-log/index.ts';
 import { memberNames } from '../platform/members/names.ts';
+import { membersWith } from '../platform/members.ts';
 import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
+import { changeOf } from '../routes/stale.ts';
 import { accountsJobs, accountsParts } from './finance-accounts.ts';
 import { financeRepoint } from './finance-repoint.ts';
 import { organisationName, owedEmailJob, owedGrants, owedPeople } from './finance-owed.ts';
@@ -38,6 +44,7 @@ import { grantsLedgerSources } from './grants-payments.ts';
 import { bankDetailsVault, sha256, type BankDetailKeys } from './finance-seal.ts';
 import { settingsChange } from './last-changes.ts';
 import { partyLabels } from './party-labels.ts';
+import { sanctionsMatches } from './sanctions-matches.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** The keys as the module takes them: each version's secret in the clear, in this process alone. */
@@ -67,7 +74,9 @@ export const financeComposition: ModuleFactory = (deps) => {
     people: owedPeople(jobs),
     accounts: accountsParts(deps),
     memberNames,
+    membersWith,
     organisationName,
+    sanctionsMatches,
   });
 
   /** A change to money owed asked for twice answers with it as it stands. */
@@ -139,11 +148,19 @@ export const financeComposition: ModuleFactory = (deps) => {
       }),
       route(financeRoutes.unmatchBankLine, handlers.unmatchBankLine),
       route(financeRoutes.getPayeeReference, handlers.getPayeeReference),
-      route(financeRoutes.setPayeeReference, handlers.setPayeeReference),
+      route(financeRoutes.setPayeeReference, handlers.setPayeeReference, referenceChange('payee')),
       route(financeRoutes.getPaymentReference, handlers.getPaymentReference),
-      route(financeRoutes.setPaymentReference, handlers.setPaymentReference),
+      route(
+        financeRoutes.setPaymentReference,
+        handlers.setPaymentReference,
+        referenceChange('payment'),
+      ),
       route(financeRoutes.getLedgerLayout, handlers.getLedgerLayout),
-      route(financeRoutes.setLedgerLayout, handlers.setLedgerLayout),
+      route(
+        financeRoutes.setLedgerLayout,
+        handlers.setLedgerLayout,
+        settingsChange('finance.ledger_layout'),
+      ),
       route(financeRoutes.exportLedger, handlers.exportLedger),
       ...recordTaskRouteList(
         { list: financeRoutes.listPaymentTasks, add: financeRoutes.addPaymentTask },
@@ -164,7 +181,7 @@ export const financeComposition: ModuleFactory = (deps) => {
           handlers.getOwed({ tx, context, input: { params: { owedId: platform.created(id) } } }),
       }),
       route(financeRoutes.getOwed, handlers.getOwed),
-      route(financeRoutes.changeOwed, handlers.changeOwed),
+      route(financeRoutes.changeOwed, handlers.changeOwed, changeOf('finance.owed', 'owedId')),
       route(financeRoutes.getOwedHistory, recordHistory('finance.owed', 'owedId')),
       route(financeRoutes.planOwed, handlers.planOwed, owedReplay),
       route(financeRoutes.receiveOwed, handlers.receiveOwed, owedReplay),
@@ -187,14 +204,22 @@ export const financeComposition: ModuleFactory = (deps) => {
       route(financeRoutes.createAccountsLink, handlers.createAccountsLink, {
         replay: ({ tx, context }) => handlers.getAccountsOverview({ tx, context, input: {} }),
       }),
-      route(financeRoutes.setAccountsCredentials, handlers.setAccountsCredentials),
+      route(
+        financeRoutes.setAccountsCredentials,
+        handlers.setAccountsCredentials,
+        accountsLinkChange('credentials'),
+      ),
       route(financeRoutes.startAccountsSignIn, handlers.startAccountsSignIn),
       route(financeRoutes.finishAccountsSignIn, handlers.finishAccountsSignIn),
-      route(financeRoutes.setAccountsSettings, handlers.setAccountsSettings),
+      route(
+        financeRoutes.setAccountsSettings,
+        handlers.setAccountsSettings,
+        accountsLinkChange('settings'),
+      ),
       route(financeRoutes.endAccountsLink, handlers.endAccountsLink),
       route(financeRoutes.refreshAccountsLink, handlers.refreshAccountsLink),
       route(financeRoutes.getAccountsChoices, handlers.getAccountsChoices),
-      route(financeRoutes.setAccountsMapping, handlers.setAccountsMapping),
+      route(financeRoutes.setAccountsMapping, handlers.setAccountsMapping, accountsMappingChange),
       route(financeRoutes.listAccountsReady, handlers.listAccountsReady),
       route(financeRoutes.sendAccountsRecords, handlers.sendAccountsRecords),
       route(financeRoutes.leaveOutAccountsRecords, handlers.leaveOutAccountsRecords),
@@ -208,8 +233,15 @@ export const financeComposition: ModuleFactory = (deps) => {
       route(financeRoutes.putBackAccountsRecord, handlers.putBackAccountsRecord),
       route(financeRoutes.putRightAccountsRecord, handlers.putRightAccountsRecord),
       // A list of a few thousand codes with their names.
-      route(financeRoutes.setAccountsCodes, handlers.setAccountsCodes, { bodyLimit: 1_000_000 }),
-      route(financeRoutes.setAccountsLayout, handlers.setAccountsLayout),
+      route(financeRoutes.setAccountsCodes, handlers.setAccountsCodes, {
+        bodyLimit: 1_000_000,
+        ...accountsCodesChange,
+      }),
+      route(
+        financeRoutes.setAccountsLayout,
+        handlers.setAccountsLayout,
+        accountsLinkChange('layout'),
+      ),
       route(financeRoutes.listAccountsFiles, handlers.listAccountsFiles),
       route(financeRoutes.makeAccountsFile, handlers.makeAccountsFile, {
         replay: ({ tx, context, id }) =>

@@ -55,6 +55,8 @@ export const mailLogSettingsSchema = z.strictObject({
   /** The address to copy emails to; null until one is made, or while the server has no domain. */
   address: z.string().nullable(),
   enabled: z.boolean(),
+  /** When the address was last changed, which the next change sends back (ADR 0089). Null until one is made. */
+  updatedAt: timestampSchema.nullable(),
   /** Counts over the last 30 days. */
   lastDays: z.strictObject({
     logged: z.int().nonnegative(),
@@ -153,6 +155,8 @@ export const loggedEmailSchema = z.strictObject({
       matchedBy: z.enum(loggedEmailMatches),
     }),
   ),
+  /** When the grants were last chosen, or the email logged, which a change to them sends back (ADR 0089). */
+  grantsUpdatedAt: timestampSchema,
 });
 
 export type LoggedEmail = z.infer<typeof loggedEmailSchema>;
@@ -194,6 +198,7 @@ export const getMailLog = defineRoute({
 export const changeMailLog = defineRoute({
   ...settings,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/crm/mail-log',
   stepUp: true,
   summary: 'Switch email logging on or off, or make a new logging address',
@@ -244,6 +249,7 @@ export const setLoggedEmailGrants = defineRoute({
   ...email,
   permission: 'crm.records.manage',
   method: 'PUT',
+  refusesStale: true,
   path: '/console/crm/emails/:emailId/grants',
   summary: 'Choose the grants a logged email is attached to',
   body: loggedEmailGrantsSchema,

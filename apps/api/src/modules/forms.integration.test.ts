@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createTestTenant } from '../../../../packages/db/test/tenants.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectOlderCopyRefused, sending } from '../../test/older-copy.ts';
 import {
   answer,
   rowsOf,
@@ -316,6 +317,19 @@ describe('a form', () => {
     expect(event?.changes['forms.form.respondents']).toEqual({
       before: 'signed_in',
       after: 'both',
+    });
+  });
+
+  it('refuses settings and a retention from a copy somebody has changed since (ADR 0089)', async () => {
+    const url = `${FORMS}/${(await aForm()).id}`;
+    await expectOlderCopyRefused(sending(t, t.managerA), {
+      url: `${url}/settings`,
+      read: url,
+      bodies: [settings({ title: 'Renamed once' }), settings({ title: 'Renamed twice' })],
+    });
+    await expectOlderCopyRefused(sending(t, t.adminA, { recentAuthAt: new Date() }), {
+      url: `${url}/retention`,
+      bodies: [{ retentionMonths: 6 }, { retentionMonths: 7 }],
     });
   });
 

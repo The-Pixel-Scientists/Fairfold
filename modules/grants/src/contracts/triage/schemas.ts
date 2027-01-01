@@ -60,6 +60,8 @@ export const labelSchema = z.strictObject({
   name: z.string(),
   colour: labelColourSchema.nullable(),
   archived: z.boolean(),
+  /** When the label itself last changed (ADR 0089). Left out where it is read on an application. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Label = z.infer<typeof labelSchema>;
@@ -78,8 +80,11 @@ export function labelDiff(before: Omit<Label, 'id'> | null, after: Omit<Label, '
 /** A member who owns an application, named from their person record; `name` is null when it has none. */
 const ownerSchema = z.strictObject({ membershipId: idSchema, name: z.string().nullable() });
 
-/** An application's owner after a change, or none. */
-export const ownerAnswerSchema = z.strictObject({ owner: ownerSchema.nullable() });
+/** An application's owner after a change, or none, and when that was last set or cleared (ADR 0089). */
+export const ownerAnswerSchema = z.strictObject({
+  owner: ownerSchema.nullable(),
+  updatedAt: z.iso.datetime().optional(),
+});
 
 export type OwnerAnswer = z.infer<typeof ownerAnswerSchema>;
 

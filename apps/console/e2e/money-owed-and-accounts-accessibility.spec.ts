@@ -86,6 +86,7 @@ const owedDetail = {
   closedBy: null,
   createdAt: '2026-01-22T10:20:00.000Z',
   createdBy: 'Ada Example',
+  updatedAt: '2026-01-22T10:20:00.000Z',
   grant: { id: GRANT, title: 'Warm Rooms', awardedOn: '2026-01-05', path: `/grants/${GRANT}` },
   plans: [
     {
@@ -205,6 +206,9 @@ const accounts = {
     refreshedAt: '2026-12-22T07:00:00.000Z',
     checkedAt: '2026-12-22T07:00:00.000Z',
     createdAt: '2026-04-01T09:00:00.000Z',
+    settingsUpdatedAt: '2026-04-01T09:00:00.000Z',
+    credentialsUpdatedAt: '2026-04-01T09:00:00.000Z',
+    layoutUpdatedAt: '2026-04-01T09:00:00.000Z',
     settings: {
       startOn: '2026-04-01',
       sends: ['awards', 'payments', 'returns', 'repayments', 'owed', 'income'],
@@ -302,6 +306,7 @@ const options = (name: string, first: string) => ({
   options: [{ id: `${name}-1`, name: first, class: null, code: null }],
 });
 const choices = {
+  updatedAt: '2026-12-22T07:00:00.000Z',
   accounts: [
     { id: '300', name: 'Grants awarded', class: 'expense', code: null },
     { id: '840', name: 'Grants payable', class: 'liability', code: null },
@@ -318,6 +323,7 @@ const choices = {
       accountCode: '300',
       incomeAccountCode: null,
       optionId: 'Programme-1',
+      updatedAt: '2026-04-01T09:00:00.000Z',
     },
     {
       subject: 'fund',
@@ -327,6 +333,7 @@ const choices = {
       accountCode: null,
       incomeAccountCode: null,
       optionId: null,
+      updatedAt: '1970-01-01T00:00:00.000Z',
     },
   ],
 };

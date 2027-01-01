@@ -160,6 +160,7 @@ export const updateList = defineRoute({
   ...manage,
   ...list,
   method: 'PATCH',
+  refusesStale: true,
   path: '/console/crm/lists/:listId',
   outside: { carries: 'internal' },
   summary: 'Rename a list or change its description',

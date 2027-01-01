@@ -57,6 +57,7 @@ export const reportScheduleSchema = z.object({
   /** When the next email goes; null while paused. */
   nextSendAt: z.iso.datetime().nullable(),
   lastSentAt: z.iso.datetime().nullable(),
+  updatedAt: z.iso.datetime(),
 });
 
 export type ReportSchedule = z.infer<typeof reportScheduleSchema>;

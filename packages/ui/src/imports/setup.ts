@@ -15,8 +15,11 @@ import {
   type ImportSetup,
 } from '@pixel-scientists/domain/platform';
 
+import { useRef } from 'react';
+
 import { useLoad } from '../data/useLoad.tsx';
 import { useCan } from '../session/SessionProvider.tsx';
+import { hasChanged } from '../tool/useOpened.ts';
 
 const NOTHING: ImportSetup = { sources: [], matchings: [], fields: [] };
 
@@ -82,5 +85,36 @@ export async function sourceIdOf(
   return added.id;
 }
 
-export const saveMatching = (body: ImportMatchingInput) =>
-  call(importRoutes.saveImportMatching, { body });
+/** Sent for a name nobody had saved when the page was read, so that one saved since is not replaced unseen. */
+const NEVER_SAVED = new Date(0).toISOString();
+
+/**
+ * Saves a matching under its name, over any of that kind and name. A
+ * colleague's that was saved since the page was read is refused once, and
+ * replaced if the person saves again (ADR 0089).
+ */
+export function useSaveMatching(
+  matchings: readonly ImportMatching[],
+): (body: ImportMatchingInput) => Promise<ImportMatching> {
+  /** When this page last saved each, or null for one the person has been told about. */
+  const since = useRef(new Map<string, string | null>());
+  const nameOf = ({ kind, name }: { kind: ImportKind; name: string }) =>
+    `${kind} ${name.trim().toLowerCase()}`;
+  return async (body) => {
+    const name = nameOf(body);
+    const read = matchings.find((matching) => nameOf(matching) === name)?.savedAt ?? NEVER_SAVED;
+    const openedAt = since.current.has(name) ? since.current.get(name) : read;
+    try {
+      const saved = await call(
+        importRoutes.saveImportMatching,
+        { body },
+        typeof openedAt === 'string' ? { openedAt } : {},
+      );
+      since.current.set(name, saved.savedAt);
+      return saved;
+    } catch (error) {
+      if (hasChanged(error)) since.current.set(name, null);
+      throw error;
+    }
+  };
+}

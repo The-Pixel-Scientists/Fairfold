@@ -96,6 +96,10 @@ describe(TABLE, { timeout: 30_000 }, () => {
       }
       expect(await attempt(draft({ occurrence: 1 }))).toBe('ok');
       expect(await attempt(review({ occurrence: 2 }))).toBe('ok');
+      // A draft given longer is reminded again before its new deadline (0612).
+      const moved = draft({ moved_to: '2027-03-31' });
+      await insertRow(client, TABLE, moved);
+      expect(await attempt(moved)).toBe('23505');
     }));
 
   it('starts pending, and takes no status, code, count or time from the worker', async () => {

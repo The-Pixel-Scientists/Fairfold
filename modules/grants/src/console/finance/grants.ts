@@ -19,6 +19,7 @@ import type {
   Budget,
   GrantQuery,
   GrantStatus,
+  GrantTotals,
   Payment,
   PaymentSchedule,
   Report,
@@ -64,12 +65,35 @@ export const statusTones: Record<GrantStatus, TagTone> = {
   to_release: 'info',
   agreement: 'warning',
   live: 'success',
+  withdrawn: 'danger',
   closed: 'neutral',
 };
+
+/**
+ * Why Awarded, Paid and Still to pay may not add up, for under the figures
+ * (#1077): what was released, and what was paid back. Null where they do.
+ */
+export function figureNotes(
+  totals: Pick<GrantTotals, 'releasedMinor' | 'repaidMinor'>,
+  currency: string,
+): string | null {
+  const notes = [
+    ...(totals.releasedMinor > 0
+      ? [
+          `${pounds(totals.releasedMinor, currency)} of what was awarded is not to be paid: it was released when grants closed or an offer was withdrawn.`,
+        ]
+      : []),
+    ...(totals.repaidMinor > 0
+      ? [`Paid is before ${pounds(totals.repaidMinor, currency)} that grantees paid back.`]
+      : []),
+  ];
+  return notes.length === 0 ? null : notes.join(' ');
+}
 
 /** Where a grant stands, from what its page reads, as the register works it out. */
 export function statusOf({ award }: Pick<Grant, 'award'>): GrantStatus {
   if (award.closeout !== null) return 'closed';
+  if (award.offerWithdrawn) return 'withdrawn';
   if (!award.released) return 'to_release';
   if (award.agreement !== null && award.agreement.state !== 'accepted') return 'agreement';
   return 'live';
@@ -102,13 +126,45 @@ const lowerFirst = (text: string) =>
 /** Whether an instalment has been paid, by staff's record or by Payments. */
 export const isPaid = (payment: Payment) => payment.paidOn !== null;
 
-/** The first instalment not paid yet. */
-export const nextPayment = (schedule: PaymentSchedule) => schedule.payments.find((p) => !isPaid(p));
+/** Whether an instalment is with Payments, which still has it to pay. */
+const isBeingPaid = ({ paidOn, sent }: Payment) =>
+  paidOn === null && sent !== null && sent.status !== 'cancelled';
+
+/** Whether nothing more is sent on a grant: it is closed, or its offer was withdrawn. */
+export const isOver = (award: Award) => award.closeout !== null || award.offerWithdrawn;
+
+/**
+ * The first instalment not paid yet. Once the grant is over, only one that
+ * Payments still has to pay, as one the bank sent back is (#1132).
+ */
+export const nextPayment = ({ schedule, award }: Pick<Grant, 'schedule' | 'award'>) =>
+  schedule.payments.find((p) => (isOver(award) ? isBeingPaid(p) : !isPaid(p)));
+
+/** What is still to do about payments on a grant that is over: those Payments still has to pay. */
+function leftToPay({ award, schedule }: Pick<Grant, 'award' | 'schedule'>): Step[] {
+  const over = award.closeout === null ? 'the offer is withdrawn' : 'the grant is closed';
+  return schedule.payments.filter(isBeingPaid).map((payment) => {
+    const cameBackOn = payment.sent?.cameBackOn ?? null;
+    return {
+      tone: 'warning',
+      title:
+        cameBackOn === null
+          ? 'A payment is still with Payments'
+          : 'A payment came back from the bank',
+      detail: `${pounds(payment.amountMinor, award.currency)} ${
+        cameBackOn === null ? 'was sent to be paid' : `came back on ${formatDate(cameBackOn)}`
+      }, and is still to be paid although ${over}. Pay it in Payments, or take it back if it is not owed.`,
+      place: 'finance',
+      action: 'See the payment',
+    } satisfies Step;
+  });
+}
 
 /**
  * What needs doing on a grant, most urgent first: late reports, then what
  * blocks money reaching the grantee, then reviews and the rest. `today` is
- * `YYYY-MM-DD`. A closed grant needs nothing.
+ * `YYYY-MM-DD`. A grant that is over needs nothing, but for what Payments
+ * still has to pay.
  */
 export function stepsFor(
   grant: Grant,
@@ -117,7 +173,8 @@ export function stepsFor(
   dayOf: (moment: string) => string = (moment) => moment.slice(0, 10),
 ): Step[] {
   const { award, schedule, reports } = grant;
-  if (award.awardMinor === null || award.closeout !== null) return [];
+  if (award.awardMinor === null) return [];
+  if (isOver(award)) return leftToPay(grant);
   const steps: Step[] = [];
 
   if (!award.released) {
@@ -229,7 +286,7 @@ export function stepsFor(
     }
   }
 
-  const next = nextPayment(schedule);
+  const next = nextPayment(grant);
   if (next !== undefined && next.sent === null) {
     const until = daysBetween(today, next.dueOn);
     const when =
@@ -332,6 +389,7 @@ export function paymentWords(
     }
     return { text: 'With Payments', tone: 'info' };
   }
+  if (payment.held === 'withdrawn') return { text: 'Offer withdrawn', tone: 'neutral' };
   if (payment.held === 'release') return { text: 'Waits for the release', tone: 'neutral' };
   if (payment.held === 'agreement') return { text: 'Waits for the agreement', tone: 'neutral' };
   if (payment.held === 'conditions') return { text: 'Waits for conditions', tone: 'neutral' };

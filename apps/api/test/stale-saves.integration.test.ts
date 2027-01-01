@@ -11,11 +11,13 @@ import { staleProblem, type CallResult } from '@pixel-scientists/domain/api';
 import type { PublicPage } from '@pixel-scientists/engage/contracts';
 import type { Fund, FundInput, SavedFundSettings } from '@pixel-scientists/funds/contracts';
 import type { Form, getFormDraft } from '@pixel-scientists/forms/contracts';
-import type { Policy } from '@pixel-scientists/governance/contracts';
+import type { Meeting, Policy } from '@pixel-scientists/governance/contracts';
 import type { FormVersion, ProgrammeCase } from '@pixel-scientists/grants/contracts';
+import type { Dpia } from '@pixel-scientists/privacy/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { composeModules } from '../src/modules.ts';
+import { tenantChange } from '../src/routes/stale.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
 import { answer, startProgrammeApi, type Problem, type ProgrammeApi } from './programme-api.ts';
@@ -128,6 +130,9 @@ describe('a save from a copy that is out of date', () => {
 const at = (member: Member, url: string, change: object, openedAt: string) =>
   t.send(member, 'PUT', url, change, 'console', null, randomUUID(), { 'opened-at': openedAt });
 
+const approving = (url: string, openedAt: string, change?: object) =>
+  t.send(t.adminA, 'POST', url, change, 'console', null, randomUUID(), { 'opened-at': openedAt });
+
 const isRefused = async (response: ReturnType<typeof at>) => {
   expect(await answer<Problem>(response, 409)).toMatchObject({ type: staleProblem.type });
 };
@@ -162,6 +167,70 @@ it("a policy's draft is refused to the second person who started it, and to one 
   const again = await answer<Policy>(draft('The first, longer.', version));
   expect(again.versions[0]?.body).toBe('The first, longer.');
   await isRefused(draft('The second.', version));
+
+  // Nobody approves words that came after the ones they opened.
+  const current = again.versions[0]?.updatedAt ?? '';
+  const approve = (openedAt: string) =>
+    approving(`${url}/${policy.id}/approve`, openedAt, {
+      approvedOn: again.today,
+      effectiveOn: again.today,
+      decisionId: null,
+    });
+  await isRefused(approve(version));
+  const approved = await answer<Policy>(approve(current));
+  expect(approved.versions[0]?.approvedOn).toBe(again.today);
+});
+
+it("a meeting's minutes and an impact assessment are not approved by somebody who has not read them", async () => {
+  await switchModule(t.tenantA, 'governance');
+  await switchModule(t.tenantA, 'privacy');
+  const send = <T>(method: 'POST' | 'PUT', url: string, change: object, status = 200) =>
+    answer<T>(t.send(t.adminA, method, url, change), status);
+
+  const board = await send<{ id: string }>(
+    'POST',
+    '/console/boards',
+    {
+      name: `Synthetic board ${randomUUID()}`,
+      parentId: null,
+      kind: 'board',
+      description: '',
+      quorum: null,
+    },
+    201,
+  );
+  const about = { title: 'Winter meeting', heldOn: '2026-09-01', location: '', agenda: [] };
+  const planned = await send<Meeting>(
+    'POST',
+    '/console/board-meetings',
+    { boardId: board.id, ...about },
+    201,
+  );
+  const url = `/console/board-meetings/${planned.id}`;
+  const minuted = (minutes: string) =>
+    send<Meeting>('PUT', url, { ...about, status: 'held', minutes });
+  const read = await minuted('Three awards were agreed.');
+  const now = await minuted('No award was agreed.');
+  await isRefused(approving(`${url}/approve-minutes`, read.updatedAt));
+  await answer(approving(`${url}/approve-minutes`, now.updatedAt));
+
+  const body = {
+    title: 'Synthetic assessment',
+    processingActivityIds: [],
+    screening: {},
+    risks: [],
+    dpoAdvice: '',
+  };
+  const opened = await send<Dpia>('POST', '/console/dpias', body, 201);
+  const at = `/console/dpias/${opened.id}`;
+  const advised = await send<Dpia>('PUT', at, {
+    ...body,
+    status: 'in_review',
+    dpoAdvice: 'Do not go ahead.',
+  });
+  const reviewOn = { reviewOn: '2099-01-01' };
+  await isRefused(approving(`${at}/sign-off`, opened.updatedAt, reviewOn));
+  await answer(approving(`${at}/sign-off`, advised.updatedAt, reviewOn));
 });
 
 it("a programme's business case is refused to someone who opened it before it changed", async () => {
@@ -284,14 +353,26 @@ it("a tool's settings are refused to someone who opened them before they changed
 it('every route that refuses one can say when its record last changed', async () => {
   const { routes } = composeModules({ publicTenants: t.database.publicTenants });
   const guarded = routes.filter(({ contract }) => contract.refusesStale === true);
-  expect(guarded.length).toBeGreaterThan(68);
+  expect(guarded.length).toBeGreaterThan(71);
   // An organisation with none of these records, not even a public page.
   await t.database.inTenant(tenantId(t.tenantB.id), async (tx) => {
     for (const { contract, lastChange } of guarded) {
       const params = Object.fromEntries(
         [...contract.path.matchAll(/:(\w+)/g)].map(([, name = '']) => [name, randomUUID()]),
       );
-      expect(await lastChange?.(tx, params), contract.path).toBeNull();
+      const by = {
+        session: { userId: randomUUID(), email: () => Promise.resolve('nobody@example.test') },
+        membershipId: randomUUID(),
+        query: {},
+      };
+      const changed = await lastChange?.(tx, params, { key: 'reviewer' }, by);
+      // What the organisation itself is set up with is there from the start.
+      if (lastChange === tenantChange.lastChange) {
+        expect(changed, contract.path).toBeInstanceOf(Date);
+        continue;
+      }
+      // A shipped role nobody has changed says it never has, so its first change is checked too.
+      expect(changed === null ? 0 : changed?.getTime(), contract.path).toBe(0);
     }
   });
 });

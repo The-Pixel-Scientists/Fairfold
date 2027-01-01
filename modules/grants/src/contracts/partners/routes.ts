@@ -160,6 +160,7 @@ export const changePartner = defineRoute({
   ...change,
   method: 'PUT',
   path: '/console/submissions/:submissionId/partners/:partnerId',
+  refusesStale: true,
   summary: "Change a partner's role, contact, share or note",
   params: onePartner,
   body: partnerChangeSchema,

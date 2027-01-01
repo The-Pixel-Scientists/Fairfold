@@ -115,13 +115,14 @@ const headersOf = (member: Member) =>
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
-const send = (member: Member, method: Method, path: string, body?: object) =>
+const send = (member: Member, method: Method, path: string, body?: object, openedAt?: string) =>
   api.inject({
     method,
     url: `/api${path}`,
     headers: {
       ...headersOf(member),
       ...(method === 'POST' ? { 'idempotency-key': randomUUID() } : {}),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
     },
     ...(body === undefined ? {} : { payload: body }),
   });
@@ -136,6 +137,16 @@ async function refused(member: Member, method: Method, path: string, body?: obje
   const response = await send(member, method, path, body);
   expect(response.statusCode, response.body).toBe(409);
   return response.json<{ detail: string }>().detail;
+}
+
+/** A save from a copy that is out of date is refused; the time the record carries now lets it through. */
+async function savesFrom<T>(member: Member, path: string, body: object, was: string, now: string) {
+  const late = await send(member, 'PUT', path, body, was);
+  expect(late.statusCode, `${path}: ${late.body}`).toBe(409);
+  expect(late.json<{ type: string }>().type).toBe('/problems/record-changed');
+  const saved = await send(member, 'PUT', path, body, now);
+  expect(saved.statusCode, `${path}: ${saved.body}`).toBe(200);
+  return saved.json<T>();
 }
 
 const uploadAs = (member: Member, name: string) =>
@@ -393,6 +404,33 @@ describe('a share, from asking to the copy', () => {
     // Nothing chosen for the first one yet, so it is still the suggestion.
     expect(chosen.documents.map(({ documentId }) => documentId)).toEqual([policy.id, null]);
     expect(chosen.content?.bank).toBeNull();
+
+    // A colleague who opened it before then is told, and what each document's answer was is kept.
+    expect(chosen.updatedAt).not.toBe(share.updatedAt);
+    const again = await savesFrom<Share>(
+      keeper,
+      at,
+      {
+        sections: ['details'],
+        documents: [{ position: 1, documentId: policy.id, notHeld: false }],
+      },
+      share.updatedAt,
+      chosen.updatedAt,
+    );
+    expect(again.documents[1]?.documentId).toBe(policy.id);
+    const field = 'passport.share_document.title';
+    const name = asked.documents[1]?.name ?? '';
+    const changes = (await events(charity, 'passport.share.changed')).map(
+      (event) => (event.changes as Record<string, unknown>)[field],
+    );
+    expect(changes).toContainEqual({
+      before: `${name}: We do not have this`,
+      after: `${name}: Keeping people safe`,
+    });
+    await ok(keeper, 'PUT', at, {
+      sections: ['details', 'people'],
+      documents: [{ position: 1, documentId: null, notHeld: true }],
+    });
   });
 
   it('gives the funder a copy of exactly what was approved, and then its files', async () => {
@@ -409,6 +447,8 @@ describe('a share, from asking to the copy', () => {
       sent: { name: 'Quillfeather Community Trust', numbers: [] },
     };
     expect(answered.otherOrganisation).toEqual(otherOrganisation);
+    const listed = await ok<RequestList>(asker, 'GET', '/console/profile-requests');
+    expect(listed.requests.find(({ id }) => id === request.id)?.mayBeOther).toBe(true);
     const at = `/console/received-profiles/${answered.receivedId ?? ''}`;
     received = await ok<ReceivedProfile>(asker, 'GET', at);
     expect(received).toMatchObject({
@@ -421,6 +461,7 @@ describe('a share, from asking to the copy', () => {
         { title: null, notHeld: true, file: null },
       ],
       newerId: null,
+      earlier: null,
       otherOrganisation,
     });
     expect(JSON.stringify(received)).not.toContain('Not for the funder');
@@ -461,10 +502,17 @@ describe('a share, from asking to the copy', () => {
     const person = await asMigratorIn(funder.id, (client) => addPerson(client, funder));
     const entry = received.people[0]?.id ?? '';
     const at = `/console/received-profiles/${received.id}/people/${entry}`;
-    expect(await ok(asker, 'PUT', at, { personId: person })).toMatchObject({ personId: person });
+    const opened = received.people[0]?.updatedAt ?? '';
+    const matched = await ok<ReceivedProfile['people'][number]>(asker, 'PUT', at, {
+      personId: person,
+    });
+    expect(matched).toMatchObject({ personId: person });
+    await savesFrom(asker, at, { personId: null }, opened, matched.updatedAt);
+    await ok(asker, 'PUT', at, { personId: person });
     expect((await send(asker, 'PUT', at, { personId: chair })).statusCode).toBe(400);
     const [linked] = await events(funder, 'passport.received_person.linked');
     expect(linked?.entity_id).toBe(entry);
+    received = await ok<ReceivedProfile>(asker, 'GET', `/console/received-profiles/${received.id}`);
   });
 
   it('can be asked for again without a code, until the organisation stops the funder', async () => {
@@ -484,7 +532,29 @@ describe('a share, from asking to the copy', () => {
       'GET',
       `/console/received-profiles/${received.id}`,
     );
-    expect(older.newerId).toBe((await readRequest(again.id)).receivedId);
+    const newerId = (await readRequest(again.id)).receivedId ?? '';
+    expect(older.newerId).toBe(newerId);
+
+    // The second copy brings the first beside it, to say what changed (#1093).
+    await copyFiles();
+    const newest = await ok<ReceivedProfile>(asker, 'GET', `/console/received-profiles/${newerId}`);
+    expect(newest.earlier).toMatchObject({
+      id: received.id,
+      receivedAt: received.receivedAt,
+      sections: received.sections,
+      content: received.content,
+      people: [{ name: 'Wilf Tansley', role: 'Chair', isTrustee: true }],
+      documents: [
+        // Both uploads in this test hold the same bytes, and only the date moved.
+        {
+          id: newest.documents[0]?.id,
+          title: 'Keeping people safe',
+          expiresOn: day(200),
+          sameFile: true,
+        },
+        { title: null, notHeld: true, sameFile: false },
+      ],
+    });
 
     const pending = await ok<ProfileRequest>(asker, 'POST', at, {
       purpose: 'Third year',
@@ -634,7 +704,7 @@ describe('who may do what', () => {
 describe('sets of questions', () => {
   it('are kept, renamed and removed by the funder', async () => {
     const at = '/console/profile-request-templates';
-    const added = await ok<{ id: string }>(asker, 'POST', at, {
+    const added = await ok<{ id: string; updatedAt: string }>(asker, 'POST', at, {
       name: 'Small grants',
       ...asked,
       forApplicants: false,
@@ -644,17 +714,23 @@ describe('sets of questions', () => {
       ...asked,
       forApplicants: false,
     });
-    await ok(asker, 'PUT', `${at}/${added.id}`, {
-      name: 'Small grants 2027',
-      ...asked,
-      documents: [],
-      forApplicants: false,
+    const set = { name: 'Small grants 2027', ...asked, documents: [], forApplicants: false };
+    const { updatedAt } = await ok<{ updatedAt: string }>(asker, 'PUT', `${at}/${added.id}`, set);
+    const renamed = { ...set, name: 'Small grants 2028' };
+    await savesFrom(asker, `${at}/${added.id}`, renamed, added.updatedAt, updatedAt);
+    const [changed] = (await events(funder, 'passport.request_template.changed')).filter(
+      ({ changes }) => 'passport.request_template.documents' in (changes as object),
+    );
+    expect(changed?.changes).toMatchObject({
+      'passport.request_template.documents': {
+        before: expect.stringContaining(asked.documents[0]?.name ?? '') as unknown,
+      },
     });
-    expect(await ok(asker, 'GET', at)).toEqual({
+    expect(await ok(asker, 'GET', at)).toMatchObject({
       templates: [
         {
           id: added.id,
-          name: 'Small grants 2027',
+          name: 'Small grants 2028',
           sections: asked.sections,
           documents: [],
           forApplicants: false,

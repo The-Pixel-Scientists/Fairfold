@@ -23,6 +23,7 @@ import { useLoad } from '../data/useLoad.tsx';
 import { asProblem } from '../auth/problems.ts';
 import { useCan } from '../session/SessionProvider.tsx';
 import { dueTone, memberWords, standing, taskDay } from './words.ts';
+import { hasChanged } from '../tool/useOpened.ts';
 import { SaidNotice } from '../working/SaidNotice.tsx';
 
 const BOXES = ['task-title', 'task-assignee', 'task-due', 'task-detail'];
@@ -103,7 +104,11 @@ export function RecordTasksPanel({
     setSaid('');
     setProblem('');
     try {
-      const updated = await call(changeTask, { params: { taskId: task.id }, body: { status } });
+      const updated = await call(
+        changeTask,
+        { params: { taskId: task.id }, body: { status } },
+        task.updatedAt === undefined ? {} : { openedAt: task.updatedAt },
+      );
       if (list !== null) {
         setList({
           ...list,
@@ -113,6 +118,8 @@ export function RecordTasksPanel({
       setSaid(status === 'open' ? 'Task opened again.' : 'Task marked as done.');
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? UNEXPECTED);
+      // Show the task as it is now, and the next press is made from that.
+      if (hasChanged(error)) await load(paramsKey).then(setList, () => undefined);
     }
   }
 

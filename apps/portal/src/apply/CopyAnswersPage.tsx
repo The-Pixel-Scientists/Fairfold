@@ -28,7 +28,6 @@ import {
 import { useCallback, useState } from 'react';
 
 import { callApi } from '../api.ts';
-import { useDraft } from '../party/drafts.ts';
 import { useRead } from '../party/useRead.ts';
 import { applicationPath } from '../paths.ts';
 import { earlierOf, takesAnswers } from './earlier.ts';
@@ -39,6 +38,7 @@ import { ApplyPage, ApplyScreen, Block } from './parts.tsx';
 import type { View } from './parts.tsx';
 import { trackSave } from './reads.ts';
 import { useStatusWord } from './status.tsx';
+import { useKeptAnswers } from './useAutosave.ts';
 import { loadingApplication, nameOf, noApplication, notDraft, placeOf } from './views.tsx';
 
 const TITLE = 'Copy answers from another application';
@@ -76,13 +76,15 @@ function Copying({
   const { id, form, answersVersion } = application;
   const { definition } = form;
   // What they typed in this window and have not saved counts as answered, and is kept.
-  const draft = useDraft<Application['answers']>(`application:${id}`, application.answers);
+  // Not if the application was saved from somewhere else since: the section asks about that.
+  const draft = useKeptAnswers(application);
+  const typed = (draft.moved ? application.answers : draft.values) as Application['answers'];
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState('');
 
   const found = carriedAnswers(
     { definition: from.form.definition, answers: from.answers },
-    { definition, answers: draft.values },
+    { definition, answers: typed },
   );
   const count = Object.keys(found).length;
   const copied = new Set(Object.keys(found));
@@ -92,18 +94,21 @@ function Copying({
     if (pending) return;
     setPending(true);
     setProblem('');
-    const answers = { ...draft.values, ...found } as Application['answers'];
+    const answers = { ...typed, ...found } as Application['answers'];
     const { body, held } = savable(definition, answers, application.answers);
     try {
-      await trackSave(
+      const { answersVersion: saved } = await trackSave(
         id,
         callApi(saveApplicationAnswers, {
           params: { applicationId: id },
           body: { basedOn: answersVersion, answers: body },
         }),
       );
-      if (held.length === 0) draft.discard();
-      else draft.change(answers);
+      if (!draft.moved) {
+        draft.follow(String(saved));
+        if (held.length === 0) draft.discard();
+        else draft.change(answers);
+      }
       onCopied(count);
     } catch (error) {
       setProblem(
@@ -131,7 +136,7 @@ function Copying({
         </p>
         <AnswerView
           sections={sections}
-          visible={visibleFields(definition, { ...draft.values, ...found }).filter((field) =>
+          visible={visibleFields(definition, { ...typed, ...found }).filter((field) =>
             copied.has(field.id),
           )}
           answers={found}

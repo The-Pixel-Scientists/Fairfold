@@ -18,6 +18,7 @@ import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { addMember } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -181,6 +182,39 @@ describe('a progress report', () => {
       actions.map(({ action }) => action.replace('grants.application.progress_report_', '')),
     ).toEqual(['scheduled', 'submitted', 'returned', 'submitted', 'accepted']);
     expect(JSON.stringify(actions)).not.toMatch(/hall|Synthetic/);
+  });
+
+  it('refuses a draft, or a new due date, made from an older copy', async () => {
+    const { id } = await awarded();
+    await answer(
+      t.release(
+        (
+          await t.rows<{ round_id: string }>(
+            'SELECT round_id FROM grants.application WHERE id = $1',
+            [id],
+          )
+        )[0]?.round_id ?? '',
+      ),
+    );
+    const { id: reportId } = await schedule(id, 'Year 1 report', fromToday(5));
+    await expectOlderCopyRefused(t, {
+      member: t.ann,
+      url: minePath(id, `/${reportId}/draft`),
+      read: minePath(id, `/${reportId}`),
+      bodies: [
+        { answers: { f_report: 'Synthetic: the roof is on.' } },
+        { answers: { f_report: 'Synthetic: the roof is off.' } },
+      ],
+    });
+    const moved = (days: number) => ({ dueOn: fromToday(days), reason: 'Synthetic reason.' });
+    await expectOlderCopyRefused<{ reports: { updatedAt?: string }[] }, { updatedAt?: string }>(t, {
+      member: t.managerA,
+      url: staffPath(id, `/${reportId}/due-date`),
+      read: staffPath(id),
+      bodies: [moved(20), moved(30)],
+      timeOf: ({ reports }) => reports[0]?.updatedAt,
+      savedAt: ({ updatedAt }) => updatedAt,
+    });
   });
 
   it('leaves the list of messages waiting once it is sent back or accepted, unless more was written', async () => {

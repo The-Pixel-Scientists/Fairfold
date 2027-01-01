@@ -42,7 +42,6 @@ describe('finding a person', () => {
     expect(link.getAttribute('href')).toBe(`/northfield/settings/subject-access/people/${PARTY}`);
     expect(sent.find(({ key }) => key === SEARCH)?.body).toEqual({
       term: 'amara',
-      modules: ['party'],
       limit: 50,
     });
     expect(window.location.href).not.toMatch(/amara/);

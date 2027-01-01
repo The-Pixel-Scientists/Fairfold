@@ -23,9 +23,9 @@ import { useEffect, useRef, useState } from 'react';
 import { callApi } from '../../api.ts';
 import type { NavigationSession } from '../../shell/navigation.ts';
 import { loadTimeZone } from '../audit-log/loaders.ts';
-import { ConfirmDialog, InviteDialog, RolesDialog } from './ChangeDialogs.tsx';
+import { ConfirmDialog, EndingInvitations, InviteDialog, RolesDialog } from './ChangeDialogs.tsx';
 import type { DialogProps } from './ChangeDialogs.tsx';
-import { displayName, perform } from './change.ts';
+import { displayName, perform, sentBy } from './change.ts';
 import type { Change } from './change.ts';
 import { InvitationsTable, MembersTable } from './MembersTable.tsx';
 import { EMERGENCY_ACCESS_PATH, ROLES_PATH } from './paths.ts';
@@ -114,7 +114,10 @@ function TeamView() {
   const invite = () => {
     setOpen({ kind: 'invite' });
   };
-  const waiting = team?.invitations.length ?? 0;
+  const waiting = team?.invitations.filter(({ ended }) => ended !== true).length ?? 0;
+  const ending = (member: Member) => (
+    <EndingInvitations invitations={sentBy(team?.invitations ?? [], member)} />
+  );
 
   return (
     <>
@@ -185,7 +188,7 @@ function TeamView() {
                 <h2 id="invitations" className="text-lg font-semibold tracking-tight text-ink">
                   Invitations waiting
                 </h2>
-                {waiting === 0 ? (
+                {team.invitations.length === 0 ? (
                   <EmptyState
                     title="No invitations waiting"
                     headingLevel="h3"
@@ -236,6 +239,7 @@ function TeamView() {
                   key={open.member.id}
                   member={open.member}
                   self={open.member.id === selfId}
+                  sent={sentBy(team.invitations, open.member)}
                   {...common}
                 />
               )}
@@ -243,7 +247,12 @@ function TeamView() {
                 <ConfirmDialog
                   {...common}
                   title={`Suspend ${displayName(open.member)}?`}
-                  description={`They will be signed out of ${funder} now, and cannot sign in again until you reinstate them.`}
+                  description={
+                    <>
+                      <p>{`They will be signed out of ${funder} now, and cannot sign in again until you reinstate them.`}</p>
+                      {ending(open.member)}
+                    </>
+                  }
                   submit={`Suspend ${displayName(open.member)}`}
                   change={{ kind: 'suspend', member: open.member }}
                 />
@@ -262,7 +271,12 @@ function TeamView() {
                   {...common}
                   danger
                   title={`Remove ${displayName(open.member)} from the team?`}
-                  description={`They will be signed out of ${funder} now and lose their access. To bring them back, invite them again.`}
+                  description={
+                    <>
+                      <p>{`They will be signed out of ${funder} now and lose their access. To bring them back, invite them again.`}</p>
+                      {ending(open.member)}
+                    </>
+                  }
                   submit={`Remove ${displayName(open.member)}`}
                   change={{ kind: 'remove', member: open.member }}
                 />

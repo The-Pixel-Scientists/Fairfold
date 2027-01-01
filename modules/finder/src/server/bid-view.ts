@@ -26,6 +26,7 @@ import {
   type Tx,
 } from './context.ts';
 import { fileViews } from './files.ts';
+import { budgetTime } from './last-changes.ts';
 import { readSettings } from './setup.ts';
 import { readSignOff, signOffRequired, type PutForward } from './sign-off.ts';
 
@@ -167,6 +168,7 @@ export async function readBid(
       eb.cast<string | null>('b.ends_on', 'text').as('ends_on'),
       'b.created_at',
       'b.updated_at',
+      'b.questions_changed_at',
       'b.reason_id',
       'c.name as reason',
       'b.feedback',
@@ -238,7 +240,9 @@ export async function readBid(
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
     questions,
+    questionsUpdatedAt: iso(row.questions_changed_at),
     budget,
+    budgetUpdatedAt: iso(await budgetTime(tx, bidId)),
     signOff,
     gaps: gapsOf({ ...summary, state, questions, budget, signOff }),
     reason: row.reason_id === null ? null : { id: row.reason_id, name: row.reason ?? '' },

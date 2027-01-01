@@ -31,6 +31,8 @@ export const ACCOUNT_COLUMN = 'user_id';
 /** Subject-path tables the platform leaves out of its tables, and why. */
 export const excludedTables: Readonly<Record<string, string>> = {
   'app.audit_event': 'Read as the export audit events, which name each actor by kind only.',
+  'app.earlier_value':
+    'It names a party, not a member, so the documents contribution reads it (ADR 0141).',
   'app.access_alert': 'An alert names a restricted record, so it is held back as the grant is.',
   'app.break_glass_review': 'A review names a grant, so it is held back as the grant is.',
   'app.break_glass':

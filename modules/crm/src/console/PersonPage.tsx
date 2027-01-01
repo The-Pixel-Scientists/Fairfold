@@ -22,12 +22,14 @@ import type { Column } from '@pixel-scientists/ui';
 import { useState } from 'react';
 
 import { PersonDetailsForm } from './ChangeDetails.tsx';
+import { ContactStops } from './ContactStops.tsx';
 import { ExternalReferences } from './ExternalReferences.tsx';
 import { Gate, useParam } from './Gate.tsx';
 import { loadPerson, loadPersonFields, savePersonFields } from './loaders.ts';
 import { Merges } from './Merges.tsx';
 import { CRM_PATH, organisationPath, personPath } from './paths.ts';
 import { FollowMerge, MergedNotice } from './Record.tsx';
+import { MergeWith } from './duplicates/MergeWith.tsx';
 import { PossibleDuplicates } from './duplicates/PossibleDuplicates.tsx';
 import { usePersonExtensions } from './extensions.tsx';
 import { EmailsPanel } from './emails/EmailsPanel.tsx';
@@ -92,6 +94,7 @@ function Loaded({ personId }: { personId: string }) {
                 eyebrow={
                   record.status === 'archived' ? <Tag tone="neutral">Archived</Tag> : undefined
                 }
+                actions={<MergeWith kind="person" partyId={person.id} status={record.status} />}
               />
               <MergedNotice />
               <PossibleDuplicates partyId={person.id} kind="person" status={record.status} />
@@ -147,6 +150,11 @@ function Loaded({ personId }: { personId: string }) {
                         retry();
                       }
                 }
+              />
+              <ContactStops
+                personId={person.id}
+                active={record.status === 'active'}
+                onStopped={setSaid}
               />
               <Panel title="Contact for">
                 <DataTable

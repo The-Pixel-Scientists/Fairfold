@@ -40,6 +40,9 @@ export function AuditTable({ events, zone, onOpen, onHelp }: AuditTableProps) {
       cell: (event) => (
         <span className={`${wrap} flex flex-col`}>
           {entityLabel(event.entityType)}
+          {event.entityName !== undefined && (
+            <span className="break-words">{event.entityName}</span>
+          )}
           <span className="text-sm text-muted">{entityModule(event.entityType)}</span>
         </span>
       ),

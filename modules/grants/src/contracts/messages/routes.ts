@@ -73,6 +73,9 @@ const staff = {
   scope: 'tenant',
 } as const;
 
+/** Anything that reaches an applicant, or decides what they are shown as having written. */
+const writes = { ...staff, permission: 'grants.applications.message' } as const;
+
 const application = z.strictObject({ applicationId: idSchema });
 
 const submission = z.strictObject({ submissionId: idSchema });
@@ -152,7 +155,7 @@ export const listStaffConversations = defineRoute({
 });
 
 export const startStaffConversation = defineRoute({
-  ...staff,
+  ...writes,
   method: 'POST',
   idempotent: true,
   path: '/console/submissions/:submissionId/conversations',
@@ -172,7 +175,7 @@ export const getStaffConversation = defineRoute({
 });
 
 export const sendStaffMessage = defineRoute({
-  ...staff,
+  ...writes,
   method: 'POST',
   idempotent: true,
   path: '/console/submissions/:submissionId/conversations/:conversationId/messages',
@@ -201,7 +204,7 @@ export const downloadStaffConversationFile = defineRoute({
 });
 
 export const decideHeldEmail = defineRoute({
-  ...staff,
+  ...writes,
   method: 'PUT',
   path: '/console/submissions/:submissionId/conversations/:conversationId/emails/:emailId',
   summary: 'Add a held email to its conversation, or set it aside',

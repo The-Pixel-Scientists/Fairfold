@@ -31,6 +31,7 @@ import {
   useCan,
   type Column,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
@@ -47,7 +48,56 @@ const day = (date: string): string =>
 /** "1 EUR = 0.8512 GBP". */
 const rateWords = (rate: ExchangeRate): string => `1 ${rate.currency} = ${rate.rate} ${rate.base}`;
 
-function CurrencyChoices({ initial }: { initial: CurrencySettings }) {
+/** What went wrong, by field where the API says which, as `rate` for `body.rate`. */
+interface Problems {
+  readonly fields: Readonly<Record<string, string>>;
+  readonly form: string | null;
+}
+
+const NO_PROBLEMS: Problems = { fields: {}, form: null };
+
+function problemsOf(error: unknown, shown: readonly string[]): Problems {
+  const problem = asProblem(error);
+  if (problem === null) return { fields: {}, form: messages.serviceFailed };
+  const named = problem.errors.map(
+    ({ field, message }) => [field.replace(/^body\./, ''), message] as const,
+  );
+  const elsewhere = named.filter(([field]) => !shown.includes(field)).map(([, message]) => message);
+  return {
+    fields: Object.fromEntries(named.filter(([field]) => shown.includes(field))),
+    form: named.length === 0 ? problem.detail : elsewhere.length === 0 ? null : elsewhere.join(' '),
+  };
+}
+
+const loadSettings = () => call(getCurrencySettings, {});
+
+/** Each currency is a line of its own, so that two people adding different ones keep both. */
+const linesOf = (codes: readonly string[]) => codes.map((key) => ({ key }));
+
+const saveCurrencies = keepingOthers<
+  CurrencySettings,
+  { base: string; awards: readonly { readonly key: string }[] }
+>({
+  load: loadSettings,
+  input: ({ base, awardCurrencies }) => ({ base, awards: linesOf(awardCurrencies) }),
+  send: ({ base, awards }, options) =>
+    call(
+      updateCurrencySettings,
+      {
+        body: {
+          base: base as Currency,
+          // The base is always one they award in, whoever chose it.
+          awardCurrencies: [
+            base,
+            ...awards.map(({ key }) => key).filter((code) => code !== base),
+          ] as Currency[],
+        },
+      },
+      options,
+    ),
+});
+
+function CurrencyChoices({ initial, onSaved }: { initial: CurrencySettings; onSaved: () => void }) {
   const [saved, setSaved] = useState(initial);
   const [base, setBase] = useState(initial.base);
   const [chosen, setChosen] = useState<readonly string[]>(initial.awardCurrencies);
@@ -65,18 +115,14 @@ function CurrencyChoices({ initial }: { initial: CurrencySettings }) {
     setProblem(null);
     setDone('');
     try {
-      const answer = await call(updateCurrencySettings, {
-        body: {
-          base: base as Currency,
-          awardCurrencies: [base, ...others] as Currency[],
-        },
-      });
+      const answer = await saveCurrencies(saved, { base, awards: linesOf([base, ...others]) });
       setSaved(answer);
       setBase(answer.base);
       setChosen(answer.awardCurrencies);
       setDone('Currencies saved.');
+      onSaved();
     } catch (error) {
-      setProblem(asProblem(error)?.detail ?? messages.serviceFailed);
+      setProblem(problemsOf(error, []).form);
     } finally {
       setPending(false);
     }
@@ -191,19 +237,20 @@ const historyColumns: readonly Column<ExchangeRate>[] = [
 ];
 
 function Rates({ initial }: { initial: ExchangeRateList }) {
+  const canChoose = useCan('platform.settings.manage');
   const [list, setList] = useState(initial);
   const waiting = list.current.filter(({ rate }) => rate === null).map(({ currency }) => currency);
   const [currency, setCurrency] = useState(waiting[0] ?? list.current[0]?.currency ?? '');
   const [rate, setRate] = useState('');
   const [effectiveOn, setEffectiveOn] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problems, setProblems] = useState(NO_PROBLEMS);
   const [done, setDone] = useState('');
 
   async function record() {
     if (pending) return;
     setPending(true);
-    setProblem(null);
+    setProblems(NO_PROBLEMS);
     setDone('');
     try {
       const saved = await call(recordExchangeRate, {
@@ -217,7 +264,7 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
       setRate('');
       setDone(`Recorded ${rateWords(saved)} from ${day(saved.effectiveOn)}.`);
     } catch (error) {
-      setProblem(asProblem(error)?.detail ?? messages.serviceFailed);
+      setProblems(problemsOf(error, ['currency', 'rate', 'effectiveOn']));
     } finally {
       setPending(false);
     }
@@ -227,8 +274,10 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
     return (
       <SettingsCard title="Exchange rates">
         <p className="text-body text-muted">
-          You award only in {list.base}, so no rates are needed. Add another currency above and its
-          rate is asked for here.
+          You award only in {list.base}, so no rates are needed.{' '}
+          {canChoose
+            ? 'Add another currency above and its rate is asked for here.'
+            : 'If an administrator adds another currency, its rate is asked for here.'}
         </p>
       </SettingsCard>
     );
@@ -255,7 +304,7 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
       <div className="flex flex-col gap-4">
         <h3 className="text-body font-medium text-ink">Record a rate</h3>
         <div className="flex flex-wrap gap-x-8 gap-y-4">
-          <FormField id="rate-currency" label="Currency">
+          <FormField id="rate-currency" label="Currency" error={problems.fields['currency']}>
             <Select
               value={currency}
               onChange={(event) => {
@@ -273,6 +322,7 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
             id="rate"
             label={`${list.base} for one ${currency}`}
             hint="Up to 8 decimal places, such as 0.8512."
+            error={problems.fields['rate']}
           >
             <Input
               value={rate}
@@ -290,11 +340,12 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
           legend="Takes effect on"
           hint="For example, 1 4 2027. Payments asked for on or after this day use it."
           value={effectiveOn}
+          error={problems.fields['effectiveOn']}
           onChange={setEffectiveOn}
         />
-        {problem !== null && (
+        {problems.form !== null && (
           <p role="alert" className="text-body font-medium text-danger">
-            {problem}
+            {problems.form}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
@@ -324,14 +375,13 @@ function Rates({ initial }: { initial: ExchangeRateList }) {
   );
 }
 
-const loadSettings = () => call(getCurrencySettings, {});
 const loadRates = () => call(listExchangeRates, {});
 
-function Currencies() {
+function Currencies({ onSaved }: { onSaved: () => void }) {
   const settings = useLoad(loadSettings);
   return (
     <WhenLoaded state={settings.state} label="Loading currencies" retry={settings.retry}>
-      {(value) => <CurrencyChoices initial={value} />}
+      {(value) => <CurrencyChoices initial={value} onSaved={onSaved} />}
     </WhenLoaded>
   );
 }
@@ -345,13 +395,22 @@ function ExchangeRates() {
   );
 }
 
-/** The funder's currencies and exchange rates. */
+/** The funder's currencies, for whoever may change settings, and its exchange rates, for whoever records them. */
 export default function CurrenciesPage() {
+  const canChoose = useCan('platform.settings.manage');
   const canRecord = useCan('platform.rates.manage');
+  // The rates asked for follow the currencies, so a change there reads them again.
+  const [saves, setSaves] = useState(0);
   return (
-    <SettingsFrame title="Currencies">
-      <Currencies />
-      {canRecord && <ExchangeRates />}
+    <SettingsFrame title="Currencies" or="platform.rates.manage">
+      {canChoose && (
+        <Currencies
+          onSaved={() => {
+            setSaves((count) => count + 1);
+          }}
+        />
+      )}
+      {canRecord && <ExchangeRates key={saves} />}
     </SettingsFrame>
   );
 }

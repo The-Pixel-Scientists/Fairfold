@@ -27,6 +27,7 @@ export {
   type RestrictionReason,
   type ScopeRule,
 } from './access.ts';
+export { allNeedsOf, DECIDING, permissionNeeds, permissionsByTool } from './permission-needs.ts';
 export {
   auditActionPattern,
   auditEntityType,
@@ -266,6 +267,7 @@ export {
   sectionKeySchema,
   type DefaultSection,
   type NavigationLayout,
+  type NavigationSettings,
   type NavigationPage,
   type NavigationSection,
 } from './navigation.ts';
@@ -292,6 +294,7 @@ export {
   MAX_CUSTOM_OPTIONS,
   MAX_CUSTOM_TEXT,
   mergeCustomValues,
+  offeredOptions,
   readCustomFields,
   readCustomValues,
   shownCustomValues,
@@ -299,6 +302,7 @@ export {
   type CustomFieldClassification,
   type CustomFieldRecord,
   type CustomFields,
+  type CustomFieldsResponse,
   type CustomFieldType,
   type CustomValue,
   type CustomValues,
@@ -329,6 +333,7 @@ export {
   consentPurposeKeySchema,
   consentPurposeLabel,
   consentPurposesChangeProblem,
+  consentPurposesResponseSchema,
   consentPurposesSettingSchema,
   DEFAULT_CONSENT_PURPOSE,
   defaultConsentPurposes,
@@ -423,9 +428,11 @@ export {
   type ExchangeRateList,
 } from './currency-settings.ts';
 export {
+  dayOffMessage,
   daysOffInputSchema,
   daysOffRoutes,
   daysOffSchema,
+  EARLIEST_DAY_OFF,
   getDaysOff,
   MAX_DAYS_OFF,
   updateDaysOff,

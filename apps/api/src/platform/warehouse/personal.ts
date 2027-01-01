@@ -27,6 +27,7 @@ import {
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import { route, type Handler } from '../../routes/register.ts';
+import { AS_SHIPPED, takeTurns, type LastChange } from '../../routes/stale.ts';
 import { memberNames } from '../members/names.ts';
 import { warehouseFeedQueue } from './feeds/jobs.ts';
 import { feedTables } from './feeds/run.ts';
@@ -143,6 +144,7 @@ async function shape(tx: TenantTransaction): Promise<WarehousePersonalData> {
   );
   return {
     allowed: choices[0]?.allowed ?? false,
+    updatedAt: new Date(choices[0]?.chosen_at ?? AS_SHIPPED).toISOString(),
     choices: choices.map(({ id, allowed, chosen_by, chosen_at }) => ({
       id,
       allowed,
@@ -151,6 +153,15 @@ async function shape(tx: TenantTransaction): Promise<WarehousePersonalData> {
     })),
   };
 }
+
+/** The newest choice, one person choosing at a time. None yet is as shipped. */
+const choiceChange: { lastChange: LastChange } = {
+  lastChange: async (tx) => {
+    await takeTurns(tx, 'warehouse_personal_choice');
+    const newest = await newestChoices(tx).limit(1).executeTakeFirst();
+    return newest === undefined ? AS_SHIPPED : new Date(newest.chosen_at);
+  },
+};
 
 export function warehousePersonalRouteList(deps: { readonly jobs: JobSender }) {
   const get: Handler<typeof getWarehousePersonalData> = ({ tx }) => shape(tx);
@@ -212,5 +223,8 @@ export function warehousePersonalRouteList(deps: { readonly jobs: JobSender }) {
     return shape(tx);
   };
 
-  return [route(getWarehousePersonalData, get), route(chooseWarehousePersonalData, choose)];
+  return [
+    route(getWarehousePersonalData, get),
+    route(chooseWarehousePersonalData, choose, choiceChange),
+  ];
 }

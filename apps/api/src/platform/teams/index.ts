@@ -13,16 +13,19 @@ import {
   readTeam,
   removeTeamMember,
   renameTeam,
+  restoreTeam,
 } from '@pixel-scientists/domain/platform/team';
 
 import { ApiError } from '../../problems.ts';
 import { route, type Handler, type Route } from '../../routes/register.ts';
+import { changeOf } from '../../routes/stale.ts';
 import {
   addTeamMemberHandler,
   archiveTeamHandler,
   createTeamHandler,
   removeTeamMemberHandler,
   renameTeamHandler,
+  restoreTeamHandler,
 } from './handlers.ts';
 import { listTeamSummaries, readTeamDetail, readTeamSummary } from './read.ts';
 
@@ -42,8 +45,9 @@ export const teamsRoutes = (): readonly Route[] => [
     replay: async ({ tx, id }) =>
       (id === null ? undefined : await readTeamSummary(tx, id)) ?? Promise.reject(notFound()),
   }),
-  route(renameTeam, renameTeamHandler),
+  route(renameTeam, renameTeamHandler, changeOf('app.team', 'teamId')),
   route(archiveTeam, archiveTeamHandler),
+  route(restoreTeam, restoreTeamHandler),
   route(addTeamMember, addTeamMemberHandler),
   route(removeTeamMember, removeTeamMemberHandler),
 ];

@@ -196,8 +196,8 @@ function Programmes() {
             />
             <LinkButton to={DECISION_REASONS_PATH}>Reasons for decisions</LinkButton>
             <LinkButton to={REFERENCE_QUESTIONS_PATH}>Reference questions</LinkButton>
-            <LinkButton to={AGREEMENT_SIGNING_PATH}>Signing agreements</LinkButton>
-            <LinkButton to={CHANGE_KINDS_PATH}>Kinds of change</LinkButton>
+            {mayRead && <LinkButton to={AGREEMENT_SIGNING_PATH}>Signing agreements</LinkButton>}
+            {mayRead && <LinkButton to={CHANGE_KINDS_PATH}>Kinds of change</LinkButton>}
             <LinkButton to={NEW_PROGRAMME_PATH} variant="primary">
               New programme
             </LinkButton>

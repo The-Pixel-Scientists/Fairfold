@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { Router, SessionProvider } from '@pixel-scientists/ui';
 import type { SessionData } from '@pixel-scientists/ui';
 import {
@@ -443,6 +444,18 @@ describe('insight publication runs', () => {
   });
 });
 
+describe('Reporting by name', () => {
+  it('goes by its own name where it refuses somebody and over its pages (#1194)', async () => {
+    const { unmount } = openInsight('', []);
+    expect(await screen.findByText('You cannot open Reporting')).toBeTruthy();
+    unmount();
+
+    stubApi({ 'GET /api/console/data-contracts': { status: 500 } });
+    openInsight('?view=contracts');
+    expect(await screen.findByRole('navigation', { name: 'Reporting' })).toBeTruthy();
+  });
+});
+
 describe('insight disclosure rule', () => {
   it('opens on the first screen a member can use when they cannot read reports', async () => {
     stubApi({
@@ -456,7 +469,7 @@ describe('insight disclosure rule', () => {
     expect(await screen.findByRole('button', { name: 'Change threshold' })).toBeTruthy();
     expect(screen.queryByText('You cannot open this page')).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Disclosure rule' })).toBeTruthy();
-    expect(screen.queryByRole('navigation', { name: 'Insight' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Reporting' })).toBeNull();
   });
 
   it('refuses a threshold below the platform floor before sending anything', async () => {
@@ -538,6 +551,45 @@ describe('insight disclosure rule changes', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(sent.filter(({ key }) => key.startsWith('PUT'))).toHaveLength(2);
     expect(sent.filter(({ key }) => key.startsWith('POST /api/auth/step-up'))).toHaveLength(1);
+  });
+});
+
+describe('a save when somebody else has saved since (ADR 0089)', () => {
+  it('says so, keeps what was typed, and goes through when saved again', async () => {
+    const rule = { version: 2, threshold: 10, minimumGroup: 20, updatedAt: now };
+    const openedAt: (string | null)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init: RequestInit) => {
+        const json = (status: number, body: object) =>
+          Promise.resolve(
+            new Response(JSON.stringify(body), {
+              status,
+              headers: { 'content-type': 'application/json' },
+            }),
+          );
+        if (init.method !== 'PUT') return json(200, rule);
+        openedAt.push(new Headers(init.headers).get(openedAtHeader));
+        return openedAt.length === 1
+          ? json(staleProblem.status, { ...staleProblem, requestId: 'req_test' })
+          : json(200, { ...rule, version: 4, threshold: 15 });
+      }),
+    );
+    openInsight('?view=disclosure');
+    await userEvent.click(await screen.findByRole('button', { name: 'Change threshold' }));
+    const field = await screen.findByLabelText<HTMLInputElement>(/^Threshold/);
+    await userEvent.clear(field);
+    await userEvent.type(field, '15');
+    const save = screen.getByRole('button', { name: 'Save threshold' });
+    await userEvent.click(save);
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(field.value).toBe('15');
+
+    await userEvent.click(save);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Save threshold' })).toBeNull();
+    });
+    expect(openedAt).toEqual([now, null]);
   });
 });
 
@@ -1008,6 +1060,7 @@ describe('emailing a report', () => {
       paused: false,
       nextSendAt: '2027-04-07T07:00:00.000Z',
       lastSentAt: null,
+      updatedAt: '2027-04-01T09:00:00.000Z',
     },
   };
 

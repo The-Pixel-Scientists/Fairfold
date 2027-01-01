@@ -4,12 +4,14 @@
 // apps/api/src/modules.ts. Only the filter, sort and column keys are stored,
 // as the strict schemas parsed them; every read goes through resolveView().
 // The creator is the session's member. A view's audit events name the
-// changed field paths and never the name or a filter value.
+// changed field paths and never the name or a filter value: what a change
+// wrote over is kept beside the event (ADR 0141), and goes with the view.
 
 import type { AuditChanges } from '@pixel-scientists/db';
 
 import type { SavedView, SavedViewList, ViewInput } from '../../contracts/index.ts';
 import { namesOf } from '../assessment/names.ts';
+import { earlierWords } from '../changed-lines.ts';
 import type { Tx } from '../programme/tables.ts';
 import type { TriageArgs } from '../triage/context.ts';
 import type { ViewContext, ViewDependencies } from './context.ts';
@@ -131,6 +133,10 @@ export function viewHandlers(deps: ViewDependencies) {
         eb('filter', '=', eb.cast(eb.val(JSON.stringify(filter)), 'jsonb')).as('filter'),
         eb('sort', '=', eb.cast(eb.val(JSON.stringify(sort)), 'jsonb')).as('sort'),
         eb('columns', '=', eb.val(stored)).as('columns'),
+        'name as was_name',
+        eb.cast<string>('filter', 'text').as('was_filter'),
+        eb.cast<string>('sort', 'text').as('was_sort'),
+        'columns as was_columns',
       ])
       .where('id', '=', viewId)
       .forUpdate()
@@ -140,6 +146,12 @@ export function viewHandlers(deps: ViewDependencies) {
 
     const changed = FIELDS.filter((field) => !row[field]);
     if (changed.length > 0) {
+      const was = {
+        name: row.was_name,
+        filter: row.was_filter,
+        sort: row.was_sort,
+        columns: row.was_columns.join(', '),
+      };
       await db
         .updateTable('grants.saved_view')
         .set({
@@ -154,7 +166,9 @@ export function viewHandlers(deps: ViewDependencies) {
       await context.audit.record({
         action: 'grants.saved_view.updated',
         entityId: viewId,
-        changes: paths(changed),
+        earlier: Object.fromEntries(
+          changed.map((field) => [`grants.saved_view.${field}`, earlierWords(was[field])]),
+        ),
       });
     }
     return read(tx, context, viewId);

@@ -38,6 +38,9 @@ export interface FieldChange {
   readonly after?: unknown;
 }
 
+/** What fields said before, by field id. Null and empty words are not kept: there was nothing to lose. */
+export type EarlierValues = Readonly<Record<string, string | null>>;
+
 /** Changes keyed by field id. */
 export type AuditChanges = Readonly<Record<string, FieldChange>>;
 
@@ -50,6 +53,11 @@ export interface AuditEventRow {
   readonly entityType: string;
   readonly entityId: string;
   readonly changes: AuditChanges;
+  /**
+   * What fields said before, where `changes` may not hold it: personal or
+   * free text (ADR 0141). Kept beside the event in app.earlier_value.
+   */
+  readonly earlier?: EarlierValues;
   /** The party the event is about, in the same tenant (ADR 0027). */
   readonly subjectPartyId?: string | null;
   /** The job that wrote a `system` event (ADR 0009); only app_worker may name one. */
@@ -182,6 +190,14 @@ function mayKeepValues(field: string): boolean {
   return column.sensitivity === 'public' || column.sensitivity === 'internal';
 }
 
+/** Refuse special category data, which is never held twice (ADR 0141), and a field that is no classified column. */
+function checkMayKeepEarlier(field: string): void {
+  mayKeepValues(field);
+  const [, table = '', name = ''] = COLUMN_FIELD_ID.exec(field) ?? [];
+  if (classification[table]?.[name]?.sensitivity !== 'special_category') return;
+  throw new Error('The earlier value of a special category field is not kept beside an event.');
+}
+
 /**
  * Insert one event in the transaction's tenant. The database sets its id,
  * occurred_at, retain_until and actor_member_kind, and refuses a subject
@@ -197,7 +213,12 @@ export async function insertAuditEvent<DB>(
   trx: Transaction<DB>,
   row: AuditEventRow,
 ): Promise<void> {
-  const changes = JSON.stringify(keptChanges(row.changes));
+  const earlier = Object.entries(row.earlier ?? {});
+  for (const [field] of earlier) checkMayKeepEarlier(field);
+  const changes = JSON.stringify({
+    ...Object.fromEntries(earlier.map(([field]) => [field, {}])),
+    ...keptChanges(row.changes),
+  });
   if (Buffer.byteLength(changes) > MAX_CHANGES_BYTES) {
     throw new Error('Audit changes are larger than 65,536 bytes.');
   }
@@ -219,12 +240,30 @@ export async function insertAuditEvent<DB>(
   const reaches = RESTRICTABLE.has(row.entityType);
   const reachColumns = reaches ? sql`, reach_record_type, reach_record_id` : sql``;
   const reachValues = reaches ? sql`, ${row.entityType}, ${row.entityId}` : sql``;
-  await sql`
+  const insert = sql<{ id: string }>`
     INSERT INTO app.audit_event
       (tenant_id, request_id, actor_kind, actor_id, action, entity_type, entity_id, changes,
        subject_party_id${jobColumns}${clientColumn}${connectionColumn}${reachColumns})
     VALUES (app.current_tenant_id(), ${row.requestId}, ${row.actorKind}, ${row.actorId},
             ${row.action}, ${row.entityType}, ${row.entityId}, ${changes}::jsonb,
             ${row.subjectPartyId ?? null}${jobValues}${clientValue}${connectionValue}${reachValues})
-  `.execute(trx);
+  `;
+  const lost = earlier.filter(([, value]) => value !== null && value !== '');
+  // Only a role that may read events gets one back, and only an event with earlier words needs it.
+  if (lost.length === 0) {
+    await insert.execute(trx);
+    return;
+  }
+  const { rows } = await sql<{ id: string }>`${insert} RETURNING id`.execute(trx);
+  const eventId = rows[0]?.id;
+  // Nothing more is kept about somebody erased: the event still says that the field changed.
+  for (const [field, value] of lost) {
+    await sql`
+      INSERT INTO app.earlier_value
+        (tenant_id, audit_event_id, entity_id, subject_party_id, field_id, value)
+      SELECT app.current_tenant_id(), ${eventId}, ${row.entityId}, ${row.subjectPartyId ?? null}::uuid,
+             ${field}, ${value}
+       WHERE NOT party.is_erased(app.current_tenant_id(), ${row.subjectPartyId ?? null}::uuid)
+    `.execute(trx);
+  }
 }
