@@ -668,6 +668,8 @@ export const app: SchemaCatalogue = {
             (column) => `SELECT on column app.membership.${column}`,
           ),
           'UPDATE on column app.membership.status',
+          'UPDATE on column app.membership.roles',
+          ...['tenant_id', 'key'].map((column) => `SELECT on column app.tenant_role.${column}`),
           ...['tenant_id', 'id', 'applicant_person_id', 'form_version_id', 'answers'].map(
             (column) => `SELECT on column grants.application.${column}`,
           ),

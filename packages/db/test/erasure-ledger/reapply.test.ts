@@ -300,6 +300,88 @@ describe('re-apply in restore mode', { timeout: 30_000 }, () => {
     expect(await statusOf(party)).toBe('erased');
   });
 
+  it('takes the portal roles of an erased person who was staff, and of nobody else (#1199)', async () => {
+    const both = ['applicant', 'reviewer', 'trustee'];
+    const add = async (status: string, erased: boolean) => {
+      const userId = await createTestUser();
+      return asMigratorIn(tenant.id, async (client) => {
+        const person = await addPerson(client, tenant, { user_id: userId });
+        if (erased) await ledgerRow(client, tenant, person);
+        return insertRow(client, 'app.membership', {
+          tenant_id: tenant.id,
+          user_id: userId,
+          roles: both,
+          status,
+        });
+      });
+    };
+    const left = await add('removed', true);
+    const restored = await add('active', true);
+    const kept = await add('removed', false);
+
+    await inRestoreMode(async () => {
+      expect(await counts(tenant)).toMatchObject({ memberships_removed: 1, re_erased: 2 });
+      expect(await counts(tenant)).toMatchObject({ memberships_removed: 0, re_erased: 0 });
+    });
+
+    for (const id of [left, restored]) {
+      expect((await rowsOf(tenant, 'app.membership', 'id', id))[0]).toMatchObject({
+        status: 'removed',
+        roles: ['reviewer'],
+      });
+    }
+    expect((await rowsOf(tenant, 'app.membership', 'id', kept))[0]).toMatchObject({
+      status: 'removed',
+      roles: both,
+    });
+    const changed = await eventsOf(tenant, 'platform.membership.roles_changed');
+    expect(changed.map((event) => event['entity_id']).sort()).toEqual([left, restored].sort());
+    for (const event of changed) {
+      expect(event).toMatchObject({
+        actor_kind: 'system',
+        entity_type: 'platform.membership',
+        changes: { 'app.membership.roles': { before: both, after: ['reviewer'] } },
+      });
+    }
+  });
+
+  it('closes the portal to an erased colleague whose own role the funder has deleted', async () => {
+    const add = async (roles: string[], gone: string) => {
+      const userId = await createTestUser();
+      return asMigratorIn(tenant.id, async (client) => {
+        const person = await addPerson(client, tenant, { user_id: userId });
+        await ledgerRow(client, tenant, person);
+        const admin = await addMember(client, tenant);
+        const role = await insertRow(client, 'app.tenant_role', {
+          tenant_id: tenant.id,
+          key: gone,
+          name: 'Site visitors',
+          permissions: ['platform.search.use'],
+          created_by: admin,
+          updated_by: admin,
+        });
+        const member = await insertRow(client, 'app.membership', {
+          tenant_id: tenant.id,
+          user_id: userId,
+          roles,
+          status: 'removed',
+        });
+        await client.query('DELETE FROM app.tenant_role WHERE id = $1', [role]);
+        return member;
+      });
+    };
+    const other = await add(['applicant', 'custom_first', 'reviewer'], 'custom_first');
+    const only = await add(['applicant', 'custom_second'], 'custom_second');
+    await inRestoreMode(async () => {
+      expect(await counts(tenant)).toMatchObject({ re_erased: 2 });
+    });
+    const rolesOf = async (id: string) =>
+      (await rowsOf(tenant, 'app.membership', 'id', id))[0]?.['roles'];
+    expect(await rolesOf(other)).toEqual(['reviewer']);
+    // Portal roles alone on a removed membership open nothing (migration 0745).
+    expect(await rolesOf(only)).toEqual(['applicant']);
+  });
+
   it('stops with ER001 when a removal would leave the tenant with no admin', async () => {
     const solo = await createTestTenant();
     const userId = await createTestUser();
