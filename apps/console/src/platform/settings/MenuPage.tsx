@@ -14,6 +14,7 @@ import {
   navigationPages,
   type NavigationLayout,
   type NavigationPage,
+  type NavigationSettings,
 } from '@pixel-scientists/domain/platform';
 import { getNavigation, updateNavigation } from '@pixel-scientists/domain/platform/settings';
 import {
@@ -28,6 +29,7 @@ import {
   useSession,
   useSubmit,
 } from '@pixel-scientists/ui';
+import { keepingOthers } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
@@ -82,6 +84,19 @@ function layoutOf(draft: Draft): NavigationLayout {
   };
 }
 
+const loadNavigation = () => callApi(getNavigation, {});
+
+/**
+ * The menu is one thing: a page moved into a section a colleague has just
+ * removed would have nowhere to go. Their other settings are kept.
+ */
+const saveMenu = keepingOthers<NavigationSettings, { layout: string }>({
+  load: loadNavigation,
+  input: (settings) => ({ layout: JSON.stringify(layoutOf(draftOf(settings))) }),
+  send: ({ layout }, options) =>
+    callApi(updateNavigation, { body: JSON.parse(layout) as NavigationLayout }, options),
+});
+
 /** A key for a new section that no section has yet. */
 function newKey(sections: readonly Section[]): string {
   const taken = new Set(sections.map(({ key }) => key));
@@ -119,9 +134,10 @@ function remap(error: unknown): unknown {
   };
 }
 
-function MenuForm({ initial }: { initial: NavigationLayout }) {
+function MenuForm({ initial }: { initial: NavigationSettings }) {
   const { refresh } = useSession();
-  const [saved, setSaved] = useState(() => JSON.stringify(layoutOf(draftOf(initial))));
+  const [opened, setOpened] = useState(initial);
+  const saved = JSON.stringify(layoutOf(draftOf(opened)));
   const [draft, setDraft] = useState(() => draftOf(initial));
   const [done, setDone] = useState(false);
   const announce = useAnnounce();
@@ -166,15 +182,14 @@ function MenuForm({ initial }: { initial: NavigationLayout }) {
   };
 
   const form = useSubmit(FIELDS, async () => {
-    let result: NavigationLayout;
+    let result: NavigationSettings;
     try {
-      result = await callApi(updateNavigation, { body: layoutOf(draft) });
+      result = await saveMenu(opened, { layout: JSON.stringify(layoutOf(draft)) });
     } catch (error) {
       throw remap(error);
     }
-    const next = draftOf(result);
-    setDraft(next);
-    setSaved(JSON.stringify(layoutOf(next)));
+    setDraft(draftOf(result));
+    setOpened(result);
     setDone(true);
     // The menu reads the layout from the session; if it cannot be read now, the next load shows it.
     await refresh().catch(() => undefined);
@@ -336,8 +351,6 @@ function MenuForm({ initial }: { initial: NavigationLayout }) {
     </form>
   );
 }
-
-const loadNavigation = () => callApi(getNavigation, {});
 
 function Menu() {
   const { state, retry } = useLoad(loadNavigation);

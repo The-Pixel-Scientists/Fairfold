@@ -130,6 +130,8 @@ export const portalCssSettingsSchema = z.strictObject({
       preview: z.url(),
     })
     .nullable(),
+  /** When either last changed (ADR 0089), null until one is saved. Left out by a server that does not report it. */
+  updatedAt: z.iso.datetime().nullable().optional(),
 });
 
 /** What a preview link carries: the draft's id, which nothing but the link gives away. */
@@ -178,6 +180,7 @@ export const getPortalCss = defineRoute({
 export const savePortalCssDraft = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/settings/portal-css/draft',
   summary: 'Save CSS for the portal as a draft that only its preview link shows',
   body: portalCssDraftSchema,

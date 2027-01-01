@@ -58,6 +58,7 @@ describe('the currencies a funder awards in', () => {
       base: 'GBP',
       awardCurrencies: ['GBP'],
       baseFixed: false,
+      updatedAt: expect.any(String) as string,
     });
     expect((await t.send(t.managerA, 'GET', SETTINGS)).statusCode).toBe(403);
     expect((await setCurrencies({ base: 'GBP', awardCurrencies: ['GBP', 'XYZ'] })).statusCode).toBe(

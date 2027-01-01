@@ -22,6 +22,7 @@ import {
 
 import type { TenantTransaction } from '../../../database.ts';
 import { ApiError } from '../../../problems.ts';
+import { settingsChange } from '../../../modules/last-changes.ts';
 import { route, type Handler, type Route } from '../../../routes/register.ts';
 import { memberNames } from '../../members/names.ts';
 import { cleanPortalCss } from './clean.ts';
@@ -35,7 +36,7 @@ const digest = (css: string | null): string | null =>
 const readRow = (tx: TenantTransaction) =>
   tables(tx)
     .selectFrom('app.portal_css')
-    .select(['id', 'css', 'published_at', 'published_by'])
+    .select(['id', 'css', 'published_at', 'published_by', 'updated_at'])
     .select(['draft', 'draft_id', 'drafted_at', 'drafted_by']);
 
 type Row = NonNullable<Awaited<ReturnType<ReturnType<typeof readRow>['executeTakeFirst']>>>;
@@ -80,6 +81,7 @@ async function settings(
             id: row.draft_id,
             preview: portalCssPreviewLink(portalOrigin, slug, row.draft_id),
           },
+    updatedAt: row === undefined ? null : new Date(row.updated_at).toISOString(),
   };
 }
 
@@ -198,7 +200,7 @@ export function portalCssRoutes(options: Options): readonly Route[] {
 
   return [
     route(getPortalCss, get),
-    route(savePortalCssDraft, save),
+    route(savePortalCssDraft, save, settingsChange('app.portal_css')),
     route(removePortalCssDraft, removeDraft),
     route(publishPortalCss, publish),
     route(removePortalCss, remove),

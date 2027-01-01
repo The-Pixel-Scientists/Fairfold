@@ -122,7 +122,7 @@ describe('who may change it', () => {
         expect((await send(member, method, suffix, body)).statusCode).toBe(status);
       }
     }
-    expect(await settingsOf(admin)).toEqual({ allowed: true, live: null, draft: null });
+    expect(await settingsOf(admin)).toMatchObject({ allowed: true, live: null, draft: null });
   });
 });
 
@@ -221,7 +221,7 @@ describe('a draft, then the portal', () => {
   });
 
   it("changes nothing of another funder's", async () => {
-    expect(await settingsOf(otherAdmin)).toEqual({ allowed: true, live: null, draft: null });
+    expect(await settingsOf(otherAdmin)).toMatchObject({ allowed: true, live: null, draft: null });
     const theirs = await draft(otherAdmin, 'h1{color:olive}');
     expect((await publish(admin, theirs.id)).statusCode).toBe(409);
     expect((await publish(otherAdmin, theirs.id)).statusCode).toBe(200);
@@ -247,7 +247,7 @@ describe('a draft, then the portal', () => {
     expect(refused.statusCode).toBe(409);
 
     const down = await send(admin, 'DELETE', '', undefined, off);
-    expect(down.json()).toEqual({ allowed: false, live: null, draft: null });
+    expect(down.json()).toMatchObject({ allowed: false, live: null, draft: null });
     expect((await look(tenant.slug)).portalCss).toBe(false);
     expect((await read(tenant.slug)).statusCode).toBe(404);
     expect((await events(tenant, 'platform.portal_css.removed'))[0]).toMatchObject({

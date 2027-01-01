@@ -3,17 +3,14 @@
 import { messages, modules } from '@pixel-scientists/domain/platform';
 import type { ReadyModuleId } from '@pixel-scientists/domain/platform';
 import { listModules, switchModule } from '@pixel-scientists/domain/platform/settings';
+import type { ModuleSwitch } from '@pixel-scientists/domain/platform/settings';
 import { Button, Dialog, asProblem, useSession, SaidNotice } from '@pixel-scientists/ui';
+import { hasChanged } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../../api.ts';
 import { SettingsCard, SettingsFrame, WhenLoaded } from './SettingsFrame.tsx';
 import { useLoad } from './useLoad.ts';
-
-interface ModuleState {
-  module: ReadyModuleId;
-  enabled: boolean;
-}
 
 const about: Record<ReadyModuleId, string> = {
   grants: 'Programmes, forms, applications, reviews and decisions.',
@@ -45,33 +42,46 @@ const about: Record<ReadyModuleId, string> = {
   dca: 'The work you do yourselves: projects, buying, contracts and help for grantees.',
 };
 
-function ModuleList({ initial }: { initial: readonly ModuleState[] }) {
+function ModuleList({ initial }: { initial: readonly ModuleSwitch[] }) {
   const { refresh } = useSession();
   const [states, setStates] = useState(initial);
-  const [asking, setAsking] = useState<ReadyModuleId | null>(null);
+  const [asking, setAsking] = useState<ModuleSwitch | null>(null);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState('');
 
-  async function change(module: ReadyModuleId, enabled: boolean) {
+  async function change({ module, updatedAt }: ModuleSwitch, enabled: boolean) {
     if (pending) return;
     setPending(true);
     setProblem(null);
     setDone('');
     try {
-      const answer = await callApi(switchModule, { body: { module, enabled } });
+      const answer = await callApi(
+        switchModule,
+        { body: { module, enabled } },
+        typeof updatedAt === 'string' ? { openedAt: updatedAt } : {},
+      );
       setStates(answer.modules);
       setDone(`${modules[module].label} is now ${enabled ? 'on' : 'off'}.`);
       // What the session may do depends on the modules that are on, so read it again.
       await refresh().catch(() => undefined);
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? messages.serviceFailed);
+      // A colleague has switched it since, so show how it is now.
+      if (hasChanged(error)) {
+        await callApi(listModules, {}).then(
+          (answer) => {
+            setStates(answer.modules);
+          },
+          () => undefined,
+        );
+      }
     } finally {
       setPending(false);
     }
   }
 
-  const label = asking === null ? '' : modules[asking].label;
+  const label = asking === null ? '' : modules[asking.module].label;
 
   return (
     <SettingsCard title="Available modules">
@@ -79,39 +89,42 @@ function ModuleList({ initial }: { initial: readonly ModuleState[] }) {
         Switch a module off to hide it from everyone at your organisation. Nothing is deleted.
       </p>
       <ul role="list" className="flex flex-col divide-y divide-divider">
-        {states.map(({ module, enabled }) => (
-          <li key={module} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="flex flex-col">
-              <h3 className="text-body font-medium text-ink">
-                {modules[module].label}{' '}
-                <span className={enabled ? 'font-semibold text-success' : 'text-muted'}>
-                  {enabled ? 'is on' : 'is off'}
-                </span>
-              </h3>
-              <p className="text-body text-muted">{about[module]}</p>
-            </div>
-            {enabled ? (
-              <Button
-                aria-disabled={pending || undefined}
-                onClick={() => {
-                  setAsking(module);
-                }}
-              >
-                Switch off {modules[module].label}
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                aria-disabled={pending || undefined}
-                onClick={() => {
-                  void change(module, true);
-                }}
-              >
-                Switch on {modules[module].label}
-              </Button>
-            )}
-          </li>
-        ))}
+        {states.map((state) => {
+          const { module, enabled } = state;
+          return (
+            <li key={module} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="flex flex-col">
+                <h3 className="text-body font-medium text-ink">
+                  {modules[module].label}{' '}
+                  <span className={enabled ? 'font-semibold text-success' : 'text-muted'}>
+                    {enabled ? 'is on' : 'is off'}
+                  </span>
+                </h3>
+                <p className="text-body text-muted">{about[module]}</p>
+              </div>
+              {enabled ? (
+                <Button
+                  aria-disabled={pending || undefined}
+                  onClick={() => {
+                    setAsking(state);
+                  }}
+                >
+                  Switch off {modules[module].label}
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  aria-disabled={pending || undefined}
+                  onClick={() => {
+                    void change(state, true);
+                  }}
+                >
+                  Switch on {modules[module].label}
+                </Button>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {problem !== null && (
         <p role="alert" className="text-body font-medium text-danger">
@@ -131,9 +144,9 @@ function ModuleList({ initial }: { initial: readonly ModuleState[] }) {
             <Button
               variant="primary"
               onClick={() => {
-                const module = asking;
+                const state = asking;
                 setAsking(null);
-                if (module !== null) void change(module, false);
+                if (state !== null) void change(state, false);
               }}
             >
               Switch off {label}

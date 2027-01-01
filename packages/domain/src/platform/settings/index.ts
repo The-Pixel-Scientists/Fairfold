@@ -94,6 +94,7 @@ export {
   themeTokensSchema,
   timeZones,
   timeZoneSchema,
+  type ModuleSwitch,
   type PublicTenant,
   type Settings,
   type ThemeSettings,

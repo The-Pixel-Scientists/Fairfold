@@ -4,7 +4,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { stubApi } from '../../testing/api.ts';
+import { stale, stubApi } from '../../testing/api.ts';
 import type { Reply } from '../../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../../testing/render.tsx';
 import { SESSION, administrator, heading, ok } from './testing.ts';
@@ -71,5 +71,41 @@ describe('the currencies page', () => {
     expect(rates.getByText('Enter a valid date.')).toBeTruthy();
     expect(rates.getByLabelText('GBP for one EUR').getAttribute('aria-invalid')).toBe('true');
     expect(screen.queryByText(/Fix the fields listed/)).toBeNull();
+  });
+
+  it('keeps a currency a colleague has added since the page was opened', async () => {
+    const user = userEvent.setup();
+    const at = (time: string, awardCurrencies: string[]) =>
+      ok({
+        base: 'GBP',
+        awardCurrencies,
+        baseFixed: false,
+        updatedAt: `2027-01-04T${time}:00.000Z`,
+      });
+    let reads = 0;
+    let saves = 0;
+    const sent = await openCurrencies({
+      [`GET ${CURRENCIES}`]: () =>
+        reads++ === 0 ? at('09:00', ['GBP']) : at('09:05', ['GBP', 'USD']),
+      [`PUT ${CURRENCIES}`]: (body) =>
+        saves++ === 0
+          ? stale
+          : at('09:06', (body as { awardCurrencies: string[] }).awardCurrencies),
+      [`GET ${RATES}`]: ok({ base: 'GBP', current: [], history: [] }),
+    });
+
+    await user.selectOptions(await screen.findByLabelText('Add a currency'), 'EUR');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('button', { name: 'Save currencies' }));
+
+    expect(await screen.findByText('Currencies saved.')).toBeTruthy();
+    expect(
+      (
+        sent.filter(({ key }) => key === `PUT ${CURRENCIES}`).at(-1)?.body as {
+          awardCurrencies: string[];
+        }
+      ).awardCurrencies.toSorted(),
+    ).toEqual(['EUR', 'GBP', 'USD']);
+    expect(screen.getByRole('button', { name: 'Remove USD' })).toBeTruthy();
   });
 });
