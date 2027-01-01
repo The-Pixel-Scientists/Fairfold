@@ -30,8 +30,10 @@ describe('the connect migrations, down', { timeout: 30_000 }, () => {
   });
 
   it('0453 takes away what a client may change, and revokes one left with nothing to read', async () => {
-    // The newest goes first, as in any rollback: 0701's trigger names one of 0453's columns.
+    // The newest goes first, as in any rollback: 0741 keeps keys that 0453's check before it refuses,
+    // and 0701's trigger names one of 0453's columns.
     const downs = [
+      await downOf('0741_app_saves_unanswered'),
       await downOf('0701_connect_changed_by_people'),
       await downOf('0453_connect_client_changes'),
     ];
