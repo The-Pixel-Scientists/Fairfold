@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { form, formId } from '../fixtures.test.ts';
-import { id, ok, openForms, problem, setUpFormsTests, stubApi } from '../harness.test.tsx';
+import { id, ok, openForms, problem, setUpFormsTests, stale, stubApi } from '../harness.test.tsx';
 
 setUpFormsTests();
 
@@ -94,6 +95,36 @@ describe('the settings page', () => {
         oneEach: false,
       });
     });
+  });
+
+  it('says when somebody else has changed the form, keeps what was typed, and then saves it', async () => {
+    const user = userEvent.setup();
+    const save = `PUT ${base}/settings`;
+    const sent = stubApi({
+      [`GET ${base}`]: ok(form),
+      [save]: (body, all) =>
+        all.filter(({ key }) => key === save).length === 1
+          ? stale
+          : ok({ ...form, ...(body as object), updatedAt: '2027-02-01T09:00:00Z' }),
+      [`PUT ${base}/retention`]: (body) => ok({ ...form, ...(body as object) }),
+    });
+    openForms(`/forms/${formId}/settings`);
+
+    const title = await screen.findByLabelText<HTMLInputElement>('Title');
+    await user.clear(title);
+    await user.type(title, 'Feedback after a session');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(title.value).toBe('Feedback after a session');
+
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('Settings saved.')).toBeTruthy();
+    // One form holds both, so the other box goes on from this save.
+    await user.click(screen.getByRole('button', { name: 'Change retention' }));
+    expect(await screen.findByText(/^Responses are kept for/)).toBeTruthy();
+    expect(sent.filter(({ key }) => key.startsWith('PUT')).map(({ openedAt }) => openedAt)).toEqual(
+      [form.updatedAt, null, '2027-02-01T09:00:00Z'],
+    );
   });
 
   it('says that the link changes with whether people must sign in', async () => {

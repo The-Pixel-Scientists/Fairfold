@@ -133,6 +133,7 @@ describe('retention', () => {
       respondents: form.respondents,
       status: 'draft',
       retentionMonths: 12,
+      updatedAt: form.updatedAt,
     };
 
     expect(await handlers.listFormRetention(args({ query: {} }))).toEqual({

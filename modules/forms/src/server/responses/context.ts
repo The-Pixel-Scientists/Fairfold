@@ -38,6 +38,7 @@ export interface SummaryRow {
   /** The membership of whoever has it. */
   readonly assignedTo: string | null;
   readonly followedUpAt: Date | null;
+  readonly updatedAt: Date;
 }
 
 /** A submitted response with the pinned version's definition and the answers as stored. */
@@ -222,8 +223,11 @@ export interface ResponseStore {
   notes(responseId: string): Promise<NoteRow[]>;
   /** The new note's id, or null where the person who answered has been erased. */
   addNote(responseId: string, body: string, actor: string): Promise<string | null>;
-  /** How often the member hears about the form, or null where they do not. */
-  watch(formId: string, membershipId: string): Promise<'soon' | 'daily' | null>;
+  /** How often the member hears about the form, or null where they do not, and when they last chose. */
+  watch(
+    formId: string,
+    membershipId: string,
+  ): Promise<{ readonly howOften: 'soon' | 'daily' | null; readonly updatedAt: Date }>;
   setWatch(formId: string, membershipId: string, howOften: 'soon' | 'daily' | null): Promise<void>;
 
   /** The person this account is, if it has one here. */

@@ -6,6 +6,7 @@
 import { call } from '@pixel-scientists/domain/api';
 import { formatNumber } from '@pixel-scientists/domain/platform';
 import { asProblem, Button, Panel, Tag, useCan } from '@pixel-scientists/ui';
+import { orReadAgain } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { setResponsePlace } from '../../contracts/index.ts';
@@ -13,6 +14,7 @@ import type {
   FormResponse,
   PlaceInput,
   PlaceState,
+  ResponseSummary,
   ResponseTotals,
 } from '../../contracts/index.ts';
 import { placeTones, placeWords } from '../words.ts';
@@ -29,17 +31,25 @@ const GIVE_UP: Record<Exclude<PlaceState, 'given_up'>, string> = {
   waiting: 'They no longer want a place',
 };
 
+/** What a change to the response does to the page, and how the page finds out about somebody else's. */
+export interface Changes {
+  onChanged: (summary: ResponseSummary) => void;
+  readAgain: () => Promise<void>;
+}
+
 export function Place({
   response,
   limit,
   places,
+  onChanged,
+  readAgain,
 }: {
-  response: Pick<FormResponse, 'id' | 'place' | 'personId' | 'spamReason'>;
+  response: Pick<FormResponse, 'id' | 'place' | 'personId' | 'spamReason' | 'updatedAt'>;
   limit: number;
   places: Counts;
-}) {
+} & Changes) {
   const canManage = useCan('forms.responses.manage');
-  const [place, setPlace] = useState(response.place);
+  const { place } = response;
   const [counts, setCounts] = useState(places);
   const [problem, setProblem] = useState('');
   const [said, setSaid] = useState('');
@@ -53,16 +63,17 @@ export function Place({
     setProblem('');
     setSaid('');
     try {
-      const after = await call(setResponsePlace, {
-        params: { responseId: response.id },
-        body: { place: to },
-      });
+      const choice = { params: { responseId: response.id }, body: { place: to } };
+      const after = await orReadAgain(
+        call(setResponsePlace, choice, { openedAt: response.updatedAt }),
+        readAgain,
+      );
       const [from, into] = [COUNTED[place], COUNTED[after.place]];
       setCounts((before) => {
         const left = { ...before, [from]: before[from] - 1 };
         return { ...left, [into]: left[into] + 1 };
       });
-      setPlace(after.place);
+      onChanged(after);
       setSaid(
         to === 'given_up'
           ? 'Saved.'

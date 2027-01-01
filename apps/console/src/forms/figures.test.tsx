@@ -91,7 +91,10 @@ const reads = (modules: Session['modules']) => ({
   }),
   [`GET /console/forms/${FORM}/response-trend`]: ok({ unit: 'day', points: [] }),
   [`GET /console/forms/${FORM}/answer-summary`]: ok({ responses: 23, more: false, questions: [] }),
-  [`GET /console/forms/${FORM}/watch`]: ok({ howOften: 'off' }),
+  [`GET /console/forms/${FORM}/watch`]: ok({
+    howOften: 'off',
+    updatedAt: '1970-01-01T00:00:00.000Z',
+  }),
   [`GET /console/forms/${FORM}/responses?view=received`]: ok({ responses: [], nextCursor: null }),
   'GET /console/outcome-programmes': ok({ programmes: [] }),
 });

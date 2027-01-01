@@ -57,12 +57,8 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   // Field App
   'PUT /console/field-settings': 'TODO',
   // Forms
-  'PUT /console/form-responses/:responseId/follow-up': 'TODO',
-  'PUT /console/form-responses/:responseId/place': 'TODO',
-  'PUT /console/forms/:formId/retention': 'TODO',
-  'PUT /console/forms/:formId/settings': 'TODO',
-  'PUT /console/forms/:formId/watch': 'TODO',
-  'PUT /portal/forms/:formId/draft': 'TODO',
+  'PUT /portal/forms/:formId/draft':
+    'The answers say which saved copy they were written from (`basedOn`), and a newer one is never written over.',
   // Funding Map
   'PUT /console/funding-map/organisations/:organisationId/matches': 'TODO',
   'PUT /console/funding-map/stages/:stageId': 'TODO',

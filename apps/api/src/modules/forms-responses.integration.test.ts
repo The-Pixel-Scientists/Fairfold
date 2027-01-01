@@ -18,6 +18,7 @@ import { submit } from '../../../../packages/db/test/forms/fixtures.ts';
 import { asMigratorIn, createTestTenant } from '../../../../packages/db/test/tenants.ts';
 import { solve } from '../../../../modules/forms/src/server/public/testing.ts';
 import { switchModule } from '../../test/modules-on.ts';
+import { expectOlderCopyRefused, sending } from '../../test/older-copy.ts';
 import {
   answer,
   rowsOf,
@@ -874,6 +875,47 @@ describe('seeing how responses compare', () => {
     expect(
       await rowsOf(t.tenantA, 'SELECT 1 FROM forms.form_watcher WHERE form_id = $1', [form.id]),
     ).toEqual([]);
+  });
+});
+
+describe('a choice made from a copy somebody has changed since (ADR 0089)', () => {
+  it('is refused for a follow-up and for a place', async () => {
+    const { form, version } = await aForm({ followUp: true, responseLimit: 5 });
+    const { responseId } = await answer<Receipt>(
+      submitAs(applicantA, form.id, sent(version.id)),
+      201,
+    );
+    const read = `/console/form-responses/${responseId}`;
+    const staff = sending(t, t.managerA);
+    await expectOlderCopyRefused(staff, {
+      url: `${read}/follow-up`,
+      read,
+      bodies: [
+        { followUp: 'in_hand', assignedTo: t.ada.membershipId },
+        { followUp: 'done', assignedTo: null },
+      ],
+    });
+    await expectOlderCopyRefused(staff, {
+      url: `${read}/place`,
+      read,
+      bodies: [{ place: 'given_up' }, { place: 'held' }],
+    });
+  });
+
+  it('is refused for how often a member hears, and being told is no change', async () => {
+    const { form } = await aForm();
+    const url = `${FORMS}/${form.id}/watch`;
+    await expectOlderCopyRefused(sending(t, t.managerA), {
+      url,
+      bodies: [{ howOften: 'soon' }, { howOften: 'daily' }],
+    });
+    const before = await answer<object>(send(t.managerA, 'GET', url));
+    await asMigratorIn(t.tenantA.id, (client) =>
+      client.query('UPDATE forms.form_watcher SET told_until = now() WHERE form_id = $1', [
+        form.id,
+      ]),
+    );
+    expect(await answer(send(t.managerA, 'GET', url))).toEqual(before);
   });
 });
 
