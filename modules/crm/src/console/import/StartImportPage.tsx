@@ -27,10 +27,10 @@ import {
   PageHeader,
   Panel,
   RadioGroup,
-  saveMatching,
   SaveMatchingField,
   sourceIdOf,
   useImportSetup,
+  useSaveMatching,
   useLocation,
   useNavigate,
   useSubmit,
@@ -120,6 +120,7 @@ function StartImport() {
   const { allowed, problem, retry, setup } = useImportSetup(
     target === 'organisation' ? 'organisations' : 'people',
   );
+  const saveMatching = useSaveMatching(setup.matchings);
 
   const own = setup.fields;
   const labels = ownLabels(own);

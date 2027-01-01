@@ -29,6 +29,7 @@ import {
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import { route, type Handler, type Route } from '../../routes/register.ts';
+import { changeOf, type LastChange } from '../../routes/stale.ts';
 import { decodeCursor, encodeCursor } from '../audit-log/cursor.ts';
 import { memberNames } from '../members/names.ts';
 
@@ -80,7 +81,7 @@ async function sourcesOf(
 ): Promise<ImportSource[]> {
   const rows = await tables(tx)
     .selectFrom('app.import_source')
-    .select(['id', 'name'])
+    .select(['id', 'name', 'updated_at'])
     .orderBy((eb) => eb.fn('lower', ['name']))
     .execute();
   if (rows.length === 0) return [];
@@ -93,7 +94,12 @@ async function sourcesOf(
   for (const { sourcesUsed } of contributions) {
     for (const id of (await sourcesUsed?.(tx)) ?? []) used.add(id);
   }
-  return rows.map(({ id, name }) => ({ id, name, used: used.has(id) }));
+  return rows.map(({ id, name, updated_at }) => ({
+    id,
+    name,
+    used: used.has(id),
+    updatedAt: new Date(updated_at).toISOString(),
+  }));
 }
 
 async function matchingsOf(
@@ -220,7 +226,7 @@ const addImportSourceHandler: Handler<typeof importRoutes.addImportSource> = asy
       created_by: by,
       updated_by: by,
     }))
-    .returning(['id', 'name'])
+    .returning(['id', 'name', 'updated_at'])
     .executeTakeFirstOrThrow()
     .catch((error: unknown) => {
       throw codeOf(error) === UNIQUE_VIOLATION ? nameTaken(error) : error;
@@ -230,7 +236,12 @@ const addImportSourceHandler: Handler<typeof importRoutes.addImportSource> = asy
     entityId: row.id,
     changes: { 'app.import_source.name': { after: row.name } },
   });
-  return { ...row, used: false };
+  return {
+    id: row.id,
+    name: row.name,
+    used: false,
+    updatedAt: new Date(row.updated_at).toISOString(),
+  };
 };
 
 const sourceById = async (tx: TenantTransaction, id: string, contributions: Contributions) => {
@@ -296,6 +307,51 @@ const removeImportSourceHandler: Handler<typeof importRoutes.removeImportSource>
   });
 };
 
+/** The matching of that kind and name, held for the rest of the save. */
+const matchingNamed = (tx: TenantTransaction, { kind, name }: { kind: string; name: string }) =>
+  tables(tx)
+    .selectFrom('app.import_matching')
+    .select(['id', 'name', 'source_id', 'columns', 'choices', 'dates', 'updated_at'])
+    .where('kind', '=', kind)
+    .where((eb) => eb(eb.fn('lower', ['name']), '=', eb.fn('lower', [eb.val(name)])))
+    .forUpdate()
+    .executeTakeFirst();
+
+/** A matching is saved by its kind and name, over any that is there. */
+const matchingChange: { lastChange: LastChange } = {
+  lastChange: async (tx, _params, body) => {
+    const { kind = '', name = '' } = body as { kind?: string; name?: string };
+    const row = await matchingNamed(tx, { kind, name });
+    return row === undefined ? null : new Date(row.updated_at);
+  },
+};
+
+interface Matched {
+  readonly columns: readonly MatchedColumn[];
+  readonly choices: readonly ImportChoice[];
+}
+
+/** A matching's columns and choices, a line each. */
+const matchedWords = ({ columns, choices }: Matched) => ({
+  'app.import_matching.columns': columns
+    .map(({ heading, field }) => `${heading}: ${field}`)
+    .join('\n'),
+  'app.import_matching.choices': choices
+    .map(({ field, value, means }) => `${field}: ${value === '' ? '(blank)' : value} is ${means}`)
+    .join('\n'),
+});
+
+/** What the matching saved over said, where the new one says something else. */
+function replaced(before: { columns: unknown; choices: unknown }, after: Matched) {
+  const now: Readonly<Record<string, string>> = matchedWords(after);
+  // Each was checked by the route's schema before it was saved.
+  return Object.fromEntries(
+    Object.entries(matchedWords(before as Matched)).filter(
+      ([field, words]) => words !== now[field],
+    ),
+  );
+}
+
 const saveImportMatchingHandler: Handler<typeof importRoutes.saveImportMatching> = async ({
   tx,
   context,
@@ -312,13 +368,7 @@ const saveImportMatchingHandler: Handler<typeof importRoutes.saveImportMatching>
       .executeTakeFirst();
     if (source === undefined) throw notFound();
   }
-  const existing = await tables(tx)
-    .selectFrom('app.import_matching')
-    .select('id')
-    .where('kind', '=', kind)
-    .where((eb) => eb(eb.fn('lower', ['name']), '=', eb.fn('lower', [eb.val(name)])))
-    .forUpdate()
-    .executeTakeFirst();
+  const existing = await matchingNamed(tx, { kind, name });
   const values = {
     name,
     source_id: sourceId,
@@ -365,7 +415,16 @@ const saveImportMatchingHandler: Handler<typeof importRoutes.saveImportMatching>
     changes: {
       'app.import_matching.name': { after: name },
       'app.import_matching.kind': { after: kind },
+      ...(existing !== undefined &&
+        existing.source_id !== sourceId && {
+          'app.import_matching.source_id': { before: existing.source_id, after: sourceId },
+        }),
+      ...(existing !== undefined &&
+        existing.dates !== dates && {
+          'app.import_matching.dates': { before: existing.dates, after: dates },
+        }),
     },
+    earlier: existing === undefined ? {} : replaced(existing, { columns, choices }),
   });
   const [saved] = await matchingsOf(tx, [kind], id);
   if (saved === undefined) throw notFound();
@@ -401,8 +460,10 @@ export const importRouteList = (contributions: Contributions): readonly Route[] 
     replay: async ({ tx, id }) =>
       id === null ? Promise.reject(notFound()) : sourceById(tx, id, contributions),
   }),
-  route(importRoutes.renameImportSource, renameImportSourceHandler(contributions)),
+  route(importRoutes.renameImportSource, renameImportSourceHandler(contributions), {
+    ...changeOf('app.import_source', 'sourceId'),
+  }),
   route(importRoutes.removeImportSource, removeImportSourceHandler),
-  route(importRoutes.saveImportMatching, saveImportMatchingHandler),
+  route(importRoutes.saveImportMatching, saveImportMatchingHandler, matchingChange),
   route(importRoutes.removeImportMatching, removeImportMatchingHandler),
 ];
