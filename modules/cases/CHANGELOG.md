@@ -16,6 +16,7 @@ release brought is on the
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: services, and an assessment form and its draft.
 - The tabs leave out the overview for somebody who may not read cases.
+- Choosing an organisation or a person needs only the permission to view them.
 
 ## v1.2.2
 

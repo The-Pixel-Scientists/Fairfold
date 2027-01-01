@@ -15,6 +15,7 @@ release brought is on the
 - Visits and checklists have a history of what they said.
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: a grant's checklist.
+- Choosing an organisation or a person needs only the permission to view them.
 
 ## v1.2.2
 

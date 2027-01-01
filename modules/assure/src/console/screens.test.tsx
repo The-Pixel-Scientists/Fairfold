@@ -338,7 +338,7 @@ describe('registry panel', () => {
         status: 200,
         body: { officers: [{ id: id(40), name: 'Ada Example', role: 'trustee', personId: null }] },
       },
-      'POST /console/search': {
+      'POST /console/party-search': {
         status: 200,
         body: {
           audience: 'staff',

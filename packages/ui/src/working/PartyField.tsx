@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Chooses a person or an organisation from the shared record through the
-// platform search, so a record never holds a name or an id someone typed.
+// Chooses a person or an organisation from the shared record by
+// searching it, so a record never holds a name or an id someone typed.
 // The term goes in the request body and is never kept.
 
 import { call } from '@pixel-scientists/domain/api';
 import {
+  findParty,
   normaliseSearchTerm,
   SEARCH_TERM_MIN_CHARACTERS,
-  searchTerm,
 } from '@pixel-scientists/domain/platform/search';
 import { useEffect, useState } from 'react';
 
@@ -76,10 +76,9 @@ export function PartyField({
       if (current) setOutcome({ term, found, status });
     };
     const timer = setTimeout(() => {
-      call(searchTerm, { body: { term, modules: ['party'] } }).then(
+      call(findParty, { body: { term } }).then(
         (answer) => {
-          const found =
-            answer.audience === 'staff' ? answer.groups.flatMap((group) => group.results) : [];
+          const found = answer.groups.flatMap((group) => group.results);
           settle(found, found.length === 0 ? 'No matches.' : `${String(found.length)} found.`);
         },
         (problem: unknown) => {

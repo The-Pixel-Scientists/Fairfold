@@ -8,3 +8,5 @@
   own save goes through: an organisation's or person's further details, a number
   being verified, and what somebody changes in the portal. The name before a
   change is kept.
+- Somebody who may view organisations and people can search for one on a form,
+  without the permission to search across tools.

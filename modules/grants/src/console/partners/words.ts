@@ -4,7 +4,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import type { WordingKey } from '@pixel-scientists/domain/platform';
-import { searchTerm } from '@pixel-scientists/domain/platform/search';
+import { findParty } from '@pixel-scientists/domain/platform/search';
 import { useWording } from '@pixel-scientists/ui';
 import { useCallback } from 'react';
 
@@ -28,9 +28,8 @@ export const loadPartners = (submissionId: string) =>
 
 export const loadPartnerships = (query: PartnershipsQuery) => call(listPartnerships, { query });
 
-/** Organisations or people by name, from the platform search. The term stays in the body. */
+/** Organisations or people by name, from the shared record. The term stays in the body. */
 export async function findParties(term: string, kind: 'party.organisation' | 'party.person') {
-  const found = await call(searchTerm, { body: { term, modules: ['party'] } });
-  if (found.audience !== 'staff') return [];
+  const found = await call(findParty, { body: { term } });
   return found.groups.flatMap((group) => group.results).filter((result) => result.kind === kind);
 }

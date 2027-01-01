@@ -96,7 +96,7 @@ export async function stubGovernance(
       },
       'GET /console/retention-policies': ok({ policies: [audit] }),
       'PUT /console/retention-policies': guarded(ok({ ...audit, days: 3650, changed: true })),
-      'POST /console/search': ok({
+      'POST /console/party-search': ok({
         audience: 'staff',
         groups: [
           {

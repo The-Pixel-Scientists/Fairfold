@@ -513,7 +513,7 @@ describe('asking for a profile', () => {
     const sent = stubApi({
       ...session(['tenant_admin', 'programme_manager']),
       'GET /console/profile-request-templates': ok({ templates: [] }),
-      'POST /console/search': ok(found('party.organisation', OTHER, 'Riverside Choir')),
+      'POST /console/party-search': ok(found('party.organisation', OTHER, 'Riverside Choir')),
       'POST /console/profile-requests': { status: 201, body: request },
       [`GET /console/profile-requests/${REQUEST}`]: ok(request),
     });
@@ -563,7 +563,7 @@ describe('a profile received', () => {
     const sent = stubApi({
       ...session(['tenant_admin', 'programme_manager']),
       [`GET /console/received-profiles/${RECEIVED}`]: ok(received),
-      'POST /console/search': ok(found('party.person', PERSON, 'Mary Somerville')),
+      'POST /console/party-search': ok(found('party.person', PERSON, 'Mary Somerville')),
       [`PUT /console/received-profiles/${RECEIVED}/people/${ENTRY}`]: ok({
         ...received.people[0],
         personId: PERSON,

@@ -13,7 +13,7 @@ import {
 import { importRoutes } from '@pixel-scientists/domain/platform';
 import { retentionRoutes } from '@pixel-scientists/domain/platform/retention';
 import { taskRoutes as platformTaskRoutes } from '@pixel-scientists/domain/tasks';
-import { searchTerm } from '@pixel-scientists/domain/platform/search';
+import { findParty, searchTerm } from '@pixel-scientists/domain/platform/search';
 import {
   readContactGrants,
   readErasureRequest,
@@ -255,6 +255,7 @@ describe('composeModules', () => {
       downloadJobFile,
       readSubjectAccessDocument,
       searchTerm,
+      findParty,
       ...Object.values(approvalRoutes),
       ...Object.values(approvalSettingsRoutes),
       ...Object.values(teamRoutes),

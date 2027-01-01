@@ -23,7 +23,7 @@ import {
   readSubjectAccessRequest,
   requestSubjectAccess,
 } from '@pixel-scientists/domain/platform/subject-access';
-import { searchTerm } from '@pixel-scientists/domain/platform/search';
+import { findParty, searchTerm } from '@pixel-scientists/domain/platform/search';
 import { getWarehouseSnapshot } from '@pixel-scientists/domain/warehouse';
 import {
   adjustmentRoutes,
@@ -207,7 +207,7 @@ import { calendarFeed } from './calendar/feed.ts';
 import { auditFor } from './context.ts';
 import { recordTaskRouteList, taskRoutes, tasksPlatform } from './platform/tasks/index.ts';
 import { retentionRoutes } from './platform/retention/index.ts';
-import { searchHandler } from './platform/search/index.ts';
+import { findPartyHandler, searchHandler } from './platform/search/index.ts';
 import { addCustomFields } from './platform/settings/fields.ts';
 import { settingsRoutes } from './platform/settings/index.ts';
 import { settingsTables } from './platform/settings/tables.ts';
@@ -838,6 +838,7 @@ export function composeModules(
       route(downloadJobFile, downloadJobFileHandler),
       route(readSubjectAccessDocument, readSubjectAccessDocumentHandler),
       route(searchTerm, searchHandler()),
+      route(findParty, findPartyHandler),
       ...inboxRoutes,
       ...teamRoutes(inputs.auth ?? noAuth),
       ...ssoAdminRoutes(inputs.auth?.sso === undefined ? noSso : { sso: inputs.auth.sso }),
