@@ -9,7 +9,8 @@
 // tool registers: given task ids, an owner answers which are on its
 // records, with the record's name and console path, and the permission that
 // reads them. A member changes a task they made, one given to them, or one
-// on a record they can read. Titles and detail never reach an audit value.
+// on a record they can read. Titles and detail never reach an audit
+// value: what one said before is kept beside the event (ADR 0141).
 
 import type { MemberName } from '@pixel-scientists/domain/notes';
 import { moduleOn, type ModuleId, type Permission } from '@pixel-scientists/domain/platform';
@@ -35,6 +36,7 @@ import type { TenantTransaction } from '../../database.ts';
 import { memberNames } from '../members/names.ts';
 import { ApiError } from '../../problems.ts';
 import { route, type Handler, type Route } from '../../routes/register.ts';
+import { changeOf } from '../../routes/stale.ts';
 import { membersWith } from '../members.ts';
 
 type Tx = TenantTransaction;
@@ -60,6 +62,7 @@ type TaskTables = {
     created_at: Generated<Date>;
     created_by: string | null;
     updated_by: string | null;
+    updated_at: Generated<Date>;
   };
   'app.membership': { id: string; user_id: string };
   'app.tenant_module': { module: string; enabled: boolean };
@@ -155,6 +158,7 @@ async function readTasks(
       'created_by',
       'created_at',
       'done_at',
+      'updated_at',
     ])
     .where('id', 'in', [...taskIds])
     .execute();
@@ -188,6 +192,7 @@ async function readTasks(
       createdAt: row.created_at.toISOString(),
       doneAt: row.done_at?.toISOString() ?? null,
       about: about.get(row.id) ?? null,
+      updatedAt: row.updated_at.toISOString(),
     }));
 }
 
@@ -326,10 +331,15 @@ export function taskRoutes(owners: readonly TaskOwner[], now = () => Date.now())
     if (next.due_on !== row.due_on) {
       changes['app.task.due_on'] = { before: row.due_on, after: next.due_on };
     }
-    if (next.title !== row.title || next.detail !== row.detail) {
-      changes['app.task.updated_by'] = { before: null, after: me };
-    }
-    await context.audit.record({ action: 'platform.task.changed', entityId: row.id, changes });
+    await context.audit.record({
+      action: 'platform.task.changed',
+      entityId: row.id,
+      changes,
+      earlier: {
+        ...(next.title !== row.title && { 'app.task.title': row.title }),
+        ...(next.detail !== row.detail && { 'app.task.detail': row.detail }),
+      },
+    });
     const [task] = await readTasks(
       tx,
       [row.id],
@@ -342,7 +352,7 @@ export function taskRoutes(owners: readonly TaskOwner[], now = () => Date.now())
     return task;
   };
 
-  return [route(getMyTasks, mine), route(changeTask, change)];
+  return [route(getMyTasks, mine), route(changeTask, change, changeOf('app.task', 'taskId'))];
 }
 
 /** A tool's records that carry tasks through its own join table, as the platform's shared handlers reach them. */

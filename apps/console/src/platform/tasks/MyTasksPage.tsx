@@ -29,6 +29,7 @@ import {
   SaidNotice,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { hasChanged } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 const loadMine = () => call(getMyTasks, {});
@@ -55,11 +56,24 @@ function Mine({ loaded }: { loaded: MyTasks }) {
     setSaid('');
     setProblem('');
     try {
-      await call(changeTask, { params: { taskId: task.id }, body: { status: 'done' } });
+      await call(
+        changeTask,
+        { params: { taskId: task.id }, body: { status: 'done' } },
+        task.updatedAt === undefined ? {} : { openedAt: task.updatedAt },
+      );
       setTasks((now) => now.filter((one) => one.id !== task.id));
       setSaid('Task marked as done. It no longer shows here.');
     } catch (error) {
       setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
+      // Show the tasks as they are now, and the next press is made from that.
+      if (hasChanged(error)) {
+        await loadMine().then(
+          (now) => {
+            setTasks(now.tasks);
+          },
+          () => undefined,
+        );
+      }
     }
   }
 

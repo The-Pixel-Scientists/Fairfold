@@ -37,6 +37,7 @@ export const getMyTasks = defineRoute({
 export const changeTask = defineRoute({
   ...use,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/tasks/:taskId',
   summary: 'Change a task: its title, detail, who does it, when it is due or where it stands',
   params: z.strictObject({ taskId: idSchema }),
