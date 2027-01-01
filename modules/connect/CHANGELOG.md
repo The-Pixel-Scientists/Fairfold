@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- The audit log says which agent made a call, the tool it used and the records
+  it read, for calls made before this release too.
+
 ## v1.2.3
 
 ### Fixed

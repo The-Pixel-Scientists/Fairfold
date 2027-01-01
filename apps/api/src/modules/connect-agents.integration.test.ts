@@ -669,6 +669,53 @@ describe('calling tools', () => {
     }
   });
 
+  it('says in the audit log which agent made a call, its tool and the records it read (#1201)', async () => {
+    const { access_token: token } = await connect(managerA, agentA);
+    const connection = await connectionOf(a, token);
+    await callTool(token, READ, { submissionId: submissionA });
+    const [call] = await rowsOf<{ id: string }>(
+      a,
+      'SELECT id FROM connect.agent_call WHERE connection_id = $1',
+      [connection.id],
+    );
+    const callId = call?.id ?? '';
+    const shown = async () =>
+      (
+        await answer<{ events: { changes: unknown }[] }>(
+          asMember(adminA, 'GET', `/console/audit-events?entityId=${callId}`),
+        )
+      ).events;
+    const made = {
+      action: 'connect.agent_call.made',
+      entityName: expect.stringMatching(/^Synthetic assistant /) as string,
+      changes: {
+        'connect.agent_call.tool': { after: READ },
+        'connect.agent_call.connection_id': { after: connection.id },
+        'connect.agent_call.record_ids': { after: [submissionA] },
+        'connect.agent_call.status': { after: 200 },
+      },
+    };
+    expect(await shown()).toMatchObject([made]);
+
+    // An event from before the log held this says the same, from the call's own record.
+    await asMigratorIn(a.id, (client) =>
+      insertRow(client, 'app.audit_event', {
+        tenant_id: a.id,
+        request_id: randomUUID(),
+        actor_kind: 'user',
+        actor_id: managerA.membershipId,
+        connection_id: connection.id,
+        action: 'connect.agent_call.made',
+        entity_type: 'connect.agent_call',
+        entity_id: callId,
+        changes: {},
+      }),
+    );
+    const both = await shown();
+    expect(both).toHaveLength(2);
+    expect(both).toMatchObject([made, made]);
+  });
+
   it('keeps a connection without personal data to the tools that carry none', async () => {
     const { access_token: token, scope } = await connect(managerA, agentA, [LIST, READ], false);
     expect(scope).toBe(`${LIST} ${READ}`);
