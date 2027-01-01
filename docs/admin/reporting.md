@@ -243,7 +243,9 @@ On a report's page, choose **Email this report**.
 The email names the report and links to it. It holds no figures: the person
 signs in and sees the report with their own access. Fairfold checks each
 recipient again every time it sends, so someone who has left, or who can no
-longer run reports, stops getting it.
+longer run reports, stops getting it. Only the person who set the email up can
+change or stop it, so nothing is sent while they are suspended, or once they have
+left. A colleague can set up their own.
 
 To pause it, tick **Pause it for now**. To end it, choose **Stop emailing**.
 

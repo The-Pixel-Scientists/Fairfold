@@ -14,6 +14,8 @@ release brought is on the
   is emailed.
 - Reports show due diligence checklists, ratings, incomes and visits to those
   who may open them in Due Diligence.
+- A report emailed to a team stops while whoever set it up is suspended, and for
+  good once they have left.
 
 ## v1.2.2
 

@@ -933,4 +933,49 @@ describe('a scheduled report', () => {
     );
     expect(sent).toHaveLength(1);
   });
+
+  it('sends nothing while whoever set it up is suspended, and starts again after (#1195)', async () => {
+    const report = await aReport();
+    const maker = await addMember(t.tenantA, 'console', 'analyst');
+    const team = await asMigratorIn(t.tenantA.id, async (client) => {
+      const made = await insertRow(client, 'app.team', teamRow(t.tenantA, analystA.membershipId));
+      for (const member of [analystA, maker]) {
+        await insertRow(
+          client,
+          'app.team_member',
+          teamMemberRow(t.tenantA, made, member.membershipId, analystA.membershipId),
+        );
+      }
+      return made;
+    });
+    const { schedule } = await answer<State>(
+      send('PUT', scheduleOf(report.id), weekly({ recipients: 'team', teamId: team }), maker),
+    );
+    if (schedule === null) throw new Error('The schedule was not saved.');
+    const standing = (status: string) =>
+      asMigratorIn(t.tenantA.id, (client) =>
+        client.query('UPDATE app.membership SET status = $2 WHERE id = $1', [
+          maker.membershipId,
+          status,
+        ]),
+      );
+    const times = async () =>
+      (
+        await rowsOf<{ later: boolean; last_sent_at: Date | null }>(
+          t.tenantA,
+          'SELECT next_send_at > now() AS later, last_sent_at FROM insight.report_schedule WHERE id = $1',
+          [schedule.id],
+        )
+      )[0];
+
+    await standing('suspended');
+    await due(schedule.id);
+    expect(await scan()).toEqual([]);
+    expect(await times()).toEqual({ later: true, last_sent_at: null });
+
+    await standing('active');
+    await due(schedule.id);
+    expect(await scan()).toHaveLength(2);
+    expect((await times())?.last_sent_at).not.toBeNull();
+  });
 });
