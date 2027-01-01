@@ -151,6 +151,17 @@ function Changed({ submission, revision }: { submission: Placed; revision: Revis
                 ? `What ${submission.organisation.name} last sent, and the changes they had not sent when you took the request back.`
                 : `What ${submission.organisation.name} said before and after you sent the application back.`
             }
+            actions={
+              <Button
+                variant="primary"
+                data-autofocus
+                onClick={() => {
+                  setComparing(false);
+                }}
+              >
+                Close
+              </Button>
+            }
           >
             {comparing && (
               <Compared submission={submission} answers={revision.answers} unsent={unsent} />
@@ -268,7 +279,15 @@ function SendBackForm({
   );
 }
 
-function Body({ submission, initial }: { submission: Placed; initial: RevisionList }) {
+function Body({
+  submission,
+  initial,
+  onChanged,
+}: {
+  submission: Placed;
+  initial: RevisionList;
+  onChanged: () => void;
+}) {
   const [list, setList] = useState(initial);
   const [asking, setAsking] = useState(false);
   const [failure, setFailure] = useState<string[]>([]);
@@ -284,6 +303,7 @@ function Body({ submission, initial }: { submission: Placed; initial: RevisionLi
       setList(await call(cancelRevision, { params: { submissionId: submission.id, revisionId } }));
       say('Request for changes taken back. The applicant has been told.');
       focus();
+      onChanged();
     } catch (problem) {
       setFailure(problemLines(problem));
     }
@@ -356,6 +376,7 @@ function Body({ submission, initial }: { submission: Placed; initial: RevisionLi
               setList(next);
               say(`Sent back to ${submission.organisation.name} for changes.`);
               focus();
+              onChanged();
             }}
           />
         )}
@@ -364,7 +385,7 @@ function Body({ submission, initial }: { submission: Placed; initial: RevisionLi
   );
 }
 
-function Revisions({ submission }: { submission: Placed }) {
+function Revisions({ submission, onChanged }: { submission: Placed; onChanged: () => void }) {
   const { state, retry } = useLoad(loadRevisions, submission.id);
   return (
     <Panel title="Changes from the applicant">
@@ -375,12 +396,21 @@ function Revisions({ submission }: { submission: Placed }) {
           <Button onClick={retry}>Try again</Button>
         </div>
       )}
-      {state.status === 'ready' && <Body submission={submission} initial={state.value} />}
+      {state.status === 'ready' && (
+        <Body submission={submission} initial={state.value} onChanged={onChanged} />
+      )}
     </Panel>
   );
 }
 
 /** Whether the submission is with its applicant for changes, and every time it was sent back. */
-export function RevisionsPanel({ submission }: { submission: Placed }) {
-  return <Revisions key={submission.id} submission={submission} />;
+export function RevisionsPanel({
+  submission,
+  onChanged,
+}: {
+  submission: Placed;
+  /** Told once it is sent back or taken back, as the rest of the page goes by it. */
+  onChanged: () => void;
+}) {
+  return <Revisions key={submission.id} submission={submission} onChanged={onChanged} />;
 }

@@ -2,7 +2,7 @@
 
 import { shippedRules } from '@pixel-scientists/grants/contracts';
 import type { SubmissionRating, Terms } from '@pixel-scientists/grants/contracts';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -485,6 +485,49 @@ describe('a grant’s page', () => {
     expect(panel.getByRole('button', { name: 'Change the status' })).toBeTruthy();
     expect(panel.queryByRole('button', { name: 'Change' })).toBeNull();
   });
+
+  it('follows a change of status on the whole page (#1209)', async () => {
+    const user = userEvent.setup();
+    const at = `/console/submissions/${one.id}`;
+    const stubs = grantStubs();
+    const award = stubs[`GET ${at}/award`]?.body as Record<string, unknown>;
+    let withdrawn = false;
+    const given = (status: string) => ({
+      status: { status, effectiveOn: '2026-05-22' },
+      next: null,
+      history: [],
+      roles: [],
+    });
+    stubApi({
+      ...manager(),
+      ...stubs,
+      [`GET ${at}/award`]: () =>
+        ok({ ...award, offerWithdrawn: withdrawn, stillToPayMinor: withdrawn ? 0 : 600_000 }),
+      [`GET ${at}/lifecycle`]: ok(given('awarded')),
+      [`POST ${at}/lifecycle/status`]: () => {
+        withdrawn = true;
+        return ok(given('offer_withdrawn'));
+      },
+    });
+    openConsole(`/northfield/grants/${one.id}`);
+
+    const figures = await screen.findByRole('group', { name: 'Grant figures' });
+    expect(figures.textContent).toContain('Still to pay£6,000');
+    const panel = within(await screen.findByRole('region', { name: 'Status and people' }));
+    await user.click(await panel.findByRole('button', { name: 'Change the status' }));
+    await user.click(panel.getByRole('button', { name: 'Change the status' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('group', { name: 'Grant figures' }).textContent).toContain(
+        'Still to pay£0',
+      );
+    });
+    // The head of the page as well as the panel, which keeps what it said.
+    expect(screen.getAllByText('Offer withdrawn').length).toBeGreaterThan(1);
+    expect(screen.queryByText('Live')).toBeNull();
+    expect(panel.getByText('The status has changed.')).toBeTruthy();
+  });
+
   it('shows what the grantee reported to Impact, when Impact is on (#275)', async () => {
     stubApi({
       [SESSION]: ok(consoleSession({ modules: ['grants', 'impact'] })),

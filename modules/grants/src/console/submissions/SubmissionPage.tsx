@@ -117,7 +117,7 @@ function standing(stages: readonly Stage[] | null | undefined, stageId: string) 
 function Detail({ submissionId }: { submissionId: string }) {
   const search = useSearch(submissionQuerySchema);
   const query = search.success ? search.data : NO_QUERY;
-  const { state, retry } = useLoad(loadSubmission, submissionId);
+  const { state, retry, refresh } = useLoad(loadSubmission, submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const extensions = useSubmissionExtensions();
   const name = loaded?.submission.organisation.name ?? 'Submission';
@@ -159,7 +159,8 @@ function Detail({ submissionId }: { submissionId: string }) {
                 <div className="flex flex-col gap-5 xl:sticky xl:top-4 xl:-m-1 xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto xl:p-1">
                   {submission.status === 'submitted' && (
                     <FlowPanel
-                      key={submission.stage.id}
+                      // What holds it up is read again in a new stage, and with its applicant.
+                      key={`${submission.stage.id}:${String(submission.withApplicant === true)}`}
                       submissionId={submission.id}
                       onMoved={retry}
                       onward={onward}
@@ -192,7 +193,7 @@ function Detail({ submissionId }: { submissionId: string }) {
                       }
                     />
                   ))}
-                  <RevisionsPanel submission={submission} />
+                  <RevisionsPanel submission={submission} onChanged={refresh} />
                   <ColleaguesPanel submissionId={submission.id} />
                   <AdjustmentsPanel submission={submission} />
                   <SubmissionFields submissionId={submission.id} />

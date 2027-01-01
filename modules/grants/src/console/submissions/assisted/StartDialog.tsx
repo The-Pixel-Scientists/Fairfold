@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Button, Dialog, FormField, LoadingState, Select, useLoad } from '@pixel-scientists/ui';
+import {
+  Button,
+  Dialog,
+  DialogClose,
+  FormField,
+  LoadingState,
+  Select,
+  useLoad,
+} from '@pixel-scientists/ui';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
@@ -52,12 +60,20 @@ function StartForm({
     }
   }
 
-  if (state.status === 'loading') return <LoadingState label="Loading contacts" />;
+  if (state.status === 'loading') {
+    return (
+      <>
+        <LoadingState label="Loading contacts" />
+        <DialogClose />
+      </>
+    );
+  }
   if (state.status === 'failed') {
     return (
       <div className="flex flex-col items-start gap-2">
         <p className="text-body text-danger">{state.message}</p>
         <Button onClick={retry}>Try again</Button>
+        <DialogClose />
       </div>
     );
   }

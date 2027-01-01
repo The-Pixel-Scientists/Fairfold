@@ -8,6 +8,7 @@
 import {
   Button,
   Dialog,
+  DialogClose,
   EmptyState,
   FormField,
   Link,
@@ -66,12 +67,20 @@ function BoardForm({
     }
   }
 
-  if (state.status === 'loading') return <LoadingState label="Loading the board’s decisions" />;
+  if (state.status === 'loading') {
+    return (
+      <>
+        <LoadingState label="Loading the board’s decisions" />
+        <DialogClose />
+      </>
+    );
+  }
   if (state.status === 'failed') {
     return (
       <div className="flex flex-col items-start gap-2">
         <p className="text-body text-danger">{state.message}</p>
         <Button onClick={retry}>Try again</Button>
+        <DialogClose />
       </div>
     );
   }

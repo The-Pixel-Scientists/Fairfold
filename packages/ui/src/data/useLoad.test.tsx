@@ -2,8 +2,9 @@
 
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { Dialog } from '../dialog/Dialog.tsx';
 import { useLoad, WhenLoaded } from './useLoad.tsx';
 
 class Refused extends Error {
@@ -52,6 +53,53 @@ describe('useLoad and WhenLoaded', () => {
 
     expect(await screen.findByText('Programme Spring round')).toBeTruthy();
     expect(reads).toBe(2);
+  });
+
+  it('can be closed in a dialog while it loads and where it fails (#1208)', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    let fail: (error: Error) => void = () => undefined;
+    const load = () =>
+      new Promise<string>((_, reject) => {
+        fail = reject;
+      });
+    render(
+      <Dialog open onOpenChange={onOpenChange} title="Scores">
+        <Example load={load} id="a" />
+      </Dialog>,
+    );
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+    fail(new Refused());
+    await screen.findByRole('button', { name: 'Try again' });
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('reads again behind what is shown, and keeps it where that fails (#1209)', async () => {
+    const user = userEvent.setup();
+    const answers = [
+      () => Promise.resolve('Live'),
+      () => Promise.resolve('Withdrawn'),
+      () => Promise.reject(new Refused()),
+    ];
+    let reads = 0;
+    const load = () => answers[reads++]?.() ?? Promise.resolve('');
+    function Changing() {
+      const { state, retry, refresh } = useLoad(load);
+      return (
+        <WhenLoaded state={state} label="Loading the grant" retry={retry}>
+          {(status) => <button onClick={refresh}>{status}</button>}
+        </WhenLoaded>
+      );
+    }
+    render(<Changing />);
+    await user.click(await screen.findByRole('button', { name: 'Live' }));
+    await user.click(await screen.findByRole('button', { name: 'Withdrawn' }));
+    await waitFor(() => {
+      expect(reads).toBe(3);
+    });
+    expect(screen.getByRole('button', { name: 'Withdrawn' })).toBeTruthy();
+    expect(screen.queryByText('We could not load this page')).toBeNull();
   });
 
   it('gives a plain message for a failure that is not from the API', async () => {

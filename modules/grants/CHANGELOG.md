@@ -17,6 +17,10 @@ release brought is on the
 - A withdrawn offer no longer counts as awarded on a round's or a programme's
   dashboard, in Decisions or in the figures a board reads about an organisation.
   Decisions says which offer was withdrawn.
+- A grant's whole page follows a change of its status, and a submission's whole page
+  follows a request for changes sent or taken back. Neither needs reloading.
+- "What changed" has a button that closes it, as does every dialog that is still
+  loading or could not load.
 
 ## v1.2.3
 
