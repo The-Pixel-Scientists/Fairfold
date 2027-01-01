@@ -27,6 +27,7 @@ import {
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import type { TagTone } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -70,6 +71,7 @@ function HoursForm({
   const set = (key: keyof typeof draft) => (event: { currentTarget: { value: string } }) => {
     setDraft({ ...draft, [key]: event.currentTarget.value });
   };
+  const opened = useOpened(entry);
   const form = useSubmit(
     ['roleId', 'workedOn', 'hours', 'note'],
     naming(
@@ -96,7 +98,9 @@ function HoursForm({
         onSave(
           entry === null
             ? await callApi(logMyHours, { body })
-            : await callApi(changeMyHours, { params: { hoursId: entry.id }, body }),
+            : await opened((options) =>
+                callApi(changeMyHours, { params: { hoursId: entry.id }, body }, options),
+              ),
           done,
         );
       },

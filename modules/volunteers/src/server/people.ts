@@ -1086,6 +1086,9 @@ export function peopleHandlers(deps: VolunteersDependencies) {
         'volunteers.evidence.seen_on': { before: row.seen_on, after: values.seen_on },
         'volunteers.evidence.expires_on': { before: row.expires_on, after: values.expires_on },
       },
+      ...(row.detail === values.detail
+        ? {}
+        : { earlier: { 'volunteers.evidence.detail': row.detail } }),
     });
     return toVolunteer(tx, volunteerId);
   }

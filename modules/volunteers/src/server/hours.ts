@@ -37,6 +37,8 @@ interface OpenHours {
   readonly status: string;
   readonly minutes: number;
   readonly worked_on: string;
+  readonly note: string;
+  readonly return_note: string;
 }
 
 export const DAY_MINUTES = 1440;
@@ -188,6 +190,8 @@ export function hoursRules(deps: VolunteersDependencies) {
         'role_id',
         'status',
         'minutes',
+        'note',
+        'return_note',
         eb.cast<string>('worked_on', 'text').as('worked_on'),
       ])
       .where('id', '=', hoursId)
@@ -244,6 +248,10 @@ export function hoursRules(deps: VolunteersDependencies) {
           before: row.status,
           after: confirmed ? 'confirmed' : 'logged',
         },
+      },
+      earlier: {
+        ...(row.note === input.note ? {} : { 'volunteers.hours.note': row.note }),
+        ...(row.return_note === '' ? {} : { 'volunteers.hours.return_note': row.return_note }),
       },
     });
   }

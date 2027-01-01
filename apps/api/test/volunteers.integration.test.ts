@@ -10,6 +10,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { createDatabase, withTenant } from '@pixel-scientists/db';
+import type { AuditEventPage } from '@pixel-scientists/domain/platform/audit-log';
 import {
   suggestedSettings,
   volunteersRefusals,
@@ -71,6 +72,7 @@ import { sweepTenant } from '../src/platform/retention/sweep.ts';
 import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
+import { expectChecksItsCopy, expectRecordChanged, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -1901,6 +1903,141 @@ describe('expenses', () => {
   });
 });
 
+describe('a save from a copy that is out of date', () => {
+  it('is refused for evidence, hours and claims, and the history keeps what they said', async () => {
+    const role = await aRole();
+    const volunteer = await aVolunteer(role);
+    const saving = (path: string) => savingFrom(t, coordinator, `${BASE}${path}`);
+
+    const need = requirement('Reference');
+    const seen = (detail: string) => ({
+      requirementId: need,
+      status: 'seen',
+      level: '',
+      detail,
+      seenOn: TODAY,
+      expiresOn: null,
+    });
+    const at = `/volunteers/${volunteer.id}`;
+    const withOne = await answer<Volunteer>(send('POST', `${at}/evidence`, seen('First')));
+    await expectChecksItsCopy<Volunteer>({
+      read: () => get(at),
+      at: ({ evidence }) => evidence[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        saving(`${at}/evidence/${withOne.evidence[0]?.id ?? ''}`)(
+          seen(`Manager ${String(turn)}`),
+          openedAt,
+        ),
+    });
+
+    const hours = {
+      volunteerId: volunteer.id,
+      roleId: role.id,
+      workedOn: TODAY,
+      minutes: 30,
+      note: 'Swept',
+    };
+    const entry = await answer<HoursEntry>(send('POST', '/hours', hours), 201);
+    // Hours a member writes down for someone are confirmed by that, and then stay as they are.
+    await rowsOf(
+      t.tenantA,
+      `UPDATE volunteers.hours SET status = 'logged', decided_at = NULL, decided_by = NULL
+        WHERE id = $1`,
+      [entry.id],
+    );
+    const listed = async () =>
+      (await get<HoursPage>(`/hours?volunteer=${volunteer.id}`)).items[0] ?? entry;
+    const { updatedAt } = await listed();
+    const change = saving(`/hours/${entry.id}`);
+    await answer(change({ ...hours, note: 'Swept twice' }, updatedAt));
+    await expectRecordChanged(change(hours, updatedAt));
+    expect((await listed()).note).toBe('Swept twice');
+
+    const items = [
+      {
+        kindId: item('Parking'),
+        spentOn: TODAY,
+        detail: '',
+        quantity: null,
+        amountMinor: 350,
+      },
+    ];
+    const claim = await answer<Claim>(
+      send('POST', '/claims', { volunteerId: volunteer.id, note: '', items }),
+      201,
+    );
+    await expectChecksItsCopy<Claim>({
+      read: () => get(`/claims/${claim.id}`),
+      at: ({ updatedAt }) => updatedAt,
+      save: (openedAt, turn) =>
+        saving(`/claims/${claim.id}`)({ note: `Trip ${String(turn)}`, items }, openedAt),
+    });
+
+    const { events } = await get<AuditEventPage>(`${at}/history`);
+    const said = events.flatMap(({ changes }) =>
+      ['volunteers.evidence.detail', 'volunteers.hours.note'].flatMap(
+        (field) => changes[field]?.before ?? [],
+      ),
+    );
+    expect(said).toEqual(['Swept', 'Manager 1', 'First']);
+  });
+
+  it('is refused on the portal too, and says nothing of what is not theirs', async () => {
+    const role = await aRole();
+    const someone = async () => {
+      const account = await anAccount();
+      const applied = await answer<MyVolunteering>(
+        send('POST', `/roles/${role.id}/application`, { message: '' }, account),
+      );
+      await answer(
+        send('POST', `/involvements/${applied.roles[0]?.id ?? ''}/move`, {
+          stageId: stage('Active'),
+          note: '',
+          goAhead: false,
+        }),
+      );
+      return account;
+    };
+    const [account, stranger] = [await someone(), await someone()];
+    const hours = { roleId: role.id, workedOn: TODAY, minutes: 90, note: 'Raked leaves' };
+    const mine = await answer<MyHours>(send('POST', '/hours', hours, account));
+    const hoursPath = `/hours/${mine.entries[0]?.id ?? ''}`;
+    await expectChecksItsCopy<MyHours>({
+      read: () => get('/hours', account),
+      at: ({ entries }) => entries[0]?.updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(
+          t,
+          account,
+          `${MINE}${hoursPath}`,
+        )({ ...hours, note: `Raked ${String(turn)}` }, openedAt),
+    });
+    const body = (note: string) => ({
+      note,
+      items: [
+        {
+          kindId: item('Parking'),
+          spentOn: TODAY,
+          detail: '',
+          quantity: null,
+          amountMinor: 350,
+        },
+      ],
+    });
+    const claims = await answer<MyClaims>(send('POST', '/claims', body(''), account));
+    const claimPath = `/claims/${claims.claims[0]?.id ?? ''}`;
+    await expectChecksItsCopy<MyClaims>({
+      read: () => get('/claims', account),
+      at: ({ claims: [claim] }) => claim?.updatedAt,
+      save: (openedAt, turn) =>
+        savingFrom(t, account, `${MINE}${claimPath}`)(body(`Trip ${String(turn)}`), openedAt),
+    });
+    const old = new Date(0).toISOString();
+    await answer(savingFrom(t, stranger, `${MINE}${hoursPath}`)(hours, old), 404);
+    await answer(savingFrom(t, stranger, `${MINE}${claimPath}`)(body(''), old), 404);
+  });
+});
+
 describe('receipts', () => {
   const upload = (path: string, member: Member, name = 'car-park.pdf', key = randomUUID()) =>
     t.upload(member, `${member.app === 'portal' ? MINE : BASE}${path}`, name, PDF, key);
@@ -2204,9 +2341,32 @@ describe('the person behind it', () => {
     await rowsOf(tenant, `UPDATE volunteers.expense_claim SET status = 'withdrawn' WHERE id = $1`, [
       claim.id,
     ]);
+    // So does what hours said.
+    const [entry] = (await get<HoursPage>(`/hours?volunteer=${gone.id}`, own)).items;
+    await rowsOf(
+      tenant,
+      `UPDATE volunteers.hours SET status = 'logged', decided_at = NULL, decided_by = NULL WHERE id = $1`,
+      [entry?.id],
+    );
+    await answer(
+      send(
+        'PUT',
+        `/hours/${entry?.id ?? ''}`,
+        {
+          volunteerId: gone.id,
+          roleId: role.id,
+          workedOn: '2015-06-01',
+          minutes: 45,
+          note: 'Another note',
+        },
+        own,
+      ),
+    );
     const earlier = () =>
-      rowsOf(tenant, 'SELECT field_id FROM app.earlier_value WHERE entity_id = $1', [claim.id]);
-    expect(await earlier()).toHaveLength(2);
+      rowsOf(tenant, 'SELECT field_id FROM app.earlier_value WHERE entity_id = ANY ($1)', [
+        [claim.id, entry?.id],
+      ]);
+    expect(await earlier()).toHaveLength(3);
     const recent = await someone('Recent', '2025-03-01');
     const still = await someone('Still', null);
 

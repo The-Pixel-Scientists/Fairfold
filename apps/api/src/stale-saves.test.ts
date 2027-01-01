@@ -200,12 +200,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/dashboards/:dashboardId': 'TODO',
   'PUT /console/disclosure-rule': 'TODO',
   'PUT /console/reports/:reportId/schedule': 'TODO',
-  // Volunteers
-  'PUT /console/volunteering/claims/:claimId': 'TODO',
-  'PUT /console/volunteering/hours/:hoursId': 'TODO',
-  'PUT /console/volunteering/volunteers/:volunteerId/evidence/:evidenceId': 'TODO',
-  'PUT /portal/volunteering/claims/:claimId': 'TODO',
-  'PUT /portal/volunteering/hours/:hoursId': 'TODO',
 };
 
 it('every save is checked against the copy it was made from, or says why not', () => {

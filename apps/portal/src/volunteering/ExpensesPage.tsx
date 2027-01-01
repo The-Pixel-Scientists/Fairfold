@@ -39,6 +39,7 @@ import {
   useTenantTimeZone,
 } from '@pixel-scientists/ui';
 import type { ExpenseLine, TagTone } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -90,6 +91,7 @@ function ClaimForm({
       : claim.lines.map((line) => expenseLineOf(line, currency)),
   );
   const [note, setNote] = useState(claim?.note ?? '');
+  const opened = useOpened(claim);
   const form = useSubmit(
     [...expenseFields(lines), 'note'],
     naming(expenseField, async () => {
@@ -98,7 +100,9 @@ function ClaimForm({
       onSave(
         claim === null
           ? await callApi(makeMyClaim, { body })
-          : await callApi(changeMyClaim, { params: { claimId: claim.id }, body }),
+          : await opened((options) =>
+              callApi(changeMyClaim, { params: { claimId: claim.id }, body }, options),
+            ),
       );
     }),
   );
