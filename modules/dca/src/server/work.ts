@@ -18,7 +18,7 @@ import {
   type ProjectFlow,
   type BuyingRule,
 } from '../contracts/index.ts';
-import { dcaDb, daysAfter, type DcaDependencies, type Tx } from './context.ts';
+import { dcaDb, daysAfter, iso, type DcaDependencies, type Tx } from './context.ts';
 import { readSettings } from './settings.ts';
 
 export interface PaymentFacts {
@@ -33,6 +33,7 @@ export interface PaymentFacts {
   readonly cameBackOn: string | null;
   /** Recorded as paid by someone here, rather than paid by Payments. */
   readonly byHand: boolean;
+  readonly updatedAt: string;
 }
 
 export interface ContractFacts {
@@ -171,6 +172,7 @@ export async function readContracts(
       'p.status',
       eb.cast<string | null>('p.paid_on', 'text').as('paid_on'),
       'p.reference',
+      'p.updated_at',
     ])
     .orderBy('p.due_on')
     .orderBy('p.id')
@@ -193,6 +195,7 @@ export async function readContracts(
       reference: row.reference,
       cameBackOn: asked?.cameBackOn ?? null,
       byHand: row.status === 'paid',
+      updatedAt: iso(row.updated_at),
     };
   });
   const byContract = grouped(facts, (payment) => payment.contractId);

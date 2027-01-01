@@ -19,6 +19,7 @@ import {
   changesBetween,
   dcaDb,
   fieldProblem,
+  iso,
   onlyChanged,
   refusing,
   type Args,
@@ -74,6 +75,7 @@ export function supportHandlers(deps: DcaDependencies) {
         's.minutes',
         's.given_by',
         's.note',
+        's.updated_at',
       ]);
 
   type Row = Awaited<ReturnType<ReturnType<typeof rowsOf>['execute']>>[number];
@@ -104,6 +106,7 @@ export function supportHandlers(deps: DcaDependencies) {
         minutes: row.minutes,
         givenBy: staffOf(staff, row.given_by),
         note: row.note,
+        updatedAt: iso(row.updated_at),
       };
     });
   }
@@ -281,7 +284,12 @@ export function supportHandlers(deps: DcaDependencies) {
           .where('id', '=', supportId)
           .execute(),
       );
-      await context.audit.record({ action: 'dca.support.changed', entityId: supportId, changes });
+      await context.audit.record({
+        action: 'dca.support.changed',
+        entityId: supportId,
+        changes,
+        ...(before.note === after.note ? {} : { earlier: { 'dca.support.note': before.note } }),
+      });
     }
     return readSupport(tx, supportId);
   }

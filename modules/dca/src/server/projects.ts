@@ -186,7 +186,14 @@ export function projectHandlers(deps: DcaDependencies) {
     const db = dcaDb(tx);
     const row = await db
       .selectFrom('dca.project')
-      .select(['summary', 'close_note', 'framework_ids', 'created_at', 'updated_at'])
+      .select([
+        'summary',
+        'close_note',
+        'framework_ids',
+        'budget_set_at',
+        'created_at',
+        'updated_at',
+      ])
       .where('id', '=', projectId)
       .executeTakeFirstOrThrow();
     const milestones = await db
@@ -197,6 +204,7 @@ export function projectHandlers(deps: DcaDependencies) {
         eb.cast<string>('due_on', 'text').as('due_on'),
         eb.cast<string | null>('done_on', 'text').as('done_on'),
         'note',
+        'updated_at',
       ])
       .where('project_id', '=', projectId)
       .orderBy('due_on')
@@ -270,6 +278,7 @@ export function projectHandlers(deps: DcaDependencies) {
         doneOn: milestone.done_on,
         note: milestone.note,
         late: milestone.done_on === null && milestone.due_on < today,
+        updatedAt: iso(milestone.updated_at),
       })),
       team: team.map((member) => ({
         id: member.id,
@@ -292,6 +301,7 @@ export function projectHandlers(deps: DcaDependencies) {
         description: line.description,
         amountMinor: Number(line.amount_minor),
       })),
+      budgetSetAt: row.budget_set_at === null ? null : iso(row.budget_set_at),
       categories: byCategory(
         facts.budget,
         facts.flows,
@@ -629,6 +639,12 @@ export function projectHandlers(deps: DcaDependencies) {
         )
         .execute();
     }
+    // On the project, since a budget can be saved with no lines at all.
+    await db
+      .updateTable('dca.project')
+      .set((eb) => ({ budget_set_at: eb.fn<Date>('now') }))
+      .where('id', '=', projectId)
+      .execute();
     const now = lines.map((line) => ({
       category_key: line.categoryKey,
       description: line.description,

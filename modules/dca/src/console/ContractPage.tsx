@@ -33,6 +33,7 @@ import {
   useTenantToday,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
 import { useCallback, useState } from 'react';
 
@@ -82,13 +83,21 @@ function PaymentDialog({
   const [amount, setAmount] = useState<unknown>(
     amountOf(payment?.amountMinor ?? (contract.unplannedMinor || null), currency),
   );
+  const opened = useOpened(payment);
   const form = useSubmit(['amountMinor', 'dueOn', 'description'], async () => {
     onSaved(
-      await savePayment(contract.id, payment?.id ?? null, {
-        description,
-        dueOn: dueOn ?? '',
-        amountMinor: minorOf(amount) ?? refuse('amountMinor', dcaMessages.amount),
-      }),
+      await opened((options) =>
+        savePayment(
+          contract.id,
+          payment?.id ?? null,
+          {
+            description,
+            dueOn: dueOn ?? '',
+            amountMinor: minorOf(amount) ?? refuse('amountMinor', dcaMessages.amount),
+          },
+          options,
+        ),
+      ),
     );
   });
   return (

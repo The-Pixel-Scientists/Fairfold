@@ -22,7 +22,7 @@ import { recordTaskRouteList } from '../platform/tasks/index.ts';
 import { route } from '../routes/register.ts';
 import { changeOf } from '../routes/stale.ts';
 import { dcaDependencies } from './dca-parts.ts';
-import { settingsChange } from './last-changes.ts';
+import { partOf, projectBudgetChange, settingsChange } from './last-changes.ts';
 import type { ModuleFactory } from './types.ts';
 
 export const dcaComposition: ModuleFactory = ({ platform }) => {
@@ -93,9 +93,13 @@ export const dcaComposition: ModuleFactory = ({ platform }) => {
       route(dcaRoutes.closeProject, handlers.closeProject),
       route(dcaRoutes.reopenProject, handlers.reopenProject),
       route(dcaRoutes.getProjectHistory, recordHistory('dca.project', 'projectId')),
-      route(dcaRoutes.setProjectBudget, handlers.setProjectBudget),
+      route(dcaRoutes.setProjectBudget, handlers.setProjectBudget, projectBudgetChange),
       route(dcaRoutes.addMilestone, handlers.addMilestone, projectReplay),
-      route(dcaRoutes.updateMilestone, handlers.updateMilestone),
+      route(
+        dcaRoutes.updateMilestone,
+        handlers.updateMilestone,
+        partOf(['dca.project', 'projectId'], ['dca.milestone', 'milestoneId']),
+      ),
       route(dcaRoutes.removeMilestone, handlers.removeMilestone),
       route(dcaRoutes.addTeamMember, handlers.addTeamMember, projectReplay),
       route(dcaRoutes.removeTeamMember, handlers.removeTeamMember),
@@ -154,7 +158,14 @@ export const dcaComposition: ModuleFactory = ({ platform }) => {
       route(dcaRoutes.endContract, handlers.endContract),
       route(dcaRoutes.getContractHistory, recordHistory('dca.contract', 'supplierContractId')),
       route(dcaRoutes.addContractPayment, handlers.addContractPayment, contractReplay),
-      route(dcaRoutes.updateContractPayment, handlers.updateContractPayment),
+      route(
+        dcaRoutes.updateContractPayment,
+        handlers.updateContractPayment,
+        partOf(
+          ['dca.contract', 'supplierContractId'],
+          ['dca.contract_payment', 'contractPaymentId'],
+        ),
+      ),
       route(dcaRoutes.removeContractPayment, handlers.removeContractPayment),
       route(dcaRoutes.askContractPayment, handlers.askContractPayment),
       route(dcaRoutes.recallContractPayment, handlers.recallContractPayment),
@@ -163,7 +174,7 @@ export const dcaComposition: ModuleFactory = ({ platform }) => {
       route(dcaRoutes.recordSupport, handlers.recordSupport, {
         replay: ({ tx, id }) => handlers.readSupport(tx, platform.created(id)),
       }),
-      route(dcaRoutes.updateSupport, handlers.updateSupport),
+      route(dcaRoutes.updateSupport, handlers.updateSupport, changeOf('dca.support', 'supportId')),
       route(dcaRoutes.removeSupport, handlers.removeSupport),
       route(dcaRoutes.listGranteeGrants, handlers.listGranteeGrants),
       route(dcaRoutes.getActivityReport, handlers.getActivityReport),
@@ -171,7 +182,11 @@ export const dcaComposition: ModuleFactory = ({ platform }) => {
         replay: ({ tx, context, input }) =>
           handlers.getActivityReport({ tx, context, input: { query: { year: input.body.year } } }),
       }),
-      route(dcaRoutes.updateSharedCost, handlers.updateSharedCost),
+      route(
+        dcaRoutes.updateSharedCost,
+        handlers.updateSharedCost,
+        changeOf('dca.shared_cost', 'sharedCostId'),
+      ),
       route(dcaRoutes.removeSharedCost, handlers.removeSharedCost),
       ...recordTaskRouteList(
         { list: dcaRoutes.listProjectTasks, add: dcaRoutes.addProjectTask },

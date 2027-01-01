@@ -162,6 +162,8 @@ export const contractPaymentSchema = z.object({
   cameBackOn: dateSchema.nullable(),
   /** Recorded as paid by someone here, who can take that back, rather than paid by Payments. */
   byHand: z.boolean(),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type ContractPayment = z.infer<typeof contractPaymentSchema>;

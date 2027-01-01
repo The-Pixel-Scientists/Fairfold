@@ -9,7 +9,16 @@ import { z } from 'zod';
 
 import { dcaMessages, says } from './messages.ts';
 import { keyedSchema, namedPartySchema, staffSchema } from './projects.ts';
-import { dateSchema, day, keyOf, pageSchema, paragraphs, searchSchema, whole } from './schemas.ts';
+import {
+  dateSchema,
+  day,
+  keyOf,
+  pageSchema,
+  paragraphs,
+  searchSchema,
+  timestampSchema,
+  whole,
+} from './schemas.ts';
 
 export const SUPPORT_PAGE_SIZE = 25;
 
@@ -37,6 +46,8 @@ export const supportSchema = z.object({
   minutes: z.int().nullable(),
   givenBy: staffSchema,
   note: z.string(),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type Support = z.infer<typeof supportSchema>;

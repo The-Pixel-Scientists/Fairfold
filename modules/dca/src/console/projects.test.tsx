@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { openedAtHeader, staleProblem } from '@pixel-scientists/domain/api';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { dcaMessages, dcaRefusals, type DcaOverview } from '../contracts/index.ts';
 import {
@@ -182,6 +183,64 @@ describe('a project', () => {
     expect(sent.to(key)).toEqual([
       { lines: [{ categoryKey: 'staff', description: '', amountMinor: 1_000_000 }] },
     ]);
+  });
+
+  /** When each copy that was saved had been read. */
+  const openedAts = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([, init]) => init?.method === 'PUT')
+      .map(([, init]) => new Headers(init?.headers).get(openedAtHeader));
+  const changed = {
+    status: staleProblem.status,
+    body: { ...staleProblem, requestId: 'req_test' },
+  };
+
+  it('says when the budget was changed by someone else, and saves it on a second press', async () => {
+    let tries = 0;
+    stubFetch({
+      ...record(),
+      [`PUT /projects/${PROJECT}/budget`]: () => {
+        tries += 1;
+        return tries === 1 ? changed : ok(project());
+      },
+    });
+    open(path, manager);
+    await userEvent.click(await screen.findByRole('button', { name: 'Change the budget' }));
+    const what = screen.getByLabelText(/^What for/);
+    await userEvent.clear(what);
+    await userEvent.type(what, 'Three people');
+    await userEvent.click(screen.getByRole('button', { name: 'Save budget' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect((what as HTMLInputElement).value).toBe('Three people');
+    await userEvent.click(screen.getByRole('button', { name: 'Save budget' }));
+    expect(await screen.findByText('Budget saved.')).toBeTruthy();
+    expect(openedAts()).toEqual([project().budgetSetAt, null]);
+  });
+
+  it('reads the plan again when a milestone to be reached has been changed', async () => {
+    const [first, second] = project().milestones;
+    const moved = { ...second, name: 'First course over', updatedAt: '2026-06-02T09:00:00.000Z' };
+    let value = project();
+    let tries = 0;
+    stubFetch({
+      ...record(),
+      [`GET /projects/${PROJECT}`]: () => ok(value),
+      [`PUT /projects/${PROJECT}/milestones/${id(3)}`]: () => {
+        tries += 1;
+        if (tries > 1) return ok(value);
+        value = project({ milestones: [first, moved] as typeof value.milestones });
+        return changed;
+      },
+    });
+    open(path, manager);
+    await userEvent.click(await screen.findByRole('button', { name: /^Reached\s*First course/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Record as reached' }));
+    expect(await screen.findByText(staleProblem.detail)).toBeTruthy();
+    expect(await screen.findByText(/^First course over is recorded as reached/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Record as reached' }));
+    expect(await screen.findByText('First course over recorded as reached.')).toBeTruthy();
+    expect(openedAts()).toEqual([second?.updatedAt, moved.updatedAt]);
   });
 
   it('records a milestone as reached today, once that is confirmed', async () => {

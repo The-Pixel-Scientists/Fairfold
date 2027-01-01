@@ -157,6 +157,8 @@ export const milestoneSchema = z.object({
   doneOn: dateSchema.nullable(),
   note: z.string(),
   late: z.boolean(),
+  /** When it last changed, which a save sends back (ADR 0089). */
+  updatedAt: timestampSchema,
 });
 
 export type Milestone = z.infer<typeof milestoneSchema>;
@@ -287,6 +289,8 @@ export const projectSchema = projectRowSchema.extend({
   team: z.array(teamMemberSchema),
   partners: z.array(partnerSchema),
   budget: z.array(budgetLineSchema),
+  /** When the budget was last saved, which the next save sends back (ADR 0089). Null before the first. */
+  budgetSetAt: timestampSchema.nullable(),
   categories: z.array(categoryFiguresSchema),
   months: z.array(projectMonthSchema),
   documents: z.array(documentSchema),

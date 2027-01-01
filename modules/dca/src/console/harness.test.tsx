@@ -167,6 +167,7 @@ export const project = (change: Partial<Project> = {}): Project => ({
       doneOn: '2026-05-03',
       note: '',
       late: false,
+      updatedAt: '2026-06-01T09:00:00.000Z',
     },
     {
       id: id(3),
@@ -175,6 +176,7 @@ export const project = (change: Partial<Project> = {}): Project => ({
       doneOn: null,
       note: '',
       late: true,
+      updatedAt: '2026-06-01T09:00:00.000Z',
     },
   ],
   team: [
@@ -190,6 +192,7 @@ export const project = (change: Partial<Project> = {}): Project => ({
   budget: [
     { id: id(5), category: staff, description: 'Two part-time staff', amountMinor: 1_000_000 },
   ],
+  budgetSetAt: '2026-04-01T09:00:00.000Z',
   categories: [
     { category: staff, figures: figures(1_000_000, 400_000) },
     { category: services, figures: figures(null, 0, 250_000) },
@@ -283,6 +286,7 @@ export const contract = (change: Partial<Contract> = {}): Contract => ({
       late: false,
       cameBackOn: null,
       byHand: true,
+      updatedAt: '2026-06-01T09:00:00.000Z',
     },
     {
       id: id(32),
@@ -295,6 +299,7 @@ export const contract = (change: Partial<Contract> = {}): Contract => ({
       late: false,
       cameBackOn: null,
       byHand: false,
+      updatedAt: '2026-06-01T09:00:00.000Z',
     },
   ],
   unplannedMinor: 0,

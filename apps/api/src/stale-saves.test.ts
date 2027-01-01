@@ -19,12 +19,6 @@ const publicTenants = {
 
 /** Saves that are not checked this way, and why. */
 const UNCHECKED: Readonly<Record<string, string>> = {
-  // Activities
-  'PUT /console/activity-shared-costs/:sharedCostId': 'TODO',
-  'PUT /console/grantee-support/:supportId': 'TODO',
-  'PUT /console/projects/:projectId/budget': 'TODO',
-  'PUT /console/projects/:projectId/milestones/:milestoneId': 'TODO',
-  'PUT /console/supplier-contracts/:supplierContractId/payments/:contractPaymentId': 'TODO',
   // Bid Manager
   'PUT /console/bid-manager/bids/:bidId/budget': 'TODO',
   'PUT /console/bid-manager/bids/:bidId/question-order': 'TODO',

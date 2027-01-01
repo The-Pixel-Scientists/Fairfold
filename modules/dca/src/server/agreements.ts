@@ -202,6 +202,7 @@ export function agreementHandlers(deps: DcaDependencies) {
         late: owed(facts, payment) && payment.dueOn < today,
         cameBackOn: payment.cameBackOn,
         byHand: payment.byHand,
+        updatedAt: payment.updatedAt,
       })),
       unplannedMinor: facts.unplannedMinor,
       viaPayments: await deps.payments.on(tx),
