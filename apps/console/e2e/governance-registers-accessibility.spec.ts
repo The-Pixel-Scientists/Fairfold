@@ -128,6 +128,7 @@ const riskList = {
     { on: '2026-11-30', high: 1, medium: 0, low: 0 },
     { on: TODAY, high: 1, medium: 0, low: 0 },
   ],
+  levelsChangedOn: null,
   categories: ['Financial'],
   owners: [],
   boards: choices.boards,

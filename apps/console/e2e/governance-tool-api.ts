@@ -269,6 +269,7 @@ export async function stubGovernance(
           declaredInterest: false,
         })),
         subjects: [],
+        proposed: false,
         id: uuid(40 + decisions.length),
         createdAt: STAMP,
         updatedAt: STAMP,
