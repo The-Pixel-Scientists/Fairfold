@@ -258,13 +258,21 @@ export const permissions = {
     label: "Write to applicants in the organisation's name, and send them reminders",
     scopes: ['tenant'],
   },
-  'grants.reviews.assign': { app: 'console', label: 'Assign reviewers', scopes: ['tenant'] },
+  'grants.reviews.assign': {
+    app: 'console',
+    label: 'Assign reviewers to applications',
+    scopes: ['tenant'],
+  },
   'grants.reviews.score': {
     app: 'console',
     label: 'Score assigned applications',
     scopes: ['assigned_review'],
   },
-  'grants.decisions.record': { app: 'console', label: 'Record decisions', scopes: ['tenant'] },
+  'grants.decisions.record': {
+    app: 'console',
+    label: 'Record decisions on applications',
+    scopes: ['tenant'],
+  },
   'grants.decisions.release': {
     app: 'console',
     label: 'Release decisions to applicants',
@@ -289,7 +297,7 @@ export const permissions = {
   },
   'grants.documents.manage': {
     app: 'console',
-    label: 'Link documents and load historic files',
+    label: 'Link documents to grants and load historic files',
     scopes: ['tenant'],
   },
   'grants.history.load': {
@@ -355,7 +363,7 @@ export const permissions = {
   },
   'crm.duplicates.review': {
     app: 'console',
-    label: 'Review and dismiss possible duplicates',
+    label: 'Review and dismiss possible duplicate contacts',
     scopes: ['tenant'],
   },
   'crm.parties.merge': {
@@ -366,11 +374,15 @@ export const permissions = {
   },
   'crm.lists.manage': {
     app: 'console',
-    label: 'Manage lists',
+    label: 'Make and change lists of contacts',
     scopes: ['tenant'],
     client: { with: 'crm.records.read' },
   },
-  'crm.segments.manage': { app: 'console', label: 'Manage segments', scopes: ['tenant'] },
+  'crm.segments.manage': {
+    app: 'console',
+    label: 'Make and change segments of contacts',
+    scopes: ['tenant'],
+  },
   'crm.imports.run': {
     app: 'console',
     label: 'Import organisations and people',
@@ -501,8 +513,16 @@ export const permissions = {
     label: 'Keep records of processing',
     scopes: ['tenant'],
   },
-  'insight.reports.read': { app: 'console', label: 'Run and view reports', scopes: ['tenant'] },
-  'insight.reports.manage': { app: 'console', label: 'Set up reports', scopes: ['tenant'] },
+  'insight.reports.read': {
+    app: 'console',
+    label: 'Run and view reports and dashboards',
+    scopes: ['tenant'],
+  },
+  'insight.reports.manage': {
+    app: 'console',
+    label: 'Set up reports and dashboards',
+    scopes: ['tenant'],
+  },
   'insight.publications.manage': {
     app: 'console',
     label: 'Prepare publications and annual returns',

@@ -11,7 +11,7 @@ whether or not the grant has an agreement.
 | Task | Permission | Roles that have it |
 | --- | --- | --- |
 | Say how many people sign a new agreement | Manage programmes | Programme manager |
-| Write, offer and take back an agreement | Record decisions | Programme manager |
+| Write, offer and take back an agreement | Record decisions on applications | Programme manager |
 | Sign it | None: they sign in to the portal | The applicant, and colleagues they let submit |
 
 ## Set the usual number

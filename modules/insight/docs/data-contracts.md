@@ -11,8 +11,8 @@ organisations and people are the shared keys that join them.
 
 ## How to read the contract pages
 
-Members with the **Run and view reports** permission can open the data
-contract pages in Reporting. They list each tool and its contract
+Members with the **Run and view reports and dashboards** permission can open
+the data contract pages in Reporting. They list each tool and its contract
 version, and for each table its columns, type, source and class ("Public" or
 "Internal"). A tool whose contribution is not built yet shows no version.
 
