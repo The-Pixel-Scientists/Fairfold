@@ -49,6 +49,7 @@ export {
   removeTeamRole,
   roleDescriptionSchema,
   roleNameSchema,
+  sameRoleName,
   rolePermissionsSchema,
   shippedRoleChangeSchema,
   teamRoleRoutes,

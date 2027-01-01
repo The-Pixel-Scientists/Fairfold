@@ -96,7 +96,7 @@ organisation names these differently, so you can replace any of them.
    do. Leave a box empty to keep the shipped word.
    - **Roles**: what you call the people who use Fairfold, such as "Grants
      officer" in place of "Programme manager". A role keeps its permissions
-     whatever you call it.
+     whatever you call it. It cannot take the name of a role you made yourself.
    - **Decisions**: what your team calls each outcome of an application.
    - **What applicants are told**: the status an applicant sees beside their
      application, such as "Funded" in place of "Awarded".

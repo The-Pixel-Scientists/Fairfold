@@ -84,7 +84,8 @@ counting invitations.
   role**, give it a **Name**, optionally say what it is for, tick the
   permissions it gives and choose **Make role**. It then appears in the role
   choices on **Team**. A finance officer who reads applications but never
-  scores them is a typical example.
+  scores them is a typical example. It cannot have the name of another role,
+  shipped or your own, or a name you gave a role under **Wording**.
   [What goes with what](#what-goes-with-what) says which permissions to tick
   together.
 - **Shipped roles** come with Fairfold. Choose **Change** to tick a different
@@ -130,6 +131,12 @@ something. It counts only people who have both.
 1. Find the person in **Members** and choose **Change roles for** their name.
 2. Tick the roles they should have. They need at least one.
 3. Choose **Save roles**.
+
+Saving a change signs them out, whether you add a role or take one away, and
+they lose anything they have not saved. Tell them first. They can sign in again
+straight away, with the new roles. This is on purpose: a new role starts with a
+fresh sign-in, including the code from their authenticator app. Changing your
+own roles does not sign you out, and nor does changing what a role can do.
 
 The page says "Roles changed for" their name, followed by the new roles.
 

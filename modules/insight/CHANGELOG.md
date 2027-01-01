@@ -14,6 +14,7 @@ release brought is on the
   is emailed.
 - Reports show due diligence checklists, ratings, incomes and visits to those
   who may open them in Due Diligence.
+- Reporting goes by its own name when it refuses somebody.
 
 ## v1.2.2
 

@@ -190,3 +190,24 @@ describe('the results on the case figures page', () => {
     }
   });
 });
+
+describe('Case Management for a role that opens no case', () => {
+  const permitted = (permissions: string[]) => ({
+    'GET /auth/session': ok({
+      ...consoleSession({ roles: ['case_manager'], modules: ['grants', 'cases'] }),
+      permissions,
+    }),
+  });
+
+  it.each([
+    ['cases.settings.manage', 'You can set cases up, but not open one', /Your role sees settings,/],
+    ['cases.figures.read', 'You can see totals, but not open a case', /Your role sees totals,/],
+    ['cases.cases.allocate', 'You cannot open a case', /Ask an administrator/],
+  ])('says what %s gives and no more (#1194)', async (permission, title, words) => {
+    stubApi(permitted([permission]));
+    openConsole('/northfield/cases');
+
+    expect(await screen.findByRole('heading', { name: title })).toBeTruthy();
+    expect(screen.getByText(words)).toBeTruthy();
+  });
+});

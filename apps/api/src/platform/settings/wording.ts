@@ -8,11 +8,13 @@
 // kept as they are and never read.
 
 import {
+  messages,
   readDefaultStages,
   readWording,
   wordingEntries,
   wordingKeys,
   type Wording,
+  type WordingEntry,
 } from '@pixel-scientists/domain/platform';
 import type {
   ConfigDiff,
@@ -20,7 +22,10 @@ import type {
   updateWording,
 } from '@pixel-scientists/domain/platform/settings';
 
+import { sameRoleName } from '@pixel-scientists/domain/platform/team';
+
 import type { TenantTransaction } from '../../database.ts';
+import { ApiError } from '../../problems.ts';
 import type { Handler } from '../../routes/register.ts';
 import { settingsTables } from './tables.ts';
 
@@ -46,6 +51,28 @@ export async function tenantWording(
   return { wording: readWording(stored), defaultStages };
 }
 
+/** Refuses a new word for a role that one of the funder's own roles already has as its name (#1194). */
+async function checkRoleWords(
+  tx: TenantTransaction,
+  sent: readonly WordingEntry[],
+  was: Wording,
+): Promise<void> {
+  const own = await tx
+    .$extendTables<{ 'app.tenant_role': { name: string | null } }>()
+    .selectFrom('app.tenant_role')
+    .select('name')
+    .where('name', 'is not', null)
+    .execute();
+  const errors = sent.flatMap(({ key, text }, index) =>
+    key.startsWith('role.') &&
+    was[key] !== text &&
+    own.some(({ name }) => name !== null && sameRoleName(name, text))
+      ? [{ field: `body.words.${String(index)}.text`, message: messages.roleNameTaken }]
+      : [],
+  );
+  if (errors.length > 0) throw new ApiError(400, undefined, { errors });
+}
+
 const answer = (wording: Wording, defaultStages: readonly string[], updatedAt: Date) => ({
   words: wordingEntries(wording),
   defaultStages: [...defaultStages],
@@ -67,6 +94,7 @@ export const updateWordingHandler: Handler<typeof updateWording> = async ({
   const was = readWording(before.stored);
   const now: Wording = Object.fromEntries(input.body.words.map(({ key, text }) => [key, text]));
   const stages = input.body.defaultStages;
+  await checkRoleWords(tx, input.body.words, was);
 
   const diff: ConfigDiff<'platform.tenant'> = [];
   const changes: Record<string, { before: unknown; after: unknown }> = {};

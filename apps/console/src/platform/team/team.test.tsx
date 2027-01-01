@@ -263,6 +263,19 @@ describe('changing a member', () => {
     expect(rowOf(/Marcus Bell/).getByText('Administrator')).toBeTruthy();
   });
 
+  it('says before saving that a change signs them out, unless they are suspended (#1194)', async () => {
+    const user = userEvent.setup();
+    await openTeam();
+
+    await user.click(screen.getByRole('button', { name: 'Change roles for Marcus Bell' }));
+    expect((await dialog()).textContent).toContain(
+      'Saving a change signs them out, and they lose anything they have not saved',
+    );
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: `Change roles for ${priya.email}` }));
+    expect((await dialog()).textContent).not.toContain('signs them out');
+  });
+
   it('keeps the roles another administrator has given since until they save again', async () => {
     const user = userEvent.setup();
     const opened = '2027-01-04T09:00:00.000Z';

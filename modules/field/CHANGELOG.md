@@ -12,6 +12,8 @@ release brought is on the
   arrived. The audit log keeps the time the phone gave.
 - A page left open while a colleague saved the same record is told so before its
   own save goes through: its settings.
+- Somebody who only checks the work sent from phones is told so, and what else
+  they need to open it.
 
 ## Up to v1.2.0
 

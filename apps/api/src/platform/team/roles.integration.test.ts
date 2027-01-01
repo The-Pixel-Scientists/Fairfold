@@ -301,6 +301,51 @@ describe("a funder's own roles", { timeout: 60_000 }, () => {
     expect(unknown.statusCode).toBe(400);
   });
 
+  it('refuses a name that only looks different, by the funder’s own words too (#1194)', async () => {
+    const make = (name: string) =>
+      call(admin, 'POST', '/console/team/roles', { name, permissions: ['grants.reviews.score'] });
+    const wordings = (text: string) =>
+      call(admin, 'PUT', '/console/settings/wording', {
+        words: [{ key: 'role.reviewer', text }],
+        defaultStages: [],
+      });
+    expect((await make('Case  worker')).statusCode).toBe(400);
+
+    const own = await make('Judge');
+    expect(own.statusCode, own.body).toBe(201);
+    // The other way round: a word for a shipped role that an own role already goes by.
+    const clash = await wordings(' judge ');
+    expect(clash.statusCode).toBe(400);
+    expect(clash.json<{ errors: { field: string }[] }>().errors[0]?.field).toBe(
+      'body.words.0.text',
+    );
+
+    expect((await wordings('Assessor')).statusCode).toBe(200);
+    expect((await make('assessor')).statusCode).toBe(400);
+    expect((await make('Reviewer')).statusCode).toBe(400);
+  });
+
+  it('still changes a role made before its name clashed (#1194)', async () => {
+    const made = await call(admin, 'POST', '/console/team/roles', {
+      name: 'Triage',
+      permissions: ['grants.applications.read'],
+    });
+    const { id } = made.json<TeamRole>();
+    await asMigratorIn(tenant.id, (client) =>
+      client.query(
+        `UPDATE app.tenant SET wording = wording || '{"role.analyst": "Triage"}' WHERE id = $1`,
+        [tenant.id],
+      ),
+    );
+    const save = (name: string) =>
+      call(admin, 'PUT', `/console/team/roles/${id ?? ''}`, {
+        name,
+        permissions: ['grants.reviews.score'],
+      });
+    expect((await save('Triage')).statusCode).toBe(200);
+    expect((await save('TRIAGE')).statusCode).toBe(400);
+  });
+
   it('changes a shipped role and puts it back, and never the administrator', async () => {
     const changed = await call(admin, 'PUT', '/console/team/roles', {
       key: 'reviewer',
