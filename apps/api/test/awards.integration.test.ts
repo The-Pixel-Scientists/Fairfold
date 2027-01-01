@@ -22,6 +22,7 @@ import { accepted } from './decisions-api.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import type { Member } from './settings-api.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -684,6 +685,59 @@ describe('an award after it is made', () => {
     );
     const theirs = await answer<{ totals: Totals }>(t.send(t.managerB, 'GET', '/console/grants'));
     expect(other.totals).toEqual(theirs.totals);
+  });
+
+  it('refuses terms, conditions, a finance reference or spending made from an older copy', async () => {
+    const { id, round, schedule } = await awarded();
+    const budget = await answer<{ lines: { id: string }[] }>(
+      t.send(t.managerA, 'PUT', staff(id, '/budget'), {
+        lines: [{ category: 'Staff', year: 2027, quarter: null, plannedMinor: 2_500_000 }].map(
+          (line) => ({ contractedMinor: null, actualMinor: null, ...line }),
+        ),
+      }),
+    );
+    const paymentId = schedule.payments[0]?.id;
+    const titled = (title: string) => ({ conditions: [{ title, paymentId }] });
+    const parts = [
+      ['agreement', '/agreement', { terms: 'First terms.' }, { terms: 'Second terms.' }],
+      ['conditions', '/conditions', titled('A bank mandate'), titled('A safeguarding policy')],
+      // Taking the last one off moves the time as well.
+      ['conditions', '/conditions', { conditions: [] }, titled('A budget')],
+      ['financeReference', '/finance-reference', { reference: 'F-1' }, { reference: 'F-2' }],
+    ] as const;
+    for (const [part, tail, first, second] of parts) {
+      await expectOlderCopyRefused<{ changed: Record<typeof part, string> }>(t, {
+        member: t.managerA,
+        url: staff(id, tail),
+        read: staff(id, '/award'),
+        bodies: [first, second],
+        timeOf: ({ changed }) => changed[part],
+      });
+    }
+
+    await answer(t.release(round.open.round.id));
+    const spent = (actualMinor: number) => ({
+      lines: [{ id: budget.lines[0]?.id, actualMinor }],
+      periodEnd: '2026-10-31',
+    });
+    await expectOlderCopyRefused(t, {
+      member: t.ann,
+      url: mine(id, '/spend'),
+      bodies: [spent(100_000), spent(200_000)],
+    });
+  });
+
+  it('keeps what the terms of an agreement not yet offered said before', async () => {
+    const { id } = await awarded();
+    for (const terms of ['First terms.', 'Second terms.']) {
+      await answer(t.send(t.managerA, 'PUT', staff(id, '/agreement'), { terms }));
+    }
+    expect(
+      await t.rows(
+        `SELECT value FROM app.earlier_value WHERE entity_id = $1 AND field_id = 'grants.agreement.terms'`,
+        [id],
+      ),
+    ).toEqual([{ value: 'First terms.' }]);
   });
 
   it('is out of reach of another funder and of another applicant', async () => {

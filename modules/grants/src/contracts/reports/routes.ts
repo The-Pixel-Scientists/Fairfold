@@ -229,7 +229,11 @@ export const reportAnswersSchema = z.strictObject({ answers: answersSchema });
 export type ReportAnswers = z.input<typeof reportAnswersSchema>;
 
 /** When a draft was saved. */
-export const reportDraftSavedSchema = z.object({ savedAt: z.iso.datetime() });
+export const reportDraftSavedSchema = z.object({
+  savedAt: z.iso.datetime(),
+  /** The same moment, which the next save is checked against (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
+});
 
 export type ReportDraftSaved = z.infer<typeof reportDraftSavedSchema>;
 
@@ -298,6 +302,8 @@ export const applicantReportDetailSchema = applicantReportSchema.extend({
   definition: formDefinitionSchema,
   answers: projectedAnswersSchemas.applicant,
   savedAt: z.iso.datetime().nullable(),
+  /** When its answers were last saved, or when it was asked for (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type ApplicantReportDetail = z.infer<typeof applicantReportDetailSchema>;
@@ -314,6 +320,8 @@ export const reportSchema = applicantReportSchema.extend({
   /** What was sent, as staff may see it; empty until it is sent. */
   answers: projectedAnswersSchemas.staff,
   reviewedAt: z.iso.datetime().nullable(),
+  /** When its due date last moved, or when it was asked for (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type Report = z.infer<typeof reportSchema>;
@@ -475,6 +483,7 @@ export const saveReportDraft = defineRoute({
   ...mine,
   method: 'PUT',
   path: '/portal/applications/:applicationId/progress-reports/:reportId/draft',
+  refusesStale: true,
   summary: 'Save what the caller has written of an open progress report, to finish later',
   params: applicationReport,
   body: reportAnswersSchema,

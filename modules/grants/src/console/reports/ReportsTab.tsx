@@ -25,6 +25,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { AnswerHelpers } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -297,6 +298,7 @@ function MoveForm({
   onDone: Change;
   onCancel: () => void;
 }) {
+  const opened = useOpened({ updatedAt: report.updatedAt ?? null });
   const [dueOn, setDueOn] = useState(report.dueOn);
   const [reason, setReason] = useState('');
   const dueId = `moved-due-${report.id}`;
@@ -310,7 +312,10 @@ function MoveForm({
         refuseUnless(reportDueDateInputSchema, body, [], (field) =>
           topField(field) === 'reason' ? 1 : 0,
         );
-        onDone(await moveDueDate(submissionId, report.id, body), undefined, 'moved');
+        const moved = await opened((options) =>
+          moveDueDate(submissionId, report.id, body, options),
+        );
+        onDone(moved, undefined, 'moved');
       },
     ),
   );

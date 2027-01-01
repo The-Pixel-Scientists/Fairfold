@@ -109,7 +109,7 @@ async function lockApplication(
 async function currentColleagues(tx: Tx, applicationId: string) {
   return colleagueDb(tx)
     .selectFrom('grants.application_colleague')
-    .select(['id', 'email', 'may_submit', 'person_id', 'invited_at', 'accepted_at'])
+    .select(['id', 'email', 'may_submit', 'person_id', 'invited_at', 'accepted_at', 'updated_at'])
     .where('application_id', '=', applicationId)
     .where('ending', 'is', null)
     .orderBy('invited_at')
@@ -173,6 +173,7 @@ export function colleagueHandlers(deps: ColleagueDependencies) {
       invitedAt: iso(row.invited_at),
       acceptedAt: row.accepted_at === null ? null : iso(row.accepted_at),
       you: row.person_id === personId,
+      updatedAt: iso(row.updated_at),
     }));
     return {
       open: application.organisation_id !== null && application.status !== 'withdrawn',

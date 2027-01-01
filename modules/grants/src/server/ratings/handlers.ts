@@ -20,6 +20,7 @@ import {
   type SubmissionRating,
 } from '../../contracts/index.ts';
 import { baseConverter } from '../currency.ts';
+import { partUpdatedAt } from '../last-change.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { Args, GrantsDependencies } from '../programme/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -111,7 +112,8 @@ export function ratingHandlers(
   async function read(tx: Tx, submissionId: string): Promise<SubmissionRating> {
     const { rules } = await readRules(tx);
     const [grant] = await readRatingFacts(tx, deps, { applicationIds: [submissionId] });
-    if (grant === undefined) return { current: null, history: [] };
+    const updatedAt = await partUpdatedAt(tx, 'rating', submissionId);
+    if (grant === undefined) return { current: null, history: [], updatedAt };
     return {
       current: ratingOn(grant, rules, await funderToday(tx)),
       history: grant.byHand.map(({ rating, reason, until, by, at, endedAt }) => ({
@@ -122,6 +124,7 @@ export function ratingHandlers(
         at,
         endedAt,
       })),
+      updatedAt,
     };
   }
 

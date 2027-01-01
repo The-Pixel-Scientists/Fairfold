@@ -28,6 +28,7 @@ import { complete } from './applications-api.ts';
 import { accepted, startDecisionsApi, type DecisionsApi } from './decisions-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { expectLooksMissing } from './support.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -173,6 +174,33 @@ describe('setting a fellowship up', () => {
       400,
       fellowshipMessages.outsideDates,
     );
+  });
+
+  it('refuses its details, or a person on it, saved from an older copy', async () => {
+    const { id, hostId, startsOn, endsOn } = await underWay();
+    const titled = (title: string) => ({ title, hostOrganisationId: hostId, startsOn, endsOn });
+    await expectOlderCopyRefused(t, {
+      member: t.managerA,
+      url: path(id),
+      bodies: [titled('Seagrass'), titled('Eelgrass')],
+    });
+
+    const [mentor] = await t.rows<{ id: string }>(
+      'SELECT id FROM party.person WHERE tenant_id = $1 AND user_id IS DISTINCT FROM $2 LIMIT 1',
+      [t.ann.tenant.id, t.ann.userId],
+    );
+    const added = await changed(id, '/people', { personId: mentor?.id, role: 'mentor' });
+    const person = added.fellowship?.people[0]?.id ?? '';
+    await expectOlderCopyRefused<FellowshipView>(t, {
+      member: t.managerA,
+      url: path(id, `/people/${person}`),
+      read: path(id),
+      bodies: [
+        { role: 'supervisor', startsOn, endsOn: null },
+        { role: 'mentor', startsOn, endsOn: today },
+      ],
+      timeOf: ({ fellowship }) => fellowship?.people[0]?.updatedAt,
+    });
   });
 
   it('keeps what its title, cohort and hours were before a change', async () => {

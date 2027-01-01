@@ -14,6 +14,7 @@ import {
   useCan,
   SaidNotice,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { SubmitEvent } from 'react';
 
@@ -35,13 +36,15 @@ export function FinanceReferencePanel({
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState('');
   const [pending, setPending] = useState(false);
+  const copy = { updatedAt: award.changed?.financeReference ?? null };
+  const opened = useOpened(copy);
 
   async function save(reference: string | null) {
     if (pending) return;
     setPending(true);
     setProblem(null);
     try {
-      setAward(await saveFinanceReference(submissionId, reference));
+      setAward(await opened((options) => saveFinanceReference(submissionId, reference, options)));
       setEditing(false);
       setSaid(reference === null ? 'Finance reference taken away.' : 'Finance reference saved.');
     } catch (error) {
@@ -64,6 +67,7 @@ export function FinanceReferencePanel({
         canChange && !editing ? (
           <Button
             onClick={() => {
+              opened.again(copy);
               setValue(award.financeReference ?? '');
               setSaid('');
               setEditing(true);

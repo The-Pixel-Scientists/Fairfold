@@ -7,6 +7,7 @@
 
 import { randomUUID } from 'node:crypto';
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { triageMessages, type AppliedLabels, type Label } from '@pixel-scientists/grants/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -108,10 +109,29 @@ describe('setting the owner', () => {
     await answer(setOwner(id, t.ada.membershipId));
     expect(await eventsOf('grants.application.owner_changed', id)).toHaveLength(1);
 
-    expect(await answer(setOwner(id, null))).toEqual({ owner: null });
+    expect(await answer(setOwner(id, null))).toEqual({
+      owner: null,
+      updatedAt: expect.any(String) as string,
+    });
     expect(await ownersOf([id])).toEqual([]);
     expect(await eventsOf('grants.application.owner_changed', id)).toHaveLength(2);
     expect(await stateOf(id)).toEqual(before);
+  });
+
+  it('refuses an owner set from an older copy, whoever changed it since', async () => {
+    const { id } = await t.submitted();
+    const from = (ownerId: string, openedAt: string | undefined) =>
+      t.send(t.managerA, 'PUT', ownerPath(id), { ownerId }, 'console', null, undefined, {
+        'opened-at': openedAt ?? '',
+      });
+    const { updatedAt } = await answer<{ updatedAt?: string }>(setOwner(id, t.ada.membershipId));
+    await answer(setOwners([id], t.managerA.membershipId));
+    expect(await answer<Problem>(from(t.ada.membershipId, updatedAt), 409)).toMatchObject({
+      type: staleProblem.type,
+    });
+    expect(await ownersOf([id])).toMatchObject([{ membership_id: t.managerA.membershipId }]);
+    const again = await answer<{ updatedAt?: string }>(setOwner(id, t.managerA.membershipId));
+    await answer(from(t.ada.membershipId, again.updatedAt));
   });
 
   it('refuses an owner who may not read applications, naming no one', async () => {

@@ -33,6 +33,13 @@ to a proposal; an outcome's target and the figures a grantee reports; the settin
 requests made in the portal; a grant's checklist; and a Gift Aid declaration and a
 claim's small donations.
 
+A submission and its grant are saved a part at a time, and each part is checked
+by itself: its owner, countries, budget, payments, agreement, conditions, finance
+reference, fellowship, partners, rating, further details, board decision, and
+each report's due date. So are the budget, countries, colleagues, spending and
+report drafts an applicant saves in the portal. A report draft saves itself as it
+is written. Once one is refused, nothing more is saved until the person asks.
+
 A tool's settings are read and saved as one, so they do more. The page keeps
 what a colleague has changed since it was opened, down to one line of a list,
 and adds this person's own changes. It tells them only where both changed the
@@ -128,6 +135,8 @@ a list of one: see `signing` in the Bid Manager's settings.
 
 - `useOpened()` in a page that stays up while a dialog opens and closes keeps
   the time from the first opening. Put it in the dialog.
+  Where the page holds the form itself, call `opened.again(record)` as the form
+  opens.
 - A write to the row by a nightly job counts as a change. Keep what a job
   records in a table of its own where you can.
 

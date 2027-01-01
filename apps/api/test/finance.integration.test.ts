@@ -15,6 +15,7 @@ import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { addMember } from './settings-api.ts';
 import { expectLooksMissing } from './support.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -249,15 +250,17 @@ describe('the countries of a submission', () => {
 
   it('starts empty, keeps each list in order, refuses an unknown or repeated country, and stays in its tenant', async () => {
     const { id } = await t.submitted();
+    const updatedAt = expect.any(String) as string;
     expect(await answer(t.send(t.managerA, 'GET', countriesPath(id)))).toEqual({
       work: [],
       benefit: [],
+      updatedAt,
     });
 
     const saved = await answer(
       t.send(t.managerA, 'PUT', countriesPath(id), { work: ['KE', 'GB'], benefit: ['UG', 'KE'] }),
     );
-    expect(saved).toEqual({ work: ['KE', 'GB'], benefit: ['UG', 'KE'] });
+    expect(saved).toEqual({ work: ['KE', 'GB'], benefit: ['UG', 'KE'], updatedAt });
     expect(await answer(t.send(t.managerA, 'GET', countriesPath(id)))).toEqual(saved);
 
     for (const body of [
@@ -279,7 +282,7 @@ describe('the countries of a submission', () => {
     const cleared = await answer(
       t.send(t.managerA, 'PUT', countriesPath(id), { work: [], benefit: [] }),
     );
-    expect(cleared).toEqual({ work: [], benefit: [] });
+    expect(cleared).toEqual({ work: [], benefit: [], updatedAt });
 
     // Each change keeps the countries taken off and added, named with their list.
     await answer(t.send(t.managerA, 'PUT', countriesPath(id), { work: ['GB'], benefit: ['GB'] }));
@@ -296,6 +299,18 @@ describe('the countries of a submission', () => {
       { before: [], after: ['work GB', 'benefit GB'] },
       { before: ['benefit GB'], after: ['benefit KE'] },
     ]);
+  });
+
+  it('refuses a list made from an older copy, and notices one that was emptied', async () => {
+    const { id } = await t.submitted();
+    const kenya = { work: ['KE'], benefit: ['KE'] };
+    const none = { work: [], benefit: [] };
+    for (const bodies of [
+      [kenya, { work: ['GB'], benefit: [] }],
+      [none, kenya],
+    ] as const) {
+      await expectOlderCopyRefused(t, { member: t.managerA, url: countriesPath(id), bodies });
+    }
   });
 });
 

@@ -34,6 +34,7 @@ import { accepted } from './decisions-api.ts';
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { addMember, type Member } from './settings-api.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -137,10 +138,29 @@ describe('colleagues on an application', () => {
       standingRefusals.notApplicant,
     );
 
-    // Let them submit, and they do.
-    await answer(
-      t.send(t.ann, 'PUT', mine(draft.id, `/colleagues/${colleagueId}`), { maySubmit: true }),
+    // Somebody not on the application is not told whether it has changed.
+    const change = mine(draft.id, `/colleagues/${colleagueId}`);
+    const outside = await t.send(
+      dan,
+      'PUT',
+      change,
+      { maySubmit: true },
+      'portal',
+      null,
+      undefined,
+      { 'opened-at': '2020-01-01T00:00:00.000Z' },
     );
+    expect(outside.statusCode).toBe(404);
+
+    // Let them submit, and they do. A change made from an older list is refused.
+    await expectOlderCopyRefused<ApplicationColleagues>(t, {
+      member: t.ann,
+      url: change,
+      read: mine(draft.id, '/colleagues'),
+      bodies: [{ maySubmit: true }, { maySubmit: false }],
+      timeOf: ({ colleagues }) => colleagues.find(({ id }) => id === colleagueId)?.updatedAt,
+    });
+    await answer(t.send(t.ann, 'PUT', change, { maySubmit: true }));
     await answer(t.send(bea, 'POST', mine(draft.id, '/submit'), { basedOn: saved.answersVersion }));
 
     // Another tenant's applicant learns nothing.
@@ -156,6 +176,8 @@ describe('colleagues on an application', () => {
     expect(events.map(({ action }) => action)).toEqual([
       'grants.application.colleague_invited',
       'grants.application.colleague_joined',
+      'grants.application.colleague_changed',
+      'grants.application.colleague_changed',
       'grants.application.colleague_changed',
     ]);
     expect(JSON.stringify(events)).not.toContain('@');

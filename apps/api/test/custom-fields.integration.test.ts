@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { startMessagesApi, type MessagesApi } from './messages-api.ts';
 import { answer, type Problem } from './programme-api.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -158,6 +159,21 @@ describe("a funder's own fields", () => {
     );
     expect(text).not.toContain('north');
     expect(text).not.toContain('south');
+
+    // What a submission's fields said before is kept with its history.
+    const kept = await t.rows<{ value: string }>(
+      `SELECT value FROM app.earlier_value WHERE entity_id = $1 AND field_id = 'grants.application.custom'`,
+      [made.id],
+    );
+    expect(kept).toEqual([{ value: 'Match funded: Yes' }]);
+
+    // Moving the submission on is no change to its fields; another save of them is.
+    await t.rows('UPDATE grants.application SET updated_at = now() WHERE id = $1', [made.id]);
+    await expectOlderCopyRefused(t, {
+      member: t.managerA,
+      url: submission,
+      bodies: [{ values: { region: 'north' } }, { values: { region: 'south' } }],
+    });
 
     expect((await t.send(t.managerB, 'GET', submission)).statusCode).toBe(404);
     expect((await t.send(t.managerB, 'GET', organisation)).statusCode).toBe(404);

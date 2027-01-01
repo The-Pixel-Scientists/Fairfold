@@ -68,6 +68,7 @@ import type { AwardWorkflow } from '../decisions/context.ts';
 import { refuseFuturePaid, refusePaidByHand, refuseStrayDays } from '../finance/handlers.ts';
 import type { MailSender } from '../decisions/context.ts';
 import type { MessageDependencies } from '../messages/context.ts';
+import { partUpdatedAt, type ApplicationPart } from '../last-change.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteArgs, NoteContext } from '../notes/context.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -429,6 +430,8 @@ export function awardHandlers(
     const alone = await isIndividual(tx, applicationId);
     const signatures = agreement === undefined ? [] : await signaturesOf(tx, agreement);
     const signers = await signersFor(tx, applicationId, signatures);
+    const savedAt = async (part: ApplicationPart) =>
+      (await partUpdatedAt(tx, part, applicationId)) ?? '';
     return {
       currency: await applicationCurrency(tx, applicationId),
       awardMinor: award.awardMinor,
@@ -496,6 +499,11 @@ export function awardHandlers(
             },
       closeBlockers: closeout === undefined && award.awardMinor !== null ? blockers : [],
       visitFollowUps: (await deps.visitFollowUps?.(tx, applicationId)) ?? 0,
+      changed: {
+        agreement: await savedAt('agreement'),
+        conditions: await savedAt('conditions'),
+        financeReference: await savedAt('financeReference'),
+      },
     };
   }
 
@@ -572,11 +580,11 @@ export function awardHandlers(
           before: existing?.signatures_needed ?? null,
           after: signatures,
         },
-        // That they changed. What each offer said is kept with it (#1075).
-        ...(existing !== undefined && existing.terms !== terms
-          ? { 'grants.agreement.terms': {} }
-          : {}),
       },
+      // What each offer said is kept with it (#1075), and a draft's words are kept here.
+      ...(existing !== undefined && existing.terms !== terms
+        ? { earlier: { 'grants.agreement.terms': existing.terms } }
+        : {}),
     });
     return view(tx, context, application.id);
   }
@@ -1500,6 +1508,7 @@ export function awardHandlers(
       work: await workDates(tx, applicationId),
       agreedStart: await agreedStart(tx, applicationId),
       history: await spendReports(tx, applicationId),
+      updatedAt: await partUpdatedAt(tx, 'spend', applicationId),
     };
   }
 

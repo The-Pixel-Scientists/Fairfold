@@ -44,6 +44,7 @@ import {
 import { unsignedBy } from '../award/signatures.ts';
 import { withdrawnOffers } from '../award/status.ts';
 import { tellingSigners, type SignerDependencies } from '../award/signers.ts';
+import { partUpdatedAt } from '../last-change.ts';
 import { submittedApplication } from '../notes/application.ts';
 import type { NoteContext } from '../notes/context.ts';
 import { keepOriginal, originalTerms } from '../terms/original.ts';
@@ -56,41 +57,6 @@ import { isEnteredDay } from '@pixel-scientists/domain/platform';
 
 type Submission = { params: { submissionId: string } };
 type Instalment = { params: { submissionId: string; paymentId: string } };
-
-/**
- * When a grant's budget or its payment schedule last changed, whichever line
- * it was (ADR 0089). With nothing in it, that is when the application was
- * begun, so the first save of one is checked too. Null for no such grant.
- */
-async function lastChanged(
-  tx: Tx,
-  table: 'grants.budget_line' | 'grants.payment',
-  applicationId: string,
-): Promise<Date | null> {
-  const db = financeDb(tx);
-  const line = await db
-    .selectFrom(table)
-    .select('updated_at')
-    .where('application_id', '=', applicationId)
-    .orderBy('updated_at', 'desc')
-    .limit(1)
-    .executeTakeFirst();
-  if (line !== undefined) return line.updated_at;
-  const application = await db
-    .selectFrom('grants.application')
-    .select('created_at')
-    .where('id', '=', applicationId)
-    .executeTakeFirst();
-  return application?.created_at ?? null;
-}
-
-/** The same, for the save about to be made: the application is held first, as the save holds it. */
-export const moneyChange =
-  (table: 'grants.budget_line' | 'grants.payment') =>
-  async (tx: Tx, { submissionId = '' }: Readonly<Record<string, string>>): Promise<Date | null> =>
-    (await submittedApplication(tx, submissionId, { lock: true })) === undefined
-      ? null
-      : lastChanged(tx, table, submissionId);
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
@@ -228,7 +194,7 @@ export function financeHandlers(
           await funderToday(tx),
         ),
       },
-      updatedAt: (await lastChanged(tx, 'grants.budget_line', applicationId))?.toISOString(),
+      updatedAt: await partUpdatedAt(tx, 'budget', applicationId),
     };
   }
 
@@ -314,7 +280,7 @@ export function financeHandlers(
           sum(earlier.map((row) => Number(row.amount_minor))),
         unscheduledMinor: awardMinor === null ? null : awardMinor - scheduledMinor,
       },
-      updatedAt: (await lastChanged(tx, 'grants.payment', applicationId))?.toISOString(),
+      updatedAt: await partUpdatedAt(tx, 'payments', applicationId),
     };
   }
 
@@ -690,13 +656,18 @@ export function financeHandlers(
     return readPayments(tx, submissionId);
   }
 
+  const countriesView = async (tx: Tx, submissionId: string): Promise<SubmissionCountries> => ({
+    ...(await readCountries(tx, submissionId)),
+    updatedAt: await partUpdatedAt(tx, 'countries', submissionId),
+  });
+
   async function getSubmissionCountries({
     tx,
     input,
   }: Args<Submission>): Promise<SubmissionCountries> {
     const { submissionId } = input.params;
     if ((await submittedApplication(tx, submissionId)) === undefined) throw deps.notFound();
-    return readCountries(tx, submissionId);
+    return countriesView(tx, submissionId);
   }
 
   /**
@@ -729,7 +700,7 @@ export function financeHandlers(
         },
       });
     }
-    return after;
+    return { ...after, updatedAt: await partUpdatedAt(tx, 'countries', submissionId) };
   }
 
   return {

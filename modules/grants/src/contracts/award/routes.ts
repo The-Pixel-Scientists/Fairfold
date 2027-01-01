@@ -448,6 +448,14 @@ export const awardSchema = z.object({
   closeBlockers: z.array(z.enum(Object.keys(closeBlockers) as [CloseBlocker, ...CloseBlocker[]])),
   /** Follow-ups from visits not done yet. They do not stop it closing: whoever closes it is told. */
   visitFollowUps: z.int().min(0).default(0),
+  /** When each part that is saved on its own last changed (ADR 0089). Absent from an older server. */
+  changed: z
+    .object({
+      agreement: z.iso.datetime(),
+      conditions: z.iso.datetime(),
+      financeReference: z.iso.datetime(),
+    })
+    .optional(),
 });
 
 export type Award = z.infer<typeof awardSchema>;
@@ -601,6 +609,8 @@ export type SpendHistory = z.infer<typeof spendHistorySchema>;
  * is closed, and every spending report so far, earliest first.
  */
 export const applicantSpendSchema = budgetSchema.extend({
+  /** When a budget line or a spending report last changed (ADR 0089). Absent from an older server. */
+  updatedAt: z.iso.datetime().optional(),
   closed: z.boolean(),
   work: workDatesSchema,
   /** The day the grant was agreed to start, before which no spending is taken. Null for no such day. */
@@ -640,6 +650,7 @@ export const setAgreement = defineRoute({
   ...change,
   method: 'PUT',
   path: '/console/submissions/:submissionId/agreement',
+  refusesStale: true,
   summary: "Write or change an award's agreement while it is not offered",
   params: submission,
   body: agreementInputSchema,
@@ -668,6 +679,7 @@ export const setConditions = defineRoute({
   ...change,
   method: 'PUT',
   path: '/console/submissions/:submissionId/conditions',
+  refusesStale: true,
   summary: "Replace an award's conditions",
   params: submission,
   body: conditionsInputSchema,
@@ -775,6 +787,7 @@ export const setGrantFinanceReference = defineRoute({
   ...change,
   method: 'PUT',
   path: '/console/submissions/:submissionId/finance-reference',
+  refusesStale: true,
   summary: "Set or take away the code the funder's finance system knows a grant by",
   params: submission,
   body: grantFinanceReferenceSchema,
@@ -828,6 +841,7 @@ export const reportApplicantSpend = defineRoute({
   ...own,
   method: 'PUT',
   path: '/portal/applications/:applicationId/spend',
+  refusesStale: true,
   summary: "Report what has been spent on each line of one of the caller's awards",
   body: spendInputSchema,
   responses: { 200: applicantSpendSchema },

@@ -227,6 +227,7 @@ export const subjectTables: Readonly<
         'ending',
         'ended_at',
         'ended_by',
+        'updated_at',
       ),
     ],
   },
@@ -586,6 +587,7 @@ export const subjectTables: Readonly<
       'position',
       'created_at',
       'created_by',
+      'updated_at',
     ),
   },
   'grants.variation': {
@@ -799,6 +801,8 @@ export const withheld = {
       'Once an application is submitted, it names the staff member who moved it on.',
     'grants.application.custom':
       "The funder's own fields describe the organisation's application or grant for its staff, not the person.",
+    'grants.application.custom_changed_at':
+      "It says when staff last changed the funder's own fields, which are left out.",
     'grants.progress_report.created_by': 'It names the staff member who asked for the report.',
     'grants.progress_report.reviewed_by': 'It names the staff member who reviewed the report.',
     'grants.progress_report.reminders':

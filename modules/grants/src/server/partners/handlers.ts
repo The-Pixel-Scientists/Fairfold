@@ -3,7 +3,8 @@
 // Partners and collaborators (#195), matched with their contracts in
 // apps/api/src/modules.ts. The applying organisation leads; each partner is
 // another organisation, a person, or an organisation with a contact person.
-// Changes are audited with ids, keys and amounts, never the note.
+// Changes are audited with ids, keys and amounts. What a note said before is
+// kept with them, for the application's own history alone (ADR 0141).
 
 import { currencyOf } from '@pixel-scientists/domain/platform';
 import { organisationNames, partiesGone, peopleByIds } from '@pixel-scientists/party/server';
@@ -71,6 +72,7 @@ const ORGANISATION = 'grants.application_partner.organisation_id';
 const PERSON = 'grants.application_partner.person_id';
 const ROLE = 'grants.application_partner.role';
 const SHARE = 'grants.application_partner.share_minor';
+const NOTE = 'grants.application_partner.note';
 
 type Submission = { params: { submissionId: string } };
 type OnePartner = { params: { submissionId: string; partnerId: string } };
@@ -208,7 +210,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
   async function partnerOn(tx: Tx, applicationId: string, partnerId: string) {
     const partner = await partnerDb(tx)
       .selectFrom('grants.application_partner')
-      .select(['id', 'organisation_id', 'person_id', 'role', 'share_minor'])
+      .select(['id', 'organisation_id', 'person_id', 'role', 'share_minor', 'note'])
       .where('id', '=', partnerId)
       .where('application_id', '=', applicationId)
       .forUpdate()
@@ -315,6 +317,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
         [ROLE]: { before: partner.role, after: role },
         [SHARE]: { before: asMinor(partner.share_minor), after: shareMinor },
       },
+      ...(partner.note === note ? {} : { earlier: { [NOTE]: partner.note } }),
     });
     return view(tx, application);
   }
@@ -335,6 +338,7 @@ export function partnerHandlers(deps: Pick<MessageDependencies, 'notFound' | 're
         [PERSON]: { before: partner.person_id },
         [ROLE]: { before: partner.role },
       },
+      ...(partner.note === '' ? {} : { earlier: { [NOTE]: partner.note } }),
     });
     return view(tx, application);
   }

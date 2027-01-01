@@ -12,6 +12,7 @@ import type {
   AwardAuthority,
   BoardDecisionChoice,
   BoardDecisionLink,
+  NamedBoardDecision,
 } from '../../contracts/index.ts';
 import { asBoardChoice } from '../programme/case.ts';
 import {
@@ -25,7 +26,7 @@ import {
   type AwardRow,
 } from './authority.ts';
 import type { DecisionArgs, DecisionDependencies } from './context.ts';
-import { money } from './read.ts';
+import { money, readDecision } from './read.ts';
 import { decisionsDb } from './tables.ts';
 
 const refusals = {
@@ -208,7 +209,7 @@ export function awardAuthorityHandlers(deps: DecisionDependencies) {
     tx,
     context,
     input,
-  }: DecisionArgs<One & { body: BoardDecisionLink }>): Promise<AwardAuthority> {
+  }: DecisionArgs<One & { body: BoardDecisionLink }>): Promise<NamedBoardDecision> {
     const award = await awardOf(tx, input.params.submissionId);
     const { boardDecisionId } = input.body;
     if (boardDecisionId !== null) {
@@ -249,7 +250,10 @@ export function awardAuthorityHandlers(deps: DecisionDependencies) {
         },
       });
     }
-    return standing({ tx, context }, { ...award, board_decision_id: boardDecisionId });
+    return {
+      ...(await standing({ tx, context }, { ...award, board_decision_id: boardDecisionId })),
+      updatedAt: (await readDecision(tx, input.params.submissionId)).updatedAt,
+    };
   }
 
   return { askAwardApproval, listAwardBoardDecisions, linkAwardBoardDecision };

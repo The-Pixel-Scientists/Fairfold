@@ -19,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { complete, startApplicationsApi, type ApplicationsApi } from './applications-api.ts';
 import { answer, type Problem } from './programme-api.ts';
 import { expectLooksMissing } from './support.ts';
+import { expectOlderCopyRefused } from './submission-copies.ts';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -74,7 +75,13 @@ describe("an applicant's countries", () => {
     const { draft } = await draftIn();
     expect(draft.countries).toEqual({ request: 'none', work: 0, benefit: 0 });
     expect(await answer<ApplicantCountries>(t.send(t.ann, 'GET', countriesPath(draft.id)))).toEqual(
-      { request: 'none', canChange: false, work: [], benefit: [] },
+      {
+        request: 'none',
+        canChange: false,
+        work: [],
+        benefit: [],
+        updatedAt: expect.any(String) as string,
+      },
     );
     const response = await t.send(t.ann, 'PUT', countriesPath(draft.id), {
       work: ['KE'],
@@ -95,6 +102,15 @@ describe("an applicant's countries", () => {
       canChange: true,
       work: ['UG', 'KE'],
       benefit: ['KE'],
+      updatedAt: expect.any(String) as string,
+    });
+    await expectOlderCopyRefused(t, {
+      member: t.ann,
+      url: countriesPath(draft.id),
+      bodies: [
+        { work: [], benefit: [] },
+        { work: ['UG', 'KE'], benefit: ['KE'] },
+      ],
     });
     const read = await answer<Application>(t.send(t.ann, 'GET', t.path(draft.id)));
     expect(read.countries).toEqual({ request: 'optional', work: 2, benefit: 1 });
@@ -170,6 +186,6 @@ describe("an applicant's countries", () => {
       await answer<SubmissionCountries>(
         t.send(t.managerA, 'GET', `/console/submissions/${filled.id}/countries`),
       ),
-    ).toEqual({ work: ['KE'], benefit: ['KE', 'TZ'] });
+    ).toMatchObject({ work: ['KE'], benefit: ['KE', 'TZ'] });
   });
 });

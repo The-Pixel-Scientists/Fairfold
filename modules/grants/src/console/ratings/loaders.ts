@@ -51,8 +51,11 @@ export async function loadGrantRating(submissionId: string) {
   return { rating, rules };
 }
 
-export const setRating = (submissionId: string, body: RatingByHandInput) =>
-  call(setGrantRating, { params: { submissionId }, body });
+export const setRating = (
+  submissionId: string,
+  body: RatingByHandInput,
+  options: { readonly openedAt?: string },
+) => call(setGrantRating, { params: { submissionId }, body }, options);
 
 export const clearRating = (submissionId: string) =>
   call(clearGrantRating, { params: { submissionId } });

@@ -55,6 +55,7 @@ type ReportTables = {
     answers_saved_at: Date | null;
     return_notes: Generated<unknown>;
   };
+  'grants.report_date_change': { report_id: string; created_at: Date };
   'grants.award_condition': {
     id: string;
     application_id: string;

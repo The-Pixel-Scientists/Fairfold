@@ -28,6 +28,7 @@ import {
   cx,
   useParams,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useId, useState } from 'react';
 
 import { callApi } from '../api.ts';
@@ -113,6 +114,7 @@ const draftsOf = ({ lines, currency }: ApplicantSpend): unknown[] =>
 
 function Spend({ application, spend: first }: Loaded) {
   const [spend, setSpend] = useState(first);
+  const opened = useOpened({ updatedAt: first.updatedAt ?? null });
   const [drafts, setDrafts] = useState<unknown[]>(() => draftsOf(first));
   const [periodEnd, setPeriodEnd] = useState<string | null>(today);
   const [problems, setProblems] = useState<{ fieldId: string; message: string }[]>([]);
@@ -157,10 +159,11 @@ function Spend({ application, spend: first }: Loaded) {
     }
     setPending(true);
     try {
-      const saved = await callApi(reportApplicantSpend, {
-        params: { applicationId: application.id },
-        body: { lines, periodEnd },
-      });
+      const params = { applicationId: application.id };
+      const body = { lines, periodEnd };
+      const saved = await opened((options) =>
+        callApi(reportApplicantSpend, { params, body }, options),
+      );
       setSpend(saved);
       setProblems([]);
       setNotice(`Your spending up to ${dateWords(periodEnd)} is saved. The funder can see it.`);

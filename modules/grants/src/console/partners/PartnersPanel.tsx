@@ -23,6 +23,7 @@ import {
   useLoad,
   WhenLoaded,
 } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addPartner, changePartner, removePartner } from '../../contracts/index.ts';
@@ -283,6 +284,7 @@ function ChangeForm({
   const [note, setNote] = useState(partner.note);
   const [confirming, setConfirming] = useState(false);
   const { busy, problem, run } = useSaving(onSaved);
+  const opened = useOpened(partner);
   const params = { submissionId, partnerId: partner.id };
   return (
     <form
@@ -290,12 +292,8 @@ function ChangeForm({
       aria-label={`Change ${nameOf(partner)}`}
       onSubmit={(event) => {
         event.preventDefault();
-        run(
-          call(changePartner, {
-            params,
-            body: { role, personId: person?.id ?? null, shareMinor: toMinor(share), note },
-          }),
-        );
+        const body = { role, personId: person?.id ?? null, shareMinor: toMinor(share), note };
+        run(opened((options) => call(changePartner, { params, body }, options)));
       }}
     >
       <Problem text={problem} />

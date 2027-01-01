@@ -24,8 +24,11 @@ import { callQuery, withCursor } from './query.ts';
 export const loadSubmissionFields = (submissionId: string) =>
   call(getSubmissionFields, { params: { submissionId } });
 
-export const saveSubmissionFields = (submissionId: string, values: CustomValues) =>
-  call(updateSubmissionFields, { params: { submissionId }, body: { values } });
+export const saveSubmissionFields = (
+  submissionId: string,
+  values: CustomValues,
+  options: { readonly openedAt?: string },
+) => call(updateSubmissionFields, { params: { submissionId }, body: { values } }, options);
 
 export const loadSubmissionPage = (query: SubmissionQuery) =>
   call(listSubmissions, { query: callQuery(query) });
