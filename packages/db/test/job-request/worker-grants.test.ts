@@ -199,6 +199,7 @@ const SUBJECT_ACCESS_READS: Readonly<Record<string, readonly string[]>> = {
     'position',
     'created_at',
     'created_by',
+    'updated_at',
   ],
   'grants.grant_dates': [
     'tenant_id',

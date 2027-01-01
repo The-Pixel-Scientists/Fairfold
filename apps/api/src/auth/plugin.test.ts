@@ -586,7 +586,7 @@ describe("an API client's change", () => {
   const replay = { replay: unreached };
   const routes = [
     route(createList, unreached, replay),
-    route(updateList, unreached, replay),
+    route(updateList, unreached, { ...replay, lastChange: unreached }),
     route(findByExternalReference, unreached),
     route(archiveList, unreached),
   ];
