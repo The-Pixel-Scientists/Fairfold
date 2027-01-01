@@ -42,6 +42,7 @@ export {
   lockLastChange,
   lockSettingsChange,
   lockTenantChange,
+  theMember,
   type CheckedTable,
   type SettingsTable,
 } from './last-change.ts';

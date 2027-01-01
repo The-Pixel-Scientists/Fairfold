@@ -75,6 +75,7 @@ export function scheduleHandlers(deps: InsightDependencies) {
         's.paused_at',
         's.next_send_at',
         's.last_sent_at',
+        's.updated_at',
       ])
       .where('s.report_id', '=', reportId)
       .where('s.created_by', '=', me)
@@ -96,6 +97,7 @@ export function scheduleHandlers(deps: InsightDependencies) {
               paused: row.paused_at !== null,
               nextSendAt: row.paused_at === null ? iso(row.next_send_at) : null,
               lastSentAt: row.last_sent_at === null ? null : iso(row.last_sent_at),
+              updatedAt: iso(row.updated_at),
             },
     };
   }
@@ -188,21 +190,18 @@ export function scheduleHandlers(deps: InsightDependencies) {
       await context.audit.record({ action: 'insight.report_schedule.saved', entityId: id });
       return state(tx, reportId, me);
     }
-    const changed = [
-      before.frequency === body.frequency && before.day === body.day && before.hour === body.hour
-        ? []
-        : ['frequency', 'day', 'hour'],
-      before.recipients === body.recipients && before.team_id === body.teamId
-        ? []
-        : ['recipients', 'team_id'],
-      (before.paused_at !== null) === body.paused ? [] : ['paused_at'],
-    ].flat();
+    const pausedAt = body.paused ? (before.paused_at ?? at) : null;
+    const was = { ...before, paused_at: before.paused_at && iso(before.paused_at) };
+    const set = { ...values, paused_at: pausedAt && iso(pausedAt) };
+    const changed = (
+      ['frequency', 'day', 'hour', 'recipients', 'team_id', 'paused_at'] as const
+    ).filter((field) => was[field] !== set[field]);
     if (changed.length === 0) return state(tx, reportId, me);
     await db(tx)
       .updateTable('insight.report_schedule')
       .set({
         ...values,
-        paused_at: body.paused ? (before.paused_at ?? at) : null,
+        paused_at: pausedAt,
       })
       .where('id', '=', before.id)
       .execute();
@@ -210,7 +209,10 @@ export function scheduleHandlers(deps: InsightDependencies) {
       action: 'insight.report_schedule.saved',
       entityId: before.id,
       changes: Object.fromEntries(
-        changed.map((field): [string, object] => [`insight.report_schedule.${field}`, {}]),
+        changed.map((field) => [
+          `insight.report_schedule.${field}`,
+          { before: was[field], after: set[field] },
+        ]),
       ),
     });
     return state(tx, reportId, me);

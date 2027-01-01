@@ -203,10 +203,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/recruitment/vacancies/:vacancyId/questions': 'TODO',
   'PUT /console/recruitment/vacancies/:vacancyId/selection': 'TODO',
   'PUT /portal/recruitment/applications/:candidateId/equality': 'TODO',
-  // Reporting
-  'PUT /console/dashboards/:dashboardId': 'TODO',
-  'PUT /console/disclosure-rule': 'TODO',
-  'PUT /console/reports/:reportId/schedule': 'TODO',
   // Volunteers
   'PUT /console/volunteering/claims/:claimId': 'TODO',
   'PUT /console/volunteering/hours/:hoursId': 'TODO',

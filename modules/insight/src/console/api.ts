@@ -72,22 +72,22 @@ export const prepareRun = (body: PublicationRunInput, idempotencyKey?: string) =
   call(preparePublicationRun, { body }, idempotencyKey === undefined ? {} : { idempotencyKey });
 export const markSubmitted = (runId: string) =>
   call(markPublicationRunSubmitted, { params: { runId } });
-export const changeDisclosureRule = (body: DisclosureRuleInput) =>
-  call(updateDisclosureRule, { body });
+export const changeDisclosureRule = (body: DisclosureRuleInput, options: OpenedAt) =>
+  call(updateDisclosureRule, { body }, options);
 
 export const loadDashboards = () => call(listDashboards, {});
 export const loadDashboardTeams = () => call(listDashboardTeams, {});
 export const loadDashboard = (dashboardId: string) =>
   call(getDashboard, { params: { dashboardId } });
 export const makeDashboard = (body: DashboardInput) => call(createDashboard, { body });
-export const changeDashboard = (dashboardId: string, body: DashboardInput) =>
-  call(updateDashboard, { params: { dashboardId }, body });
+export const changeDashboard = (dashboardId: string, body: DashboardInput, options: OpenedAt) =>
+  call(updateDashboard, { params: { dashboardId }, body }, options);
 export const deleteDashboard = (dashboardId: string) =>
   call(removeDashboard, { params: { dashboardId } });
 export const loadReportSchedule = (reportId: string) =>
   call(getReportSchedule, { params: { reportId } });
-export const setReportSchedule = (reportId: string, body: ReportScheduleInput) =>
-  call(saveReportSchedule, { params: { reportId }, body });
+export const setReportSchedule = (reportId: string, body: ReportScheduleInput, options: OpenedAt) =>
+  call(saveReportSchedule, { params: { reportId }, body }, options);
 export const stopReportSchedule = (reportId: string) =>
   call(removeReportSchedule, { params: { reportId } });
 

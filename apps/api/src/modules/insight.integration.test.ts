@@ -39,6 +39,7 @@ import {
   versions as allConfigVersions,
   type Member,
 } from '../../test/settings-api.ts';
+import { expectOlderCopyRefused, sending } from '../../test/older-copy.ts';
 import { expectLooksMissing } from '../../test/support.ts';
 
 // Each request runs a few statements in a transaction, which is slow on a busy machine.
@@ -636,6 +637,89 @@ describe('a dashboard', () => {
   });
 });
 
+describe('a save from a copy somebody has changed since (ADR 0089)', () => {
+  it('is refused for a dashboard, whose reports count as part of it, and keeps what it was', async () => {
+    const report = await aReport();
+    const board = (name: string, tiles: object[] = []) => ({
+      name,
+      description: null,
+      sharedWith: 'owner',
+      teamId: null,
+      tiles,
+    });
+    const { id } = await answer<{ id: string }>(
+      send('POST', '/console/dashboards', board('Synthetic board')),
+      201,
+    );
+    await expectOlderCopyRefused(sending(t, analystA), {
+      url: `/console/dashboards/${id}`,
+      bodies: [
+        board('Synthetic board', [{ reportId: report.id, chart: 'table' }]),
+        board('Renamed board'),
+      ],
+    });
+    const logged = (await events(t.tenantA, 'insight.dashboard.changed')).filter(
+      ({ entity_id }) => entity_id === id,
+    );
+    expect(logged.at(-1)?.changes).toEqual({
+      'insight.dashboard.name': { before: 'Synthetic board', after: 'Renamed board' },
+      'insight.dashboard_tile.report_id': {
+        before: [expect.stringMatching(/^Programmes .* \(table\)$/)],
+        after: [],
+      },
+    });
+    // To anybody else it is still not there.
+    const other = await addMember(t.tenantA, 'console', 'analyst');
+    const refused = await t.send(
+      other,
+      'PUT',
+      `/console/dashboards/${id}`,
+      board('Theirs'),
+      'console',
+      null,
+      randomUUID(),
+      { 'opened-at': '2026-01-01T00:00:00.000Z' },
+    );
+    expect(refused.statusCode).toBe(404);
+  });
+
+  it('is refused for the email of a report', async () => {
+    const report = await aReport();
+    const url = `${REPORTS}/${report.id}/schedule`;
+    const weekly = (hour: number) => ({
+      frequency: 'weekly',
+      day: 1,
+      hour,
+      recipients: 'me',
+      teamId: null,
+      paused: false,
+    });
+    await answer(send('PUT', url, weekly(9)));
+    await expectOlderCopyRefused<{ schedule: { updatedAt: string } }>(sending(t, analystA), {
+      url,
+      bodies: [weekly(10), weekly(11)],
+      timeOf: ({ schedule }) => schedule.updatedAt,
+    });
+    expect(await events(t.tenantA, 'insight.report_schedule.saved')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          changes: { 'insight.report_schedule.hour': { before: 10, after: 11 } },
+        }),
+      ]),
+    );
+  });
+
+  it('is refused for the disclosure rule', async () => {
+    await expectOlderCopyRefused(sending(t, t.adminA, { recentAuthAt: new Date() }), {
+      url: '/console/disclosure-rule',
+      bodies: [
+        { threshold: 13, minimumGroup: 25 },
+        { threshold: 14, minimumGroup: 25 },
+      ],
+    });
+  });
+});
+
 describe('a scheduled report', () => {
   const scheduleOf = (reportId: string) => `${REPORTS}/${reportId}/schedule`;
 
@@ -728,7 +812,12 @@ describe('a scheduled report', () => {
       expect.arrayContaining([
         expect.objectContaining({
           entity_id: set.schedule?.id,
-          changes: { 'insight.report_schedule.paused_at': {} },
+          changes: {
+            'insight.report_schedule.paused_at': {
+              before: null,
+              after: expect.any(String) as string,
+            },
+          },
         }),
       ]),
     );
