@@ -102,7 +102,9 @@ and the phone changed it too, Fairfold keeps the record as it is and asks.
 Open it to see both answers. Keep what is on the record, use what the phone
 sent, or write a new answer, then **Save to the record**. **Use none of the
 phone's answers** leaves the record as it was. Follow-up actions and photos
-never clash, so they are added at once.
+never clash, so they are added at once. A visit holds up to 200 follow-up
+actions. If a send would take it past that, the work stays on the phone, which
+says why.
 
 ## A lost or replaced phone
 

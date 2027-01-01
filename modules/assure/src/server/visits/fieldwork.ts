@@ -21,6 +21,7 @@ import type { FieldChange, FieldRecord, FieldSource } from '@pixel-scientists/fi
 import { organisationSummaries } from '@pixel-scientists/party/server';
 
 import {
+  MAX_FOLLOW_UPS,
   MAX_VISIT_FILES,
   visitTypes,
   yesNoValues,
@@ -29,7 +30,7 @@ import {
   type VisitUpdate,
 } from '../../contracts/index.ts';
 import type { ChecklistContext, Tx } from '../checklists/context.ts';
-import type { visitHandlers } from './handlers.ts';
+import type { VisitDependencies, visitHandlers } from './handlers.ts';
 import { plannedFor, visitsByIds } from './store.ts';
 
 export const VISIT_KIND = 'assure.visit';
@@ -38,6 +39,7 @@ export const VISIT_KIND = 'assure.visit';
 const MAX_OFFERED = 200;
 const NO_NAME = 'Organisation with no name on record';
 const ITEM = 'item.';
+const TOO_MANY_ACTIONS = `This visit would have more than ${String(MAX_FOLLOW_UPS)} follow-up actions, the most it can hold. Remove some in the console, then send again.`;
 
 const typeWords: Readonly<Record<(typeof visitTypes)[number], string>> = {
   in_person: 'In person',
@@ -191,7 +193,7 @@ export function changedVisit(visit: Visit, change: FieldChange): VisitUpdate {
         dueOn: null,
         done: false,
       })),
-    ].slice(0, 50),
+    ],
     evidence: [
       ...visit.evidence.map(({ fileId, caption, itemId }) => ({ fileId, caption, itemId })),
       ...change.photos.map(({ fileId, caption, fieldId }) => ({
@@ -206,8 +208,11 @@ export function changedVisit(visit: Visit, change: FieldChange): VisitUpdate {
 
 /** Monitoring visits as a source for the Field App, over the visit routes' own handlers. */
 export function visitFieldSource(
-  visits: Pick<ReturnType<typeof visitHandlers>, 'readVisitRecord' | 'changeVisit'>,
-  notFound: () => Error,
+  visits: Pick<
+    ReturnType<typeof visitHandlers>,
+    'readVisitRecord' | 'holdVisitRecord' | 'changeVisit'
+  >,
+  deps: Pick<VisitDependencies, 'notFound' | 'refuse'>,
 ): FieldSource<Tx, ChecklistContext> {
   const named = async (tx: Tx, rows: Awaited<ReturnType<typeof plannedFor>>) => {
     const organisations = new Map(
@@ -244,7 +249,7 @@ export function visitFieldSource(
       return toRecord(await visits.readVisitRecord(tx, recordId), await funderFormats(tx));
     },
     async recordRead(_tx, context, recordId, subjectPartyId) {
-      if (subjectPartyId === null) throw notFound();
+      if (subjectPartyId === null) throw deps.notFound();
       await context.audit.read({
         action: 'assure.visit.viewed',
         entityId: recordId,
@@ -252,8 +257,10 @@ export function visitFieldSource(
       });
     },
     async change(tx, context, recordId, change) {
-      const visit = await visits.readVisitRecord(tx, recordId);
-      await visits.changeVisit(tx, context, recordId, changedVisit(visit, change));
+      // Held, so that another phone's actions are added to and never written over.
+      const update = changedVisit(await visits.holdVisitRecord(tx, recordId), change);
+      if (update.followUps.length > MAX_FOLLOW_UPS) throw deps.refuse(409, TOO_MANY_ACTIONS);
+      await visits.changeVisit(tx, context, recordId, update);
     },
   };
 }

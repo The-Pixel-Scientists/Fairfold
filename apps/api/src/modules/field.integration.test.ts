@@ -374,6 +374,32 @@ describe('sending a visit back', () => {
     await refused(sendBack(packet.id, { findings: 'More' }), 409, fieldRefusals.sentBefore);
   });
 
+  it('keeps every action a phone adds, and refuses a send the visit has no room for (#1202)', async () => {
+    const actions = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, nth) => `Action ${String(from + nth)}`);
+    const held = actions(1, 48).map((action) => ({ action, dueOn: null, done: false }));
+    const visit = await plan({ followUps: held });
+    const packet = await ok<Packet>(take(await phone(), visit.id));
+    await ok(sendBack(packet.id, { followUps: actions(49, 53) }));
+    const now = await read(visit);
+    expect(now.followUps.map(({ action }) => action)).toEqual(actions(1, 53));
+    // The console's own form still saves it.
+    await change(visit, { followUps: now.followUps });
+
+    const full = await plan({
+      followUps: actions(1, 199).map((action) => ({ action, dueOn: null, done: false })),
+    });
+    const second = await ok<Packet>(take(await phone(), full.id));
+    await refused(
+      sendBack(second.id, { followUps: ['One more', 'And another'] }),
+      409,
+      'This visit would have more than 200 follow-up actions, the most it can hold. Remove some in the console, then send again.',
+    );
+    // Nothing was taken in, so the phone can send it again.
+    expect((await read(full)).followUps).toHaveLength(199);
+    await ok(sendBack(second.id, { followUps: ['One more'] }));
+  });
+
   it('holds every changed answer when one clashes, and settles them by a choice for each', async () => {
     const visit = await plan();
     const packet = await ok<Packet>(take(await phone(), visit.id));

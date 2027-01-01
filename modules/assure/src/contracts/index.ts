@@ -181,6 +181,7 @@ export {
   getVisit,
   getVisitHistory,
   getVisitChoices,
+  MAX_FOLLOW_UPS,
   MAX_VISIT_FILES,
   MAX_VISIT_MEMBERS,
   uploadVisitFile,

@@ -94,6 +94,26 @@ describe('assure.monitoring_visit', { timeout: 30_000 }, () => {
     ).toBe('23514');
   });
 
+  it('holds 200 follow-up actions at their longest, and no more (#1202)', async () => {
+    const insert = (count: number) =>
+      insertOutcome(
+        'app_api',
+        tenant,
+        'assure.monitoring_visit',
+        visitRow(tenant, organisation, member, {
+          follow_ups: JSON.stringify(
+            Array.from({ length: count }, () => ({
+              action: '😀'.repeat(300),
+              dueOn: '2026-12-01',
+              done: false,
+            })),
+          ),
+        }),
+      );
+    expect(await insert(200)).toBe('ok');
+    expect(await insert(201)).toBe('23514');
+  });
+
   it('keeps findings over several lines', async () => {
     expect(
       await insertOutcome(

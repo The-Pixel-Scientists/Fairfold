@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- Follow-up actions past a visit's fiftieth are kept. They were dropped, and the
+  phone said that everything had gone in.
+
 ## v1.2.3
 
 ### Fixed
