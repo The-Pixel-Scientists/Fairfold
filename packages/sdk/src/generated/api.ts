@@ -55,6 +55,7 @@ export interface Routes {
         readonly identifier: string;
         readonly verified: boolean;
         readonly id: string;
+        readonly updatedAt: string;
       }[];
       readonly registeredAddress: {
         readonly line1: string;
@@ -129,6 +130,7 @@ export interface Routes {
           readonly verifiedBy: string;
           readonly verifiedByName: string | null;
         } | null;
+        readonly updatedAt: string;
       }[];
       readonly relationships: readonly {
         readonly id: string;
@@ -331,6 +333,7 @@ export interface Routes {
           readonly tone: ('green' | 'amber' | 'red') | null;
         }[];
       }[];
+      readonly updatedAt?: string;
     };
   };
   /** Change an organisation's values for the funder's own fields */
@@ -462,6 +465,7 @@ export interface Routes {
           readonly tone: ('green' | 'amber' | 'red') | null;
         }[];
       }[];
+      readonly updatedAt?: string;
     };
   };
   /** Read a person's values for the funder's own fields */
@@ -589,6 +593,7 @@ export interface Routes {
           readonly tone: ('green' | 'amber' | 'red') | null;
         }[];
       }[];
+      readonly updatedAt?: string;
     };
   };
   /** Change a person's values for the funder's own fields */
@@ -720,6 +725,7 @@ export interface Routes {
           readonly tone: ('green' | 'amber' | 'red') | null;
         }[];
       }[];
+      readonly updatedAt?: string;
     };
   };
   /** Add an unverified identifier to an organisation */
@@ -736,6 +742,7 @@ export interface Routes {
         readonly verifiedBy: string;
         readonly verifiedByName: string | null;
       } | null;
+      readonly updatedAt: string;
     };
   };
   /** Add a person to an organisation, such as its contact */
@@ -2480,6 +2487,7 @@ export interface Routes {
               readonly identifier: string;
               readonly verified: boolean;
               readonly id: string;
+              readonly updatedAt: string;
             }[];
             readonly registeredAddress: {
               readonly line1: string;
