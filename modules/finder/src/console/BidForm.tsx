@@ -191,6 +191,7 @@ export function BidForm({
         <DayField
           id="deadlineOn"
           label="When the funder must have it"
+          hint="Leave it empty to use the day the fund closes, if it has one."
           optional
           form={form}
           value={draft.deadlineOn}

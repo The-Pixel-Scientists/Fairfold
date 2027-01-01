@@ -59,8 +59,13 @@ or leave it, and you can bid for something that scored badly.
 your own calendar. A [private link](your-calendar.md) puts in the deadline of
 every bid you own, and moves them when they change.
 
-**Before it goes** at the top of the page lists what is left to do. Leave out
-names, and anything else that says who a person you help is.
+A bid to a fund takes the day the fund closes as its deadline, unless you give
+another.
+
+**Before it goes** at the top of the page lists what is left to do. It also says
+when the bid asks for more than the fund gives, or when its deadline is after the
+fund closes. Leave out names, and anything else that says who a person you help
+is.
 
 ## Sign a bid off
 

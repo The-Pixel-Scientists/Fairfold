@@ -1051,6 +1051,42 @@ describe('a bid', () => {
     await ok('PUT', '/settings', rules, admin);
   });
 
+  it('takes its deadline from the fund, and says when it asks for more or comes too late (#1214)', async () => {
+    const small = await ok<Fund>(
+      'POST',
+      '/funds',
+      fundBody(funder.id, {
+        name: 'Small Steps',
+        smallestMinor: null,
+        largestMinor: 100_000,
+        closesOn: day(5),
+      }),
+    );
+    const change = (part: object) => bidBody(funder.id, { fundId: small.id, ...part });
+    const made = await ok<Bid>('POST', '/bids', change({ askedMinor: 450_000, deadlineOn: null }));
+    expect(made.deadlineOn).toBe(day(5));
+    expect(made.gaps).toContain('over_fund_limit');
+    expect((await overview()).todo.items).toContainEqual(
+      expect.objectContaining({ kind: 'bid_due', id: made.id, on: day(5) }),
+    );
+    const late = await ok<Bid>(
+      'PUT',
+      `/bids/${made.id}`,
+      change({ askedMinor: 100_000, deadlineOn: day(45) }),
+    );
+    expect(late.gaps).toContain('after_fund_closes');
+    expect(late.gaps).not.toContain('over_fund_limit');
+    // Another currency is not held against the fund's own, and an emptied date is the fund's again.
+    const euros = await ok<Bid>(
+      'PUT',
+      `/bids/${made.id}`,
+      change({ askedMinor: 450_000, currency: 'EUR', deadlineOn: null }),
+    );
+    expect(euros.deadlineOn).toBe(day(5));
+    expect(euros.gaps.filter((gap) => gap.includes('fund'))).toEqual([]);
+    await move(made.id, 'dropped');
+  });
+
   it('says who changed what, and never what a bid says', async () => {
     const { events: seen } = await ok<{ events: { action: string }[] }>('GET', at('/history'));
     expect(seen.map(({ action }) => action)).toEqual(

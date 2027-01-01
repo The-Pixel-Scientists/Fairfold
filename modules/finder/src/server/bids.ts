@@ -153,6 +153,17 @@ export function bidHandlers(deps: FinderDependencies) {
     expected_on: body.expectedOn,
   });
 
+  /** The day given, or the day the fund closes where none is, so that a bid to a fund is never without one. */
+  const deadlineOf = async (tx: Tx, { deadlineOn, fundId }: BidInput): Promise<string | null> => {
+    if (deadlineOn !== null || fundId === null) return deadlineOn;
+    const fund = await finderDb(tx)
+      .selectFrom('finder.fund')
+      .select((eb) => eb.cast<string | null>('closes_on', 'text').as('closes_on'))
+      .where('id', '=', fundId)
+      .executeTakeFirst();
+    return fund?.closes_on ?? null;
+  };
+
   const checkReason = async (tx: Tx, reasonId: string | null, now: string | null) => {
     if (reasonId === null || reasonId === now) return;
     const reason = await finderDb(tx)
@@ -381,11 +392,13 @@ export function bidHandlers(deps: FinderDependencies) {
       );
       if (first === undefined) throw deps.refuse(409, finderMessages.stageLast);
       const by = context.membership.id;
+      const deadline = await deadlineOf(tx, input.body);
       const { id } = await finderDb(tx)
         .insertInto('finder.bid')
         .values((eb) => ({
           tenant_id: eb.fn<string>('app.current_tenant_id', []),
           ...columnsOf(input.body),
+          deadline_on: deadline,
           stage_id: first.id,
           state: first.kind,
           created_by: by,
@@ -401,7 +414,11 @@ export function bidHandlers(deps: FinderDependencies) {
       const { tx, context, input } = args;
       const { bidId } = input.params;
       const before = await lockBid(tx, bidId);
-      const after = columnsOf(input.body);
+      const after = {
+        ...columnsOf(input.body),
+        // One that has gone to the funder has met its deadline, whatever it was.
+        ...(before.state === 'preparing' ? { deadline_on: await deadlineOf(tx, input.body) } : {}),
+      };
       const asks = (['funder_id', 'fund_id', 'currency', 'asked_minor'] as const).some(
         (column) => before[column] !== after[column],
       );

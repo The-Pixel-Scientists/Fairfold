@@ -182,6 +182,18 @@ describe('a bid', () => {
     });
   });
 
+  it('says when it asks for more than its fund gives, or comes after it closes (#1214)', async () => {
+    stubApi({
+      [`GET ${API}/bids/${ids.bid}`]: ok({
+        ...bid,
+        gaps: ['over_fund_limit', 'after_fund_closes'],
+      }),
+    });
+    openConsole(`${AT}/bids/${ids.bid}`);
+    expect(await screen.findByText('It asks for more than this fund gives.')).toBeTruthy();
+    expect(screen.getByText('Its deadline is after the fund closes.')).toBeTruthy();
+  });
+
   it('is signed off by somebody else, once they have said yes twice', async () => {
     const user = userEvent.setup();
     const signed = {

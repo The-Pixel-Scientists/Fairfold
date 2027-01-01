@@ -14,6 +14,11 @@ release brought is on the
   be cleared.
 - The board's Move button warns about what is left to do, as the bid's own page
   does.
+- A bid to a fund takes the day the fund closes as its deadline unless somebody
+  gives another, so it stays on the list of what needs doing and its owner is
+  emailed.
+- A bid says when it asks for more than its fund gives, or when its deadline is
+  after the fund closes.
 - A bid's history shows each report owed to the funder as it is added, changed,
   put off or removed, with what it said before.
 - A bid cannot be recorded as won with an award of nothing, so a funder no
