@@ -389,6 +389,15 @@ export interface FinanceDependencies {
     tx: Tx,
     permission: 'finance.payment_runs.approve',
   ) => Promise<readonly string[]>;
+  /**
+   * Which of `partyIds` may be on a sanctions list, as Due Diligence found:
+   * `confirmed` by somebody, or `possible` while nobody has settled it. None
+   * where the organisation does not use Due Diligence.
+   */
+  readonly sanctionsMatches: (
+    tx: Tx,
+    partyIds: readonly string[],
+  ) => Promise<ReadonlyMap<string, 'confirmed' | 'possible'>>;
   /** Members' names by membership id. */
   readonly memberNames: (
     tx: Tx,

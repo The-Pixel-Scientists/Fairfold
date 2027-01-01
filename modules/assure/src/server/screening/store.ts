@@ -412,28 +412,45 @@ export async function dismissedDesignations(
   );
 }
 
+const noMatches = (): Counts => ({ open: 0, needsInformation: 0, confirmed: 0, cleared: 0 });
+
+type Counts = { -readonly [Standing in keyof MatchCounts]: number };
+
 /** How a party's matches stand, one for each name and designation, by the newest decision. */
-export async function matchCounts(tx: Tx, partyId: string): Promise<MatchCounts> {
+export const matchCounts = async (tx: Tx, partyId: string): Promise<MatchCounts> =>
+  (await matchCountsOf(tx, [partyId])).get(partyId) ?? noMatches();
+
+/** The same for several parties at once. One with no match at all is left out. */
+export async function matchCountsOf(
+  tx: Tx,
+  partyIds: readonly string[],
+): Promise<ReadonlyMap<string, MatchCounts>> {
+  const found = new Map<string, Counts>();
+  if (partyIds.length === 0) return found;
   const matches = await assureDb(tx)
     .selectFrom('assure.screening_match')
-    .select(['id', 'designation_id', 'screened_name'])
-    .where('party_id', '=', partyId)
+    .select(['id', 'party_id', 'designation_id', 'screened_name'])
+    .where('party_id', 'in', [...new Set(partyIds)])
     .execute();
-  const counts = { open: 0, needsInformation: 0, confirmed: 0, cleared: 0 };
-  if (matches.length === 0) return counts;
+  if (matches.length === 0) return found;
   const about = new Map(
-    matches.map((row) => [row.id, JSON.stringify([row.designation_id, row.screened_name])]),
+    matches.map((row) => [
+      row.id,
+      JSON.stringify([row.party_id, row.designation_id, row.screened_name]),
+    ]),
   );
   const decided = await decisionsOf(tx, [...about.keys()]);
   const newest = new Map(decided.map((row) => [about.get(row.match_id), row.outcome]));
-  for (const key of new Set(about.values())) {
+  for (const [key, partyId] of new Map(matches.map((row) => [about.get(row.id), row.party_id]))) {
+    const counts = found.get(partyId) ?? noMatches();
+    found.set(partyId, counts);
     const outcome = newest.get(key);
     if (outcome === undefined) counts.open += 1;
     else if (outcome === 'confirmed') counts.confirmed += 1;
     else if (outcome === 'not_a_match') counts.cleared += 1;
     else counts.needsInformation += 1;
   }
-  return counts;
+  return found;
 }
 
 const runColumns = (tx: Tx) =>

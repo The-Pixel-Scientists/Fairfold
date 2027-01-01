@@ -543,6 +543,11 @@ export const permissions = {
     label: 'Approve changes to bank details',
     scopes: ['tenant'],
   },
+  'finance.account_names.read': {
+    app: 'console',
+    label: 'See the name on an account when deciding whether to approve its bank details',
+    scopes: ['tenant'],
+  },
   'finance.bank_details.reveal': {
     app: 'console',
     label: "See a payee's full bank details",

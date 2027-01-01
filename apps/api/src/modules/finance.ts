@@ -39,6 +39,7 @@ import { grantsLedgerSources } from './grants-payments.ts';
 import { bankDetailsVault, sha256, type BankDetailKeys } from './finance-seal.ts';
 import { settingsChange } from './last-changes.ts';
 import { partyLabels } from './party-labels.ts';
+import { sanctionsMatches } from './sanctions-matches.ts';
 import type { ModuleFactory } from './types.ts';
 
 /** The keys as the module takes them: each version's secret in the clear, in this process alone. */
@@ -70,6 +71,7 @@ export const financeComposition: ModuleFactory = (deps) => {
     memberNames,
     membersWith,
     organisationName,
+    sanctionsMatches,
   });
 
   /** A change to money owed asked for twice answers with it as it stands. */

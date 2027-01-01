@@ -91,6 +91,7 @@ impact.figures.report (portal; own_application)
 finance.payees.read (console; tenant)
 finance.bank_details.propose (console; tenant, step-up for changes)
 finance.bank_details.approve (console; tenant)
+finance.account_names.read (console; tenant)
 finance.bank_details.reveal (console; tenant, step-up for changes)
 finance.payments.read (console; tenant)
 finance.payment_runs.prepare (console; tenant)
@@ -470,6 +471,7 @@ payments_approver (console, "Approve payments"):
   platform.approvals.decide
   finance.payees.read
   finance.bank_details.approve
+  finance.account_names.read
   finance.bank_details.reveal
   finance.payments.read
   finance.payment_runs.approve

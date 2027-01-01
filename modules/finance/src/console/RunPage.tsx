@@ -119,6 +119,13 @@ const itemColumnsIn = (
           <Link to={payeePath(item.payeePartyId)} className="min-w-0 wrap-break-word">
             {item.payeeName}
           </Link>
+          {open && item.sanctions !== null && (
+            <Tag tone={item.sanctions === 'confirmed' ? 'danger' : 'warning'}>
+              {item.sanctions === 'confirmed'
+                ? 'Confirmed sanctions match'
+                : 'Possible sanctions match'}
+            </Tag>
+          )}
           {open && item.offerWithdrawn && <Tag tone="danger">Offer withdrawn</Tag>}
           {item.newAccount && <Tag tone="warning">First payment to this account</Tag>}
           {item.sameDetailsElsewhere && (
@@ -669,6 +676,10 @@ function Run({ loaded }: { loaded: PaymentRun }) {
   const changing = [
     ...new Set(run.items.flatMap((item) => (item.changeWaiting ? [item.payeeName] : []))),
   ];
+  const sanctioned = (standing: PaymentRunItem['sanctions']) => [
+    ...new Set(run.items.flatMap((item) => (item.sanctions === standing ? [item.payeeName] : []))),
+  ];
+  const [confirmed, possible] = [sanctioned('confirmed'), sanctioned('possible')];
   const leftOut = leftOutOf(run.id);
   const renamed = run.items.filter((item) => item.payeeNameNow !== null);
   const open = run.status !== 'paid' && run.status !== 'cancelled';
@@ -796,6 +807,20 @@ function Run({ loaded }: { loaded: PaymentRun }) {
       {(run.status === 'draft' || run.status === 'submitted') && run.heldUpBy.length > 0 && (
         <Notice tone="warning" title="Who approves this run matters">
           <HeldUp run={run} />
+        </Notice>
+      )}
+      {open && confirmed.length > 0 && (
+        <Notice tone="danger" title="A payee is confirmed as a sanctions match">
+          Due Diligence has confirmed that {listOf(confirmed)}{' '}
+          {confirmed.length === 1 ? 'matches' : 'match'} the sanctions list. Paying somebody under
+          sanctions can be an offence. Do not approve this run until whoever leads on due diligence
+          says that you may.
+        </Notice>
+      )}
+      {open && possible.length > 0 && (
+        <Notice tone="warning" title="A possible sanctions match is not settled">
+          {listOf(possible)} may match the sanctions list, and nobody has decided yet. Ask whoever
+          leads on due diligence to settle it before this run goes any further.
         </Notice>
       )}
       {open && changing.length > 0 && (

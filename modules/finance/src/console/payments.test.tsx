@@ -491,6 +491,29 @@ describe('a payment run', () => {
     expect(screen.getByRole('link', { name: 'Riverside Trust' })).toBeTruthy();
   });
 
+  it('warns whoever approves of a payee on the sanctions list, confirmed or not settled', async () => {
+    const shows = async (sanctions: string | null, status = 'submitted') => {
+      cleanup();
+      const items = run().items.map((item) => ({ ...item, sanctions }));
+      stubFetch({
+        [`GET /runs/${RUN}`]: {
+          status: 200,
+          body: run({ items, status, approval: approval({ approvals: 1 }) }),
+        },
+      });
+      open(`/payments/runs/${RUN}`, approver);
+      expect((await screen.findAllByText('Riverside Trust')).length).toBeGreaterThan(0);
+    };
+    await shows('confirmed');
+    expect(screen.getAllByText('Confirmed sanctions match').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Riverside Trust matches the sanctions list/)).toBeTruthy();
+    await shows('possible');
+    expect(screen.getAllByText('Possible sanctions match').length).toBeGreaterThan(0);
+    expect(screen.getByText(/nobody has decided yet/)).toBeTruthy();
+    await shows(null);
+    expect(screen.queryByText(/sanctions/)).toBeNull();
+  });
+
   it('says that new bank details wait for approval, and who else has to approve (#1136, #1138)', async () => {
     const items = run().items.map((item) => ({ ...item, changeWaiting: true }));
     const held = (approvers: string[]) => [
@@ -1064,6 +1087,25 @@ describe("a payee's bank details", () => {
       method: 'phone_on_record',
     });
     expect(screen.getByRole('button', { name: 'Stop using these details' })).toBeTruthy();
+  });
+
+  it('say so to whoever approves without the permission to see the name', async () => {
+    const opens = async (permissions: Parameters<typeof session>[0]) => {
+      cleanup();
+      stubFetch({
+        [`GET ${detailsPath}`]: {
+          status: 200,
+          body: list([version({ approval: approval(), accountName: null })]),
+        },
+      });
+      open(`/payments/payees/${PAYEE}`, session(permissions));
+      expect(await screen.findByText(/Fairfold does not tell the payee/)).toBeTruthy();
+    };
+    const hidden = 'Your role does not show the name on the account';
+    await opens(['finance.bank_details.approve']);
+    expect(screen.getByText(hidden)).toBeTruthy();
+    await opens(['finance.bank_details.approve', 'finance.account_names.read']);
+    expect(screen.queryByText(hidden)).toBeNull();
   });
 
   it('show the name on the account to whoever approves, and say when it is not the payee’s (#1145, #1140)', async () => {

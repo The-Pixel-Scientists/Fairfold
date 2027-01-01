@@ -24,7 +24,10 @@ release brought is on the
   and why.
 - A run says which payees have new bank details waiting, which payees hold it up
   and who could approve it instead, and which payments it left out and why.
-- Whoever approves bank details sees the name on the account beside the payee's.
+- Whoever approves bank details sees the name on the account beside the payee's,
+  where their role gives the new permission for it.
+- Whoever approves a payment run sees which payees match the sanctions list, or
+  may.
 - A payment run says when another payee has used the same account, however its
   number was written (migration 0670).
 

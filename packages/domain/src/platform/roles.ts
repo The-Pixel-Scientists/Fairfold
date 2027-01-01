@@ -335,6 +335,7 @@ export const roles = {
       'platform.approvals.decide',
       'finance.payees.read',
       'finance.bank_details.approve',
+      'finance.account_names.read',
       'finance.bank_details.reveal',
       'finance.payments.read',
       'finance.payment_runs.approve',

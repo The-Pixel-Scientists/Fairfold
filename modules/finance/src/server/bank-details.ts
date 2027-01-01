@@ -176,7 +176,10 @@ export function bankDetailsHandlers(deps: FinanceDependencies) {
       links.map((link) => link.approval_request_id),
     );
     const elsewhere = await usedElsewhere(tx, rows);
-    const accountNames = await namesToCheck(tx, deps.vault, rows);
+    // A role says whether its holder sees the name, as well as whether they approve (ADR 0043).
+    const accountNames = member.permissions.has('finance.account_names.read')
+      ? await namesToCheck(tx, deps.vault, rows)
+      : new Map<string, string>();
     const now = new Date();
     return rows.map((row) => {
       const link = links.find((found) => found.version_id === row.id);

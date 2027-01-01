@@ -138,8 +138,11 @@ wave 2, and no finance code, schema or contract is added by this ADR.
   ([ADR 0034](0034-event-outbox.md)).
 - The account name of a version that waits for approval is the exception. The
   payee's own page shows it beside the payee's name to a member who can
-  approve or reject that version, and to nobody else, with a warning where
-  the two differ. It is the easiest thing to check by eye, and behind the
+  approve or reject that version and whose role gives the named permission
+  `finance.account_names.read`, and to nobody else, with a warning where the
+  two differ. The shipped Approve payments role gives it. A funder can take it
+  out of that role or put it in one of its own. An approver without it is told
+  that nobody has compared the names for them. It is the easiest thing to check by eye, and behind the
   reveal nobody looked. It opens no other value and is not logged as a
   reveal.
 - A named permission, `finance.bank_details.reveal`, with step-up within

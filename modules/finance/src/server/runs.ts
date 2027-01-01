@@ -271,7 +271,11 @@ export function runHandlers(deps: FinanceDependencies) {
     );
   }
 
-  async function itemsOf(tx: Tx, run: RunRow): Promise<PaymentRunItem[]> {
+  async function itemsOf(
+    tx: Tx,
+    run: RunRow,
+    member: FinanceContext['membership'],
+  ): Promise<PaymentRunItem[]> {
     const cancelled = run.status === 'cancelled';
     const rows = await financeDb(tx)
       .selectFrom(itemTable(cancelled))
@@ -318,7 +322,8 @@ export function runHandlers(deps: FinanceDependencies) {
               rows.map((row) => row.payee_party_id),
             )
             .execute();
-    const [names, withdrawn, returns, files, elsewhere] = await Promise.all([
+    const settled = cancelled || run.status === 'paid';
+    const [names, withdrawn, returns, files, elsewhere, sanctions] = await Promise.all([
       deps.payeeNames(
         tx,
         rows.map((row) => row.payee_party_id),
@@ -336,6 +341,13 @@ export function runHandlers(deps: FinanceDependencies) {
         tx,
         rows.map((row) => ({ ...row, id: row.version_id })),
       ),
+      // Told to whoever may approve the run, since paying somebody on the list can be an offence.
+      settled || !member.permissions.has('finance.payment_runs.approve')
+        ? new Map<string, 'confirmed' | 'possible'>()
+        : deps.sanctionsMatches(
+            tx,
+            rows.map((row) => row.payee_party_id),
+          ),
     ]);
     return rows.map((row) => ({
       requestId: row.request_id,
@@ -349,6 +361,7 @@ export function runHandlers(deps: FinanceDependencies) {
       newAccount: row.new_account,
       sameDetailsElsewhere: elsewhere.has(row.version_id),
       changeWaiting: changing.some((version) => version.payee_party_id === row.payee_party_id),
+      sanctions: sanctions.get(row.payee_party_id) ?? null,
       source: { module: row.source_module, kind: row.source_kind, id: row.source_id },
       cameBack: returns.cameBack.get(row.request_id) ?? null,
       paysAgain: returns.paysAgain.get(row.request_id) ?? null,
@@ -374,7 +387,7 @@ export function runHandlers(deps: FinanceDependencies) {
               .executeTakeFirstOrThrow()
           ).problem
         : null;
-    const items = await itemsOf(tx, row);
+    const items = await itemsOf(tx, row, context.membership);
     return {
       ...found.summary,
       items,

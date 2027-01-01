@@ -521,6 +521,12 @@ export const paymentRunItemSchema = z.object({
   sameDetailsElsewhere: z.boolean().default(false),
   /** New bank details for this payee wait for approval, while the run pays the old ones (#1136). */
   changeWaiting: z.boolean().default(false),
+  /**
+   * Whether the payee may be on a sanctions list, for a member who may
+   * approve payment runs and no one else. Null where nothing is known, or
+   * where the member may not be told.
+   */
+  sanctions: z.enum(['confirmed', 'possible']).nullable().default(null),
   source: sourceSchema,
   /** Where the bank sent this payment back (#285). */
   cameBack: cameBackSchema.nullable().default(null),

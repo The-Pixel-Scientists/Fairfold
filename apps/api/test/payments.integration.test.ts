@@ -24,6 +24,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { committedAs } from '../../../packages/db/test/app/workflow-fixtures.ts';
+import { addList, matchRow, runRow } from '../../../packages/db/test/assure/fixtures.ts';
 import { addRequest, endCoolingOff } from '../../../packages/db/test/finance/fixtures.ts';
 import {
   addSubmission,
@@ -2785,6 +2786,82 @@ describe('what a payment run keeps and warns about', () => {
       items: [{ changeWaiting: false }],
     });
     await ok(call(maker, 'POST', `/runs/${made.id}/cancel`));
+  });
+
+  it('shows the name on an account only to an approver whose role gives that permission', async () => {
+    const payee = await organisation(tenant, 'Fold Arts Trust');
+    await ok(
+      call(maker, 'POST', `/payees/${payee}/bank-details`, {
+        ...DETAILS,
+        accountNumber: '66666666',
+      }),
+      201,
+    );
+    // A role of the funder's own, which approves bank details and is not given the name.
+    const key = 'custom_checks_only';
+    await asMigratorIn(tenant.id, (client) =>
+      client.query(
+        `INSERT INTO app.tenant_role (tenant_id, key, name, permissions, created_by, updated_by)
+         VALUES ($1, $2, 'Checks only', $3, $4, $4)`,
+        [
+          tenant.id,
+          key,
+          ['platform.approvals.decide', 'finance.payees.read', 'finance.bank_details.approve'],
+          maker.id,
+        ],
+      ),
+    );
+    const checksOnly = await addActor(tenant, [key]);
+    const seenBy = async (actor: Actor) =>
+      (
+        await ok<{ versions: { accountName: string | null; approval: { canDecide: boolean } }[] }>(
+          call(actor, 'GET', `/payees/${payee}/bank-details`),
+        )
+      ).versions.map(({ accountName, approval }) => [accountName, approval.canDecide]);
+    expect(await seenBy(checksOnly)).toEqual([[null, true]]);
+    expect(await seenBy(checker)).toEqual([[DETAILS.accountName, true]]);
+  });
+
+  it('tells only whoever may approve a run about a payee on the sanctions list', async () => {
+    const payee = await payable('Listed Example Ltd', '77777777');
+    const request = await asks(payee);
+    const made = await ok<{ id: string }>(
+      call(maker, 'POST', '/runs', { requestIds: [request] }),
+      201,
+    );
+    const sanctions = async (actor: Actor) =>
+      (
+        await ok<{ items: { sanctions: string | null }[] }>(call(actor, 'GET', `/runs/${made.id}`))
+      ).items.map((item) => item.sanctions);
+    const { match } = await asMigratorIn(tenant.id, async (client) => {
+      const list = await addList(client);
+      const run = await insertRow(client, 'assure.screening_run', runRow(tenant, payee));
+      return {
+        match: await insertRow(
+          client,
+          'assure.screening_match',
+          matchRow(tenant, run, payee, list),
+        ),
+      };
+    });
+    // Due Diligence is not in use yet.
+    expect(await sanctions(checker)).toEqual([null]);
+    await switchModule(tenant, 'assure');
+    expect(await sanctions(checker)).toEqual(['possible']);
+    await asMigratorIn(tenant.id, (client) =>
+      insertRow(client, 'assure.match_decision', {
+        tenant_id: tenant.id,
+        match_id: match,
+        outcome: 'confirmed',
+        reason_code: 'identity_confirmed',
+        decided_by: checker.id,
+      }),
+    );
+    expect(await sanctions(checker)).toEqual(['confirmed']);
+    expect(await sanctions(maker)).toEqual([null]);
+    expect(await sanctions(payer)).toEqual([null]);
+    await ok(call(maker, 'POST', `/runs/${made.id}/cancel`));
+    expect(await sanctions(checker)).toEqual([null]);
   });
 
   it('names the payee that will hold it up, and who could approve instead (#1138)', async () => {

@@ -433,6 +433,7 @@ function Version({
   const canPropose = useCan('finance.bank_details.propose');
   const canApprove = useCan('finance.bank_details.approve');
   const canReveal = useCan('finance.bank_details.reveal');
+  const canSeeName = useCan('finance.account_names.read');
   const { status } = version;
   const [stopping, setStopping] = useState<keyof typeof closeReasons | null>(null);
 
@@ -510,6 +511,12 @@ function Version({
         {canReveal && version.accountLast4 !== null && <Reveal version={version} action={action} />}
         {status === 'proposed' && canApprove && version.approval?.canDecide === true && (
           <>
+            {!canSeeName && (
+              <Notice tone="info" title="Your role does not show the name on the account">
+                Nobody has compared it with the payee’s name for you. Ask somebody whose role shows
+                it, or ask an administrator to add it to yours.
+              </Notice>
+            )}
             <p className="text-body text-ink">
               Fairfold does not tell the payee that their bank details are changing. Ring them on a
               number you already held before you approve, so that they can say if they did not ask

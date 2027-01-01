@@ -24,7 +24,10 @@ Open **Due diligence**, then **Risk rules**. Leave a threshold blank to switch
 its signal off.
 
 - **Confirmed sanctions match.** Shows once a colleague has confirmed a match
-  with the sanctions list. It is always on.
+  with the sanctions list. It is always on. If you use Payments, whoever may
+  approve a payment run sees a confirmed match, and one nobody has settled, on
+  the run that pays that payee. Nobody else in Payments is told. It does not
+  stop the run.
 - **Country risk.** Score each country from 0 (lowest risk) to 100 (highest).
   Paste the list one country a line: its name or two-letter code, a comma,
   then its score. If your index scores higher for lower risk, as a
