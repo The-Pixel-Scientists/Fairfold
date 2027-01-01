@@ -218,7 +218,11 @@ export const bidSchema = z.strictObject({
   /** When it last changed, which a save sends back (ADR 0089). */
   updatedAt: timestampSchema,
   questions: z.array(bidQuestionSchema),
+  /** When a question was last added, moved or taken out, which putting them in order sends back. */
+  questionsUpdatedAt: timestampSchema,
   budget: z.array(budgetLineSchema),
+  /** When the budget was last written, which writing it again sends back. */
+  budgetUpdatedAt: timestampSchema,
   signOff: signOffSchema,
   gaps: z.array(z.enum(bidGaps)),
   reason: nameSchema.nullable(),

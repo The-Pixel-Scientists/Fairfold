@@ -2,6 +2,7 @@
 
 import { call } from '@pixel-scientists/domain/api';
 import { Checkbox, useSubmit } from '@pixel-scientists/ui';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import { addFund, finderMessages, updateFund } from '../contracts/index.ts';
@@ -52,6 +53,7 @@ export function FundDialog({
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
+  const opened = useOpened(fund);
   const form = useSubmit(
     [
       'funderId',
@@ -69,7 +71,9 @@ export function FundDialog({
       const body = { ...rest, ...amounts({ smallestMinor, largestMinor }) };
       if (fund !== undefined) {
         onSaved(
-          await call(updateFund, { params: { fundId: fund.id }, body: { ...body, archived } }),
+          await opened((options) =>
+            call(updateFund, { params: { fundId: fund.id }, body: { ...body, archived } }, options),
+          ),
         );
         return;
       }

@@ -18,7 +18,7 @@ import {
   useCan,
   useSubmit,
 } from '@pixel-scientists/ui';
-import { useOpened } from '@pixel-scientists/ui/tool';
+import { hasChanged, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -429,9 +429,22 @@ export function BidQuestions({
     ids.splice(from - 1, 0, moved);
     setProblem('');
     try {
-      const after = await call(orderBidQuestions, { params: { bidId: bid.id }, body: { ids } });
+      const after = await call(
+        orderBidQuestions,
+        { params: { bidId: bid.id }, body: { ids } },
+        { openedAt: bid.questionsUpdatedAt },
+      );
       onChanged(after, `Moved to question ${String(from)}.`);
     } catch (error) {
+      // Somebody else has changed the list, so show it as it is now.
+      if (hasChanged(error)) {
+        await loadBid(bid.id).then(
+          (after) => {
+            onChanged(after, '');
+          },
+          () => undefined,
+        );
+      }
       setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
     }
   }

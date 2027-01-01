@@ -25,17 +25,6 @@ const UNCHECKED: Readonly<Record<string, string>> = {
   'PUT /console/projects/:projectId/budget': 'TODO',
   'PUT /console/projects/:projectId/milestones/:milestoneId': 'TODO',
   'PUT /console/supplier-contracts/:supplierContractId/payments/:contractPaymentId': 'TODO',
-  // Bid Manager
-  'PUT /console/bid-manager/bids/:bidId/budget': 'TODO',
-  'PUT /console/bid-manager/bids/:bidId/question-order': 'TODO',
-  'PUT /console/bid-manager/bids/:bidId/result': 'TODO',
-  'PUT /console/bid-manager/choices/:choiceId': 'TODO',
-  'PUT /console/bid-manager/fit-question-order': 'TODO',
-  'PUT /console/bid-manager/fit-questions/:fitQuestionId': 'TODO',
-  'PUT /console/bid-manager/funders/:funderId/contacts/:contactId': 'TODO',
-  'PUT /console/bid-manager/funds/:fundId': 'TODO',
-  'PUT /console/bid-manager/stage-order': 'TODO',
-  'PUT /console/bid-manager/stages/:stageId': 'TODO',
   // CRM
   'PATCH /console/crm/lists/:listId': 'TODO',
   'PUT /console/crm/emails/:emailId/grants': 'TODO',

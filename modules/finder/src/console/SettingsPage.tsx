@@ -25,7 +25,7 @@ import {
   WhenLoaded,
 } from '@pixel-scientists/ui';
 import type { Column } from '@pixel-scientists/ui';
-import { keepingOthers } from '@pixel-scientists/ui/tool';
+import { hasChanged, keepingOthers, useOpened } from '@pixel-scientists/ui/tool';
 import { useState } from 'react';
 
 import {
@@ -79,13 +79,13 @@ const ruleWords = {
 } as const satisfies Record<(typeof signOffRules)[number], string>;
 
 const loadEverything = async () => {
-  const [settings, { stages }, { questions }, { choices }] = await Promise.all([
-    loadSettings(),
-    loadStages(),
-    loadFitQuestions(),
-    loadChoices(),
-  ]);
-  return { settings, stages, questions, choices };
+  const [
+    settings,
+    { stages, updatedAt: stagesAt },
+    { questions, updatedAt: questionsAt },
+    { choices },
+  ] = await Promise.all([loadSettings(), loadStages(), loadFitQuestions(), loadChoices()]);
+  return { settings, stages, stagesAt, questions, questionsAt, choices };
 };
 
 /**
@@ -327,6 +327,9 @@ function earlier(items: readonly { id: string }[], from: number): string[] {
   return ids;
 }
 
+/** When the list was last changed, as it was read, for a new order of it. */
+const openedOn = (updatedAt: string | null) => (updatedAt === null ? {} : { openedAt: updatedAt });
+
 interface ListProps {
   manage: boolean;
   onSaved: (words: string) => void;
@@ -344,13 +347,20 @@ function StageDialog({
   const [name, setName] = useState(stage?.name ?? '');
   const [kind, setKind] = useState<StageKind>(stage?.kind ?? 'preparing');
   const [archived, setArchived] = useState(stage?.archived ?? false);
+  const opened = useOpened(stage);
   const form = useSubmit(
     ['name', 'kind', 'archived'],
     naming(topField, async () => {
       const body = { name, kind };
       await (stage === null
         ? call(addStage, { body })
-        : call(updateStage, { params: { stageId: stage.id }, body: { ...body, archived } }));
+        : opened((options) =>
+            call(
+              updateStage,
+              { params: { stageId: stage.id }, body: { ...body, archived } },
+              options,
+            ),
+          ));
       onSaved(stage === null ? 'Stage added.' : 'Stage saved.');
     }),
   );
@@ -409,13 +419,20 @@ function useOrder(onSaved: (words: string) => void) {
         await work();
         onSaved('Order saved.');
       } catch (error) {
+        // Somebody else has changed the list, so show it as it is now.
+        if (hasChanged(error)) onSaved('');
         setProblem(asProblem(error)?.detail ?? 'Something went wrong. Try again.');
       }
     },
   };
 }
 
-function Stages({ stages, manage, onSaved }: ListProps & { stages: readonly Stage[] }) {
+function Stages({
+  stages,
+  updatedAt,
+  manage,
+  onSaved,
+}: ListProps & { stages: readonly Stage[]; updatedAt: string | null }) {
   const [open, setOpen] = useState<{ stage: Stage | null } | null>(null);
   const { problem, move } = useOrder(onSaved);
   const columns: readonly Column<Stage>[] = [
@@ -452,7 +469,11 @@ function Stages({ stages, manage, onSaved }: ListProps & { stages: readonly Stag
                     about={row.name}
                     onClick={() =>
                       void move(() =>
-                        call(orderStages, { body: { ids: earlier(stages, stages.indexOf(row)) } }),
+                        call(
+                          orderStages,
+                          { body: { ids: earlier(stages, stages.indexOf(row)) } },
+                          openedOn(updatedAt),
+                        ),
                       )
                     }
                   >
@@ -524,6 +545,7 @@ function QuestionDialog({
   const change = (part: Partial<typeof draft>) => {
     setDraft((before) => ({ ...before, ...part }));
   };
+  const opened = useOpened(question);
   const form = useSubmit(
     ['question', 'guidance', 'weight'],
     naming(topField, async () => {
@@ -531,10 +553,13 @@ function QuestionDialog({
       const body = { ...rest, weight: whole(weight) };
       await (question === null
         ? call(addFitQuestion, { body })
-        : call(updateFitQuestion, {
-            params: { fitQuestionId: question.id },
-            body: { ...body, archived },
-          }));
+        : opened((options) =>
+            call(
+              updateFitQuestion,
+              { params: { fitQuestionId: question.id }, body: { ...body, archived } },
+              options,
+            ),
+          ));
       onSaved(question === null ? 'Question added.' : 'Question saved.');
     }),
   );
@@ -603,9 +628,10 @@ function QuestionDialog({
 
 function Questions({
   questions,
+  updatedAt,
   manage,
   onSaved,
-}: ListProps & { questions: readonly FitQuestion[] }) {
+}: ListProps & { questions: readonly FitQuestion[]; updatedAt: string | null }) {
   const [open, setOpen] = useState<{ question: FitQuestion | null } | null>(null);
   const { problem, move } = useOrder(onSaved);
   const columns: readonly Column<FitQuestion>[] = [
@@ -647,9 +673,11 @@ function Questions({
                     about={row.question}
                     onClick={() =>
                       void move(() =>
-                        call(orderFitQuestions, {
-                          body: { ids: earlier(questions, questions.indexOf(row)) },
-                        }),
+                        call(
+                          orderFitQuestions,
+                          { body: { ids: earlier(questions, questions.indexOf(row)) } },
+                          openedOn(updatedAt),
+                        ),
                       )
                     }
                   >
@@ -716,13 +744,20 @@ function ChoiceDialog({
   const [name, setName] = useState(choice?.name ?? '');
   const [archived, setArchived] = useState(choice?.archived ?? false);
   const { one } = listWords[list];
+  const opened = useOpened(choice);
   const form = useSubmit(
     ['name'],
     naming(topField, async () => {
       if (name.trim() === '') refuse([{ field: 'body.name', message: finderMessages.name }]);
       await (choice === null
         ? call(addChoice, { body: { list, name } })
-        : call(updateChoice, { params: { choiceId: choice.id }, body: { name, archived } }));
+        : opened((options) =>
+            call(
+              updateChoice,
+              { params: { choiceId: choice.id }, body: { name, archived } },
+              options,
+            ),
+          ));
       onSaved(choice === null ? `Added the ${one}.` : `Saved the ${one}.`);
     }),
   );
@@ -856,11 +891,17 @@ function Held({ first }: { first: Everything }) {
               <RulesShown settings={held.settings} />
             ),
           },
-          { id: 'stages', label: 'Stages', content: <Stages stages={held.stages} {...list} /> },
+          {
+            id: 'stages',
+            label: 'Stages',
+            content: <Stages stages={held.stages} updatedAt={held.stagesAt} {...list} />,
+          },
           {
             id: 'fit',
             label: 'Fit questions',
-            content: <Questions questions={held.questions} {...list} />,
+            content: (
+              <Questions questions={held.questions} updatedAt={held.questionsAt} {...list} />
+            ),
           },
           { id: 'lists', label: 'Lists', content: <Lists choices={held.choices} {...list} /> },
         ]}

@@ -25,6 +25,7 @@ import {
   blank,
   changesBetween,
   containing,
+  earlierWords,
   fieldProblem,
   finderDb,
   moneyIn,
@@ -155,7 +156,7 @@ export function funderHandlers(deps: FinderDependencies) {
   const contactsOf = async (tx: Tx, funderId: string): Promise<Contact[]> => {
     const rows = await finderDb(tx)
       .selectFrom('finder.funder_contact')
-      .select(['id', 'person_id', 'role', 'is_main'])
+      .select(['id', 'person_id', 'role', 'is_main', 'updated_at'])
       .where('funder_id', '=', funderId)
       .orderBy('is_main', 'desc')
       .orderBy('created_at')
@@ -171,6 +172,7 @@ export function funderHandlers(deps: FinderDependencies) {
       name: people.get(row.person_id)?.name ?? null,
       role: row.role,
       isMain: row.is_main,
+      updatedAt: iso(row.updated_at),
     }));
   };
 
@@ -459,13 +461,14 @@ export function funderHandlers(deps: FinderDependencies) {
         'finder.funder',
         { ...before, archived_at: before.archived_at !== null },
         { ...after, archived_at: archived },
-        ['owner_id', 'open_funder_id'],
+        ['name', 'website', 'owner_id', 'open_funder_id'],
       );
       if (Object.keys(changes).length > 0) {
         await context.audit.record({
           action: 'finder.funder.changed',
           entityId: funderId,
           changes,
+          earlier: earlierWords('finder.funder', before, after, ['about']),
         });
       }
       return readFunder(tx, funderId);
@@ -540,7 +543,7 @@ export function funderHandlers(deps: FinderDependencies) {
         .set({ ...after, updated_by: by })
         .where('id', '=', contactId)
         .execute();
-      const changes = changesBetween('finder.funder_contact', before, after);
+      const changes = changesBetween('finder.funder_contact', before, after, ['role', 'is_main']);
       if (Object.keys(changes).length > 0) {
         await context.audit.record({
           action: 'finder.funder_contact.changed',

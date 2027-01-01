@@ -127,11 +127,16 @@ const send = (
   path: string,
   body?: object,
   key: string = randomUUID(),
+  openedAt?: string,
 ) =>
   api.inject({
     method,
     url: `/api${AT}${path}`,
-    headers: { ...headersOf(member), ...(method === 'POST' ? { 'idempotency-key': key } : {}) },
+    headers: {
+      ...headersOf(member),
+      ...(method === 'POST' ? { 'idempotency-key': key } : {}),
+      ...(openedAt === undefined ? {} : { 'opened-at': openedAt }),
+    },
     ...(body === undefined ? {} : { payload: body }),
   });
 
@@ -1037,6 +1042,223 @@ describe('a bid', () => {
     ];
     expect([first.statusCode, second.statusCode]).toEqual([201, 201]);
     expect(second.json<Bid>().id).toBe(first.json<Bid>().id);
+  });
+});
+
+describe('a save made from a copy that is out of date', () => {
+  /** What a record says now, and when that last changed. */
+  type Now = () => Promise<{ readonly at: string; readonly says: unknown }>;
+
+  /** Two saves from one copy: the second is refused and changes nothing, then goes through from the new one. */
+  const refusesStale = async (path: string, [first, second]: [object, object], now: Now) => {
+    const save = (body: object, openedAt: string) =>
+      send(admin, 'PUT', path, body, undefined, openedAt);
+    const opened = (await now()).at;
+    const saved = await save(first, opened);
+    expect(saved.statusCode, `${path}: ${saved.body}`).toBe(200);
+    const held = await now();
+    expect(held.at, path).not.toBe(opened);
+    const late = await save(second, opened);
+    expect(late.statusCode, `${path}: ${late.body}`).toBe(409);
+    expect(late.json<{ type: string }>().type).toBe('/problems/record-changed');
+    expect(await now()).toEqual(held);
+    const again = await save(second, held.at);
+    expect(again.statusCode, `${path}: ${again.body}`).toBe(200);
+  };
+  const said = async (path: string, field: string) => {
+    type Seen = { changes: Record<string, { before?: unknown }> };
+    const { events: seen } = await ok<{ events: Seen[] }>('GET', `${path}/history`);
+    return seen.flatMap(({ changes }) => changes[field]?.before ?? []);
+  };
+  const row = <T extends { id: string; updatedAt: string }>(rows: readonly T[], id: string) => {
+    const found = rows.find((each) => each.id === id);
+    return { at: found?.updatedAt ?? '', says: found };
+  };
+
+  it('is refused for a stage, a list, a fit question and the order of either', async () => {
+    const stage = await ok<Stage>('POST', '/stages', { name: 'Parked', kind: 'dropped' }, admin);
+    const stageAs = (name: string) => ({ name, kind: 'dropped', archived: true });
+    await refusesStale(`/stages/${stage.id}`, [stageAs('Resting'), stageAs('Asleep')], async () =>
+      row(await stages(), stage.id),
+    );
+    const choice = await ok<Choice>(
+      'POST',
+      '/choices',
+      { list: 'budget_heading', name: 'Boats' },
+      admin,
+    );
+    await refusesStale(
+      `/choices/${choice.id}`,
+      [
+        { name: 'Canoes', archived: false },
+        { name: 'Rafts', archived: true },
+      ],
+      async () => row((await ok<{ choices: Choice[] }>('GET', '/choices')).choices, choice.id),
+    );
+    const asks = (question: string, guidance: string) => ({
+      question,
+      guidance,
+      weight: 1,
+      must: false,
+    });
+    const listed = () =>
+      ok<{ questions: FitQuestion[]; updatedAt: string | null }>('GET', '/fit-questions');
+    const asked = await ok<FitQuestion>(
+      'POST',
+      '/fit-questions',
+      asks('Is it near?', 'Within an hour.'),
+      admin,
+    );
+    await refusesStale(
+      `/fit-questions/${asked.id}`,
+      [
+        { ...asks('Is it close?', ''), archived: false },
+        { ...asks('Is it far?', ''), archived: true },
+      ],
+      async () => row((await listed()).questions, asked.id),
+    );
+    const recorded = JSON.stringify([
+      ...(await events(tenant, 'finder.stage.changed')),
+      ...(await events(tenant, 'finder.choice.changed')),
+      ...(await events(tenant, 'finder.fit_question.changed')),
+    ]);
+    for (const words of ['Parked', 'Boats', 'Is it near?', 'Within an hour.']) {
+      expect(recorded).toContain(words);
+    }
+
+    const ids = (rows: readonly { id: string }[]) => rows.map(({ id }) => id);
+    const stageIds = ids(await stages());
+    await refusesStale(
+      '/stage-order',
+      [{ ids: [...stageIds].reverse() }, { ids: stageIds }],
+      async () => {
+        const { stages: says, updatedAt } = await ok<{ stages: Stage[]; updatedAt: string }>(
+          'GET',
+          '/stages',
+        );
+        return { at: updatedAt, says };
+      },
+    );
+    const questionIds = ids((await listed()).questions);
+    await refusesStale(
+      '/fit-question-order',
+      [{ ids: [...questionIds].reverse() }, { ids: questionIds }],
+      async () => {
+        const { questions: says, updatedAt } = await listed();
+        return { at: updatedAt ?? '', says };
+      },
+    );
+  });
+
+  it('is refused for a fund and somebody at a funder', async () => {
+    const other = await ok<Funder>('POST', '/funders', funderBody({ name: 'Tidewater Fund' }));
+    const { id } = await ok<Fund>('POST', '/funds', fundBody(other.id, { about: 'For boats.' }));
+    const as = (change: object) => ({ ...fundFields(), archived: false, ...change });
+    await refusesStale(
+      `/funds/${id}`,
+      [as({ name: 'Small boats' }), as({ name: 'Big boats' })],
+      async () => {
+        const says = await ok<Fund>('GET', `/funds/${id}`);
+        return { at: says.updatedAt, says };
+      },
+    );
+    expect(await said(`/funds/${id}`, 'finder.fund.about')).toEqual(['For boats.']);
+    expect(await said(`/funds/${id}`, 'finder.fund.name')).toContain('Small boats');
+
+    const { contacts } = await ok<Funder>('POST', `/funders/${other.id}/contacts`, {
+      personId: null,
+      newPerson: { givenName: 'Perla', familyName: 'Quill', email: 'perla.quill@example.org' },
+      role: 'Officer',
+      isMain: false,
+    });
+    const contact = contacts[0]?.id ?? '';
+    await refusesStale(
+      `/funders/${other.id}/contacts/${contact}`,
+      [
+        { role: 'Manager', isMain: true },
+        { role: 'Director', isMain: false },
+      ],
+      async () => row((await ok<Funder>('GET', `/funders/${other.id}`)).contacts, contact),
+    );
+    expect(JSON.stringify(await events(tenant, 'finder.funder_contact.changed'))).toContain(
+      'Officer',
+    );
+  });
+
+  it('is refused for a bid’s budget, the order of its questions and how it went', async () => {
+    const made = await ok<Bid>('POST', '/bids', bidBody(funder.id, { title: 'A boathouse' }));
+    const path = `/bids/${made.id}`;
+    const now = (at: 'updatedAt' | 'questionsUpdatedAt' | 'budgetUpdatedAt') => async () => {
+      const says = await ok<Bid>('GET', path);
+      return { at: says[at], says };
+    };
+    const lines = (...what: string[]) => ({
+      lines: what.map((each) => ({
+        headingId: null,
+        what: each,
+        year: 1,
+        paidBy: 'us',
+        amountMinor: 100,
+      })),
+    });
+    // Two people can write the first budget at once, and one can clear what the other has read.
+    expect(made.budgetUpdatedAt).toBe(new Date(0).toISOString());
+    await refusesStale(`${path}/budget`, [lines('Oars'), lines()], now('budgetUpdatedAt'));
+    const { budgetUpdatedAt } = await ok<Bid>('PUT', `${path}/budget`, lines('Sails'));
+    await ok('PUT', `${path}/budget`, lines());
+    const cleared = await send(
+      writer,
+      'PUT',
+      `${path}/budget`,
+      lines('Sails', 'Rope'),
+      undefined,
+      budgetUpdatedAt,
+    );
+    expect(cleared.statusCode).toBe(409);
+
+    const asks = (...questions: string[]) => ({
+      questions: questions.map((question) => ({ question, limit: null })),
+    });
+    const { questions } = await ok<Bid>('POST', `${path}/questions`, asks('Who?', 'Why?'));
+    const [who = '', why = ''] = questions.map(({ id }) => id);
+    await refusesStale(
+      `${path}/question-order`,
+      [{ ids: [why, who] }, { ids: [who, why] }],
+      now('questionsUpdatedAt'),
+    );
+    // An answer is not a change to the order, nor is the order one to what the bid itself says.
+    const before = await ok<Bid>('GET', path);
+    expect(before.updatedAt).toBe(made.updatedAt);
+    await ok('PUT', `${path}/questions/${who}`, {
+      question: 'Who?',
+      limit: null,
+      answer: 'Us.',
+      ready: false,
+      fromVersionId: null,
+    });
+    expect((await ok<Bid>('GET', path)).questionsUpdatedAt).toBe(before.questionsUpdatedAt);
+    await ok('DELETE', `${path}/questions/${who}`);
+    expect((await ok<Bid>('GET', path)).questionsUpdatedAt).not.toBe(before.questionsUpdatedAt);
+
+    await move(made.id, 'dropped', { learned: 'Too far from the water.' });
+    const result = (learned: string) => ({
+      decidedOn: null,
+      awardedMinor: null,
+      reasonId: null,
+      feedback: '',
+      learned,
+    });
+    await refusesStale(
+      `${path}/result`,
+      [result('Too wet.'), result('Too dry.')],
+      now('updatedAt'),
+    );
+    expect(await said(path, 'finder.bid.learned')).toEqual(
+      expect.arrayContaining(['Too far from the water.', 'Too wet.']),
+    );
+    expect(JSON.stringify(await events(tenant, 'finder.bid.result_changed'))).not.toContain(
+      'Too wet.',
+    );
   });
 });
 

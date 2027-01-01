@@ -24,6 +24,7 @@ import {
   blank,
   changesBetween,
   containing,
+  earlierWords,
   fieldProblem,
   finderDb,
   iso,
@@ -101,6 +102,7 @@ const fundRows = (tx: Tx) =>
       eb.cast<string | null>('f.closes_on', 'text').as('closes_on'),
       eb.cast<string | null>('f.decision_on', 'text').as('decision_on'),
       'f.archived_at',
+      'f.updated_at',
       'fit.score',
       'fit.ruled_out',
       'fit.decision',
@@ -226,6 +228,7 @@ export function fundHandlers(deps: FinderDependencies) {
       .execute();
     return {
       ...summaryOf(await deps.today(tx), closingDays)(row),
+      updatedAt: iso(row.updated_at),
       about: row.about,
       link: row.link,
       checks: await checksOf(tx, fundId),
@@ -352,10 +355,24 @@ export function fundHandlers(deps: FinderDependencies) {
           archived_at: before.archived,
         },
         { ...after, archived_at: archived },
-        ['currency', 'smallest_minor', 'largest_minor', 'opens_on', 'closes_on', 'decision_on'],
+        [
+          'name',
+          'link',
+          'currency',
+          'smallest_minor',
+          'largest_minor',
+          'opens_on',
+          'closes_on',
+          'decision_on',
+        ],
       );
       if (Object.keys(changes).length > 0) {
-        await context.audit.record({ action: 'finder.fund.changed', entityId: fundId, changes });
+        await context.audit.record({
+          action: 'finder.fund.changed',
+          entityId: fundId,
+          changes,
+          earlier: earlierWords('finder.fund', before, after, ['about']),
+        });
       }
       return readFund(tx, fundId);
     },
