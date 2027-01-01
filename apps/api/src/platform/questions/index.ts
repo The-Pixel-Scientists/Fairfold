@@ -27,6 +27,7 @@ import { LANGUAGE } from '@pixel-scientists/domain/platform';
 import type { TenantTransaction } from '../../database.ts';
 import { ApiError } from '../../problems.ts';
 import { route, type Handler } from '../../routes/register.ts';
+import { changeOf } from '../../routes/stale.ts';
 import { questionUses, useCounts, type UseCounts } from './uses.ts';
 
 const bankTables = (tx: TenantTransaction) => tx.$extendTables<Pick<DB, 'app.question_bank'>>();
@@ -169,7 +170,7 @@ export const changeBankQuestionHandler: Handler<typeof changeBankQuestion> = asy
   if (row.retired_at !== null) {
     throw new ApiError(409, bankMessages.retired, { reason: 'question_retired' });
   }
-  if (row.version !== input.body.version) {
+  if (input.body.version !== undefined && row.version !== input.body.version) {
     throw new ApiError(
       409,
       'Someone else changed this question since you opened it. Reload it to see their change.',
@@ -209,6 +210,9 @@ export const changeBankQuestionHandler: Handler<typeof changeBankQuestion> = asy
         ? { 'app.question_bank.version': { before: row.version, after: changed.version } }
         : {}),
     },
+    // Of the question itself, only its hint can change beside the label, which is kept above.
+    earlier:
+      (before.hint ?? null) === hint ? {} : { 'app.question_bank.question': before.hint ?? null },
   });
   return shape(changed, (await useCounts(tx)).byQuestion.get(row.id));
 };
@@ -252,7 +256,9 @@ export const questionBankRoutes = [
       return shape(await find(tx, id), (await useCounts(tx)).byQuestion.get(id));
     },
   }),
-  route(changeBankQuestion, changeBankQuestionHandler),
+  route(changeBankQuestion, changeBankQuestionHandler, {
+    ...changeOf('app.question_bank', 'questionId'),
+  }),
   route(retireBankQuestion, (args) => setRetired(args, true)),
   route(restoreBankQuestion, (args) => setRetired(args, false)),
 ];

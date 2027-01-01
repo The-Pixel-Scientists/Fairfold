@@ -11,6 +11,7 @@ import {
   retireBankQuestion,
   type ChangeBankQuestion,
 } from '@pixel-scientists/domain/platform/questions';
+import type { OpenedAt } from '@pixel-scientists/ui/tool';
 
 import { callApi } from '../../api.ts';
 
@@ -19,8 +20,8 @@ export const loadQuestionBank = () => callApi(listBankQuestions, {});
 export const loadBankQuestion = (questionId: string) =>
   callApi(getBankQuestion, { params: { questionId } });
 
-export const changeQuestion = (questionId: string, body: ChangeBankQuestion) =>
-  callApi(changeBankQuestion, { params: { questionId }, body });
+export const changeQuestion = (questionId: string, body: ChangeBankQuestion, options: OpenedAt) =>
+  callApi(changeBankQuestion, { params: { questionId }, body }, options);
 
 export const retireQuestion = (questionId: string) =>
   callApi(retireBankQuestion, { params: { questionId } });

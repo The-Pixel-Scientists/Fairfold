@@ -144,8 +144,8 @@ export const changeBankQuestionSchema = z.strictObject({
   label: z.string().trim().min(1).max(500),
   hint: z.string().trim().min(1).max(1000).nullable(),
   topic: questionTopicSchema.nullable(),
-  /** The version the member changed, so two people's changes never cross. */
-  version: z.int().min(1),
+  /** The version the member changed, for a caller that does not say when it read the question (ADR 0089). */
+  version: z.int().min(1).optional(),
 });
 
 export type ChangeBankQuestion = z.infer<typeof changeBankQuestionSchema>;
@@ -189,6 +189,7 @@ export const saveBankQuestion = defineRoute({
 export const changeBankQuestion = defineRoute({
   ...manage,
   method: 'PUT',
+  refusesStale: true,
   path: '/console/question-bank/:questionId',
   summary: "Change a banked question's wording, hint or topic",
   params,
