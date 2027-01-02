@@ -61,15 +61,7 @@ type Tables = Record<string, Record<string, unknown>>;
 
 /** That a membership lets its account in, somebody's who left the team and still uses the portal included. */
 export const stillOpen = (eb: ExpressionBuilder<Tables, 'app.membership'>) =>
-  eb.or([
-    eb('status', '<>', 'removed'),
-    openTo('portal')(
-      eb as unknown as ExpressionBuilder<
-        { 'app.membership': { roles: string[]; status: string } },
-        'app.membership'
-      >,
-    ),
-  ]);
+  eb.or([eb('status', '<>', 'removed'), openTo('portal')(eb)]);
 
 /** Whether a member of the tenant still holds one of these accounts: they are removed before the person is erased. */
 async function holdsMembership(

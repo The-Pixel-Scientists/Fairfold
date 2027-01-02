@@ -925,7 +925,7 @@ describe('resolveParty', () => {
     );
 
     const resolve = (id: string) =>
-      inTenant(a, (tx) => merges().resolveParty(request(tx).request, id as never));
+      inTenant(a, (tx) => merges().resolveParty(request(tx).request, id));
 
     expect(await resolve(loser)).toEqual({
       id: survivor,

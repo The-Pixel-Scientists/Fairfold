@@ -283,9 +283,5 @@ export function Awards({
 }
 
 /** The attempt is not sent: it only makes the list read again. */
-const loadAwards = ({
-  query,
-}: {
-  readonly query: Partial<PageAwardQuery>;
-  readonly attempt: number;
-}) => loadPageAwards(query);
+const loadAwards = (asked: { readonly query: Partial<PageAwardQuery>; readonly attempt: number }) =>
+  loadPageAwards(asked.query);

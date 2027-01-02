@@ -575,7 +575,7 @@ describe('who may use it', () => {
     expect(await count()).toEqual({ members: 1, unsettled: 0 });
 
     const sweep = async () =>
-      (await asWorker((tx) => sweepTenant(tx as never, 40))).applied
+      (await asWorker((tx) => sweepTenant(tx, 40))).applied
         .filter(({ table, anonymised }) => table === 'membership.member' && anonymised > 0)
         .map(({ anonymised }) => anonymised);
     expect(await sweep()).toEqual([]);

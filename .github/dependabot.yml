@@ -30,6 +30,15 @@ updates:
       # on pages with a native select, which fails the accessibility specs.
       # Lift this, with the e2e image in ci.yml, once a release fixes it.
       - dependency-name: '@playwright/test'
+      # Held on the 0.8 line, which still gets its fixes. Single sign-on
+      # through SAML is written for it, and xml-crypto, which checks the
+      # signatures, asks for it too; 0.9 refuses every sign-in.
+      - dependency-name: '@xmldom/xmldom'
+        update-types: ['version-update:semver-minor']
+      # This one release's types refuse a transaction handed to a function
+      # that names its own tables, which is how the modules share one.
+      - dependency-name: kysely
+        versions: ['0.29.10']
     groups:
       npm:
         patterns: ['*']

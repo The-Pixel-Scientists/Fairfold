@@ -185,8 +185,8 @@ describe('the roles of the tools being built', () => {
 
   it('are offered to nobody until their tool is finished', () => {
     for (const id of roleIds) {
-      const { tool }: { readonly label: string; readonly tool?: ModuleId } = roles[id];
-      const offered = tool === undefined || moduleReady(tool);
+      const shipped: { readonly label: string; readonly tool?: ModuleId } = roles[id];
+      const offered = shipped.tool === undefined || moduleReady(shipped.tool);
       expect(offeredRole(id), id).toBe(offered);
       expect(offeredConsoleRoles.includes(id), id).toBe(offered && roles[id].app === 'console');
       if (!offered) expect(changeableRoles, id).not.toContain(id);

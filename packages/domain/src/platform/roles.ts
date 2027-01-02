@@ -661,8 +661,8 @@ export const plannedRoles: Readonly<Record<string, App>> = {};
 
 /** Whether a role is offered: it belongs to no one tool, or its tool is finished. */
 export function offeredRole(role: Role): boolean {
-  const { tool }: { readonly label: string; readonly tool?: ModuleId } = roles[role];
-  return tool === undefined || moduleReady(tool);
+  const shipped: { readonly label: string; readonly tool?: ModuleId } = roles[role];
+  return shipped.tool === undefined || moduleReady(shipped.tool);
 }
 
 /** The shipped console roles a member can be given, in order. */

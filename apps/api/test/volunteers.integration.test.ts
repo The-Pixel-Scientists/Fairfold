@@ -2405,8 +2405,7 @@ describe('the person behind it', () => {
         own,
       ),
     );
-    const sweep = () =>
-      withTenant(worker, trustedTenantId(tenant.id), (tx) => sweepTenant(tx as never, 40));
+    const sweep = () => withTenant(worker, trustedTenantId(tenant.id), (tx) => sweepTenant(tx, 40));
     const cleared = (await sweep()).applied.filter(({ anonymised }) => anonymised > 0);
     expect(cleared.map(({ table }) => table)).toContain('volunteers.volunteer');
     expect(await count(6)).toEqual({ people: 0, unsettled: 0 });

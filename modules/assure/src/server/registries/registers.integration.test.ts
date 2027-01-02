@@ -104,7 +104,10 @@ async function undone(work: (tx: Tx) => Promise<void>): Promise<void> {
 const download = (tx: Tx, replies = answers(), urls: RegisterUrls = URLS, minimum = 1) =>
   registerRefresh({
     urls,
-    fetcherFor: () => (url) => Promise.resolve((replies[String(url as URL)] ?? Response.error)()),
+    fetcherFor: () => (url) => {
+      const address = url instanceof Request ? url.url : String(url);
+      return Promise.resolve((replies[address] ?? Response.error)());
+    },
     fail: (code) => new JobError(code),
     minimum,
   })((work) => work(tx), { id: randomUUID(), data: {} });
