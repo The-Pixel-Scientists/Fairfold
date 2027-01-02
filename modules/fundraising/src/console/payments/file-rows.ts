@@ -30,8 +30,8 @@ export interface ReadFile {
   readonly monthFirst: boolean;
 }
 
-/** What a file writes where a payment is in no payout yet. */
-const NO_PAYOUT = /^(?:awaiting.*|pending|not (?:yet )?paid.*|none|n\/?a|-+)$/i;
+/** What a file writes where a payment is in no payout yet. JustGiving’s donation report writes 0. */
+const NO_PAYOUT = /^(?:awaiting.*|pending|not (?:yet )?paid.*|none|n\/?a|0+|-+)$/i;
 const isMonthFirst = (value: string): boolean => {
   const [, first, second] = /^(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}\b/.exec(value) ?? [];
   return Number(first) <= 12 && Number(second) > 12;

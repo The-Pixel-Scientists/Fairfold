@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.5
+
+### Fixed
+
+- A donation JustGiving has not paid out yet, which its donation report gives the
+  payout reference 0, waits with no payout and is not put in one called 0.
+
 ## v1.2.4
 
 ### Fixed
