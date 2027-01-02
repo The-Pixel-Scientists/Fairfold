@@ -24,6 +24,8 @@ const FORM = 'application/x-www-form-urlencoded';
 const MULTIPART = 'multipart/form-data';
 const BODY_LIMIT_BYTES = 4096;
 const BOUNDARY = /;\s*boundary=(?:"([\w'()+,\-./:=? ]{1,70})"|([\w'()+,\-./:=?]{1,70}))\s*(?:;|$)/i;
+/** A boundary with no quotes round it. Mail clients send ones such as `----=_Part_1`, which need them. */
+const BARE_BOUNDARY = /(;\s*boundary=)([\w'()+,\-./:=?]{1,70})(?=\s*(?:;|$))/i;
 const DISPOSITION = /^content-disposition:\s*form-data;\s*name="([^"\\\r\n]*)"\s*$/i;
 const PART_TYPE = /^content-type:\s*text\/plain\s*(?:;\s*charset="?utf-8"?\s*)?$/i;
 
@@ -98,6 +100,15 @@ export function registerUnsubscribeTransport(app: FastifyInstance): void {
       },
     );
   }
+  // Fastify refuses a type whose boundary should be quoted and is not, before
+  // any parser sees it. An unsubscribe must not be lost to that.
+  app.addHook('onRequest', (request, _reply, done) => {
+    const type = request.raw.headers['content-type'];
+    if (type !== undefined && contractOf(request)?.oneClickUnsubscribe === true) {
+      request.raw.headers['content-type'] = type.replace(BARE_BOUNDARY, '$1"$2"');
+    }
+    done();
+  });
   // On send, so a problem's own headers, which are set afresh, do not replace it.
   app.addHook('onSend', (request, reply, payload, done) => {
     if (contractOf(request)?.path === getUnsubscribe.path) {

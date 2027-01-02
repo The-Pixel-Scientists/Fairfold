@@ -538,14 +538,14 @@ describe('an award after it is made', () => {
       );
     const figures = (states?: typeof paidThroughPayments) =>
       withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
-        organisationFigures(tx as never, [organisationId], states),
+        organisationFigures(tx, [organisationId], states),
       );
     const [without] = await figures();
     const [withPayments] = await figures(paidThroughPayments);
     expect(withPayments?.paidMinor).toBe((without?.paidMinor ?? 0) + 1_000_000);
 
     const year = await withTenant(asApi, trustedTenantId(t.tenantA.id), (tx) =>
-      registerHandlers({ payments: undefined }).grantMakingYear(tx as never),
+      registerHandlers({ payments: undefined }).grantMakingYear(tx),
     );
     expect((year?.from ?? '') <= today && today <= (year?.to ?? '')).toBe(true);
     const [inRound] = await t.rows<{ programme_id: string }>(

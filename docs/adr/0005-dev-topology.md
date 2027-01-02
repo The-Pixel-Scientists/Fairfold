@@ -58,7 +58,7 @@ are pinned by digest under the release-age rule in
 | PostgreSQL 16.15 | `postgres`            | PostgreSQL License        | Our floor version. CI also runs the database tests on 18.6. |
 | Mailpit 1.31.2   | `axllent/mailpit`     | MIT                       | Catches all mail; web inbox on localhost                    |
 | SeaweedFS 4.47   | `chrislusf/seaweedfs` | Apache-2.0                | S3 API for uploads                                          |
-| ClamAV 1.5.4     | `clamav/clamav`       | GPL-2.0, separate program | Scans uploads over the clamd TCP protocol                   |
+| ClamAV 1.5.5     | `clamav/clamav`       | GPL-2.0, separate program | Scans uploads over the clamd TCP protocol                   |
 
 Commands:
 

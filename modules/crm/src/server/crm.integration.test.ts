@@ -124,7 +124,7 @@ function handlersWith(extra: RepointParty<Tx>[] = [], now = NOW) {
       'atlas',
     ] as const
   )
-    .filter((module) => !others.includes(module as never))
+    .filter((module) => !others.includes(module))
     .map((module) => stub(module));
   const deps: CrmDependencies = {
     notFound: () => new Error('Not found'),

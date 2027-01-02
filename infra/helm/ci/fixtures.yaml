@@ -27,7 +27,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: postgres
-          image: postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+          image: postgres:16.16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
           args:
             - postgres
             - -c
@@ -188,7 +188,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: clamav
-          image: clamav/clamav:1.5.4@sha256:0e31ce089574268aefa0b543767d66b70240ab51ed49eec53e07f18d5629d817
+          image: clamav/clamav:1.5.5@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
           command: [clamd, --config-file=/config/clamd.conf]
           ports:
             - { name: clamd, containerPort: 3310 }
@@ -242,7 +242,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: mailpit
-          image: axllent/mailpit:v1.33.0@sha256:9b3a463be15354c0f0eba91697d80e3e0d8a5623ef0e627cacc836bc17fd5231
+          image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
           env:
             - { name: MP_SMTP_BIND_ADDR, value: '0.0.0.0:1025' }
             - { name: MP_UI_BIND_ADDR, value: '0.0.0.0:8025' }

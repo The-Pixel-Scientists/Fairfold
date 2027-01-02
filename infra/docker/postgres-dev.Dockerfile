@@ -9,7 +9,7 @@
 #   default     infra/compose/postgres
 #   db-scripts  packages/db/scripts
 
-FROM postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+FROM postgres:16.16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
 
 RUN install --directory --mode=0755 /tps
 COPY --chmod=0755 initdb/10-roles.sh /docker-entrypoint-initdb.d/10-roles.sh

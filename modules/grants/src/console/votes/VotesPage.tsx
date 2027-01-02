@@ -392,10 +392,7 @@ function Votes() {
   const search = useSearch(voteQuerySchema);
   const query = search.success ? search.data : {};
   // Keyed by the address's own text, so the list reloads when a filter changes and not otherwise.
-  const { state, retry } = useLoad(
-    loadFor,
-    new URLSearchParams(query as Record<string, string>).toString(),
-  );
+  const { state, retry } = useLoad(loadFor, new URLSearchParams(query).toString());
   const found = state.status === 'ready' ? state.value : null;
   useAnnounceFound(
     found,

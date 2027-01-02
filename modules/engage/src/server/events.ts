@@ -461,7 +461,7 @@ export function eventHandlers(deps: EngageDependencies) {
         eventId: row.event_id,
         title: row.title,
         kind: row.kind,
-        startsOn: day(row.starts_on as string | Date),
+        startsOn: day(row.starts_on),
         cancelled: row.cancelled_at !== null,
         status: row.status as AttendanceStatus,
         personId: row.person_id,

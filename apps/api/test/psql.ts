@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 
 /** The image the development stack pins (infra/compose/compose.stack.yaml). */
 const IMAGE =
-  'postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37';
+  'postgres:16.16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa';
 
 interface Result {
   code: number | null;

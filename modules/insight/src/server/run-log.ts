@@ -12,8 +12,6 @@
 // or children to be set against (rule 6). Rule 7's second comparison starts
 // to matter when they can.
 
-import type { JsonObject } from '@pixel-scientists/db/generated/insight';
-
 import type { MonitoringBreakdown, MonitoringCell, MonitoringReport } from '../contracts/index.ts';
 import { insightDb, type Tx } from './context.ts';
 import { cellKey } from './suppress.ts';
@@ -61,7 +59,7 @@ export async function insertRun(tx: Tx, run: NewRun): Promise<string> {
       filter_id: table?.roundId ?? null,
       round_ids: shown === undefined ? null : [...shown.roundIds],
       population: shown?.responses ?? null,
-      shown_table: shown === undefined ? null : (shown.table as unknown as JsonObject),
+      shown_table: shown === undefined ? null : shown.table,
       created_by: run.by,
       updated_by: run.by,
     }))

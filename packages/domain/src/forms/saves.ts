@@ -19,7 +19,6 @@ import {
   MAX_CUSTOM_TEXT,
   offeredOptions,
   type CustomField,
-  type CustomFieldRecord,
   type CustomValue,
   type CustomValues,
 } from '../platform/fields.ts';
@@ -55,9 +54,7 @@ export function askableFields(
   fields: readonly CustomField[],
   records: readonly SavedRecord[],
 ): { field: CustomField; record: SavedRecord }[] {
-  return records.flatMap((record) =>
-    fieldsFor(fields, record as CustomFieldRecord).map((field) => ({ field, record })),
-  );
+  return records.flatMap((record) => fieldsFor(fields, record).map((field) => ({ field, record })));
 }
 
 /**

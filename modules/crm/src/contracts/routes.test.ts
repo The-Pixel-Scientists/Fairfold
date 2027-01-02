@@ -38,7 +38,7 @@ describe('crm routes', () => {
     // The mail relay's route is public, and the platform registers it apart (ADR 0062).
     expect(new Set(exported)).toEqual(new Set([...routes, contracts.receiveLoggedEmail]));
     for (const route of [...routes, contracts.receiveLoggedEmail]) {
-      expect(checkRoute(route as RouteContract), route.path).toEqual([]);
+      expect(checkRoute(route), route.path).toEqual([]);
     }
   });
 
@@ -204,7 +204,7 @@ describe('crm routes', () => {
           ),
       );
     const personalRoutes = Object.entries(contracts.crmRoutes)
-      .filter(([, route]) => answersPersonal(route as RouteContract))
+      .filter(([, route]) => answersPersonal(route))
       .map(([name]) => name);
     expect(personalRoutes).toEqual(
       expect.arrayContaining(['getOrganisationRecord', 'getTimeline']),

@@ -949,8 +949,8 @@ describe('what a warehouse is sent after an erasure', () => {
   /** The two tables of personal details, which a funder chooses to send and the worker reads. */
   const personalRows = (tenant: TestTenant) =>
     withTenant(worker, trustedTenantId(tenant.id), async (trx) => ({
-      person_details: await partyPersonalData.person_details(trx as never),
-      organisation_address: await partyPersonalData.organisation_address(trx as never),
+      person_details: await partyPersonalData.person_details(trx),
+      organisation_address: await partyPersonalData.organisation_address(trx),
     }));
   const holding = (rows: Record<string, readonly object[]>, word: string): string[] =>
     Object.entries(rows)

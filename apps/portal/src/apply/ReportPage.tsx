@@ -148,8 +148,7 @@ function useReportDraft(application: Application, report: ApplicantReportDetail)
   const kept = useKeptReport(report);
   const [restored] = useState(
     () =>
-      kept.restored &&
-      differentAnswers(report.definition, kept.values, report.answers as Answers).size > 0,
+      kept.restored && differentAnswers(report.definition, kept.values, report.answers).size > 0,
   );
   const { refresh } = useSession();
   const [status, setStatus] = useState<SaveState>(
@@ -288,7 +287,7 @@ function ReportWrite(props: Loaded & { onSent: () => void }) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const [different] = useState(() =>
     kept.moved
-      ? differentAnswers(report.definition, kept.values, report.answers as Answers)
+      ? differentAnswers(report.definition, kept.values, report.answers)
       : new Set<string>(),
   );
   if (different.size > 0 && choice === null) {
