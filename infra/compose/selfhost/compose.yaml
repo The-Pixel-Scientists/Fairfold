@@ -133,9 +133,9 @@ x-web-healthcheck: &web-healthcheck
   timeout: 5s
   retries: 30
 
-x-clamav-image: &clamav-image clamav/clamav:1.5.4@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e
+x-clamav-image: &clamav-image clamav/clamav:1.5.5@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
 x-seaweedfs-image: &seaweedfs-image chrislusf/seaweedfs:4.47@sha256:ce9e796f1fe6f06968f4c04bdaf8f678dad9c8acdfef3d244133d71bfa6bf882
-x-postgres-image: &postgres-image postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+x-postgres-image: &postgres-image postgres:16.16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
 
 # PostgreSQL's own settings: its certificate, and who may connect. The rules
 # sit outside the data folder, whose own pg_hba.conf stays as it was made.

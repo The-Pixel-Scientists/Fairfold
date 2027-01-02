@@ -29,7 +29,7 @@ locals {
 
   # The stack's image and settings (infra/compose/compose.stack.yaml), with
   # freshclam left on: here the machine can reach the signature mirrors.
-  clamav_image = "clamav/clamav:1.5.4@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e"
+  clamav_image = "clamav/clamav:1.5.5@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd"
   # In 2 GB, neither clamd nor freshclam may load a second copy of the
   # signatures, which take nearly 1 GB, beside the one in use.
   clamd_settings = merge(var.low_memory ? {
