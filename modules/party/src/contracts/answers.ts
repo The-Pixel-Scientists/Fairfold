@@ -147,6 +147,27 @@ export const consolePersonSchema = z.object({
 
 export type ConsolePerson = z.infer<typeof consolePersonSchema>;
 
+/**
+ * Other records in use that may be the same person (#1227): nothing says that
+ * they are, since two people can share a mailbox or a name.
+ */
+export const samePersonRecordsSchema = z.strictObject({
+  records: z.array(
+    z.strictObject({
+      id: idSchema,
+      /** Their name, or their email address until they have one. */
+      name: z.string(),
+      sameEmail: z.boolean(),
+      /** The same given and family names, whatever the address: a person holds one address here. */
+      sameName: z.boolean(),
+    }),
+  ),
+  /** Whether there are more than the answer holds. */
+  more: z.boolean(),
+});
+
+export type SamePersonRecords = z.infer<typeof samePersonRecordsSchema>;
+
 // What the party module's server contract gives other modules (S03-03), in
 // the caller's transaction, besides organisationSummarySchema.
 

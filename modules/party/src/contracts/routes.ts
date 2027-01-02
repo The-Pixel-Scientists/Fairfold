@@ -19,6 +19,7 @@ import {
   portalOrganisationListSchema,
   portalOrganisationSchema,
   profileSchema,
+  samePersonRecordsSchema,
 } from './answers.ts';
 import {
   consentChangeSchema,
@@ -142,6 +143,17 @@ export const getPerson = defineRoute({
   responses: { 200: consolePersonSchema },
 });
 
+/** Read before a person's data is exported or erased, which reach one record and those merged into it. */
+export const listSamePersonRecords = defineRoute({
+  ...staff,
+  method: 'GET',
+  path: '/console/people/:personId/same-person-records',
+  outside: { carries: 'personal' },
+  summary: 'List other records with the same email address or name as a person',
+  params: z.strictObject({ personId: idSchema }),
+  responses: { 200: samePersonRecordsSchema },
+});
+
 /** The organisation's values for the funder's own fields (migration 0261), with the fields. */
 export const getOrganisationFields = defineRoute({
   ...staff,
@@ -175,6 +187,7 @@ export const partyRoutes = {
   listOrganisations,
   getOrganisation,
   getPerson,
+  listSamePersonRecords,
   getOrganisationFields,
   getPersonFields,
 } as const;

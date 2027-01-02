@@ -14,6 +14,8 @@ import {
   Link,
   Notice,
   Panel,
+  PermittedLink,
+  SamePersonRecords,
   buttonClassName,
   useCan,
 } from '@pixel-scientists/ui';
@@ -28,8 +30,9 @@ import {
 } from '../../contracts/index.ts';
 import type { ErasurePreview, RightsRequest } from '../../contracts/index.ts';
 import { usePolled, useRead, useZone } from '../hooks.ts';
+import { loadOtherRecords } from '../loaders.ts';
 import { ActionDialog, refuse, text } from '../parts.tsx';
-import { documentPath, downloadPath, viewPath } from '../paths.ts';
+import { crmPersonPath, documentPath, downloadPath, viewPath } from '../paths.ts';
 import { useStepUp } from '../useStepUp.tsx';
 import { formatDate, formatMoment } from '../words.ts';
 
@@ -236,6 +239,18 @@ export function SubjectPanel({ request, person, onStarted }: Props) {
               {canHold && <Link to={viewPath('holds')}>See the legal holds</Link>}
             </p>
           </Notice>
+        )}
+        {(exportable || erasable) && (
+          <SamePersonRecords
+            personId={request.personId}
+            load={loadOtherRecords}
+            before={erasable ? 'erasure' : 'export'}
+            link={(id, name) => (
+              <PermittedLink permission="crm.records.read" to={crmPersonPath(id)}>
+                {name}
+              </PermittedLink>
+            )}
+          />
         )}
         {exportRequestId !== null && <ExportStatus key={exportRequestId} requestId={request.id} />}
         {erasureRequestId !== null && (

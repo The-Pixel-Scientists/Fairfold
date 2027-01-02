@@ -9,6 +9,7 @@ import { setUpConsoleTests } from '../../testing/render.tsx';
 import { administrator, heading, ok } from '../settings/testing.ts';
 import {
   LIVE_GRANTS,
+  OTHERS,
   PARTY,
   PREVIEW,
   READ_ERASURE,
@@ -97,6 +98,21 @@ describe('the erasure confirmation', () => {
     expect(screen.getByText(/A copy of their data, asked for on 1 December 2026/)).toBeTruthy();
     expect(screen.getByText(/due by 4 January 2027/)).toBeTruthy();
     expect(screen.getByText(/Gift Aid declarations, until 31 January 2033/)).toBeTruthy();
+    expect(button()).toBeTruthy();
+  });
+
+  it('names another record with the same email address, which it would leave as it is (#1227)', async () => {
+    await openConfirmation({
+      [OTHERS]: ok({
+        records: [{ id: REQUEST, name: 'A Okafor', sameEmail: true, sameName: false }],
+        more: false,
+      }),
+    });
+
+    expect(await screen.findByText('They may have another record with you')).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'A Okafor' });
+    expect(link.getAttribute('href')).toBe(`/northfield/settings/subject-access/people/${REQUEST}`);
+    expect(link.closest('li')?.textContent).toBe('A Okafor: same email address');
     expect(button()).toBeTruthy();
   });
 

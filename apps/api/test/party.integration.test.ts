@@ -661,6 +661,67 @@ describe('the console', () => {
     expect(survivor.json()).not.toHaveProperty('mergedInto');
   });
 
+  it('lists other records that may be the same person, before one is exported or erased (#1227)', async () => {
+    const email = `${randomUUID()}@example.test`;
+    const old = `${randomUUID()}@example.test`;
+    const name = { given_name: 'Ottoline', family_name: 'Fairweather' };
+    const ids = await asMigratorIn(tenantA.id, async (client) => {
+      const gone = async (status: string, change: Record<string, unknown>) => {
+        const id = await addPerson(client, tenantA, change);
+        const into = status === 'merged' ? chosen : null;
+        await client.query('UPDATE party.party SET status = $2, merged_into = $3 WHERE id = $1', [
+          id,
+          status,
+          into,
+        ]);
+        return id;
+      };
+      const chosen = await addPerson(client, tenantA, { ...name, email });
+      // Merged in, so already reached: its own old address still counts.
+      await gone('merged', { ...name, email: old });
+      const shares = await addPerson(client, tenantA, { given_name: 'Basil', email });
+      const sharesOld = await addPerson(client, tenantA, { given_name: 'Cyril', email: old });
+      const named = await addPerson(client, tenantA, {
+        given_name: 'OTTOLINE',
+        family_name: 'Fairweather',
+      });
+      const archived = await gone('archived', { ...name, email });
+      // One name alone says nothing.
+      await addPerson(client, tenantA, { given_name: 'Ottoline' });
+      return { chosen, shares, sharesOld, named, archived };
+    });
+    await asMigratorIn(tenantB.id, (client) => addPerson(client, tenantB, { ...name, email }));
+
+    const url = `/console/people/${ids.chosen}/same-person-records`;
+    const response = await send(manager, 'GET', url);
+    expect(response.statusCode).toBe(200);
+    const { records, more } = response.json<{
+      records: { id: string; name: string; sameEmail: boolean; sameName: boolean }[];
+      more: boolean;
+    }>();
+    expect(more).toBe(false);
+    expect(records).toHaveLength(4);
+    expect(records).toEqual(
+      expect.arrayContaining([
+        { id: ids.shares, name: 'Basil', sameEmail: true, sameName: false },
+        { id: ids.sharesOld, name: 'Cyril', sameEmail: true, sameName: false },
+        { id: ids.named, name: 'OTTOLINE Fairweather', sameEmail: false, sameName: true },
+        { id: ids.archived, name: 'Ottoline Fairweather', sameEmail: true, sameName: true },
+      ]),
+    );
+    // The surest come first.
+    expect(records.at(-1)?.id).toBe(ids.named);
+
+    const viewed = (await auditEvents(tenantA, 'party.person.viewed')).map(
+      ({ entity_id }) => entity_id,
+    );
+    expect(viewed).toEqual(expect.arrayContaining(records.map(({ id }) => id)));
+    expectLooksMissing(
+      await send(managerB, 'GET', url),
+      await send(managerB, 'GET', `/console/people/${randomUUID()}/same-person-records`),
+    );
+  });
+
   it('names the record to read instead of a merged person', async () => {
     const [kept, merged] = await asMigratorIn(tenantA.id, async (client) => {
       const survivor = await addPerson(client, tenantA);
@@ -820,6 +881,7 @@ describe('who may use the routes', () => {
     ['GET', '/console/organisations'],
     ['GET', `/console/organisations/${randomUUID()}`],
     ['GET', `/console/people/${randomUUID()}`],
+    ['GET', `/console/people/${randomUUID()}/same-person-records`],
   ];
   const portalRoutes: [string, string][] = [
     ['GET', '/portal/profile'],

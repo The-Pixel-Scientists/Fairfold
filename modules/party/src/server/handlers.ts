@@ -22,6 +22,7 @@ import {
   type PortalOrganisationList,
   type Profile,
   type ProfileInput,
+  type SamePersonRecords,
   changeRequestMessages,
   partyMessages,
 } from '../contracts/index.ts';
@@ -46,6 +47,7 @@ import {
 import { changesNeedApproval } from './change-requests.ts';
 import { consentPurposesIn, purposeAllows } from './purposes.ts';
 import { orgIdForm } from './records.ts';
+import { samePersonRecords } from './same-person.ts';
 import { partyDb, type Tx } from './tables.ts';
 
 /** What the platform gives a handler for audit, bound to the request's transaction and actor. */
@@ -373,6 +375,20 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
     };
   }
 
+  /** Each person named is a sensitive read, as in the list of possible duplicates. */
+  async function listSamePersonRecords({
+    tx,
+    context,
+    input,
+  }: Args<{ params: { personId: string } }>): Promise<SamePersonRecords> {
+    const found = await samePersonRecords(tx, input.params.personId);
+    if (found === null) throw notFound();
+    for (const { id } of found.records) {
+      await context.audit.read({ action: 'party.person.viewed', entityId: id });
+    }
+    return found;
+  }
+
   return {
     getProfile,
     updateProfile,
@@ -384,6 +400,7 @@ export function partyHandlers({ notFound, refuse }: PartyDependencies) {
     listOrganisations,
     getOrganisation,
     getPerson,
+    listSamePersonRecords,
   };
 }
 

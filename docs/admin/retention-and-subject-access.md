@@ -86,16 +86,18 @@ data. You decide what to send.
 3. Choose **Settings**, then **Subject access and erasure**.
 4. Under **Name or email address**, search for the person and choose their
    name.
-5. Under **Subject access export**, choose **Create subject access export**.
-6. Confirm it is you if asked. The next page says the export is waiting to
+5. If the page says "They may have another record with you", open each one it
+   names. See [One person, two records](#one-person-two-records).
+6. Under **Subject access export**, choose **Create subject access export**.
+7. Confirm it is you if asked. The next page says the export is waiting to
    start, then being made. It updates by itself and usually takes a few minutes.
-7. When the page says "Your export is ready", choose **Download as a Word
+8. When the page says "Your export is ready", choose **Download as a Word
    document**.
-8. Read it before you send it, and take out what the person should not have.
+9. Read it before you send it, and take out what the person should not have.
    It may name other people.
-9. Look at what the export leaves out (below), and add what the person should
-   have.
-10. Keep a record of what you sent and when.
+10. Look at what the export leaves out (below), and add what the person should
+    have.
+11. Keep a record of what you sent and when.
 
 The export holds what your funder stores about the person in every tool,
 including tools that are switched off, except for the list below. The Word
@@ -139,6 +141,24 @@ the request there and start the export from it: that keeps your record. The
 person can also send it themselves from the applicant portal, and you can hand
 them the checked file there. Without that tool, your own notes are the record.
 
+## One person, two records
+
+An export or an erasure works from one record, and any merged into it. It does
+not go by email address, because two people can share a mailbox. So before
+either, the page names other records in use that have:
+
+- the same email address as the person, or as a record merged into theirs;
+- the same given and family names, whatever the address. A record holds one
+  email address, so this is how somebody who has used two is found.
+
+Somebody who used another name and another address is not found this way.
+Ask the person what else they may have used, and search for it.
+
+If a record is theirs, [merge the two](../../modules/crm/docs/duplicates-and-merging.md)
+first, or export or erase both. If both have a sign-in they cannot be merged, so
+do each. If it is somebody else, leave it: nothing is done to a record for being
+named here.
+
 ## When a person asks you to erase their data
 
 Erasure removes or anonymises a person's personal data in every tool.
@@ -148,7 +168,8 @@ whether you must keep some of the data.
 1. Choose **Settings**, then **Subject access and erasure**.
 2. Search for the person and choose their name.
 3. Under **Erasure**, choose the button to continue. The next page lists what
-   will happen, what the law says to keep, and any request about their data
+   will happen, what the law says to keep, any other record that may be
+   [theirs](#one-person-two-records), and any request about their data
    that they are still waiting for you to answer. Answer those first: you can't
    once their data is gone.
 4. Under **Why is this data being erased?**, choose **The person asked for

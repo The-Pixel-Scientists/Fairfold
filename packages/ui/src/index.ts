@@ -60,6 +60,8 @@ export * from './record-access/index.ts';
 export { CustomFieldsPanel } from './fields/CustomFieldsPanel.tsx';
 export { shownValue } from './fields/shown.ts';
 export type { CustomFieldsPanelProps } from './fields/CustomFieldsPanel.tsx';
+export { SamePersonRecords } from './same-person/SamePersonRecords.tsx';
+export type { SamePersonFound, SamePersonRecordsProps } from './same-person/SamePersonRecords.tsx';
 export { RecordHistory } from './record-history/RecordHistory.tsx';
 export type { RecordHistoryProps } from './record-history/RecordHistory.tsx';
 export {

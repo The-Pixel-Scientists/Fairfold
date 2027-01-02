@@ -927,6 +927,7 @@ export function composeModules(
       route(partyRoutes.listOrganisations, party.listOrganisations),
       route(partyRoutes.getOrganisation, party.getOrganisation),
       route(partyRoutes.getPerson, party.getPerson),
+      route(partyRoutes.listSamePersonRecords, party.listSamePersonRecords),
       route(partyRoutes.getOrganisationFields, records.getOrganisationFields),
       route(partyRoutes.getPersonFields, records.getPersonFields),
       // An API client's change of a record is replayed from the record as it reads now (ADR 0066).
