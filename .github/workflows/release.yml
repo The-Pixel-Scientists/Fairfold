@@ -15,7 +15,10 @@
 # attested there, for promotion.
 # Promotion verifies every digest, runs the migrate job on the new API image
 # and, only once it has succeeded, rolls out api, worker, console and portal
-# to the same digests. The backup job is not the pipeline's to change: its
+# to the same digests. A release that raises the roles script's version stops
+# at the migrate job until somebody has run the prepare job from that release,
+# which this workflow may not (.github/scripts/migrate-failed.sh gives the
+# commands). The backup job is not the pipeline's to change: its
 # account reads the backup role's password, so promotion lists the verified
 # backup digest and an operator applies it with the backup root
 # (infra/terraform/gcp/backup/).
@@ -416,6 +419,7 @@ jobs:
       # Each change is a long-running operation; a failed one stops the run.
       # A revision that never becomes ready leaves the previous one serving.
       - name: Run the migrations, then roll out the services
+        id: roll_out
         run: |
           : "${API_IMAGE:?}" "${CONSOLE_IMAGE:?}" "${PORTAL_IMAGE:?}" "${BACKUP_IMAGE:?}"
           run=https://run.googleapis.com/v2
@@ -480,6 +484,9 @@ jobs:
             echo
             echo "To roll out the backup job, apply the backup root with \`TF_VAR_image\` set to its digest."
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Say what to do if the migrations did not finish
+        if: failure() && steps.roll_out.outcome == 'failure'
+        run: .github/scripts/migrate-failed.sh "$RUNNER_TEMP/execution.json"
 
   # The hosted demo's cell (infra/terraform/demo/): console and portal, each
   # with the API beside its web server and the worker beside the console's,
@@ -549,6 +556,7 @@ jobs:
       # As the staging promotion: each change is a long-running operation, and
       # a failed one stops the run with the previous revision still serving.
       - name: Run the migrations, roll out, then reseed the demo
+        id: roll_out
         run: |
           : "${API_IMAGE:?}" "${CONSOLE_IMAGE:?}" "${PORTAL_IMAGE:?}"
           run=https://run.googleapis.com/v2
@@ -633,6 +641,9 @@ jobs:
             echo
             echo "Before applying the services root again, run \`bash infra/terraform/demo/cell.sh follow\`, so it keeps these images."
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Say what to do if the migrations did not finish
+        if: failure() && steps.roll_out.outcome == 'failure'
+        run: .github/scripts/migrate-failed.sh "$RUNNER_TEMP/execution.json"
       # The web image names its tag at /release.txt (infra/docker/web.Dockerfile).
       - name: Check the demo names the tag
         run: |

@@ -58,7 +58,7 @@ export function originalNote(
   dayOf: (moment: string) => string = (moment) => moment.slice(0, 10),
 ): string {
   if (terms.fixed === null) {
-    return 'Nothing is final yet, so the original follows what is agreed now. It is kept for good once the grantee accepts the agreement or, with no agreement, once the first payment is made.';
+    return 'Nothing is final yet, so the original follows what is agreed now. It is kept for good once the grantee accepts the agreement or, with no agreement, once the first payment is sent to Payments or recorded as paid.';
   }
   if (terms.fixed.because === 'earlier') {
     return 'This award was made before Fairfold kept what was first agreed, so some of it is not recorded.';

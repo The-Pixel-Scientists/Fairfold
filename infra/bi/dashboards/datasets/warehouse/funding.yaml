@@ -2,7 +2,8 @@
 #
 # Every released award with the type of organisation it went to, in the
 # words the apps use for each legal form (modules/party/src/contracts/lists.ts),
-# or that it went to a person, as a fellowship does.
+# or that it went to a person, as a fellowship does. One whose offer was
+# withdrawn is left out.
 table_name: funding
 schema: warehouse
 description: Released awards by the type of organisation funded.
@@ -22,6 +23,7 @@ sql: |-
          c.amount_minor / 100.0 AS amount
     FROM warehouse.fct_commitment_current AS c
     LEFT JOIN warehouse.dim_organisation_current AS o ON o.organisation_id = c.organisation_id
+   WHERE c.current_amount_minor IS DISTINCT FROM 0
 main_dttm_col: null
 filter_select_enabled: true
 uuid: d8da98fd-f9b7-472f-a2e4-880157f8a8d0

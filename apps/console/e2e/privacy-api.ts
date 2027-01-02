@@ -266,6 +266,7 @@ export async function stubPrivacy(
         updatedAt: '2026-10-01T09:00:00.000Z',
         consents: [],
       }),
+      [`GET /console/people/${person.id}/same-person-records`]: ok({ records: [], more: false }),
       'GET /console/legal-holds': ok({ holds: [], nextCursor: null }),
       'POST /auth/step-up': () => {
         stub.recent = true;

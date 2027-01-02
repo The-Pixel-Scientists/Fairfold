@@ -329,6 +329,7 @@ const share: Share = {
   decidedBy: null,
   reason: null,
   updatedAt: STAMP,
+  reading: 'synthetic-reading',
 };
 
 const approved: Share = {

@@ -374,7 +374,7 @@ export const assureComposition: ModuleFactory = ({ jobs, log, outbound, platform
     subjectData: [assureSubjectData],
     warehouse: [assureWarehouse],
     repoints: [assureRepoint],
-    fieldSources: [visitFieldSource(visits, platform.notFound)],
+    fieldSources: [visitFieldSource(visits, platform)],
     calendars: [
       {
         like: assureRoutes.listVisits,

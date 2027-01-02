@@ -74,9 +74,10 @@ export function backupCodeRoutes(deps: RouteDependencies): Route[] {
       return { codes: made.codes };
     }),
 
-    route(countBackupCodes, async ({ context }) => ({
-      remaining: await countCodes(deps.auth, sessionOf(context).userId),
-    })),
+    route(countBackupCodes, async ({ context }) => {
+      const remaining = await countCodes(deps.auth, sessionOf(context).userId);
+      return remaining === undefined ? { remaining: 0, noAuthenticator: true } : { remaining };
+    }),
 
     route(verifyBackupCode, async ({ context, input }) =>
       completeWithCode(deps, context, 'verify', async (trx, details) => {

@@ -238,11 +238,11 @@ export const connectComposition: ModuleFactory = ({
           changes: { 'connect.agent_connection.revoke_reason': { after: reason } },
         },
       ),
-    auditCall: (tx, { membershipId, connectionId, requestId }, callId) =>
+    auditCall: (tx, { membershipId, connectionId, requestId }, callId, changes) =>
       recordAudit(
         tx,
         { kind: 'user', membershipId, requestId, connectionId },
-        { action: 'connect.agent_call.made', entityId: callId },
+        { action: 'connect.agent_call.made', entityId: callId, changes },
       ),
     endpointOf,
     tools,

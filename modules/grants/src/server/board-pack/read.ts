@@ -10,7 +10,8 @@
 // it is released, or to a member who may record decisions, so an unreleased
 // decision reads as no decision to anyone else. Its amount is the award as
 // the grants register shows it: what the last variation applied changed it
-// to (migration 0555 lets the worker read that). Answers come through the
+// to, and whether the offer was withdrawn since (migration 0555 lets the
+// worker read both). Answers come through the
 // pinned form version and the template's audience: special category and
 // aggregate-only answers never pass, whatever a template names.
 
@@ -27,6 +28,7 @@ import { documentFields, type TemplateVersion } from '@pixel-scientists/domain/d
 
 import type { Outcome } from '../../contracts/index.ts';
 import { answersUnderChange } from '../applications/kept.ts';
+import { withdrawnOffers } from '../award/status.ts';
 import { variedAwards } from '../export/awards.ts';
 import type { Tx } from '../programme/tables.ts';
 import { boardPackDb } from './tables.ts';
@@ -54,6 +56,8 @@ export interface SelectedApplication {
     /** The award's currency, its round's (#144). */
     readonly currency?: string;
     readonly released: boolean;
+    /** Whether the funder has withdrawn the offer since (#1207). */
+    readonly offerWithdrawn?: boolean;
   } | null;
 }
 
@@ -68,6 +72,7 @@ const DECISION = [
   'grants.decision.outcome',
   'grants.decision.amount_minor',
   'grants.decision.currency',
+  'grants.grant_status.status',
 ] as const;
 
 /**
@@ -104,12 +109,11 @@ export async function selectApplications(
     .where('a.status', '<>', 'draft')
     .execute();
   if (rows.length !== ids.length) return undefined;
-  const varied = await variedAwards(
-    tx,
-    rows.flatMap((row) =>
-      row.outcome === 'accepted' && row.amount_minor !== null ? [row.id] : [],
-    ),
+  const awarded = rows.flatMap((row) =>
+    row.outcome === 'accepted' && row.amount_minor !== null ? [row.id] : [],
   );
+  const varied = await variedAwards(tx, awarded);
+  const takenBack = await withdrawnOffers(tx, awarded);
   const submitted = await answersUnderChange(tx, ids);
   const byId = new Map(rows.map((row) => [row.id, row]));
   const selected: SelectedApplication[] = [];
@@ -135,6 +139,7 @@ export async function selectApplications(
               amountMinor: varied.get(id)?.amountMinor ?? row.amount_minor,
               currency: row.currency ?? 'GBP',
               released: row.released_at !== null,
+              offerWithdrawn: takenBack.has(id),
             },
     });
   }

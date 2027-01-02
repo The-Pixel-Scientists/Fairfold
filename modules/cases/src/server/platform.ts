@@ -157,7 +157,7 @@ export function leavingFigures(row: Figures) {
     waiting: kept(row.waiting),
     open: kept(row.open),
     // A middle of a few people's waits is as good as saying who. `opened` cannot
-    // stand in for how many: it counts a case that was opened again too.
+    // stand in for how many: a case that moved counts under the service it started at.
     wait_days: row.waited >= FEWEST && row.wait_days !== null ? Number(row.wait_days) : null,
     withheld: FIGURES.some((figure) => !mayLeave(row[figure])),
   };

@@ -70,6 +70,7 @@ import { collectModuleData } from '../src/platform/subject-access/registry.ts';
 import { addActor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
 import { expectOlderCopyRefused, sending } from './older-copy.ts';
+import { expectRecordChanged } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -664,6 +665,19 @@ describe('naming referees on the portal', () => {
     const { references } = await get<References>(list);
     const emptied = await answer<References>(send('DELETE', `${list}/${references[0]?.id ?? ''}`));
     expect(emptied).toMatchObject({ references: [], named: [] });
+    // The history still says that each was there and was taken out, and never who (#1211).
+    const { events: seen } = await get<{ events: { action: string; entityId: string }[] }>(
+      `/candidates/${mine.id}/history`,
+    );
+    expect(seen.map(({ action, entityId }) => [action, entityId])).toEqual(
+      expect.arrayContaining([
+        ['people.named_referee.added', second?.id],
+        ['people.named_referee.removed', second?.id],
+        ['people.named_referee.removed', first?.id],
+        ['people.reference.removed', references[0]?.id],
+      ]),
+    );
+    expect(JSON.stringify(seen)).not.toMatch(/Referee"|example\.org/);
     for (const action of ['people.named_referee.added', 'people.named_referee.removed']) {
       const logged = await events(t.tenantA, action);
       expect(logged.map((event) => event.entity_id)).toContain(second?.id);
@@ -1069,6 +1083,50 @@ describe('shortlisting', () => {
 });
 
 describe('interviews and offers', () => {
+  it('keeps who came from a colleague with an older copy of the list (#1213)', async () => {
+    const vacancy = await anOpenJob();
+    const { id: candidateId } = await aCandidate(vacancy);
+    await answer(move([candidateId], 'Interview', { goAhead: true }));
+    const made = await answer<SlotList>(
+      send('POST', `/vacancies/${vacancy.id}/interviews`, {
+        stageId: stage('Interview'),
+        startsAt: at(5),
+        minutes: 45,
+        gap: 15,
+        count: 1,
+        place: 'Room 2',
+      }),
+      201,
+    );
+    const slotId = made.slots[0]?.id ?? '';
+    await answer(send('POST', `/interviews/${slotId}/candidate`, { candidateId, tell: false }));
+    await rowsOf(
+      t.tenantA,
+      `UPDATE people.slot SET starts_at = starts_at - interval '6 days',
+              ends_at = ends_at - interval '6 days' WHERE id = $1`,
+      [slotId],
+    );
+    const list = () => get<SlotList>(`/interviews?vacancy=${vacancy.id}`);
+    const [opened] = (await list()).slots;
+    const record = (outcome: string, openedAt = '') =>
+      t.send(
+        recruiter,
+        'POST',
+        `${BASE}/interviews/${slotId}/outcome`,
+        { outcome },
+        recruiter.app,
+        null,
+        randomUUID(),
+        { 'opened-at': openedAt },
+      );
+    const { slots } = await answer<SlotList>(record('came', opened?.updatedAt));
+    expect(slots).toMatchObject([{ outcome: 'came' }]);
+    await expectRecordChanged(record('missed', opened?.updatedAt));
+    expect((await list()).slots).toEqual(slots);
+    const again = await answer<SlotList>(record('missed', slots[0]?.updatedAt));
+    expect(again.slots).toMatchObject([{ outcome: 'missed' }]);
+  });
+
   it('goes from a time chosen on the portal to a job accepted, with checks recorded as seen', async () => {
     const vacancy = await anOpenJob();
     const applicant = await anAccount('Iris');
@@ -1628,6 +1686,27 @@ describe('an application of their own', () => {
       send('PUT', `/vacancies/${vacancy.id}/selection`, selection(), own),
       'appliedHere',
     );
+
+    // Nor what the panel will ask and listen for, and they do not change or close the job.
+    const asks = {
+      questions: [
+        { id: null, words: 'Why us?', listenFor: 'They have read the plan.', criterionId: null },
+      ],
+    };
+    await answer(send('PUT', `/vacancies/${vacancy.id}/questions`, asks));
+    const shown = await get<Vacancy>(`/vacancies/${vacancy.id}`, own);
+    expect(shown).toMatchObject({ appliedMyself: true, questions: [] });
+    expect(shown.criteria.every(({ guidance }) => guidance === '')).toBe(true);
+    expect(await get<Vacancy>(`/vacancies/${vacancy.id}`)).toMatchObject({
+      appliedMyself: false,
+      questions: [{ words: 'Why us?' }],
+    });
+    await refused(send('PUT', `/vacancies/${vacancy.id}/questions`, asks, own), 'ownJob');
+    await refused(send('PUT', `/vacancies/${vacancy.id}`, vacancyBody(), own), 'ownJob');
+    await refused(send('POST', `/vacancies/${vacancy.id}/copies`, undefined, own), 'ownJob');
+    const shut = { status: 'closed', goAhead: false };
+    await refused(send('POST', `/vacancies/${vacancy.id}/status`, shut, own), 'ownJob');
+
     await close(vacancy);
     await refused(
       send('POST', `/vacancies/${vacancy.id}/sift`, { goAhead: true }, own),

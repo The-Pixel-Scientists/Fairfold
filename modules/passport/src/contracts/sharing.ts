@@ -316,6 +316,8 @@ export const shareDocumentSchema = z.strictObject({
 
 export type ShareDocument = z.infer<typeof shareDocumentSchema>;
 
+const readingSchema = z.string().min(1).max(64);
+
 export const shareSchema = z.strictObject({
   ...shareFields,
   asked: z.array(z.enum(profileSections)),
@@ -329,6 +331,8 @@ export const shareSchema = z.strictObject({
   reason: text,
   /** When somebody last chose what goes, or answered. */
   updatedAt: timestampSchema,
+  /** Stands for everything above that would go, and is sent back with an approval. */
+  reading: readingSchema,
 });
 
 export type Share = z.infer<typeof shareSchema>;
@@ -347,6 +351,11 @@ export const shareChoicesSchema = z.strictObject({
 });
 
 export type ShareChoices = z.infer<typeof shareChoicesSchema>;
+
+/** The page somebody approves: a choice or a detail changed since is not theirs to send. */
+export const approveShareSchema = z.strictObject({ reading: readingSchema });
+
+export type ApproveShare = z.infer<typeof approveShareSchema>;
 
 export const refuseShareSchema = z.strictObject({
   /** Kept here, and never sent to the funder. */

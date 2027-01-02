@@ -84,7 +84,7 @@ export async function saveDraft(
 export async function recordCheck(
   tx: Tx,
   context: ActingContext,
-  application: LockedApplication,
+  application: Pick<LockedApplication, 'id' | 'formVersionId'>,
   result: Exclude<Eligibility, { status: 'incomplete' }>,
 ): Promise<void> {
   const stoppingField = result.status === 'stopped' ? result.fieldId : null;

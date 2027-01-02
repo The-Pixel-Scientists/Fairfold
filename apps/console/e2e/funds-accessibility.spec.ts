@@ -283,6 +283,7 @@ const fundCharges = {
       endsOn: null,
       ends: ['2026-06-30', '2026-09-30'],
       next: { from: '2026-07-01', to: '2026-09-30' },
+      updatedAt: '2026-04-01T09:00:00.000Z',
     },
     {
       id: uuid(74),
@@ -291,6 +292,7 @@ const fundCharges = {
       endsOn: '2026-03-31',
       ends: ['2026-03-31', '2026-06-30'],
       next: null,
+      updatedAt: '2026-04-01T09:00:00.000Z',
     },
   ],
   rules: [setRule],

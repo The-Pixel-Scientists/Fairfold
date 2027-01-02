@@ -29,6 +29,8 @@ import {
   type RepointResult,
 } from '../contracts/index.ts';
 import type { PartyAudit } from './handlers.ts';
+import { consentAnswers, consentedPeople, lastAgreed } from './contact/audience.ts';
+import { contactStops, recordStop } from './contact/stops.ts';
 import { createPartyMerges } from './merge.ts';
 import { partyRepoint } from './repoint.ts';
 import type { PartyRequest } from './request.ts';
@@ -648,6 +650,7 @@ async function mergeThenUndo(
   extra: RepointParty<Tx>[] = [],
   between: () => Promise<unknown> = () => Promise.resolve(),
 ) {
+  const mergedAt = new Date();
   const merged = await inTenant(a, (tx) =>
     merges(...extra).mergeParties(request(tx).request, input),
   );
@@ -657,6 +660,7 @@ async function mergeThenUndo(
     const { events, request: ctx } = request(tx);
     const outcome = await merges(...extra).unmergeParties(ctx, {
       ...input,
+      mergedAt,
       loserStatus: merged.loserStatus,
       rows: merged.rows,
     });
@@ -791,6 +795,121 @@ describe('unmergeParties', () => {
     );
 
     expect(outcome).toEqual({ unmerged: false, conflict: 'rows_changed' });
+  });
+});
+
+describe('a stop, for somebody whose records were merged (#1220)', () => {
+  const given = (personId: string, change: Record<string, unknown> = {}) =>
+    asMigratorIn(a.id, (client) =>
+      insertRow(client, 'party.consent', {
+        tenant_id: a.id,
+        person_id: personId,
+        purpose: 'future_funding',
+        channel: 'email',
+        state: 'given',
+        privacy_notice_version: 'v1',
+        source: 'staff',
+        recorded_by: memberA,
+        ...change,
+      }),
+    );
+  const unsubscribe = (personId: string) =>
+    asMigratorIn(a.id, (client) =>
+      insertRow(client, 'party.suppression', {
+        tenant_id: a.id,
+        person_id: personId,
+        channel: 'email',
+        purpose: 'future_funding',
+        reason: 'unsubscribed',
+        source: 'unsubscribe',
+      }),
+    );
+  const stop = (personId: string, purpose: string | null = null) =>
+    inTenant(a, (tx) =>
+      recordStop(
+        tx,
+        request(tx).request,
+        personId,
+        { reason: 'staff_entry', purpose, channels: ['email'] },
+        () => null,
+      ),
+    );
+  /** Whether they may be sent marketing by email now, and how many stops are on their page. */
+  const standing = (personId: string) =>
+    inTenant(a, async (tx) => {
+      const { choices, stops } = await contactStops(tx, personId);
+      return { allowed: choices.map(({ allowed }) => allowed), stops: stops.length };
+    });
+  const pair = async () => {
+    const people = [await person(a), await person(a)] as const;
+    for (const id of people) await given(id);
+    return { loserId: people[0], survivorId: people[1], kind: 'person' } as const;
+  };
+
+  it('leaves the merged-away record out of every audience', async () => {
+    const ids = await pair();
+    const consent = { purpose: 'future_funding', channel: 'email' } as const;
+    await inTenant(a, (tx) => merges().mergeParties(request(tx).request, ids));
+    await stop(ids.survivorId);
+
+    await inTenant(a, async (tx) => {
+      const both = [ids.loserId, ids.survivorId];
+      const everyone = await consentedPeople(tx, consent, 10_000);
+      expect(everyone.filter((id) => both.includes(id))).toEqual([]);
+      expect([...(await lastAgreed(tx, both, 'future_funding')).keys()]).toEqual([]);
+      expect(await consentAnswers(tx, both, ['future_funding'])).toMatchObject([
+        { personId: ids.survivorId, allowed: false },
+      ]);
+    });
+  });
+
+  it('is on both records after the merge is undone, whichever it was made on', async () => {
+    const kept = await pair();
+    const { events } = await mergeThenUndo(kept, [], () => stop(kept.survivorId));
+    expect(await standing(kept.survivorId)).toEqual({ allowed: [false], stops: 1 });
+    expect(await standing(kept.loserId)).toEqual({ allowed: [false], stops: 1 });
+    expect(events.map(({ action }) => action)).toEqual([
+      'party.suppression.added',
+      'party.consent.recorded',
+      'party.party.unmerged',
+    ]);
+
+    // The link in an email the other record was sent before the merge.
+    const away = await pair();
+    await mergeThenUndo(away, [], () => unsubscribe(away.loserId));
+    expect(await standing(away.survivorId)).toEqual({ allowed: [false], stops: 1 });
+    expect(await standing(away.loserId)).toMatchObject({ allowed: [false] });
+  });
+
+  it('is kept when it was asked for of a record that one with a stop was merged into', async () => {
+    const ids = await pair();
+    await stop(ids.loserId);
+    await mergeThenUndo(ids, [], () => stop(ids.survivorId));
+    expect(await standing(ids.survivorId)).toEqual({ allowed: [false], stops: 1 });
+  });
+
+  it('carries a consent ended in the portal, and leaves what was agreed again there', async () => {
+    const ended = await pair();
+    await mergeThenUndo(ended, [], () =>
+      given(ended.survivorId, { state: 'withdrawn', source: 'portal' }),
+    );
+    expect(await standing(ended.loserId)).toEqual({ allowed: [false], stops: 0 });
+
+    const again = await pair();
+    await mergeThenUndo(again, [], async () => {
+      await stop(again.survivorId);
+      await given(again.survivorId, { source: 'portal' });
+    });
+    expect(await standing(again.survivorId)).toEqual({ allowed: [true], stops: 1 });
+    expect(await standing(again.loserId)).toMatchObject({ allowed: [true] });
+  });
+
+  it('stays with its own record when it was made before the merge', async () => {
+    const ids = await pair();
+    await stop(ids.loserId);
+    await mergeThenUndo(ids);
+    expect(await standing(ids.loserId)).toMatchObject({ allowed: [false] });
+    expect(await standing(ids.survivorId)).toEqual({ allowed: [true], stops: 0 });
   });
 });
 

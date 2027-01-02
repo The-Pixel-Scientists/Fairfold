@@ -59,7 +59,7 @@ const order = (path: string) => ({
 /** What made the first terms final, with the words the console shows after "Kept when". */
 export const originalReasons = {
   agreement: 'the grantee accepted the agreement',
-  payment: 'the first payment was made',
+  payment: 'the first payment was sent to Payments or recorded as paid',
   variation: 'the first change was approved',
   closeout: 'the award was closed',
   earlier: 'the award was made, before Fairfold kept them',

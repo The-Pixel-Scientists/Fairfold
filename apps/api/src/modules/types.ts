@@ -82,8 +82,13 @@ export interface AgentPlatform {
    * host. The token issuer and the MCP endpoint are under it.
    */
   readonly consoleBase: string;
-  /** Whether an account lost its access after `since`; the auth module answers. */
-  readonly accessLostSince: (userId: string, tenantId: string, since: Date) => Promise<boolean>;
+  /** Whether an account lost its access after `since`, to the console unless `app` says otherwise; the auth module answers. */
+  readonly accessLostSince: (
+    userId: string,
+    tenantId: string,
+    since: Date,
+    app?: App,
+  ) => Promise<boolean>;
 }
 
 /** What the agent endpoint asks of the module behind it (modules/connect-mcp.ts). */

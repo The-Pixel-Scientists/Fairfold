@@ -62,6 +62,31 @@ export interface Booking {
   readonly charge_id: string | null;
 }
 
+/** When who came was last recorded for the members at an event, or anyone last took a place. */
+async function attendanceTime(
+  tx: Tx,
+  deps: Pick<MembershipDependencies, 'events'>,
+  eventId: string,
+): Promise<Date> {
+  const places = await eventReads(deps).places(tx, [eventId]);
+  const changed = await deps.events.attendanceChangedAt(
+    tx,
+    places.flatMap((place) => place.attendee_id ?? []),
+  );
+  return changed ?? new Date(0);
+}
+
+/** The same, holding the event for the save, or null where there is none. */
+export async function memberAttendanceChange(
+  tx: Tx,
+  deps: Pick<MembershipDependencies, 'events'>,
+  eventId: string,
+): Promise<Date | null> {
+  const row = await eventRows(tx).where('id', '=', eventId).executeTakeFirst();
+  if (row === undefined || (await deps.events.hold(tx, row.event_id)) === null) return null;
+  return attendanceTime(tx, deps, eventId);
+}
+
 export function memberEventHandlers(deps: MembershipDependencies) {
   const { refuse, field, place, today: todayFor } = helpers(deps);
   const events = eventReads(deps);
@@ -145,6 +170,7 @@ export function memberEventHandlers(deps: MembershipDependencies) {
       }),
       bookings: await bookingsOf(tx, eventId),
       updatedAt: iso(changedAt(event)),
+      attendanceUpdatedAt: iso(await attendanceTime(tx, deps, eventId)),
     };
   }
 

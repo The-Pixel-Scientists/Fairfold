@@ -54,6 +54,8 @@ test.describe('the phone', () => {
     await expect(page.getByRole('heading', { level: 1, name: GROUP })).toBeVisible();
 
     await page.getByRole('radio', { name: 'Yes' }).check();
+    // The day it was booked for gives way to the day it was made.
+    await page.locator('input[type="date"]').fill('2026-12-01');
     await page.getByLabel('Findings').fill('A full hall and a hot lunch.');
     await expect(page.getByText('Everything here is saved on this phone.')).toBeVisible();
 
@@ -74,10 +76,10 @@ test.describe('the phone', () => {
     const [sent] = field.sent.filter(({ key }) => key.endsWith('/submission'));
     // Only what was changed goes back.
     expect(sent?.body).toMatchObject({
-      answers: { made: 'yes', findings: 'A full hall and a hot lunch.' },
+      answers: { made: 'yes', madeOn: '2026-12-01', findings: 'A full hall and a hot lunch.' },
       photos: [],
     });
-    expect(Object.keys((sent?.body as { answers: object }).answers)).toHaveLength(2);
+    expect(Object.keys((sent?.body as { answers: object }).answers)).toHaveLength(3);
   });
 
   test('sends a photo with the visit, and asks before sending one half done', async ({ page }) => {

@@ -11,8 +11,8 @@
 // were recorded, and choosing between them is not the merge's to do. The row
 // it stays under is then history only: it has left, and counts for nobody.
 // What nobody should be asked or answer twice is settled: a second open
-// application is withdrawn, and a second unpaid amount for the same term is
-// cancelled. The merge's own record names both.
+// application is withdrawn, a second unpaid amount for the same term is
+// cancelled, and a second place at an event to come is given back. The merge's own record names both.
 
 import { funderToday, moveRows } from '@pixel-scientists/db';
 import {
@@ -24,7 +24,8 @@ import {
 } from '@pixel-scientists/party/contracts';
 import { addDays } from '@pixel-scientists/domain/platform';
 
-import { membershipDb, type Tx } from './context.ts';
+import { paidTowards } from './billing.ts';
+import { membershipDb, type MembershipDependencies, type Tx } from './context.ts';
 import type { MemberRow } from './rows.ts';
 
 const repointed = (table: string, ids: readonly { id: string }[]): RepointRow[] =>
@@ -46,6 +47,8 @@ function eachOnce(rows: readonly RepointRow[]): RepointRow[] {
     return !seen.has(key) && seen.add(key);
   });
 }
+
+type Dependencies = Pick<MembershipDependencies, 'events'>;
 
 type MemberFacts = Pick<
   MemberRow,
@@ -179,8 +182,100 @@ async function cancelTwice(
     .execute();
 }
 
+/**
+ * One place at each event to come for somebody booked there under both
+ * records. The row that names the survivor stays, with whichever place is
+ * held and whichever amount has more paid towards it. The other place goes,
+ * and what was asked for it unless some of that was paid, which staff refund.
+ */
+async function keepOnePlace(
+  deps: Dependencies,
+  tx: Tx,
+  gone: MemberFacts,
+  kept: MemberFacts,
+  today: string,
+): Promise<RepointRow[]> {
+  const db = membershipDb(tx);
+  if (gone.person_id === null || kept.person_id === null) return [];
+  const bookings = await db
+    .selectFrom('membership.booking as b')
+    .innerJoin('membership.event as e', 'e.id', 'b.event_id')
+    .select([
+      'b.id',
+      'b.person_id',
+      'b.status',
+      'b.source',
+      'b.attendee_id',
+      'b.charge_id',
+      'e.event_id',
+    ])
+    .where('b.person_id', 'in', [gone.person_id, kept.person_id])
+    .where('b.member_id', 'in', [gone.id, kept.id])
+    .forUpdate('b')
+    .execute();
+  const coming = new Set(
+    (
+      await deps.events.read(
+        tx,
+        bookings.map((booking) => booking.event_id),
+      )
+    )
+      .filter((event) => !event.cancelled && (event.endsOn ?? event.startsOn) >= today)
+      .map(({ id }) => id),
+  );
+  const settled: RepointRow[] = [];
+  for (const theirs of bookings) {
+    if (theirs.person_id !== gone.person_id || theirs.status !== 'booked') continue;
+    const ours = bookings.find(
+      (row) => row.person_id === kept.person_id && row.event_id === theirs.event_id,
+    );
+    if (ours === undefined || !coming.has(theirs.event_id)) continue;
+    const held = ours.status === 'booked';
+    const charges = [ours.charge_id, theirs.charge_id];
+    const paid = await paidTowards(
+      tx,
+      charges.filter((id) => id !== null),
+    );
+    const [oursPaid = 0, theirsPaid = 0] = charges.map((id) => paid.get(id ?? '') ?? 0);
+    const takesCharge = !held || theirsPaid > oursPaid;
+    await db
+      .updateTable('membership.booking')
+      .set({
+        status: 'booked',
+        ...(held ? {} : { source: theirs.source, attendee_id: theirs.attendee_id }),
+        ...(takesCharge ? { charge_id: theirs.charge_id } : {}),
+      })
+      .where('id', '=', ours.id)
+      .execute();
+    await db
+      .updateTable('membership.booking')
+      .set({
+        status: 'cancelled',
+        ...(held ? {} : { attendee_id: null }),
+        ...(takesCharge ? { charge_id: ours.charge_id } : {}),
+      })
+      .where('id', '=', theirs.id)
+      .execute();
+    settled.push(...ended('membership.booking', [theirs]));
+    if (!held) continue;
+    if (theirs.attendee_id !== null) await deps.events.remove(tx, theirs.attendee_id);
+    const spare = takesCharge ? ours.charge_id : theirs.charge_id;
+    if (spare === null || (paid.get(spare) ?? 0) > 0) continue;
+    const dropped = await db
+      .updateTable('membership.charge')
+      .set({ status: 'cancelled', settled_on: today })
+      .where('id', '=', spare)
+      .where('status', '=', 'open')
+      .returning('id')
+      .execute();
+    settled.push(...ended('membership.charge', dropped));
+  }
+  return settled;
+}
+
 /** Moves everything it can from one member row to another. */
 async function moveRecords(
+  deps: Dependencies,
   tx: Tx,
   gone: MemberFacts,
   kept: MemberFacts,
@@ -358,6 +453,7 @@ async function moveRecords(
     moved.push(...repointed('membership.evidence', evidence));
   }
 
+  const places = await keepOnePlace(deps, tx, gone, kept, today);
   const bookings = await db
     .updateTable('membership.booking')
     .set(set)
@@ -433,6 +529,7 @@ async function moveRecords(
   return [
     ...ended('membership.application', withdrawn),
     ...ended('membership.charge', cancelled),
+    ...places,
     ...moved,
   ];
 }
@@ -498,6 +595,7 @@ function mergedStatus(kept: MemberFacts, gone: MemberFacts) {
 }
 
 async function repoint(
+  deps: Dependencies,
   tx: Tx,
   { loserId, survivorId, kind }: RepointInput,
 ): Promise<RepointResult> {
@@ -539,7 +637,7 @@ async function repoint(
   const today = await funderToday(tx);
   // Two rows become one, which an unmerge cannot take apart.
   rows.push({ table: 'membership.member', rowId: loser.id, change: 'link_ended' });
-  rows.push(...(await moveRecords(tx, loser, survivor, today)));
+  rows.push(...(await moveRecords(deps, tx, loser, survivor, today)));
   if (await isEmpty(tx, loser.id)) {
     await db.deleteFrom('membership.member').where('id', '=', loser.id).execute();
   } else {
@@ -570,9 +668,9 @@ async function repoint(
  * and notices of its person. Where both were members, their records were
  * joined, and it refuses.
  */
-export const membershipRepoint: RepointParty<Tx> = {
+export const membershipRepoint = (deps: Dependencies): RepointParty<Tx> => ({
   module: 'membership',
-  repoint,
+  repoint: (tx, input) => repoint(deps, tx, input),
   restore: givesBack(moveRows, {
     person: {
       'membership.member': 'person_id',
@@ -582,4 +680,4 @@ export const membershipRepoint: RepointParty<Tx> = {
     },
     organisation: { 'membership.member': 'organisation_id' },
   }),
-};
+});

@@ -353,6 +353,7 @@ export const fundCharge = (overrides: Partial<FundCharge> = {}): FundCharge => (
   endsOn: null,
   ends: ['2026-12-31', '2027-03-31'],
   next: { from: '2026-10-01', to: '2026-12-31' },
+  updatedAt: '2026-10-01T09:00:00.000Z',
   ...overrides,
 });
 

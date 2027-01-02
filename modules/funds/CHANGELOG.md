@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- Ending a charge on a fund, or letting it go on, is refused once if a
+  colleague has changed it since the page was opened.
+
 ## v1.2.3
 
 ### Fixed

@@ -4,6 +4,12 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- A mailing to a segment leaves out records merged into another.
+
 ## v1.2.3
 
 ### Fixed

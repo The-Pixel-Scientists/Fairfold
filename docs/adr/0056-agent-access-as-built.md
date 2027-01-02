@@ -66,8 +66,7 @@ The decisions, in the order a request meets them.
   signed in. So the address an administrator gives an agent carries the
   slug, and everything the agent then discovers follows from it. A token
   counts at its own funder's address and at no other.
-- **An older client is served in its own revision.** (Amended 29 Dec
-  2026. As first built, a client that opened with `initialize` was refused
+- **An older client is served in its own revision.** (Amended 29 Dec 2026. As first built, a client that opened with `initialize` was refused
   with the unsupported-version error. The official client libraries most
   agents are built on still open that way, so no such agent could connect,
   and that error was all its user saw.) Revisions 2025-03-26, 2025-06-18
@@ -207,7 +206,8 @@ since that only takes access away. An administrator can end any.
 
 - **Each call writes a row** in the call log (the tool, the status the
   route answered, and up to 50 record ids) and an audit event,
-  `connect.agent_call.made`. Neither holds an argument, a prompt or a
+  `connect.agent_call.made`, which says the same and names the connection.
+  The audit log adds the agent's name as it is now. Neither holds an argument, a prompt or a
   result.
 - **Events name the connection beside the member.** A new column,
   `app.audit_event.connection_id`, is set on every event a call causes,

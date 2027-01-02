@@ -45,6 +45,7 @@ describe('party routes', () => {
       '/console/organisations',
       '/console/organisations/:organisationId',
       '/console/people/:personId',
+      '/console/people/:personId/same-person-records',
       '/console/organisations/:organisationId/fields',
       '/console/people/:personId/fields',
     ]);

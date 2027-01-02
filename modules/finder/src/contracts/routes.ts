@@ -409,6 +409,7 @@ export const moveBid = defineRoute({
   ...manage,
   ...bid,
   method: 'POST',
+  refusesStale: true,
   path: `${at}/bids/:bidId/move`,
   summary: 'Move a bid to another stage',
   body: bidMoveSchema,

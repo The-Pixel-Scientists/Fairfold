@@ -52,13 +52,17 @@ export const letsInvite = (held: readonly string[]): boolean =>
 
 /** The invitations still waiting that a member sent. They end when the member can no longer invite. */
 export const sentBy = (invitations: readonly Invitation[], member: Member): Invitation[] =>
-  invitations.filter(({ invitedBy, ended }) => invitedBy === member.id && ended !== true);
+  invitations.filter((invitation) => invitation.invitedBy === member.id && works(invitation));
 
-/** The invitations after their sender changed: ended once `works` is false, and back when it is true. */
-const afterSender = (current: Team, id: string, works: boolean): Invitation[] =>
+/** Whether an invitation can still be accepted: it has not run out, nor ended with its sender's part in the team. */
+export const works = ({ ended, expired }: Invitation): boolean =>
+  ended !== true && expired !== true;
+
+/** The invitations after their sender changed: ended once `mayInvite` is false, and back when it is true. */
+const afterSender = (current: Team, id: string, mayInvite: boolean): Invitation[] =>
   current.invitations.map((invitation) => {
     if (invitation.invitedBy !== id) return invitation;
-    if (!works) return { ...invitation, ended: true };
+    if (!mayInvite) return { ...invitation, ended: true };
     const working = { ...invitation };
     delete working.ended;
     return working;

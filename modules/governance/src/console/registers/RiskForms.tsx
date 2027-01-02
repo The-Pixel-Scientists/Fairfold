@@ -314,19 +314,26 @@ export function ReviewDialog({
   const [nextReviewOn, setNextReviewOn] = useState(
     addMonths(risk.today, settings.riskReviewMonths),
   );
+  const opened = useOpened(risk);
   const form = useSubmit(
     ['likelihood', 'impact', 'note', 'nextReviewOn'],
     naming(topField, async () => {
       onSaved(
-        await call(reviewRisk, {
-          params: { riskId: risk.id },
-          body: {
-            likelihood: Number(likelihood),
-            impact: Number(impact),
-            note,
-            nextReviewOn: orNull(nextReviewOn),
-          },
-        }),
+        await opened((options) =>
+          call(
+            reviewRisk,
+            {
+              params: { riskId: risk.id },
+              body: {
+                likelihood: Number(likelihood),
+                impact: Number(impact),
+                note,
+                nextReviewOn: orNull(nextReviewOn),
+              },
+            },
+            options,
+          ),
+        ),
       );
     }),
   );

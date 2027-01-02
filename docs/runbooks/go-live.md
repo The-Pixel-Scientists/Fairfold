@@ -200,7 +200,9 @@ What the pipeline does ([the release workflow](../../.github/workflows/release.y
 2. **Promote** (the `staging` environment). You approve the run. It verifies
    each digest's signature and attestations, updates the migrate job to the
    new API image and runs it, and only if that succeeds rolls out the API,
-   worker, console and portal to the same digests.
+   worker, console and portal to the same digests. If the release raises the
+   roles script's version, the migrate job refuses to start: run the two
+   commands in the run's summary, then re-run the failed job.
 
 Check: the run's summary lists `$TAG in staging` with the three digests.
 Copy those digests into `TF_VAR_images` for the services root, so OpenTofu

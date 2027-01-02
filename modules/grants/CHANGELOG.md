@@ -4,6 +4,40 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- Agents and API clients read a decision once it is released, and a person's name
+  where the connection covers personal details.
+- Taking back a request for changes puts back the answers and files last sent.
+  Changes the applicant had not sent are kept beside them, for the applicant to
+  read and in the history (migration 0740).
+- A repayment recorded on a grant pays off what Payments has as owed on it, the
+  first agreed first. One that covers more than one amount owed, or more than is
+  owed, is recorded in parts.
+- A withdrawn offer no longer counts as awarded on a round's or a programme's
+  dashboard, in Decisions or in the figures a board reads about an organisation.
+  Decisions says which offer was withdrawn.
+- A withdrawn offer is worth nothing in reports and the warehouse, and is not a grant
+  to hand over before its contact is erased. It is drawn for an audit sample only if
+  something was paid on it. A board pack and an organisation's or a person's
+  **Partner on** list say that it was withdrawn.
+- A grant's whole page follows a change of its status, and a submission's whole page
+  follows a request for changes sent or taken back. Neither needs reloading.
+- Withdrawing an offer whose payment is in a payment run says to have the run
+  cancelled or rejected, as a payment can be left out of a draft run only.
+- A grant's original terms say they were kept when the first payment was sent to
+  Payments or recorded as paid, as that payment may never have been paid.
+- An applicant whose offer was withdrawn reads that in Your applications, and no
+  longer that their grant page shows what is due.
+- An applicant who sends changes reads that the changes were sent, and when.
+- An applicant whose answers were saved, but whose connection dropped before the
+  reply came, goes on writing. They are no longer told the answers were saved
+  somewhere else.
+- "What changed" has a button that closes it, as does every dialog that is still
+  loading or could not load.
+
 ## v1.2.3
 
 ### Fixed

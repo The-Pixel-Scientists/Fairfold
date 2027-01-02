@@ -107,7 +107,7 @@ export {
   type Inviter,
   mayInvite,
 } from './invitations.ts';
-export type { MembershipChange } from './memberships.ts';
+export type { MembershipChange, RevokeReason } from './memberships.ts';
 export type {
   AddedDomain,
   SsoAdmin,
@@ -150,8 +150,10 @@ export interface Auth extends AuthModule {
    * active, its sessions were revoked everywhere or in `tenantId` for any
    * reason but a role change, or its password or MFA was reset (ADR 0010).
    * An agent's connection ends when this is true (ADR 0048, control 2).
+   * It asks about the console unless `app` says the portal, where leaving
+   * the team is no loss to somebody who applies there too (#1199).
    */
-  accessLostSince(userId: string, tenantId: string, since: Date): Promise<boolean>;
+  accessLostSince(userId: string, tenantId: string, since: Date, app?: App): Promise<boolean>;
   /**
    * At start-up: record the breached-password check setting if it differs
    * from the last one recorded (password/setting.ts). True if it did.
@@ -404,7 +406,12 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
     },
   };
   const users = auth.$extendTables<AuthTables>();
-  const accessLostSince: Auth['accessLostSince'] = async (userId, tenantId, since) => {
+  const accessLostSince: Auth['accessLostSince'] = async (
+    userId,
+    tenantId,
+    since,
+    app = 'console',
+  ) => {
     const account = await users
       .selectFrom('auth.user')
       .select('status')
@@ -423,7 +430,14 @@ export function createAuth(settings: AuthSettings, deps: AuthDependencies): Auth
             eb('code', '=', 'sessions_revoked'),
             eb.or([eb('tenant_id', 'is', null), eb('tenant_id', '=', tenantId)]),
             // A role change ends sessions, and a connection reads its member's roles at each call.
-            eb.or([eb('reason', 'is', null), eb('reason', '<>', 'roles_changed')]),
+            // Somebody who leaves the team and still uses the portal loses the console alone.
+            eb.or([
+              eb('reason', 'is', null),
+              eb('reason', 'not in', [
+                'roles_changed',
+                ...(app === 'portal' ? ['staff_access_ended'] : []),
+              ]),
+            ]),
           ]),
         ]),
       )

@@ -19,6 +19,7 @@ export const FILE = '5d1c2b9a-3e4f-4a6b-8c7d-9e0f1a2b3c4d';
 export const SEARCH = 'POST /console/party-search';
 export const PERSON = `GET /console/people/${PARTY}`;
 export const PREVIEW = `GET /console/people/${PARTY}/erasure-preview`;
+export const OTHERS = `GET /console/people/${PARTY}/same-person-records`;
 export const REQUEST_EXPORT = 'POST /console/subject-access-requests';
 export const READ_EXPORT = `GET /console/subject-access-requests/${REQUEST}`;
 export const REQUEST_ERASURE = 'POST /console/erasure-requests';
@@ -66,6 +67,7 @@ export function open(path: string, more: Handlers = {}) {
     [SESSION]: ok(recordKeeper()),
     [PERSON]: person,
     [PREVIEW]: ok(clearPreview),
+    [OTHERS]: ok({ records: [], more: false }),
     [LIVE_GRANTS]: ok({ grants: [] }),
     ...more,
   });

@@ -68,11 +68,30 @@ export interface FieldSource<Tx = Transaction<unknown>, Context = never> {
     recordId: string,
     subjectPartyId: string | null,
   ) => Promise<void>;
+  /**
+   * Refuses what a phone sent that the record can never take, before any of it
+   * is held for somebody to settle: the phone still has it and can put it right.
+   */
+  readonly check: (tx: Tx, recordId: string, answers: FieldChange['answers']) => Promise<void>;
   /** Saves the changes as the member acting, with the tool's own checks and audit events. */
   readonly change: (
     tx: Tx,
     context: Context,
     recordId: string,
     change: FieldChange,
+  ) => Promise<void>;
+  /**
+   * Keeps what a phone said that nobody used, once a clash is settled, in the
+   * record's own history (ADR 0141): the record never said it. `fields` are
+   * those with an answer here.
+   */
+  readonly keepUnused: (
+    tx: Tx,
+    context: Context,
+    recordId: string,
+    unused: {
+      readonly fields: readonly FieldDefinition[];
+      readonly answers: Readonly<Record<string, FieldAnswer>>;
+    },
   ) => Promise<void>;
 }

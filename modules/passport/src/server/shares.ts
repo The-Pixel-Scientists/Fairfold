@@ -12,6 +12,7 @@ import {
   passportMessages,
   passportRefusals,
   shareStatuses,
+  type ApproveShare,
   type FunderConnection,
   type Share,
   type ShareChoices,
@@ -68,6 +69,15 @@ const statusOn = (row: { status: string; closes_on: string }, today: string): Sh
   row.status === 'waiting' && row.closes_on < today
     ? 'closed'
     : (shareStatuses.find((status) => status === row.status) ?? 'closed');
+
+/** Stands for what a page says would go, down to the version of each document. */
+async function readingOf(
+  shown: Pick<Share, 'sections' | 'documents' | 'content' | 'people'>,
+): Promise<string> {
+  const parts = [shown.sections, shown.documents, shown.content, shown.people];
+  const bytes = new TextEncoder().encode(JSON.stringify(parts));
+  return Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('base64url');
+}
 
 const toSummary = (row: SummaryRow, today: string): ShareSummary => ({
   id: row.id,
@@ -264,19 +274,22 @@ export function shareHandlers(deps: PassportDependencies) {
           isSignatory: person.is_signatory,
           startedOn: person.started_on,
         }));
+    const documents = open
+      ? await currentAnswers(tx, shareId, row.asked_documents)
+      : await fixedAnswers(tx, shareId, row.asked_documents);
+    const content = open
+      ? await currentContent(tx, sections)
+      : row.shared_content === null
+        ? null
+        : storedContent(row.shared_content);
     return {
       ...summary,
       asked: knownSections(row.asked_sections),
       sections,
-      documents: open
-        ? await currentAnswers(tx, shareId, row.asked_documents)
-        : await fixedAnswers(tx, shareId, row.asked_documents),
-      content: open
-        ? await currentContent(tx, sections)
-        : row.shared_content === null
-          ? null
-          : storedContent(row.shared_content),
+      documents,
+      content,
       people,
+      reading: await readingOf({ sections, documents, content, people }),
       decidedBy,
       reason: row.reason,
       updatedAt: iso(row.updated_at),
@@ -516,11 +529,19 @@ export function shareHandlers(deps: PassportDependencies) {
     return new Set(rows.map(({ id }) => id)).size === new Set(versionIds).size;
   }
 
-  async function approveShare({ tx, context, input }: Args<ShareParams>): Promise<Share> {
+  async function approveShare({
+    tx,
+    context,
+    input,
+  }: Args<ShareParams & { body: ApproveShare }>): Promise<Share> {
     const { shareId } = input.params;
     const by = context.membership.id;
     const db = passportDb(tx);
     const found = await lockWaiting(tx, shareId);
+    // It cannot be taken back, so nothing goes that was not on the page they approved.
+    if ((await readShare(tx, shareId)).reading !== input.body.reading) {
+      throw deps.refuse(409, passportRefusals.shareMoved);
+    }
     const { stopped_at } = await db
       .selectFrom('passport.funder_connection')
       .select('stopped_at')

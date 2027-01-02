@@ -143,6 +143,8 @@ export const signOffTones = {
 
 export const gapWords = {
   no_amount: 'Say how much it asks for.',
+  over_fund_limit: 'It asks for more than this fund gives.',
+  after_fund_closes: 'Its deadline is after the fund closes.',
   questions_not_ready: 'Mark every answer ready.',
   answer_too_long: 'Shorten the answers that are over the limit.',
   budget_differs: 'Make what this funder pays in the budget match what the bid asks for.',

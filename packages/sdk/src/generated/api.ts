@@ -208,6 +208,21 @@ export interface Routes {
       }[];
     };
   };
+  /** List other records with the same email address or name as a person */
+  'GET /console/people/{personId}/same-person-records': {
+    params: { readonly personId: string };
+    query: undefined;
+    body: undefined;
+    answer: {
+      readonly records: readonly {
+        readonly id: string;
+        readonly name: string;
+        readonly sameEmail: boolean;
+        readonly sameName: boolean;
+      }[];
+      readonly more: boolean;
+    };
+  };
   /** Read an organisation's values for the funder's own fields */
   'GET /console/organisations/{organisationId}/fields': {
     params: { readonly organisationId: string };

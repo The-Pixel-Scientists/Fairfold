@@ -4,7 +4,7 @@
 
 import '../../jitless/index.ts';
 
-export { auditActionLabel, auditClientWords } from './label.ts';
+export { auditActionLabel, auditClientWords, auditWordsWereOnRecord } from './label.ts';
 export {
   auditLogRoutes,
   exportAuditEvents,

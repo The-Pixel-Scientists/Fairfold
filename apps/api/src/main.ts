@@ -195,8 +195,8 @@ async function main(): Promise<void> {
         limitKey: limitSettings.key,
         agents: {
           consoleBase: `${authSettings.origins.console}${authSettings.consolePathPrefix ?? ''}`,
-          accessLostSince: (userId, tenantId, since) =>
-            auth.accessLostSince(userId, tenantId, since),
+          accessLostSince: (userId, tenantId, since, app) =>
+            auth.accessLostSince(userId, tenantId, since, app),
         },
       }),
       trustProxy: config.trustProxy,

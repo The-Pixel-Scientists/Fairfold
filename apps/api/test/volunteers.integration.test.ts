@@ -1206,6 +1206,24 @@ describe('shifts', () => {
     expect(volunteer.figures).toMatchObject({ minutes: 120, shiftsAttended: 1 });
     expect((await get<Volunteer>(`/volunteers/${ben.id}`)).figures.shiftsMissed).toBe(1);
 
+    // Saved from a page opened before that, which shows nobody as having come (#1213).
+    await expectRecordChanged(
+      t.send(
+        coordinator,
+        'POST',
+        `${BASE}/shifts/${first.id}/attendance`,
+        { people: [{ bookingId: booking(ann), status: 'missed', minutes: null }] },
+        coordinator.app,
+        new Date(),
+        randomUUID(),
+        { 'opened-at': shift.attendanceUpdatedAt },
+      ),
+    );
+    expect((await get<Shift>(`/shifts/${first.id}`)).attendanceUpdatedAt).toBe(
+      recorded.attendanceUpdatedAt,
+    );
+    expect((await get<Volunteer>(`/volunteers/${ann.id}`)).figures.minutes).toBe(120);
+
     // Taking back that somebody came says how much time went with it (#1097).
     await answer(
       send('POST', `/shifts/${first.id}/attendance`, {
@@ -1481,7 +1499,7 @@ describe('hours', () => {
     });
     await refused(
       send('PUT', `/hours/${entry}`, { ...body, workedOn: '2026-11-17' }, account),
-      'beforeStart',
+      'beforeYourStart',
       400,
     );
     await answer(send('PUT', `/hours/${entry}`, body, account));

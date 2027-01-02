@@ -25,8 +25,13 @@ goes ahead. If you cancel, nothing changes.
 The page says the invitation is sent and works for 7 days. The person opens
 the link in the email, creates an account or signs in with the same email
 address, sets up an authenticator app and accepts. Until then the invitation
-stays under **Invitations waiting**. To cancel it, choose the revoke button on
-its row and confirm.
+stays under **Invitations waiting**. If they are signed in at another
+organisation, or as somebody else, the page says so and offers to sign out
+first. To cancel an invitation, choose the revoke button on its row and
+confirm.
+
+If the 7 days pass and they have not joined, the invitation shows when it ran
+out. Invite them again, or revoke it to take it off the page.
 
 An invitation ends early if whoever sent it leaves the team, is suspended or
 can no longer manage it. It then shows as ended, and you can invite the person
@@ -154,13 +159,18 @@ Suspending stops a person signing in without removing them.
 They are signed out now and cannot sign in again until you reinstate them. To
 let them back, choose **Reinstate for** their name.
 
+This is about the staff console. Somebody who also uses your portal, as an
+applicant or a trustee, keeps that and can go on using it. The same is true
+when you remove someone.
+
 ## Remove someone
 
 1. Choose **Remove for** their name.
 2. Confirm. They are signed out now and lose their access.
 
 Events they caused stay in the [audit log](audit-log.md). To bring them back,
-invite them again.
+invite them again. They get the roles you tick then, not the staff roles they
+had before.
 
 ## What the software will not let you do
 

@@ -126,6 +126,7 @@ function unmerge(
     const outcome = await executor.unmergeParties(request, {
       kind: 'person',
       ...ids,
+      mergedAt: new Date(),
       loserStatus: merged.loserStatus,
       rows: merged.rows,
     });

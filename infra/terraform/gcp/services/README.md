@@ -141,7 +141,9 @@ gcloud run jobs execute tps-staging-uk-migrate --region=europe-west2 --wait
 
 The `prepare` job logs in as the admin role with an access token it reads
 from the metadata server as it starts, so the admin role has no password.
-Run it again after changing any role's password secret.
+Run it again after changing any role's password secret, and at each upgrade,
+on the new release's API image, before `migrate`: the migrations refuse a
+database whose roles are from an older roles script.
 
 Cloud Run sets `PORT` and variables starting `K_` or `CLOUD_RUN_` of its own.
 None starts `TPS_`, and none is a proxy variable, which the API and worker

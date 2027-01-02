@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- A visit holds up to 200 follow-up actions, so the ones a phone sends back are all
+  kept. Past that the phone keeps its copy and says why.
+
 ## v1.2.3
 
 ### Fixed

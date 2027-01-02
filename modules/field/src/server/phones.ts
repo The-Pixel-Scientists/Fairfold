@@ -2,8 +2,8 @@
 //
 // The phones members use without a signal (ADR 0080). A phone belongs to
 // the membership that set it up, and another member's phone reads as
-// missing. Stopping one cannot reach it: the phone learns of it when it next
-// checks in with its member signed in, and wipes itself then.
+// missing. Stopping one cannot reach it: the phone learns of it when it
+// next reaches the server, signed in or not, and wipes itself then.
 
 import {
   fieldRefusals,
@@ -12,6 +12,7 @@ import {
   type DeviceInput,
   type DeviceQuery,
   type PhoneState,
+  type PhoneStopped,
 } from '../contracts/index.ts';
 import {
   fieldDb,
@@ -128,6 +129,17 @@ export function phoneHandlers<Context extends FieldContext>(deps: FieldDependenc
     return phoneState(tx, deviceId, context.membership.id);
   }
 
+  /** Asked with no session, so it says nothing else, and leaves when the phone was last seen alone. */
+  async function phoneStopped(tx: Tx, deviceId: string): Promise<PhoneStopped> {
+    const row = await fieldDb(tx)
+      .selectFrom('field.device')
+      .select('stopped_at')
+      .where('id', '=', deviceId)
+      .executeTakeFirst();
+    if (row === undefined) throw deps.notFound();
+    return { stopped: row.stopped_at !== null };
+  }
+
   async function stop(tx: Tx, context: Context, deviceId: string, owner?: string): Promise<void> {
     const db = fieldDb(tx);
     let find = db
@@ -198,6 +210,7 @@ export function phoneHandlers<Context extends FieldContext>(deps: FieldDependenc
     replayPhone,
     listMyPhones,
     checkInPhone,
+    phoneStopped,
     stopMyPhone,
     listPhones,
     stopPhone,

@@ -9,7 +9,7 @@ import { fileTypes } from '@pixel-scientists/domain/files';
 import { projectAnswers } from '@pixel-scientists/domain/forms';
 
 import type { AttachmentView } from '../../contracts/index.ts';
-import { keptAnswers, submittedAnswers } from '../applications/kept.ts';
+import { keptAnswers, submittedAnswers, unsentAnswers } from '../applications/kept.ts';
 import { applicationsDb } from '../applications/tables.ts';
 import { definitionOf } from '../forms/read.ts';
 import type { Tx } from '../programme/tables.ts';
@@ -53,7 +53,7 @@ export async function readAttachments(
  * The files of a submitted or withdrawn application that staff may see, or
  * undefined where there is no such submission, a draft's id included. They
  * are those of the answers last sent, and with `replaced` those of every
- * version kept from before a change, too.
+ * version kept from before a change, and of changes never sent, too.
  */
 export async function readStaffAttachments(
   tx: Tx,
@@ -72,7 +72,12 @@ export async function readStaffAttachments(
 
   const versions = [
     await submittedAnswers(tx, applicationId, row.answers),
-    ...(replaced ? (await keptAnswers(tx, applicationId)).values() : []),
+    ...(replaced
+      ? [
+          ...(await keptAnswers(tx, applicationId)).values(),
+          ...(await unsentAnswers(tx, applicationId)).values(),
+        ]
+      : []),
   ].map((answers) => projectAnswers(definition, answers, 'staff'));
   return (await readAttachments(tx, applicationId, true)).filter((attachment) =>
     versions.some((shown) => {

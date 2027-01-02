@@ -50,7 +50,9 @@ which ways of reaching them.
 Mailings leave them out from then on. Emails they need, such as a decision or a
 receipt, still go to them. You can't undo it: only they can agree again, from
 their own account. If you merge their record into another, the stop holds for
-the record you keep. You need the right to change people's records.
+the record you keep, and nothing is sent to the other one. If you undo a merge,
+whatever they asked you to stop while the records were one holds for both. You
+need the right to change people's records.
 
 ## What it does not do yet
 

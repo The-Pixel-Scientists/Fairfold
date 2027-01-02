@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { randomUUID } from 'node:crypto';
+
 import {
   DummyDriver,
   Kysely,
@@ -131,6 +133,15 @@ describe('keptChanges, by column and value shape', () => {
         'grants.application_country.country_code': { before: [], after: [...after, 'work ZZ'] },
       }),
     ).toEqual({ 'grants.application_country.country_code': {} });
+  });
+
+  it('keeps the id of every record an agent’s call gave it, past 20, and nothing else (#1201)', () => {
+    const field = 'connect.agent_call.record_ids';
+    const ids = Array.from({ length: 50 }, () => randomUUID());
+    expect(keptChanges({ [field]: { after: ids } })).toEqual({ [field]: { after: ids } });
+    for (const after of [[...ids, randomUUID()], ['jane.smith@example.org']]) {
+      expect(keptChanges({ [field]: { after } })).toEqual({ [field]: {} });
+    }
   });
 
   it.each([

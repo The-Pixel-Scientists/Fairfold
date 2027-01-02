@@ -83,6 +83,27 @@ describe('your applications', () => {
     ).toHaveProperty('pathname', `/northfield/applications/${OTHER_APPLICATION_ID}/messages`);
   });
 
+  it('says that an offer was withdrawn, and not that something is due (#1210)', async () => {
+    stubApi({
+      ...signedIn,
+      [LIST]: applicationList(
+        summary({
+          status: 'awarded',
+          submittedAt: '2026-10-21T12:00:00.000Z',
+          outcome: {
+            result: 'accepted',
+            amount: { amountMinor: 1_000_000, currency: 'GBP' },
+            offerWithdrawn: true,
+          },
+        }),
+      ),
+    });
+    openPortal('/northfield/applications');
+
+    expect(await screen.findByText(/^We have withdrawn our offer of this grant/)).toBeTruthy();
+    expect(screen.queryByText(/was successful/)).toBeNull();
+  });
+
   it('shows an outcome only as the API sends it, once released', async () => {
     stubApi({
       ...signedIn,

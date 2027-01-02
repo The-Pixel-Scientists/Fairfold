@@ -4,7 +4,8 @@
 // autosave that says so). Answers are saved a moment after the last change, when
 // the page is left or hidden, and on demand. A failed save leaves the answers on
 // screen and tries again. A save based on old answers is refused with a 409:
-// saving stops until the person chooses to load the latest answers.
+// saving stops until the person chooses to load the latest answers. Where the
+// newer answers are ones this page sent, and only the reply was lost, saving goes on.
 //
 // What is typed and not yet saved is also kept in this window (party/drafts.ts),
 // so a session that ends does not lose it, with the saved version it was typed
@@ -15,7 +16,7 @@
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import type { Answers } from '@pixel-scientists/domain/forms';
-import { saveApplicationAnswers } from '@pixel-scientists/grants/contracts';
+import { getApplication, saveApplicationAnswers } from '@pixel-scientists/grants/contracts';
 import type { Application } from '@pixel-scientists/grants/contracts';
 import { useSession } from '@pixel-scientists/ui';
 import type { SaveState } from '@pixel-scientists/ui';
@@ -23,7 +24,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { callApi } from '../api.ts';
 import { useDraft } from '../party/drafts.ts';
-import { savable } from './form.ts';
+import { differentAnswers, savable } from './form.ts';
 import { trackSave } from './reads.ts';
 
 /** How long after the last change the answers are saved. */
@@ -81,10 +82,33 @@ export function useAutosave(application: Application): Autosave {
   });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const failures = useRef(0);
+  /** What was sent on top of the saved version with no answer, any of which may have gone in. */
+  const unanswered = useRef<readonly Answers[]>([]);
   const blocked = useRef(false);
   const closed = useRef(false);
   const queue = useRef(Promise.resolve(true));
   const { discard, follow } = draft;
+
+  /** Goes on from the saved answers where they are this page's own, whose answer was lost (#1225). */
+  async function savedHere(): Promise<boolean> {
+    if (unanswered.current.length === 0) return false;
+    const now = await callApi(getApplication, { params: { applicationId: id } }).catch(
+      () => undefined,
+    );
+    if (now === undefined || now.form.id !== form.id) return false;
+    const own = unanswered.current.some(
+      (sent) => differentAnswers(definition, sent, now.answers).size === 0,
+    );
+    if (!own) return false;
+    unanswered.current = [];
+    saved.current = {
+      answers: savable(definition, now.answers, {}).body,
+      version: now.answersVersion,
+      at: new Date(now.updatedAt),
+    };
+    follow(String(now.answersVersion));
+    return true;
+  }
 
   /** One save at a time, so each is based on the version the last one made. Never rejects. */
   async function send(): Promise<boolean> {
@@ -110,6 +134,7 @@ export function useAutosave(application: Application): Autosave {
         at: new Date(result.updatedAt),
       };
       failures.current = 0;
+      unanswered.current = [];
       follow(String(result.answersVersion));
       // Changes made while this was on its way are still to be saved.
       if (latest.current === sending) {
@@ -119,6 +144,7 @@ export function useAutosave(application: Application): Autosave {
       return true;
     } catch (error) {
       if (error instanceof ProblemError && error.status === 409) {
+        if (await savedHere()) return send();
         blocked.current = true;
         setStale(true);
         setStatus({ status: 'idle' });
@@ -128,6 +154,9 @@ export function useAutosave(application: Application): Autosave {
       // The session has ended. What was typed is kept in this window until they sign in again.
       if (error instanceof ProblemError && error.status === 401) {
         void refresh().catch(() => undefined);
+      }
+      if (error instanceof ProblemError && (error.status === 0 || error.status >= 500)) {
+        unanswered.current = [...unanswered.current, body];
       }
       if (!closed.current && worthRetrying(error)) {
         const wait = RETRY_DELAYS_MS[Math.min(failures.current, RETRY_DELAYS_MS.length - 1)];

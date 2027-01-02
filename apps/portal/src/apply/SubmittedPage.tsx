@@ -67,11 +67,14 @@ function Tick() {
 
 function Sent({ application }: { application: Application }) {
   const funder = useFunderName();
+  const { changesSentAt } = application;
   return (
     <div className="flex flex-col gap-6 rounded-lg border border-divider bg-surface p-6 shadow-(--shadow-raised) sm:p-8">
       <Tick />
       <p className="max-w-prose text-lg text-ink">
-        Thank you. {funder ?? 'The funder'} has received your application for {nameOf(application)}.
+        Thank you. {funder ?? 'The funder'} has received{' '}
+        {changesSentAt === undefined ? 'your application' : 'the changes to your application'} for{' '}
+        {nameOf(application)}.
       </p>
       <dl className="grid gap-x-8 gap-y-4 border-y border-divider py-5 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
@@ -82,11 +85,19 @@ function Sent({ application }: { application: Application }) {
         </div>
         {application.submittedAt !== null && (
           <div className="flex flex-col gap-1">
-            <dt className="text-sm font-medium text-muted">Sent</dt>
+            <dt className="text-sm font-medium text-muted">
+              {changesSentAt === undefined ? 'Sent' : 'First sent'}
+            </dt>
             <dd className="text-body text-ink">
               {dateAndTimeOf(application.submittedAt)}
               {application.late === true && ', marked as late because the deadline had passed'}
             </dd>
+          </div>
+        )}
+        {changesSentAt !== undefined && (
+          <div className="flex flex-col gap-1">
+            <dt className="text-sm font-medium text-muted">Changes sent</dt>
+            <dd className="text-body text-ink">{dateAndTimeOf(changesSentAt)}</dd>
           </div>
         )}
         <div className="flex flex-col gap-1">

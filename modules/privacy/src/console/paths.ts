@@ -41,3 +41,6 @@ export const requestFilePath = (requestId: string, fileId: string): string =>
 
 /** The file download route: a plain link, so the server's headers and audit apply. */
 export const downloadPath = (fileId: string): string => `${apiBasePath}/console/files/${fileId}`;
+
+/** A person's record in CRM. */
+export const crmPersonPath = (personId: string) => `/crm/people/${personId}`;

@@ -209,6 +209,26 @@ describe('unreleased decisions', () => {
     expect(fields.fieldIds).toContain('grants.decision.amount_minor');
   });
 
+  it('say that the offer was withdrawn since (#1207)', () => {
+    const rowsOf = (offerWithdrawn: boolean) => {
+      const decision = {
+        outcome: 'accepted',
+        amountMinor: '1500000',
+        released: true,
+        offerWithdrawn,
+      } as const;
+      const pack = [application({ decision })];
+      const model = buildModel(template, nonRecorder, pack, organisations, 'Europe/London');
+      const details = model.sections[0]?.blocks[0];
+      return details?.type === 'table' ? details.rows : [];
+    };
+    expect(rowsOf(true).slice(-2)).toEqual([
+      ['Amount', '£15,000'],
+      ['Offer', 'Withdrawn'],
+    ]);
+    expect(rowsOf(false).at(-1)).toEqual(['Amount', '£15,000']);
+  });
+
   it('show to everyone once released', () => {
     const model = buildModel(template, nonRecorder, [released], organisations, 'Europe/London');
     expect(text(model)).toContain('Accepted');

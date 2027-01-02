@@ -407,6 +407,11 @@ export const awardSchema = z.object({
   paidMinor: z.int(),
   /** What the grantee has paid back, voided repayments left out. */
   repaidMinor: z.int(),
+  /**
+   * What is still recorded as owed back on it in Payments, which a repayment pays off first. Only
+   * for somebody who may record one.
+   */
+  owedMinor: z.int().optional(),
   /** What the funder no longer owes: applied writebacks, and what closing released. */
   writtenBackMinor: z.int(),
   /**

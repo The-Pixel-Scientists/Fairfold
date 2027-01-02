@@ -37,6 +37,7 @@ import {
 import { checkSubjects, conflictsOn, decisionHandlers } from './decisions.ts';
 import {
   answersTo,
+  askedOn,
   commentsOn,
   inOrder,
   lockOpen,
@@ -331,6 +332,9 @@ export function proposalHandlers(deps: GovernanceDependencies) {
     const { outcome, decidedOn, otherVotes, conflictsConfirmed, reading } = input.body;
     const found = await lockOpen(deps, tx, proposalId, 'update');
     const board = await openBoard(deps, tx, found.board_id);
+    if (decidedOn < ((await askedOn(tx, 'id', proposalId)) ?? '')) {
+      throw field('decidedOn', governanceMessages.decidedBeforeAsked);
+    }
     const [answers, subjectIds] = await Promise.all([
       answersTo(tx, [found]),
       subjectIdsOf(tx, proposalId),

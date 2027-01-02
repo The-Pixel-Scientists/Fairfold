@@ -564,6 +564,7 @@ function Interviews({
         actions={
           write &&
           live &&
+          !vacancy.appliedMyself &&
           !changing && (
             <Button
               onClick={() => {
@@ -586,6 +587,10 @@ function Interviews({
               setChanging(false);
             }}
           />
+        ) : vacancy.appliedMyself ? (
+          <p className="text-body text-muted">
+            These are not shown to you, because you have applied for this job.
+          </p>
         ) : vacancy.questions.length === 0 ? (
           <p className="text-body text-muted">
             None yet. Asking everyone the same questions keeps interviews fair, and the panel sees
@@ -900,7 +905,8 @@ function VacancyView({ initial }: { initial: Vacancy }) {
       saved(outcome === 'approve' ? 'Your approval is recorded.' : 'It is not approved.')(decided);
     }
   };
-  const change = write && vacancy.status !== 'cancelled' && vacancy.status !== 'asked';
+  const change =
+    write && !vacancy.appliedMyself && vacancy.status !== 'cancelled' && vacancy.status !== 'asked';
   const next = nextFor(vacancy, now);
   const standing = vacancyStatusWords[vacancy.status];
   return (
@@ -918,7 +924,7 @@ function VacancyView({ initial }: { initial: Vacancy }) {
           { label: 'Vacancies', to: VACANCIES_PATH },
           { label: vacancy.title },
         ]}
-        actions={steps.map(([step, label], index) => (
+        actions={(vacancy.appliedMyself ? [] : steps).map(([step, label], index) => (
           <Button
             key={step}
             variant={
@@ -938,6 +944,12 @@ function VacancyView({ initial }: { initial: Vacancy }) {
       />
       <SaidNotice>{said}</SaidNotice>
       {next !== null && <Notice title={next.title}>{next.words}</Notice>}
+      {vacancy.appliedMyself && (
+        <Notice title="You have applied for this job">
+          Someone else has to look after it. You are not shown its candidates, its interview
+          questions or what the panel looks for.
+        </Notice>
+      )}
       {vacancy.hiddenFromMe && vacancy.applied > 0 && (
         <Notice title="Names are hidden from you">
           You are on the panel, and shortlisting is not finished. You see candidates by number until

@@ -129,6 +129,10 @@ export async function stubGovernance(
           },
         ],
       }),
+      [`GET /console/people/${PARTY}/same-person-records`]: ok({
+        records: [{ id: REQUEST, name: 'Amara Okafor', sameEmail: true, sameName: true }],
+        more: false,
+      }),
       [`GET /console/people/${PARTY}/erasure-preview`]: ok({
         onHold: false,
         kept: [],

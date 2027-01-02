@@ -93,6 +93,12 @@ export const revisionSchema = z.object({
       files: z.array(attachmentViewSchema),
     })
     .optional(),
+  /**
+   * Taken back with changes the applicant had not sent. `after` is then those changes, which are
+   * not part of the submission. Absent when there were none, or when they went into it, as they did
+   * before v1.2.4.
+   */
+  unsent: z.literal(true).optional(),
 });
 
 export type Revision = z.infer<typeof revisionSchema>;

@@ -19,7 +19,12 @@
 // `running` once the erasure is done: the status route reads the completed
 // event, since a finished request needs an output file (migration 0029).
 
-import { attempt, tenantRoleRows, type Transaction } from '@pixel-scientists/db';
+import {
+  attempt,
+  tenantRoleRows,
+  type ExpressionBuilder,
+  type Transaction,
+} from '@pixel-scientists/db';
 import { defineQueue, JobError, type JobErrorCode } from '@pixel-scientists/db/jobs';
 import { idSchema } from '@pixel-scientists/domain';
 import { funderRolesFrom, permissionsFor } from '@pixel-scientists/domain/platform';
@@ -31,6 +36,7 @@ import type { ErasureTarget } from '@pixel-scientists/party/server';
 import { z } from 'zod';
 
 import { recordAudit } from '../../audit/writer.ts';
+import { openTo } from '../../membership-status.ts';
 import { jobActor } from '../../worker/job-actor.ts';
 import type { ModuleJob } from '../../worker/registry.ts';
 import { linkSubjects, runErasure, type Contribution } from './registry.ts';
@@ -53,6 +59,18 @@ export interface ErasureDependencies {
 
 type Tables = Record<string, Record<string, unknown>>;
 
+/** That a membership lets its account in, somebody's who left the team and still uses the portal included. */
+export const stillOpen = (eb: ExpressionBuilder<Tables, 'app.membership'>) =>
+  eb.or([
+    eb('status', '<>', 'removed'),
+    openTo('portal')(
+      eb as unknown as ExpressionBuilder<
+        { 'app.membership': { roles: string[]; status: string } },
+        'app.membership'
+      >,
+    ),
+  ]);
+
 /** Whether a member of the tenant still holds one of these accounts: they are removed before the person is erased. */
 async function holdsMembership(
   tx: Transaction<unknown>,
@@ -64,7 +82,7 @@ async function holdsMembership(
     .selectFrom('app.membership')
     .select('id')
     .where('user_id', 'in', accountIds)
-    .where('status', '<>', 'removed')
+    .where(stillOpen)
     .executeTakeFirst();
   return held !== undefined;
 }

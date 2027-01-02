@@ -313,6 +313,8 @@ export const vacancySchema = z.object({
   needsApproval: z.boolean(),
   /** Whether who candidates are is hidden from the caller now, because they are shortlisting. */
   hiddenFromMe: z.boolean(),
+  /** Whether the caller has applied, so is not shown the questions or what the panel looks for. */
+  appliedMyself: z.boolean(),
   /** Whether nobody has applied, so it may be removed. */
   removable: z.boolean(),
   createdAt: timestampSchema,

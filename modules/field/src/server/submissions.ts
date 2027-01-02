@@ -8,7 +8,8 @@
 //
 // A waiting submission is compared with the record again each time it is
 // opened and when it is settled, so a person always decides on what the
-// record holds now. Its answers are deleted when it is settled.
+// record holds now. Its answers are deleted when it is settled, and any that
+// are not used go in the record's own history first.
 
 import {
   fieldRefusals,
@@ -34,7 +35,7 @@ import {
 import { answers as isAnswer, merge, sameAnswer } from './merge.ts';
 import { lockPacket, storedAnswers, type PacketParams } from './packets.ts';
 import { reachOf, type Reach } from './reach.ts';
-import type { FieldRecord } from './source.ts';
+import type { FieldRecord, FieldSource } from './source.ts';
 
 export interface SubmissionParams {
   readonly params: { readonly submissionId: string };
@@ -232,6 +233,7 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
     if (files.length > 0 && !(await deps.filesReady(tx, files, context.membership.id))) {
       throw deps.refuse(409, fieldRefusals.notReady);
     }
+    await source.check(tx, packet.record_id, body.answers);
 
     const { clean, additions, clashed } = merge({
       sha256: deps.sha256,
@@ -265,15 +267,19 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
         changed: [...Object.keys(held), ...Object.keys(additions)],
         clashed: [...clashed],
         photo_count: body.photos.length,
-        // A phone whose clock is ahead would put the visit in a month that has not come.
-        captured_at: eb.fn<Date>('least', [
-          eb.cast<Date>(eb.val(body.capturedAt), 'timestamptz'),
-          eb.fn<Date>('now', []),
+        // A phone's clock may be wrong either way (#1128, #1204): the work was finished
+        // after it was taken out and before it arrived.
+        captured_at: eb.fn<Date>('greatest', [
+          eb.cast<Date>(eb.val(packet.created_at), 'timestamptz'),
+          eb.fn<Date>('least', [
+            eb.cast<Date>(eb.val(body.capturedAt), 'timestamptz'),
+            eb.fn<Date>('now', []),
+          ]),
         ]),
       }))
       .returning(['id', 'captured_at'])
       .executeTakeFirstOrThrow();
-    const arrived = iso(capturedAt);
+    const captured = iso(capturedAt);
     // The digests stay while a clash waits, to be compared again when it is settled.
     await db
       .updateTable('field.packet')
@@ -291,9 +297,9 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
         'field.submission.record_id': { after: packet.record_id },
         'field.submission.status': { after: waits ? 'waiting' : 'applied' },
         'field.submission.photo_count': { after: body.photos.length },
-        ...(Date.parse(body.capturedAt) <= capturedAt.getTime()
+        ...(Date.parse(body.capturedAt) === capturedAt.getTime()
           ? {}
-          : { 'field.submission.captured_at': { before: body.capturedAt, after: arrived } }),
+          : { 'field.submission.captured_at': { before: body.capturedAt, after: captured } }),
       },
     });
     return detail(tx, context, await reachable(tx, context, id));
@@ -333,6 +339,20 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
       .execute();
   }
 
+  /** Keeps what the phone said and nobody used, in the record's own history. */
+  async function keepUnused(
+    tx: Tx,
+    context: Context,
+    source: FieldSource<Tx, Context>,
+    record: FieldRecord,
+    recordId: string,
+    unused: FieldAnswers,
+  ): Promise<void> {
+    const fields = record.fields.filter(({ id }) => id in unused);
+    if (fields.length === 0) return;
+    await source.keepUnused(tx, context, recordId, { fields, answers: unused });
+  }
+
   async function settleSubmission({
     tx,
     context,
@@ -353,6 +373,7 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
     const change: FieldAnswers = { ...clean };
     const keptPhone: string[] = [];
     const rewritten: string[] = [];
+    const unused: FieldAnswers = {};
     for (const id of clashed) {
       const choice = choices[id];
       const field = fields.get(id);
@@ -364,6 +385,7 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
       if (field === undefined || !isAnswer(field, choice.keep)) {
         throw deps.refuse(400, fieldRefusals.chooseAll);
       }
+      if (!sameAnswer(choice.keep, sent[id])) unused[id] = sent[id] ?? '';
       if (sameAnswer(choice.keep, now)) continue;
       change[id] = choice.keep;
       (sameAnswer(choice.keep, sent[id]) ? keptPhone : rewritten).push(id);
@@ -371,6 +393,7 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
     if (Object.keys(change).length > 0) {
       await source.change(tx, context, row.record_id, { answers: change, photos: [] });
     }
+    await keepUnused(tx, context, source, record, row.record_id, unused);
     await settle(tx, context, row, { status: 'applied', clashed, keptPhone, rewritten });
     await context.audit.record({
       action: 'field.submission.settled',
@@ -387,8 +410,17 @@ export function submissionHandlers<Context extends FieldContext>(deps: FieldDepe
   }
 
   async function discardSubmission({ tx, context, input }: Args<Context, SubmissionParams>) {
-    const { row } = await reachable(tx, context, input.params.submissionId, true);
+    const { row, source } = await reachable(tx, context, input.params.submissionId, true);
     if (row.status !== 'waiting') throw deps.refuse(409, fieldRefusals.settled);
+    const record = await source.read(tx, row.record_id);
+    if (record !== null) {
+      const sent = storedAnswers(row.answers);
+      const { clean, clashed } = await compare(tx, row, record);
+      const unused = Object.fromEntries(
+        Object.entries(sent).filter(([id]) => id in clean || clashed.includes(id)),
+      );
+      await keepUnused(tx, context, source, record, row.record_id, unused);
+    }
     await settle(tx, context, row, {
       status: 'discarded',
       clashed: row.clashed,

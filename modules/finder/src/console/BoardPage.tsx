@@ -14,9 +14,9 @@ import {
 } from '@pixel-scientists/ui';
 import { useId, useState } from 'react';
 
-import type { BidSummary, Board } from '../contracts/index.ts';
+import type { Bid, BidSummary, Board } from '../contracts/index.ts';
 import { options } from './Fields.tsx';
-import { loadBoard, loadOwners } from './loaders.ts';
+import { loadBid, loadBoard, loadOwners } from './loaders.ts';
 import { MoveBidDialog } from './MoveBidDialog.tsx';
 import { Gate, RowButton, Said } from './Page.tsx';
 import { MissingRates, NextDate } from './parts.tsx';
@@ -101,6 +101,23 @@ function BoardColumn({
   );
 }
 
+/** The board shows a little of each bid, and a move needs all of it as it is now. */
+function MoveCard({
+  bidId,
+  ...rest
+}: {
+  bidId: string;
+  onClose: () => void;
+  onSaved: (bid: Bid) => void;
+}) {
+  const { state, retry } = useLoad(loadBid, bidId);
+  return (
+    <WhenLoaded state={state} label="Loading the bid" retry={retry}>
+      {(bid) => <MoveBidDialog bid={bid} {...rest} />}
+    </WhenLoaded>
+  );
+}
+
 function Page() {
   const write = useCan('finder.bids.manage');
   const [owner, setOwner] = useState('');
@@ -158,8 +175,9 @@ function Page() {
         }
       </WhenLoaded>
       {moving !== null && (
-        <MoveBidDialog
-          bid={moving}
+        <MoveCard
+          key={moving.id}
+          bidId={moving.id}
           onClose={() => {
             setMoving(null);
           }}

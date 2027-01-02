@@ -435,7 +435,7 @@ export const peopleCompositionAt =
         route(routes.changeInterview, handlers.changeInterview, changeOf('people.slot', 'slotId')),
         route(routes.removeInterview, handlers.removeInterview),
         route(routes.bookInterview, handlers.bookInterview),
-        route(routes.recordInterview, handlers.recordInterview),
+        route(routes.recordInterview, handlers.recordInterview, changeOf('people.slot', 'slotId')),
 
         route(routes.listMyScoring, handlers.listMyScoring),
         route(routes.getScoring, handlers.getScoring),

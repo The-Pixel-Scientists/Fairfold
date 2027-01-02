@@ -332,6 +332,7 @@ export function mergeHandlers(deps: CrmDependencies) {
       loserId: merge.loser_id,
       survivorId: holder,
       kind: merge.kind,
+      mergedAt: merge.merged_at,
       loserStatus,
       rows: rows.map((row) => ({
         module: row.module,

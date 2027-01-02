@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- "Awarded" and "Awarded by programme" count nothing for an offer that was
+  withdrawn. The starter dashboards leave it out too, except for what was paid on it.
+
 ## v1.2.3
 
 ### Fixed

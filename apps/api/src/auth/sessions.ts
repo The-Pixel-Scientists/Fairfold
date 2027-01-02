@@ -308,13 +308,13 @@ export async function revoke(trx: Transaction<unknown>, tokenHash: Buffer): Prom
 }
 
 /**
- * Revoke every live session of a user, or those active in one tenant, in
+ * Revoke every live session of a user, or those active in one tenant or app, in
  * `trx`, as app_auth. It locks the user first, so no session is being issued
  * meanwhile.
  */
 export async function revokeAll(
   trx: Transaction<unknown>,
-  target: { readonly userId: string; readonly tenantId?: string },
+  target: { readonly userId: string; readonly tenantId?: string; readonly app?: App },
 ): Promise<number> {
   await lockUser(trx, target.userId, 'update');
   let query = trx
@@ -324,6 +324,7 @@ export async function revokeAll(
     .where('user_id', '=', target.userId)
     .where('revoked_at', 'is', null);
   if (target.tenantId !== undefined) query = query.where('active_tenant_id', '=', target.tenantId);
+  if (target.app !== undefined) query = query.where('app', '=', target.app);
   const result = await query.executeTakeFirst();
   return Number(result.numUpdatedRows);
 }

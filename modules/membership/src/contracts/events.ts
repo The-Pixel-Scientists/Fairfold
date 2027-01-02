@@ -104,6 +104,8 @@ export const memberEventSchema = z.object({
   bookings: z.array(eventBookingSchema),
   /** When it last changed, for a save made from an older copy (ADR 0089). */
   updatedAt: timestampSchema,
+  /** The same for who came, which is saved by itself. */
+  attendanceUpdatedAt: timestampSchema,
 });
 
 export type MemberEvent = z.infer<typeof memberEventSchema>;

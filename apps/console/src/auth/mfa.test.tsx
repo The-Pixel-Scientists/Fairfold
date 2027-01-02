@@ -31,7 +31,8 @@ describe('set up an authenticator app', () => {
     expect(
       screen.getByRole('link', { name: 'Open in your authenticator app' }).getAttribute('href'),
     ).toBe(URI);
-    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getByText(/save your backup codes/)).toBeTruthy();
     expect(screen.getByLabelText('Code from your app').getAttribute('autocomplete')).toBe(
       'one-time-code',
     );

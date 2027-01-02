@@ -90,8 +90,9 @@ export async function toMember(tx: TenantTransaction, row: MembershipRow): Promi
 }
 
 /**
- * The pending invitations that have not expired, oldest first. One whose
- * sender may no longer invite is marked as ended, as accepting it is refused.
+ * The pending invitations, oldest first. One that ran out is marked as
+ * expired, so the team sees that the person never joined (#1203), and one
+ * whose sender may no longer invite as ended: accepting either is refused.
  */
 export async function pendingInvitations(tx: TenantTransaction): Promise<Invitation[]> {
   const rows = await teamTables(tx)
@@ -99,8 +100,8 @@ export async function pendingInvitations(tx: TenantTransaction): Promise<Invitat
     .leftJoin('app.membership as m', 'm.id', 'i.created_by')
     .select(['i.id', 'i.email', 'i.roles', 'i.expires_at', 'i.created_by'])
     .select(['m.roles as sender_roles', 'm.status as sender_status'])
+    .select((eb) => eb('i.expires_at', '<=', eb.fn<Date>('now')).as('expired'))
     .where('i.status', '=', 'pending')
-    .where((eb) => eb('i.expires_at', '>', eb.fn<Date>('now')))
     .orderBy('i.created_at')
     .orderBy('i.id')
     .execute();
@@ -114,6 +115,7 @@ export async function pendingInvitations(tx: TenantTransaction): Promise<Invitat
     mayInvite({ roles: row.sender_roles ?? [], status: row.sender_status ?? 'removed' })
       ? {}
       : { ended: true }),
+    ...(row.expired ? { expired: true } : {}),
   }));
 }
 

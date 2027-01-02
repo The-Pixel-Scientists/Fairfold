@@ -3,6 +3,7 @@
 // A fund held for a donor: what is left and how much of it is capital, what
 // was charged and what its investments did, and the charges it is under.
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -28,6 +29,7 @@ import {
   ok,
   open,
   refused,
+  refusedOnce,
   rule,
   RULE,
   session,
@@ -553,6 +555,33 @@ describe('the charges on a fund', () => {
     );
     expect(await screen.findByText('Administration goes on.')).toBeTruthy();
     expect(sent.to(end)).toEqual([{ endsOn: '2026-12-31' }, { endsOn: null }]);
+  });
+
+  it('is not ended or let go on from a copy somebody has changed since (#1213)', async () => {
+    const end = `POST /funds/${COAST}/charges/${FUND_CHARGE}/end`;
+    const openedAt: (string | null)[] = [];
+    const first = fundCharge({ endsOn: '2026-12-31' });
+    const newer = fundCharge({ endsOn: '2027-03-31', updatedAt: '2026-12-02T09:00:00.000Z' });
+    let list = fundCharges({ charges: [first] });
+    stubFetch({
+      ...page(),
+      [charges]: () => ok(list),
+      [end]: refusedOnce(openedAt, fundCharges({ charges: [newer] })),
+    });
+    open(`/funds/${COAST}`, manager);
+    await userEvent.click(await screen.findByRole('button', { name: /^Let it go on/ }));
+    list = fundCharges({ charges: [newer] });
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.click(dialog.getByRole('button', { name: 'Let it go on' }));
+    expect((await screen.findAllByText(staleProblem.detail)).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/^It no longer ends on 31 March 2027/)).toBeTruthy();
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Change the last day/ }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'End charge' }),
+    );
+    expect(await screen.findByText('Last day for Administration saved.')).toBeTruthy();
+    expect(openedAt).toEqual([first.updatedAt, newer.updatedAt]);
   });
 
   it('leads to where a charge is added when there is none to put on it', async () => {

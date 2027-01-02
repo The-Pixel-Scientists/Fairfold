@@ -419,7 +419,11 @@ export function portalHandlers(deps: PeopleDependencies) {
     if (referee === undefined) throw deps.notFound();
     if (referee.asked) throw refuse('refereeAsked');
     // Recorded first, so the event finds whose it was.
-    await context.audit.record({ action: 'people.named_referee.removed', entityId: refereeId });
+    await context.audit.record({
+      action: 'people.named_referee.removed',
+      entityId: refereeId,
+      changes: { 'people.named_referee.candidate_id': { before: candidateId } },
+    });
     await peopleDb(tx).deleteFrom('people.named_referee').where('id', '=', refereeId).execute();
     return toMine(tx, await own(tx, context, candidateId));
   }
@@ -509,7 +513,11 @@ export function portalHandlers(deps: PeopleDependencies) {
       .where('file_id', '=', fileId)
       .executeTakeFirst();
     if (document === undefined) throw deps.notFound();
-    await context.audit.record({ action: 'people.document.removed', entityId: document.id });
+    await context.audit.record({
+      action: 'people.document.removed',
+      entityId: document.id,
+      changes: { 'people.document.candidate_id': { before: candidateId } },
+    });
     await db.deleteFrom('people.document').where('id', '=', document.id).execute();
     return undefined;
   }

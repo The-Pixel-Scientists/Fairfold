@@ -28,7 +28,13 @@ export const countBackupCodes = defineRoute({
   path: '/auth/backup-codes',
   summary: 'Read how many backup codes you have left',
   session: 'complete',
-  responses: { 200: z.object({ remaining: z.int().min(0).max(10) }) },
+  responses: {
+    200: z.object({
+      remaining: z.int().min(0).max(10),
+      /** They have no authenticator app here for codes to stand in for, so none can be made. */
+      noAuthenticator: z.literal(true).optional(),
+    }),
+  },
 });
 
 export const verifyBackupCode = defineRoute({

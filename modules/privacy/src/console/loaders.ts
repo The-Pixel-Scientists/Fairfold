@@ -3,7 +3,7 @@
 // What the privacy screens read from the API besides their own routes.
 
 import { call } from '@pixel-scientists/domain/api';
-import { getPerson } from '@pixel-scientists/party/contracts';
+import { getPerson, listSamePersonRecords } from '@pixel-scientists/party/contracts';
 
 import { listRequestColleagues } from '../contracts/index.ts';
 
@@ -20,3 +20,7 @@ export const loadPersonName = (personId: string) =>
     ({ givenName, familyName }) => [givenName, familyName].filter(Boolean).join(' ') || null,
     () => null,
   );
+
+/** Other records that may be the same person's, which an export or an erasure would not reach. */
+export const loadOtherRecords = (personId: string) =>
+  call(listSamePersonRecords, { params: { personId } });

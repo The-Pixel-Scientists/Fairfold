@@ -42,8 +42,8 @@ export function StopPhone({
       <form id="stop-phone" noValidate onSubmit={form.onSubmit} className="flex flex-col gap-3">
         <p className="text-body text-ink">
           <strong className="font-semibold">A phone with no signal cannot be reached.</strong> It
-          deletes what it holds the next time it is online with its member signed in. Until then its
-          passcode protects it.
+          deletes what it holds the next time it is opened with a signal. Until then its passcode
+          protects it.
           {device.recordsOut > 0 &&
             ` ${counted(device.recordsOut, 'record is', 'records are')} out on it now.`}
         </p>

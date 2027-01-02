@@ -51,7 +51,8 @@ const PASSWORD_BREACHED =
  * Make the user an applicant in the tenant, as app_api, unless they hold a
  * membership there. One that ended when their record was erased (ADR 0027)
  * opens again, so they can apply afresh; one that ever held another role
- * does not, since only an administrator lets staff back in.
+ * does not, since only an administrator lets staff back in. An applicant who
+ * left the team is still one (membership-status.ts), so nothing is opened.
  */
 export async function joinAsApplicant(
   deps: RouteDependencies,

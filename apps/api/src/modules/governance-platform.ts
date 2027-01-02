@@ -20,6 +20,7 @@ import { peopleByUserIds, personAccounts } from '@pixel-scientists/party/server'
 import { recordAudit } from '../audit/writer.ts';
 import type { MemberContext } from '../context.ts';
 import type { TenantTransaction } from '../database.ts';
+import { openTo } from '../membership-status.ts';
 import { membersWith } from '../platform/members.ts';
 import { memberNames } from '../platform/members/names.ts';
 import { tasksPlatform } from '../platform/tasks/index.ts';
@@ -48,15 +49,15 @@ const TRUSTEE = 'trustee' satisfies Role;
 async function members(tx: TenantTransaction): Promise<MemberLabel[]> {
   const rows = await tables(tx)
     .selectFrom('app.membership')
-    .select(['id', 'user_id', 'roles'])
-    .where('status', '=', 'active')
+    .select(['id', 'user_id', 'roles', 'status'])
+    .where(openTo('portal'))
     .orderBy('id')
     .execute();
   const labelled = rows
     .map((row) => ({
       id: row.id,
       userId: row.user_id,
-      staff: row.roles.some((role) => isRoleOf(role, 'console')),
+      staff: row.status === 'active' && row.roles.some((role) => isRoleOf(role, 'console')),
       trustee: row.roles.includes(TRUSTEE),
     }))
     .filter(({ staff, trustee }) => staff || trustee);
@@ -144,14 +145,14 @@ function trustees(mail: Mail): GovernanceDependencies['trustees'] {
   };
 }
 
-/** The active membership of an account at the transaction's tenant. */
+/** An account's membership at the transaction's tenant, while it opens the portal. */
 const activeMembership = async (tx: TenantTransaction, userId: string): Promise<string | null> =>
   (
     await tables(tx)
       .selectFrom('app.membership')
       .select('id')
       .where('user_id', '=', userId)
-      .where('status', '=', 'active')
+      .where(openTo('portal'))
       .executeTakeFirst()
   )?.id ?? null;
 

@@ -64,7 +64,7 @@ import { asMigratorIn, insertRow } from '../../../packages/db/test/tenants.ts';
 import { workerModuleJobs } from '../src/worker/module-jobs.ts';
 import { addActor, type Actor } from './approvals-support.ts';
 import { switchModule } from './modules-on.ts';
-import { expectChecksItsCopy, savingFrom } from './opened-at.ts';
+import { expectChecksItsCopy, expectRecordChanged, savingFrom } from './opened-at.ts';
 import {
   answer,
   rowsOf,
@@ -787,6 +787,20 @@ describe('campaigns and asks', () => {
       assigneeId: fundraiser.membershipId,
     });
     expect(tasks.tasks.map(({ title }) => title)).toEqual(['Ring the trust']);
+    // From a page opened before that, a move is refused and nothing of it is written (#1213).
+    await expectRecordChanged(
+      t.send(
+        fundraiser,
+        'POST',
+        `/console/fundraising-asks/${ask.id}/move`,
+        { stageKey: 'asked' },
+        'console',
+        null,
+        randomUUID(),
+        { 'opened-at': ask.updatedAt },
+      ),
+    );
+    expect((await get<Ask>(`/fundraising-asks/${ask.id}`)).likelihood).toBe(60);
     const won = await post<Ask>(`/fundraising-asks/${ask.id}/move`, { stageKey: 'won' });
     expect(won).toMatchObject({ closedOn: inDays(0), late: false, stage: { outcome: 'won' } });
     const gift = await aGift(trust, { askId: ask.id, amountMinor: 4_000_000 });

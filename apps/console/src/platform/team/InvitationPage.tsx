@@ -7,6 +7,11 @@
 // they come back to this tab it reads the session again, and once they are
 // signed in, one button spends it. The token is never stored, so a closed
 // tab means opening the link again.
+//
+// An invitation is accepted in a session of its own organisation, which the
+// address names. Somebody signed in at another is told so and offered to sign
+// out, and somebody already in the team is led to it (#1200). The server
+// refuses every other token alike, so the page then says what can be wrong.
 
 import { ProblemError } from '@pixel-scientists/domain/api';
 import { acceptInvitation, tokenSchema } from '@pixel-scientists/domain/auth';
@@ -22,11 +27,14 @@ import {
   useSubmit,
 } from '@pixel-scientists/ui';
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { callApi } from '../../api.ts';
 import { AuthFrame } from '../../auth/AuthFrame.tsx';
 import { SessionFailed } from '../../auth/SessionFailed.tsx';
 import { useFragmentToken } from '../../auth/useFragmentToken.ts';
+import { FunderList } from '../../shell/FunderList.tsx';
+import { useTenantSlug } from '../../tenant.ts';
 import { useTenantLook } from '../settings/look.tsx';
 
 const again =
@@ -48,20 +56,67 @@ function useReadOnReturn(reload: () => void, waiting: boolean) {
   }, [reload, waiting]);
 }
 
-/** Takes focus when it appears, so a refused token is announced where the Accept button was. */
-function NotValid() {
+/** Takes focus when it appears, so what happened is announced where the Accept button was. */
+function Outcome({ title, children }: { title: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
   }, []);
   return (
     <>
-      <PageHeading ref={heading}>This invitation link is not valid</PageHeading>
-      <p className="text-body text-muted">
-        It may have been used already, or it may have run out. Ask the person who invited you for a
-        new invitation.
-      </p>
+      <PageHeading ref={heading}>{title}</PageHeading>
+      {children}
     </>
+  );
+}
+
+/** A link with no token in it, or one cut short. */
+function NotValid() {
+  return (
+    <Outcome title="This invitation link is not valid">
+      <p className="text-body text-muted">
+        Part of the address is missing. Open the link in your invitation email again. If it still
+        does not work, ask the person who invited you for a new invitation.
+      </p>
+    </Outcome>
+  );
+}
+
+function SignOut({ primary = false }: { primary?: boolean }) {
+  const { signOut } = useSession();
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        variant={primary ? 'primary' : 'secondary'}
+        onClick={() => {
+          void signOut().catch(() => undefined);
+        }}
+      >
+        Sign out
+      </Button>
+    </div>
+  );
+}
+
+const Strong = ({ children }: { children: ReactNode }) => (
+  <strong className="font-medium text-ink">{children}</strong>
+);
+
+/** The server says no more than that it was refused, so this says each thing it can be. */
+function Refused({ email, team }: { email: string; team: string }) {
+  return (
+    <Outcome title="You cannot accept this invitation">
+      <p className="text-body text-muted">
+        You are signed in as <Strong>{email}</Strong>. An invitation works only for the address it
+        was sent to, and only when you sign in at {team}. If either is different, sign out, then
+        sign in from this page.
+      </p>
+      <p className="text-body text-muted">
+        If both are right, the invitation has run out, was cancelled or has been used. Ask the
+        person who invited you for a new one.
+      </p>
+      <SignOut />
+    </Outcome>
   );
 }
 
@@ -126,7 +181,12 @@ function Invitation({ token }: { token: string | null }) {
   const signedIn = state.status === 'ready' && state.session.mfa === 'complete';
   useReadOnReturn(reload, state.status !== 'loading' && !signedIn);
 
-  if (token === null || !tokenSchema.safeParse(token).success || refused) return <NotValid />;
+  const slug = useTenantSlug();
+  const team = tenant?.name ?? slug;
+  // Signing out starts again, with the same link.
+  if (refused && state.status === 'signed-out') setRefused(false);
+
+  if (token === null || !tokenSchema.safeParse(token).success) return <NotValid />;
 
   if (state.status === 'loading') {
     return (
@@ -140,6 +200,41 @@ function Invitation({ token }: { token: string | null }) {
     return <SessionFailed busy={state.busy} onRetry={reload} />;
   }
   if (state.status === 'ready' && state.session.mfa === 'complete') {
+    const { user, activeMembership, memberships } = state.session;
+    const joined = memberships.find((membership) => membership.tenant.slug === slug);
+    if (joined !== undefined) {
+      return (
+        <Outcome title={`You are in the ${joined.tenant.name} team`}>
+          <p className="text-body text-muted">
+            You have already joined, so there is nothing left to accept.
+          </p>
+          {joined.id === activeMembership?.id ? (
+            <div className="flex flex-wrap gap-2">
+              <Link to="/" className={buttonClassName('primary')}>
+                Open the console
+              </Link>
+            </div>
+          ) : (
+            <FunderList memberships={[joined]} />
+          )}
+        </Outcome>
+      );
+    }
+    if (activeMembership !== null) {
+      return (
+        <>
+          <PageHeading>Join {team}</PageHeading>
+          <p className="text-body text-muted">
+            This invitation is to join <Strong>{team}</Strong>, and you are signed in at{' '}
+            <Strong>{activeMembership.tenant.name}</Strong> as <Strong>{user.email}</Strong>. To
+            accept it, sign out, then sign in from this page with the address the invitation was
+            sent to.
+          </p>
+          <SignOut primary />
+        </>
+      );
+    }
+    if (refused) return <Refused email={user.email} team={team} />;
     return (
       <Accept
         token={token}

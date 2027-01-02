@@ -28,6 +28,7 @@ export { agentHandlers, agentToolChange } from './agents.ts';
 export { DRAFT_TOOL, draftHandlers, type DraftOutcome } from './drafts.ts';
 export {
   OVER_LIMIT,
+  agentCallsById,
   grantHandlers,
   type AgentCaller,
   type CallRecord,

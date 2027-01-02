@@ -69,6 +69,8 @@ export const governanceMessages = {
   wording: 'Enter the wording, or add a file.',
   effectiveOn: 'Enter the date it takes effect, on or after the date it was approved.',
   approvedOn: 'Enter the date it was approved, today or earlier.',
+  approvedBeforeLast:
+    'The version this one replaces was approved after that date. Enter the same date or a later one.',
   decision: 'Choose a decision recorded by the group that approves this policy.',
   policyFile: 'Upload the file again. It could not be found, or another version uses it.',
   incidentTitle: 'Enter what happened in a few words.',
@@ -82,6 +84,8 @@ export const governanceMessages = {
   proposalTitle: 'Enter what the group is asked to decide, in a few words.',
   proposalText: 'Enter what members need to know to decide.',
   closesOn: 'Enter a day to answer by that is today or later.',
+  decidedBeforeAsked:
+    'The group was asked after that date. Enter the day it was asked or a later one.',
   comment: 'Enter what you want to say.',
   yourVote: 'Choose how you vote.',
   answerWarn:

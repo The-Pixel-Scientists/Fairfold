@@ -28,6 +28,8 @@ type KeyTables = {
     state: Generated<'in_progress' | 'completed'>;
     status: number | null;
     created_id: string | null;
+    /** When the transaction that used it began, which is also when the rows it wrote were changed. */
+    created_at: Generated<Date>;
   };
 };
 
@@ -163,4 +165,26 @@ export async function withIdempotencyKey<T>(
   if (stored === undefined || stored.state !== 'completed') throw inProgress();
   if (!stored.request_hash.equals(hash)) throw reused();
   return replay(stored.created_id);
+}
+
+/** When each of a member's requests to a route went in, by its key. One that did not has no time. */
+export async function keysUsedAt(
+  tx: TenantTransaction,
+  {
+    membershipId,
+    routeId,
+    keys,
+  }: { readonly membershipId: string; readonly routeId: string; readonly keys: readonly string[] },
+): Promise<readonly Date[]> {
+  const rows = await tx
+    .$extendTables<KeyTables>()
+    .selectFrom('app.idempotency_key')
+    .select('created_at')
+    .where('tenant_id', '=', (eb) => eb.fn<string>('app.current_tenant_id', []))
+    .where('membership_id', '=', membershipId)
+    .where('route_id', '=', routeId)
+    .where('key', 'in', keys)
+    .where('state', '=', 'completed')
+    .execute();
+  return rows.map((row) => row.created_at);
 }

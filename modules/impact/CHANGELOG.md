@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- Putting a framework's outcomes or indicators in a new order is in the audit log,
+  with the order before.
+
 ## v1.2.3
 
 ### Fixed

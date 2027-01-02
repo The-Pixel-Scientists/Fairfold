@@ -45,6 +45,7 @@ import {
   type ProgrammeApi,
 } from './programme-api.ts';
 import { addMember, events, type Member } from './settings-api.ts';
+import { expectRecordChanged } from './opened-at.ts';
 import { expectLooksMissing } from './support.ts';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -194,6 +195,25 @@ describe('risks', () => {
       (row) => row.entity_id === risk.id,
     );
     expect(JSON.stringify(event?.changes)).not.toContain('signatories');
+  });
+
+  it('are not judged again from a copy that somebody has reviewed since (#1213)', async () => {
+    const risk = await aRisk();
+    const review = (openedAt: string, impact: number) =>
+      t.send(
+        t.managerA,
+        'POST',
+        `${RISKS}/${risk.id}/review`,
+        { likelihood: 2, impact, note: '', nextReviewOn: null },
+        'console',
+        null,
+        randomUUID(),
+        { 'opened-at': openedAt },
+      );
+    const first = await answer<Risk>(review(risk.updatedAt, 4));
+    await expectRecordChanged(review(risk.updatedAt, 1));
+    expect(await answer<Risk>(send('GET', `${RISKS}/${risk.id}`))).toEqual(first);
+    expect(await answer<Risk>(review(first.updatedAt, 1))).toMatchObject({ score: 2 });
   });
 
   it('are listed highest first, filtered, and counted for the picture', async () => {
@@ -362,6 +382,25 @@ describe('policies', () => {
     expect(next).toMatchObject({ draft: 2, inForce: { number: 1 } });
     const dropped = await answer<Policy>(send('DELETE', `${POLICIES}/${id}/draft`));
     expect(dropped.versions.map(({ number }) => number)).toEqual([1]);
+  });
+
+  it('take no version approved before the one it replaces (#1222)', async () => {
+    const { id } = await aPolicy();
+    await answer(
+      send('PUT', `${POLICIES}/${id}/draft`, { body: 'Three do.', fileId: null, changeNote: '' }),
+    );
+    const approve = (on: string) =>
+      send('POST', `${POLICIES}/${id}/approve`, {
+        approvedOn: on,
+        effectiveOn: on,
+        decisionId: null,
+      });
+    const early = await answer<Problem>(approve('2026-11-30'), 400);
+    expect(early.errors?.[0]).toEqual({
+      field: 'body.approvedOn',
+      message: governanceMessages.approvedBeforeLast,
+    });
+    expect(await answer<Policy>(approve('2026-12-01'))).toMatchObject({ inForce: { number: 2 } });
   });
 
   it('are read by the people asked, once each, and only the version in force', async () => {
@@ -596,7 +635,7 @@ describe("a trustee's own pages", () => {
 
   it('open by invitation to the address it was sent to, once, and close when access ends', async () => {
     const email = `mary-${randomUUID()}@example.org`;
-    const { person, account } = await setUp(email);
+    const { person, account, own } = await setUp(email);
     expect(await standing(person)).toMatchObject({ status: 'none', confirmationDue: true });
     const invite = { personId: person, email };
     // Letting someone in asks for a fresh sign-in, and only administrators may.
@@ -630,6 +669,19 @@ describe("a trustee's own pages", () => {
     expect(
       await answer<TrusteeHome>(send('GET', '/portal/board', undefined, account)),
     ).toMatchObject({ boards: [{ role: 'Trustee' }], upcoming: [{ title: 'Quarterly meeting' }] });
+    // Leaving the team, which they were in as well, leaves their board pages (#1199).
+    const setTo = (status: string, roles: string[]) =>
+      rowsOf(
+        t.tenantA,
+        'UPDATE app.membership SET status = $2, roles = $3 WHERE id = $1 RETURNING 1',
+        [account.membershipId, status, roles],
+      );
+    for (const status of ['suspended', 'removed']) {
+      await setTo(status, ['applicant', 'trustee', 'reviewer']);
+      await answer(send('GET', '/portal/board', undefined, account));
+      await answer(send('GET', `/portal/board/meetings/${own.id}`, undefined, account));
+    }
+    await setTo('active', ['applicant', 'trustee']);
     const access = await standing(person);
     expect(access).toMatchObject({ status: 'active' });
     await answer(stepped('POST', `${ACCESS}/${access?.accessId ?? ''}/end`));

@@ -84,6 +84,8 @@ export const passportRefusals = {
   decided: 'This request has already been answered.',
   requestClosed: 'The funder has closed this request, or its last day has passed.',
   stopped: 'You have stopped sharing with this funder. Allow them again first.',
+  shareMoved:
+    'What goes has changed since you opened this page. Reload it and check what they will get before you approve.',
   nothingChosen: 'Choose at least one section or document to share.',
   neededMissing:
     'Choose a document for each one the funder needs, or answer that you do not have it.',

@@ -43,6 +43,39 @@ const METHOD = 'sha256_rank_v1';
 /** Still with the member or with staff, and so not decided. */
 const UNDECIDED: readonly ReviewStatus[] = ['asked', 'sent', 'returned'];
 
+/**
+ * When the decision on one member in a review last changed, for refusing one
+ * made from an older copy of it (ADR 0089). It locks in the order the
+ * decision does.
+ */
+export async function reviewDecisionChange(
+  tx: Tx,
+  reviewId: string,
+  memberId: string,
+): Promise<Date | null> {
+  const db = membershipDb(tx);
+  await db
+    .selectFrom('membership.review')
+    .select('id')
+    .where('id', '=', reviewId)
+    .forUpdate()
+    .execute();
+  await db
+    .selectFrom('membership.member')
+    .select('id')
+    .where('id', '=', memberId)
+    .forUpdate()
+    .execute();
+  const row = await db
+    .selectFrom('membership.review_member')
+    .select('updated_at')
+    .where('review_id', '=', reviewId)
+    .where('member_id', '=', memberId)
+    .forUpdate()
+    .executeTakeFirst();
+  return row?.updated_at ?? null;
+}
+
 export function reviewHandlers(deps: MembershipDependencies) {
   const { refuse, field, now, today: todayFor } = helpers(deps);
   const reads = memberReads(deps);
@@ -135,6 +168,7 @@ export function reviewHandlers(deps: MembershipDependencies) {
         'rm.note',
         'rm.decided_at',
         'rm.decided_by',
+        'rm.updated_at',
       ])
       .where('rm.review_id', '=', reviewId)
       .orderBy('rm.rank')
@@ -183,6 +217,7 @@ export function reviewHandlers(deps: MembershipDependencies) {
         decidedAt: isoOrNull(member.decided_at),
         sentBack: sentBack.get(member.id) ?? null,
         pointedOut: pointedOut.get(member.member_id) ?? [],
+        updatedAt: member.updated_at.toISOString(),
       })),
     };
   }

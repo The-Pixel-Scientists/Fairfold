@@ -63,6 +63,27 @@ describe('the record history panel', () => {
     );
   });
 
+  it('does not say a field changed for an answer from a phone that nobody used', async () => {
+    const [event] = page.events;
+    if (event === undefined) throw new Error('No event.');
+    const unused = {
+      ...event,
+      action: 'assure.visit.phone_answers_not_used',
+      changes: { 'assure.monitoring_visit.findings': { before: 'Open and busy.' } },
+    };
+    render(
+      <RecordHistory
+        load={() => Promise.resolve({ events: [unused], nextCursor: null })}
+        what="this visit"
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Show the history' }));
+    expect(await screen.findByText('Visit phone answers not used')).toBeTruthy();
+    expect(screen.getByText('Open and busy.').parentElement?.textContent).toBe(
+      'Findings: Open and busy.',
+    );
+  });
+
   it('shows amounts as money, in the currency of the event or else of the record (#1076)', async () => {
     const [event] = page.events;
     if (event === undefined) throw new Error('No event.');

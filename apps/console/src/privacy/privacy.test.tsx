@@ -75,6 +75,10 @@ const member = (permissions: string[]) => ({
       updatedAt: '2026-10-01T09:00:00.000Z',
     },
   },
+  [`GET /console/people/${person.id}/same-person-records`]: {
+    status: 200,
+    body: { records: [], more: false },
+  },
 });
 
 const detail = (changes: Record<string, unknown> = {}) => ({
@@ -486,6 +490,27 @@ describe('the privacy screens', () => {
         stopMarketing: true,
       });
     });
+  });
+
+  it('names another record that may be the same person before an erasure (#1227)', async () => {
+    stubApi({
+      ...member([...everything, 'crm.records.read']),
+      ...detail(),
+      [`GET /console/people/${person.id}/same-person-records`]: {
+        status: 200,
+        body: {
+          records: [{ id: uid(9), name: 'S Patel', sameEmail: true, sameName: false }],
+          more: false,
+        },
+      },
+    });
+    openConsole(`/northfield/privacy?view=request&id=${uid(2)}`);
+
+    expect(await screen.findByText('They may have another record with you')).toBeTruthy();
+    expect(screen.getByText(/An erasure reaches this record only/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'S Patel' }).getAttribute('href')).toBe(
+      `/northfield/crm/people/${uid(9)}`,
+    );
   });
 
   it('offers no erasure without the erasure permission', async () => {

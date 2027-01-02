@@ -231,6 +231,11 @@ and `DELETE` are denied with restrictive `false` policies.
   portal session, or later from a self-service source such as a public
   form. A `given` row that staff record never lifts a suppression, so staff
   cannot override an objection.
+- **Merged records.** A record merged into another is in no audience, and the
+  check refuses it. A suppression of it stops the kept record too. Undoing the
+  merge records on both every suppression and withdrawal made while they were
+  one, since nobody can say which of the two asked; one made before the merge
+  stays with its own record.
 - **Releasing a bounce.** A wrongly recorded bounce must not block a
   person's decision email for good. Staff holding `party.records.manage`,
   having confirmed the address with the person, record a row in

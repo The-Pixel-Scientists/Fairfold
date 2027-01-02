@@ -17,6 +17,11 @@ Export is for access and portability requests. Erasure is for erasure
 requests. The server refuses any other kind, even if the screen shows the
 button.
 
+If the panel says "They may have another record with you", open each record it
+names before you go on. An export or an erasure reaches only the record the
+request is about and those merged into it. See
+[One person, two records](../../../docs/admin/retention-and-subject-access.md#one-person-two-records).
+
 ## Export a person's data
 
 1. Open the request and find the **Export and erasure** panel.

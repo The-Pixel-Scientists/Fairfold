@@ -4,8 +4,10 @@
 // 0610). The applicant's changes are saved over the answers, so the first
 // change of each request keeps them as they stood, file questions included.
 // While a request is open staff and reviewers read what was submitted, and
-// never the changes under way. The kept answers go with the applicant's own
-// at erasure (../erasure.ts).
+// never the changes under way. Where staff take the request back, what was
+// submitted goes back and the changes not sent are kept beside it (migration
+// 0740). The kept answers go with the applicant's own at erasure
+// (../erasure.ts).
 
 import type { Answers } from '@pixel-scientists/domain/forms';
 
@@ -47,7 +49,7 @@ export async function keepSubmitted(tx: Tx, application: LockedApplication): Pro
       answers_version: application.answersVersion,
       answers: JSON.stringify(answers),
     }))
-    .onConflict((conflict) => conflict.columns(['tenant_id', 'revision_id']).doNothing())
+    .onConflict((conflict) => conflict.columns(['tenant_id', 'revision_id', 'unsent']).doNothing())
     .execute();
 }
 
@@ -78,15 +80,81 @@ export async function noteChanged(
     .execute();
 }
 
-/** Every version kept of an application's answers, by the request it was kept for. */
+/**
+ * Puts back the answers and files last sent, and keeps the changes the applicant had not sent
+ * beside them. It runs while the request is open, which is what lets the answers change. It answers
+ * the new version of the answers.
+ */
+export async function putBackSubmitted(
+  tx: Tx,
+  application: { readonly id: string; readonly answers_version: number },
+  revisionId: string,
+  { sent, unsent, by }: { sent: Answers; unsent: Answers; by: string },
+): Promise<number> {
+  const db = applicationsDb(tx);
+  await db
+    .insertInto('grants.submitted_answers')
+    .values((eb) => ({
+      tenant_id: eb.fn<string>('app.current_tenant_id', []),
+      application_id: application.id,
+      revision_id: revisionId,
+      answers_version: application.answers_version,
+      answers: JSON.stringify(unsent),
+      unsent: true,
+    }))
+    .execute();
+  const links = await db
+    .selectFrom('grants.application_file')
+    .select(['id', 'file_id', 'field_id', 'removed_at'])
+    .where('application_id', '=', application.id)
+    .execute();
+  const wasSent = ({ field_id, file_id }: (typeof links)[number]) => {
+    const ids = sent[field_id];
+    return Array.isArray(ids) && ids.includes(file_id);
+  };
+  const mark = async (ids: string[], removed: boolean) => {
+    if (ids.length === 0) return;
+    await db
+      .updateTable('grants.application_file')
+      .set((eb) => ({ removed_at: removed ? eb.fn<Date>('now', []) : null }))
+      .where('id', 'in', ids)
+      .execute();
+  };
+  const idsOf = (some: typeof links) => some.map(({ id }) => id);
+  await mark(idsOf(links.filter((link) => link.removed_at === null && !wasSent(link))), true);
+  await mark(idsOf(links.filter((link) => link.removed_at !== null && wasSent(link))), false);
+  // A file question's answer is its links, never saved with the others.
+  const files = new Set(links.map(({ field_id }) => field_id));
+  const { answers_version } = await db
+    .updateTable('grants.application')
+    .set((eb) => ({
+      answers: JSON.stringify(
+        Object.fromEntries(Object.entries(sent).filter(([id]) => !files.has(id))),
+      ),
+      answers_version: eb('answers_version', '+', 1),
+      updated_by: by,
+    }))
+    .where('id', '=', application.id)
+    .returning('answers_version')
+    .executeTakeFirstOrThrow();
+  return answers_version;
+}
+
+/** The changes an applicant had not sent when staff took a request back, by that request. */
+export const unsentAnswers = (tx: Tx, applicationId: string) =>
+  keptAnswers(tx, applicationId, true);
+
+/** What was submitted before each request's changes, by the request it was kept for. */
 export async function keptAnswers(
   tx: Tx,
   applicationId: string,
+  unsent = false,
 ): Promise<ReadonlyMap<string, Answers>> {
   const rows = await applicationsDb(tx)
     .selectFrom('grants.submitted_answers')
     .select(['revision_id', 'answers'])
     .where('application_id', '=', applicationId)
+    .where('unsent', '=', unsent)
     .execute();
   return new Map(rows.map((row) => [row.revision_id, row.answers as Answers]));
 }
@@ -102,24 +170,39 @@ export async function answersUnderChange(
     .innerJoin('grants.application_revision as v', 'v.id', 'k.revision_id')
     .select(['k.application_id', 'k.answers'])
     .where('k.application_id', 'in', applicationIds)
+    .where('k.unsent', '=', false)
     .where('v.closing', 'is', null)
     .execute();
   return new Map(rows.map((row) => [row.application_id, row.answers as Answers]));
 }
 
-/** When each application's answers last changed after it was submitted, for those whose have. */
+/**
+ * When each application's answers last changed after it was submitted, for those whose have. Changes
+ * that were never sent are not among them.
+ */
 export async function answersChangedAt(
   tx: Tx,
   applicationIds: readonly string[],
 ): Promise<ReadonlyMap<string, Date>> {
   if (applicationIds.length === 0) return new Map();
   const rows = await applicationsDb(tx)
-    .selectFrom('grants.application_revision')
-    .select((eb) => ['application_id', eb.fn.max('closed_at').as('changed_at')])
-    .where('application_id', 'in', applicationIds)
-    .where('closing', 'is not', null)
-    .where((eb) => eb(eb.fn<number>('cardinality', ['changed_fields']), '>', 0))
-    .groupBy('application_id')
+    .selectFrom('grants.application_revision as v')
+    .select((eb) => ['v.application_id', eb.fn.max('v.closed_at').as('changed_at')])
+    .where('v.application_id', 'in', applicationIds)
+    .where('v.closing', 'is not', null)
+    .where((eb) => eb(eb.fn<number>('cardinality', ['v.changed_fields']), '>', 0))
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('grants.submitted_answers as k')
+            .select('k.revision_id')
+            .whereRef('k.revision_id', '=', 'v.id')
+            .where('k.unsent', '=', true),
+        ),
+      ),
+    )
+    .groupBy('v.application_id')
     .execute();
   return new Map(
     rows.flatMap((row) =>

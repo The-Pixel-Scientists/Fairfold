@@ -827,6 +827,57 @@ describe('the totals', { timeout: 60_000 }, () => {
     });
   });
 
+  it('count a case as started once, in the month of the start that stands (#1224)', async () => {
+    const tenant = await createTestTenant();
+    await asMigratorIn(tenant.id, async (client) => {
+      const member = await addMember(client, tenant);
+      const service = await insertRow(client, 'cases.service', serviceRow(tenant, member));
+      const person = await insertRow(client, 'cases.client', clientRow(tenant, member));
+      const { rows } = await client.query<{ day: string }>(
+        `SELECT (date_trunc('month', now()) - make_interval(months => 2 - n))::date::text AS day
+           FROM generate_series(0, 2) AS n`,
+      );
+      const days = rows.map(({ day }) => day);
+      const at = { member, service, client: person };
+      const add = async (steps: readonly (readonly [string, string, number])[]) => {
+        const caseId = await insertRow(
+          client,
+          'cases.case',
+          caseRow(tenant, at, { referred_on: days[0], state: 'open', opened_on: days[0] }),
+        );
+        for (const [from, to, month] of steps) {
+          await insertRow(
+            client,
+            'cases.case_event',
+            childRow.event(
+              tenant,
+              { ...at, caseId },
+              { from_state: from, to_state: to, happened_on: days[month] },
+            ),
+          );
+        }
+      };
+      // Closed and opened again twice.
+      await add([
+        ['referred', 'open', 0],
+        ['open', 'closed', 0],
+        ['closed', 'open', 1],
+        ['open', 'closed', 2],
+        ['closed', 'open', 2],
+      ]);
+      // Back on the waiting list, and started again.
+      await add([
+        ['referred', 'open', 0],
+        ['open', 'waiting', 1],
+        ['waiting', 'open', 2],
+      ]);
+    });
+    await asRoleIn('app_api', tenant.id, async (client) => {
+      const { rows } = await client.query<{ opened: number }>('SELECT * FROM cases.counts(3)');
+      expect(rows.map(({ opened }) => opened)).toEqual([1, 0, 1]);
+    });
+  });
+
   it('say whose the open cases were at the end of each month, and where cases came from', async () => {
     const tenant = await createTestTenant();
     const parts = await asMigratorIn(tenant.id, async (client) => {

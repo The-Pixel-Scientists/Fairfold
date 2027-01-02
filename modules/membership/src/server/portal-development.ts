@@ -436,7 +436,10 @@ export function portalDevelopmentHandlers(deps: MembershipDependencies) {
     await context.audit.record({
       action: 'membership.activity.removed',
       entityId: activityId,
-      changes: activityChanges(own.was, null),
+      changes: {
+        'membership.activity.member_id': { before: own.row.id },
+        ...activityChanges(own.was, null),
+      },
     });
     await db.deleteFrom('membership.evidence').where('activity_id', '=', activityId).execute();
     await db.deleteFrom('membership.activity').where('id', '=', activityId).execute();

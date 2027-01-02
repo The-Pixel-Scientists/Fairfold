@@ -210,6 +210,21 @@ async function attendance(
   return found;
 }
 
+/** When what is recorded of any of these people last changed, or null where there are none. */
+async function attendanceChangedAt(tx: Tx, attendeeIds: readonly string[]): Promise<Date | null> {
+  const ids = [...new Set(attendeeIds)];
+  let latest: Date | null = null;
+  for (let at = 0; at < ids.length; at += BATCH) {
+    const { changed } = await engageDb(tx)
+      .selectFrom('engage.event_attendee')
+      .select((eb) => eb.fn.max<Date | null>('updated_at').as('changed'))
+      .where('id', 'in', ids.slice(at, at + BATCH))
+      .executeTakeFirstOrThrow();
+    if (changed !== null && (latest === null || changed > latest)) latest = changed;
+  }
+  return latest;
+}
+
 export const sharedEvents = {
   read,
   hold,
@@ -220,4 +235,5 @@ export const sharedEvents = {
   remove,
   record,
   attendance,
+  attendanceChangedAt,
 } as const;

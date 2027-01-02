@@ -108,6 +108,31 @@ export interface GrantsPayments {
   states(tx: Tx, paymentIds: readonly string[]): Promise<ReadonlyMap<string, SentPaymentState>>;
   /** Whether Payments recorded this repayment, for money it was owed, and so is where it is voided. */
   holdsRepayment(tx: Tx, repaymentId: string): Promise<boolean>;
+  /**
+   * What is still owed on a grant, the first agreed first: nothing where Payments is off. Locked
+   * where it is about to be paid, before the grant is, as Payments locks them.
+   */
+  owedOn(tx: Tx, grantId: string, lock: boolean): Promise<readonly OwedOnGrant[]>;
+  /** Counts a repayment as money that came in for what is owed, so both say the same (#1221). */
+  settleOwed(
+    tx: Tx,
+    context: GrantsContext,
+    paid: {
+      readonly owedId: string;
+      readonly repaymentId: string;
+      readonly amountMinor: number;
+      readonly receivedOn: string;
+      readonly reference: string | null;
+    },
+  ): Promise<void>;
+}
+
+/** One amount owed back on a grant, as Payments keeps it. */
+export interface OwedOnGrant {
+  readonly id: string;
+  readonly leftMinor: number;
+  /** Somebody has asked to write it off, and nobody has decided. */
+  readonly writeOffWaiting: boolean;
 }
 
 /** What the platform passes in. */

@@ -443,6 +443,54 @@ describe('an application sent back for changes', () => {
       dialog.getByText(side).closest('div')?.querySelector('dd')?.textContent;
     expect(said('Before')).toBe('Riverside Lunch');
     expect(said('After')).toBe('Riverside Lunch Club');
+    // A phone has no Escape, and next to nothing outside the dialog to press (#1208).
+    await user.click(dialog.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('follows a request that is taken back on the whole page (#1209)', async () => {
+    const user = userEvent.setup();
+    const open = { ...revision, closing: null, closedAt: null, closedBy: null };
+    let withApplicant = true;
+    stubApi({
+      ...reads(detail({ withApplicant: true })),
+      [api.one(one.id)]: () => ok(detail(withApplicant ? { withApplicant } : {})),
+      [api.revisions(one.id)]: ok({ open, revisions: [open] }),
+      [`${api.revisions(one.id).replace('GET', 'POST')}/${revision.id}/cancel`]: () => {
+        withApplicant = false;
+        return ok({ open: null, revisions: [{ ...open, closing: 'cancelled' }] });
+      },
+    });
+    openConsole(PATH);
+
+    const panel = await screen.findByRole('tabpanel', { name: 'Application' });
+    expect(panel.textContent).toContain('The applicant is changing it now');
+    await user.click(await screen.findByRole('button', { name: 'Take back the request' }));
+    await waitFor(() => {
+      expect(panel.textContent).not.toContain('The applicant is changing it now');
+    });
+    expect(screen.queryByText('With the applicant for changes')).toBeNull();
+    expect(
+      screen.getByText('Request for changes taken back. The applicant has been told.'),
+    ).toBeTruthy();
+  });
+
+  it('shows what was not sent when the request was taken back beside what was', async () => {
+    const user = userEvent.setup();
+    const taken = { ...revision, closing: 'cancelled' as const, unsent: true as const };
+    stubApi({
+      ...reads(detail()),
+      [api.revisions(one.id)]: ok({ open: null, revisions: [taken] }),
+    });
+    openConsole(PATH);
+
+    expect(await screen.findByText(/The applicant had not sent this change\./)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'See what was not sent' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'What was not sent' }));
+    const said = (side: string) =>
+      dialog.getByText(side).closest('div')?.querySelector('dd')?.textContent;
+    expect(said('Sent')).toBe('Riverside Lunch');
+    expect(said('Not sent')).toBe('Riverside Lunch Club');
   });
 
   it('says so while the applicant is changing it, and where earlier answers were not kept', async () => {

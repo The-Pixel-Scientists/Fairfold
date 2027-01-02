@@ -281,6 +281,24 @@ export class Phone {
     return null;
   }
 
+  /**
+   * Erases a stopped phone whose member cannot be signed in on it: they may
+   * have been suspended or removed since it was lost. Any other answer, or
+   * none, leaves it as it is.
+   */
+  async eraseIfStopped(slug: string): Promise<void> {
+    const setup = await this.store.readSetup();
+    if (setup === null) return;
+    let stopped;
+    try {
+      stopped = await this.api.stopped(slug, setup.deviceId);
+    } catch (error) {
+      failureOf(error);
+      return;
+    }
+    if (stopped) await this.wipe('stopped');
+  }
+
   work(): Promise<readonly WorkItem[]> {
     return this.api.work();
   }

@@ -21,6 +21,7 @@ import { callApi } from '../../api.ts';
 import { SettingsLayout } from '../settings/SettingsFrame.tsx';
 import { useStepUp } from '../team/useStepUp.tsx';
 import { NotFound, useIdParam } from './common.tsx';
+import { OtherRecords } from './OtherRecords.tsx';
 import { loadPerson } from './person.ts';
 import { SUBJECT_ACCESS_PATH, erasurePath, exportPath } from './paths.ts';
 
@@ -119,6 +120,7 @@ function Person({ partyId }: { partyId: string }) {
                   { label: person.name },
                 ]}
               />
+              <OtherRecords partyId={partyId} before="either" />
               <Actions partyId={partyId} name={person.name} />
             </>
           )

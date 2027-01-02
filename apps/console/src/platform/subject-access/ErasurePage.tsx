@@ -42,6 +42,7 @@ import type { StepUp } from '../team/useStepUp.tsx';
 import { NotFound, useIdParam } from './common.tsx';
 import { loadPerson } from './person.ts';
 import { LiveGrants } from './LiveGrants.tsx';
+import { OtherRecords } from './OtherRecords.tsx';
 import { SUBJECT_ACCESS_PATH, erasureStatusPath, personPath } from './paths.ts';
 
 const reasonLabels: Record<ErasureReason, string> = {
@@ -120,6 +121,7 @@ function Before(props: { partyId: string; name: string; stepUp: StepUp }) {
       {({ onHold, kept, openRequests }) => (
         <div className="flex flex-col gap-5">
           <OpenRequests requests={openRequests} />
+          <OtherRecords partyId={props.partyId} before="erasure" />
           {onHold && (
             <Notice tone="warning" title="A legal hold stops this erasure">
               <p>

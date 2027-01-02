@@ -608,7 +608,8 @@
         "owedMinor": 0
       }
     ],
-    "updatedAt": "2026-12-01T09:00:00.000Z"
+    "updatedAt": "2026-12-01T09:00:00.000Z",
+    "attendanceUpdatedAt": "2026-12-01T10:00:00.000Z"
   },
   "GET /console/membership/events/00000000-0000-4000-8000-000000000005": {
     "id": "00000000-0000-4000-8000-000000000005",
@@ -873,7 +874,8 @@
         "owedMinor": 0
       }
     ],
-    "updatedAt": "2026-12-01T09:00:00.000Z"
+    "updatedAt": "2026-12-01T09:00:00.000Z",
+    "attendanceUpdatedAt": "2026-12-01T10:00:00.000Z"
   },
   "GET /console/membership/figures": {
     "currency": "GBP",
@@ -1842,7 +1844,8 @@
         "decidedBy": null,
         "decidedAt": null,
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000164",
@@ -1867,7 +1870,8 @@
         "decidedBy": "Callum Armstrong",
         "decidedAt": "2026-12-13T12:00:00.000Z",
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000165",
@@ -1892,7 +1896,8 @@
         "decidedBy": null,
         "decidedAt": null,
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000166",
@@ -1917,7 +1922,8 @@
         "decidedBy": null,
         "decidedAt": null,
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000169",
@@ -1942,7 +1948,8 @@
         "decidedBy": null,
         "decidedAt": null,
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000170",
@@ -1967,7 +1974,8 @@
         "decidedBy": "Callum Armstrong",
         "decidedAt": "2026-12-13T12:00:00.000Z",
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000173",
@@ -1992,7 +2000,8 @@
         "decidedBy": null,
         "decidedAt": null,
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000174",
@@ -2017,7 +2026,8 @@
         "decidedBy": null,
         "decidedAt": null,
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000177",
@@ -2042,7 +2052,8 @@
         "decidedBy": null,
         "decidedAt": null,
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000180",
@@ -2067,7 +2078,8 @@
         "decidedBy": null,
         "decidedAt": null,
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000183",
@@ -2092,7 +2104,8 @@
         "decidedBy": null,
         "decidedAt": null,
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       },
       {
         "id": "00000000-0000-4000-8000-000000000186",
@@ -2117,7 +2130,8 @@
         "decidedBy": null,
         "decidedAt": null,
         "sentBack": null,
-        "pointedOut": []
+        "pointedOut": [],
+        "updatedAt": "2026-12-18T09:30:00.000Z"
       }
     ]
   },

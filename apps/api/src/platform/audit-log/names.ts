@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The names of the donors, suppliers and funds an event moved a record
-// between (#1076). The log keeps their ids, which say nothing to a reader,
-// so a page of events gives each one's name as it is now. An id with no name
-// to give, such as an erased person's, stays as it is.
+// between, and of the people on a profile (#1076). The log keeps their ids,
+// which say nothing to a reader, so a page of events gives each one's name as
+// it is now. An id with no name to give, such as an erased person's, stays as
+// it is.
 
 import type { Permission } from '@pixel-scientists/domain/platform';
 import type { AuditEvent } from '@pixel-scientists/domain/platform/audit-log';
@@ -13,7 +14,7 @@ import type { TenantTransaction } from '../../database.ts';
 
 type Changes = AuditEvent['changes'];
 
-const PARTY = /\.(?:donor|supplier)_party_id$/;
+const PARTY = /\.(?:donor|supplier)_party_id$|^passport\.profile_person\.person_id$/;
 const FUND = /\.fund_id$/;
 
 /** Earlier values kept as a line for each person or organisation, by id. */

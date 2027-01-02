@@ -25,6 +25,7 @@ import {
   wordChoices,
 } from '@pixel-scientists/ui';
 import type { RecordHistoryQuery } from '@pixel-scientists/domain/platform/audit-log';
+import { useOpened } from '@pixel-scientists/ui/tool';
 import { useCallback, useState } from 'react';
 
 import { fundraisingRoutes, likelyOf } from '../contracts/index.ts';
@@ -57,8 +58,9 @@ function MoveDialog({
   onMoved: (ask: Ask) => void;
 }) {
   const [stageKey, setStageKey] = useState(ask.stage.key);
+  const opened = useOpened(ask);
   const form = useSubmit(['stageKey'], async () => {
-    onMoved(await moveAsk(ask.id, stageKey));
+    onMoved(await opened((options) => moveAsk(ask.id, stageKey, options)));
   });
   return (
     <FormDialog

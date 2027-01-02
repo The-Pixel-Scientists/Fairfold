@@ -538,12 +538,18 @@ export function agentHandlers(deps: ConnectDependencies) {
     return { client, tools: await toolsOn(tx, deps.tools()) };
   }
 
-  async function getAgentConsent({ tx, input }: Args<{ query: ConsentQuery }>): Promise<Consent> {
+  /** Only the tools the member's own role can use, so nobody agrees to what could never happen (#1205). */
+  async function getAgentConsent({
+    tx,
+    context,
+    input,
+  }: Args<{ query: ConsentQuery }>): Promise<Consent> {
     const { client, tools } = await offered(tx, input.query);
+    const { permissions } = context.membership;
     return {
       client: { id: client.id, name: client.name },
       issuer: deps.endpointOf(await funderHere(tx)),
-      tools,
+      tools: tools.filter(({ needs }) => needs.every((permission) => permissions.has(permission))),
     };
   }
 

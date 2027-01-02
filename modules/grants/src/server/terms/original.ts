@@ -3,8 +3,8 @@
 // What was first agreed on a grant (ADR 0098, migration 0490). It is kept
 // once, with the application locked, before the first change that would
 // overwrite it: when the grantee accepts the agreement or, with no
-// agreement, when the first payment is made, the first variation is applied
-// or the award is closed.
+// agreement, when the first payment is sent to Payments or recorded as
+// paid, the first variation is applied or the award is closed.
 //
 // A grant that was under way before Fairfold kept this has no row. What can
 // be known of its first terms is worked out here from what cannot have

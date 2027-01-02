@@ -10,8 +10,13 @@ import { randomBytes, randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import {
+  addParts,
+  applicationRow,
+  submit,
+} from '../../../../packages/db/test/grants/application-fixtures.ts';
 import { addSubmission } from '../../../../packages/db/test/grants/decision-fixtures.ts';
-import { asMigratorIn } from '../../../../packages/db/test/tenants.ts';
+import { asMigratorIn, insertRow } from '../../../../packages/db/test/tenants.ts';
 import {
   complete,
   startApplicationsApi,
@@ -343,6 +348,15 @@ describe('a member approves an agent', () => {
     );
     expect(consent.client.id).toBe(agentA);
     expect(consent.tools.map(({ name }) => name)).toEqual([LIST, READ]);
+    // An administrator may connect an agent and reads no applications, so neither is offered (#1205).
+    const none = await answer<{ tools: unknown[] }>(
+      asMember(
+        adminA,
+        'GET',
+        `/console/agent-consent?clientId=${agentA}&redirectUri=${encodeURIComponent(REDIRECT)}`,
+      ),
+    );
+    expect(none.tools).toEqual([]);
 
     const { redirectTo, code } = await approve(managerA, agentA);
     expect(redirectTo.origin + redirectTo.pathname).toBe(REDIRECT);
@@ -664,6 +678,53 @@ describe('calling tools', () => {
     }
   });
 
+  it('says in the audit log which agent made a call, its tool and the records it read (#1201)', async () => {
+    const { access_token: token } = await connect(managerA, agentA);
+    const connection = await connectionOf(a, token);
+    await callTool(token, READ, { submissionId: submissionA });
+    const [call] = await rowsOf<{ id: string }>(
+      a,
+      'SELECT id FROM connect.agent_call WHERE connection_id = $1',
+      [connection.id],
+    );
+    const callId = call?.id ?? '';
+    const shown = async () =>
+      (
+        await answer<{ events: { changes: unknown }[] }>(
+          asMember(adminA, 'GET', `/console/audit-events?entityId=${callId}`),
+        )
+      ).events;
+    const made = {
+      action: 'connect.agent_call.made',
+      entityName: expect.stringMatching(/^Synthetic assistant /) as string,
+      changes: {
+        'connect.agent_call.tool': { after: READ },
+        'connect.agent_call.connection_id': { after: connection.id },
+        'connect.agent_call.record_ids': { after: [submissionA] },
+        'connect.agent_call.status': { after: 200 },
+      },
+    };
+    expect(await shown()).toMatchObject([made]);
+
+    // An event from before the log held this says the same, from the call's own record.
+    await asMigratorIn(a.id, (client) =>
+      insertRow(client, 'app.audit_event', {
+        tenant_id: a.id,
+        request_id: randomUUID(),
+        actor_kind: 'user',
+        actor_id: managerA.membershipId,
+        connection_id: connection.id,
+        action: 'connect.agent_call.made',
+        entity_type: 'connect.agent_call',
+        entity_id: callId,
+        changes: {},
+      }),
+    );
+    const both = await shown();
+    expect(both).toHaveLength(2);
+    expect(both).toMatchObject([made, made]);
+  });
+
   it('keeps a connection without personal data to the tools that carry none', async () => {
     const { access_token: token, scope } = await connect(managerA, agentA, [LIST, READ], false);
     expect(scope).toBe(`${LIST} ${READ}`);
@@ -674,6 +735,52 @@ describe('calling tools', () => {
     });
     expect(refused.statusCode).toBe(400);
     expect(refused.json()).toMatchObject({ error: { code: -32602 } });
+  });
+
+  it('tells an agent no decision before it is released, and no name it may not have', async () => {
+    const { access_token: full } = await connect(managerA, agentA);
+    const { access_token: narrow } = await connect(managerA, agentA, [LIST], false);
+    const person = await asMigratorIn(a.id, async (client) => {
+      // On the round and form of the other submission, whose form is a whole one.
+      const { rows } = await client.query<{
+        round_id: string;
+        form_version_id: string;
+        stage_id: string;
+      }>('SELECT round_id, form_version_id, stage_id FROM grants.application WHERE id = $1', [
+        submissionA,
+      ]);
+      const [like] = rows;
+      if (like === undefined) throw new Error('The first submission is not there.');
+      const application = await insertRow(client, 'grants.application', {
+        ...applicationRow(a, await addParts(client, a)),
+        round_id: like.round_id,
+        form_version_id: like.form_version_id,
+        organisation_id: null,
+        applicant_kind: 'individual',
+      });
+      await submit(client, application, like.stage_id);
+      const manager = managerA.membershipId;
+      await insertRow(client, 'grants.decision', {
+        tenant_id: a.id,
+        application_id: application,
+        outcome: 'declined',
+        recorded_by: manager,
+        created_by: manager,
+        updated_by: manager,
+      });
+      return { application };
+    });
+    const listed = async (token: string, args: object = {}) =>
+      (await callTool(token, LIST, args)).structuredContent?.submissions ?? [];
+    const find = async (token: string) =>
+      (await listed(token)).find(({ id }) => id === person.application);
+    expect(await find(full)).toMatchObject({ decision: null });
+    expect(await find(narrow)).toMatchObject({
+      decision: null,
+      organisation: { name: 'Name withheld' },
+    });
+    const read = await callTool(full, READ, { submissionId: person.application });
+    expect(read.structuredContent).toMatchObject({ decision: null });
   });
 
   it('gives a tool only to a connection that was granted it, while an administrator keeps it on', async () => {
@@ -937,6 +1044,25 @@ describe('ending access', () => {
       [(await connectionOf(a, tokens.access_token)).id],
     );
     expect(event?.actor_kind).toBe('system');
+  });
+
+  it('ends when the member leaves the team, though they still apply in the portal (#1199)', async () => {
+    for (const status of ['suspended', 'removed']) {
+      const member = await addMember(a, 'console', 'programme_manager');
+      const setTo = (value: string) =>
+        rowsOf(
+          a,
+          "UPDATE app.membership SET status = $2, roles = '{applicant,programme_manager}' WHERE id = $1 RETURNING 1",
+          [member.membershipId, value],
+        );
+      const tokens = await connect(member, agentA);
+      await setTo(status);
+      expect((await mcp(tokens.access_token, 'tools/list')).statusCode, status).toBe(401);
+      expect((await refresh(agentA, tokens.refresh_token)).statusCode, status).toBe(401);
+      // Being let back in does not bring it back.
+      await setTo('active');
+      expect((await mcp(tokens.access_token, 'tools/list')).statusCode, status).toBe(401);
+    }
   });
 
   it('stops for everyone while agent access is off for the tenant, and for a removed agent', async () => {

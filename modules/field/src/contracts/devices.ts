@@ -69,6 +69,11 @@ export const phoneStateSchema = z.strictObject({
 
 export type PhoneState = z.infer<typeof phoneStateSchema>;
 
+/** All a phone is told when its member is not signed in on it. */
+export const phoneStoppedSchema = z.strictObject({ stopped: z.boolean() });
+
+export type PhoneStopped = z.infer<typeof phoneStoppedSchema>;
+
 export const deviceSchema = z.strictObject({
   id: idSchema,
   name: z.string(),

@@ -108,6 +108,8 @@ describe("a record's merges", () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /^Undo merge/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Undo this merge' });
+    // Only a person is asked about marketing.
+    expect(dialog.textContent).not.toContain('marketing');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Undo the merge' }));
 
     expect(await screen.findByText('Merge undone. The other record is back.')).toBeTruthy();

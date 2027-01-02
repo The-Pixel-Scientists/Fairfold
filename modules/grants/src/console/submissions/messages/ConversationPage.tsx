@@ -287,7 +287,7 @@ function withChanges(list: StaffConversationList, changes: Changes): StaffConver
 export default function ConversationPage() {
   const submissionId = useParam('submissionId');
   const conversationId = useParam('conversationId');
-  const { state, retry } = useLoad(loadConversations, submissionId);
+  const { state, retry, refresh } = useLoad(loadConversations, submissionId);
   const [changes, setChanges] = useState<Changes>({});
   const onChanged = useCallback((conversation: StaffConversation) => {
     setChanges((before) => ({ ...before, [conversation.id]: conversation }));
@@ -299,7 +299,7 @@ export default function ConversationPage() {
   return (
     <ConversationsFrame
       submissionId={submissionId}
-      loaded={{ state: shown, retry }}
+      loaded={{ state: shown, retry, refresh }}
       open="conversation"
     >
       {(list) => (

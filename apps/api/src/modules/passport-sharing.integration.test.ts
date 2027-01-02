@@ -243,8 +243,18 @@ async function approve(share: Share): Promise<Share> {
       notHeld: documentId === null,
     })),
   });
-  return ok<Share>(keeper, 'POST', `/console/profile-shares/${share.id}/approve`);
+  return ok<Share>(
+    keeper,
+    'POST',
+    `/console/profile-shares/${share.id}/approve`,
+    await asShown(share),
+  );
 }
+
+/** What approving the share as it stands sends with it. */
+const asShown = async ({ id }: Share) => ({
+  reading: (await ok<Share>(keeper, 'GET', `/console/profile-shares/${id}`)).reading,
+});
 
 const readRequest = (id: string) =>
   ok<ProfileRequest>(asker, 'GET', `/console/profile-requests/${id}`);
@@ -389,7 +399,9 @@ describe('a share, from asking to the copy', () => {
     const { todo } = await ok<OrganisationProfile>(keeper, 'GET', AT);
     expect(JSON.stringify(todo)).toContain(share.id);
     const at = `/console/profile-shares/${share.id}`;
-    expect(await refused(keeper, 'POST', `${at}/approve`)).toContain('each one the funder needs');
+    expect(await refused(keeper, 'POST', `${at}/approve`, await asShown(share))).toContain(
+      'each one the funder needs',
+    );
     const extra = await send(keeper, 'PUT', at, { sections: ['figures'], documents: [] });
     expect(extra.statusCode).toBe(400);
     const elsewhere = await send(keeper, 'PUT', at, {
@@ -434,10 +446,29 @@ describe('a share, from asking to the copy', () => {
   });
 
   it('gives the funder a copy of exactly what was approved, and then its files', async () => {
-    share = await ok<Share>(keeper, 'POST', `/console/profile-shares/${share.id}/approve`);
+    const approving = `/console/profile-shares/${share.id}/approve`;
+    const seen = await asShown(share);
+    // Another window lets the people go too, or takes them back: not what is on the page.
+    const choose = (sections: string[]) =>
+      ok(keeper, 'PUT', `/console/profile-shares/${share.id}`, {
+        sections,
+        documents: [{ position: 1, documentId: null, notHeld: true }],
+      });
+    await choose(['details']);
+    const without = await asShown(share);
+    await choose(['details', 'people']);
+    expect(await refused(keeper, 'POST', approving, without)).toContain(
+      'What goes has changed since you opened this page.',
+    );
+    share = await ok<Share>(keeper, 'POST', approving, seen);
     expect(share).toMatchObject({ status: 'approved', sections: ['details', 'people'] });
     expect(share.documents[0]?.delivered).toBe(false);
-    await refused(keeper, 'POST', `/console/profile-shares/${share.id}/approve`);
+    await refused(
+      keeper,
+      'POST',
+      `/console/profile-shares/${share.id}/approve`,
+      await asShown(share),
+    );
 
     const answered = await readRequest(request.id);
     expect(answered.status).toBe('received');
@@ -599,6 +630,34 @@ describe('a share, from asking to the copy', () => {
 });
 
 describe('a share that does not go', () => {
+  it('tells the funder that a document got no answer, and not that there is none (#1212)', async () => {
+    const wanted = (name: string) => ({ code: null, name, needed: false });
+    const opened = await openedShare({ documents: [wanted('Annual plan'), wanted('Travel plan')] });
+    await ok(keeper, 'PUT', `/console/profile-shares/${opened.share.id}`, {
+      sections: opened.share.sections,
+      documents: [
+        { position: 0, documentId: null, notHeld: false },
+        { position: 1, documentId: null, notHeld: true },
+      ],
+    });
+    await ok(
+      keeper,
+      'POST',
+      `/console/profile-shares/${opened.share.id}/approve`,
+      await asShown(opened.share),
+    );
+    const { receivedId } = await readRequest(opened.request.id);
+    const got = await ok<ReceivedProfile>(
+      asker,
+      'GET',
+      `/console/received-profiles/${receivedId ?? ''}`,
+    );
+    expect(got.documents).toMatchObject([
+      { title: null, notHeld: false },
+      { title: null, notHeld: true },
+    ]);
+  });
+
   it('is refused with a reason the funder never sees', async () => {
     const { request, share } = await openedShare();
     const reason = 'We are not applying after all.';
@@ -616,9 +675,14 @@ describe('a share that does not go', () => {
       documents: [],
     });
     await ok(asker, 'POST', `/console/profile-requests/${request.id}/cancel`);
-    expect(await refused(keeper, 'POST', `/console/profile-shares/${share.id}/approve`)).toContain(
-      'The funder has closed this request',
-    );
+    expect(
+      await refused(
+        keeper,
+        'POST',
+        `/console/profile-shares/${share.id}/approve`,
+        await asShown(share),
+      ),
+    ).toContain('The funder has closed this request');
     const still = await ok<Share>(keeper, 'GET', `/console/profile-shares/${share.id}`);
     expect(still.status).toBe('waiting');
     await refused(asker, 'POST', `/console/profile-requests/${request.id}/cancel`);
@@ -638,7 +702,12 @@ describe('a share that does not go', () => {
     expect((await readRequest(request.id)).status).toBe('closed');
     const { shares } = await ok<ShareList>(keeper, 'GET', '/console/profile-shares?status=closed');
     expect(shares.map(({ id }) => id)).toEqual([share.id]);
-    await refused(keeper, 'POST', `/console/profile-shares/${share.id}/approve`);
+    await refused(
+      keeper,
+      'POST',
+      `/console/profile-shares/${share.id}/approve`,
+      await asShown(share),
+    );
     const { counts } = await ok<RequestList>(asker, 'GET', '/console/profile-requests');
     expect(counts.find(({ status }) => status === 'closed')?.count).toBe(1);
   });
@@ -937,6 +1006,7 @@ const bodies: Readonly<Record<string, object>> = {
   updateDocumentKind: { ...kind, archived: true },
   openShare: { code: '0'.repeat(20) },
   chooseShare: { sections: [], documents: [] },
+  approveShare: { reading: 'synthetic-reading' },
   refuseShare: { reason: 'No.' },
   makeRequest: {
     organisationId: nobody,

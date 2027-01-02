@@ -30,6 +30,14 @@ export function auditActionLabel(code: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/**
+ * Events that keep words the record never held, such as what a phone sent and
+ * nobody used: a history says what they were, and not that the field changed.
+ */
+const neverOnRecord: ReadonlySet<string> = new Set(['assure.visit.phone_answers_not_used']);
+
+export const auditWordsWereOnRecord = (code: string): boolean => !neverOnRecord.has(code);
+
 /** An API client as the log names it: what the funder calls it, and who approved the change it made. */
 export function auditClientWords(client: {
   readonly name: string | null;

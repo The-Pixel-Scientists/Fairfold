@@ -110,8 +110,8 @@ async function startIn(tx: Tx, volunteerId: string, roleId: string): Promise<str
   return started;
 }
 
-/** The rules that hold whoever logs the hours. */
-export function hoursRules(deps: VolunteersDependencies) {
+/** The rules that hold whoever logs the hours. `own` is for volunteers logging theirs in the portal. */
+export function hoursRules(deps: VolunteersDependencies, { own = false } = {}) {
   const { refuse, field, now } = helpers(deps);
 
   /**
@@ -130,7 +130,7 @@ export function hoursRules(deps: VolunteersDependencies) {
     if (started === null) throw field('roleId', 'notInRole');
     const sameDay = was?.worked_on === input.workedOn;
     if (input.workedOn < started && !(sameDay && was.role_id === input.roleId)) {
-      throw field('workedOn', 'beforeStart');
+      throw field('workedOn', own ? 'beforeYourStart' : 'beforeStart');
     }
     if (
       !(sameDay && input.minutes <= was.minutes) &&

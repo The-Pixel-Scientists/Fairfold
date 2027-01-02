@@ -32,7 +32,8 @@ to them.
 4. Give the agent the **Server address** and its **Client ID** from this page.
 
 The first time a member uses the agent, it sends them to Fairfold to sign in
-and choose what it may use for them. Tools that ask for a change are never
+and choose what it may use for them. The page lists only the tools their own role
+can use. Tools that ask for a change are never
 ticked for them, and need a role that includes **Check changes an AI agent
 proposes, and make or decline them**. If you have written your own roles, add
 it to those whose agents may ask for changes. A connection lasts up to 90 days

@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.4
+
+### Fixed
+
+- A record merged into another is never sent marketing, and undoing a merge
+  keeps what somebody asked you to stop since on both records.
+- Before a person's data is exported or erased, the page names other records with
+  the same email address or name. Neither reaches them, and nothing said so.
+
 ## v1.2.3
 
 ### Fixed

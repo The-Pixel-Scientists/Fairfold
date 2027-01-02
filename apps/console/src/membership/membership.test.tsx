@@ -3,12 +3,14 @@
 // The Membership screens, over answers captured from the demo funder
 // (test/fixtures/membership), which apps/api checks against the contracts.
 
+import { staleProblem } from '@pixel-scientists/domain/api';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import answers from '../../../../test/fixtures/membership/console.json' with { type: 'json' };
-import { consoleSession, problem, stubApi } from '../testing/api.ts';
+import { openedAts } from '../platform/settings/testing.ts';
+import { consoleSession, problem, stale, stubApi } from '../testing/api.ts';
 import type { Reply } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 
@@ -18,6 +20,7 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 const MEMBER = uuid(1);
 const JOINING = uuid(3);
 const EVENT = uuid(5);
+const PAST_EVENT = uuid(6);
 const CHARGE = uuid(7);
 const REVIEW = uuid(8);
 const PRACTITIONER = uuid(11);
@@ -666,6 +669,26 @@ describe('an event', () => {
   });
 });
 
+describe('who came, recorded by two people (#1213)', () => {
+  it('says which copy it was made from, and is told once when that has changed', async () => {
+    const user = userEvent.setup();
+    const event = answer(`GET ${BASE}/events/${PAST_EVENT}`) as { attendanceUpdatedAt: string };
+    stub({
+      [`POST ${BASE}/events/${PAST_EVENT}/attendance`]: stale,
+    });
+    openConsole(`/northfield/membership/events/${PAST_EVENT}`);
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Chen Fraser' }));
+    await user.click(screen.getByRole('button', { name: 'Record: Did not attend' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(dialog.getByRole('button', { name: 'Record it' }));
+    expect(await dialog.findByText(staleProblem.detail)).toBeTruthy();
+    await user.click(dialog.getByRole('button', { name: 'Record it' }));
+    await waitFor(() => {
+      expect(openedAts('POST')).toEqual([event.attendanceUpdatedAt, null]);
+    });
+  });
+});
+
 describe('a review of development records', () => {
   it('shows what was asked and what has changed since, before anybody decides again', async () => {
     const user = userEvent.setup();
@@ -717,6 +740,8 @@ describe('a review of development records', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     expect(sent.find(({ key }) => key === decide)?.body).toMatchObject({ outcome: 'met' });
+    // With the copy it was decided from, so a colleague's decision is not written over (#1213).
+    expect(openedAts('POST')).toEqual(['2026-12-18T09:30:00.000Z']);
 
     await user.click(screen.getByRole('button', { name: /^Decide.*Jordan Heslop/ }));
     dialog = await screen.findByRole('dialog', { name: 'Decide: Jordan Heslop' });

@@ -469,6 +469,7 @@ export const recordAttendance = defineRoute({
   ...manage,
   ...shift,
   method: 'POST',
+  refusesStale: true,
   path: '/console/volunteering/shifts/:shiftId/attendance',
   summary: 'Record who came to a shift and the hours they gave, or change a place',
   body: attendanceInputSchema,

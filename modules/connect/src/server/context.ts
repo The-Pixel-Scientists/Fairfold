@@ -68,6 +68,8 @@ export interface ToolEntry {
   readonly carries: 'internal' | 'personal';
   /** Whether it reads, saves a draft, or proposes a change for a person to decide on. */
   readonly does: ToolWork;
+  /** What a member needs, besides connecting an agent, for a call to it to be answered. */
+  readonly needs: readonly Permission[];
 }
 
 /** A change another module lets an agent propose (ADR 0082), as a tool. */

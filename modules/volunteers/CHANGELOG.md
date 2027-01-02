@@ -4,6 +4,15 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- Attendance saved from a page opened before a colleague recorded theirs is
+  refused, instead of removing the hours they entered.
+- A volunteer who logs hours from before they started is told "before the day
+  you started", not "they".
+
 ## v1.2.3
 
 ### Fixed

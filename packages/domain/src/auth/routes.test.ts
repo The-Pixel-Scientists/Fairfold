@@ -203,11 +203,14 @@ describe('auth routes', () => {
     expect(account.completeEmailChange.method).toBe('POST');
   });
 
-  it('show backup codes only when made, and otherwise only how many are left', () => {
+  it('show backup codes only when made, and otherwise only how many are left or why none can be made', () => {
     const made = backupCodes.generateBackupCodes.responses[200];
     expect(made.safeParse({ codes: Array(10).fill('abcde-12345') }).success).toBe(true);
     expect(made.safeParse({ codes: Array(9).fill('abcde-12345') }).success).toBe(false);
-    expect(Object.keys(backupCodes.countBackupCodes.responses[200].shape)).toEqual(['remaining']);
+    expect(Object.keys(backupCodes.countBackupCodes.responses[200].shape)).toEqual([
+      'remaining',
+      'noAuthenticator',
+    ]);
   });
 
   it('list passkeys by id, name, and when made and last used, and nothing else', () => {

@@ -32,7 +32,7 @@ a client's cell can leave the workflow variables unset.
 Bash, on your machine:
 
 ```bash
-version=v1.2.3
+version=v1.2.4
 registry=<region>-docker.pkg.dev/<project>/<repository>
 identity="https://github.com/The-Pixel-Scientists/Fairfold/.github/workflows/release.yml@refs/tags/$version"
 gcloud auth configure-docker "${registry%%/*}"
@@ -102,7 +102,20 @@ deletes the clone. Run it now and after each upgrade.
 ## Upgrade
 
 Copy and verify the new release's digests as in step 1, set
-`TF_VAR_images` to them, run the `migrate` job on the new api image, then
-apply the services root. Back up first by noting the time: point-in-time
-recovery can return to any second of the last 7 days. The rules in
-[Upgrades](upgrade.md) apply.
+`TF_VAR_images` to them, run the `prepare` job and then the `migrate` job on
+the new api image, then apply the services root. Back up first by noting the
+time: point-in-time recovery can return to any second of the last 7 days. The
+rules in [Upgrades](upgrade.md) apply.
+
+Bash, with `gcloud` signed in:
+
+```bash
+for job in prepare migrate; do
+  gcloud run jobs update tps-<environment>-<cell>-$job --region=<region> --image=<registry>/api@sha256:... &&
+    gcloud run jobs execute tps-<environment>-<cell>-$job --region=<region> --wait || break
+done
+```
+
+Run `prepare` at every upgrade, and first. It sets up the database roles the
+release needs, and running it again does no harm. Without it, a release that
+changes the roles, as v1.2.3 does, stops at `migrate` and changes nothing.

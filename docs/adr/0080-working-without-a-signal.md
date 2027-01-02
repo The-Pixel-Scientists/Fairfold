@@ -101,8 +101,10 @@ likely next step once every phone browser we support has it.
 
 - The member can remove one record, or everything, at any time.
 - An administrator can stop a phone from the devices page. The phone wipes
-  itself the next time it reaches the server with the member signed in,
-  unsent work included.
+  itself the next time it reaches the server, unsent work included. _It needs
+  nobody signed in, since a member whose phone is lost is often suspended as
+  well: the phone asks by its own random id, and is told only whether it was
+  stopped._
 - **An offline phone cannot be wiped from the office.** The devices page says
   so in those words beside the button. What protects it until then is the
   passcode, the limit on tries and the number of days.
@@ -140,7 +142,9 @@ likely next step once every phone browser we support has it.
   answer and asked again.
 - Until a clash is settled the server holds the phone's answers. When it is
   settled they are deleted, and what stays is which answers clashed and
-  whose was kept.
+  whose was kept. From v1.2.4 an answer nobody used goes in the record's own
+  history ([ADR 0141](0141-what-a-field-said-before.md)), where whoever may
+  open the record can read it.
 - A record taken out is sent back once. A send repeated because the first
   reply was lost carries the same id, so the server applies it once. If the
   member changed something in between, the id differs, and the server refuses

@@ -94,14 +94,19 @@ export function RepaymentsPanel({
     naming(boxFor, async () => {
       const trimmed = reference.trim();
       try {
-        setAward(
-          await recordTheRepayment(submissionId, {
-            amountMinor: minorOf(amount),
-            receivedOn: receivedOn ?? '',
-            reference: trimmed === '' ? null : trimmed,
-            note,
-            ...(isAsked && asked.another ? { another: true } : {}),
-          }),
+        const next = await recordTheRepayment(submissionId, {
+          amountMinor: minorOf(amount),
+          receivedOn: receivedOn ?? '',
+          reference: trimmed === '' ? null : trimmed,
+          note,
+          ...(isAsked && asked.another ? { another: true } : {}),
+        });
+        const paidOff = owedMinor - (next.owedMinor ?? 0);
+        setAward(next);
+        setSaid(
+          paidOff > 0
+            ? `Repayment recorded. It paid off ${money(paidOff)} of what was owed on this grant, and Payments shows that too.`
+            : 'Repayment recorded. The grant figures now count it.',
         );
       } catch (error) {
         if (asProblem(error)?.errors.some(({ field }) => topField(field) === 'another')) {
@@ -110,14 +115,14 @@ export function RepaymentsPanel({
         throw error;
       }
       setRecording(false);
-      setSaid('Repayment recorded. The grant figures now count it.');
     }),
   );
 
+  const money = (minor: number) => pounds(minor, award.currency);
+  const { owedMinor = 0 } = award;
+
   if (award.awardMinor === null || !award.released) return null;
   if (award.paidMinor === 0 && award.repayments.length === 0) return null;
-
-  const money = (minor: number) => pounds(minor, award.currency);
 
   async function voidOne(repayment: Repayment) {
     setSaid('');
@@ -219,6 +224,12 @@ export function RepaymentsPanel({
         {recording ? (
           <form noValidate onSubmit={form.onSubmit} className="flex flex-col gap-4">
             <ErrorSummary key={form.attempt} errors={form.errors} />
+            {owedMinor > 0 && (
+              <p className="text-body text-ink">
+                {money(owedMinor)} is recorded in Payments as owed on this grant. What you record
+                here pays that off first, so do not record the same money there.
+              </p>
+            )}
             <FormField
               id="repayment-amount"
               label="Amount paid back"

@@ -6,6 +6,7 @@ import { call, ProblemError, upload } from '@pixel-scientists/domain/api';
 
 import {
   checkInPhone,
+  isPhoneStopped,
   listWork,
   removePacket,
   sendBack,
@@ -26,6 +27,8 @@ import type {
 export interface PhoneApi {
   readonly setUp: (name: string) => Promise<PhoneState>;
   readonly checkIn: (deviceId: string) => Promise<PhoneState>;
+  /** Whether the phone was stopped, asked when its member is not signed in on it. */
+  readonly stopped: (slug: string, deviceId: string) => Promise<boolean>;
   readonly stop: (deviceId: string) => Promise<void>;
   readonly work: () => Promise<readonly WorkItem[]>;
   readonly takeOut: (input: TakeOutInput) => Promise<Packet>;
@@ -42,6 +45,8 @@ export interface PhoneApi {
 export const serverApi: PhoneApi = {
   setUp: (name) => call(setUpPhone, { body: { name } }),
   checkIn: (deviceId) => call(checkInPhone, { params: { deviceId } }),
+  stopped: async (slug, deviceId) =>
+    (await call(isPhoneStopped, { params: { slug, deviceId } })).stopped,
   stop: async (deviceId) => {
     await call(stopMyPhone, { params: { deviceId } });
   },

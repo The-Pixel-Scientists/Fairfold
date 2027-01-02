@@ -298,8 +298,12 @@ step that applies the services root, take them back from the demo:
 bash infra/terraform/demo/cell.sh follow
 ```
 
-Without the job, or for a release whose roles script moved on, roll out by
-hand instead:
+A release that raises the roles script's version (`ROLES_SCRIPT_VERSION` in
+`packages/db/scripts/roles.ts`), as v1.2.3 did, stops at `migrate` with the demo
+still on the release before. The run's summary gives two commands that run the
+script from the new release. Run them in Cloud Shell, then re-run the failed job.
+
+Without the job, roll out by hand instead:
 
 ```sh
 TPS_DEMO_TAG=<tag> bash infra/terraform/demo/cell.sh images

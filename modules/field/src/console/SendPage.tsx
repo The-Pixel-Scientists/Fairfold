@@ -209,7 +209,7 @@ function Settle({ submission, reload }: { submission: Submission; reload: () => 
           open
           onOpenChange={setDiscarding}
           title="Use none of the phone's answers?"
-          description="The record stays as it is, and the answers the phone sent are deleted for good. Photos and lines it added stay on the record."
+          description="The record stays as it is, and what the phone sent is kept in its history. This choice can't be undone. Photos and lines the phone added stay on the record."
           actions={
             <>
               <Button
@@ -226,7 +226,7 @@ function Settle({ submission, reload }: { submission: Submission; reload: () => 
                 variant="danger"
                 aria-disabled={discard.pending || undefined}
               >
-                Delete the phone&apos;s answers
+                Use none of them
               </Button>
             </>
           }

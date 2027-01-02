@@ -44,7 +44,7 @@ import {
 } from './context.ts';
 import { lockMeeting } from './meetings.ts';
 import { everSatOn } from './members.ts';
-import { reopenProposal } from './proposal-rows.ts';
+import { askedOn, reopenProposal } from './proposal-rows.ts';
 
 export interface DecisionParams {
   readonly params: { readonly decisionId: string };
@@ -507,6 +507,12 @@ export function decisionHandlers(deps: GovernanceDependencies) {
       sameSubjects(await subjectsOf(tx, [found.id]), asked.subjectIds);
     if (!kept) throw deps.refuse(409, governanceRefusals.decisionProposed);
     const { outcome, decided_on } = values;
+    if (
+      decided_on !== found.decided_on &&
+      decided_on < ((await askedOn(tx, 'decision_id', found.id)) ?? '')
+    ) {
+      throw field('decidedOn', governanceMessages.decidedBeforeAsked);
+    }
     const changes = changesBetween(
       'governance.decision_record',
       { ...found },

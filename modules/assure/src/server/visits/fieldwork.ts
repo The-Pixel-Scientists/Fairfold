@@ -9,7 +9,7 @@
 // the visit's findings, its checklist and the names of whom to meet, and
 // never another visit, the organisation's record or a file already kept.
 
-import { funderFormats } from '@pixel-scientists/db';
+import { funderFormats, funderToday } from '@pixel-scientists/db';
 import { formatDay, type FormatCountry } from '@pixel-scientists/domain/platform';
 import {
   MAX_ADDITION,
@@ -21,6 +21,7 @@ import type { FieldChange, FieldRecord, FieldSource } from '@pixel-scientists/fi
 import { organisationSummaries } from '@pixel-scientists/party/server';
 
 import {
+  MAX_FOLLOW_UPS,
   MAX_VISIT_FILES,
   visitTypes,
   yesNoValues,
@@ -29,7 +30,7 @@ import {
   type VisitUpdate,
 } from '../../contracts/index.ts';
 import type { ChecklistContext, Tx } from '../checklists/context.ts';
-import type { visitHandlers } from './handlers.ts';
+import type { VisitDependencies, visitHandlers } from './handlers.ts';
 import { plannedFor, visitsByIds } from './store.ts';
 
 export const VISIT_KIND = 'assure.visit';
@@ -38,6 +39,9 @@ export const VISIT_KIND = 'assure.visit';
 const MAX_OFFERED = 200;
 const NO_NAME = 'Organisation with no name on record';
 const ITEM = 'item.';
+const NOT_YET =
+  "A visit that has taken place can't have a day after today. Change the date to the day it took place, then try again.";
+const TOO_MANY_ACTIONS = `This visit would have more than ${String(MAX_FOLLOW_UPS)} follow-up actions, the most it can hold. Remove some in the console, then send again.`;
 
 const typeWords: Readonly<Record<(typeof visitTypes)[number], string>> = {
   in_person: 'In person',
@@ -84,13 +88,24 @@ const fieldsOf = (visit: Visit): FieldDefinition[] => [
       { value: 'no', label: 'Not yet' },
     ],
   }),
+  // The two days are asked apart, so the planned one is never taken for the one it was made on (#1204).
+  field({
+    id: 'madeOn',
+    label: 'Day it took place',
+    help: 'No later than today.',
+    kind: 'date',
+    maxLength: 10,
+    askedWhen: { fieldId: 'made', value: 'yes' },
+    past: true,
+  }),
   field({
     id: 'visitedOn',
-    label: 'Date',
-    help: 'The day it took place, or the day it is booked for.',
+    label: 'Day it is booked for',
+    help: 'Change it if the visit has moved.',
     kind: 'date',
     required: true,
     maxLength: 10,
+    askedWhen: { fieldId: 'made', value: 'no' },
   }),
   field({
     id: 'type',
@@ -119,6 +134,7 @@ const fieldsOf = (visit: Visit): FieldDefinition[] => [
 function answersOf(visit: Visit): Record<string, FieldAnswer> {
   const answers: Record<string, FieldAnswer> = {
     made: visit.planned ? 'no' : 'yes',
+    madeOn: visit.planned ? '' : visit.visitedOn,
     visitedOn: visit.visitedOn,
     type: visit.type,
     findings: visit.findings,
@@ -178,9 +194,12 @@ export function changedVisit(visit: Visit, change: FieldChange): VisitUpdate {
     } else if (kind === 'date' || kind === 'short_text') answers.set(itemId, { kind, value });
   }
   const added = change.answers['followUps'];
+  const planned = text('made', visit.planned ? 'no' : 'yes') !== 'yes';
+  // A visit taken out before the phone asked for the day it was made has its one date in `visitedOn`.
+  const madeOn = planned ? '' : text('madeOn', '');
   return {
-    visitedOn: text('visitedOn', visit.visitedOn),
-    planned: text('made', visit.planned ? 'no' : 'yes') !== 'yes',
+    visitedOn: madeOn === '' ? text('visitedOn', visit.visitedOn) : madeOn,
+    planned,
     type: visitTypes.find((known) => known === text('type', visit.type)) ?? visit.type,
     attendeePersonIds: visit.attendeePersonIds,
     findings: text('findings', visit.findings),
@@ -191,7 +210,7 @@ export function changedVisit(visit: Visit, change: FieldChange): VisitUpdate {
         dueOn: null,
         done: false,
       })),
-    ].slice(0, 50),
+    ],
     evidence: [
       ...visit.evidence.map(({ fileId, caption, itemId }) => ({ fileId, caption, itemId })),
       ...change.photos.map(({ fileId, caption, fieldId }) => ({
@@ -204,10 +223,51 @@ export function changedVisit(visit: Visit, change: FieldChange): VisitUpdate {
   };
 }
 
+/** The column of a visit that each of the phone's own questions fills. */
+const COLUMNS: Readonly<Record<string, string>> = {
+  made: 'assure.monitoring_visit.planned',
+  madeOn: 'assure.monitoring_visit.visited_on',
+  visitedOn: 'assure.monitoring_visit.visited_on',
+  type: 'assure.monitoring_visit.visit_type',
+  findings: 'assure.monitoring_visit.findings',
+};
+const ANSWERS = 'assure.monitoring_visit.checklist_answers';
+
+/** What a phone said, in words, by the column it would have changed. */
+export function inWords(
+  fields: readonly FieldDefinition[],
+  answers: FieldChange['answers'],
+  country: FormatCountry,
+): Record<string, string> {
+  const lines = new Map<string, string[]>();
+  for (const { id, label, kind, options } of fields) {
+    const column = id.startsWith(ITEM) ? ANSWERS : COLUMNS[id];
+    const answer = answers[id];
+    if (column === undefined || typeof answer !== 'string') continue;
+    const said =
+      answer === ''
+        ? 'Left blank'
+        : kind === 'choice'
+          ? (options.find(({ value }) => value === answer)?.label ?? answer)
+          : kind === 'date'
+            ? formatDay(answer, undefined, country)
+            : answer;
+    const line =
+      id === 'findings' || id === 'type'
+        ? said
+        : `${label}${/[?:]$/.test(label) ? '' : ':'} ${said}`;
+    lines.set(column, [...(lines.get(column) ?? []), line]);
+  }
+  return Object.fromEntries([...lines].map(([column, said]) => [column, said.join('\n')]));
+}
+
 /** Monitoring visits as a source for the Field App, over the visit routes' own handlers. */
 export function visitFieldSource(
-  visits: Pick<ReturnType<typeof visitHandlers>, 'readVisitRecord' | 'changeVisit'>,
-  notFound: () => Error,
+  visits: Pick<
+    ReturnType<typeof visitHandlers>,
+    'readVisitRecord' | 'holdVisitRecord' | 'changeVisit'
+  >,
+  deps: Pick<VisitDependencies, 'notFound' | 'refuse'>,
 ): FieldSource<Tx, ChecklistContext> {
   const named = async (tx: Tx, rows: Awaited<ReturnType<typeof plannedFor>>) => {
     const organisations = new Map(
@@ -224,6 +284,14 @@ export function visitFieldSource(
       detail: typeWords[row.type],
       on: row.visitedOn,
     }));
+  };
+  /** The visit with the phone's changes made, or a refusal of what no visit can hold. */
+  const updated = async (tx: Tx, visit: Visit, change: FieldChange): Promise<VisitUpdate> => {
+    const update = changedVisit(visit, change);
+    const made = !update.planned && (visit.planned || update.visitedOn !== visit.visitedOn);
+    if (made && update.visitedOn > (await funderToday(tx))) throw deps.refuse(409, NOT_YET);
+    if (update.followUps.length > MAX_FOLLOW_UPS) throw deps.refuse(409, TOO_MANY_ACTIONS);
+    return update;
   };
   return {
     kind: VISIT_KIND,
@@ -244,16 +312,30 @@ export function visitFieldSource(
       return toRecord(await visits.readVisitRecord(tx, recordId), await funderFormats(tx));
     },
     async recordRead(_tx, context, recordId, subjectPartyId) {
-      if (subjectPartyId === null) throw notFound();
+      if (subjectPartyId === null) throw deps.notFound();
       await context.audit.read({
         action: 'assure.visit.viewed',
         entityId: recordId,
         subjectPartyId,
       });
     },
+    async check(tx, recordId, answers) {
+      await updated(tx, await visits.readVisitRecord(tx, recordId), { answers, photos: [] });
+    },
     async change(tx, context, recordId, change) {
-      const visit = await visits.readVisitRecord(tx, recordId);
-      await visits.changeVisit(tx, context, recordId, changedVisit(visit, change));
+      // Held, so that another phone's actions are added to and never written over.
+      const visit = await visits.holdVisitRecord(tx, recordId);
+      await visits.changeVisit(tx, context, recordId, await updated(tx, visit, change));
+    },
+    async keepUnused(tx, context, recordId, { fields, answers }) {
+      const { organisationId } = await visits.readVisitRecord(tx, recordId);
+      await context.audit.record({
+        action: 'assure.visit.phone_answers_not_used',
+        entityId: recordId,
+        subjectPartyId: organisationId,
+        changes: {},
+        earlier: inWords(fields, answers, await funderFormats(tx)),
+      });
     },
   };
 }

@@ -19,11 +19,11 @@ Last updated 30 December 2026.
   the repository, and the latest releases are on the
   [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 - **Now:**
-  [v1.2.3](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.3)
+  [v1.2.4](https://github.com/The-Pixel-Scientists/Fairfold/releases/tag/v1.2.4)
   is twenty-two tools in a signed release that an organisation can install on
   its own server and domain, with what [v1.2](#new-in-v12),
   [v1.2.1](#new-in-v121) and [v1.2.2](#new-in-v122) add to v1.1, and the
-  fixes in [v1.2.3](#new-in-v123). The
+  fixes in [v1.2.3](#new-in-v123) and [v1.2.4](#new-in-v124). The
   eleven above have each had a depth pass:
   dashboards, history over time, lists that scale, fields and forms each funder
   defines, and payments in more than one currency, in the UK and abroad. The
@@ -31,7 +31,7 @@ Last updated 30 December 2026.
   Case Management, Field App, Organisation Profile, Funding Map, Bid Manager,
   Activities, Fundraising and Membership.
 - **Next:** what the first organisations to use it ask for, and fixes as we find
-  them. Fixes come out as v1.2.4 and so on.
+  them. Fixes come out as v1.2.5 and so on.
 
 You can try it without installing anything at
 [demo.fairfold.org.uk](https://demo.fairfold.org.uk/): a live demo at an
@@ -62,8 +62,8 @@ review. v1.1.2 followed that evening with fixes.
 v1.2.0, released on 30 December 2026, adds what is [new in v1.2](#new-in-v12)
 and about 85 fixes to exports and imports. v1.2.1 adds what is
 [new in v1.2.1](#new-in-v121) and more fixes, v1.2.2 what is
-[new in v1.2.2](#new-in-v122), and v1.2.3 is [fixes alone](#new-in-v123), so use
-v1.2.3.
+[new in v1.2.2](#new-in-v122). v1.2.3 and v1.2.4 are
+[fixes](#new-in-v123) [alone](#new-in-v124), so use v1.2.4.
 
 ## Self-hosting, alongside every release
 
@@ -177,6 +177,28 @@ What v1.0 adds to v0.12.3, beside the fixes:
   recorded or imported, regular gifts, pledges and legacies, campaigns, a
   pipeline of funders and major donors, thank-you letters, and Gift Aid claims
   that a person sends to HMRC.
+
+## New in v1.2.4
+
+Fixes, and nothing new to learn. They come from trying v1.2.3 on the demo, and
+from the tools the last round of testing had not reached: Bid Manager, the field
+app, agents and invitations. Each tool's changelog lists its own.
+
+- **Withdrawn offers** no longer count as awards on dashboards, in board packs or
+  in reports. What was paid on one still shows, and can still be audited.
+- **Repayments** pay off what Payments has as owed on the grant, the oldest first.
+- **Applying.** Taking back a request for changes puts back the answers and files
+  last sent, and keeps what had not been sent beside them. An applicant whose
+  connection dropped while saving can carry on.
+- **Merged records.** Somebody merged into another record gets no mailings of
+  their own, and undoing the merge keeps any request to stop.
+- **Bids.** A fund's closing day and limit are checked, and moving a bid from an
+  older copy no longer clears how it ended.
+- **Leaving the team** no longer shuts somebody out of the portal where they also
+  apply or sit on a board.
+
+"Started" in the case figures now counts a case once, however often it is
+reopened, so past months can be lower than before.
 
 ## New in v1.2.3
 

@@ -9,7 +9,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import answers from '../../../../test/fixtures/people/console.json' with { type: 'json' };
-import { consoleSession, problem, stubApi } from '../testing/api.ts';
+import { openedAts } from '../platform/settings/testing.ts';
+import { consoleSession, problem, stale, stubApi } from '../testing/api.ts';
 import type { Reply } from '../testing/api.ts';
 import { openConsole, setUpConsoleTests } from '../testing/render.tsx';
 
@@ -406,6 +407,29 @@ describe('a vacancy', () => {
     await user.click(await screen.findByRole('button', { name: 'Approve vacancy' }));
     expect(await screen.findByText('Your approval is recorded.')).toBeTruthy();
     expect(sent.find(({ key }) => key === decision)?.body).toEqual({ outcome: 'approve' });
+  });
+});
+
+describe('who came to an interview (#1213)', () => {
+  it('says which copy it was recorded from, and is told once when that has changed', async () => {
+    const user = userEvent.setup();
+    const list = answer(`${read}/interviews`) as { slots: { id: string; updatedAt: string }[] };
+    const [slot] = list.slots;
+    // Once the first of them has begun.
+    vi.setSystemTime(new Date('2026-12-28T10:00:00Z'));
+    stub({
+      [`POST ${BASE}/interviews/${slot?.id ?? ''}/outcome`]: stale,
+    });
+    openConsole('/northfield/recruitment/interviews');
+    await user.click(await screen.findByRole('button', { name: /^Came/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const save = dialog.getByRole('button', { name: 'Record that they came' });
+    await user.click(save);
+    expect(await dialog.findByText(staleProblem.detail)).toBeTruthy();
+    await user.click(save);
+    await waitFor(() => {
+      expect(openedAts('POST')).toEqual([slot?.updatedAt, null]);
+    });
   });
 });
 

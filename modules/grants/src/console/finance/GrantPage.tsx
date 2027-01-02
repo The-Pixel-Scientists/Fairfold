@@ -591,12 +591,20 @@ function GrantFields({ submissionId }: { submissionId: string }) {
 function GrantView({
   grant: loaded,
   rating,
+  onChanged,
 }: {
   grant: Grant;
   rating: ReturnType<typeof useGrantRating>;
+  /** Reads the grant again after a change that the whole page goes by. */
+  onChanged: () => void;
 }) {
   const tenantDay = useTenantDay();
   const [grant, setCurrent] = useState(loaded);
+  const [read, setRead] = useState(loaded);
+  if (read !== loaded) {
+    setRead(loaded);
+    setCurrent(loaded);
+  }
   const { terms, award } = grant;
   const setTerms = (next: Terms) => {
     setCurrent((now) => ({ ...now, terms: next }));
@@ -645,21 +653,14 @@ function GrantView({
           <VariationAsksPanel
             submissionId={grant.submission.id}
             currency={grant.award.currency}
-            onDecided={() => {
-              // What was agreed may have changed the grant, so the page shows it as it is now.
-              void loadGrant(grant.submission.id).then(
-                (now) => {
-                  setCurrent(now);
-                },
-                () => undefined,
-              );
-            }}
+            // What was agreed may have changed the grant, so the page shows it as it is now.
+            onDecided={onChanged}
           />
           <RisksPanel submissionId={grant.submission.id} />
         </div>
         <div className="flex flex-col gap-6">
           <GrantRatingPanel submissionId={grant.submission.id} {...rating} />
-          <LifecyclePanel submissionId={grant.submission.id} />
+          <LifecyclePanel submissionId={grant.submission.id} onStatus={onChanged} />
           <FellowshipPanel submissionId={grant.submission.id} />
           <GrantFields submissionId={grant.submission.id} />
           <RecordTasksPanel
@@ -680,7 +681,7 @@ function GrantView({
 }
 
 function GrantDetail({ submissionId }: { submissionId: string }) {
-  const { state, retry } = useLoad(loadGrant, submissionId);
+  const { state, retry, refresh } = useLoad(loadGrant, submissionId);
   const rating = useGrantRating(submissionId);
   const loaded = state.status === 'ready' ? state.value : null;
   const name = loaded?.submission.organisation.name ?? 'Grant';
@@ -716,7 +717,7 @@ function GrantDetail({ submissionId }: { submissionId: string }) {
         }
       />
       <WhenLoaded state={state} label="Loading the grant" retry={retry}>
-        {(grant) => <GrantView grant={grant} rating={rating} />}
+        {(grant) => <GrantView grant={grant} rating={rating} onChanged={refresh} />}
       </WhenLoaded>
     </>
   );

@@ -21,6 +21,7 @@ import {
   finderDb,
   iso,
   num,
+  numOrNull,
   type FinderContext,
   type FinderDependencies,
   type Tx,
@@ -135,11 +136,26 @@ export function putForward(
 }
 
 function gapsOf(
-  bid: Pick<Bid, 'askedMinor' | 'questions' | 'budget' | 'signOff'> & { state: StageKind },
+  bid: Pick<Bid, 'currency' | 'askedMinor' | 'deadlineOn' | 'questions' | 'budget' | 'signOff'> & {
+    state: StageKind;
+  },
+  fund: { currency: string | null; largestMinor: number | null; closesOn: string | null },
 ): BidGap[] {
   if (bid.state !== 'preparing') return [];
   const gaps: BidGap[] = [];
   if (bid.askedMinor === null) gaps.push('no_amount');
+  // Amounts in two currencies are not held against each other: no rate here is the funder's.
+  if (
+    bid.askedMinor !== null &&
+    fund.largestMinor !== null &&
+    bid.currency === fund.currency &&
+    bid.askedMinor > fund.largestMinor
+  ) {
+    gaps.push('over_fund_limit');
+  }
+  if (bid.deadlineOn !== null && fund.closesOn !== null && bid.deadlineOn > fund.closesOn) {
+    gaps.push('after_fund_closes');
+  }
   if (bid.questions.some(({ ready }) => !ready)) gaps.push('questions_not_ready');
   if (bid.questions.some(({ answer, limit }) => tooLong(answer, limit))) {
     gaps.push('answer_too_long');
@@ -169,6 +185,9 @@ export async function readBid(
       'b.created_at',
       'b.updated_at',
       'b.questions_changed_at',
+      'f.currency as fund_currency',
+      'f.largest_minor as fund_largest',
+      eb.cast<string | null>('f.closes_on', 'text').as('fund_closes_on'),
       'b.reason_id',
       'c.name as reason',
       'b.feedback',
@@ -244,7 +263,14 @@ export async function readBid(
     budget,
     budgetUpdatedAt: iso(await budgetTime(tx, bidId)),
     signOff,
-    gaps: gapsOf({ ...summary, state, questions, budget, signOff }),
+    gaps: gapsOf(
+      { ...summary, state, questions, budget, signOff },
+      {
+        currency: row.fund_currency,
+        largestMinor: numOrNull(row.fund_largest),
+        closesOn: row.fund_closes_on,
+      },
+    ),
     reason: row.reason_id === null ? null : { id: row.reason_id, name: row.reason ?? '' },
     feedback: row.feedback,
     learned: row.learned,

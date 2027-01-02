@@ -17,6 +17,7 @@ import type { readCalendar } from '@pixel-scientists/domain/calendar';
 import { trustedTenantId } from '../../../../packages/db/src/tenant-context.ts';
 import type { AuditFor, RequestSession } from '../context.ts';
 import type { InTenant, TenantTransaction } from '../database.ts';
+import { openTo } from '../membership-status.ts';
 import { readCredential } from '../modules/connect-secrets.ts';
 import type { CalendarSource } from '../modules/types.ts';
 import { asMember, withTenantScope, type ScopeResolvers } from '../policy/index.ts';
@@ -32,7 +33,7 @@ type FeedTables = {
     created_at: Date;
     last_read_at: Date | null;
   };
-  'app.membership': { id: string; user_id: string; status: string };
+  'app.membership': { id: string; user_id: string; roles: string[]; status: string };
   'app.tenant': { id: string; slug: string; name: string; status: string; timezone: string };
 };
 
@@ -41,8 +42,13 @@ export interface FeedDependencies {
   readonly sources: readonly CalendarSource[];
   readonly resolvers: ScopeResolvers;
   readonly audit: AuditFor;
-  /** Whether an account lost its access after `since`; the auth module answers. */
-  readonly accessLostSince: (userId: string, tenantId: string, since: Date) => Promise<boolean>;
+  /** Whether an account lost its access to the link's app after `since`; the auth module answers. */
+  readonly accessLostSince: (
+    userId: string,
+    tenantId: string,
+    since: Date,
+    app: App,
+  ) => Promise<boolean>;
   /** Each app's address, which a page's path follows under the organisation's own. */
   readonly bases: Readonly<Record<App, string>>;
 }
@@ -77,10 +83,16 @@ export function calendarFeed(deps: FeedDependencies): Handler<typeof readCalenda
           't.timezone',
         ])
         .where('f.token_hash', '=', hash)
-        .where('m.status', '=', 'active')
+        .where((eb) =>
+          eb.or([
+            eb('m.status', '=', 'active'),
+            eb.and([eb('f.app', '=', 'portal'), openTo('portal', 'm')(eb)]),
+          ]),
+        )
         .executeTakeFirst(),
     );
-    return link === undefined || (await deps.accessLostSince(link.user_id, tenant, link.created_at))
+    return link === undefined ||
+      (await deps.accessLostSince(link.user_id, tenant, link.created_at, link.app))
       ? undefined
       : link;
   }

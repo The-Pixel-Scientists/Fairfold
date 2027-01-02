@@ -4,7 +4,8 @@
 // sender's tenant transaction, at the moment of sending, and only reads. A
 // marketing message needs the latest consent for its purpose and channel to
 // be given, with no suppression in force; the one query reads both through
-// party.current_consent. A transactional message needs no consent, but an
+// party.current_consent. A record merged into another is sent no marketing:
+// the person is written to, or not, as the record that was kept says. A transactional message needs no consent, but an
 // erased person or one with no address is still refused. Anything the check
 // cannot tell is refused, never allowed. Known gap (ADR 0033 says more):
 // suppressions are matched by person only. A `bounced` suppression, which
@@ -37,6 +38,7 @@ interface CheckRow {
   readonly state: string | null;
   readonly suppressed: boolean | null;
   readonly erased: boolean;
+  readonly status: string;
 }
 
 type Checked = Pick<MayContactInput, 'channel' | 'message'>;
@@ -50,6 +52,7 @@ async function checkRows(
   if (personIds.length === 0) return new Map();
   const rows = await partyDb(tx)
     .selectFrom('party.person as p')
+    .innerJoin('party.party as record', 'record.id', 'p.id')
     .leftJoin('party.current_consent as c', (join) =>
       join
         .onRef('c.person_id', '=', 'p.id')
@@ -59,6 +62,7 @@ async function checkRows(
     .select((eb) => [
       'p.id',
       'p.email',
+      'record.status',
       'c.state',
       'c.suppressed',
       eb
@@ -78,6 +82,8 @@ function answer(row: CheckRow | undefined, { channel, message }: Checked): MayCo
   if (message.kind === 'transactional') return { allowed: true };
   if (row.suppressed === true) return refuse('suppressed');
   if (row.state === 'withdrawn') return refuse('consent_withdrawn');
+  // Nowhere to write to on this record: their address is the kept record's now.
+  if (row.status === 'merged') return refuse('no_contact_point');
   return row.state === 'given' ? { allowed: true } : refuse('no_consent');
 }
 

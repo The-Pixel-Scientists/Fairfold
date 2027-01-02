@@ -65,6 +65,22 @@ other route, stops the API from starting.
   change to one part does not refuse a save of another.
 - A page that saves itself stops once a save is refused, until the person asks.
 
+## A save whose answer was lost
+
+A save can go in and its answer never arrive, as on a phone with a poor signal.
+The person presses save again, and was told that somebody else had changed the
+record. The change was their own (#1225).
+
+So each save with `Opened-At` also carries a new id, in `Save-Id`. The API keeps
+it for a day, with the time the save went in, as it keeps an idempotency key
+(ADR 0028). When no answer comes, the next save from the same copy names it in
+`Unanswered-Saves`. If the times differ, but the record was last changed by one
+of those saves, nobody else has changed it, and the save goes through.
+
+The id must be the same person's, on the same route, and its time must be when
+the record last changed. So a change by anybody else, before or after, is still
+refused. So is the person's own save from another window.
+
 ## Approving a record
 
 Approving a policy's draft or a meeting's minutes, or signing off an impact

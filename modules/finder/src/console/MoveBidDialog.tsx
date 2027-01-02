@@ -20,21 +20,6 @@ import { gapWords, kindWords, money } from './words.ts';
 
 const OVER: readonly StageKind[] = ['won', 'lost', 'dropped'];
 
-/** The parts of a bid a move needs, so the board can offer one without reading the whole bid. */
-type Movable = Pick<
-  Bid,
-  | 'id'
-  | 'title'
-  | 'stage'
-  | 'currency'
-  | 'sentOn'
-  | 'expectedOn'
-  | 'decidedOn'
-  | 'askedMinor'
-  | 'awardedMinor'
-> &
-  Partial<Pick<Bid, 'reason' | 'feedback' | 'learned' | 'gaps' | 'updatedAt'>>;
-
 type Moves = Awaited<ReturnType<typeof loadMoves>>;
 
 function Form({
@@ -44,7 +29,7 @@ function Form({
   onClose,
   onSaved,
 }: {
-  bid: Movable;
+  bid: Bid;
   moves: Moves;
   resultOnly: boolean;
   onClose: () => void;
@@ -66,7 +51,8 @@ function Form({
   const kind = stages.find(({ id }) => id === draft.stageId)?.kind ?? bid.stage.kind;
   const over = OVER.includes(kind);
   const leaving = bid.stage.kind === 'preparing' && kind !== 'preparing' && kind !== 'dropped';
-  const opened = useOpened({ updatedAt: bid.updatedAt ?? null });
+  const reopening = OVER.includes(bid.stage.kind) && !over;
+  const opened = useOpened(bid);
   const form = useSubmit(
     [
       'stageId',
@@ -88,21 +74,27 @@ function Form({
       };
       const params = { bidId: bid.id };
       onSaved(
-        await (resultOnly
-          ? opened((options) => call(setBidResult, { params, body: result }, options))
-          : call(moveBid, {
-              params,
-              body: {
-                stageId: draft.stageId,
-                sentOn: kind === 'preparing' ? null : draft.sentOn,
-                expectedOn: kind === 'sent' ? draft.expectedOn : null,
-                ...result,
-              },
-            })),
+        await opened((options) =>
+          resultOnly
+            ? call(setBidResult, { params, body: result }, options)
+            : call(
+                moveBid,
+                {
+                  params,
+                  body: {
+                    stageId: draft.stageId,
+                    sentOn: kind === 'preparing' ? null : draft.sentOn,
+                    expectedOn: kind === 'sent' ? draft.expectedOn : null,
+                    ...result,
+                  },
+                },
+                options,
+              ),
+        ),
       );
     }),
   );
-  const held = bid.reason ?? null;
+  const held = bid.reason;
   const known =
     held === null || reasons.some(({ id }) => id === held.id) ? reasons : [held, ...reasons];
   return (
@@ -126,7 +118,25 @@ function Form({
           {options(stages.some(({ id }) => id === bid.stage.id) ? stages : [bid.stage, ...stages])}
         </SelectField>
       )}
-      {leaving && bid.gaps !== undefined && bid.gaps.length > 0 && (
+      {reopening && (
+        <Notice tone="warning" title="How it went will be cleared">
+          <p>
+            {bid.awardedMinor !== null &&
+              `The award of ${money(bid.awardedMinor, bid.currency)} comes off this bid. `}
+            The day you heard, the reason, what the funder said and what you learnt are cleared. The
+            bid&rsquo;s history keeps what they said.
+          </p>
+        </Notice>
+      )}
+      {bid.awardedMinor !== null && over && kind !== 'won' && (
+        <Notice tone="warning" title="The award will be cleared">
+          <p>
+            {money(bid.awardedMinor, bid.currency)} comes off this bid. The bid&rsquo;s history
+            keeps it.
+          </p>
+        </Notice>
+      )}
+      {leaving && bid.gaps.length > 0 && (
         <Notice tone="warning" title="Not everything is done">
           <ul className="list-disc pl-5">
             {bid.gaps.map((gap) => (
@@ -238,7 +248,7 @@ export function MoveBidDialog({
   resultOnly = false,
   ...rest
 }: {
-  bid: Movable;
+  bid: Bid;
   /** Only how it went, for a bid that is over already. */
   resultOnly?: boolean;
   onClose: () => void;

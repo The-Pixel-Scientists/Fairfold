@@ -123,7 +123,7 @@ const minor = (value: string | null): number | null => (value === null ? null : 
 
 export function vacancyHandlers(deps: PeopleDependencies) {
   const { refuse, field, place, now } = helpers(deps);
-  const { notApplied } = moving(deps);
+  const { jobsAppliedFor, notApplied, leftToOthers } = moving(deps);
 
   async function readRow(tx: Tx, vacancyId: string): Promise<VacancyRow> {
     const row = await rows(tx).where('id', '=', vacancyId).executeTakeFirst();
@@ -335,6 +335,8 @@ export function vacancyHandlers(deps: PeopleDependencies) {
     const formTitle = row.form_id === null ? null : await deps.forms.title(tx, row.form_id);
     const definition = row.form_id === null ? null : await deps.forms.questions(tx, row.form_id);
     const hidden = new Set(row.hidden_fields);
+    // What the panel asks and listens for is not told to somebody it will ask.
+    const appliedMyself = (await jobsAppliedFor(tx, context)).includes(row.id);
     return {
       ...summary,
       summary: row.summary,
@@ -367,7 +369,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
       criteria: criteria.map((criterion) => ({
         id: criterion.id,
         name: criterion.name,
-        guidance: criterion.guidance,
+        guidance: appliedMyself ? '' : criterion.guidance,
         essential: criterion.essential,
         atSift: criterion.at_sift,
         atInterview: criterion.at_interview,
@@ -375,7 +377,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
         scored: scored.has(criterion.id),
       })),
       panel: await panelOf(tx, row),
-      questions: questions.map((question) => ({
+      questions: (appliedMyself ? [] : questions).map((question) => ({
         id: question.id,
         words: question.words,
         listenFor: question.listen_for,
@@ -393,6 +395,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
       approval: await approvalOf(tx, context, row.approval_request_id),
       needsApproval: rules?.needs_approval ?? true,
       hiddenFromMe: (await blindTo(tx, context)).has(row.id),
+      appliedMyself,
       removable: summary.applied === 0,
       createdAt: iso(row.created_at),
     };
@@ -616,6 +619,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
     const row = await held(tx, vacancyId);
     changeable(row);
     if (row.status === 'closed') throw refuse('vacancyEnded');
+    await leftToOthers(tx, context, vacancyId);
     const values = await valuesOf(tx, input.body, row);
     const { needs_approval: needsApproval = true } = (await readRules(tx)) ?? {};
     const approvedAs =
@@ -699,6 +703,8 @@ export function vacancyHandlers(deps: PeopleDependencies) {
   async function copyVacancy({ tx, context, input }: Args<VacancyParams>): Promise<Vacancy> {
     const db = peopleDb(tx);
     const row = await readRow(tx, input.params.vacancyId);
+    // A copy would hand them the questions.
+    await leftToOthers(tx, context, row.id);
     const rules = await readRules(tx);
     if (rules === null) throw refuse('notSetUp');
     const by = context.membership.id;
@@ -1008,6 +1014,7 @@ export function vacancyHandlers(deps: PeopleDependencies) {
     const db = peopleDb(tx);
     const row = await held(tx, vacancyId);
     if (row.status === 'cancelled') throw refuse('vacancyCancelled');
+    await leftToOthers(tx, context, vacancyId);
     const stored = new Set((await questionsOf(tx, vacancyId)).map((question) => question.id));
     const kept = new Set(questions.flatMap(({ id }) => (id === null ? [] : [id])));
     const criteria = new Set(

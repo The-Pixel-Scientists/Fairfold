@@ -281,7 +281,8 @@ resource "google_cloud_run_v2_job" "mail_test" {
 # sets each role's password from its secret. The admin role logs in with an
 # access token from the metadata server, read as the job starts, so no
 # password for it exists anywhere. An operator runs it before the first
-# migration and after any change to a role's password; the release pipeline
+# migration, after any change to a role's password, and from the new release's
+# image when a release raises the roles script's version; the release pipeline
 # can neither run nor change it.
 resource "google_cloud_run_v2_job" "prepare" {
   name     = "${local.name}-prepare"

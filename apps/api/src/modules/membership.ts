@@ -44,6 +44,7 @@ import {
   publicMembershipRoutes,
 } from '@pixel-scientists/membership/contracts';
 import {
+  memberAttendanceChange,
   membershipErasure,
   membershipHandlers,
   membershipRepoint,
@@ -52,6 +53,7 @@ import {
   membershipWarehouse,
   publicDirectory,
   publicMembership,
+  reviewDecisionChange,
   scanMemberships,
   sendMemberNotice,
 } from '@pixel-scientists/membership/server';
@@ -327,7 +329,10 @@ export const membershipCompositionAt =
         route(routes.cancelMemberEvent, handlers.cancelMemberEvent),
         route(routes.bookMemberPlace, handlers.bookMemberPlace),
         route(routes.cancelMemberPlace, handlers.cancelMemberPlace),
-        route(routes.recordMemberAttendance, handlers.recordMemberAttendance),
+        route(routes.recordMemberAttendance, handlers.recordMemberAttendance, {
+          lastChange: (tx, { eventId = '' }) =>
+            memberAttendanceChange(tx, { events: sharedEvents }, eventId),
+        }),
 
         route(routes.searchMemberDevelopment, handlers.searchMemberDevelopment),
         route(routes.getMemberDevelopment, handlers.getMemberDevelopment),
@@ -343,7 +348,10 @@ export const membershipCompositionAt =
             }),
         }),
         route(routes.getDevelopmentReview, handlers.getDevelopmentReview),
-        route(routes.decideDevelopmentReview, handlers.decideDevelopmentReview),
+        route(routes.decideDevelopmentReview, handlers.decideDevelopmentReview, {
+          lastChange: (tx, { reviewId = '', memberId = '' }) =>
+            reviewDecisionChange(tx, reviewId, memberId),
+        }),
         route(routes.closeDevelopmentReview, handlers.closeDevelopmentReview),
 
         route(portal.getMyMemberships, handlers.getMyMemberships),
@@ -394,7 +402,7 @@ export const membershipCompositionAt =
       erasure: [membershipErasure({ events: sharedEvents })],
       warehouse: [membershipWarehouse],
       subjectData: [membershipSubjectData],
-      repoints: [membershipRepoint],
+      repoints: [membershipRepoint({ events: sharedEvents })],
       subjectRules: membershipSubjectRules,
       openToAll: [
         {

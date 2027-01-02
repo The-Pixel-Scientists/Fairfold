@@ -40,6 +40,11 @@ each report's due date. So are the budget, countries, colleagues, spending and
 report drafts an applicant saves in the portal. A report draft saves itself as it
 is written. Once one is refused, nothing more is saved until the person asks.
 
+A few buttons and dialogs write over what a record already says, and are checked
+too: moving a bid or an ask to another stage, deciding on a member's development
+record, ending a charge on a fund, reviewing a risk in Governance, and saving who came
+to a volunteers' shift, an event for members or an interview.
+
 A tool's settings are read and saved as one, so they do more. The page keeps
 what a colleague has changed since it was opened, down to one line of a list,
 and adds this person's own changes. It tells them only where both changed the
@@ -79,6 +84,11 @@ and the person approves again, so nobody puts their name to words they have not
 read. The form sends `openedAt` and uses `hasChanged()` to tell this refusal
 from others. Verifying an organisation's number works the same way: if the number
 has changed, the page shows the new one to check.
+
+Where a save went in and its answer was lost, the person's next save from the
+same copy goes through. `call()` gives each save an id, and sends the ids that
+had no answer with the next one, so a module does nothing. The API then checks
+that the last change was that save and nobody else's.
 
 ## How a module uses it
 

@@ -4,6 +4,13 @@ The tools are released together under Fairfold's own version number. What each
 release brought is on the
 [releases page](https://github.com/The-Pixel-Scientists/Fairfold/releases).
 
+## v1.2.4
+
+### Fixed
+
+- The history of an event or a story shows who or what was taken off it: a
+  person's place, a consent or a picture.
+
 ## v1.2.3
 
 ### Fixed

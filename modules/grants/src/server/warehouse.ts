@@ -8,6 +8,7 @@
 
 import type { WarehouseContribution } from '@pixel-scientists/domain/warehouse';
 
+import { withdrawnOffers } from './award/status.ts';
 import type { Tx } from './programme/tables.ts';
 import { grantsModuleTables } from './warehouse-tables.ts';
 import { iso, required } from './warehouse-values.ts';
@@ -95,12 +96,16 @@ export const grantsWarehouse: WarehouseContribution<'grants', Tx> = {
       const varied = new Map(
         applied.map((row) => [row.application_id, Number(row.award_after_minor)]),
       );
+      // One whose offer was withdrawn is worth nothing now. Its row stays, for what was paid on it (#1207).
+      const takenBack = await withdrawnOffers(tx);
       return rows.map((row) => ({
         id: row.id,
         programme_id: row.programme_id,
         organisation_id: row.organisation_id,
         amount_minor: Number(required(row.amount_minor)),
-        current_amount_minor: varied.get(row.application_id) ?? Number(required(row.amount_minor)),
+        current_amount_minor: takenBack.has(row.application_id)
+          ? 0
+          : (varied.get(row.application_id) ?? Number(required(row.amount_minor))),
         currency: required(row.currency),
         committed_on: row.committed_on,
       }));
