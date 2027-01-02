@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@pixel-scientists/domain": "workspace:*",
-    "radix-ui": "1.9.1",
+    "radix-ui": "1.10.0",
     "uqr": "0.1.3"
   },
   "peerDependencies": {
