@@ -14,9 +14,9 @@ maintainer decides what gets built and is responsible for the result.
   export. Decision records that ask for line-by-line review of these describe
   an aim, not what happens today.
 - Agents never have access to production systems or real personal data, or to
-  secrets, except the API key that pays for the review described below.
-- Agent configuration is kept outside the repository, apart from that review's
-  workflow. The standards agents work to are the same ones in this repository's contributing guide,
+  secrets, except the API keys that pay for the reviews described below.
+- Agent configuration is kept outside the repository, apart from those reviews'
+  workflows. The standards agents work to are the same ones in this repository's contributing guide,
   definition of done and architecture decision records.
 
 ## Claude review
@@ -29,3 +29,15 @@ mark it ready again.
 Pull requests from forks and bots are not reviewed. The limits on each run, and
 the reasons for them, are in
 [claude-review.yml](../.github/workflows/claude-review.yml).
+
+## Gemini review
+
+Gemini, Google's AI model, gives the same pull requests a second opinion, at
+the same moment and on the same terms: one comment, which is advice. To ask for
+another, run the
+[Gemini review workflow](../.github/workflows/gemini-review.yml) by hand with
+the pull request's number.
+
+Pull requests from forks and bots are not reviewed. The limits on each run, and
+the reasons for them, are in the
+[workflow our repositories share](https://github.com/The-Pixel-Scientists/.github/blob/main/.github/workflows/gemini-review.yml).

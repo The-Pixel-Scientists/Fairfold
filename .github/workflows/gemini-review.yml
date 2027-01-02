@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Gemini reviews a pull request once, when it is opened ready for review or
+# marked ready. To ask for a second look, run this workflow by hand with the
+# pull request's number.
+#
+# It is advice, and blocks nothing. What Gemini may do, the limits on each run
+# and the reasons for them are in the workflow this calls, which every Pixel
+# Scientists repository shares:
+# https://github.com/The-Pixel-Scientists/.github/blob/main/.github/workflows/gemini-review.yml
+
+name: Gemini review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+    branches: [main, 'release/**']
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Pull request number
+        required: true
+        type: string
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  gemini:
+    name: Gemini
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: The-Pixel-Scientists/.github/.github/workflows/gemini-review.yml@main
+    with:
+      number: ${{ inputs.number }}
+      focus: |
+        This is Fairfold, an open source suite of tools for funders and
+        charities. Many organisations share one install, so each one's data must
+        stay apart from the others'. Take most care over:
+        - sign-in, permissions, and row-level security: each new table and query
+          must keep one organisation's data from another
+        - migrations: safe on a database with data in it, and reversible
+        - the audit log, data export, retention and erasure
+        - money: rounding, currencies, and who may approve or release
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
