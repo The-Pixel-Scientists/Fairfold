@@ -3,7 +3,7 @@
 import { normaliseSearchTerm } from '@pixel-scientists/domain/platform/search';
 import { Combobox, useNavigate } from '@pixel-scientists/ui';
 import type { ComboboxGroup, SessionData } from '@pixel-scientists/ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { findable, findableWords } from './addresses.ts';
 import { SEARCH_PATH } from './paths.ts';
@@ -54,7 +54,8 @@ function SearchBox({ session }: { session: SessionData }) {
     [found],
   );
 
-  useEffect(() => {
+  // Before the box is painted, so the shortcut works as soon as it shows.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (
         event.key.toLowerCase() !== 'k' ||

@@ -7,7 +7,7 @@
 // extra: every email can also be chosen with the keyboard.
 
 import { MAX_FILE_BYTES } from '@pixel-scientists/domain/files';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { Button, buttonLook, Disclosure } from '../../index.ts';
@@ -85,7 +85,8 @@ export function DropEmail({
 
   // A drag that starts on the page itself, such as a link's, is not an email.
   const ours = useRef(false);
-  useEffect(() => {
+  // Before the page is painted, so a drop on what it shows is never missed.
+  useLayoutEffect(() => {
     const started = () => {
       ours.current = true;
     };

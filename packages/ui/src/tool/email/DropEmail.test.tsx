@@ -2,7 +2,8 @@
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, it, vi } from 'vitest';
 
 import { SessionProvider } from '../../index.ts';
 import { DropEmail } from './DropEmail.tsx';
@@ -78,6 +79,26 @@ describe('DropEmail', () => {
 
     expect(screen.queryByRole('button', { name: /^Done/ })).toBeNull();
     expect(read.map(({ file }) => file.name)).toEqual(['email.eml', 'email.msg']);
+  });
+
+  it('takes one dropped the moment it is on the page', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+    const host = document.body.appendChild(document.createElement('div'));
+    const left = new Promise<boolean>((resolve) => {
+      const seen = new MutationObserver(() => {
+        seen.disconnect();
+        resolve(fireEvent.drop(document.body, drag([eml()])));
+      });
+      seen.observe(host, { childList: true });
+    });
+    const root = createRoot(host);
+    root.render(<DropEmail prompt="Drop it here">{() => null}</DropEmail>);
+
+    // False when the page took it, so that the browser does not open the file.
+    expect(await left).toBe(false);
+    root.unmount();
+    host.remove();
+    vi.unstubAllGlobals();
   });
 
   it('refuses a file that is not an email, one that is too large, and an empty one', () => {
