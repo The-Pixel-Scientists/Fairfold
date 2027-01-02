@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -1113,5 +1113,17 @@ describe('Router: what a page has said', () => {
     });
     await new Promise((done) => setTimeout(done, 300));
     expect(announcement()).toBe('Navigated to Programmes');
+  });
+
+  it('leaves nothing waiting to be said once the router has gone', () => {
+    vi.useFakeTimers();
+    onCleanup(() => {
+      vi.useRealTimers();
+    });
+    const { unmount } = open();
+    fireEvent.click(screen.getByRole('button', { name: 'Move' }));
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

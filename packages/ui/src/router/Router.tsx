@@ -452,11 +452,22 @@ export function Router({
   useEffect(() => {
     page.current = announcementId;
   }, [announcementId]);
+  // Nothing is left to say once the router has gone.
+  const toSay = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const timers = toSay.current;
+    return () => {
+      for (const timer of timers) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
   const announce = useCallback((text: string) => {
     const on = page.current;
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      toSay.current.delete(timer);
       setSaid((previous) => ({ id: previous.id + 1, on, text }));
     }, SAY_AFTER_MS);
+    toSay.current.add(timer);
   }, []);
   // A page announced by the name it gives (#701): nothing is said until the name is there, or
   // until it has been too long, and what is said then stays, so arriving is announced once.
