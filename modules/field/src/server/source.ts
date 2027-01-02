@@ -80,4 +80,18 @@ export interface FieldSource<Tx = Transaction<unknown>, Context = never> {
     recordId: string,
     change: FieldChange,
   ) => Promise<void>;
+  /**
+   * Keeps what a phone said that nobody used, once a clash is settled, in the
+   * record's own history (ADR 0141): the record never said it. `fields` are
+   * those with an answer here.
+   */
+  readonly keepUnused: (
+    tx: Tx,
+    context: Context,
+    recordId: string,
+    unused: {
+      readonly fields: readonly FieldDefinition[];
+      readonly answers: Readonly<Record<string, FieldAnswer>>;
+    },
+  ) => Promise<void>;
 }

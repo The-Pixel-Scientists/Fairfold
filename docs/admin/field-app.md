@@ -127,7 +127,9 @@ may be signed in as them.
 finished and when it arrived, which questions it changed, and how any clash
 was settled. If a phone's clock is ahead, the time it arrived is kept as the time
 it was finished. If the clock is behind, it is the time the visit was taken out.
-The audit log says what the phone gave. The answers themselves are on the record and are not kept twice.
+The audit log says what the phone gave. The answers themselves are on the record and are not kept twice. When two
+answers clash, the one you don't use is kept in the visit's own history, whichever
+side it came from.
 Sends are part of a person's
 [subject access export](retention-and-subject-access.md), and are erased with
 them. Setting up, taking out, sending, settling and stopping are all in the

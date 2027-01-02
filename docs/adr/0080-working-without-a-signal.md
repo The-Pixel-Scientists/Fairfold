@@ -142,7 +142,9 @@ likely next step once every phone browser we support has it.
   answer and asked again.
 - Until a clash is settled the server holds the phone's answers. When it is
   settled they are deleted, and what stays is which answers clashed and
-  whose was kept.
+  whose was kept. From v1.2.4 an answer nobody used goes in the record's own
+  history ([ADR 0141](0141-what-a-field-said-before.md)), where whoever may
+  open the record can read it.
 - A record taken out is sent back once. A send repeated because the first
   reply was lost carries the same id, so the server applies it once. If the
   member changed something in between, the id differs, and the server refuses

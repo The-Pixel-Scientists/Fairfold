@@ -223,6 +223,44 @@ export function changedVisit(visit: Visit, change: FieldChange): VisitUpdate {
   };
 }
 
+/** The column of a visit that each of the phone's own questions fills. */
+const COLUMNS: Readonly<Record<string, string>> = {
+  made: 'assure.monitoring_visit.planned',
+  madeOn: 'assure.monitoring_visit.visited_on',
+  visitedOn: 'assure.monitoring_visit.visited_on',
+  type: 'assure.monitoring_visit.visit_type',
+  findings: 'assure.monitoring_visit.findings',
+};
+const ANSWERS = 'assure.monitoring_visit.checklist_answers';
+
+/** What a phone said, in words, by the column it would have changed. */
+export function inWords(
+  fields: readonly FieldDefinition[],
+  answers: FieldChange['answers'],
+  country: FormatCountry,
+): Record<string, string> {
+  const lines = new Map<string, string[]>();
+  for (const { id, label, kind, options } of fields) {
+    const column = id.startsWith(ITEM) ? ANSWERS : COLUMNS[id];
+    const answer = answers[id];
+    if (column === undefined || typeof answer !== 'string') continue;
+    const said =
+      answer === ''
+        ? 'Left blank'
+        : kind === 'choice'
+          ? (options.find(({ value }) => value === answer)?.label ?? answer)
+          : kind === 'date'
+            ? formatDay(answer, undefined, country)
+            : answer;
+    const line =
+      id === 'findings' || id === 'type'
+        ? said
+        : `${label}${/[?:]$/.test(label) ? '' : ':'} ${said}`;
+    lines.set(column, [...(lines.get(column) ?? []), line]);
+  }
+  return Object.fromEntries([...lines].map(([column, said]) => [column, said.join('\n')]));
+}
+
 /** Monitoring visits as a source for the Field App, over the visit routes' own handlers. */
 export function visitFieldSource(
   visits: Pick<
@@ -288,6 +326,16 @@ export function visitFieldSource(
       // Held, so that another phone's actions are added to and never written over.
       const visit = await visits.holdVisitRecord(tx, recordId);
       await visits.changeVisit(tx, context, recordId, await updated(tx, visit, change));
+    },
+    async keepUnused(tx, context, recordId, { fields, answers }) {
+      const { organisationId } = await visits.readVisitRecord(tx, recordId);
+      await context.audit.record({
+        action: 'assure.visit.phone_answers_not_used',
+        entityId: recordId,
+        subjectPartyId: organisationId,
+        changes: {},
+        earlier: inWords(fields, answers, await funderFormats(tx)),
+      });
     },
   };
 }

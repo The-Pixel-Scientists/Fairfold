@@ -5,7 +5,10 @@
 // nothing until someone wants it, and narrows to one person or one field.
 // Values show only where the audit log kept them; only staff are named.
 
-import { auditActionLabel } from '@pixel-scientists/domain/platform/audit-log';
+import {
+  auditActionLabel,
+  auditWordsWereOnRecord,
+} from '@pixel-scientists/domain/platform/audit-log';
 import type {
   AuditEventPage,
   RecordHistoryQuery,
@@ -35,17 +38,19 @@ function Change({
   id,
   change,
   currency,
+  wasOnRecord,
 }: {
   id: string;
   change: Event['changes'][string];
   currency: string | undefined;
+  wasOnRecord: boolean;
 }) {
   // Only what it said before is kept for personal and free text (ADR 0141).
   if (typeof change.before === 'string' && change.after === undefined) {
     return (
       <li className="text-sm text-ink">
         <span className="font-medium">{fieldLabel(id)}</span>
-        {' changed. It said: '}
+        {wasOnRecord ? ' changed. It said: ' : ': '}
         <span className="whitespace-pre-line text-muted">{change.before}</span>
       </li>
     );
@@ -93,7 +98,13 @@ function Entry({
       {fields.length > 0 && (
         <ul role="list" className="flex flex-col gap-0.5">
           {fields.map(([id, change]) => (
-            <Change key={id} id={id} change={change} currency={inCurrency} />
+            <Change
+              key={id}
+              id={id}
+              change={change}
+              currency={inCurrency}
+              wasOnRecord={auditWordsWereOnRecord(event.action)}
+            />
           ))}
         </ul>
       )}

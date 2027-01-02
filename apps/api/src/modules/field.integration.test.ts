@@ -197,6 +197,19 @@ const take = (deviceId: string, recordId: string, member: Member = officer) =>
 const read = (visit: { id: string }) =>
   ok<VisitView>(send(colleague, 'GET', `/console/visits/${visit.id}`));
 
+const visitHistory = async (visit: { id: string }) =>
+  (
+    await ok<{ events: { action: string; changes: Record<string, unknown> }[] }>(
+      send(colleague, 'GET', `/console/visits/${visit.id}/history`),
+    )
+  ).events;
+
+/** What the visit's history says a phone sent and nobody used. */
+const unused = async (visit: { id: string }) =>
+  (await visitHistory(visit))
+    .filter(({ action }) => action === 'assure.visit.phone_answers_not_used')
+    .map(({ changes }) => changes);
+
 const sendBack = (packetId: string, answers: object, more: object = {}, key?: string) =>
   send(
     officer,
@@ -492,7 +505,11 @@ describe('sending a visit back', () => {
       findings: 'Open and busy. Closed on Mondays.',
     });
     await refused(settle('a', 'b'), 409, fieldRefusals.settled);
-    // Nothing the phone sent stays behind once it is settled.
+    // What the phone said is in the visit's history, as the answer it clashed with is (ADR 0141).
+    expect(await unused(visit)).toEqual([
+      { 'assure.monitoring_visit.findings': { before: 'Open and busy.' } },
+    ]);
+    // Nothing the phone sent stays behind in the Field App once it is settled.
     const { rows } = await asMigratorIn(tenant.id, (client) =>
       client.query<{ answers: object; base: object }>(
         `SELECT s.answers, p.base FROM field.submission s JOIN field.packet p ON p.id = s.packet_id
@@ -513,6 +530,32 @@ describe('sending a visit back', () => {
     );
     expect(dropped).toMatchObject({ status: 'discarded', canSettle: false });
     expect((await read(visit)).findings).toBe('Theirs');
+    expect(await unused(visit)).toEqual([
+      { 'assure.monitoring_visit.findings': { before: 'Mine' } },
+    ]);
+  });
+
+  it('keeps every answer not used in words, and none that was used', async () => {
+    const visit = await plan();
+    const packet = await ok<Packet>(take(await phone(), visit.id));
+    await change(visit, { findings: 'Theirs', type: 'phone_call' });
+    const sent = await ok<Submission>(
+      sendBack(packet.id, { made: 'yes', type: 'video_call', findings: 'Mine' }),
+    );
+    expect(sent.clashes.map(({ field }) => field.id).sort()).toEqual(['findings', 'type']);
+    await ok(
+      send(officer, 'POST', `/console/field-sends/${sent.id}/settle`, {
+        choices: {
+          findings: { seen: 'Theirs', keep: 'Mine' },
+          type: { seen: 'phone_call', keep: 'phone_call' },
+        },
+      }),
+    );
+    expect(await unused(visit)).toEqual([
+      { 'assure.monitoring_visit.visit_type': { before: 'Video call' } },
+    ]);
+    const held = (await visitHistory(visit)).flatMap(({ changes }) => Object.entries(changes));
+    expect(held).toContainEqual(['assure.monitoring_visit.findings', { before: 'Theirs' }]);
   });
 
   it('refuses an answer to a question that is not on the record, and too long a wait for a scan', async () => {

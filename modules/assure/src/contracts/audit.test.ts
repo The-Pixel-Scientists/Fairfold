@@ -23,6 +23,7 @@ describe('assure audit actions', () => {
         'assure.checklist_response.viewed',
         'assure.visit.recorded',
         'assure.visit.updated',
+        'assure.visit.phone_answers_not_used',
         'assure.visit.viewed',
       ]),
     );

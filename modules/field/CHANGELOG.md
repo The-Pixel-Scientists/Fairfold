@@ -16,6 +16,8 @@ release brought is on the
   day it was booked for was kept instead.
 - A visit whose phone clock is behind is recorded no earlier than when it was
   taken out. The audit log keeps the time the phone gave.
+- When answers clash, the one you don't use is kept in the visit's history. What the
+  phone sent was deleted once somebody had chosen.
 
 ## v1.2.3
 

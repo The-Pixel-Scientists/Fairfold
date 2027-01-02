@@ -26,6 +26,8 @@ export const assureAuditActions = defineAuditActions('assure', [
   'assure.checklist_response.viewed',
   'assure.visit.recorded',
   'assure.visit.updated',
+  // A clash was settled, and these answers from a phone were not used.
+  'assure.visit.phone_answers_not_used',
   'assure.visit.viewed',
   'assure.risk_settings.changed',
   'assure.organisation.income_entered',
