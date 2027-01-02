@@ -474,6 +474,15 @@ describe('a framework', () => {
     expect(saved.updatedAt).not.toBe(updatedAt);
     expect(Object.keys(saved.outcomes)).toEqual([ids.skills, ids.wellbeing]);
     expect(await storedVersions(t.tenantA, 'impact.framework', id)).toHaveLength(1);
+    const [event] = (await events(t.tenantA, 'impact.framework.changed')).filter(
+      (row) => row.entity_id === id,
+    );
+    expect(event?.changes).toEqual({
+      'impact.outcome.position': {
+        before: [ids.wellbeing, ids.skills],
+        after: [ids.skills, ids.wellbeing],
+      },
+    });
   });
 
   it('refuses a name or an item another framework has', async () => {

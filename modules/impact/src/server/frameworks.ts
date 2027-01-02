@@ -6,7 +6,7 @@
 // audit event in the request's transaction, and a save that changes nothing
 // writes neither. The order of outcomes and indicators is how the framework
 // is shown, not part of what it records: a save that only reorders them
-// keeps the version.
+// keeps the version, and its audit event holds both orders.
 
 import type { AuditChanges } from '@pixel-scientists/db';
 
@@ -72,6 +72,13 @@ const indicatorValues = (indicator: FrameworkInput['indicators'][string]) => ({
 
 const sameOrder = (before: object, after: object): boolean =>
   Object.keys(before).join() === Object.keys(after).join();
+
+/** The order of the items kept, before and after, by id, where it differs. */
+function orderChange(column: string, before: object, after: object): AuditChanges {
+  const was = Object.keys(before).filter((id) => Object.hasOwn(after, id));
+  const now = Object.keys(after).filter((id) => Object.hasOwn(before, id));
+  return was.join() === now.join() ? {} : { [column]: { before: was, after: now } };
+}
 
 export function frameworkHandlers(deps: ImpactDependencies) {
   /** Refuses with a 409 when the statement meets a name or an item id already taken. */
@@ -338,11 +345,6 @@ export function frameworkHandlers(deps: ImpactDependencies) {
           .execute(),
       );
       await context.config.record('impact.framework', frameworkId, diff);
-      await context.audit.record({
-        action: 'impact.framework.changed',
-        entityId: frameworkId,
-        changes: auditChanges(diff),
-      });
     } else {
       // A new order is no new version, but it moves the time somebody else's save is checked against.
       await db
@@ -351,6 +353,15 @@ export function frameworkHandlers(deps: ImpactDependencies) {
         .where('id', '=', frameworkId)
         .execute();
     }
+    await context.audit.record({
+      action: 'impact.framework.changed',
+      entityId: frameworkId,
+      changes: {
+        ...auditChanges(diff),
+        ...orderChange('impact.outcome.position', items.outcomes, input.body.outcomes),
+        ...orderChange('impact.indicator.position', items.indicators, input.body.indicators),
+      },
+    });
     const changed = await getFramework({ tx, context, input: { params: { frameworkId } } });
     return saved(changed, input.body);
   }
