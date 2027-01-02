@@ -299,6 +299,15 @@ describe('a multipart one-click form', () => {
     expect((await send(body(typed))).response.statusCode).toBe(200);
   });
 
+  it('takes a boundary that should be quoted and is not', async () => {
+    const { response, record } = await send(body(field).replaceAll('--x1', '------=_Part_1.2=3'), {
+      'content-type': 'multipart/form-data; boundary=----=_Part_1.2=3',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(record).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['a file', body(field.replace('"List-Unsubscribe"', '"List-Unsubscribe"; filename="a.txt"'))],
     ['a repeated key', body(field, field)],
@@ -319,13 +328,14 @@ describe('a multipart one-click form', () => {
   });
 
   it.each([
-    'multipart/form-data',
-    'multipart/form-data; boundary=',
-    'multipart/form-data; boundary=y',
-  ])('refuses the boundary in %s', async (value) => {
+    ['multipart/form-data', 400],
+    // Not a media type at all, so Fastify refuses it before the form is read.
+    ['multipart/form-data; boundary=', 415],
+    ['multipart/form-data; boundary=y', 400],
+  ])('refuses the boundary in %s', async (value, status) => {
     const { response, record } = await send(body(field), { 'content-type': value });
 
-    expect(response.statusCode).toBe(400);
+    expect(response.statusCode).toBe(status);
     expect(record).not.toHaveBeenCalled();
   });
 
