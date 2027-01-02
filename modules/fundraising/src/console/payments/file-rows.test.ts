@@ -85,6 +85,25 @@ describe('JustGiving’s own columns', () => {
     ]);
   });
 
+  it('put a donation in no payout where its donation report writes 0', () => {
+    const { rows, unread } = read(
+      [
+        '"Donation ref","Donation date","Payment type","Donation auth currency code","Donation auth amount","Donation payment reference","Donation payment reference date","Gift aid amount","Transaction status"',
+        '"2001","01/12/2026 00:00:00","Visa","GBP","17.000000","0","","3.500000","Complete"',
+      ].join('\n'),
+    );
+    expect(unread).toEqual([]);
+    expect(rows).toMatchObject([
+      {
+        reference: '2001',
+        takenOn: '2026-12-01',
+        amountMinor: 1700,
+        giftAidMinor: 0,
+        payout: null,
+      },
+    ]);
+  });
+
   it('make each row of the Gift Aid report Gift Aid with its own fee, and never the donation again', () => {
     const report = [
       'Donation Ref,Donation Date,Donation Amount,Donation Payment Reference,Gross Gift Aid Payable,Net Gift Aid Amount Paid,Gift Aid Payment Reference,Gift Aid Payment Reference Date',
